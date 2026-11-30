@@ -5,7 +5,8 @@ import { firstValueFrom } from 'rxjs';
 
 import { problemaDe } from '../../api/diagnostico-api';
 import { problemaEmail } from '../../compartilhado/email';
-import { dataCompleta, quando } from '../../compartilhado/formatos';
+import { formatarTelefone, mascararTelefone, problemaTelefone } from '../../compartilhado/entrada-telefone';
+import { dataCompleta, quando, whatsappLegivel } from '../../compartilhado/formatos';
 import { CampoSenha } from './campo-senha';
 import { iniciais, SessaoPainel } from './sessao';
 
@@ -13,6 +14,8 @@ export interface UsuarioItem {
   id: number;
   nome: string;
   email: string;
+  /** Só os dígitos (ou null): vai no encerramento das apresentações que a pessoa fizer. */
+  whatsapp: string | null;
   ativo: boolean;
   criadoEm: string;
   ultimoAcessoEm: string | null;
@@ -20,7 +23,7 @@ export interface UsuarioItem {
 }
 
 type Modo = 'novo' | 'editar' | 'senha';
-type Campo = 'nome' | 'email' | 'senha';
+type Campo = 'nome' | 'email' | 'whatsapp' | 'senha';
 
 const API = '/api/admin/usuarios';
 const SENHA_MINIMA = 8;
@@ -53,6 +56,7 @@ export class AdminUsuarios {
   protected readonly iniciais = iniciais;
   protected readonly quando = quando;
   protected readonly dataCompleta = dataCompleta;
+  protected readonly whatsappLegivel = whatsappLegivel;
 
   // Diálogo -------------------------------------------------------------------
   protected readonly modo = signal<Modo>('novo');
@@ -60,7 +64,7 @@ export class AdminUsuarios {
   /** Depois de criar ou definir senha: os dados para entregar à pessoa. */
   protected readonly entregue = signal<{ titulo: string; texto: string; nome: string; email: string; senha: string } | null>(null);
 
-  protected readonly modelo = signal({ nome: '', email: '', senha: '' });
+  protected readonly modelo = signal({ nome: '', email: '', whatsapp: '', senha: '' });
   protected readonly formulario = form(this.modelo, (c) => {
     required(c.nome, { message: 'Escreva o nome.', when: () => this.modo() !== 'senha' });
     maxLength(c.nome, 120, { message: 'Use até 120 caracteres.' });
@@ -68,6 +72,10 @@ export class AdminUsuarios {
     validate(c.email, ({ value }) => {
       const problema = problemaEmail(value());
       return problema ? { kind: 'email', message: problema } : null;
+    });
+    validate(c.whatsapp, ({ value }) => {
+      const problema = value().trim() ? problemaTelefone(value()) : null;
+      return problema ? { kind: 'whatsapp', message: problema } : null;
     });
     validate(c.senha, ({ value }) => {
       if (this.modo() === 'editar') return null;
@@ -111,6 +119,7 @@ export class AdminUsuarios {
     this.modelo.set({
       nome: usuario?.nome ?? '',
       email: usuario?.email ?? '',
+      whatsapp: usuario?.whatsapp ? formatarTelefone(usuario.whatsapp) : '',
       senha: modo === 'editar' ? '' : gerarSenha(),
     });
     this.dialogo().nativeElement.showModal();
@@ -131,6 +140,12 @@ export class AdminUsuarios {
     this.editou('senha');
   }
 
+  protected digitouWhatsapp(evento: Event) {
+    const formatado = mascararTelefone(evento.target);
+    this.modelo.update((m) => ({ ...m, whatsapp: formatado }));
+    this.editou('whatsapp');
+  }
+
   protected editou(campo: Campo) {
     if (this.errosServidor()[campo]) this.errosServidor.update(({ [campo]: _, ...resto }) => resto);
     this.erroGeral.set(null);
@@ -140,18 +155,18 @@ export class AdminUsuarios {
     evento.preventDefault();
     if (this.enviando()) return;
     this.tentou.set(true);
-    const primeiroErro = (['nome', 'email', 'senha'] as Campo[]).find((c) => this.erro(c));
+    const primeiroErro = (['nome', 'email', 'whatsapp', 'senha'] as Campo[]).find((c) => this.erro(c));
     if (primeiroErro) {
       document.getElementById(`usuario-${primeiroErro}`)?.focus();
       return;
     }
     this.enviando.set(true);
-    const { nome, email: endereco, senha } = this.modelo();
+    const { nome, email: endereco, whatsapp, senha } = this.modelo();
     const alvo = this.alvo();
     try {
       switch (this.modo()) {
         case 'novo': {
-          const criado = await firstValueFrom(this.http.post<UsuarioItem>(API, { nome: nome.trim(), email: endereco.trim(), senha }));
+          const criado = await firstValueFrom(this.http.post<UsuarioItem>(API, { nome: nome.trim(), email: endereco.trim(), whatsapp, senha }));
           this.entregue.set({
             titulo: 'Acesso criado',
             texto: 'Envie o e-mail e a senha para a pessoa por um canal seguro. Ela pode trocar a senha depois de entrar.',
@@ -162,8 +177,8 @@ export class AdminUsuarios {
           break;
         }
         case 'editar': {
-          const salvo = await firstValueFrom(this.http.put<UsuarioItem>(`${API}/${alvo!.id}`, { nome: nome.trim(), email: endereco.trim() }));
-          if (salvo.voce) this.sessao.atualizar({ id: salvo.id, nome: salvo.nome, email: salvo.email });
+          const salvo = await firstValueFrom(this.http.put<UsuarioItem>(`${API}/${alvo!.id}`, { nome: nome.trim(), email: endereco.trim(), whatsapp }));
+          if (salvo.voce) this.sessao.atualizar({ id: salvo.id, nome: salvo.nome, email: salvo.email, whatsapp: salvo.whatsapp });
           this.fechar();
           this.avisar(`Dados de ${salvo.nome} salvos.`);
           break;
@@ -184,7 +199,7 @@ export class AdminUsuarios {
     } catch (e) {
       const problema = problemaDe(e);
       const campos = (problema.campos ?? {}) as Partial<Record<Campo, string>>;
-      const campo = (['nome', 'email', 'senha'] as Campo[]).find((c) => campos[c]);
+      const campo = (['nome', 'email', 'whatsapp', 'senha'] as Campo[]).find((c) => campos[c]);
       if (campo) {
         this.errosServidor.set(campos);
         document.getElementById(`usuario-${campo}`)?.focus();

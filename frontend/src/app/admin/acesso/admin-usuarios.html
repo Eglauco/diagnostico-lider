@@ -36,7 +36,7 @@
                 <span class="rounded-full bg-travada-suave px-2 py-0.5 text-[12px] font-semibold text-[#A52B40]">Desativado</span>
               }
             </p>
-            <p class="truncate text-[14px] text-abeto-2">{{ u.email }}</p>
+            <p class="truncate text-[14px] text-abeto-2">{{ u.email }}{{ u.whatsapp ? ' · ' + whatsappLegivel(u.whatsapp) : '' }}</p>
             <p class="mt-0.5 text-[13px] text-abeto-2">
               <span [title]="u.ultimoAcessoEm ? dataCompleta(u.ultimoAcessoEm) : ''">{{ u.ultimoAcessoEm ? 'Último acesso: ' + quando(u.ultimoAcessoEm) : 'Ainda não entrou' }}</span>
               <span aria-hidden="true"> · </span>
@@ -139,6 +139,17 @@
               <label for="usuario-email" class="campo-rotulo">E-mail</label>
               <input id="usuario-email" class="campo" [formField]="formulario.email" type="email" inputmode="email" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="next" placeholder="pessoa@empresa.com.br" [attr.aria-invalid]="!!erro('email')" aria-describedby="usuario-email-ajuda" (input)="editou('email')" />
               <p id="usuario-email-ajuda" class="mt-1.5 min-h-5 text-[14px] font-medium text-travada" aria-live="polite">{{ erro('email') }}</p>
+            </div>
+            <div>
+              <label for="usuario-whatsapp" class="campo-rotulo">WhatsApp <span class="font-normal text-abeto-2">(opcional)</span></label>
+              <input id="usuario-whatsapp" class="campo" [formField]="formulario.whatsapp" type="tel" inputmode="tel" autocomplete="off" enterkeyhint="next" placeholder="(11) 98765-4321" [attr.aria-invalid]="!!erro('whatsapp')" aria-describedby="usuario-whatsapp-ajuda" (input)="digitouWhatsapp($event)" />
+              <p id="usuario-whatsapp-ajuda" class="mt-1.5 min-h-5 text-[14px]" aria-live="polite">
+                @if (erro('whatsapp'); as mensagem) {
+                  <span class="font-medium text-travada">{{ mensagem }}</span>
+                } @else {
+                  <span class="text-abeto-2">Com o e-mail, aparece no fim das apresentações que essa pessoa fizer para a diretoria.</span>
+                }
+              </p>
             </div>
           }
           @if (modo() !== 'editar') {

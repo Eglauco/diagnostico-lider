@@ -7,6 +7,8 @@ export interface UsuarioSessao {
   id: number;
   nome: string;
   email: string;
+  /** Só os dígitos (ou null). Vai no encerramento da apresentação de quem está logado. */
+  whatsapp: string | null;
 }
 
 const API = '/api/auth';

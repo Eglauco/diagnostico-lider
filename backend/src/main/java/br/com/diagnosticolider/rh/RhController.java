@@ -187,14 +187,15 @@ class RhController {
 	@GetMapping("/empresas/{id}/resultado")
 	ResultadoRh resultado(@PathVariable Long id, AcessoRhService.Gestor gestor) {
 		empresaDo(gestor, id);
-		return ResultadoRh.de(resultados.atual(id));
+		return ResultadoRh.paraGestor(resultados.atual(id));
 	}
 
 	@GetMapping("/empresas/{id}/resultado.pdf")
 	ResponseEntity<byte[]> resultadoPdf(@PathVariable Long id, AcessoRhService.Gestor gestor,
 			HttpServletRequest request) {
 		empresaDo(gestor, id);
-		RelatorioEmpresaDados dados = resultados.relatorio(id);
+		// O gestor recebe o diagnóstico sem as ações: o plano fica para a reunião com a diretoria.
+		RelatorioEmpresaDados dados = resultados.relatorio(id).semAcoes();
 		byte[] conteudo = pdf.gerar(dados);
 		acessos.registrar(gestor, id, AtividadeRh.Tipo.BAIXOU_RESULTADO_PDF, request.getHeader(HttpHeaders.USER_AGENT));
 		return arquivo(dados.nomeArquivo(), MediaType.APPLICATION_PDF, conteudo);

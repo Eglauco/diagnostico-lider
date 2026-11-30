@@ -29,12 +29,14 @@ backend/   Spring Boot (pacote por funcionalidade)
                  e o resultado da empresa em "fotos" anônimas (ResultadoDaEmpresa, RegraDaFoto)
   rh/            página do RH: entrada por código no e-mail, sem senha, e a API de /acompanhar
   empresa/       empresa, paleta de cores, logomarca e cargos
+  apresentador/  a marca de quem apresenta o resultado para a diretoria (nome e logo)
   arquivos/      onde ficam os arquivos: bucket S3 ou disco local
   db/migration/  Flyway (V2 traz o questionário de exemplo)
 frontend/  Angular
   diagnostico/   questionário: uma etapa por tela, progresso salvo no aparelho
   resultado/     resultado com a curva, dimensões, próximos passos e download do PDF
   acompanhar/    página do RH: participação ao vivo e resultado do grupo (marca da empresa)
+  admin/         painel; em apresentacao/ e resultado/, a apresentação para a diretoria
 Dockerfile Build único para o Railway
 ```
 
@@ -162,8 +164,8 @@ todo usuário acessa tudo, inclusive a gestão de usuários em `/administrador/u
 | POST   | `/api/auth/sair`                          | Encerra a sessão                                        |
 | PUT    | `/api/auth/senha`                         | Troca a própria senha (`{ senhaAtual, novaSenha }`)     |
 | GET    | `/api/admin/usuarios`                     | Usuários do painel                                      |
-| POST   | `/api/admin/usuarios`                     | Cria (`{ nome, email, senha }`)                         |
-| PUT    | `/api/admin/usuarios/{id}`                | Edita nome e e-mail                                     |
+| POST   | `/api/admin/usuarios`                     | Cria (`{ nome, email, senha, whatsapp }`)               |
+| PUT    | `/api/admin/usuarios/{id}`                | Edita nome, e-mail e WhatsApp                           |
 | PUT    | `/api/admin/usuarios/{id}/senha`          | Define nova senha (derruba as sessões da pessoa)        |
 | PUT    | `/api/admin/usuarios/{id}/situacao`       | Desativa ou reativa (`{ ativo }`)                       |
 
@@ -209,6 +211,12 @@ todo usuário acessa tudo, inclusive a gestão de usuários em `/administrador/u
 | GET    | `/api/admin/empresas/{id}/acesso-rh`                  | Cada gestor: último acesso à página do RH e acesso mandado |
 | POST   | `/api/admin/empresas/{id}/acesso-rh/convite`          | "Mandar acesso" (`{ email }`): botão que entra direto, 7 dias, uma vez |
 | GET    | `/api/admin/empresas/{id}/acesso-rh/convite-previa`   | Esse e-mail em HTML                                      |
+| GET    | `/api/admin/empresas/{id}/resultado`                  | O resultado do grupo (o do gestor, com as ações)         |
+| GET    | `/api/admin/empresas/{id}/painel-rh`                  | O topo da página do RH: marca, prazo e participação      |
+| GET    | `/api/admin/apresentador`                             | A marca de quem apresenta (nome e logo)                  |
+| PUT    | `/api/admin/apresentador`                             | Muda o nome e o site (`{ nome, site }`)                  |
+| PUT    | `/api/admin/apresentador/logo`                        | Envia a logo (PNG já preparado pelo painel)              |
+| DELETE | `/api/admin/apresentador/logo`                        | Tira a logo                                              |
 
 ### Cores da marca por empresa
 
@@ -328,7 +336,9 @@ relatório consolidado mostra em que nível a carreira mais trava.
 PDF para enviar à empresa, só com números agregados: o grupo na curva da carreira (cada líder é
 um ponto, sem identificação), distribuição por faixa, índice médio, mediana e extremos, comparação
 com a média geral, participação, cada dimensão (média, amplitude, % em alerta e % forte), cada
-pergunta (quantos escolheram cada alternativa) e o que a empresa pode fazer por faixa.
+pergunta (quantos escolheram cada alternativa) e o que a empresa pode fazer por faixa. A versão do gestor
+(página do RH e e-mail final) sai sem as ações: a página das faixas explica o que cada uma quer dizer, e o
+plano fica para a reunião com a diretoria (ver "Apresentação para a diretoria").
 
 - **Resultado em fotos:** o que a empresa recebe (este PDF, o e-mail final e a página do RH) sai da última
   foto do resultado, que só muda com 3 respostas novas (ver "Acesso do RH"). Enquanto a avaliação está
@@ -537,6 +547,71 @@ O resultado continua só leitura.
 | GET    | `/api/acompanhar/empresas/{id}/resultado`        | A foto do resultado (AGUARDANDO, PARCIAL ou FINAL)      |
 | GET    | `/api/acompanhar/empresas/{id}/resultado.pdf`    | O consolidado da foto em PDF                            |
 | GET    | `/api/acompanhar/empresas/{id}/participacao.pdf` | Participação em PDF (também `.xlsx`)                    |
+
+### Apresentação para a diretoria (painel)
+
+A reunião com a diretoria da empresa é de quem administra o painel: é ali que o resultado vira a conversa
+sobre o que a empresa pode fazer. Na aba **Resultado** da empresa (`/administrador/empresas/{id}/resultado`),
+o cartão "Reunião com a diretoria" mostra a capa de verdade, "Começar a apresentação", o PDF do painel (com
+as ações) e quem assina as telas (com o link para Sua marca); embaixo vem o mesmo resultado que o gestor vê,
+com as ações. A apresentação só existe com o resultado aberto (3 respostas ou mais). Pasta
+`admin/apresentacao/` (as telas), `admin/resultado/` (a aba e as notas) e `admin/sua-marca/` (a página da
+marca dona do diagnóstico).
+
+- **O gestor recebe só o diagnóstico.** A página do RH, o PDF do resultado e o PDF anexo ao e-mail final não
+  trazem as ações por faixa nem a ação de cada dimensão (`RelatorioEmpresaDados.semAcoes()`): o plano fica
+  para a reunião. No PDF do gestor, a página das faixas vira "O que cada faixa quer dizer". O painel usa
+  `/api/admin/empresas/{id}/resultado` e `/painel-rh` (com as ações); `relatorio.html?paraGestor=true`
+  mostra a versão do gestor.
+- **Visual de sala de conselho:** todas as telas são escuras, no fundo da tinta da empresa misturada com preto,
+  com luz suave de um canto e grão de filme. Números grandes, finos e estreitos (Bricolage em peso 300 e
+  largura 75%), legendas pequenas em caixa-alta espaçada e linhas finas no lugar de etiquetas e cartões. O
+  destaque que a paleta garante legível sobre a tinta (`destaqueSobreTinta`, em `--ap-destaque`) vai na
+  curva e nos números de capítulo. Movimento lento e calmo; a foto da capa se move devagar (efeito Ken Burns).
+- **As duas marcas:** a da empresa cliente (logo, foto da entrada e paleta, aplicada só nas telas) e a de quem
+  apresenta: a marca dona do diagnóstico, uma só para o painel, configurada na página **Sua marca**
+  (`/administrador/sua-marca`, na navegação do painel e no menu da conta). Ali ficam o nome, a logo e o
+  site, com a prévia da capa, do rodapé e do encerramento ao lado, mudando enquanto você edita; vale para
+  todas as apresentações (tabela `apresentador`, linha única; logo no bucket em
+  `apresentador/logo-v{n}.png`; `/api/admin/apresentador`).
+- **Quem apresenta é o usuário logado:** o encerramento traz "Fale com" com o nome, o e-mail e o WhatsApp de
+  quem está no painel (é quem a diretoria procura depois), mais o site da marca. Cada usuário cadastra o
+  próprio WhatsApp em Usuários (`usuario.whatsapp`, só os dígitos, com a regra de `Telefones`); a sessão
+  (`/api/auth/sessao`) já devolve o contato. A aba Resultado e a página Sua marca mostram qual contato vai
+  aparecer e avisam quando falta o WhatsApp. Na capa, "Apresentado por" no canto; no rodapé de cada tela, a logo pequena ao
+  lado do número. Sem nome e sem logo, as telas levam só a marca da empresa. Cada logo é lida no navegador
+  (`compartilhado/logo-no-escuro.ts`): vazada e de uma cor só, vira branca sobre o escuro; senão, vai numa
+  placa clara (uma logo de duas cores viraria um borrão branco).
+- **Endereço:** `?apresentar=3` é a tela 3 (o "voltar" do navegador fecha; recarregar volta para a mesma
+  tela). Os números são os da foto aberta ao começar: a página continua atualizando por trás, mas nada muda
+  no meio da reunião.
+- **Roteiro** (`roteiro.ts`): cada tela tem um título que já diz a conclusão ("Na média, o grupo está no
+  platô", "Quase metade dos líderes está em ascensão") e as notas do que dizer, na voz de quem apresenta de
+  fora ("A carreira dos seus líderes"). Capa ("Confidencial", preparado para a diretoria, a data da reunião e
+  a base de respostas), agenda e quatro capítulos, cada um com a sua tela de abertura (número grande vazado):
+  01 O retrato do grupo (participação, com uma pessoa por líder ou, acima de 240, um anel; índice médio, com a
+  régua de 0 a 100), 02 A curva da carreira (os líderes caindo em ordem de índice, nunca na de chegada; o que
+  cada faixa quer dizer), 03 Onde a carreira trava (dimensões e, no resultado final, cargos) e 04 O que fazer
+  (uma tela por faixa com líderes, a travada primeiro). Capítulo sem telas sai da agenda e a numeração se
+  ajusta. Fecham o resumo e o encerramento ("Obrigado.", a sua marca e o contato). Nada identifica um líder,
+  mesmo o painel sabendo quem respondeu.
+- **Comandos:** setas, PageUp/PageDown e Espaço (o passador de slides manda essas teclas), número + Enter vai
+  direto para a tela, Home/End, B ou ponto escurece a tela, G mostra todas as telas (miniaturas de verdade), F
+  liga a tela cheia e Esc fecha o que estiver por cima (ou sai). Clique ou toque à direita avança e à esquerda
+  volta; no celular, deslizar também. Aberta por um clique no computador, já entra em tela cheia, e a tela do
+  notebook não apaga durante a apresentação (Wake Lock). Os comandos somem com o mouse parado.
+- **Tamanhos:** um palco 16:9 que cabe em qualquer tela, com tudo medido em `--u` (1% da largura do palco):
+  a mesma tela serve à TV, ao notebook, ao celular deitado e às miniaturas. No celular em pé, o palco ocupa a
+  tela toda e as colunas viram uma pilha.
+- **Notas do apresentador** (`/administrador/empresas/{id}/notas?apresentar=3`, botão "Notas", só no
+  computador): outra janela, sem o cabeçalho do painel, com a tela de agora, a próxima, o que dizer e o tempo.
+  As duas janelas andam juntas pelo `BroadcastChannel` (`diagnostico-lider:apresentacao:{empresaId}`), sem
+  passar pelo servidor: o passador funciona em qualquer uma. Abrir a janela das notas pode tirar a TV da tela
+  cheia: aperte F de novo na janela da TV.
+- **Estilos:** as telas usam CSS global com o prefixo `ap-`, em quatro arquivos (`tela-base.css`,
+  `tela-graficos.css`, `tela-blocos.css` e `tela-celular.css`, por causa do limite de 12 kB por folha de
+  estilo). O de celular vem por último porque sobrepõe os outros. A paleta da empresa entra por `variaveisDoTema()` no `[style]` das
+  telas, da apresentação e das notas, sem pintar o painel em volta.
 
 ### Auditoria (linha do tempo do líder)
 

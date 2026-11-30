@@ -1,0 +1,74 @@
+/* =====================================================================
+   Notas do apresentador (a outra janela): a tela de agora, a próxima, o
+   que dizer e o tempo. Escura, para não ofuscar numa sala sem luz.
+   ===================================================================== */
+.ap-notas {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background: #0B1513;
+  color: #fff;
+}
+.ap-notas-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 20px;
+  padding: max(14px, env(safe-area-inset-top)) clamp(16px, 3vw, 36px) 14px;
+  border-bottom: 1px solid rgb(255 255 255 / 0.08);
+}
+.ap-notas-topo p { margin: 0; font-size: 15px; color: rgb(255 255 255 / 0.66); }
+.ap-notas-topo p b { color: #fff; font-weight: 650; }
+.ap-notas-relogio { display: flex; align-items: center; gap: 14px; font-size: 15px; color: rgb(255 255 255 / 0.66); }
+.ap-notas-relogio strong { font-family: var(--font-display); font-stretch: 84%; font-size: 30px; font-weight: 700; letter-spacing: -0.02em; color: #fff; font-variant-numeric: tabular-nums; }
+.ap-notas-relogio .ap-botao { min-height: 40px; height: 40px; background: rgb(255 255 255 / 0.08); }
+.ap-notas-aviso {
+  margin: 16px clamp(16px, 3vw, 36px) 0;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: rgb(242 184 75 / 0.14);
+  color: #F7D69A;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.ap-notas-corpo {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  gap: 22px clamp(20px, 3vw, 40px);
+  padding: 22px clamp(16px, 3vw, 36px);
+  min-height: 0;
+}
+.ap-notas-agora { grid-column: 1; grid-row: 1; }
+.ap-notas-proxima { grid-column: 1; grid-row: 2; display: grid; grid-template-columns: minmax(0, 0.55fr) minmax(0, 1fr); gap: 16px; align-items: start; align-content: start; }
+.ap-notas-texto { grid-column: 2; grid-row: 1 / span 2; min-height: 0; overflow-y: auto; }
+.ap-notas-rotulo { margin: 0 0 10px; font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: rgb(255 255 255 / 0.5); }
+.ap-notas-quadro { display: block; overflow: hidden; border-radius: 14px; box-shadow: 0 0 0 1px rgb(255 255 255 / 0.12); }
+.ap-notas-agora .ap-notas-quadro { box-shadow: 0 0 0 3px var(--color-brasa); }
+.ap-notas-texto h1 { margin: 0; font-family: var(--font-display); font-stretch: 84%; font-size: clamp(24px, 2.4vw, 34px); font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; text-wrap: balance; }
+.ap-notas-texto ul { display: grid; gap: 14px; margin: 20px 0 0; padding: 0; list-style: none; }
+.ap-notas-texto li { position: relative; padding-left: 22px; font-size: clamp(18px, 1.55vw, 22px); line-height: 1.45; color: rgb(255 255 255 / 0.9); }
+.ap-notas-texto li::before { content: ''; position: absolute; left: 2px; top: 0.62em; width: 8px; height: 8px; border-radius: 999px; background: var(--color-brasa); }
+.ap-notas-proxima p.ap-notas-titulo-proxima { margin: 0; font-size: 16px; line-height: 1.35; color: rgb(255 255 255 / 0.8); }
+.ap-notas-fim { display: grid; place-items: center; aspect-ratio: 16 / 9; border-radius: 14px; background: rgb(255 255 255 / 0.05); color: rgb(255 255 255 / 0.5); font-size: 14px; }
+.ap-notas-comandos {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 14px clamp(16px, 3vw, 36px) max(14px, env(safe-area-inset-bottom));
+  border-top: 1px solid rgb(255 255 255 / 0.08);
+  background: #0B1513;
+}
+.ap-notas-comandos .ap-botao { height: 56px; padding: 0 22px; background: rgb(255 255 255 / 0.08); font-size: 16px; }
+.ap-notas-comandos .ap-botao-principal { background: var(--color-brasa); color: var(--color-sobre-brasa); }
+.ap-notas-comandos .ap-botao-principal:hover { background: color-mix(in srgb, var(--color-brasa) 88%, white); }
+@media (max-width: 760px) {
+  .ap-notas-corpo { grid-template-columns: 1fr; grid-template-rows: auto; }
+  .ap-notas-agora, .ap-notas-proxima, .ap-notas-texto { grid-column: 1; grid-row: auto; }
+  .ap-notas-comandos .ap-botao { flex: 1; padding: 0 12px; }
+}

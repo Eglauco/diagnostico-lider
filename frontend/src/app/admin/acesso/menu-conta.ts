@@ -3,7 +3,7 @@ import { Router, RouterLink } from '@angular/router';
 
 import { iniciais, ROTA_ENTRAR, SessaoPainel } from './sessao';
 
-/** Avatar no cabeçalho: quem está logado, usuários do painel, trocar senha e sair. */
+/** Avatar no cabeçalho: quem está logado, sua marca, usuários do painel, trocar senha e sair. */
 @Component({
   selector: 'app-menu-conta',
   imports: [RouterLink],
@@ -36,6 +36,12 @@ import { iniciais, ROTA_ENTRAR, SessaoPainel } from './sessao';
           </div>
         </div>
         <ul class="border-t border-linha py-1.5">
+          <li>
+            <a routerLink="/administrador/sua-marca" class="flex min-h-11 items-center gap-3 px-4 text-[15px] font-medium hover:bg-nevoa-2" (click)="fechar()">
+              <svg class="text-abeto-2" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3.5 18.5C7 18.5 7.8 6.5 12 6.5s5.5 4 8.5 6" stroke-linecap="round" /><circle cx="12" cy="6.5" r="1.6" fill="currentColor" stroke="none" /></svg>
+              Sua marca
+            </a>
+          </li>
           <li>
             <a routerLink="/administrador/usuarios" class="flex min-h-11 items-center gap-3 px-4 text-[15px] font-medium hover:bg-nevoa-2" (click)="fechar()">
               <svg class="text-abeto-2" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3.5" /><path d="M3 19.5c.8-3 3.2-4.5 6-4.5s5.2 1.5 6 4.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 15.3c1.4.7 2.5 2.1 3 4.2" stroke-linecap="round" /></svg>

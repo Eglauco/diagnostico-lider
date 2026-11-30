@@ -7,19 +7,20 @@ import { filter, map } from 'rxjs';
 import { EmpresaAtual } from './empresa-atual';
 import { prazoDaAvaliacao } from './prazo';
 
-type Aba = 'visao' | 'diagnostico' | 'lideres' | 'editar';
+type Aba = 'visao' | 'diagnostico' | 'lideres' | 'resultado' | 'editar';
 
 const TITULO_ABA: Record<Aba, string> = {
   visao: 'Visão geral',
   diagnostico: 'Diagnóstico',
   lideres: 'Líderes',
+  resultado: 'Resultado',
   editar: 'Marca e cargos',
 };
 
 /**
  * /administrador/empresas/:id — tudo da empresa num lugar só. O cabeçalho (marca, prazo, quantos
- * responderam, link) fica parado; as abas trocam embaixo: Visão geral, Diagnóstico, Líderes e
- * Marca e cargos. No celular, as abas rolam de lado e grudam no topo ao rolar a página.
+ * responderam, link) fica parado; as abas trocam embaixo: Visão geral, Diagnóstico, Líderes,
+ * Resultado e Marca e cargos. No celular, as abas rolam de lado e grudam no topo ao rolar a página.
  */
 @Component({
   selector: 'app-empresa-layout',
@@ -176,6 +177,7 @@ const TITULO_ABA: Record<Aba, string> = {
               <span class="contagem">{{ e.indicadores.lideres }}</span>
             }
           </a>
+          <a class="aba-empresa" [routerLink]="['/administrador/empresas', id(), 'resultado']" routerLinkActive ariaCurrentWhenActive="page">Resultado</a>
           <a class="aba-empresa" [routerLink]="['/administrador/empresas', id(), 'editar']" routerLinkActive ariaCurrentWhenActive="page">Marca e cargos</a>
         </div>
       </nav>
@@ -222,7 +224,7 @@ export class EmpresaLayout {
 
   protected readonly aba = computed<Aba>(() => {
     const final = this.caminho().split('/').pop();
-    return final === 'diagnostico' || final === 'lideres' || final === 'editar' ? final : 'visao';
+    return final === 'diagnostico' || final === 'lideres' || final === 'resultado' || final === 'editar' ? final : 'visao';
   });
 
   protected readonly sigla = computed(() =>
@@ -261,10 +263,15 @@ export class EmpresaLayout {
     // navegação (até nos filtros), por isso depende da URL inteira.
     const titulo = inject(Title);
     effect(() => {
-      this.url();
+      const url = this.url();
       const nome = this.dados()?.nome;
       if (!nome) return;
       const aba = this.aba();
+      // Com a apresentação aberta (?apresentar=), a janela que vai para a TV se chama assim.
+      if (aba === 'resultado' && /[?&]apresentar=\d/.test(url)) {
+        titulo.setTitle(`Apresentação · ${nome}`);
+        return;
+      }
       titulo.setTitle(aba === 'visao' ? `${nome} · Empresas · Administrador` : `${TITULO_ABA[aba]} · ${nome} · Administrador`);
     });
 

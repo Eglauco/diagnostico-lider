@@ -83,6 +83,17 @@ const VARIAVEIS: Partial<Record<keyof TemaMarca, string>> = {
 const COR_PADRAO_NAVEGADOR = '#EDF2EF';
 
 /**
+ * A paleta como variáveis de CSS para um pedaço da página (vai num [style]): a apresentação no
+ * painel leva as cores da empresa sem pintar o painel em volta.
+ */
+export function variaveisDoTema(tema: TemaMarca | null | undefined): Record<string, string> {
+  const estilo: Record<string, string> = {};
+  if (!tema) return estilo;
+  for (const [chave, variavel] of Object.entries(VARIAVEIS)) estilo[variavel] = tema[chave as keyof TemaMarca];
+  return estilo;
+}
+
+/**
  * Aplica (ou remove, com null) a paleta da empresa na página inteira, inclusive na barra do
  * navegador do celular. Devolve a função que desfaz.
  */

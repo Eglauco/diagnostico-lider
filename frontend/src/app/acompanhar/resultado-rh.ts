@@ -16,7 +16,8 @@ import { API_RH, GrupoCargoRh, ParteFaixa, ResultadoRh } from './rh-api';
 const minuscula = (texto: string) => texto.charAt(0).toLowerCase() + texto.slice(1);
 
 /**
- * O resultado do grupo para o RH. Sempre a foto anônima do servidor: abre com 3 respostas e só
+ * O resultado do grupo para o RH (e, no painel, na aba Resultado da empresa, com as ações). Sempre
+ * a foto anônima do servidor: abre com 3 respostas e só
  * muda quando chegam mais 3, para ninguém deduzir a resposta de quem acabou de terminar. Cargos e
  * perguntas entram no resultado final.
  */
@@ -74,7 +75,7 @@ const minuscula = (texto: string) => texto.charAt(0).toLowerCase() + texto.slice
             <span class="text-[14px] text-abeto-2">
               {{ r.respostas }} {{ r.respostas === 1 ? 'resposta' : 'respostas' }} · atualizado {{ minuscula(quando(r.atualizadoEm)) }}
             </span>
-            @if (computador()) {
+            @if (computador() && pdfNoTopo()) {
               <!-- No computador, o PDF fica à mão no topo (e de novo no fim). -->
               <button type="button" class="botao-primario ml-auto min-h-12 px-6 text-[15px]" [attr.aria-busy]="baixando()" [disabled]="baixando()" (click)="baixar('topo')">
                 @if (baixando()) {
@@ -413,6 +414,10 @@ export class ResultadoRhComponente {
   readonly empresa = input('');
   readonly encerraEm = input<string | null>(null);
   readonly agora = input(0);
+  /** De onde vem o PDF (o painel usa o dele, com as ações); sem ele, o do gestor. */
+  readonly arquivoPdf = input<string | null>(null);
+  /** O botão do PDF no topo, no computador (o painel já tem o dele acima do resultado). */
+  readonly pdfNoTopo = input(true);
 
   protected readonly ordem = ['TRAVADA', 'PLATO', 'ASCENSAO'];
   protected readonly quando = quando;
@@ -468,7 +473,8 @@ export class ResultadoRhComponente {
     this.erroArquivo.set(null);
     this.baixando.set(true);
     try {
-      const arquivo = await buscarArquivo(`${API_RH}/empresas/${this.empresaId()}/resultado.pdf`, 'resultado.pdf');
+      const url = this.arquivoPdf() ?? `${API_RH}/empresas/${this.empresaId()}/resultado.pdf`;
+      const arquivo = await buscarArquivo(url, 'resultado.pdf');
       if (this.compartilha) {
         const r = await compartilharArquivo(arquivo, `Resultado do grupo · ${this.empresa()}`);
         if (r === 'precisa-de-toque') salvarBlob(arquivo, arquivo.name);

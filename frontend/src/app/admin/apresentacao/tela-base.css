@@ -1,0 +1,315 @@
+/* =====================================================================
+   As telas da apresentação para a diretoria (as da TV, as miniaturas e as
+   das notas), no visual de sala de conselho: fundo escuro na tinta da
+   empresa, números grandes e finos, legendas em caixa-alta e linhas finas.
+   Tudo é medido em --u, 1% da largura do palco.
+   ===================================================================== */
+
+/* Registrada: o 1cqw vira px no .ap-tela e desce assim para os filhos,
+   mesmo dentro de outros containers (a figura da curva). */
+@property --u {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 10px;
+}
+
+.ap-palco {
+  position: relative;
+  container: palco / size;
+  overflow: hidden;
+}
+.ap-miniatura {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+/* ---------------------------------------------------------------------
+   Uma tela
+   --------------------------------------------------------------------- */
+.ap-tela {
+  --u: 1cqw;
+  --piso: 1;
+  /* A tinta da empresa, mais funda; o texto quase branco, com um toque da névoa dela. */
+  --ap-fundo: color-mix(in oklab, var(--color-abeto) 50%, #060808);
+  --ap-tinta: color-mix(in oklab, var(--color-nevoa) 20%, #fff);
+  --ap-tinta-2: color-mix(in oklab, var(--ap-tinta) 72%, transparent);
+  --ap-tinta-3: color-mix(in oklab, var(--ap-tinta) 48%, transparent);
+  --ap-linha: color-mix(in oklab, var(--ap-tinta) 16%, transparent);
+  --ap-acento: var(--ap-destaque, var(--color-brasa));
+  --ap-calmo: cubic-bezier(0.16, 1, 0.3, 1);
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: flex;
+  flex-direction: column;
+  padding: calc(var(--u) * 4.8) calc(var(--u) * 6.4) calc(var(--u) * 2.6);
+  overflow: hidden;
+  /* A luz: de cima, à direita, e um reflexo baixo à esquerda. */
+  background:
+    radial-gradient(80% 75% at 92% -8%, color-mix(in oklab, var(--color-abeto) 72%, transparent), transparent 66%),
+    radial-gradient(60% 60% at -6% 108%, color-mix(in oklab, var(--color-abeto) 36%, transparent), transparent 70%),
+    var(--ap-fundo);
+  color: var(--ap-tinta);
+  font-family: var(--font-sans);
+  font-size: max(calc(var(--piso) * 15px), calc(var(--u) * 1.45));
+  line-height: 1.45;
+  text-align: left;
+  opacity: 0;
+  visibility: hidden;
+  transform: translate3d(calc(var(--u) * 1.4), 0, 0);
+  transition:
+    opacity 700ms var(--ap-calmo),
+    transform 1000ms var(--ap-calmo),
+    visibility 0s linear 1000ms;
+}
+/* Grão de filme, por cima da foto e embaixo do texto. */
+.ap-tela::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.07;
+  mix-blend-mode: overlay;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+.ap-tela[data-pos='antes'] { transform: translate3d(calc(var(--u) * -1.4), 0, 0); }
+.ap-tela[data-pos='agora'] {
+  z-index: 1;
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  transition:
+    opacity 900ms var(--ap-calmo) 80ms,
+    transform 1100ms var(--ap-calmo) 40ms,
+    visibility 0s;
+}
+.ap-tela.ap-estatica,
+.ap-tela.ap-estatica * { animation: none !important; transition: none !important; }
+.ap-miniatura .ap-tela { --piso: 0; }
+.ap-tela > :not(.ap-foto, .ap-veu, .ap-abertura-curva) { position: relative; z-index: 1; }
+
+/* Os elementos entram em sequência, devagar (--d: a ordem). */
+@keyframes ap-subir { from { opacity: 0; transform: translate3d(0, calc(var(--u) * 1.6), 0); } }
+.ap-tela[data-pos='agora'] .ap-entra {
+  animation: ap-subir 1100ms var(--ap-calmo) both;
+  animation-delay: calc(var(--d, 0) * 110ms + 260ms);
+}
+
+/* ---------------------------------------------------------------------
+   Tipografia
+   --------------------------------------------------------------------- */
+.ap-rotulo {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 0.9);
+  margin: 0;
+  font-size: max(calc(var(--piso) * 10.5px), calc(var(--u) * 0.98));
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--ap-tinta-3);
+}
+.ap-rotulo svg { flex: none; width: calc(var(--u) * 2.1); height: auto; overflow: visible; }
+.ap-rotulo svg path { fill: none; stroke: var(--ap-acento); stroke-width: 2.2; stroke-linecap: round; }
+.ap-rotulo-capitulo { color: var(--ap-acento); font-variant-numeric: tabular-nums; letter-spacing: 0.12em; }
+.ap-rotulo-traco { flex: none; width: calc(var(--u) * 2.4); height: 1px; background: var(--ap-tinta-3); }
+
+.ap-titulo {
+  margin: calc(var(--u) * 1.6) 0 0;
+  max-width: 26ch;
+  font-family: var(--font-display);
+  font-variation-settings: 'opsz' 96;
+  font-stretch: 82%;
+  font-weight: 500;
+  font-size: max(calc(var(--piso) * 25px), calc(var(--u) * 4.4));
+  line-height: 1.02;
+  letter-spacing: -0.022em;
+  text-wrap: balance;
+}
+.ap-sub {
+  margin: calc(var(--u) * 1.2) 0 0;
+  max-width: 54ch;
+  font-size: max(calc(var(--piso) * 16px), calc(var(--u) * 1.7));
+  line-height: 1.38;
+  color: var(--ap-tinta-2);
+  text-wrap: pretty;
+}
+.ap-sub strong { color: var(--ap-tinta); font-weight: 600; }
+.ap-texto { margin: 0; font-size: max(calc(var(--piso) * 14.5px), calc(var(--u) * 1.42)); line-height: 1.45; text-wrap: pretty; }
+.ap-pequeno { margin: 0; font-size: max(calc(var(--piso) * 12px), calc(var(--u) * 1.08)); line-height: 1.4; }
+.ap-suave { color: var(--ap-tinta-2); }
+.ap-rotulo-pequeno,
+.ap-dados dt,
+.ap-legenda-numero {
+  margin: 0;
+  font-size: max(calc(var(--piso) * 10.5px), calc(var(--u) * 0.96));
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ap-tinta-3);
+}
+
+/* Os números: grandes, finos e estreitos, como num relatório anual. */
+.ap-numero {
+  margin: 0;
+  font-family: var(--font-display);
+  font-variation-settings: 'opsz' 96;
+  font-stretch: 75%;
+  font-weight: 300;
+  font-variant-numeric: tabular-nums lining-nums;
+  letter-spacing: -0.035em;
+  line-height: 0.8;
+}
+.ap-unidade {
+  margin-left: 0.08em;
+  font-family: var(--font-sans);
+  font-stretch: 100%;
+  font-size: 0.2em;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  color: var(--ap-tinta-3);
+}
+
+/* Uma faixa ou um alerta, só com tipografia (no lugar das etiquetas arredondadas). */
+.ap-marcador {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: calc(var(--u) * 0.8);
+  margin: calc(var(--u) * 1.6) 0 0;
+  font-size: max(calc(var(--piso) * 11px), calc(var(--u) * 1.05));
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ap-tinta-2);
+}
+.ap-marcador i {
+  flex: none;
+  width: calc(var(--u) * 0.75);
+  height: calc(var(--u) * 0.75);
+  border-radius: 999px;
+  background: var(--cor, var(--ap-acento));
+  box-shadow: 0 0 calc(var(--u) * 1) color-mix(in oklab, var(--cor, var(--ap-acento)) 70%, transparent);
+}
+
+.ap-nota {
+  margin: calc(var(--u) * 1.6) 0 0;
+  max-width: 80ch;
+  font-size: max(calc(var(--piso) * 12px), calc(var(--u) * 1.05));
+  color: var(--ap-tinta-3);
+}
+
+/* Dados em colunas: a capa e o contato do encerramento. */
+.ap-dados { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 1.4) calc(var(--u) * 4.4); margin: 0; }
+.ap-dados dd { margin: calc(var(--u) * 0.5) 0 0; font-size: max(calc(var(--piso) * 13px), calc(var(--u) * 1.35)); color: var(--ap-tinta); }
+
+/* ---------------------------------------------------------------------
+   Logos sobre o escuro: branca (vazada, de uma cor) ou numa placa clara
+   --------------------------------------------------------------------- */
+.ap-logo { display: inline-flex; flex: none; align-items: center; }
+.ap-logo img { display: block; width: auto; height: var(--alt); max-width: var(--larg); object-fit: contain; }
+.ap-logo-branca img { filter: brightness(0) invert(1); opacity: 0.94; }
+.ap-logo-placa { padding: calc(var(--alt) * 0.24) calc(var(--alt) * 0.4); border-radius: calc(var(--u) * 0.4); background: #fff; }
+.ap-logo-capa { --alt: calc(var(--u) * 3.8); --larg: calc(var(--u) * 22); }
+.ap-logo-por { --alt: calc(var(--u) * 2.9); --larg: calc(var(--u) * 18); }
+.ap-logo-rodape { --alt: calc(var(--u) * 1.8); --larg: calc(var(--u) * 11); }
+.ap-logo-placa.ap-logo-rodape { --alt: calc(var(--u) * 1.3); }
+.ap-logo-fim { --alt: calc(var(--u) * 4.2); --larg: calc(var(--u) * 26); }
+.ap-sigla {
+  display: inline-grid;
+  place-items: center;
+  min-width: 2.4em;
+  height: 2.4em;
+  padding: 0 0.4em;
+  border-radius: calc(var(--u) * 0.4);
+  box-shadow: inset 0 0 0 1px var(--ap-tinta-3);
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+/* ---------------------------------------------------------------------
+   Foto e véu (abertura e resumo)
+   --------------------------------------------------------------------- */
+.ap-foto,
+.ap-veu {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+}
+.ap-foto { object-fit: cover; }
+/* A foto da capa, em cinema: um movimento lento, quase parado, enquanto a sala se acomoda. */
+.ap-tela[data-pos='agora'] .ap-foto-cinema { animation: ap-cinema 28s ease-in-out both infinite alternate; }
+@keyframes ap-cinema {
+  from { transform: scale(1.04) translate3d(0, 0, 0); }
+  to { transform: scale(1.13) translate3d(-1.6%, -1.2%, 0); }
+}
+.ap-veu-capa {
+  background:
+    linear-gradient(90deg, color-mix(in oklab, var(--ap-fundo) 96%, transparent) 0%, color-mix(in oklab, var(--ap-fundo) 80%, transparent) 42%, color-mix(in oklab, var(--ap-fundo) 34%, transparent) 100%),
+    linear-gradient(0deg, var(--ap-fundo) 0%, transparent 48%),
+    linear-gradient(180deg, color-mix(in oklab, var(--ap-fundo) 70%, transparent) 0%, transparent 26%);
+}
+.ap-veu-resumo { background: linear-gradient(180deg, color-mix(in oklab, var(--ap-fundo) 90%, transparent), color-mix(in oklab, var(--ap-fundo) 97%, transparent)); }
+
+/* ---------------------------------------------------------------------
+   Rodapé de cada tela
+   --------------------------------------------------------------------- */
+.ap-rodape {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--u) * 2);
+  margin-top: auto;
+  padding-top: calc(var(--u) * 1.3);
+  border-top: 1px solid var(--ap-linha);
+  font-size: max(calc(var(--piso) * 10px), calc(var(--u) * 0.9));
+  font-weight: 600;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ap-tinta-3);
+}
+.ap-rodape-lado { display: inline-flex; align-items: center; gap: calc(var(--u) * 1.3); min-width: 0; }
+.ap-rodape-texto { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ap-rodape-sep { flex: none; width: 1px; height: calc(var(--u) * 1.5); background: var(--ap-linha); }
+.ap-rodape-numero { flex: none; font-variant-numeric: tabular-nums; letter-spacing: 0.12em; color: var(--ap-tinta-2); }
+.ap-rodape-numero span { color: var(--ap-tinta-3); }
+
+/* ---------------------------------------------------------------------
+   Botões dos comandos (na janela da TV e nas notas do apresentador)
+   --------------------------------------------------------------------- */
+.ap-botao {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  min-width: 48px;
+  height: 48px;
+  padding: 0 12px;
+  border-radius: 999px;
+  color: inherit;
+  font-size: 14.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 160ms ease, transform 160ms var(--ease-mola);
+}
+.ap-botao:hover { background: rgb(255 255 255 / 0.12); }
+.ap-botao:active { transform: scale(0.94); }
+.ap-botao:disabled { opacity: 0.35; cursor: default; background: transparent; }
+.ap-botao[aria-pressed='true'] { background: rgb(255 255 255 / 0.18); }
+.ap-botao svg { width: 22px; height: 22px; }
+.ap-botao-texto { display: inline-flex; gap: 8px; align-items: center; }
+
+/* Sem movimento: as telas trocam com um esmaecer rápido, nada se mexe. */
+@media (prefers-reduced-motion: reduce) {
+  .ap-tela,
+  .ap-tela[data-pos] { transform: none !important; transition: opacity 180ms ease, visibility 0s linear 180ms !important; }
+  .ap-tela[data-pos='agora'] { transition: opacity 180ms ease !important; }
+  .ap-tela * { animation: none !important; }
+}

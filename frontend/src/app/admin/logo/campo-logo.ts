@@ -15,10 +15,7 @@ export type MudancaLogo = { tipo: 'nova'; logo: LogoPreparada } | { tipo: 'remov
   host: { class: 'block' },
   template: `
     <p class="text-[15px] font-semibold" id="logo-rotulo">Logomarca</p>
-    <p class="mt-1 text-[14px] text-abeto-2">
-      Aparece no questionário, no resultado, nos PDFs, no e-mail e no QR Code. PNG com fundo transparente ou SVG
-      ficam melhores.
-    </p>
+    <p class="mt-1 text-[14px] text-abeto-2">{{ descricao() }}</p>
 
     @if (exibida(); as url) {
       <div class="mt-4 grid grid-cols-2 gap-2">
@@ -33,7 +30,7 @@ export type MudancaLogo = { tipo: 'nova'; logo: LogoPreparada } | { tipo: 'remov
           </span>
         </figure>
       </div>
-      <p class="mt-1.5 text-[12.5px] text-abeto-2">À esquerda, o questionário. À direita, a capa do relatório e o cartão do QR Code.</p>
+      <p class="mt-1.5 text-[12.5px] text-abeto-2">{{ legenda() }}</p>
 
       @if (preparada(); as p) {
         @if (p.opaca) {
@@ -42,7 +39,7 @@ export type MudancaLogo = { tipo: 'nova'; logo: LogoPreparada } | { tipo: 'remov
             Remover o fundo branco da imagem
           </label>
         }
-        @if (p.cores.length) {
+        @if (p.cores.length && comCores()) {
           <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-nevoa-2 px-3.5 py-2.5 ring-1 ring-linha/70">
             <span class="text-[14px] text-abeto-2">Cores do logo:</span>
             <span class="flex items-center gap-1.5" aria-hidden="true">
@@ -143,6 +140,13 @@ export class CampoLogo {
   /** Paleta escolhida, para mostrar a logo sobre as cores de verdade. */
   readonly tema = input.required<TemaMarca>();
   readonly mudanca = model<MudancaLogo>(null);
+  readonly descricao = input(
+    'Aparece no questionário, no resultado, nos PDFs, no e-mail e no QR Code. PNG com fundo transparente ou SVG ficam melhores.',
+  );
+  /** O que cada prévia (fundo claro e escuro) representa. */
+  readonly legenda = input('À esquerda, o questionário. À direita, a capa do relatório e o cartão do QR Code.');
+  /** Oferecer as cores do logo para a paleta (só a empresa tem paleta). */
+  readonly comCores = input(true);
   readonly usarCores = output<string[]>();
 
   private readonly seletor = viewChild.required<ElementRef<HTMLInputElement>>('seletor');

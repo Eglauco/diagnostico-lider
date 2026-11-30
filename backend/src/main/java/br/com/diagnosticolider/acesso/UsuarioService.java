@@ -13,6 +13,7 @@ import br.com.diagnosticolider.acesso.AcessoDtos.NovoUsuario;
 import br.com.diagnosticolider.acesso.AcessoDtos.UsuarioItem;
 import br.com.diagnosticolider.compartilhado.NaoEncontradoException;
 import br.com.diagnosticolider.compartilhado.RegraNegocioException;
+import br.com.diagnosticolider.compartilhado.Telefones;
 
 /** Cadastro de quem acessa o painel. Sem perfis: todos podem tudo, inclusive gerir usuários. */
 @Service
@@ -46,8 +47,11 @@ public class UsuarioService {
 		if (usuarios.existsByEmailIgnoreCase(email)) {
 			throw RegraNegocioException.conflito("Já existe um usuário com esse e-mail.").noCampo("email");
 		}
+		String whatsapp = whatsapp(pedido.whatsapp());
 		try {
-			return usuarios.saveAndFlush(new Usuario(pedido.nome(), email, senhas.encode(pedido.senha()), clock.instant()));
+			Usuario novo = new Usuario(pedido.nome(), email, senhas.encode(pedido.senha()), clock.instant());
+			novo.definirWhatsapp(whatsapp);
+			return usuarios.saveAndFlush(novo);
 		}
 		catch (DataIntegrityViolationException e) {
 			throw RegraNegocioException.conflito("Já existe um usuário com esse e-mail.").noCampo("email");
@@ -60,8 +64,21 @@ public class UsuarioService {
 		if (usuarios.existsByEmailIgnoreCaseAndIdNot(email, id)) {
 			throw RegraNegocioException.conflito("Já existe um usuário com esse e-mail.").noCampo("email");
 		}
+		String whatsapp = whatsapp(pedido.whatsapp());
 		usuario.atualizar(pedido.nome(), email);
+		usuario.definirWhatsapp(whatsapp);
 		return usuario;
+	}
+
+	/** O WhatsApp conferido (a regra única de Telefones) e só com os dígitos; vazio vira null. */
+	private static String whatsapp(String texto) {
+		if (texto == null || texto.isBlank()) {
+			return null;
+		}
+		Telefones.problema(texto).ifPresent(p -> {
+			throw new RegraNegocioException(p).noCampo("whatsapp");
+		});
+		return Telefones.digitos(texto);
 	}
 
 	/** Senha definida por outra pessoa: as sessões abertas do usuário caem. */

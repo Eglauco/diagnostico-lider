@@ -1,0 +1,97 @@
+/* =====================================================================
+   Telas da apresentação no celular (vem por último: sobrepõe as outras).
+   ===================================================================== */
+
+/* ---------------------------------------------------------------------
+   Celular deitado e janelas baixas: o piso das letras cede um pouco, e
+   os textos longos saem (ficam nas notas e no PDF).
+   --------------------------------------------------------------------- */
+@container palco (aspect-ratio >= 1) and (max-width: 860px) {
+  .ap-tela { --piso: 0.8; padding: calc(var(--u) * 4) calc(var(--u) * 5.4) calc(var(--u) * 2.4); }
+  .ap-faixa-leitura,
+  .ap-nota,
+  .ap-fatos li:nth-child(n + 3),
+  .ap-acao-dimensao,
+  .ap-agenda-lista .ap-texto { display: none !important; }
+  .ap-dimensoes.ap-com-acao { grid-template-columns: 1fr; }
+  .ap-acao-texto { font-size: max(calc(var(--piso) * 13.5px), calc(var(--u) * 1.62)); }
+  .ap-tela[data-tipo='abertura'] .ap-dados div:last-child { display: none; }
+}
+
+/* ---------------------------------------------------------------------
+   Celular em pé: o palco é a tela toda e tudo vira uma coluna.
+   --------------------------------------------------------------------- */
+@container palco (aspect-ratio < 1) {
+  .ap-tela {
+    --u: min(2.15cqw, 1.2cqh);
+    padding:
+      calc(env(safe-area-inset-top) + 64px)
+      calc(var(--u) * 5.5)
+      calc(env(safe-area-inset-bottom) + var(--u) * 3.4);
+  }
+  .ap-titulo { max-width: none; font-size: max(calc(var(--piso) * 26px), calc(var(--u) * 4.6)); }
+
+  /* Capa, capítulos e encerramento */
+  .ap-titulo-capa { font-size: max(calc(var(--piso) * 36px), calc(var(--u) * 7.4)); }
+  .ap-capa-corpo { margin-bottom: calc(var(--u) * 24); }
+  .ap-dados { flex-direction: column; gap: calc(var(--u) * 1.6); }
+  .ap-capitulo { flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: calc(var(--u) * 3); padding-bottom: calc(var(--u) * 14); }
+  .ap-capitulo-numero { font-size: calc(var(--u) * 26); }
+  .ap-titulo-capitulo { font-size: max(calc(var(--piso) * 32px), calc(var(--u) * 6.6)); }
+  .ap-titulo-fim { font-size: max(calc(var(--piso) * 48px), calc(var(--u) * 13)); }
+  .ap-fim-linha { flex-direction: column; align-items: flex-start; }
+  .ap-fim { padding-bottom: calc(var(--u) * 14); }
+
+  /* Agenda */
+  .ap-agenda { grid-template-columns: 1fr; align-content: center; gap: calc(var(--u) * 4); }
+  .ap-agenda-lista li { grid-template-columns: calc(var(--u) * 8) minmax(0, 1fr); padding: calc(var(--u) * 2.2) 0; }
+  .ap-agenda-nome { font-size: max(calc(var(--piso) * 18px), calc(var(--u) * 3)); }
+
+  /* Participação e índice */
+  .ap-duas { grid-template-columns: 1fr; gap: calc(var(--u) * 4); align-content: start; }
+  .ap-numero-grande { font-size: calc(var(--u) * 15); }
+  .ap-pessoas-area { justify-content: flex-start; }
+  .ap-indice-meio { flex-direction: column; align-items: flex-start; justify-content: center; gap: calc(var(--u) * 3); }
+  .ap-numero-colossal { font-size: calc(var(--u) * 24); }
+  .ap-regua { margin-bottom: calc(var(--u) * 8); }
+  .ap-regua-intervalo { display: none; }
+
+  /* A curva */
+  .ap-figura { margin-top: calc(var(--u) * 3); padding-bottom: calc(var(--u) * 7); place-items: center; }
+  .ap-curva-legenda { flex-direction: column; align-items: center; gap: 3px; }
+  .ap-curva-legenda strong { font-size: 3em; }
+
+  /* Faixas */
+  .ap-barra-faixas { margin-top: calc(var(--u) * 3.6); }
+  .ap-faixas { grid-template-columns: 1fr; align-content: start; margin-top: calc(var(--u) * 2.4); }
+  .ap-faixas li,
+  .ap-faixas li:first-child {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: calc(var(--u) * 2);
+    padding: calc(var(--u) * 2.4) 0;
+    border-left: 0;
+    border-top: 1px solid var(--ap-linha);
+  }
+  .ap-faixa-numeros { display: contents; }
+  .ap-faixa-nome { grid-column: 1; grid-row: 1; }
+  .ap-faixa-numeros .ap-numero { grid-column: 2; grid-row: 1 / span 2; align-self: center; font-size: calc(var(--u) * 9); }
+  .ap-faixa-numeros .ap-texto { grid-column: 1; grid-row: 2; margin-top: calc(var(--u) * 0.6); }
+  .ap-faixa-leitura { grid-column: 1 / -1; grid-row: 3; margin-top: calc(var(--u) * 1.2); -webkit-line-clamp: 3; }
+
+  /* Dimensões, cargos e ações */
+  .ap-dimensoes,
+  .ap-dimensoes.ap-com-acao { grid-template-columns: 1fr; align-content: start; gap: calc(var(--u) * 3.6); margin-top: calc(var(--u) * 4); }
+  .ap-cargos,
+  .ap-cargos.ap-com-tempos { grid-template-columns: 1fr; align-content: start; margin-top: calc(var(--u) * 4); }
+  .ap-escada li { grid-template-columns: minmax(0, 1fr) auto; row-gap: calc(var(--u) * 1); }
+  .ap-degrau-barra { grid-column: 1 / -1; grid-row: 2; }
+  .ap-acoes { grid-auto-flow: row; grid-auto-columns: auto; align-content: start; gap: calc(var(--u) * 3); }
+  .ap-acoes li { display: grid; grid-template-columns: calc(var(--u) * 7) minmax(0, 1fr); gap: calc(var(--u) * 2); align-items: start; }
+  .ap-acao-texto { margin: 0; }
+
+  /* Resumo e rodapé */
+  .ap-resumo { grid-template-columns: 1fr; align-content: center; gap: calc(var(--u) * 3); }
+  .ap-resumo-numero { font-size: calc(var(--u) * 11); }
+  .ap-rodape-texto { max-width: 46cqw; }
+}

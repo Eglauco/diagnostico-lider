@@ -20,10 +20,11 @@ public final class AcessoDtos {
 			@NotBlank(message = "Escreva a sua senha.") String senha) {
 	}
 
-	public record UsuarioSessao(Long id, String nome, String email) {
+	/** Quem está logado. whatsapp: só os dígitos (ou null); vai no encerramento da apresentação. */
+	public record UsuarioSessao(Long id, String nome, String email, String whatsapp) {
 
 		static UsuarioSessao de(Usuario u) {
-			return new UsuarioSessao(u.getId(), u.getNome(), u.getEmail());
+			return new UsuarioSessao(u.getId(), u.getNome(), u.getEmail(), u.getWhatsapp());
 		}
 
 	}
@@ -42,13 +43,21 @@ public final class AcessoDtos {
 			@NotBlank(message = "Escreva o e-mail.") @Email(message = "Confira o e-mail.")
 			@Size(max = 254, message = "E-mail muito longo.") String email,
 			@NotBlank(message = "Defina uma senha.")
-			@Size(min = SENHA_MINIMA, max = 128, message = "Use de 8 a 128 caracteres.") String senha) {
+			@Size(min = SENHA_MINIMA, max = 128, message = "Use de 8 a 128 caracteres.") String senha,
+			@Size(max = 20, message = "Confira o WhatsApp.") String whatsapp) {
+
+		/** Sem WhatsApp (o primeiro usuário, criado na subida). */
+		public NovoUsuario(String nome, String email, String senha) {
+			this(nome, email, senha, null);
+		}
+
 	}
 
 	public record EditarUsuario(
 			@NotBlank(message = "Escreva o nome.") @Size(max = 120, message = "Use até 120 caracteres.") String nome,
 			@NotBlank(message = "Escreva o e-mail.") @Email(message = "Confira o e-mail.")
-			@Size(max = 254, message = "E-mail muito longo.") String email) {
+			@Size(max = 254, message = "E-mail muito longo.") String email,
+			@Size(max = 20, message = "Confira o WhatsApp.") String whatsapp) {
 	}
 
 	public record NovaSenha(@NotBlank(message = "Defina uma senha.")
@@ -58,11 +67,11 @@ public final class AcessoDtos {
 	public record Situacao(@NotNull Boolean ativo) {
 	}
 
-	public record UsuarioItem(Long id, String nome, String email, boolean ativo, Instant criadoEm,
+	public record UsuarioItem(Long id, String nome, String email, String whatsapp, boolean ativo, Instant criadoEm,
 			Instant ultimoAcessoEm, boolean voce) {
 
 		static UsuarioItem de(Usuario u, Long idAtual) {
-			return new UsuarioItem(u.getId(), u.getNome(), u.getEmail(), u.isAtivo(), u.getCriadoEm(),
+			return new UsuarioItem(u.getId(), u.getNome(), u.getEmail(), u.getWhatsapp(), u.isAtivo(), u.getCriadoEm(),
 					u.getUltimoAcessoEm(), u.getId().equals(idAtual));
 		}
 

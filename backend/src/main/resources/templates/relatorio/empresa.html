@@ -390,7 +390,7 @@
         <li th:if="${r.porCargo != null}"><span>Em que nível a carreira trava, por cargo</span><span th:text="${r.paginas.cargos}">3</span></li>
         <li><span>Forças e pontos de apoio por dimensão</span><span th:text="${r.paginas.dimensoes}">3</span></li>
         <li th:if="${!r.paginasPerguntas.isEmpty()}"><span>O que os líderes responderam</span><span th:text="${r.paginas.perguntas}">4</span></li>
-        <li><span>O que fazer com cada grupo</span><span th:text="${r.paginas.faixas}">5</span></li>
+        <li><span th:text="${r.comAcoes()} ? 'O que fazer com cada grupo' : 'O que cada faixa quer dizer'">O que fazer com cada grupo</span><span th:text="${r.paginas.faixas}">5</span></li>
         <li><span>Como ler este relatório</span><span th:text="${r.paginas.metodologia}">6</span></li>
       </ol>
       <p th:if="${!r.completo}" style="margin-top:8px;font-size:11.5px;line-height:1.45;color:var(--abeto-2);">Cargos e perguntas entram no resultado final. Enquanto a avaliação está aberta, o resultado só muda a cada 3 respostas novas, para ninguém ser identificado.</p>
@@ -653,13 +653,20 @@
   <footer th:replace="~{:: rodape(${r.paginas.perguntas + it.index})}"></footer>
 </section>
 
-<!-- ===================== O que fazer por faixa ===================== -->
+<!-- ===================== O que fazer por faixa (no PDF do gestor: o que cada faixa quer dizer) ===================== -->
 <section class="pagina">
   <header th:replace="~{:: topo}"></header>
   <div class="abertura">
-    <p class="rotulo">Recomendações</p>
-    <h2 class="display">O que fazer com cada grupo</h2>
-    <p>Cada líder já recebeu o próprio relatório, com os próximos passos dele. Este relatório não diz quem está em cada faixa: as ações abaixo são para o grupo e funcionam melhor quando oferecidas a todos.</p>
+    <th:block th:if="${r.comAcoes()}">
+      <p class="rotulo">Recomendações</p>
+      <h2 class="display">O que fazer com cada grupo</h2>
+      <p>Cada líder já recebeu o próprio relatório, com os próximos passos dele. Este relatório não diz quem está em cada faixa: as ações abaixo são para o grupo e funcionam melhor quando oferecidas a todos.</p>
+    </th:block>
+    <th:block th:unless="${r.comAcoes()}">
+      <p class="rotulo">Faixas</p>
+      <h2 class="display">O que cada faixa quer dizer</h2>
+      <p>Cada líder já recebeu o próprio relatório, com os próximos passos dele. Este relatório não diz quem está em cada faixa: mostra quantos líderes há em cada uma e o que isso quer dizer para a carreira.</p>
+    </th:block>
   </div>
 
   <div class="grupos">

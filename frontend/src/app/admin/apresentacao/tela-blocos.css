@@ -1,0 +1,297 @@
+/* =====================================================================
+   Telas da apresentação: índice, a curva, faixas, dimensões, cargos,
+   ações e resumo.
+   ===================================================================== */
+
+/* ---------------------------------------------------------------------
+   Índice médio
+   --------------------------------------------------------------------- */
+.ap-indice-meio { display: flex; flex: 1; align-items: flex-end; gap: calc(var(--u) * 6); min-height: 0; padding-bottom: calc(var(--u) * 1); }
+.ap-numero-colossal { font-size: calc(var(--u) * 22); font-weight: 250; white-space: nowrap; }
+.ap-indice-lado { display: flex; flex-direction: column; gap: calc(var(--u) * 1.3); max-width: calc(var(--u) * 46); padding-bottom: calc(var(--u) * 1.4); }
+.ap-indice-lado .ap-sub,
+.ap-indice-lado .ap-marcador { margin: 0; }
+
+/* A régua de 0 a 100: as faixas finas, o grupo em cima e a média geral embaixo. */
+.ap-regua { position: relative; margin: calc(var(--u) * 5.4) 0 calc(var(--u) * 5.6); }
+.ap-regua-faixas { position: relative; height: max(3px, calc(var(--u) * 0.55)); }
+.ap-regua-zona {
+  position: absolute;
+  inset-block: 0;
+  background: color-mix(in oklab, var(--cor) 82%, transparent);
+  box-shadow: inset -2px 0 0 var(--ap-fundo);
+}
+.ap-regua-zona span {
+  position: absolute;
+  top: calc(100% + var(--u) * 1.1);
+  left: 0;
+  font-size: max(calc(var(--piso) * 10px), calc(var(--u) * 0.92));
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ap-tinta-2);
+}
+.ap-regua-zona .ap-regua-intervalo { left: auto; right: calc(var(--u) * 0.8); letter-spacing: 0.06em; color: var(--ap-tinta-3); font-variant-numeric: tabular-nums; }
+.ap-regua-grupo {
+  position: absolute;
+  top: calc(var(--u) * -1.6);
+  bottom: calc(var(--u) * -0.6);
+  width: max(2px, calc(var(--u) * 0.16));
+  background: var(--ap-tinta);
+  transform: translateX(-50%);
+  box-shadow: 0 0 calc(var(--u) * 1.2) color-mix(in oklab, var(--ap-tinta) 60%, transparent);
+}
+.ap-regua-grupo span {
+  position: absolute;
+  bottom: calc(100% + var(--u) * 0.6);
+  left: 50%;
+  font-size: max(calc(var(--piso) * 10.5px), calc(var(--u) * 0.98));
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ap-tinta-2);
+  transform: translateX(-50%);
+}
+.ap-regua-grupo span b { color: var(--ap-tinta); letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
+.ap-regua-geral {
+  position: absolute;
+  top: 100%;
+  width: 1px;
+  height: calc(var(--u) * 3.2);
+  background: var(--ap-tinta-3);
+  transform: translateX(-50%);
+}
+.ap-regua-geral span {
+  position: absolute;
+  top: calc(100% + var(--u) * 0.4);
+  left: 50%;
+  font-size: max(calc(var(--piso) * 10px), calc(var(--u) * 0.92));
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  color: var(--ap-tinta-3);
+  transform: translateX(-50%);
+}
+@keyframes ap-deslizar { from { left: 0%; } }
+.ap-tela[data-pos='agora'] .ap-regua-grupo { animation: ap-deslizar 1800ms var(--ap-calmo) 700ms both; }
+
+/* ---------------------------------------------------------------------
+   A curva
+   --------------------------------------------------------------------- */
+.ap-tela[data-tipo='curva'] .ap-marcador { margin-top: calc(var(--u) * 1.4); }
+.ap-figura {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: calc(var(--u) * 1.4) 0 0;
+  padding-bottom: calc(var(--u) * 3);
+  container: figura / size;
+  display: grid;
+  place-items: end center;
+}
+.ap-curva-caixa { display: block; width: min(100cqw, calc(100cqh * var(--razao, 2.5))); }
+.ap-curva { position: relative; width: 100%; }
+.ap-curva-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.ap-curva-base { stroke: var(--ap-linha); stroke-width: 1.5; }
+.ap-curva-brilho { opacity: 0.8; }
+.ap-curva-banda { fill-opacity: 0.22; }
+.ap-curva-divisa { stroke: var(--ap-tinta-3); stroke-width: 1.2; stroke-dasharray: 2 8; }
+.ap-curva-traco {
+  fill: none;
+  stroke: var(--ap-acento);
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 0;
+  filter: drop-shadow(0 0 8px color-mix(in oklab, var(--ap-acento) 50%, transparent));
+}
+.ap-curva-ponto { stroke: var(--ap-fundo); stroke-width: 3; transform-box: fill-box; transform-origin: center; }
+.ap-curva-legenda {
+  position: absolute;
+  display: flex;
+  align-items: baseline;
+  gap: calc(var(--u) * 0.8);
+  margin: 0;
+  white-space: nowrap;
+  transform: translate(-50%, calc(var(--u) * 0.9));
+  font-size: max(calc(var(--piso) * 10.5px), calc(var(--u) * 0.96));
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ap-tinta-2);
+}
+.ap-curva-legenda-nome { display: inline-flex; align-items: center; gap: calc(var(--u) * 0.6); }
+.ap-curva-legenda i { width: calc(var(--u) * 0.75); height: calc(var(--u) * 0.75); border-radius: 999px; }
+.ap-curva-legenda strong {
+  font-family: var(--font-display);
+  font-stretch: 75%;
+  font-size: 2.6em;
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--ap-tinta);
+  font-variant-numeric: tabular-nums;
+}
+@keyframes ap-cair { from { opacity: 0; transform: translate3d(0, -60px, 0) scale(0.6); } 70% { opacity: 1; } }
+@keyframes ap-legenda { from { opacity: 0; transform: translate(-50%, calc(var(--u) * 1.8)); } }
+.ap-tela[data-pos='agora'] .ap-curva-traco { animation: ap-desenhar 2200ms var(--ap-calmo) 250ms both; }
+.ap-tela[data-pos='agora'] .ap-curva-brilho { animation: aparecer 1100ms ease 1100ms both; }
+.ap-tela[data-pos='agora'] .ap-curva-banda { animation: aparecer 1000ms ease both; animation-delay: calc(1400ms + var(--i) * 200ms); }
+.ap-tela[data-pos='agora'] .ap-curva-divisa { animation: aparecer 800ms ease 1600ms both; }
+.ap-tela[data-pos='agora'] .ap-curva-ponto { animation: ap-cair 900ms var(--ap-calmo) both; animation-delay: calc(1900ms + var(--i) * var(--passo, 90ms)); }
+.ap-tela[data-pos='agora'] .ap-curva-legenda { animation: ap-legenda 900ms var(--ap-calmo) both; animation-delay: calc(1700ms + var(--i) * 200ms); }
+
+/* ---------------------------------------------------------------------
+   O que cada faixa quer dizer
+   --------------------------------------------------------------------- */
+.ap-barra-faixas { display: flex; gap: calc(var(--u) * 0.3); height: max(3px, calc(var(--u) * 0.55)); margin-top: calc(var(--u) * 3.4); }
+.ap-barra-faixas span { flex-basis: 0; transform-origin: left center; }
+@keyframes ap-crescer { from { transform: scaleX(0); } }
+.ap-tela[data-pos='agora'] .ap-barra-faixas span { animation: ap-crescer 1200ms var(--ap-calmo) both; animation-delay: calc(500ms + var(--i) * 200ms); }
+.ap-faixas {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: calc(var(--u) * 3) 0 0;
+  padding: 0;
+  list-style: none;
+  min-height: 0;
+}
+.ap-faixas li { min-width: 0; padding: 0 calc(var(--u) * 2.6); border-left: 1px solid var(--ap-linha); }
+.ap-faixas li:first-child { padding-left: 0; border-left: 0; }
+.ap-faixas li.ap-vazia { opacity: 0.4; }
+.ap-faixa-nome {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 0.8);
+  margin: 0;
+  font-size: max(calc(var(--piso) * 10.5px), calc(var(--u) * 0.98));
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ap-tinta-2);
+}
+.ap-faixa-nome i { flex: none; width: calc(var(--u) * 0.75); height: calc(var(--u) * 0.75); border-radius: 999px; background: var(--cor); }
+.ap-faixa-numeros { display: flex; flex-direction: column; align-items: flex-start; gap: calc(var(--u) * 1); margin: calc(var(--u) * 1.6) 0 0; }
+.ap-faixa-numeros .ap-numero { font-size: calc(var(--u) * 7.6); }
+.ap-faixa-leitura {
+  display: -webkit-box;
+  margin-top: calc(var(--u) * 1.6);
+  overflow: hidden;
+  color: var(--ap-tinta-2);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+}
+
+/* ---------------------------------------------------------------------
+   Dimensões
+   --------------------------------------------------------------------- */
+.ap-dimensoes { display: grid; flex: 1; align-content: center; gap: calc(var(--u) * 5); margin: calc(var(--u) * 1.4) 0 calc(var(--u) * 1); min-height: 0; }
+.ap-dimensoes.ap-com-acao { grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); align-items: center; }
+.ap-dimensoes-lista { display: grid; gap: calc(var(--u) * 2.2); margin: 0; padding: 0; list-style: none; }
+.ap-dimensao-topo { display: flex; align-items: flex-end; justify-content: space-between; gap: calc(var(--u) * 2); }
+.ap-dimensao-nome {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: calc(var(--u) * 0.6) calc(var(--u) * 1.4);
+  margin: 0;
+  font-family: var(--font-display);
+  font-variation-settings: 'opsz' 96;
+  font-stretch: 82%;
+  font-size: max(calc(var(--piso) * 18px), calc(var(--u) * 2.3));
+  font-weight: 500;
+  letter-spacing: -0.012em;
+  line-height: 1.1;
+}
+.ap-etiqueta {
+  font-family: var(--font-sans);
+  font-stretch: 100%;
+  font-size: max(calc(var(--piso) * 10px), calc(var(--u) * 0.9));
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.ap-etiqueta[data-destaque='forte'] { color: color-mix(in oklab, var(--color-ascensao) 70%, white); }
+.ap-etiqueta[data-destaque='fragil'] { color: color-mix(in oklab, var(--color-travada) 66%, white); }
+.ap-dimensao-media { font-size: calc(var(--u) * 4.6); }
+.ap-dimensao-barra {
+  position: relative;
+  height: max(3px, calc(var(--u) * 0.45));
+  margin: calc(var(--u) * 1.1) 0 calc(var(--u) * 0.9);
+  background: color-mix(in oklab, var(--ap-tinta) 10%, transparent);
+}
+.ap-dimensao-barra span { position: absolute; inset: 0 auto 0 0; transform-origin: left center; }
+.ap-dimensao-barra i { position: absolute; top: calc(var(--u) * -0.7); bottom: calc(var(--u) * -0.7); width: 1px; background: var(--ap-tinta); transform: translateX(-50%); }
+.ap-tela[data-pos='agora'] .ap-dimensao-barra span { animation: ap-crescer 1400ms var(--ap-calmo) both; animation-delay: calc(600ms + var(--i) * 160ms); }
+.ap-acao-dimensao {
+  padding: calc(var(--u) * 2.4) calc(var(--u) * 2.6);
+  border-left: max(2px, calc(var(--u) * 0.16)) solid var(--color-travada);
+  background: color-mix(in oklab, var(--ap-tinta) 5%, transparent);
+}
+.ap-acao-dimensao .ap-rotulo-pequeno { color: color-mix(in oklab, var(--color-travada) 66%, white); }
+.ap-acao-dimensao .ap-texto { margin-top: calc(var(--u) * 1.2); font-size: max(calc(var(--piso) * 15px), calc(var(--u) * 1.55)); }
+
+/* ---------------------------------------------------------------------
+   Cargos
+   --------------------------------------------------------------------- */
+.ap-cargos { display: grid; flex: 1; align-content: center; gap: calc(var(--u) * 5); margin-top: calc(var(--u) * 2); min-height: 0; }
+.ap-cargos.ap-com-tempos { grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr); align-items: center; }
+.ap-escada { display: grid; margin: 0; padding: 0; list-style: none; }
+.ap-escada li {
+  display: grid;
+  grid-template-columns: minmax(0, 15fr) minmax(0, 24fr) auto;
+  align-items: center;
+  gap: calc(var(--u) * 2.4);
+  padding: calc(var(--u) * 1.1) calc(var(--u) * 1.2);
+  border-top: 1px solid var(--ap-linha);
+}
+.ap-escada li:first-child { border-top: 0; }
+.ap-escada li.ap-mais-travado { background: color-mix(in oklab, var(--color-travada) 16%, transparent); box-shadow: inset max(2px, calc(var(--u) * 0.16)) 0 0 var(--color-travada); }
+.ap-degrau-nome p { margin: 0; font-size: max(calc(var(--piso) * 15px), calc(var(--u) * 1.55)); font-weight: 600; line-height: 1.15; }
+.ap-degrau-barra { display: flex; gap: calc(var(--u) * 0.2); height: max(3px, calc(var(--u) * 0.5)); background: color-mix(in oklab, var(--ap-tinta) 8%, transparent); }
+.ap-degrau-barra span { flex-basis: 0; }
+.ap-degrau-media { min-width: calc(var(--u) * 4.5); font-size: calc(var(--u) * 3.4); text-align: right; }
+.ap-tempos { padding: calc(var(--u) * 2.2) calc(var(--u) * 2.4); background: color-mix(in oklab, var(--ap-tinta) 5%, transparent); box-shadow: inset 0 0 0 1px var(--ap-linha); }
+.ap-tempos ul { margin: calc(var(--u) * 1) 0 0; padding: 0; list-style: none; }
+.ap-tempos li { display: flex; align-items: baseline; justify-content: space-between; gap: calc(var(--u) * 1.5); padding: calc(var(--u) * 0.85) 0; border-top: 1px solid var(--ap-linha); }
+.ap-tempos li:first-child { border-top: 0; }
+.ap-tempos .ap-numero { font-size: 1.9em; }
+
+/* ---------------------------------------------------------------------
+   O que a empresa pode fazer
+   --------------------------------------------------------------------- */
+.ap-acoes {
+  display: grid;
+  flex: 1;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  align-content: center;
+  gap: calc(var(--u) * 4);
+  margin: 0;
+  padding: calc(var(--u) * 2.4) 0 0;
+  list-style: none;
+  min-height: 0;
+}
+.ap-acoes li { min-width: 0; padding-top: calc(var(--u) * 2); border-top: 1px solid color-mix(in oklab, var(--cor) 80%, white); }
+.ap-acao-numero { font-size: calc(var(--u) * 5); color: color-mix(in oklab, var(--cor) 74%, white); }
+.ap-acao-texto { margin: calc(var(--u) * 1.6) 0 0; font-size: max(calc(var(--piso) * 15px), calc(var(--u) * 1.62)); line-height: 1.42; text-wrap: pretty; }
+
+/* ---------------------------------------------------------------------
+   Resumo
+   --------------------------------------------------------------------- */
+.ap-resumo {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-content: center;
+  gap: calc(var(--u) * 4.4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-height: 0;
+}
+.ap-resumo li { min-width: 0; padding-top: calc(var(--u) * 2.4); border-top: 1px solid var(--ap-linha); }
+.ap-resumo-numero { font-size: calc(var(--u) * 11); white-space: nowrap; }
+.ap-resumo-rotulo { margin: calc(var(--u) * 1.8) 0 calc(var(--u) * 0.4); font-size: max(calc(var(--piso) * 16px), calc(var(--u) * 1.8)); font-weight: 500; }

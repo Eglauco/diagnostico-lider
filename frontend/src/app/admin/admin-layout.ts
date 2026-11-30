@@ -9,7 +9,7 @@ import { DialogoMinhaSenha } from './acesso/dialogo-minha-senha';
 import { MenuConta } from './acesso/menu-conta';
 import { SessaoPainel } from './acesso/sessao';
 
-type Secao = 'empresas' | 'geral' | 'usuarios' | null;
+type Secao = 'empresas' | 'geral' | 'marca' | 'usuarios' | null;
 
 @Component({
   selector: 'app-admin-layout',
@@ -43,6 +43,7 @@ type Secao = 'empresas' | 'geral' | 'usuarios' | null;
           <a routerLink="/administrador/geral" class="aba inline-flex" aria-label="Diagnóstico Geral" [attr.aria-current]="secao() === 'geral' ? 'page' : null">
             <span class="sm:hidden">Geral</span><span class="hidden sm:inline">Diagnóstico Geral</span>
           </a>
+          <a routerLink="/administrador/sua-marca" class="aba hidden md:inline-flex" [attr.aria-current]="secao() === 'marca' ? 'page' : null">Sua marca</a>
           <a routerLink="/administrador/usuarios" class="aba hidden sm:inline-flex" [attr.aria-current]="secao() === 'usuarios' ? 'page' : null">Usuários</a>
         </nav>
 
@@ -70,6 +71,7 @@ export class AdminLayout {
     const url = this.url();
     if (url.startsWith('/administrador/geral')) return 'geral';
     if (url.startsWith('/administrador/usuarios')) return 'usuarios';
+    if (url.startsWith('/administrador/sua-marca')) return 'marca';
     // O diagnóstico de um líder pode ser de uma empresa ou do link geral: nenhuma aba acesa.
     if (url.startsWith('/administrador/diagnosticos')) return null;
     return 'empresas';

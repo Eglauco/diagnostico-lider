@@ -12,6 +12,14 @@ export const ROTAS_ADMIN: Routes = [
     loadComponent: () => import('./acesso/admin-entrar').then((m) => m.AdminEntrar),
   },
   {
+    // As notas do apresentador, na outra janela (aberta pela apresentação): a página inteira, sem
+    // o cabeçalho e as abas do painel.
+    path: 'empresas/:id/notas',
+    title: 'Notas do apresentador · Administrador',
+    canActivate: [exigeLogin],
+    loadComponent: () => import('./resultado/notas-pagina').then((m) => m.NotasPagina),
+  },
+  {
     path: '',
     component: AdminLayout,
     canActivate: [exigeLogin],
@@ -68,11 +76,23 @@ export const ROTAS_ADMIN: Routes = [
           // Endereço antigo da página de líderes.
           { path: 'convites', redirectTo: 'lideres' },
           {
+            // O resultado do grupo e a apresentação para a diretoria (?apresentar=3: aberta na tela 3).
+            path: 'resultado',
+            title: 'Resultado · Administrador',
+            loadComponent: () => import('./resultado/admin-resultado').then((m) => m.AdminResultado),
+          },
+          {
             path: 'editar',
             title: 'Marca e cargos · Administrador',
             loadComponent: () => import('./admin-editar-empresa').then((m) => m.AdminEditarEmpresa),
           },
         ],
+      },
+      {
+        // A marca dona do diagnóstico: assina todas as apresentações para a diretoria.
+        path: 'sua-marca',
+        title: 'Sua marca · Administrador',
+        loadComponent: () => import('./sua-marca/sua-marca-pagina').then((m) => m.SuaMarcaPagina),
       },
       {
         path: 'usuarios',

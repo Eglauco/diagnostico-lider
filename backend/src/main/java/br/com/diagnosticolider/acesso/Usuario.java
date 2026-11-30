@@ -42,6 +42,9 @@ public class Usuario {
 	@Column(name = "ultimo_acesso_em")
 	private Instant ultimoAcessoEm;
 
+	/** Só os dígitos (DDD e número); vai no encerramento da apresentação de quem está logado. */
+	private String whatsapp;
+
 	protected Usuario() {
 	}
 
@@ -70,6 +73,15 @@ public class Usuario {
 	public void atualizar(String nome, String email) {
 		this.nome = normalizarNome(nome);
 		this.email = normalizarEmail(email);
+	}
+
+	/** null tira o WhatsApp. Já vem conferido (Telefones) e só com os dígitos. */
+	public void definirWhatsapp(String digitos) {
+		this.whatsapp = digitos == null || digitos.isBlank() ? null : digitos;
+	}
+
+	public String getWhatsapp() {
+		return whatsapp;
 	}
 
 	public void trocarSenha(String senhaHash, Instant agora) {

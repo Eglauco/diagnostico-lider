@@ -153,10 +153,14 @@ class AdminEmpresaController {
 			.body(pdf.gerar(dados));
 	}
 
-	/** O mesmo relatório em HTML, para ajustar o layout no navegador. */
+	/**
+	 * O mesmo relatório em HTML, para ajustar o layout no navegador. Com ?paraGestor=true, a versão
+	 * que o gestor recebe (sem as ações).
+	 */
 	@GetMapping(value = "/{id}/relatorio.html", produces = MediaType.TEXT_HTML_VALUE)
-	String relatorioHtml(@PathVariable Long id) {
-		return pdf.html(resultados.relatorio(id));
+	String relatorioHtml(@PathVariable Long id, @RequestParam(defaultValue = "false") boolean paraGestor) {
+		RelatorioEmpresaDados dados = resultados.relatorio(id);
+		return pdf.html(paraGestor ? dados.semAcoes() : dados);
 	}
 
 }

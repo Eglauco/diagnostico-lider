@@ -295,7 +295,8 @@ public class AcompanhamentoService {
 		String aviso = null;
 		if (fim) {
 			try {
-				RelatorioEmpresaDados dados = resultados.relatorio(empresaId);
+				// O PDF anexo é o do gestor: o diagnóstico, sem as ações (o plano fica para a reunião).
+				RelatorioEmpresaDados dados = resultados.relatorio(empresaId).semAcoes();
 				consolidado = new GestorEmail.Consolidado(dados.indice().media(),
 						dados.faixaDaMedia() == null ? null : dados.faixaDaMedia().titulo(), corDaFaixa(dados.faixaDaMedia()),
 						dados.lideres());

@@ -90,8 +90,11 @@ public class LogomarcaService {
 		return empresa == null ? null : MarcaEmpresa.de(empresa, logo(empresa), fundos.fundo(empresa), fundos.capa(empresa));
 	}
 
-	@Transactional
-	public void gravar(Long empresaId, byte[] png) {
+	/**
+	 * Confere que é mesmo um PNG de tamanho razoável e devolve a largura e a altura. Também vale
+	 * para a marca de quem apresenta (ApresentadorService).
+	 */
+	public static int[] conferirPng(byte[] png) {
 		if (png == null || png.length == 0) {
 			throw new RegraNegocioException("Envie a imagem da logomarca.");
 		}
@@ -101,7 +104,12 @@ public class LogomarcaService {
 		if (!Arrays.equals(Arrays.copyOf(png, ASSINATURA_PNG.length), ASSINATURA_PNG)) {
 			throw new RegraNegocioException("Envie a logomarca em PNG.");
 		}
-		int[] tamanho = tamanho(png);
+		return tamanho(png);
+	}
+
+	@Transactional
+	public void gravar(Long empresaId, byte[] png) {
+		int[] tamanho = conferirPng(png);
 		Empresa empresa = buscar(empresaId);
 
 		Integer anterior = empresa.trocarLogo(tamanho[0], tamanho[1]);

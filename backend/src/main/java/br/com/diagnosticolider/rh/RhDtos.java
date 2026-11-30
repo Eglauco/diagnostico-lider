@@ -76,9 +76,19 @@ final class RhDtos {
 	record ResultadoRh(String estado, int concluidos, int minimo, int respostas, Instant atualizadoEm, int novas,
 			int faltamParaAtualizar, int faltamParaAbrir, Dados dados) {
 
-		static ResultadoRh de(ResultadoDaEmpresa.Resultado r) {
+		/** Para o gestor: o diagnóstico, sem as ações (o plano fica para a reunião com a diretoria). */
+		static ResultadoRh paraGestor(ResultadoDaEmpresa.Resultado r) {
+			return de(r, r.dados() == null ? null : r.dados().semAcoes());
+		}
+
+		/** Para o painel: o mesmo resultado, com as ações por faixa e por dimensão (a apresentação usa). */
+		static ResultadoRh paraPainel(ResultadoDaEmpresa.Resultado r) {
+			return de(r, r.dados());
+		}
+
+		private static ResultadoRh de(ResultadoDaEmpresa.Resultado r, RelatorioEmpresaDados dados) {
 			return new ResultadoRh(r.estado().name(), r.concluidos(), r.minimo(), r.respostas(), r.atualizadoEm(),
-					r.novas(), r.faltamParaAtualizar(), r.faltamParaAbrir(), r.dados() == null ? null : Dados.de(r.dados()));
+					r.novas(), r.faltamParaAtualizar(), r.faltamParaAbrir(), dados == null ? null : Dados.de(dados));
 		}
 
 	}
