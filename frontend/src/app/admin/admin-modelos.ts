@@ -32,7 +32,7 @@ export interface LinkEmpresa {
   codigo: string;
   url: string;
   ativo: boolean;
-  /** A página do RH da empresa (/acompanhar/{codigo}): abre direto nela. */
+  /** A página do RH da empresa (/portal-gestor/{codigo}): abre direto nela. */
   paginaRh: string;
 }
 
@@ -342,7 +342,7 @@ export interface PainelAcompanhamento {
   historico: ItemAcompanhamento[];
 }
 
-/** A página do RH (/acompanhar): cada gestor, quando entrou e quando o acesso foi mandado. */
+/** A página do RH (/portal-gestor): cada gestor, quando entrou e quando o acesso foi mandado. */
 export interface AcessosRh {
   pagina: string;
   gestores: AcessoDoGestor[];

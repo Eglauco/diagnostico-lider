@@ -44,10 +44,15 @@ export const semMovimento = () => matchMedia('(prefers-reduced-motion: reduce)')
  * muda de tamanho. Chame no construtor (precisa do contexto de injeção).
  */
 export function telaDeComputador(): Signal<boolean> {
-  const consulta = matchMedia('(min-width: 64rem)');
-  const larga = signal(consulta.matches);
-  const mudou = (e: MediaQueryListEvent) => larga.set(e.matches);
+  return telaQueCombina('(min-width: 64rem)');
+}
+
+/** A janela combina com a consulta de mídia, acompanhando quando ela muda. Chame no construtor. */
+export function telaQueCombina(midia: string): Signal<boolean> {
+  const consulta = matchMedia(midia);
+  const combina = signal(consulta.matches);
+  const mudou = (e: MediaQueryListEvent) => combina.set(e.matches);
   consulta.addEventListener('change', mudou);
   inject(DestroyRef).onDestroy(() => consulta.removeEventListener('change', mudou));
-  return larga.asReadonly();
+  return combina.asReadonly();
 }

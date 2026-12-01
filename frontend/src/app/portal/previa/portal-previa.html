@@ -1,0 +1,111 @@
+@if (sobreposicoes.previa(); as aberta) {
+  @if (caixa(); as c) {
+    <div
+      class="pl-previa"
+      role="group"
+      [attr.aria-label]="'Prévia de ' + aberta.titulo.nome"
+      [style.left.px]="c.esquerda"
+      [style.top.px]="c.centroY"
+      [style.width.px]="c.largura"
+      [style.--origem-x.px]="c.origem"
+      [style.--escala]="c.escala"
+      (mouseleave)="sobreposicoes.fecharPrevia()"
+      animate.enter="pl-previa-entra"
+      animate.leave="pl-previa-sai"
+    >
+      <div class="pl-previa-midia">
+        <img [ngSrc]="aberta.titulo.foto + '?ar=16:9'" fill sizes="(min-width: 1400px) 30vw, 50vw" alt="" />
+        @if (aberta.titulo.video && comMovimento) {
+          <video
+            class="pl-previa-video"
+            [class.pronto]="videoPronto()"
+            [src]="urlDoVideo(aberta.titulo.video)"
+            autoplay
+            muted
+            loop
+            playsinline
+            [muted]="!comSom()"
+            (playing)="videoPronto.set(true)"
+          ></video>
+        }
+        <span class="pl-previa-veu"></span>
+        <span class="pl-nome pl-previa-nome">{{ aberta.titulo.nome }}</span>
+        @if (aberta.titulo.video && comMovimento) {
+          <button
+            type="button"
+            class="pl-circulo pl-previa-som"
+            (click)="comSom.set(!comSom())"
+            [attr.aria-label]="comSom() ? 'Desativar som' : 'Ativar som'"
+          >
+            <app-icone [nome]="comSom() ? 'som' : 'mudo'" [tamanho]="16" />
+          </button>
+        }
+      </div>
+
+      <div class="pl-previa-info">
+        <div class="pl-previa-botoes">
+          @if (aberta.titulo.selo === 'Em breve') {
+            <button
+              type="button"
+              class="pl-circulo pl-circulo-cheio"
+              (click)="estado.alternarLembrete(aberta.titulo.id)"
+              [attr.aria-label]="estado.temLembrete(aberta.titulo.id) ? 'Lembrete ativado' : 'Lembrar-me da estreia'"
+              [attr.aria-pressed]="estado.temLembrete(aberta.titulo.id)"
+            >
+              <app-icone [nome]="estado.temLembrete(aberta.titulo.id) ? 'ok' : 'sino'" [tamanho]="20" />
+            </button>
+          } @else {
+            <a class="pl-circulo pl-circulo-cheio" [routerLink]="['/portal-lider/assistir', aberta.titulo.id]" aria-label="Assistir">
+              <app-icone nome="play" [tamanho]="20" />
+            </a>
+          }
+          <button
+            type="button"
+            class="pl-circulo"
+            (click)="estado.alternarLista(aberta.titulo.id)"
+            [attr.aria-pressed]="estado.naLista(aberta.titulo.id)"
+            [attr.aria-label]="estado.naLista(aberta.titulo.id) ? 'Tirar da Minha lista' : 'Pôr na Minha lista'"
+          >
+            <app-icone [nome]="estado.naLista(aberta.titulo.id) ? 'ok' : 'mais'" [tamanho]="20" />
+          </button>
+          <app-portal-avaliacao [tituloId]="aberta.titulo.id" />
+          <a
+            class="pl-circulo pl-previa-abrir"
+            [routerLink]="[]"
+            [queryParams]="{ t: aberta.titulo.id }"
+            queryParamsHandling="merge"
+            [state]="manter"
+            aria-label="Mais informações"
+          >
+            <app-icone nome="seta-baixo" [tamanho]="20" />
+          </a>
+        </div>
+
+        @if (andamento(); as a) {
+          @if (a.rotulo) {
+            <p class="pl-previa-aula"><b>{{ a.rotulo }}</b> "{{ a.nome }}"</p>
+          }
+          <div class="pl-previa-progresso">
+            <span class="pl-barra"><span [style.width.%]="a.fracao * 100"></span></span>
+            <small>{{ a.vistos }} de {{ a.total }}min</small>
+          </div>
+        } @else {
+          <p class="pl-previa-meta">
+            @if (indicado(aberta.titulo)) {
+              <span class="pl-verde">Indicado para você</span>
+            }
+            <span>{{ nomeDoTipo(aberta.titulo) }}</span>
+            <span class="pl-nivel" [attr.aria-label]="'Nível ' + aberta.titulo.nivel">N{{ aberta.titulo.nivel }}</span>
+            <span>{{ aberta.titulo.selo === 'Em breve' ? 'Estreia em ' + aberta.titulo.estreia : duracao(aberta.titulo) }}</span>
+            <span class="pl-etiqueta">Certificado</span>
+          </p>
+          <p class="pl-previa-clima">
+            @for (c of aberta.titulo.clima; track c) {
+              <span>{{ c }}</span>
+            }
+          </p>
+        }
+      </div>
+    </div>
+  }
+}

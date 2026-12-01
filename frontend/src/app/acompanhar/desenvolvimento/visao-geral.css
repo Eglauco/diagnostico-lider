@@ -1,0 +1,164 @@
+/* Visão geral: o copiloto (cartão claro com a borda que acende) e os atalhos das seções. */
+
+.copiloto {
+  position: relative;
+  padding: 20px 18px 22px;
+  border: 1.5px solid transparent;
+  border-radius: 28px;
+  background:
+    linear-gradient(#fff, #fff) padding-box,
+    linear-gradient(135deg, rgb(47 203 107 / 0.55), var(--color-linha) 38%, var(--color-linha) 70%, rgb(15 43 38 / 0.35)) border-box;
+  box-shadow: 0 24px 48px -36px rgb(15 43 38 / 0.6);
+}
+@media (width >= 64rem) {
+  .copiloto {
+    padding: 26px 28px 28px;
+  }
+}
+.rotulo-copiloto {
+  display: inline-flex;
+  min-height: 30px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 12px 0 10px;
+  border-radius: 999px;
+  background: var(--color-abeto);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.selo-copiloto {
+  color: var(--color-abeto-2);
+  font-size: 12.5px;
+}
+.resumo-copiloto {
+  display: grid;
+  gap: 8px;
+  font-size: 16.5px;
+  line-height: 1.5;
+}
+@media (width >= 64rem) {
+  .resumo-copiloto {
+    font-size: 17.5px;
+  }
+}
+
+.acao-copiloto {
+  display: flex;
+  gap: 14px;
+  padding: 14px;
+  border-radius: 20px;
+  background: var(--color-nevoa-2);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-linha) 60%, transparent);
+}
+.icone-copiloto {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  background: var(--color-nevoa);
+  color: var(--color-abeto);
+}
+.icone-copiloto[data-tipo='risco'],
+.icone-copiloto[data-tipo='parou'] {
+  background: #fdedef;
+  color: #a52b40;
+}
+.icone-copiloto[data-tipo='prazo'] {
+  background: #fbf0dc;
+  color: #855300;
+}
+.icone-copiloto[data-tipo='conquista'] {
+  background: #e2f2ea;
+  color: #17714a;
+}
+
+.pergunta {
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1.5px var(--color-linha);
+  color: var(--color-abeto);
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: left;
+  transition: background-color 180ms, box-shadow 180ms, color 180ms;
+}
+.pergunta:hover {
+  box-shadow: inset 0 0 0 1.5px var(--color-abeto-3);
+}
+.pergunta[aria-pressed='true'] {
+  background: var(--color-acao);
+  box-shadow: none;
+  color: var(--color-sobre-acao);
+}
+.resposta-copiloto {
+  padding: 14px 16px;
+  border-radius: 6px 20px 20px 20px;
+  background: var(--color-nevoa-2);
+  font-size: 15.5px;
+  line-height: 1.5;
+  animation: aparecer 220ms ease both;
+}
+.cursor-copiloto {
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  margin-left: 2px;
+  vertical-align: -0.15em;
+  background: var(--color-abeto);
+  animation: piscar 900ms steps(1) infinite;
+}
+@keyframes piscar {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* Os atalhos: o número grande, a frase e o detalhe embaixo. */
+.atalho {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-height: 168px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  padding: 16px;
+  text-align: left;
+}
+.atalho-numero {
+  margin-top: 6px;
+  font-family: var(--font-display);
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1;
+}
+.atalho-texto {
+  font-size: 14px;
+  line-height: 1.3;
+}
+.atalho-detalhe {
+  margin-top: auto;
+  padding-top: 8px;
+  color: var(--color-abeto-2);
+  font-size: 13px;
+  line-height: 1.3;
+}
+@media (width >= 64rem) {
+  .atalho {
+    padding: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .resposta-copiloto,
+  .cursor-copiloto {
+    animation: none;
+  }
+}

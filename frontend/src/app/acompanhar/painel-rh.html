@@ -14,7 +14,7 @@
       <div class="mt-8 flex flex-col gap-2">
         <button type="button" class="botao-primario" (click)="trocarEmail()">Entrar com outro e-mail</button>
         @if (sessao.gestor()?.empresas?.length) {
-          <a routerLink="/acompanhar" class="botao-secundario">{{ sessao.gestor()!.empresas.length === 1 ? 'Ver a empresa que você acompanha' : 'Ver as empresas que você acompanha' }}</a>
+          <a routerLink="/portal-gestor" class="botao-secundario">{{ sessao.gestor()!.empresas.length === 1 ? 'Ver a empresa que você acompanha' : 'Ver as empresas que você acompanha' }}</a>
         }
       </div>
     </div>
@@ -40,7 +40,7 @@
       <p class="mt-3 text-[17px] text-abeto-2" role="alert">{{ e.detail ?? 'Confira a internet e tente de novo.' }}</p>
       <div class="mt-8 flex flex-col gap-2">
         <button type="button" class="botao-primario" (click)="atualizarAgora()">Tentar de novo</button>
-        <a routerLink="/acompanhar" class="botao-secundario">Voltar ao início</a>
+        <a routerLink="/portal-gestor" class="botao-secundario">Voltar ao início</a>
       </div>
     </div>
   }
@@ -60,6 +60,7 @@
                 <span class="sr-only">(ainda fechado)</span>
               }
             </button>
+            <button type="button" role="tab" class="aba-topo" [attr.aria-selected]="abaAtual() === 'desenvolvimento'" (click)="trocarAba('desenvolvimento')">Desenvolvimento</button>
           </div>
         </nav>
 
@@ -82,8 +83,13 @@
                   Entrou como<br /><strong class="font-semibold break-all text-abeto">{{ sessao.gestor()?.email }}</strong>
                 </p>
                 @if (outrasEmpresas()) {
-                  <a routerLink="/acompanhar" class="flex min-h-13 items-center px-5 text-[16px] font-semibold hover:bg-nevoa-2" (click)="menuAberto.set(false)">Trocar de empresa</a>
+                  <a routerLink="/portal-gestor" class="flex min-h-13 items-center px-5 text-[16px] font-semibold hover:bg-nevoa-2" (click)="menuAberto.set(false)">Trocar de empresa</a>
                 }
+                <!-- Conta única: o mesmo e-mail e a mesma senha abrem o Portal do Líder. -->
+                <a routerLink="/portal-lider" class="flex min-h-13 flex-col justify-center px-5 py-2.5 hover:bg-nevoa-2" (click)="menuAberto.set(false)">
+                  <span class="text-[16px] font-semibold">Portal do Líder</span>
+                  <span class="text-[13px] text-abeto-2">Trilhas e palestras, com a mesma conta</span>
+                </a>
                 <button type="button" class="flex min-h-13 w-full items-center px-5 text-left text-[16px] font-semibold text-travada hover:bg-nevoa-2" (click)="sair()">Sair deste aparelho</button>
               </div>
             }
@@ -97,30 +103,55 @@
       @if (p.empresa.capa || p.empresa.fundo) {
         <app-capa-empresa-rh class="mt-2 mb-2 lg:mt-1 lg:mb-4" [empresa]="p.empresa" />
       }
-      @if (abaAtual() === 'participacao') {
-        <app-participacao-rh
-          [painel]="p"
-          [empresaId]="empresaId()"
-          [agora]="agora()"
-          [atualizado]="atualizadoTexto()"
-          [atualizando]="atualizando()"
-          (atualizar)="atualizarAgora()"
-          (verResultado)="trocarAba('resultado')"
-          [liderAberto]="liderId()"
-          (abrirLider)="abrirLider($event)"
-          (trocarLider)="trocarLider($event)"
-          (fecharLider)="fecharLider()"
-        />
-      } @else {
-        <app-resultado-rh
-          [resultado]="resultado.value()"
-          [carregando]="resultado.isLoading() && !resultado.hasValue()"
-          [erro]="resultado.error() ? 'Não deu para carregar o resultado agora. Tente de novo em instantes.' : null"
-          [empresaId]="empresaId()"
-          [empresa]="p.empresa.nome"
-          [encerraEm]="p.encerraEm"
-          [agora]="agora()"
-        />
+      @switch (abaAtual()) {
+        @case ('participacao') {
+          <app-participacao-rh
+            [painel]="p"
+            [empresaId]="empresaId()"
+            [agora]="agora()"
+            [atualizado]="atualizadoTexto()"
+            [atualizando]="atualizando()"
+            (atualizar)="atualizarAgora()"
+            (verResultado)="trocarAba('resultado')"
+            [liderAberto]="liderId()"
+            (abrirLider)="abrirLider($event)"
+            (trocarLider)="trocarLider($event)"
+            (fecharLider)="fecharLider()"
+          />
+        }
+        @case ('resultado') {
+          <app-resultado-rh
+            [resultado]="resultado.value()"
+            [carregando]="resultado.isLoading() && !resultado.hasValue()"
+            [erro]="resultado.error() ? 'Não deu para carregar o resultado agora. Tente de novo em instantes.' : null"
+            [empresaId]="empresaId()"
+            [empresa]="p.empresa.nome"
+            [encerraEm]="p.encerraEm"
+            [agora]="agora()"
+          />
+        }
+        @case ('desenvolvimento') {
+          <!-- O catálogo do Portal do Líder só carrega quando a aba abre. -->
+          @defer (on immediate) {
+            <app-desenvolvimento-rh
+              [painel]="p"
+              [resultado]="resultado.value()"
+              [empresaId]="empresaId()"
+              [liderAberto]="liderId()"
+              (abrirLider)="abrirLider($event)"
+              (trocarLider)="trocarLider($event)"
+              (fecharLider)="fecharLider()"
+              (verParticipacao)="trocarAba('participacao')"
+              [secao]="secao()"
+              (trocarSecao)="trocarSecao($event)"
+            />
+          } @placeholder {
+            <div class="grid min-h-[50dvh] place-items-center" aria-busy="true">
+              <span class="size-8 animate-spin rounded-full border-[3px] border-linha border-t-abeto" aria-hidden="true"></span>
+              <span class="sr-only">Carregando o desenvolvimento…</span>
+            </div>
+          }
+        }
       }
 
       <footer class="mt-14 flex flex-col items-center gap-3 text-center">
@@ -128,14 +159,18 @@
           <app-credito-diagnostico class="inline-flex" />
         }
         <p class="max-w-sm text-[13px] leading-snug text-abeto-2">
-          Só números do grupo: o resultado e as respostas de cada líder ficam com ele.
+          @if (abaAtual() === 'desenvolvimento') {
+            Você vê o uso do Portal do Líder de cada líder. O resultado do diagnóstico continua só do grupo.
+          } @else {
+            Só números do grupo: o resultado e as respostas de cada líder ficam com ele.
+          }
         </p>
       </footer>
     </main>
 
     <!-- Abas no polegar (celular). -->
     <nav class="abas-rodape sticky bottom-0 z-30 lg:hidden" aria-label="Seções">
-      <div class="grid grid-cols-2" role="tablist">
+      <div class="grid grid-cols-3" role="tablist">
         <button type="button" role="tab" class="aba-rodape" [attr.aria-selected]="abaAtual() === 'participacao'" (click)="trocarAba('participacao')">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <circle cx="9" cy="8" r="3.2" /><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5" stroke-linecap="round" />
@@ -152,6 +187,13 @@
           @if (resultado.value()?.estado === 'AGUARDANDO') {
             <span class="sr-only">(ainda fechado)</span>
           }
+        </button>
+        <button type="button" role="tab" class="aba-rodape" [attr.aria-selected]="abaAtual() === 'desenvolvimento'" (click)="trocarAba('desenvolvimento')">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M3.5 17.5l5-5 3.5 3 8-8.5" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M15 7h5v5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          Desenvolvimento
         </button>
       </div>
     </nav>

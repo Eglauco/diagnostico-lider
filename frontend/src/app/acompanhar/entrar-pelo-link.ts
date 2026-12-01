@@ -6,7 +6,7 @@ import { Marca } from '../compartilhado/marca';
 import { GestorRh, SessaoRh } from './rh-api';
 
 /**
- * /acompanhar/entrar?empresa=demo#token: o botão do e-mail. O token vem depois do # (não passa pelo
+ * /portal-gestor/entrar?empresa=demo#token: o botão do e-mail. O token vem depois do # (não passa pelo
  * servidor nem por quem pré-visualiza links) e é trocado pelo acesso com um POST, uma vez só.
  * ?empresa= é a empresa do e-mail: depois de entrar, a página abre nela.
  */
@@ -19,10 +19,10 @@ import { GestorRh, SessaoRh } from './rh-api';
       <header class="flex min-h-12 items-center"><app-marca /></header>
       <div class="flex flex-1 flex-col justify-center pb-24">
         @if (erro(); as e) {
-          <p class="rotulo surgir text-brasa-escura" style="--i: 0">Acompanhamento da avaliação</p>
+          <p class="rotulo surgir text-brasa-escura" style="--i: 0">Portal do Gestor</p>
           <h1 class="display surgir mt-2 text-[34px] leading-[1.05] font-bold" style="--i: 1">Este botão não entra mais</h1>
           <p class="surgir mt-4 text-[17px] leading-snug text-abeto-2" style="--i: 2" role="alert">{{ e }}</p>
-          <a [routerLink]="empresa ? ['/acompanhar', empresa] : ['/acompanhar']" class="botao-primario surgir mt-8" style="--i: 3">Receber um código</a>
+          <a [routerLink]="empresa ? ['/portal-gestor', empresa] : ['/portal-gestor']" class="botao-primario surgir mt-8" style="--i: 3">Entrar com e-mail e senha</a>
         } @else {
           <div class="flex flex-col items-center gap-4 text-center" aria-busy="true">
             <span class="size-9 animate-spin rounded-full border-[3px] border-linha border-t-abeto" aria-hidden="true"></span>
@@ -46,7 +46,7 @@ export class EntrarPeloLink {
     // O token sai da barra de endereço na hora: não fica no histórico nem num print da tela.
     history.replaceState(history.state, '', location.pathname);
     if (!link) {
-      void this.router.navigate(['/acompanhar'], { replaceUrl: true });
+      void this.router.navigate(['/portal-gestor'], { replaceUrl: true });
       return;
     }
     void this.entrar(link);
@@ -70,6 +70,6 @@ export class EntrarPeloLink {
 
   private seguir(gestor: GestorRh) {
     const destino = this.empresa ? gestor.empresas.find((e) => e.codigo === this.empresa) : undefined;
-    void this.router.navigate(destino ? ['/acompanhar', destino.codigo] : ['/acompanhar'], { replaceUrl: true });
+    void this.router.navigate(destino ? ['/portal-gestor', destino.codigo] : ['/portal-gestor'], { replaceUrl: true });
   }
 }

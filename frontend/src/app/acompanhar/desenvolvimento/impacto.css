@@ -1,0 +1,256 @@
+/* Impacto: a escada sobre a curva da carreira, as réguas de nota e de mercado e os relatos dos desafios. */
+
+.escada-impacto {
+  padding: 20px 18px 18px;
+  border-radius: 28px;
+  background:
+    radial-gradient(90% 60% at 100% 0%, rgb(255 91 55 / 0.09), transparent 70%),
+    #fff;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--color-linha) 80%, transparent),
+    0 24px 48px -36px rgb(15 43 38 / 0.6);
+}
+@media (width >= 64rem) {
+  .escada-impacto {
+    padding: 28px;
+  }
+}
+.subida-traco {
+  stroke-dasharray: 1;
+  animation: desenhar 1400ms var(--ease-mola) both 200ms;
+}
+.numero-degrau {
+  fill: var(--color-abeto);
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+}
+.degraus {
+  display: grid;
+  gap: 4px;
+}
+@media (width >= 64rem) {
+  .degraus {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 8px;
+  }
+}
+.degrau {
+  display: flex;
+  width: 100%;
+  min-height: 56px;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 8px;
+  border-radius: 16px;
+  text-align: left;
+  transition: background-color 160ms;
+}
+.degrau:hover {
+  background: var(--color-nevoa-2);
+}
+.degrau:focus-visible {
+  outline: 2px solid var(--color-acao);
+  outline-offset: 2px;
+}
+@media (width >= 64rem) {
+  .degrau {
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    text-align: center;
+  }
+  .degrau .degrau-numero {
+    display: none;
+  }
+}
+.degrau-numero {
+  display: inline-grid;
+  width: 26px;
+  height: 26px;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: inset 0 0 0 2.5px var(--color-brasa);
+  color: var(--color-abeto);
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+}
+.degrau-numero.degrau-pequeno {
+  width: 22px;
+  height: 22px;
+  margin-right: 4px;
+  font-size: 12px;
+  letter-spacing: 0;
+}
+.degrau-valor {
+  display: block;
+  margin: 2px 0;
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.numero-impacto {
+  font-family: var(--font-display);
+  font-size: 48px;
+  font-weight: 700;
+  line-height: 0.95;
+}
+.numero-impacto span {
+  color: var(--color-abeto-3);
+  font-size: 18px;
+  font-weight: 600;
+}
+.pilula-sobe {
+  background: #e2f2ea;
+  color: #17714a;
+}
+.pilula-desce {
+  background: #fdedef;
+  color: #a52b40;
+}
+
+/* A régua da nota (0 a 10) com o corte de aprovação no 7. */
+.regua-nota {
+  position: relative;
+  height: 10px;
+  margin-top: 6px;
+  border-radius: 999px;
+  background: var(--color-nevoa);
+}
+.regua-nota span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-abeto);
+}
+.regua-nota span.regua-nota-baixa {
+  background: var(--color-abeto-3);
+}
+.regua-nota-corte {
+  position: absolute;
+  top: -4px;
+  left: 70%;
+  width: 3px;
+  height: 18px;
+  border-radius: 2px;
+  background: #a86a00;
+  box-shadow: 0 0 0 2px #fff;
+}
+
+.conta-desafio {
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-linha) 80%, transparent);
+}
+.conta-desafio dt {
+  color: var(--color-abeto-2);
+  font-size: 13px;
+}
+.conta-desafio dd {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 700;
+}
+.conta-desafio.conta-destaque {
+  background: var(--color-abeto);
+  box-shadow: none;
+  color: #fff;
+}
+.conta-desafio.conta-destaque dt {
+  color: rgb(255 255 255 / 0.75);
+}
+.relato-texto {
+  padding: 12px 14px;
+  border-left: 3px solid var(--color-ascensao);
+  border-radius: 4px 16px 16px 4px;
+  background: var(--color-nevoa-2);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* A linha da pesquisa: os meses embaixo e o valor do último ponto. */
+.rotulo-mes {
+  fill: var(--color-abeto-2);
+  font-size: 11px;
+}
+.valor-mes {
+  fill: var(--color-abeto);
+  font-size: 13px;
+  font-weight: 700;
+}
+.destaque-impacto {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: #e7f7ee;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+/* A régua de mercado: o ponto cheio é o seu time; o vazio, a média; o traço, as 25% melhores. */
+.regua-mercado {
+  position: relative;
+  height: 18px;
+  margin-top: 8px;
+}
+.regua-mercado::before {
+  content: '';
+  position: absolute;
+  top: 8px;
+  right: 0;
+  left: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--color-linha);
+}
+.mercado-seu,
+.mercado-media,
+.mercado-top {
+  position: absolute;
+  top: 9px;
+  transform: translate(-50%, -50%);
+}
+.mercado-seu {
+  z-index: 2;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--color-abeto);
+  box-shadow: 0 0 0 2px #fff;
+}
+.mercado-seu.mercado-abaixo {
+  background: var(--color-abeto-2);
+}
+.mercado-media {
+  z-index: 1;
+  width: 14px;
+  height: 14px;
+  border: 2.5px solid var(--color-abeto-3);
+  border-radius: 50%;
+  background: #fff;
+}
+.mercado-top {
+  width: 3px;
+  height: 18px;
+  border-radius: 2px;
+  background: #a86a00;
+}
+.static-ponto {
+  position: static;
+  display: inline-block;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .subida-traco {
+    animation: none;
+  }
+}

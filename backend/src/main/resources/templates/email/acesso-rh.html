@@ -46,8 +46,8 @@
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:20px;" th:style="|margin-top:20px;background:${t.fundo2};border-radius:16px;|">
               <tr>
                 <td align="center" style="padding:22px 12px;">
-                  <span style="font-family:'SF Mono','Roboto Mono',Menlo,Consolas,monospace;font-size:38px;line-height:1;font-weight:700;letter-spacing:0.14em;"
-                        th:text="${a.codigo}">482 913</span>
+                  <!-- 3 + 3 para ler, mas sem um espaço de verdade (os spans ficam colados): copiar traz só os 6 números. -->
+                  <span style="font-family:'SF Mono','Roboto Mono',Menlo,Consolas,monospace;font-size:38px;line-height:1;font-weight:700;letter-spacing:0.14em;"><span th:text="${a.codigo.substring(0, 3)}">482</span><span style="padding-left:0.3em;" th:text="${a.codigo.substring(3)}">913</span></span>
                 </td>
               </tr>
             </table>

@@ -1,0 +1,128 @@
+/* A faixa: 56 px de respiro em cima e embaixo, o painel à esquerda (duas vagas de cartão) e os
+   cartões à direita, no meio da altura. O fundo passa um pouco das bordas e some nelas. */
+:host {
+  display: block;
+}
+
+.pl-colecao {
+  position: relative;
+  isolation: isolate;
+  margin-top: 30px;
+  padding: 56px 0;
+}
+
+.pl-colecao-painel {
+  position: absolute;
+  top: 56px;
+  bottom: 56px;
+  left: var(--pl-margem);
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: calc(2 * (100% - 2 * var(--pl-margem) + var(--pl-vao)) / var(--pl-por-pagina) - var(--pl-vao));
+  text-align: center;
+}
+/* Nada encolhe: o conteúdo cabe nos 336 px da faixa (nome, selo, descrição e botão). */
+.pl-colecao-painel > * {
+  flex-shrink: 0;
+}
+
+.pl-colecao-fileira {
+  display: grid;
+  align-content: center;
+  min-height: 336px;
+  margin: 0;
+}
+
+/* O nome desenhado, no estilo do logo da Alê Prates: a linha de cima leve, a de baixo forte. */
+.pl-colecao-nome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0;
+  color: #fff;
+  font-family: var(--pl-fonte-titulo);
+  line-height: 0.88;
+  text-transform: uppercase;
+  text-shadow: 0 2px 22px rgba(0, 0, 0, 0.35);
+}
+.pl-colecao-cima {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 30px;
+  font-weight: 300;
+  font-stretch: 76%;
+  letter-spacing: 0.06em;
+}
+.pl-colecao-cima app-icone {
+  color: var(--pl-destaque);
+}
+.pl-colecao-baixo {
+  font-size: 68px;
+  font-weight: 800;
+  font-stretch: 75%;
+  letter-spacing: -0.005em;
+}
+
+.pl-colecao-selo {
+  margin: 14px 0 0;
+  padding: 9px 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.45);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.45);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 2.4px;
+  text-transform: uppercase;
+}
+
+.pl-colecao-descricao {
+  max-width: 380px;
+  margin: 18px 0 0;
+  font-size: 19px;
+  line-height: 1.3;
+  text-shadow: 0 1px 10px rgba(0, 0, 0, 0.35);
+}
+
+.pl-colecao-botao {
+  display: inline-flex;
+  align-items: center;
+  height: 48px;
+  margin-top: 22px;
+  padding: 0 22px;
+  border-radius: 999px;
+  background: #fff;
+  color: #0b0b0c;
+  font: 600 18px/1 var(--pl-fonte);
+  text-decoration: none;
+  transition: background-color 150ms;
+}
+.pl-colecao-botao:hover {
+  background: rgba(255, 255, 255, 0.8);
+}
+.pl-colecao-botao:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+/* Telas estreitas: o painel em cima, os cartões embaixo, ocupando a largura toda. */
+.empilhada .pl-colecao-painel {
+  position: relative;
+  top: auto;
+  bottom: auto;
+  left: auto;
+  width: auto;
+  padding: 0 var(--pl-margem);
+}
+.empilhada .pl-colecao-fileira {
+  min-height: 0;
+  margin-top: 26px;
+}
+.empilhada .pl-colecao-baixo {
+  font-size: 58px;
+}
+.empilhada .pl-colecao-descricao {
+  font-size: 17px;
+}

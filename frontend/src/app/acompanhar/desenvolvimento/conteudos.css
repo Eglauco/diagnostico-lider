@@ -1,0 +1,115 @@
+/* Conteúdos: o cartão de cada trilha (abre o gráfico das aulas), o mapa dos horários e os aparelhos. */
+
+.trilha-resumo {
+  display: flex;
+  min-height: 72px;
+  gap: 12px;
+  padding: 14px 16px;
+  transition: background-color 160ms;
+}
+.trilha-resumo:hover {
+  background: var(--color-nevoa-2);
+}
+.trilha-resumo:focus-visible {
+  outline: 2px solid var(--color-acao);
+  outline-offset: -2px;
+  border-radius: 24px;
+}
+
+/* O mapa: 7 dias por 7 horários; cada célula é um alvo com a dica em cima. */
+.mapa-horas table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 2px;
+  table-layout: fixed;
+}
+.mapa-horas th {
+  color: var(--color-abeto-2);
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.mapa-horas thead th {
+  padding-bottom: 4px;
+  text-align: center;
+}
+.mapa-horas thead td,
+.mapa-horas tbody th {
+  width: 34px;
+  text-align: left;
+}
+.mapa-horas td {
+  padding: 0;
+}
+.celula-hora {
+  position: relative;
+  display: block;
+  height: 34px;
+  border-radius: 6px;
+  outline: none;
+}
+.celula-hora:focus-visible {
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 4px var(--color-acao);
+}
+.celula-pico {
+  box-shadow: inset 0 0 0 2px #fff;
+}
+.dica-hora {
+  position: absolute;
+  z-index: 3;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  min-width: 132px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--color-abeto);
+  color: #fff;
+  font-size: 12.5px;
+  line-height: 1.35;
+  text-align: left;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  pointer-events: none;
+  box-shadow: 0 12px 28px -16px rgb(15 43 38 / 0.7);
+}
+.mapa-horas td:nth-child(2) .dica-hora {
+  left: 0;
+  transform: none;
+}
+.mapa-horas td:last-child .dica-hora,
+.mapa-horas td:nth-last-child(2) .dica-hora {
+  right: 0;
+  left: auto;
+  transform: none;
+}
+.dica-hora strong {
+  display: block;
+  font-size: 15px;
+}
+.escala-hora {
+  display: block;
+  width: 96px;
+  height: 8px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, color-mix(in oklab, var(--color-abeto) 10%, var(--color-nevoa)), var(--color-abeto));
+}
+
+/* Celular e computador: uma barra em duas partes, 2 px de ar entre elas e o número dentro. */
+.aparelhos {
+  display: flex;
+  gap: 2px;
+  height: 30px;
+}
+.aparelhos span {
+  display: inline-flex;
+  min-width: 64px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border-radius: 4px;
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 700;
+}

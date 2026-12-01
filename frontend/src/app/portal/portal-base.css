@@ -1,0 +1,136 @@
+/* Peças comuns do portal: botões, selos, o nome desenhado sobre a capa e a barra de progresso.
+   Entra como segundo styleUrl nos componentes que usam essas peças. */
+
+.pl-botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  height: 46px;
+  padding: 0 24px 0 18px;
+  border: 0;
+  border-radius: 999px;
+  font: 600 17px/1 var(--pl-fonte);
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 150ms, transform 150ms;
+}
+.pl-botao:active {
+  transform: scale(0.97);
+}
+.pl-botao-claro {
+  background: #fff;
+  color: #0b0b0c;
+}
+.pl-botao-claro:hover {
+  background: rgba(255, 255, 255, 0.8);
+}
+.pl-botao-cinza {
+  background: var(--pl-botao-cinza);
+  color: #fff;
+  backdrop-filter: blur(6px);
+}
+.pl-botao-cinza:hover {
+  background: rgba(128, 130, 138, 0.62);
+}
+
+.pl-circulo {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 2px solid rgba(255, 255, 255, 0.5);
+  border-radius: 50%;
+  background: rgba(30, 31, 34, 0.6);
+  color: #fff;
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color 150ms, background-color 150ms;
+}
+.pl-circulo:hover {
+  border-color: #fff;
+  background: rgba(255, 255, 255, 0.12);
+}
+.pl-circulo-cheio {
+  border-color: #fff;
+  background: #fff;
+  color: #0b0b0c;
+}
+.pl-circulo-cheio:hover {
+  background: rgba(255, 255, 255, 0.82);
+}
+
+/* Nível do conteúdo (N1, N2, N3), no lugar da classificação indicativa. */
+.pl-nivel {
+  display: inline-grid;
+  place-items: center;
+  min-width: 26px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: var(--pl-destaque);
+  color: var(--pl-sobre-destaque);
+  font: 700 12px/1 var(--pl-fonte);
+  letter-spacing: 0.02em;
+}
+.pl-etiqueta {
+  display: inline-grid;
+  place-items: center;
+  height: 19px;
+  padding: 0 5px;
+  border: 1px solid rgba(255, 255, 255, 0.42);
+  border-radius: 3px;
+  color: rgba(255, 255, 255, 0.82);
+  font: 600 10.5px/1 var(--pl-fonte);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.pl-verde {
+  color: var(--pl-destaque);
+  font-weight: 700;
+}
+
+/* O nome do título desenhado sobre a imagem, no estilo do logo da Alê Prates (Bricolage condensada). */
+.pl-nome {
+  margin: 0;
+  color: #fff;
+  font-family: var(--pl-fonte-titulo);
+  font-weight: 800;
+  font-stretch: 75%;
+  line-height: 0.88;
+  letter-spacing: -0.005em;
+  text-transform: uppercase;
+  text-wrap: balance;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.55);
+}
+
+.pl-barra {
+  position: relative;
+  display: block;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.3);
+  overflow: hidden;
+}
+.pl-barra > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: var(--pl-destaque);
+}
+
+.pl-rotulo {
+  color: var(--pl-texto-3);
+}
+
+a:focus-visible,
+button:focus-visible,
+select:focus-visible,
+input:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}

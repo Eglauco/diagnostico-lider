@@ -1,0 +1,85 @@
+:host {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #26282c;
+}
+:host(.retrato) {
+  aspect-ratio: 2 / 3;
+}
+
+.pl-capa-foto {
+  object-fit: cover;
+}
+.pl-capa-veu {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.66) 0%, rgba(0, 0, 0, 0.12) 52%, rgba(0, 0, 0, 0) 70%);
+}
+
+/* Original Alê Prates: a curva verde do símbolo no canto. */
+.pl-capa-marca {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  color: var(--pl-destaque);
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6));
+}
+
+.pl-capa-nome {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  left: 12px;
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: clamp(17px, 1.5vw, 27px);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+:host(.retrato) .pl-capa-nome {
+  bottom: 16px;
+  font-size: clamp(15px, 1.15vw, 22px);
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+:host(.com-selo) .pl-capa-nome,
+:host(.com-barra) .pl-capa-nome {
+  bottom: 24px;
+}
+
+.pl-capa-top {
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 5px 7px 4px;
+  border-radius: 0 0 0 7px;
+  background: var(--pl-destaque);
+  color: var(--pl-sobre-destaque);
+  font: 800 10px/1 var(--pl-fonte);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.pl-capa-selo {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  padding: 4px 9px 3px;
+  border-radius: 5px 5px 0 0;
+  background: var(--pl-destaque);
+  color: var(--pl-sobre-destaque);
+  font: 700 11px/1.1 var(--pl-fonte);
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.pl-capa-barra {
+  position: absolute;
+  right: 12px;
+  bottom: 10px;
+  left: 12px;
+}

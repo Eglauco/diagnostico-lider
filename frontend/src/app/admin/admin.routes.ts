@@ -82,6 +82,12 @@ export const ROTAS_ADMIN: Routes = [
             loadComponent: () => import('./resultado/admin-resultado').then((m) => m.AdminResultado),
           },
           {
+            // Modo Palco: as palestras na empresa, o telão ao vivo e o resumo anônimo da sala.
+            path: 'palco',
+            title: 'Palco · Administrador',
+            loadComponent: () => import('./palco/admin-palco').then((m) => m.AdminPalco),
+          },
+          {
             path: 'editar',
             title: 'Marca e cargos · Administrador',
             loadComponent: () => import('./admin-editar-empresa').then((m) => m.AdminEditarEmpresa),

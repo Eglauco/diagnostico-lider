@@ -1,0 +1,80 @@
+<h1 class="sr-only">Desenvolvimento dos líderes no Portal do Líder</h1>
+
+<!-- O filtro que vale para a aba inteira: no computador fica na barra das seções; no celular, logo abaixo dela. -->
+<ng-template #filtro let-onde>
+  <div class="filtro-aba">
+    <div class="periodos" role="group" aria-label="Período">
+      @for (p of periodos; track p) {
+        <button type="button" class="periodo" [attr.aria-pressed]="dados.periodo() === p" (click)="dados.periodo.set(p)">{{ p }} dias</button>
+      }
+    </div>
+    @if (dados.cargos().length > 1) {
+      <label [for]="'cargo-' + onde" class="sr-only">Cargo</label>
+      <select #campoCargo [id]="'cargo-' + onde" class="cargo-aba" [value]="dados.cargo() ?? ''" (change)="mudarCargo(campoCargo.value)">
+        <option value="">Todos os cargos</option>
+        @for (c of dados.cargos(); track c) {
+          <option [value]="c" [selected]="c === dados.cargo()">{{ c }}</option>
+        }
+      </select>
+    }
+  </div>
+</ng-template>
+
+<!-- As seções: presas embaixo do cabeçalho enquanto a página rola. -->
+<nav class="nav-secoes" aria-label="Seções do desenvolvimento">
+  <div class="nav-secoes-dentro">
+    <div class="trilho-secoes">
+      @for (s of secoes; track s.id) {
+        <button type="button" class="aba-secao" [attr.aria-current]="secaoAtual() === s.id ? 'page' : null" (click)="irPara(s.id)">
+          {{ s.nome }}
+          @if (pendentes()[s.id]; as n) {
+            <span class="conta-secao" [attr.aria-label]="n === 1 ? '1 pendente' : n + ' pendentes'">{{ n }}</span>
+          }
+        </button>
+      }
+    </div>
+    <div class="hidden lg:block">
+      <ng-container [ngTemplateOutlet]="filtro" [ngTemplateOutletContext]="{ $implicit: 'barra' }" />
+    </div>
+  </div>
+</nav>
+
+<div #topo class="topo-secao">
+  <div class="mt-4 flex flex-wrap items-center justify-between gap-3 lg:hidden">
+    <ng-container [ngTemplateOutlet]="filtro" [ngTemplateOutletContext]="{ $implicit: 'celular' }" />
+  </div>
+  @if (dados.cargo(); as c) {
+    <p class="mt-3 flex flex-wrap items-center gap-x-2 text-[14px] text-abeto-2 lg:mt-4">
+      Mostrando só {{ c }}: {{ dados.linhas().length === 1 ? '1 líder' : dados.linhas().length + ' líderes' }}.
+      <button type="button" class="inline-flex min-h-11 items-center font-semibold text-abeto underline decoration-linha underline-offset-4 hover:decoration-abeto" (click)="dados.cargo.set(null)">
+        Ver todos os cargos
+      </button>
+    </p>
+  }
+</div>
+
+<div class="pt-5 lg:pt-6">
+  @switch (secaoAtual()) {
+    @case ('lideres') {
+      <app-secao-lideres (verParticipacao)="verParticipacao.emit()" />
+    }
+    @case ('conteudos') {
+      <app-secao-conteudos />
+    }
+    @case ('metas') {
+      <app-secao-metas />
+    }
+    @case ('engajamento') {
+      <app-secao-engajamento />
+    }
+    @case ('impacto') {
+      <app-secao-impacto />
+    }
+    @default {
+      <app-secao-visao-geral />
+    }
+  }
+</div>
+
+<!-- As folhas (painel do líder, mensagem, indicar, pauta, obrigatória, resumo), o aviso e o relatório impresso. -->
+<app-folhas-rh (fecharLider)="fecharLider.emit()" (trocarLider)="trocarLider.emit($event)" />

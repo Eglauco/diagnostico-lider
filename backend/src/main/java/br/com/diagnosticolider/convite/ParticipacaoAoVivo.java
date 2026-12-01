@@ -4,7 +4,7 @@ import java.time.Instant;
 import java.util.List;
 
 /**
- * A participação para a tela do RH (/acompanhar): os mesmos grupos do relatório em PDF, com as
+ * A participação para a tela do RH (/portal-gestor): os mesmos grupos do relatório em PDF, com as
  * datas de verdade (a tela escreve "há 5 min"). Só situação e contato: nenhuma resposta nem
  * resultado individual.
  *

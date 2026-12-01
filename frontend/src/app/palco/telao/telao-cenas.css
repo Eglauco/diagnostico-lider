@@ -1,0 +1,147 @@
+/* =====================================================================
+   As cenas do telão: a coleta (QR Code e contador), a revelação (a frase
+   sobre a curva) e as perguntas (barras). A curva e os pontos ficam em
+   telao-curva.css.
+   ===================================================================== */
+
+.tl-cena { position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; }
+.tl-texto { grid-area: 1 / 1; display: grid; min-height: 0; }
+.tl-texto > * { grid-area: 1 / 1; min-width: 0; }
+/* Nas perguntas e no diagnóstico, o texto ocupa a cena inteira, por cima da curva escondida. */
+.tl-cena:is([data-fase='pergunta'], [data-fase='diagnostico']) .tl-texto { grid-row: 1 / 3; }
+
+.tl-entra { animation: tl-entrar 1000ms var(--tl-calmo) both; }
+/* Vindo da coleta, a frase da revelação espera os pontos pousarem e ganharem cor. */
+:host(.tl-revelando) .tl-revelacao.tl-entra { animation-delay: 2900ms; }
+.tl-sai { animation: tl-sair 360ms ease both; pointer-events: none; }
+@keyframes tl-entrar { from { opacity: 0; transform: translate3d(0, calc(var(--u) * 1.6), 0); } }
+@keyframes tl-sair { to { opacity: 0; transform: translate3d(0, calc(var(--u) * -0.8), 0); } }
+
+/* Coleta --------------------------------------------------------------- */
+.tl-coleta {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: calc(var(--u) * 3.2);
+}
+.tl-qr {
+  position: relative;
+  width: calc(var(--u) * 17);
+  aspect-ratio: 1;
+  padding: calc(var(--u) * 0.8);
+  border-radius: calc(var(--u) * 1.5);
+  background: #fff;
+  box-shadow: 0 calc(var(--u) * 2) calc(var(--u) * 5) calc(var(--u) * -2) #000;
+}
+.tl-qr app-qr-svg { width: 100%; height: 100%; transition: opacity 600ms, filter 600ms; }
+.tl-qr-fechado app-qr-svg { opacity: 0.1; filter: blur(3px); }
+.tl-qr-aviso {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: calc(var(--u) * 2);
+  text-align: center;
+  color: #0f2b26;
+  font-weight: 700;
+  font-size: calc(var(--u) * 1.6);
+  line-height: 1.2;
+}
+.tl-convite { display: flex; flex-direction: column; align-items: flex-start; gap: calc(var(--u) * 1.2); min-width: 0; }
+.tl-ao-vivo { color: var(--tl-acento); }
+.tl-endereco {
+  margin: calc(var(--u) * 0.4) 0 0;
+  padding: calc(var(--u) * 0.5) calc(var(--u) * 1.1);
+  border-radius: calc(var(--u) * 0.7);
+  box-shadow: inset 0 0 0 1px var(--tl-linha);
+  font-family: var(--font-display);
+  font-size: calc(var(--u) * 1.9);
+  font-weight: 600;
+  letter-spacing: -0.005em;
+  color: var(--tl-tinta);
+}
+.tl-contador { display: flex; flex-direction: column; align-items: flex-end; text-align: right; }
+.tl-numero {
+  font-family: var(--font-display);
+  font-variation-settings: 'opsz' 96;
+  font-stretch: 75%;
+  font-weight: 300;
+  font-size: calc(var(--u) * 13);
+  line-height: 0.82;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.tl-legenda {
+  margin-top: calc(var(--u) * 1);
+  font-size: calc(var(--u) * 1.05);
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--tl-tinta-3);
+}
+
+/* Revelação ------------------------------------------------------------ */
+.tl-revelacao {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: calc(var(--u) * 1);
+  /* Embaixo, o espaço dos percentuais das faixas (que ficam em cima da curva). */
+  padding-bottom: calc(var(--u) * 8.6);
+}
+.tl-revelacao .tl-titulo { max-width: none; font-size: calc(var(--u) * 3.8); }
+/* A leitura da faixa em linhas largas: cabe em duas e nunca passa de três, para não encostar
+   nos percentuais mesmo se o texto da faixa crescer. */
+.tl-revelacao .tl-sub {
+  display: -webkit-box;
+  max-width: 118ch;
+  overflow: hidden;
+  font-size: calc(var(--u) * 1.45);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+/* Pergunta ------------------------------------------------------------- */
+.tl-pergunta { display: flex; flex-direction: column; justify-content: center; gap: calc(var(--u) * 1.3); min-height: 0; padding-bottom: calc(var(--u) * 2); }
+.tl-titulo-pergunta { max-width: 46ch; font-size: calc(var(--u) * 3.2); line-height: 1.04; }
+.tl-barras { display: grid; gap: calc(var(--u) * 2); margin: calc(var(--u) * 2.6) 0 0; padding: 0; list-style: none; }
+.tl-barra {
+  display: grid;
+  grid-template-columns: minmax(0, 42%) minmax(0, 1fr) calc(var(--u) * 9);
+  align-items: center;
+  gap: calc(var(--u) * 2.2);
+  font-size: calc(var(--u) * 1.8);
+  line-height: 1.25;
+  animation: tl-entrar 900ms var(--tl-calmo) both;
+  animation-delay: calc(var(--i, 0) * 110ms + 200ms);
+}
+.tl-barra-trilho { height: calc(var(--u) * 1.5); border-radius: 999px; background: var(--tl-linha); overflow: hidden; }
+.tl-barra-cheia {
+  display: block;
+  height: 100%;
+  min-width: calc(var(--u) * 0.6);
+  border-radius: 999px;
+  transform-origin: left;
+  transition: width 1200ms var(--tl-calmo);
+  animation: tl-crescer 1500ms var(--tl-calmo) both;
+  animation-delay: calc(var(--i, 0) * 110ms + 450ms);
+}
+@keyframes tl-crescer { from { transform: scaleX(0); } }
+.tl-barra-pct {
+  font-family: var(--font-display);
+  font-stretch: 75%;
+  font-weight: 300;
+  font-size: calc(var(--u) * 4);
+  line-height: 1;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.tl-barra-pct small, .tl-faixa-pct small { margin-left: 0.06em; font-size: 0.45em; color: var(--tl-tinta-3); }
+
+/* Celular em pé (alguém conferindo o telão): uma coluna só. */
+@media (max-aspect-ratio: 1 / 1) {
+  :host { --u: 2.4vw; }
+  .tl-coleta { grid-template-columns: auto minmax(0, 1fr); }
+  .tl-contador { grid-column: 1 / -1; align-items: flex-start; text-align: left; }
+}

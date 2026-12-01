@@ -11,7 +11,7 @@ import br.com.diagnosticolider.config.AppProperties;
 
 /**
  * Os endereços de uma empresa, pelo código do link dela: os líderes respondem em /c/{codigo} e os
- * gestores acompanham em /acompanhar/{codigo}. Assim o e-mail ou o link copiado abre direto a
+ * gestores acompanham em /portal-gestor/{codigo}. Assim o e-mail ou o link copiado abre direto a
  * empresa certa, mesmo para quem acompanha mais de uma.
  */
 @Component
@@ -42,13 +42,13 @@ public class LinksDaEmpresa {
 		return codigos;
 	}
 
-	/** A página do RH da empresa: /acompanhar/{codigo} (sem link, a página geral, que pergunta qual). */
+	/** A página do RH da empresa: /portal-gestor/{codigo} (sem link, a página geral, que pergunta qual). */
 	public String paginaDoRh(Long empresaId) {
 		return paginaDoRh(codigo(empresaId));
 	}
 
 	public String paginaDoRh(String codigo) {
-		return urlPublica + "/acompanhar" + (codigo == null ? "" : "/" + codigo);
+		return urlPublica + "/portal-gestor" + (codigo == null ? "" : "/" + codigo);
 	}
 
 }

@@ -59,6 +59,12 @@ public class Pergunta {
 	@OrderBy("ordem")
 	private List<Opcao> opcoes = new ArrayList<>();
 
+	/**
+	 * O que o fecho do telão diz de quem escolheu as respostas que mais travam a carreira, depois
+	 * do percentual ("41% não investem..."). Só nas perguntas do palco; null nas outras.
+	 */
+	private String alerta;
+
 	protected Pergunta() {
 	}
 
@@ -112,6 +118,10 @@ public class Pergunta {
 
 	public List<Opcao> getOpcoes() {
 		return opcoes;
+	}
+
+	public String getAlerta() {
+		return alerta;
 	}
 
 }

@@ -1,0 +1,153 @@
+:host {
+  display: block;
+  margin-top: 34px;
+}
+
+.pl-fileira-nome {
+  margin: 0 var(--pl-margem) 10px;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+
+/* A janela corta o trilho nas bordas da tela; o respiro de cima e de baixo guarda o contorno do foco. */
+.pl-janela {
+  position: relative;
+  overflow: hidden;
+  padding: 4px var(--pl-margem);
+}
+
+.pl-trilho {
+  display: flex;
+  gap: var(--pl-vao);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  transform: translate3d(calc(var(--inicio) * (-100% - var(--pl-vao)) / var(--pl-por-pagina)), 0, 0);
+  transition: transform 750ms var(--pl-curva);
+}
+.pl-item {
+  flex: 0 0 calc((100% - (var(--pl-por-pagina) - 1) * var(--pl-vao)) / var(--pl-por-pagina));
+  min-width: 0;
+}
+
+.pl-seta {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: calc(var(--pl-margem) - 6px);
+  padding: 0;
+  border: 0;
+  background: rgba(17, 18, 20, 0.55);
+  color: #fff;
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity 200ms, background-color 200ms;
+}
+.pl-seta-anterior {
+  left: 0;
+  border-radius: 0 8px 8px 0;
+}
+.pl-seta-proxima {
+  right: 0;
+  border-radius: 8px 0 0 8px;
+}
+.pl-janela:hover .pl-seta,
+.pl-seta:focus-visible {
+  opacity: 1;
+}
+.pl-seta:hover {
+  background: rgba(17, 18, 20, 0.8);
+}
+.pl-seta app-icone {
+  transition: transform 150ms;
+}
+.pl-seta:hover app-icone {
+  transform: scale(1.18);
+}
+.pl-seta:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -4px;
+}
+
+/* Top 10, nas proporções de referência (248 × 177): o número na metade esquerda, na altura toda, e o
+   cartaz na metade direita. O número encosta no cartaz e a ponta passa por baixo dele. */
+.pl-top {
+  position: relative;
+  display: block;
+  aspect-ratio: 7 / 5;
+  border-radius: 10px;
+}
+.pl-top:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+/* O número num SVG do tamanho da metade esquerda (70 × 100 = a metade de um cartão 7:5; 1 unidade =
+   1% da altura; o cartaz começa em 70 e cobre a parte do número que passa dele). Posição, largura,
+   brilho e degradê de cada um estão em numeros-top10.ts. Na Bricolage larga (peso 800), os
+   algarismos têm 0,672 do tamanho da fonte e os redondos sobram 0,016 em cima e embaixo: com 137 e a
+   base em 96,3, o contorno (1,52 por fora) vai de 0,5 a 100 e não corta embaixo. */
+.pl-posicao {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 50%;
+  height: 100%;
+  overflow: visible;
+  /* O degradê: cheio no começo do número, transparente a 73% da largura dele (junto do cartaz). */
+  mask-image: linear-gradient(to right, #000 var(--de), transparent var(--ate));
+}
+.pl-posicao text {
+  font-family: var(--pl-fonte-titulo);
+  font-size: 137px;
+  font-weight: 800;
+  font-stretch: 100%;
+}
+.pl-contorno text {
+  fill: none;
+  stroke: rgb(255 255 255 / var(--opacidade));
+  stroke-width: 3.04px;
+  stroke-linejoin: round;
+}
+.pl-miolo text {
+  fill: var(--pl-fundo);
+}
+.pl-top .pl-cartaz {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 50%;
+  aspect-ratio: auto;
+}
+
+/* O título que só os leitores de tela leem (a faixa de coleção mostra o seu, desenhado). */
+.pl-so-leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+/* Com vagas reservadas à esquerda (a faixa de coleção): os cartões começam depois do painel, com o
+   tamanho de sempre, e somem na borda dele ao deslizar. A seta de voltar fica nessa borda. */
+.com-reserva .pl-janela {
+  --vaga: calc((100% - 2 * var(--pl-margem) + var(--pl-vao)) / var(--pl-por-pagina));
+  --borda: calc(var(--pl-margem) + var(--reservados) * var(--vaga) - var(--pl-vao) / 2);
+  clip-path: inset(-6px 0 -6px var(--borda));
+}
+.com-reserva .pl-seta-anterior {
+  left: var(--borda);
+  width: calc(var(--pl-margem) - 6px);
+}
+
+@media (hover: none) {
+  .pl-seta {
+    opacity: 1;
+  }
+}

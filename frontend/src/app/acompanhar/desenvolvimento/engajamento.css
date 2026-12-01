@@ -1,0 +1,189 @@
+/* Engajamento: o ranking, as medalhas, a próxima mentoria (cartão escuro) e as regras dos lembretes. */
+
+.linha-ranking {
+  min-height: 60px;
+  gap: 10px;
+  padding: 8px;
+  border-radius: 16px;
+}
+.posicao {
+  display: grid;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  color: var(--color-abeto-2);
+  font-size: 14px;
+  font-weight: 700;
+}
+.posicao.podio {
+  border-radius: 50%;
+  background: var(--color-abeto);
+  color: #fff;
+}
+.movimento {
+  display: flex;
+  width: 34px;
+  flex: none;
+  justify-content: flex-end;
+  font-size: 13px;
+  font-weight: 700;
+}
+.movimento span {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+}
+
+.vizinhos {
+  overflow: hidden;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--color-linha);
+}
+.vizinhos li {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  font-size: 14px;
+}
+.vizinhos li + li {
+  border-top: 1px solid color-mix(in srgb, var(--color-linha) 70%, transparent);
+}
+.vizinhos .vizinho-eu {
+  background: var(--color-abeto);
+  color: #fff;
+  font-weight: 700;
+}
+
+.medalha {
+  display: grid;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff6e0, #f3dfb0);
+  box-shadow:
+    inset 0 0 0 2px #e9c983,
+    0 6px 14px -8px rgb(168 106 0 / 0.6);
+  color: #7a4d00;
+}
+
+/* A próxima mentoria: cartão escuro com o bloco da data. */
+.mentoria-destaque {
+  padding: 22px 20px;
+  border-radius: 28px;
+  background:
+    radial-gradient(120% 80% at 100% 0%, rgb(47 203 107 / 0.18), transparent 60%),
+    var(--color-abeto);
+  color: #fff;
+  box-shadow: 0 30px 60px -36px rgb(15 43 38 / 0.9);
+}
+@media (width >= 64rem) {
+  .mentoria-destaque {
+    padding: 26px;
+  }
+}
+.data-bloco {
+  display: flex;
+  width: 62px;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 0 9px;
+  border-radius: 16px;
+  background: #fff;
+  color: var(--color-abeto);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.1;
+  text-transform: uppercase;
+}
+.data-bloco strong {
+  font-family: var(--font-display);
+  font-size: 26px;
+  line-height: 1;
+}
+.avatar-inscrito {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border-radius: 50%;
+  background: #dff3e8;
+  box-shadow: 0 0 0 2px var(--color-abeto);
+  color: var(--color-abeto);
+  font-size: 12px;
+  font-weight: 700;
+}
+.avatar-inscrito.avatar-mais {
+  background: rgb(255 255 255 / 0.16);
+  color: #fff;
+}
+.botao-claro {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 20px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--color-abeto);
+  font-size: 15px;
+  font-weight: 700;
+  transition: transform 160ms var(--ease-mola), background-color 180ms;
+}
+.botao-claro:hover {
+  background: #e7f7ee;
+}
+.botao-claro:active {
+  transform: scale(0.97);
+}
+.botao-claro:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+/* As regras: a desligada fica apagada; a nota diz o próximo envio ou o resultado. */
+.icone-regra {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  place-items: center;
+  border-radius: 13px;
+  background: var(--color-nevoa);
+  color: var(--color-abeto);
+}
+.regra-desligada .icone-regra {
+  color: var(--color-abeto-3);
+}
+.regra-nota {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: var(--color-nevoa-2);
+  font-size: 13.5px;
+  line-height: 1.35;
+}
+.regra-nota app-icone-dev {
+  margin-top: 1px;
+}
+.mensagem-exemplo {
+  padding: 12px 14px;
+  border-radius: 6px 18px 18px 18px;
+  background: #e7f7ee;
+  color: var(--color-abeto);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.resumo-semanal {
+  background:
+    linear-gradient(120deg, rgb(47 203 107 / 0.08), transparent 55%),
+    #fff;
+}

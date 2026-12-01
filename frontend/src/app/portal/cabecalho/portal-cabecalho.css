@@ -1,0 +1,393 @@
+:host {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: block;
+}
+
+.pl-cab {
+  display: flex;
+  align-items: center;
+  gap: 26px;
+  height: 76px;
+  padding: 0 var(--pl-margem);
+  background-color: rgba(11, 12, 13, 0);
+  background-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.8), rgba(0, 0, 0, 0));
+  transition: background-color 400ms linear;
+}
+:host(.rolou) .pl-cab {
+  background-color: #0b0c0d;
+}
+
+/* O logo de uma cor só, branco nas telas escuras (folha da marca). */
+.pl-logo {
+  display: block;
+  flex: none;
+  border-radius: 6px;
+}
+.pl-logo img {
+  display: block;
+  width: auto;
+  height: 34px;
+  filter: brightness(0) invert(1);
+}
+
+.pl-menu ul {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pl-menu a {
+  display: block;
+  padding: 8px 14px;
+  border-radius: 999px;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: color 200ms, background-color 200ms;
+}
+.pl-menu a:hover {
+  color: #fff;
+}
+.pl-menu a.ativo {
+  background: rgba(255, 255, 255, 0.17);
+  color: #fff;
+  font-weight: 600;
+}
+
+.pl-navegar {
+  position: relative;
+  display: none;
+}
+.pl-navegar-botao {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 4px;
+  border: 0;
+  background: none;
+  color: #fff;
+  font: 600 15px/1 var(--pl-fonte);
+  cursor: pointer;
+}
+
+.pl-acoes {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.pl-icone-botao {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: #fff;
+  cursor: pointer;
+  transition: background-color 150ms;
+}
+.pl-icone-botao:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+.pl-contador {
+  position: absolute;
+  top: 5px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--pl-destaque);
+  color: var(--pl-sobre-destaque);
+  font: 800 10px/1 var(--pl-fonte);
+}
+
+/* A busca: só a lupa, que se abre numa pílula com o campo. */
+.pl-busca {
+  display: flex;
+  align-items: center;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  transition: width 300ms var(--pl-curva), border-color 200ms, background-color 200ms;
+}
+.pl-busca.aberta {
+  width: min(330px, 34vw);
+  border-color: rgba(255, 255, 255, 0.55);
+  background: rgba(0, 0, 0, 0.74);
+}
+.pl-busca.aberta:focus-within {
+  border-color: #fff;
+}
+.pl-busca .pl-icone-botao {
+  flex: none;
+}
+.pl-busca-campo {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: #fff;
+  font: 15px var(--pl-fonte);
+  outline: none;
+}
+.pl-busca-campo::placeholder {
+  color: rgba(255, 255, 255, 0.55);
+}
+.pl-busca-campo::-webkit-search-cancel-button {
+  display: none;
+}
+.pl-limpar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 36px;
+  height: 36px;
+  margin-right: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: #fff;
+  cursor: pointer;
+}
+
+.pl-avisos,
+.pl-perfil {
+  position: relative;
+}
+
+.pl-avatar-botao {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: #fff;
+  cursor: pointer;
+}
+.pl-avatar-botao:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+.pl-avatar {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: linear-gradient(140deg, #2fcb6b 0%, #0b2a55 92%);
+  color: #fff;
+  font: 800 17px/1 var(--pl-fonte-titulo);
+}
+.pl-seta-perfil {
+  transition: transform 200ms;
+}
+.pl-avatar-botao[aria-expanded='true'] .pl-seta-perfil {
+  transform: rotate(180deg);
+}
+
+/* Painéis que descem do cabeçalho (navegar, notificações e perfil). */
+.pl-painel {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 5;
+  margin: 0;
+  padding: 8px 0;
+  border: 1px solid var(--pl-linha);
+  border-radius: 12px;
+  background: rgba(17, 18, 20, 0.97);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.6);
+  list-style: none;
+}
+.pl-painel-entra {
+  animation: pl-painel-desce 180ms var(--pl-curva) both;
+}
+@keyframes pl-painel-desce {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+.pl-painel ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pl-painel a {
+  color: #fff;
+  text-decoration: none;
+}
+
+.pl-painel-navegar {
+  right: auto;
+  left: 0;
+  min-width: 220px;
+}
+.pl-painel-navegar a {
+  display: block;
+  padding: 11px 18px;
+  font-size: 15px;
+}
+.pl-painel-navegar a:hover,
+.pl-painel-navegar a.ativo {
+  background: rgba(255, 255, 255, 0.08);
+  font-weight: 600;
+}
+
+.pl-painel-avisos {
+  width: 380px;
+}
+.pl-aviso {
+  display: flex;
+  gap: 12px;
+  padding: 10px 14px;
+}
+.pl-aviso:hover {
+  background: rgba(255, 255, 255, 0.07);
+}
+.pl-aviso-foto {
+  position: relative;
+  flex: none;
+  width: 112px;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 6px;
+}
+.pl-aviso-foto img {
+  object-fit: cover;
+}
+.pl-aviso-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.pl-aviso-texto small {
+  color: var(--pl-texto-3);
+  font-size: 12px;
+}
+
+.pl-painel-perfil {
+  width: 240px;
+}
+.pl-perfil-nome {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 4px 0 6px;
+  padding: 6px 16px;
+  font-weight: 600;
+}
+.pl-avatar-pequeno {
+  width: 28px;
+  height: 28px;
+  font-size: 14px;
+}
+.pl-painel-perfil ul a {
+  display: block;
+  padding: 10px 16px;
+  font-size: 14px;
+}
+.pl-painel-perfil ul a:hover,
+.pl-sair:hover {
+  background: rgba(255, 255, 255, 0.07);
+  text-decoration: underline;
+}
+.pl-perfil-nome small {
+  display: block;
+  margin-top: 2px;
+  color: var(--pl-texto-3);
+  font-size: 12px;
+  font-weight: 400;
+  word-break: break-all;
+}
+.pl-sair {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 12px 16px 6px;
+  border: 0;
+  border-top: 1px solid var(--pl-linha);
+  background: none;
+  color: #fff;
+  font: 14px var(--pl-fonte);
+  text-align: left;
+  cursor: pointer;
+}
+
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+@media (max-width: 1239px) {
+  .pl-menu {
+    display: none;
+  }
+  .pl-navegar {
+    display: block;
+  }
+}
+@media (max-width: 599px) {
+  .pl-cab {
+    gap: 12px;
+    height: 64px;
+  }
+  .pl-logo img {
+    height: 32px;
+  }
+  .pl-busca.aberta {
+    position: absolute;
+    right: var(--pl-margem);
+    left: var(--pl-margem);
+    z-index: 2;
+    width: auto;
+  }
+  .pl-painel-avisos {
+    position: fixed;
+    top: 64px;
+    right: 8px;
+    left: 8px;
+    width: auto;
+  }
+  /* No celular, só o avatar (sem a setinha), e o painel do perfil preso à borda da tela. */
+  .pl-seta-perfil {
+    display: none;
+  }
+  .pl-painel-perfil {
+    position: fixed;
+    top: 64px;
+    right: 8px;
+    width: min(300px, calc(100vw - 16px));
+  }
+  .pl-painel-perfil ul a,
+  .pl-sair {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    padding-top: 0;
+    padding-bottom: 0;
+  }
+}

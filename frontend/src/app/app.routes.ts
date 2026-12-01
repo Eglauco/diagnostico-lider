@@ -25,10 +25,31 @@ export const routes: Routes = [
     title: 'Seu diagnóstico de carreira',
     loadComponent: () => import('./resultado/resultado-pagina').then((m) => m.ResultadoPagina),
   },
-  // Página do RH: os gestores da empresa acompanham a avaliação, sem senha (código por e-mail).
+  // Modo Palco: a plateia da palestra responde pelo celular (QR Code do telão)…
   {
-    path: 'acompanhar',
+    path: 'p/:codigo',
+    title: 'Palestra ao vivo',
+    loadComponent: () => import('./palco/palco-pagina').then((m) => m.PalcoPagina),
+  },
+  // …e o telão mostra a curva da sala ao vivo, em qualquer computador, só com a chave.
+  {
+    path: 'telao/:chave',
+    title: 'Telão · Palestra ao vivo',
+    loadComponent: () => import('./palco/telao/telao-pagina').then((m) => m.TelaoPagina),
+  },
+  // Portal do Gestor (a página do RH): os gestores da empresa acompanham a avaliação, com o e-mail e
+  // a senha da conta, a mesma do Portal do Líder.
+  {
+    path: 'portal-gestor',
     loadChildren: () => import('./acompanhar/acompanhar.routes').then((m) => m.ROTAS_ACOMPANHAR),
+  },
+  // O endereço antigo (/acompanhar/…) dos e-mails já enviados leva ao novo, com a aba e o resto.
+  { path: 'acompanhar', pathMatch: 'full', redirectTo: 'portal-gestor' },
+  { path: 'acompanhar/:empresa', redirectTo: 'portal-gestor/:empresa' },
+  // Portal do Líder: as trilhas e palestras da Alê Prates e mentores, para quem tem conta.
+  {
+    path: 'portal-lider',
+    loadChildren: () => import('./portal/portal.routes').then((m) => m.ROTAS_PORTAL),
   },
   // Painel administrativo (com login: ver admin/acesso/sessao.ts).
   {

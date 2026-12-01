@@ -6,6 +6,7 @@ import localePt from '@angular/common/locales/pt';
 
 import { sessaoExpiradaInterceptor } from './admin/acesso/sessao';
 import { routes } from './app.routes';
+import { contaEncerradaInterceptor } from './portal/conta/conta-portal';
 
 registerLocaleData(localePt);
 
@@ -13,7 +14,7 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     // XSRF fica ligado (padrão): o Angular copia o cookie XSRF-TOKEN no cabeçalho X-XSRF-TOKEN.
-    provideHttpClient(withFetch(), withInterceptors([sessaoExpiradaInterceptor])),
+    provideHttpClient(withFetch(), withInterceptors([sessaoExpiradaInterceptor, contaEncerradaInterceptor])),
     provideRouter(
       routes,
       withComponentInputBinding(),

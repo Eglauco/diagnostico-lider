@@ -1,0 +1,98 @@
+/*
+ * O mural do fundo: as capas do catálogo em fileiras inclinadas, passando devagar (uma para cada
+ * lado). No celular, uma faixa no alto que some no escuro; no computador, a tela toda sob o véu.
+ * Cada fileira tem as capas duas vezes: andar metade da largura volta ao mesmo desenho, sem emenda.
+ */
+.pa-mural {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 0;
+  height: var(--pa-faixa);
+  overflow: hidden;
+  pointer-events: none;
+}
+.pa-mural::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to bottom,
+    rgba(11, 12, 13, 0.7) 0%,
+    rgba(11, 12, 13, 0.36) 30%,
+    rgba(11, 12, 13, 0.72) 68%,
+    var(--pa-fundo) 100%
+  );
+}
+
+/*
+ * As fileiras começam um pouco antes da borda esquerda (a sobra) e giram em torno do centro da tela:
+ * andando para um lado ou para o outro, a tela sempre fica dentro da fileira.
+ */
+.pa-mural-giro {
+  --sobra: 48px;
+  position: absolute;
+  top: 50%;
+  left: calc(-1 * var(--sobra));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  transform-origin: calc(50vw + var(--sobra)) 50%;
+  transform: translateY(-50%) rotate(-9deg);
+}
+
+.pa-mural-fileira {
+  display: flex;
+  width: max-content;
+  animation: pa-desliza 120s linear infinite;
+  will-change: transform;
+}
+.pa-ao-contrario {
+  animation-direction: reverse;
+}
+@keyframes pa-desliza {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.pa-capa {
+  position: relative;
+  flex: none;
+  width: 150px;
+  margin-right: 10px;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #1b1c1f;
+}
+.pa-capa img {
+  object-fit: cover;
+}
+
+@media (min-width: 740px) {
+  .pa-mural {
+    position: fixed;
+    inset: 0;
+    height: auto;
+  }
+  .pa-mural::after {
+    background:
+      radial-gradient(ellipse 58% 62% at 50% 52%, rgba(0, 0, 0, 0.42), rgba(0, 0, 0, 0.86)),
+      linear-gradient(to bottom, rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0) 22%);
+  }
+  .pa-mural-giro {
+    --sobra: 140px;
+    gap: 12px;
+  }
+  .pa-capa {
+    width: clamp(220px, 19vw, 520px);
+    margin-right: 12px;
+    border-radius: 8px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pa-mural-fileira {
+    animation: none;
+  }
+}

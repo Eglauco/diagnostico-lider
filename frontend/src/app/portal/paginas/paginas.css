@@ -1,0 +1,172 @@
+/* O que as páginas do portal dividem: o título da página com o seletor, a lista de fileiras e os
+   avisos de lista vazia. */
+.pl-fileiras {
+  padding-top: 10px;
+}
+
+.pl-topo-pagina {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 22px;
+  padding: 6px var(--pl-margem) 10px;
+}
+.pl-topo-pagina h1 {
+  margin: 0;
+  font-size: clamp(28px, 2.6vw, 38px);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+/* A página de uma coleção em destaque (o "Ver tudo" da faixa): o selo em cima do nome. */
+.pl-topo-colecao {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 18px;
+}
+.pl-topo-selo {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--pl-destaque);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 2.4px;
+  text-transform: uppercase;
+}
+
+/* Fixo logo abaixo do cabeçalho (Navegar por tema). */
+.pl-topo-fixo {
+  position: sticky;
+  top: 76px;
+  z-index: 20;
+  justify-content: space-between;
+  background: var(--pl-fundo);
+}
+
+.pl-escolha {
+  position: relative;
+}
+.pl-escolha-botao,
+.pl-filtros select {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font: 600 14px/1 var(--pl-fonte);
+  cursor: pointer;
+}
+.pl-escolha-lista {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 5;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(160px, 1fr));
+  margin: 0;
+  padding: 10px 0;
+  border: 1px solid var(--pl-linha);
+  border-radius: 12px;
+  background: rgba(17, 18, 20, 0.97);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.6);
+  list-style: none;
+  animation: pl-desce 160ms ease both;
+}
+@keyframes pl-desce {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+.pl-escolha-lista a {
+  display: block;
+  padding: 9px 20px;
+  color: #fff;
+  font-size: 14px;
+  text-decoration: none;
+}
+.pl-escolha-lista a:hover {
+  text-decoration: underline;
+}
+
+.pl-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+.pl-filtros label {
+  color: var(--pl-texto-2);
+}
+.pl-filtros select {
+  appearance: auto;
+  border-radius: 6px;
+}
+
+.pl-vazio {
+  display: grid;
+  place-items: center;
+  gap: 14px;
+  margin: 0 var(--pl-margem);
+  padding: 44px 24px;
+  border-radius: 14px;
+  background: var(--pl-superficie);
+  color: var(--pl-texto-2);
+  font-size: 15px;
+  text-align: center;
+}
+.pl-vazio-icone {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: linear-gradient(140deg, #2fcb6b 0%, #0b2a55 92%);
+  color: #fff;
+}
+.pl-secao-titulo {
+  margin: 38px var(--pl-margem) 12px;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.pl-busca-sugestoes {
+  margin: 10px var(--pl-margem) 28px;
+  color: var(--pl-texto-3);
+  font-size: 15px;
+}
+.pl-busca-sugestoes a {
+  color: #fff;
+  text-decoration: none;
+}
+.pl-busca-sugestoes a:hover {
+  text-decoration: underline;
+}
+.pl-busca-sugestoes span + span::before {
+  content: '|';
+  margin: 0 10px;
+  color: var(--pl-texto-3);
+}
+.pl-sem-resultado {
+  max-width: 640px;
+  margin: 40px auto;
+  padding: 0 var(--pl-margem);
+  font-size: 16px;
+  line-height: 1.6;
+}
+.pl-sem-resultado ul {
+  padding-left: 22px;
+}
+
+a:focus-visible,
+button:focus-visible,
+select:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}

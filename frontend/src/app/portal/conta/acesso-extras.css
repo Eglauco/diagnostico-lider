@@ -1,0 +1,233 @@
+/* A tela de entrada do portal, parte 2: o código, os recados e o que vem depois do formulário. */
+
+/* O código: seis casas desenhadas por cima de um campo só (que o celular preenche sozinho). */
+.pa-codigo {
+  position: relative;
+}
+.pa-codigo-campo {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  opacity: 0;
+  font-size: 16px;
+  cursor: text;
+}
+.pa-casas {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+}
+.pa-casa {
+  display: grid;
+  place-items: center;
+  height: 62px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.32);
+  font: 700 28px/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  transition: box-shadow 160ms;
+}
+.pa-casa-cheia {
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.68);
+}
+.pa-casa-atual {
+  box-shadow:
+    inset 0 0 0 2px var(--pa-verde),
+    0 0 0 4px rgba(47, 203, 107, 0.2);
+}
+.pa-casa-atual::after {
+  content: '';
+  width: 2px;
+  height: 28px;
+  border-radius: 2px;
+  background: var(--pa-verde);
+  animation: pa-pisca 1.1s steps(1) infinite;
+}
+.pa-casa-cheia.pa-casa-atual::after {
+  display: none;
+}
+.pa-codigo-erro .pa-casa {
+  box-shadow: inset 0 0 0 2px var(--pa-erro);
+  animation: pa-treme 360ms var(--pa-curva);
+}
+@keyframes pa-pisca {
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes pa-treme {
+  20%,
+  60% {
+    transform: translateX(-4px);
+  }
+  40%,
+  80% {
+    transform: translateX(4px);
+  }
+}
+
+/* Os recados: o erro (o que o servidor respondeu) e o aviso (de quem mandou para cá). */
+.pa-caixa {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid;
+  border-radius: 10px;
+  font-size: 15px;
+  line-height: 1.45;
+  animation: pa-surge 260ms var(--pa-curva) both;
+}
+.pa-caixa p {
+  margin: 0;
+}
+.pa-caixa app-icone {
+  margin-top: 1px;
+}
+.pa-caixa-erro {
+  border-color: rgba(255, 143, 133, 0.5);
+  background: rgba(255, 143, 133, 0.12);
+}
+.pa-caixa-erro > app-icone {
+  color: var(--pa-erro);
+}
+.pa-caixa-aviso {
+  margin-top: 20px;
+  border-color: rgba(47, 203, 107, 0.5);
+  background: rgba(47, 203, 107, 0.12);
+}
+.pa-caixa-aviso > app-icone {
+  color: var(--pa-verde);
+}
+
+/* ---------------------------------------------------------------- depois do formulário */
+
+.pa-voltar {
+  display: flex;
+  width: fit-content;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  margin: -6px 0 10px -12px;
+  padding: 0 14px 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--pa-texto-2);
+  font: 600 15px var(--font-sans);
+  cursor: pointer;
+}
+.pa-voltar:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.pa-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  margin-top: 8px;
+  color: #fff;
+  font-size: 15px;
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 255, 255, 0.4);
+  text-underline-offset: 4px;
+}
+.pa-link:hover {
+  text-decoration-color: #fff;
+}
+
+/* Botão com cara de link, dentro de uma frase (mande de novo, entrar com este e-mail). */
+.pa-link-forte {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  font: 600 15px var(--font-sans);
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 255, 255, 0.45);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.pa-link-forte:hover {
+  text-decoration-color: #fff;
+}
+.pa-link-forte:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.pa-reenviar {
+  margin: 18px 0 0;
+  color: var(--pa-texto-3);
+  font-size: 15px;
+  line-height: 1.5;
+  text-align: center;
+}
+.pa-espera {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.pa-beneficios {
+  display: grid;
+  gap: 12px;
+  margin: 26px 0 0;
+  padding: 0;
+  color: var(--pa-texto-2);
+  font-size: 15px;
+  line-height: 1.4;
+  list-style: none;
+}
+.pa-beneficios li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.pa-beneficios app-icone {
+  color: var(--pa-verde);
+}
+
+.pa-outro-caminho {
+  margin-top: 26px;
+  padding-top: 20px;
+  border-top: 1px solid rgba(255, 255, 255, 0.14);
+  color: var(--pa-texto-3);
+  font-size: 16px;
+  line-height: 1.5;
+}
+.pa-outro-caminho p {
+  margin: 0;
+}
+.pa-outro-caminho a {
+  color: #fff;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 255, 255, 0.45);
+  text-underline-offset: 4px;
+}
+.pa-outro-caminho a:hover {
+  text-decoration-color: #fff;
+}
+.pa-miudo {
+  margin-top: 10px !important;
+  font-size: 14px;
+}
+
+.pa-so-leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+

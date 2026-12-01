@@ -45,8 +45,11 @@ import br.com.diagnosticolider.empresa.EmpresaRepository;
 import br.com.diagnosticolider.empresa.LogomarcaService;
 import br.com.diagnosticolider.empresa.MarcaEmpresa;
 import br.com.diagnosticolider.relatorio.RelatorioEmpresaDados;
+import br.com.diagnosticolider.portal.CookiePortal;
+import br.com.diagnosticolider.portal.PortalService;
 import br.com.diagnosticolider.relatorio.RelatorioPdfService;
 import br.com.diagnosticolider.rh.RhDtos.Entrar;
+import br.com.diagnosticolider.rh.RhDtos.EntrarComSenha;
 import br.com.diagnosticolider.rh.RhDtos.GestorDto;
 import br.com.diagnosticolider.rh.RhDtos.PainelRh;
 import br.com.diagnosticolider.rh.RhDtos.PedirCodigo;
@@ -57,7 +60,7 @@ import jakarta.validation.Valid;
 import jakarta.servlet.http.HttpServletResponse;
 
 /**
- * A página do RH (/acompanhar): os gestores da empresa entram com um código por e-mail e veem a
+ * A página do RH (/portal-gestor): os gestores da empresa entram com um código por e-mail e veem a
  * participação ao vivo e o resultado do grupo (sempre a foto anônima, ver ResultadoDaEmpresa).
  * Só leitura: nada aqui muda convites, prazos ou diagnósticos.
  */
@@ -88,9 +91,13 @@ class RhController {
 
 	private final ConviteService convites;
 
+	private final PortalService portal;
+
 	RhController(AcessoRhService acessos, ParticipacaoService participacao, ResultadoDaEmpresa resultados,
 			RelatorioPdfService pdf, EmpresaRepository empresas, DiagnosticoRepository diagnosticos,
-			LogomarcaService logomarcas, Clock clock, CampanhaRepository campanhas, ConviteService convites) {
+			LogomarcaService logomarcas, Clock clock, CampanhaRepository campanhas, ConviteService convites,
+			PortalService portal) {
+		this.portal = portal;
 		this.campanhas = campanhas;
 		this.convites = convites;
 		this.acessos = acessos;
@@ -111,11 +118,13 @@ class RhController {
 		csrf.getToken();
 		String token = CookieRh.ler(request);
 		var gestor = acessos.gestor(token).orElse(null);
+		if (gestor == null && token != null) {
+			CookieRh.apagar(request, response);
+		}
 		if (gestor == null) {
-			if (token != null) {
-				CookieRh.apagar(request, response);
-			}
-			return new Sessao(null);
+			// Conta única: quem está conectado ao Portal do Líder e acompanha alguma empresa já entra.
+			var doPortal = RhWebConfig.pelaContaDoPortal(portal, acessos, request, response);
+			return new Sessao(doPortal == null ? null : GestorDto.de(doPortal));
 		}
 		if (gestor.renovado()) {
 			CookieRh.gravar(request, response, token, AcessoRhService.LEMBRAR);
@@ -131,7 +140,7 @@ class RhController {
 	}
 
 	/**
-	 * A marca da empresa para a tela de entrada de /acompanhar/{codigo}: o gestor reconhece que está no
+	 * A marca da empresa para a tela de entrada de /portal-gestor/{codigo}: o gestor reconhece que está no
 	 * lugar certo antes de pedir o código. É a mesma marca pública do link dos líderes (/c/{codigo});
 	 * nada da avaliação sai daqui.
 	 */
@@ -156,11 +165,34 @@ class RhController {
 		return new Sessao(GestorDto.de(entrada.gestor()));
 	}
 
+	/**
+	 * Conta única: o gestor entra com o e-mail e a senha do Portal do Líder. Fica conectado nos dois
+	 * (o cookie do portal vale para a página do RH). Quem não acompanha nenhuma empresa não entra aqui.
+	 */
+	@PostMapping("/entrar-com-senha")
+	Sessao entrarComSenha(@RequestBody @Validated EntrarComSenha pedido, HttpServletRequest request,
+			HttpServletResponse response) {
+		String aparelho = request.getHeader(HttpHeaders.USER_AGENT);
+		var entrada = portal.entrar(pedido.email(), pedido.senha(), request.getRemoteAddr(), aparelho);
+		var gestor = acessos.gestorDoPortal(entrada.pessoa().email()).orElse(null);
+		if (gestor == null) {
+			portal.sair(entrada.token());
+			throw RegraNegocioException.comStatus(HttpStatus.FORBIDDEN,
+					"Este e-mail não acompanha nenhuma avaliação. Fale com quem administra o Diagnóstico do Líder.");
+		}
+		CookiePortal.gravar(request, response, entrada.token());
+		acessos.registrarEntrada(gestor, aparelho);
+		return new Sessao(GestorDto.de(gestor));
+	}
+
+	/** Sai da página do RH e do Portal do Líder (a conta é a mesma). */
 	@PostMapping("/sair")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void sair(HttpServletRequest request, HttpServletResponse response) {
 		acessos.sair(CookieRh.ler(request));
 		CookieRh.apagar(request, response);
+		portal.sair(CookiePortal.ler(request));
+		CookiePortal.apagar(request, response);
 	}
 
 	// ------------------------------------------------------------------ a empresa

@@ -1,0 +1,113 @@
+/* =====================================================================
+   A curva da sala: o traço, um ponto por pessoa e as faixas da revelação.
+   A curva fica montada entre a coleta e a revelação: os pontos não caem
+   de novo, só voam até o lugar e trocam de cor.
+   ===================================================================== */
+
+.tl-curva { grid-area: 2 / 1; position: relative; margin: 0; align-self: end; transition: opacity 600ms var(--tl-calmo); }
+.tl-cena:is([data-fase='pergunta'], [data-fase='diagnostico']) .tl-curva { opacity: 0; visibility: hidden; transition: opacity 400ms, visibility 0s 400ms; }
+.tl-curva svg { display: block; width: 100%; height: auto; overflow: visible; }
+.tl-base { stroke: var(--tl-linha); stroke-width: 1.5; }
+.tl-area-cor { stop-color: var(--tl-acento); }
+.tl-traco-curva { fill: none; stroke: var(--tl-acento); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.tl-rotulo-curva {
+  fill: var(--tl-tinta-3);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  transition: opacity 500ms;
+}
+:host(.tl-revelado) .tl-rotulo-curva { opacity: 0; }
+
+/* Um ponto por pessoa. Na coleta, ninguém está no seu lugar: o ponto fica solto num lugar
+   sorteado (--dx e --dy) e flutua, para a sala não ver a faixa de ninguém enquanto responde.
+   Na revelação, cada um voa até o seu lugar na curva; depois, ganha a cor da faixa numa
+   varredura da esquerda para a direita. Voltar para a coleta solta todo mundo de novo. */
+.tl-ponto {
+  transform: translate(calc(var(--dx, 0) * 1px), calc(var(--dy, 0) * 1px));
+  transition: transform 1100ms var(--tl-calmo);
+}
+:host(.tl-revelado) .tl-ponto {
+  transform: translate(0, 0);
+  transition: transform 1600ms var(--tl-calmo) calc(var(--viagem, 0) * 1ms);
+}
+.tl-flutua { animation: tl-flutuar calc(var(--ciclo, 9000) * 1ms) ease-in-out calc(var(--fase, 0) * -1ms) infinite; }
+:host(.tl-revelado) .tl-flutua { animation: none; }
+@keyframes tl-flutuar {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(calc(var(--fx, 0) * 1px), calc(var(--fy, 0) * -1px)); }
+  50% { transform: translate(calc(var(--fx, 0) * 0.35px), calc(var(--fy, 0) * 1px)); }
+  75% { transform: translate(calc(var(--fx, 0) * -0.8px), calc(var(--fy, 0) * 0.3px)); }
+}
+.tl-bolinha {
+  fill: var(--tl-tinta);
+  fill-opacity: var(--brilho, 0.88);
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: fill 500ms, fill-opacity 500ms;
+  animation: tl-cair 1100ms var(--tl-calmo) both;
+  animation-delay: calc(var(--entrada, 0) * 1ms);
+}
+@keyframes tl-cair {
+  0% { opacity: 0; transform: translate(0, -110px) scale(0.5); }
+  55% { opacity: 1; }
+}
+/* A cor só vem depois que os pontos pousam na curva. */
+:host(.tl-revelado) .tl-bolinha {
+  fill-opacity: 1;
+  transition:
+    fill 900ms var(--tl-calmo) calc(2000ms + var(--varredura, 0) * 1ms),
+    fill-opacity 600ms 1600ms;
+}
+:host(.tl-revelado) .tl-ponto[data-faixa='TRAVADA'] .tl-bolinha { fill: var(--tl-travada); }
+:host(.tl-revelado) .tl-ponto[data-faixa='PLATO'] .tl-bolinha { fill: var(--tl-plato); }
+:host(.tl-revelado) .tl-ponto[data-faixa='ASCENSAO'] .tl-bolinha { fill: var(--tl-ascensao); }
+
+/* As faixas da revelação: o trecho da curva de cada uma e o percentual em cima. */
+.tl-zona { opacity: 0; transition: opacity 900ms var(--tl-calmo); }
+.tl-zona[data-faixa='TRAVADA'] { fill: var(--tl-travada); }
+.tl-zona[data-faixa='PLATO'] { fill: var(--tl-plato); }
+.tl-zona[data-faixa='ASCENSAO'] { fill: var(--tl-ascensao); }
+:host(.tl-revelado) .tl-zona { opacity: 0.07; transition-delay: 2200ms; }
+.tl-faixas { position: absolute; inset: auto 0 100% 0; height: calc(var(--u) * 7.2); pointer-events: none; }
+.tl-faixa {
+  position: absolute;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding-bottom: calc(var(--u) * 0.7);
+  border-bottom: 2px solid currentColor;
+  opacity: 0;
+  translate: 0 calc(var(--u) * 1);
+  transition: opacity 500ms, translate 500ms;
+}
+.tl-faixa[data-faixa='TRAVADA'] { color: var(--tl-travada); }
+.tl-faixa[data-faixa='PLATO'] { color: var(--tl-plato); }
+.tl-faixa[data-faixa='ASCENSAO'] { color: var(--tl-ascensao); }
+:host(.tl-revelado) .tl-faixa {
+  opacity: 1;
+  translate: 0 0;
+  transition: opacity 1000ms var(--tl-calmo), translate 1200ms var(--tl-calmo);
+  transition-delay: calc(2700ms + var(--i, 0) * 180ms);
+}
+.tl-faixa-pct {
+  font-family: var(--font-display);
+  font-variation-settings: 'opsz' 96;
+  font-stretch: 75%;
+  font-weight: 300;
+  font-size: calc(var(--u) * 4.8);
+  line-height: 0.9;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.tl-faixa-nome {
+  margin-top: calc(var(--u) * 0.5);
+  font-size: calc(var(--u) * 0.95);
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--tl-tinta-2);
+}

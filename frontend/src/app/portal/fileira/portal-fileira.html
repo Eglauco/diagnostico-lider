@@ -1,0 +1,70 @@
+<section
+  class="pl-fileira"
+  [class.top10]="variante() === 'top10'"
+  [class.com-reserva]="reservados() > 0"
+  [style.--reservados]="reservados()"
+  [attr.aria-labelledby]="idDoNome"
+>
+  <h2 class="pl-fileira-nome" [class.pl-so-leitor]="!nomeVisivel()" [id]="idDoNome">{{ nome() }}</h2>
+  <div class="pl-janela">
+    @if (moveu()) {
+      <button type="button" class="pl-seta pl-seta-anterior" (click)="anterior()" [attr.aria-label]="'Ver títulos anteriores de ' + nome()">
+        <app-icone nome="seta-esquerda" [tamanho]="38" [espessura]="2.6" />
+      </button>
+    }
+    <ul class="pl-trilho" role="list" [style.--inicio]="inicio() - reservados()">
+      @for (item of itens(); track item.id; let i = $index) {
+        <li class="pl-item" [inert]="!visivel(i)">
+          @if (variante() === 'top10') {
+            <a
+              class="pl-top"
+              [routerLink]="[]"
+              [queryParams]="{ t: item.id }"
+              queryParamsHandling="merge"
+              [state]="manter"
+              [attr.aria-label]="rotuloTop(item, i + 1)"
+              (mouseenter)="sobreposicoes.agendarPrevia(item, $any($event.currentTarget), 'top10')"
+              (mouseleave)="sobreposicoes.cancelarPrevia()"
+            >
+              <!-- Duas camadas iguais: primeiro o contorno, depois o miolo da cor do fundo por cima, o
+                   que deixa um contorno único (no 10, o 0 passa sobre o 1 sem linha por dentro). -->
+              @if (numeros[i]; as numero) {
+                <svg
+                  class="pl-posicao"
+                  viewBox="0 0 70 100"
+                  aria-hidden="true"
+                  [style.--opacidade]="numero.opacidade"
+                  [style.--de.%]="numero.degradeDe"
+                  [style.--ate.%]="numero.degradeAte"
+                >
+                  @for (camada of camadas; track camada) {
+                    <g [attr.class]="camada">
+                      @for (peca of numero.pecas; track $index) {
+                        <text [attr.x]="peca.x" y="96.3" [attr.textLength]="peca.largura" lengthAdjust="spacingAndGlyphs"
+                          >{{ peca.texto }}</text
+                        >
+                      }
+                    </g>
+                  }
+                </svg>
+              }
+              <app-portal-capa
+                class="pl-cartaz"
+                [titulo]="item"
+                formato="retrato"
+                tamanhos="(min-width: 1400px) 9vw, (min-width: 800px) 14vw, 30vw"
+              />
+            </a>
+          } @else {
+            <app-portal-cartao [titulo]="item" [variante]="variante()" />
+          }
+        </li>
+      }
+    </ul>
+    @if (paginas() > 1) {
+      <button type="button" class="pl-seta pl-seta-proxima" (click)="proxima()" [attr.aria-label]="'Ver mais títulos de ' + nome()">
+        <app-icone nome="seta-direita" [tamanho]="38" [espessura]="2.6" />
+      </button>
+    }
+  </div>
+</section>

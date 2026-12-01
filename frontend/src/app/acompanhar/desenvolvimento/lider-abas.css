@@ -1,0 +1,208 @@
+/* As abas do painel do líder (PDI, Competências e Conquistas): blocos brancos sobre a névoa da folha. */
+
+.bloco-lider {
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-linha) 70%, transparent);
+}
+.bloco-lider.bloco-lista {
+  padding-block: 4px;
+}
+.botao-leve.botao-pauta {
+  width: 100%;
+  min-height: 48px;
+}
+
+/* Uma ação do PDI: a linha inteira marca e desmarca. */
+.acao-pdi {
+  display: flex;
+  min-height: 52px;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 8px 0;
+  cursor: pointer;
+}
+.acao-pdi + .acao-pdi,
+li + li > .acao-pdi {
+  border-top: 1px solid color-mix(in srgb, var(--color-linha) 60%, transparent);
+}
+.caixa {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  accent-color: var(--color-ascensao);
+  cursor: pointer;
+}
+.acao-feita {
+  color: var(--color-abeto-2);
+  text-decoration: line-through;
+  text-decoration-color: var(--color-abeto-3);
+}
+.pilula-tipo {
+  min-height: 20px;
+  padding: 0 7px;
+  background: var(--color-nevoa);
+  color: var(--color-abeto);
+  font-size: 11.5px;
+}
+.pilula-tipo[data-tipo='pratica'] {
+  background: #e2f2ea;
+  color: #17714a;
+}
+.pilula-tipo[data-tipo='troca'] {
+  background: #fbf0dc;
+  color: #855300;
+}
+
+/* Como está indo: três opções lado a lado. */
+.humor {
+  display: flex;
+  min-height: 48px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 4px;
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 1.5px var(--color-linha);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  cursor: pointer;
+}
+.humor.humor-escolhido {
+  background: var(--color-nevoa-2);
+  box-shadow: inset 0 0 0 2px var(--color-abeto);
+}
+.humor:has(:focus-visible) {
+  outline: 2px solid var(--color-acao);
+  outline-offset: 2px;
+}
+
+.linha-do-tempo {
+  position: relative;
+  display: grid;
+  gap: 14px;
+  padding-left: 22px;
+}
+.linha-do-tempo::before {
+  content: '';
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  left: 5px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--color-linha);
+}
+.linha-do-tempo li {
+  position: relative;
+}
+.linha-do-tempo i {
+  position: absolute;
+  top: 5px;
+  left: -22px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px var(--color-nevoa);
+}
+
+.opcao-objetivo {
+  display: flex;
+  min-height: 52px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 16px;
+  box-shadow: inset 0 0 0 1.5px var(--color-linha);
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
+}
+.opcao-objetivo.opcao-escolhida {
+  background: var(--color-nevoa-2);
+  box-shadow: inset 0 0 0 2px var(--color-abeto);
+}
+.caixa.caixa-redonda {
+  margin-top: 0;
+}
+.relato-lider {
+  padding: 10px 12px;
+  border-left: 3px solid var(--color-ascensao);
+  border-radius: 4px 14px 14px 4px;
+  background: var(--color-nevoa-2);
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+
+/* A régua do nível: cinco blocos; o esperado para o cargo tem o contorno âmbar. */
+.regua-nivel {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 3px;
+  margin-top: 6px;
+}
+.regua-nivel span {
+  height: 12px;
+  border-radius: 4px;
+  background: var(--color-nevoa);
+}
+.regua-nivel span.nivel-esperado {
+  box-shadow: inset 0 0 0 2px #a86a00;
+}
+
+/* Conquistas: o nível num cartão escuro e as medalhas (as que faltam, apagadas). */
+.bloco-nivel {
+  padding: 18px;
+  border-radius: 22px;
+  background:
+    radial-gradient(110% 80% at 100% 0%, rgb(47 203 107 / 0.2), transparent 60%),
+    var(--color-abeto);
+  color: #fff;
+}
+.trilho-nivel {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.16);
+}
+.trilho-nivel span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #2fcb6b;
+}
+.medalha-cartao {
+  display: flex;
+  min-height: 64px;
+  align-items: center;
+  gap: 10px;
+  padding: 10px;
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-linha) 70%, transparent);
+}
+.medalha-icone {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff6e0, #f3dfb0);
+  box-shadow: inset 0 0 0 2px #e9c983;
+  color: #7a4d00;
+}
+.medalha-falta .medalha-icone {
+  background: var(--color-nevoa);
+  box-shadow: inset 0 0 0 2px var(--color-linha);
+  color: var(--color-abeto-3);
+}
+.medalha-falta {
+  background: var(--color-nevoa-2);
+}

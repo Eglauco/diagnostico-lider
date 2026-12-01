@@ -1,0 +1,294 @@
+@if (falha() === 'nao-existe') {
+  <div class="tl-aviso">
+    <p class="tl-rotulo">Telão</p>
+    <h1 class="tl-titulo">Este telão não existe mais</h1>
+    <p class="tl-sub">Abra de novo pelo painel, na aba Palco da empresa.</p>
+  </div>
+} @else if (telao(); as t) {
+  <header class="tl-topo">
+    <div class="tl-marca">
+      @if (t.empresa.logo; as logo) {
+        @if (modoEmpresa.hasValue()) {
+          <span class="tl-logo" [class.tl-logo-placa]="modoEmpresa.value() === 'placa'">
+            <img [src]="logo.url" [attr.width]="logo.largura" [attr.height]="logo.altura" [alt]="t.empresa.nome" />
+          </span>
+        }
+      } @else {
+        <span class="tl-sigla" aria-hidden="true">{{ t.empresa.sigla }}</span>
+        <span class="tl-empresa">{{ t.empresa.nome }}</span>
+      }
+      <span class="tl-traco" aria-hidden="true"></span>
+      <span class="tl-rotulo">{{ t.titulo }}</span>
+    </div>
+    @if (t.apresentador.logo; as logo) {
+      @if (modoApresentador.hasValue()) {
+        <span class="tl-logo tl-logo-quem" [class.tl-logo-placa]="modoApresentador.value() === 'placa'">
+          <img [src]="logo.url" [attr.width]="logo.largura" [attr.height]="logo.altura" [alt]="t.apresentador.nome ?? 'Quem conduz a palestra'" />
+        </span>
+      }
+    } @else if (t.apresentador.nome) {
+      <span class="tl-quem-nome">{{ t.apresentador.nome }}</span>
+    }
+  </header>
+
+  <main class="tl-cena" [attr.data-fase]="tipoDaFase()">
+    <div class="tl-texto">
+      @switch (tipoDaFase()) {
+        @case ('coleta') {
+          <section class="tl-coleta" animate.enter="tl-entra" animate.leave="tl-sai" aria-label="Como responder">
+            <div class="tl-qr" [class.tl-qr-fechado]="!aberto()">
+              <app-qr-svg [texto]="t.link" [tema]="t.empresa.tema" [logoEmpresa]="t.empresa.logo" rotulo="QR Code para responder pelo celular" />
+              @if (!aberto()) {
+                <span class="tl-qr-aviso">Respostas encerradas</span>
+              }
+            </div>
+            <div class="tl-convite">
+              <p class="tl-rotulo tl-ao-vivo">
+                @if (aberto()) {
+                  <span class="tl-pulso" aria-hidden="true"></span> Ao vivo
+                } @else {
+                  Respostas encerradas
+                }
+              </p>
+              <h1 class="tl-titulo">Em que ponto da curva está a carreira desta sala?</h1>
+              @if (aberto()) {
+                <p class="tl-sub">
+                  Aponte a câmera do celular para o código e responda
+                  {{ t.perguntas.length === 1 ? 'a uma pergunta' : t.perguntas.length + ' perguntas' }}.
+                </p>
+                <p class="tl-endereco">{{ t.linkVisivel }}</p>
+              } @else {
+                <p class="tl-sub">Obrigado a todos que responderam.</p>
+              }
+            </div>
+            <div class="tl-contador">
+              <span class="tl-numero-caixa" aria-hidden="true">
+                @for (k of [chavePulo()]; track k) {
+                  <span class="tl-numero" [class.tl-numero-pula]="k > 0">{{ totalExibido() }}</span>
+                }
+                @if (pulo(); as p) {
+                  @for (k of [p.chave]; track k) {
+                    <span class="tl-mais">+{{ p.n }}</span>
+                  }
+                }
+              </span>
+              <span class="tl-legenda">{{ total() === 1 ? 'líder respondeu' : 'líderes responderam' }}</span>
+              <span class="sr-only" aria-live="polite">{{ total() }} {{ total() === 1 ? 'resposta' : 'respostas' }}</span>
+            </div>
+          </section>
+        }
+        @case ('revelacao') {
+          <section class="tl-revelacao" animate.enter="tl-entra" animate.leave="tl-sai">
+            <p class="tl-rotulo">
+              <span class="tl-traco-acento" aria-hidden="true"></span>
+              A sala, agora · {{ total() }} {{ total() === 1 ? 'resposta' : 'respostas' }}
+            </p>
+            <h1 class="tl-titulo">{{ tituloDaSala() }}</h1>
+            <p class="tl-sub">{{ legenda() }}</p>
+          </section>
+        }
+        @case ('pergunta') {
+          @if (perguntaAtual(); as q) {
+            @for (chave of [q.numero]; track chave) {
+              <section class="tl-pergunta" animate.enter="tl-entra" animate.leave="tl-sai">
+                <p class="tl-rotulo">
+                  <span class="tl-traco-acento" aria-hidden="true"></span>
+                  Pergunta {{ q.numero }} de {{ q.de }}@if (q.dimensao) { · {{ q.dimensao }} }
+                </p>
+                <h1 class="tl-titulo tl-titulo-pergunta">{{ q.enunciado }}</h1>
+                <ol class="tl-barras">
+                  @for (o of q.opcoes; track o.id; let i = $index) {
+                    <li class="tl-barra" [style.--i]="i">
+                      <span class="tl-barra-texto">{{ o.texto }}</span>
+                      <span class="tl-barra-trilho" aria-hidden="true">
+                        <span class="tl-barra-cheia" [style.width.%]="o.percentual" [style.background]="o.cor"></span>
+                      </span>
+                      <span class="tl-barra-pct">{{ o.percentual }}<small>%</small></span>
+                    </li>
+                  }
+                </ol>
+              </section>
+            }
+          }
+        }
+        @case ('diagnostico') {
+          @if (diagnostico(); as d) {
+            <!-- O fecho: o veredito em 10 pessoas, as provas (uma por pergunta) e o recado para a empresa. -->
+            <section class="tl-fecho" [class.tl-fecho-ascensao]="!d.parada" animate.enter="tl-entra" animate.leave="tl-sai">
+              <p class="tl-rotulo tl-fecho-rotulo">
+                <span class="tl-traco-acento" aria-hidden="true"></span>
+                Diagnóstico da sala · {{ d.total }} {{ d.total === 1 ? 'líder' : 'líderes' }}
+              </p>
+              @if (d.total) {
+                <div class="tl-veredito">
+                  <ol class="tl-pessoas" aria-hidden="true">
+                    @for (faixa of d.pessoas; track $index) {
+                      <li [attr.data-faixa]="faixa" [style.--i]="$index">
+                        <svg viewBox="0 0 24 32"><circle cx="12" cy="7.5" r="6.5" /><path d="M0.5 31.5c0-7.4 5.1-12.5 11.5-12.5s11.5 5.1 11.5 12.5z" /></svg>
+                      </li>
+                    }
+                  </ol>
+                  <h1 class="tl-veredito-titulo">
+                    <span class="tl-veredito-numero">{{ d.emCadaDez }}</span>
+                    <span class="tl-veredito-em-cada">em cada 10</span>
+                    <span class="tl-veredito-frase">{{ d.frase }}</span>
+                  </h1>
+                  <p class="tl-veredito-complemento">{{ d.complemento }}</p>
+                </div>
+                <ul class="tl-provas">
+                  @for (c of d.constatacoes; track $index) {
+                    <li class="tl-prova" [class.tl-prova-maior]="c.maior" [style.--i]="$index">
+                      <span class="tl-prova-pct">{{ c.percentual }}<small>%</small></span>
+                      <span class="tl-prova-texto">{{ c.texto }}</span>
+                      @if (c.dimensao) {
+                        <span class="tl-prova-dimensao">{{ c.dimensao }}</span>
+                      }
+                    </li>
+                  }
+                </ul>
+                <p class="tl-custo">
+                  <span class="tl-custo-rotulo">{{ d.custo.rotulo }}</span>
+                  <span>
+                    {{ d.custo.texto }}
+                    @if (d.custo.fonte) {
+                      <span class="tl-custo-fonte">Fonte: {{ d.custo.fonte }}.</span>
+                    }
+                  </span>
+                </p>
+              } @else {
+                <h1 class="tl-titulo">Ainda não há respostas para o diagnóstico da sala.</h1>
+              }
+            </section>
+          }
+        }
+      }
+    </div>
+
+    <figure class="tl-curva" [attr.aria-hidden]="tipoDaFase() === 'pergunta' || tipoDaFase() === 'diagnostico'">
+      <!-- A sala acende conforme enche, e brilha mais forte a cada leva que chega. -->
+      <div class="tl-brilho" aria-hidden="true"></div>
+      <div class="tl-faixas" aria-hidden="true">
+        @for (f of faixasNaSala(); track f.codigo; let i = $index) {
+          <div class="tl-faixa" [attr.data-faixa]="f.codigo" [style.left.%]="f.esquerda" [style.width.%]="f.porcento" [style.--i]="i">
+            <span class="tl-faixa-pct">{{ f.percentual }}<small>%</small></span>
+            <span class="tl-faixa-nome">{{ nomeCurto(f.codigo, f.titulo) }}</span>
+          </div>
+        }
+      </div>
+      <svg [attr.viewBox]="viewBox" role="img" [attr.aria-label]="total() + ' pontos na curva da carreira, um por pessoa da sala'">
+        <defs>
+          <linearGradient id="tl-area" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" class="tl-area-cor" stop-opacity="0.22" />
+            <stop offset="1" class="tl-area-cor" stop-opacity="0" />
+          </linearGradient>
+        </defs>
+        @for (f of faixasNaSala(); track f.codigo) {
+          <rect class="tl-zona" [attr.data-faixa]="f.codigo" [attr.x]="f.x" y="0" [attr.width]="f.largura" [attr.height]="g.base" />
+        }
+        <line class="tl-base" [attr.x1]="g.margemX" [attr.x2]="g.largura - g.margemX" [attr.y1]="g.base" [attr.y2]="g.base" />
+        <path class="tl-area" [attr.d]="g.area" fill="url(#tl-area)" />
+        <path class="tl-traco-curva curva-desenhar" [attr.d]="g.curva" pathLength="1" />
+        <!-- Na coleta, cada ponto fica solto e flutua (o transform leva do lugar na curva ao lugar
+             sorteado); na revelação, volta ao lugar dele na curva. -->
+        @for (p of pontos(); track p.id; let i = $index) {
+          <g class="tl-ponto" [attr.data-faixa]="p.faixa" [attr.style]="p.estilo">
+            <g class="tl-flutua">
+              <circle
+                class="tl-bolinha"
+                [class.tl-bolinha-nova]="chegouAgora(p.id)"
+                [attr.cx]="p.x"
+                [attr.cy]="p.y"
+                [attr.r]="raio()"
+                [style.--entrada]="entrada(p.id, i)"
+              />
+              <!-- Quem acabou de chegar: duas ondas e um estouro de faíscas na hora em que pousa. -->
+              @if (recente(p.id)) {
+                <g class="tl-estouro" [attr.transform]="'translate(' + p.x + ' ' + p.y + ')'">
+                  <circle class="tl-onda" [attr.r]="raio()" />
+                  <circle class="tl-onda tl-onda-2" [attr.r]="raio()" />
+                  @for (f of faiscas; track f.ang) {
+                    <circle class="tl-faisca" r="3.6" [style.--ang]="f.ang + 'deg'" [style.--dist]="f.dist" />
+                  }
+                </g>
+              }
+            </g>
+          </g>
+        }
+        @for (r of g.rotulos; track r.texto) {
+          <text class="tl-rotulo-curva" [attr.x]="r.x" [attr.y]="g.base + 28" text-anchor="middle">{{ r.texto }}</text>
+        }
+      </svg>
+
+      <!-- A sala chegou a um número redondo: comemoração por cima da curva (o QR Code segue à vista). -->
+      @if (marco(); as m) {
+        @for (k of [m.chave]; track k) {
+          <div class="tl-marco" role="status" animate.leave="tl-sai">
+            <div class="tl-confetes" aria-hidden="true">
+              @for (c of m.confetes; track $index) {
+                <span
+                  [style.--x]="c.x"
+                  [style.--y]="c.y"
+                  [style.--giro]="c.giro"
+                  [style.--atraso]="c.atraso"
+                  [style.--l]="c.largura"
+                  [style.--a]="c.altura"
+                  [style.background]="c.cor"
+                ></span>
+              }
+            </div>
+            <p class="tl-marco-numero">{{ m.valor }}</p>
+            <p class="tl-marco-texto">líderes já responderam!</p>
+          </div>
+        }
+      }
+    </figure>
+  </main>
+
+  <footer class="tl-rodape">
+    @if (tipoDaFase() === 'coleta' && aberto()) {
+      <!-- O ritmo da sala no lugar dos nomes: quantos chegaram no último minuto. -->
+      <div class="tl-ritmo" [class.tl-ritmo-quente]="ultimoMinuto() > 0">
+        <span class="tl-pulso" aria-hidden="true"></span>
+        @if (ultimoMinuto() > 0) {
+          @for (k of [ultimoMinuto()]; track k) {
+            <span class="tl-ritmo-numero">+{{ ultimoMinuto() }}</span>
+          }
+          <span class="tl-rotulo">{{ ultimoMinuto() === 1 ? 'chegou no último minuto' : 'chegaram no último minuto' }}</span>
+        } @else {
+          <span class="tl-rotulo">Esperando a sala: aponte a câmera para o QR Code</span>
+        }
+      </div>
+    } @else {
+      <span class="tl-rotulo tl-status">
+        @if (aberto()) {
+          <span class="tl-pulso" aria-hidden="true"></span>
+        }
+        {{ total() }} {{ total() === 1 ? 'resposta' : 'respostas' }} · {{ aberto() ? 'ao vivo' : 'encerrado' }}
+      </span>
+    }
+
+    @if (conexao() === 'caiu') {
+      <span class="tl-reconectando" role="status">Reconectando…</span>
+    }
+
+    <nav class="tl-controles" [class.tl-visivel]="controlesVisiveis()" aria-label="Controles do telão">
+      <button type="button" (click)="anterior()" [disabled]="indiceFase() === 0" aria-label="Voltar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+      </button>
+      <span class="tl-pontos-fase" aria-hidden="true">
+        @for (f of fases(); track f; let i = $index) {
+          <span [class.tl-atual]="i === indiceFase()"></span>
+        }
+      </span>
+      <button type="button" (click)="proxima()" [disabled]="indiceFase() === fases().length - 1" aria-label="Avançar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+      </button>
+      <button type="button" class="tl-texto-botao" (click)="telaCheia()">Tela cheia</button>
+    </nav>
+  </footer>
+} @else {
+  <div class="tl-aviso" aria-busy="true">
+    <span class="tl-carregando" aria-hidden="true"></span>
+    <p class="tl-sub">{{ conexao() === 'caiu' ? 'Sem conexão. Tentando de novo…' : 'Abrindo o telão…' }}</p>
+  </div>
+}

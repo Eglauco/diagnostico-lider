@@ -9,6 +9,7 @@ import { CreditoDiagnostico, MarcaEmpresaCabecalho } from '../compartilhado/marc
 import { MANTER_ROLAGEM } from '../compartilhado/rolagem';
 import { aplicarTema, MarcaEmpresa } from '../compartilhado/tema-marca';
 import { CapaEmpresaRh } from './capa-empresa-rh';
+import { DesenvolvimentoRh } from './desenvolvimento/desenvolvimento-rh';
 import { EntrarRh } from './entrar-rh';
 import { ParticipacaoRhComponente } from './participacao-rh';
 import { ResultadoRhComponente } from './resultado-rh';
@@ -17,17 +18,41 @@ import { API_RH, PainelRh, ResultadoRh, SessaoRh } from './rh-api';
 /** A cada minuto, enquanto a tela está à vista: a participação muda ao longo do dia. */
 const ATUALIZAR_A_CADA = 60_000;
 
-type Aba = 'participacao' | 'resultado';
+type Aba = 'participacao' | 'resultado' | 'desenvolvimento';
+
+const NOME_DA_ABA: Record<Aba, string> = {
+  participacao: 'Participação',
+  resultado: 'Resultado do grupo',
+  desenvolvimento: 'Desenvolvimento',
+};
+
+/** As seções da aba Desenvolvimento no título da página (a visão geral fica só com o nome da aba). */
+const NOME_DA_SECAO: Record<string, string> = {
+  lideres: 'Líderes',
+  conteudos: 'Conteúdos',
+  metas: 'Metas e PDI',
+  engajamento: 'Engajamento',
+  impacto: 'Impacto',
+};
 
 /**
- * /acompanhar/:empresa — a página do RH de uma empresa (pelo código do link dela, /acompanhar/demo;
- * o número antigo, /acompanhar/1, leva ao código): participação ao vivo e o resultado do grupo
+ * /portal-gestor/:empresa — a página do RH de uma empresa (pelo código do link dela, /portal-gestor/demo;
+ * o número antigo, /portal-gestor/1, leva ao código): participação ao vivo e o resultado do grupo
  * (anônimo, em lotes). Quem chega sem ter entrado pede o código aqui mesmo, com a marca da empresa,
  * e fica no mesmo endereço.
  */
 @Component({
   selector: 'app-painel-rh',
-  imports: [CapaEmpresaRh, MarcaEmpresaCabecalho, CreditoDiagnostico, EntrarRh, ParticipacaoRhComponente, ResultadoRhComponente, RouterLink],
+  imports: [
+    CapaEmpresaRh,
+    MarcaEmpresaCabecalho,
+    CreditoDiagnostico,
+    DesenvolvimentoRh,
+    EntrarRh,
+    ParticipacaoRhComponente,
+    ResultadoRhComponente,
+    RouterLink,
+  ],
   host: {
     class: 'block',
     '(document:keydown.escape)': 'menuAberto.set(false)',
@@ -48,6 +73,8 @@ export class PainelRhPagina {
   readonly aba = input<string>();
   /** ?lider=: a linha do tempo aberta de um líder (o "voltar" do navegador fecha). */
   readonly lider = input<string>();
+  /** ?secao=: a seção da aba Desenvolvimento. */
+  readonly secao = input<string>();
 
   protected readonly liderId = computed(() => {
     const id = Number(this.lider());
@@ -56,7 +83,10 @@ export class PainelRhPagina {
   /** Abriu o painel por aqui (e não por um endereço colado): fechar volta no histórico. */
   private abriuAqui = false;
 
-  protected readonly abaAtual = computed<Aba>(() => (this.aba() === 'resultado' ? 'resultado' : 'participacao'));
+  protected readonly abaAtual = computed<Aba>(() => {
+    const aba = this.aba();
+    return aba === 'resultado' || aba === 'desenvolvimento' ? aba : 'participacao';
+  });
 
   /** A empresa do endereço entre as que esta pessoa acompanha (undefined: não acompanha ou não entrou). */
   protected readonly alvo = computed(() => {
@@ -143,12 +173,12 @@ export class PainelRhPagina {
       onCleanup(desfazer);
     });
 
-    // Link antigo pelo número (/acompanhar/1): troca pelo código, sem perder a aba aberta.
+    // Link antigo pelo número (/portal-gestor/1): troca pelo código, sem perder a aba aberta.
     effect(() => {
       const alvo = this.alvo();
       if (alvo?.codigo && this.empresa() !== alvo.codigo) {
         untracked(() =>
-          this.router.navigate(['/acompanhar', alvo.codigo], { queryParamsHandling: 'preserve', replaceUrl: true }),
+          this.router.navigate(['/portal-gestor', alvo.codigo], { queryParamsHandling: 'preserve', replaceUrl: true }),
         );
       }
     });
@@ -158,11 +188,13 @@ export class PainelRhPagina {
       const estado = this.estado();
       const nome = this.painel.value()?.empresa.nome ?? this.marcaPublica.value()?.nome;
       if (estado === 'entrar') {
-        this.titulo.setTitle(nome ? `Entrar · Acompanhamento · ${nome}` : 'Entrar · Acompanhamento da avaliação');
+        this.titulo.setTitle(nome ? `Entrar · Portal do Gestor · ${nome}` : 'Entrar · Portal do Gestor');
         return;
       }
-      const secao = this.abaAtual() === 'resultado' ? 'Resultado do grupo' : 'Participação';
-      // Com a linha do tempo de um líder aberta, o nome dele vem na frente.
+      const aba = this.abaAtual();
+      const nomeDaSecao = aba === 'desenvolvimento' ? NOME_DA_SECAO[this.secao() ?? ''] : undefined;
+      const secao = nomeDaSecao ? `${nomeDaSecao} · ${NOME_DA_ABA[aba]}` : NOME_DA_ABA[aba];
+      // Com o painel de um líder aberto (linha do tempo ou desenvolvimento), o nome dele vem na frente.
       const id = this.liderId();
       const lider = id ? this.painel.value()?.participacao.grupos.flatMap((g) => g.lideres).find((l) => l.id === id) : undefined;
       if (nome && estado === 'ok') this.titulo.setTitle(lider ? `${lider.nome} · ${secao} · ${nome}` : `${secao} · ${nome}`);
@@ -216,6 +248,17 @@ export class PainelRhPagina {
     void this.router.navigate([], { queryParams: { lider: id }, queryParamsHandling: 'merge', state: MANTER_ROLAGEM });
   }
 
+  /** Troca a seção da aba Desenvolvimento (e fecha o painel de um líder, se estiver aberto). */
+  protected trocarSecao(secao: string) {
+    this.abriuAqui = false;
+    void this.router.navigate([], {
+      queryParams: { secao: secao === 'visao' ? null : secao, lider: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+      state: MANTER_ROLAGEM,
+    });
+  }
+
   protected trocarLider(id: number) {
     void this.router.navigate([], { queryParams: { lider: id }, queryParamsHandling: 'merge', replaceUrl: true, state: MANTER_ROLAGEM });
   }
@@ -244,7 +287,7 @@ export class PainelRhPagina {
   protected async sair() {
     this.menuAberto.set(false);
     await this.sessao.sair();
-    void this.router.navigate(['/acompanhar'], { replaceUrl: true });
+    void this.router.navigate(['/portal-gestor'], { replaceUrl: true });
   }
 
   protected fecharMenuFora(evento: Event) {

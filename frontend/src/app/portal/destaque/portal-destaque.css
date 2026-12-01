@@ -1,0 +1,167 @@
+:host {
+  display: block;
+  padding: 12px var(--pl-margem) 0;
+}
+
+.pl-destaque {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-end;
+  height: clamp(460px, calc(100dvh - 96px), 920px);
+  overflow: hidden;
+  border-radius: 22px;
+  background: #000;
+}
+
+.pl-midia {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.pl-foto {
+  object-fit: cover;
+  transition: opacity 900ms ease;
+}
+.pl-foto.some {
+  opacity: 0;
+}
+.pl-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pl-video-entra {
+  animation: pl-surge 900ms ease both;
+}
+@keyframes pl-surge {
+  from {
+    opacity: 0;
+  }
+}
+.pl-veu {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(77deg, rgba(0, 0, 0, 0.74) 0%, rgba(0, 0, 0, 0.36) 36%, rgba(0, 0, 0, 0) 62%),
+    linear-gradient(to top, rgba(0, 0, 0, 0.62) 0%, rgba(0, 0, 0, 0) 36%);
+}
+
+/* A marca dos originais: o nome da Alê Prates como na folha da marca (ALÊ forte, PRATES leve). */
+.pl-original {
+  position: absolute;
+  top: 26px;
+  left: 32px;
+  color: #fff;
+  font-family: var(--pl-fonte-titulo);
+  font-size: 22px;
+  font-weight: 300;
+  font-stretch: 76%;
+  letter-spacing: 0.01em;
+}
+.pl-original b {
+  font-weight: 800;
+}
+
+.pl-som {
+  position: absolute;
+  top: 22px;
+  right: 26px;
+  width: 36px;
+  height: 36px;
+  border-width: 1px;
+}
+
+.pl-texto {
+  position: relative;
+  width: min(660px, 100%);
+  padding: 0 24px 46px 40px;
+}
+.pl-destaque-nome {
+  max-width: 10ch;
+  margin-bottom: 22px;
+  font-size: clamp(54px, 7.4vw, 128px);
+}
+.pl-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 0;
+  margin: 0 0 14px;
+  font-size: 17px;
+  font-weight: 600;
+}
+.pl-meta > * + *::before {
+  content: '•';
+  margin: 0 9px;
+  color: rgba(255, 255, 255, 0.55);
+  font-weight: 400;
+}
+.pl-resumo {
+  display: -webkit-box;
+  max-width: 34em;
+  margin: 0 0 26px;
+  overflow: hidden;
+  font-size: 19px;
+  line-height: 1.38;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+.pl-botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.pl-selos {
+  position: absolute;
+  right: 30px;
+  bottom: 46px;
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pl-selos li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 34px;
+  padding: 0 13px 0 10px;
+  border-radius: 9px;
+  background: rgba(20, 21, 23, 0.74);
+  font-size: 13px;
+  font-weight: 600;
+  backdrop-filter: blur(8px);
+}
+.pl-selo-icone {
+  color: var(--pl-destaque);
+}
+
+@media (max-width: 1099px) {
+  .pl-selos {
+    display: none;
+  }
+}
+@media (max-width: 799px) {
+  .pl-destaque {
+    height: min(78dvh, 620px);
+    border-radius: 16px;
+  }
+  .pl-texto {
+    padding: 0 18px 24px;
+  }
+  .pl-meta,
+  .pl-resumo {
+    font-size: 15px;
+  }
+  .pl-original {
+    top: 18px;
+    left: 18px;
+  }
+}

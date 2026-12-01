@@ -27,16 +27,22 @@ backend/   Spring Boot (pacote por funcionalidade)
   notificacao/   envio do PDF por e-mail após a conclusão (assíncrono)
   acompanhamento/ relatórios automáticos ao gestor e lembretes aos líderes (agendador de 5 em 5 min)
                  e o resultado da empresa em "fotos" anônimas (ResultadoDaEmpresa, RegraDaFoto)
-  rh/            página do RH: entrada por código no e-mail, sem senha, e a API de /acompanhar
+  rh/            Portal do Gestor (/portal-gestor): a API (em /api/acompanhar) e a entrada com a conta
+  portal/        contas do Portal do Líder (a mesma do Portal do Gestor): código no e-mail, senha,
+                 sessão e o que a pessoa faz no portal (lista, avaliações, onde parou)
   empresa/       empresa, paleta de cores, logomarca e cargos
   apresentador/  a marca de quem apresenta o resultado para a diretoria (nome e logo)
+  palco/         Modo Palco: o questionário relâmpago e anônimo da palestra, o telão ao vivo e o resumo da sala
   arquivos/      onde ficam os arquivos: bucket S3 ou disco local
   db/migration/  Flyway (V2 traz o questionário de exemplo)
 frontend/  Angular
   diagnostico/   questionário: uma etapa por tela, progresso salvo no aparelho
   resultado/     resultado com a curva, dimensões, próximos passos e download do PDF
-  acompanhar/    página do RH: participação ao vivo e resultado do grupo (marca da empresa)
+  acompanhar/    Portal do Gestor (/portal-gestor): participação ao vivo e resultado do grupo (marca da empresa)
   admin/         painel; em apresentacao/ e resultado/, a apresentação para a diretoria
+  palco/         Modo Palco: a página da plateia (/p/{codigo}) e o telão (/telao/{chave})
+  portal/        Portal do Líder: /portal-lider, trilhas e palestras no formato de streaming; em conta/,
+                 entrar, criar o acesso e trocar a senha (o fluxo também serve ao Portal do Gestor)
 Dockerfile Build único para o Railway
 ```
 
@@ -114,6 +120,11 @@ Links de exemplo: `/` (link geral) e `/c/demo` (vinculado à "Empresa Demonstra�
 | GET    | `/api/public/convites/{token}`                       | Link pessoal: dados para confirmar, link da empresa e diagnóstico |
 | POST   | `/api/public/convites/{token}/acesso`                | A página abriu no aparelho do líder (auditoria) |
 | POST   | `/api/public/convites/{token}/diagnosticos`          | Confirma (ou corrige) os dados e começa/atualiza o diagnóstico |
+| GET    | `/api/public/palcos/{codigo}`                         | Modo Palco: o palco e as perguntas (sem pesos) |
+| POST   | `/api/public/palcos/{codigo}/respostas`               | Responde anônimo (`{ respostas, substitui }`); devolve a faixa. 409 encerrado |
+| GET    | `/api/public/palcos/{codigo}/respostas/{id}`          | O resultado guardado no aparelho             |
+| GET    | `/api/public/telao/{chave}`                           | O telão: marcas, link do QR Code, faixas e perguntas |
+| GET    | `/api/public/telao/{chave}/ao-vivo`                   | O que muda a cada 3 s: total, faixas, pontos, escolhas e quantos chegaram no último minuto |
 
 Erros seguem `application/problem+json` (RFC 9457); validação traz o mapa `campos`.
 
@@ -447,36 +458,41 @@ A empresa tem uma lista de gestores (nenhum, um ou vários; cadastro e edição)
 - Nada sai depois das 20h, e um envio ao gestor que falha é tentado até 3 vezes no dia.
   O histórico (`envio_acompanhamento`) mostra o que saiu, quando e para quem.
 
-### Acesso do RH (página de acompanhamento)
+### Portal do Gestor (a página do RH)
 
-Os gestores da empresa (a mesma lista que recebe os relatórios) acompanham a avaliação na página
-dela, `/acompanhar/{codigo}` (o mesmo código do link dos líderes, `/c/{codigo}`), no celular ou
+Os gestores da empresa (a mesma lista que recebe os relatórios) acompanham a avaliação no painel do
+gestor, `/portal-gestor/{codigo}` (o mesmo código do link dos líderes, `/c/{codigo}`), no celular ou
 no computador, com a marca da empresa, e cuidam da lista de líderes (veja "Gestão dos líderes").
-O resultado continua só leitura.
+O resultado continua só leitura. O endereço antigo, `/acompanhar/...`, leva ao novo com a aba e o
+resto (os e-mails já enviados continuam valendo); a API ficou em `/api/acompanhar`.
 
 - **A entrada** segue a do painel do administrador: no computador, a metade esquerda é da empresa
   de ponta a ponta (a foto de fundo, quando há, ou as cores da marca, com a prévia da página) e a
   entrada fica à direita; em monitor largo o conteúdo fica centrado em cada metade.
 - **Uma página por empresa:** o endereço abre direto nela, mesmo para quem acompanha mais de uma. O
-  endereço sozinho não dá acesso: é preciso entrar com o e-mail, e só os gestores daquela empresa veem.
-  Quem chega sem ter entrado pede o código ali mesmo, com a logo e as cores da empresa
-  (`GET /api/acompanhar/marca/{codigo}`, a mesma marca pública do link dos líderes). Quem entrou
-  com um e-mail que não acompanha a empresa vê o aviso e "Entrar com outro e-mail". O endereço antigo
-  pelo número (`/acompanhar/1`) leva ao código. `/acompanhar` sozinho continua: entra e, com mais
-  de uma empresa, pergunta qual.
-
-- **Entrada sem senha:** a pessoa digita o e-mail e recebe um código de 6 números (vale 10 minutos,
-  5 tentativas, uma vez) com um botão "Entrar" no mesmo e-mail. A tela responde igual para quem não é
-  gestor, sem mandar nada: não revela quem acompanha uma empresa. O aparelho fica lembrado por 30 dias
-  desde o último uso (cookie `ACESSO_RH` HttpOnly, só para `/api/acompanhar`; o hash do token fica no
-  banco, então publicar uma versão nova não desloga ninguém). Tirar o e-mail da lista de gestores tira o
-  acesso na hora. Pedir código tem limite (3 por e-mail e 10 por IP a cada 15 min), porque gasta e-mail.
+  endereço sozinho não dá acesso: é preciso entrar, e só os gestores daquela empresa veem. Quem chega
+  sem ter entrado entra ali mesmo, com a logo e as cores da empresa (`GET /api/acompanhar/marca/{codigo}`,
+  a mesma marca pública do link dos líderes). Quem entrou com um e-mail que não acompanha a empresa vê o
+  aviso e "Entrar com outro e-mail". O endereço antigo pelo número (`/portal-gestor/1`) leva ao código.
+  `/portal-gestor` sozinho continua: entra e, com mais de uma empresa, pergunta qual.
+- **Entrada com e-mail e senha, a conta do Portal do Líder** (conta única, veja "Portal do Líder"):
+  quem entra no painel já entra no portal, e o menu da conta tem o atalho "Portal do Líder"; do portal,
+  o menu do perfil volta ao "Portal do Gestor · {empresa}". "Sair deste aparelho" sai dos dois.
+  - **Primeiro acesso:** "Crie a sua senha" pede nome, e-mail e senha e confirma com o código de 6
+    números do e-mail (o mesmo do portal: vale 10 minutos, 5 tentativas, uma vez). Para quem não tem
+    acesso, a tela responde igual e não manda nada.
+  - **Esqueci a senha:** o código e a senha nova; os outros aparelhos saem da conta.
+  - A tela é a mesma lógica do portal (`portal/conta/fluxo-de-acesso.ts`), no visual do painel.
+  - Tirar o e-mail da lista de gestores tira o acesso ao painel na hora (a conta continua no portal só
+    se a pessoa tiver outro motivo para ter acesso).
 - **No painel**, o cartão "Relatórios para o gestor" mostra cada gestor com o último acesso e o
-  "Mandar acesso" (botão que entra direto, vale 7 dias, uma vez). O token do botão vai depois do `#`
-  (`/acompanhar/entrar?empresa={codigo}#…`): não passa pelo servidor nem por quem pré-visualiza links,
-  e `?empresa=` abre a empresa do e-mail depois de entrar. O e-mail do código pedido na página de uma
-  empresa também leva a ela. O e-mail diário e o final ao gestor trazem o botão "Acompanhar ao vivo",
-  para a página da empresa. A Visão geral da empresa no painel mostra o endereço, para copiar.
+  "Mandar acesso" (botão que entra direto, vale 7 dias, uma vez, sem senha). O token do botão vai depois
+  do `#` (`/portal-gestor/entrar?empresa={codigo}#…`): não passa pelo servidor nem por quem pré-visualiza
+  links, e `?empresa=` abre a empresa do e-mail depois de entrar. O aparelho que entrou assim fica
+  lembrado por 30 dias desde o último uso (cookie `ACESSO_RH` HttpOnly, só para `/api/acompanhar`; o hash
+  do token fica no banco, então publicar uma versão nova não desloga ninguém). O e-mail diário e o final
+  ao gestor trazem o botão "Acompanhar ao vivo", para a página da empresa. A Visão geral da empresa no
+  painel mostra o endereço, para copiar.
 - **Participação ao vivo** (atualiza a cada minuto com a tela aberta): o placar, quem falta em grupos
   (começou, abriu, não abriu) com o WhatsApp do líder já com a mensagem e o link pessoal, copiar o link,
   quem já respondeu (só o nome) e o relatório de participação em PDF e Excel.
@@ -522,11 +538,12 @@ O resultado continua só leitura.
 
 | Método | Caminho                                          | O que faz                                               |
 |--------|--------------------------------------------------|---------------------------------------------------------|
-| GET    | `/api/acompanhar/sessao`                         | Quem está neste aparelho (`{ gestor }`) e o cookie CSRF  |
-| POST   | `/api/acompanhar/codigo`                         | Manda o código (`{ email, empresa? }`); 204 sempre       |
+| GET    | `/api/acompanhar/sessao`                         | Quem está neste aparelho (`{ gestor }`, também pela conta do portal) e o cookie CSRF |
+| POST   | `/api/acompanhar/entrar-com-senha`               | `{ email, senha }`: entra com a conta e já entra no portal; 403 para quem não acompanha empresa |
+| POST   | `/api/acompanhar/codigo`                         | Entrada antiga por código (a tela não usa mais); 204 sempre |
 | GET    | `/api/acompanhar/marca/{codigo}`                 | Marca da empresa para a tela de entrada (pública)       |
-| POST   | `/api/acompanhar/entrar`                         | `{ email, codigo }` ou `{ link }` (o botão do e-mail)    |
-| POST   | `/api/acompanhar/sair`                           | Esquece este aparelho                                   |
+| POST   | `/api/acompanhar/entrar`                         | `{ link }` (o "Mandar acesso" do painel) ou o código antigo |
+| POST   | `/api/acompanhar/sair`                           | Sai deste aparelho, no painel e no portal               |
 | GET    | `/api/acompanhar/empresas/{id}`                  | Marca, prazo e participação ao vivo                     |
 | POST   | `/api/acompanhar/empresas/{id}/visita`           | A página abriu (último acesso no painel)                |
 | GET    | `/api/acompanhar/empresas/{id}/lideres/{lider}/linha-do-tempo` | A linha do tempo de um líder (só a participação) |
@@ -547,6 +564,56 @@ O resultado continua só leitura.
 | GET    | `/api/acompanhar/empresas/{id}/resultado`        | A foto do resultado (AGUARDANDO, PARCIAL ou FINAL)      |
 | GET    | `/api/acompanhar/empresas/{id}/resultado.pdf`    | O consolidado da foto em PDF                            |
 | GET    | `/api/acompanhar/empresas/{id}/participacao.pdf` | Participação em PDF (também `.xlsx`)                    |
+
+### Desenvolvimento dos líderes (aba do Portal do Gestor)
+
+A terceira aba do Portal do Gestor (`?aba=desenvolvimento`) mostra como os líderes da empresa se
+desenvolvem no Portal do Líder. Por enquanto os números são de exemplo, porque o portal ainda não mede as
+aulas: cada líder real da empresa ganha um uso inventado, fixo e coerente, com o selo "Dados de exemplo".
+Quando o portal medir, os mesmos tipos vêm do servidor. A aba e o catálogo do portal só carregam quando
+ela abre (`@defer`). Pasta `acompanhar/desenvolvimento/`:
+
+- `dados-exemplo.ts` (o uso de cada líder), `dados-lider.ts` (competências, avaliações, desafio, PDI,
+  pesquisa, horários, mentorias, obrigatórias, pontos, medalhas e risco), `dados-time.ts` (as somas do
+  time e as datas, sempre em volta de hoje) e `copiloto.ts` (o resumo, as próximas ações e as perguntas).
+- `dados-da-aba.ts`: o estado compartilhado da aba (filtro, seções, folhas abertas, escolhas do gestor).
+- `escolhas-rh.ts`: o que o gestor escolhe enquanto é exemplo (regras dos lembretes, meta, obrigatórias,
+  ações do PDI, check-ins, desafios validados), guardado neste aparelho por empresa.
+
+Seis seções (`?secao=`), numa barra presa embaixo do cabeçalho, com um filtro de período (7, 30 ou 90
+dias) e de cargo que vale para todas:
+
+- **Visão geral:** o copiloto (o mês em três frases, as próximas ações da mais urgente, cada uma com o
+  botão, e perguntas prontas), a janela escura do portal (quem entrou no período, horas, trilhas e o funil
+  do diagnóstico à evolução) e um atalho com o número de cada seção.
+- **Líderes:** cada líder com a situação, as 12 semanas, o tempo no período, o plano e um sinal só quando há
+  o que fazer (pode parar, prazo atrasado, desafio para validar, PDI atrasado). Filtros, busca, ordem,
+  planilha e PDF. O painel do líder (`?lider=`) tem as ações (lembrar, parabenizar, convidar, indicar, a
+  pauta do 1:1 e o PDF) e quatro abas: **Uso**, **PDI** (marcar ações, registrar o check-in, validar o
+  desafio, as obrigatórias), **Competências** (nível contra o esperado, avaliações, pesquisa com a equipe) e
+  **Conquistas** (nível, pontos, ranking, medalhas, mentorias).
+- **Conteúdos:** onde os líderes param em cada trilha (conclusão, quantos chegaram a cada aula, a aula com a
+  maior queda e a nota dos líderes), os mais assistidos, o que o time assistiu por dimensão, os líderes por
+  semana e os horários de estudo (dia × horário, celular × computador).
+- **Metas e PDI:** a meta de estudo do mês (o gestor escolhe), as trilhas obrigatórias com prazo (atrasados
+  primeiro; adicionar e tirar, para todos ou um cargo), o PDI de cada líder (90 dias, 70-20-10, check-ins a
+  cada 2 semanas, a pauta do 1:1 a um toque) e o mapa de competências (média do time contra o esperado, as
+  maiores lacunas com a trilha que fecha e a matriz líder × competência).
+- **Engajamento:** o ranking do período (só o gestor vê; para os líderes, se ligar, só os vizinhos), níveis e
+  medalhas, as mentorias ao vivo (próxima, agenda, presença e gravação) e os lembretes automáticos (cada regra
+  liga e desliga; a prévia do resumo semanal do gestor). Nada sai daqui enquanto é demonstração.
+- **Impacto:** a escada do aprendizado ao resultado, desenhada sobre a subida da curva da carreira:
+  aprenderam (avaliações), aplicaram (desafios práticos com a validação do gestor), a equipe sentiu (pesquisa
+  mensal anônima, média de um líder só com 3 respostas), a carreira andou (novo diagnóstico, só do grupo,
+  abre com 3 que refizeram) e o negócio sentiu (saída das equipes e a comparação com outras empresas).
+
+- **Privacidade:** o gestor vê o uso de cada líder; o diagnóstico, só do grupo. O plano indicado pelo
+  diagnóstico aparece só em porcentagem e o novo diagnóstico, só o fato de ter refeito. As competências vêm
+  das avaliações das trilhas, não do diagnóstico. A tela de criar acesso do portal avisa o líder disso.
+- **Ações:** mensagens prontas pelo WhatsApp ou pelo e-mail do gestor (lembrar, parabenizar, convidar,
+  indicar, prazo, mentoria e a pauta do 1:1; vários de uma vez vão em cópia oculta); indicar trilha (neste
+  aparelho, por enquanto); planilha (CSV para o Excel, com risco, pontos, PDI e avaliações) e resumo em PDF
+  (pela impressão), do time e de cada líder. Cada escolha mostra um aviso com "Desfazer".
 
 ### Apresentação para a diretoria (painel)
 
@@ -612,6 +679,161 @@ marca dona do diagnóstico).
   `tela-graficos.css`, `tela-blocos.css` e `tela-celular.css`, por causa do limite de 12 kB por folha de
   estilo). O de celular vem por último porque sobrepõe os outros. A paleta da empresa entra por `variaveisDoTema()` no `[style]` das
   telas, da apresentação e das notas, sem pintar o painel em volta.
+
+### Modo Palco (a curva da plateia ao vivo)
+
+Para o meio da palestra, quando a empresa não mandou o diagnóstico completo antes (ou além dele). Todo
+palco é de uma empresa cadastrada (aba **Palco** da empresa no painel). É anônimo de ponta a ponta: ninguém
+digita nome, e-mail ou WhatsApp, e o palco não cria líderes, contatos nem eventos na linha do tempo.
+
+- **Na plateia** (`/p/{codigo}`, o código curto vai no QR Code): abertura ("Anônimo: você não precisa se
+  identificar"), 3 perguntas (um toque escolhe e avança) e o resultado: a própria faixa, o índice, o ponto
+  na curva e um primeiro passo. O aparelho guarda a resposta (`palco:{codigo}` no `localStorage`):
+  recarregar mostra o resultado de novo, e "Responder de novo" troca a resposta em vez de somar outra (o
+  POST manda `substitui` com o id anterior; a coluna `vezes` conta as trocas). Sem identificação, quem conta
+  é o aparelho: outro navegador vira outra resposta.
+- **Questionário relâmpago** separado do completo (`palco-relampago`, V19): começou com as mesmas 3
+  perguntas, dimensões e faixas da versão 1 do diagnóstico. As perguntas definitivas entram numa versão 2.
+  Cada palco guarda a versão de quando foi criado; a conta é a mesma do diagnóstico (`CalculadoraResultado`).
+- **O telão** (`/telao/{chave}`): abre em qualquer computador só com o link (a chave é longa e aleatória),
+  sem login no painel, e busca as respostas a cada 3 segundos. Quatro momentos, trocados pelo passador de
+  slides ou pelo teclado (→ e ← também; C volta à coleta, R vai à revelação, D ao diagnóstico, F tela cheia):
+  - **coleta:** QR Code, o endereço para digitar, o contador e um ponto por pessoa, solto num lugar
+    sorteado só pelo id da resposta e flutuando devagar: enquanto a sala responde, ninguém vê a faixa de
+    ninguém (nem a da primeira pessoa). Embaixo, o ritmo da sala: "+N chegaram no último minuto" (ou, antes
+    de alguém chegar, "aponte a câmera para o QR Code"). O QR Code pulsa devagar enquanto recebe respostas;
+  - **revelação:** cada ponto voa até o seu lugar na curva (espalhado na faixa e em volta do traço, porque
+    3 perguntas dão poucas notas), ganha a cor da faixa numa varredura da esquerda para a direita, e só então
+    vêm os percentuais de cada faixa e a frase sobre a sala ("A maioria desta sala está no platô"), com a
+    leitura da faixa escrita para a empresa. Voltar para a coleta solta os pontos de novo;
+  - **cada pergunta:** barras com o percentual de cada opção, da que mais trava (rosa) à que mais move (verde);
+  - **diagnóstico da sala** (o fecho, tecla D): entra em três tempos. Primeiro a sala em 10 pessoas e o
+    veredito ("8 em cada 10 líderes desta sala estão com a carreira parada", juntando travada e platô; com a
+    maioria em ascensão, o veredito vira o risco de perdê-los). Depois uma prova por pergunta: o percentual
+    de quem escolheu as respostas da metade de baixo da escala, com a frase de alerta da pergunta
+    (`pergunta.alerta`, V19; as mais fortes em destaque). Por último, o recado para a empresa: "O líder direto
+    responde por pelo menos 70% da variação no engajamento da equipe (Gallup). Cada carreira parada leva um
+    time junto." As perguntas definitivas do palco trazem os seus alertas.
+- **A festa de cada chegada** (`telao-efeitos.css`): a cada resposta nova, o ponto cai com um quique e
+  estoura em duas ondas e dez faíscas, o contador conta até o número novo e pula com um "+N", e a curva
+  acende por um instante. O brilho embaixo da curva cresce com a sala (escala logarítmica, no máximo com
+  300 pessoas). Ao passar de 10, 25, 50, 75, 100, 150, 200, 250, 300, 400, 500, 750 e 1.000 respostas
+  durante a coleta, o número toma a tela com confetes ("líderes já responderam!"). Quem já estava na sala
+  quando o telão abriu não é comemorado de novo, e com o "reduzir movimento" do sistema ligado nada anima.
+- **Detalhes do telão:** o id inteiro da resposta nunca vai para o telão (ele abre o resultado da pessoa):
+  vão só os 8 primeiros caracteres. Mantém a tela acesa (Wake Lock). Tudo é medido em `--u` (1% da largura,
+  limitado pela altura): numa tela mais larga que 16:9 (janela comum do navegador, monitor ultralargo), o
+  conteúdo fica num palco 16:9 no meio, e a legenda da revelação nunca passa de três linhas, para não
+  encostar nos percentuais.
+- **No painel:** criar (o QR Code e o link do telão saem na hora), renomear, encerrar e reabrir as respostas,
+  o kit do QR Code para o slide e **a sala até agora** (respostas, índice médio e quantas pessoas em cada
+  faixa), que se atualiza sozinha a cada 10 segundos enquanto o palco recebe respostas. A planilha Excel traz
+  as respostas anônimas (quando, faixa, índice, a escolha de cada pergunta e quantas vezes o aparelho
+  respondeu). **Zerar respostas** apaga os testes de antes da palestra sem trocar o QR Code nem o link do
+  telão; **Excluir** apaga o palco e as respostas.
+- **Proteção:** até 600 respostas por IP a cada 10 minutos (o Wi-Fi do evento pode juntar a plateia toda no
+  mesmo IP).
+
+| Método | Caminho                                                   | O que faz                                      |
+|--------|-----------------------------------------------------------|------------------------------------------------|
+| GET    | `/api/admin/empresas/{id}/palcos`                         | Os palcos da empresa, com o resumo da sala (respostas, índice médio e faixas) |
+| POST   | `/api/admin/empresas/{id}/palcos`                         | Cria (`{ titulo }`)                            |
+| PUT    | `/api/admin/empresas/{id}/palcos/{palco}`                 | Renomeia (`{ titulo }`)                        |
+| POST   | `/api/admin/empresas/{id}/palcos/{palco}/encerrar`        | Para de receber respostas (`/reabrir` volta)   |
+| DELETE | `/api/admin/empresas/{id}/palcos/{palco}`                 | Exclui o palco e as respostas                  |
+| DELETE | `/api/admin/empresas/{id}/palcos/{palco}/respostas`       | Zera as respostas (mantém o QR Code e o telão) |
+| GET    | `/api/admin/empresas/{id}/palcos/{palco}/respostas.xlsx`  | As respostas anônimas em Excel                 |
+
+### Portal do Líder
+
+A plataforma de desenvolvimento para quem fez o diagnóstico, com as trilhas e palestras da Alê Prates e
+de mentores, no formato de streaming, em `/portal-lider`. O catálogo ainda é de exemplo
+(`portal/catalogo.ts`, mentores fictícios menos a Alê Prates), todo liberado. O desktop veio primeiro;
+o celular é a próxima etapa (as telas de entrada já nasceram para o celular).
+
+- **Quem tem acesso:** o e-mail de quem concluiu um diagnóstico, dos gestores das empresas (a lista que
+  recebe os relatórios) e da equipe do painel. É a mesma conta do Portal do Gestor (conta única).
+- **Contas** (`portal/`, tabelas `portal_conta`, `portal_codigo`, `portal_acesso` e `portal_estado`):
+  - **Criar acesso** (`/portal-lider/criar-acesso`): nome, e-mail e senha (8 caracteres ou mais),
+    confirmados com um código de 6 números no e-mail (vale 10 minutos, 5 tentativas, uma vez; o hash
+    SHA-256 fica no banco). Para quem não tem acesso, responde igual e não manda nada. Quem já tem conta
+    é avisado e vai para Entrar.
+  - **Entrar** (`/portal-lider/entrar`) e **Esqueci a senha** (`/portal-lider/esqueci-a-senha`: o código
+    e a senha nova; trocar a senha derruba as sessões dos outros aparelhos).
+  - **Sessão:** cookie `ACESSO_PORTAL` HttpOnly em `/api` (vale também no Portal do Gestor), 30 dias
+    desde o último uso, com o hash do token no banco. Limites: 3 códigos por e-mail e 10 por IP, e
+    5 erros por e-mail e 20 por IP, a cada 15 minutos. O e-mail ou a senha errados têm a mesma resposta
+    (e o mesmo tempo) para conta que existe e que não existe.
+  - **Guardas:** as páginas pedem a conta (`exigeConta`) e voltam para onde a pessoa ia depois de entrar
+    (`?volta=`, só endereços de dentro do site). Se a sessão cai no meio do uso (saiu em outro aparelho,
+    trocou a senha), a pessoa volta para Entrar com o aviso.
+  - **A tela de entrada:** um mural de capas do catálogo passando devagar ao fundo (no celular, uma faixa
+    no alto), com o formulário por cima; rótulos dentro dos campos, mostrar a senha, o código em seis
+    casas que o celular preenche sozinho e o reenvio depois de 30 s.
+- **O que a pessoa faz fica na conta** (`GET`/`PUT /api/portal/estado`): Minha lista, avaliações, onde
+  parou e lembretes acompanham a pessoa no celular e no computador.
+- **Personalizado pelo diagnóstico:** a faixa e a dimensão mais fraca do diagnóstico mais recente montam
+  o destaque e as fileiras ("Indicados para quem está no platô", "Porque o seu diagnóstico mostrou:
+  Direção") e o "Indicado para você" dos títulos. Quem não fez o diagnóstico (o gestor, a equipe) vê
+  primeiro "Para quem lidera líderes".
+- **Convites:** o fim do resultado (`/resultado/{id}`) tem a chamada "Continue no Portal do Líder"
+  (`/portal-lider/criar-acesso?diagnostico={id}`, com o nome e o e-mail já preenchidos; quem já tem conta
+  vê "Entrar no portal"), e o e-mail do diagnóstico traz o mesmo convite.
+- **Páginas:** Início, Trilhas, Palestras (com seletor de temas), Em alta, Minha jornada, Navegar por
+  tema (filtros na URL: `?tema=`, `?tipo=`, `?ordem=`), a busca (`/busca?q=`, os resultados aparecem
+  enquanto a pessoa digita) e o player (`/assistir/{id}?aula=`).
+- **Destaque:** a foto e, depois de 2,5 s, o vídeo sem som (pausa com a janela de detalhes aberta).
+- **Fileiras:** andam de página em página pelas setas (de 2 a 7 cartões por página, conforme a
+  largura). Há fileiras de Top 10 (o número grande ao lado do cartaz) e de Continuar assistindo (com o
+  progresso), e as fileiras pessoais usam a faixa e a dimensão mais fraca do diagnóstico ("Indicados
+  para quem está no platô", "Porque o seu diagnóstico mostrou: Visibilidade").
+- **Coleção em destaque** (`portal/colecao`, dados em `COLECOES`): uma faixa no meio do Início.
+  - **Fundo:** desenhado para o portal, com ondas de luz na paleta da marca e a curva verde subindo até o
+    ponto; passa um pouco das bordas e some nelas.
+  - **Painel à esquerda:** o nome desenhado, o selo, a descrição e o "Ver tudo". Ocupa duas vagas de
+    cartão.
+  - **Cartões à direita:** têm o tamanho das outras fileiras e somem na borda do painel ao deslizar.
+  - **"Ver tudo":** abre `/temas?colecao={id}`, com os títulos na ordem da coleção.
+  - **Telas estreitas:** o painel fica em cima dos cartões.
+- **Prévia:** com o mouse parado 420 ms num cartão, ele cresce 1,5 vez por cima, com o vídeo sem som,
+  Assistir, Minha lista, a avaliação (não é para mim, gostei, amei) e a seta dos detalhes.
+- **Janela de detalhes** (`?t={id}` em qualquer página, o link pode ser compartilhado):
+  - o vídeo e o Assistir/Continuar;
+  - o nível (N1 a N3);
+  - as aulas por módulo, com o progresso de cada uma;
+  - os títulos semelhantes;
+  - o "Sobre".
+
+  Fecha no X, no Esc, no clique fora ou no voltar do navegador, sem mexer na rolagem da página.
+- **Player:**
+  - os controles somem com o mouse parado e voltam ao mexer;
+  - tem linha do tempo, volume, aulas, legendas, velocidade, próxima aula (com contagem no fim) e tela
+    cheia;
+  - atalhos: espaço/K, ← →, ↑ ↓, M e F;
+  - guarda onde parou a cada 5 s.
+- **Identidade:** a experiência segue o padrão dos serviços de streaming, com a marca da Alê Prates:
+  - o logo de uma cor, branco no escuro;
+  - Bricolage condensada nos nomes, Instrument Sans no texto e o verde ascensão como destaque;
+  - ícones próprios.
+
+  Nada vem do Netflix: nem fonte, nem vermelho, nem ícones, nem imagens. As cores e fontes ficam em
+  variáveis (`--pl-*` em `portal-layout.css`), para o white label trocar depois.
+- **Fotos e vídeos de exemplo:** vêm direto do Unsplash e do Pexels (licenças livres), sem arquivos no
+  repositório. As fotos passam por um carregador do `NgOptimizedImage` (`portal/imagens.ts`), que pede
+  cada uma no tamanho da tela. Pessoas de banco de imagens não podem aparecer como mentores reais na
+  versão publicada.
+
+| Método | Caminho                          | O que faz                                                          |
+|--------|----------------------------------|--------------------------------------------------------------------|
+| GET    | `/api/portal/sessao`             | Quem está conectado (`{ pessoa }`: papéis, faixa, dimensão mais fraca, empresas) e o cookie CSRF |
+| POST   | `/api/portal/codigo`             | Manda o código (`{ email, finalidade: CADASTRO \| SENHA }`); 204, 409 se a conta já existe |
+| POST   | `/api/portal/cadastro`           | `{ email, codigo, senha, nome }`: cria a conta e já entra          |
+| POST   | `/api/portal/entrar`             | `{ email, senha }`                                                 |
+| POST   | `/api/portal/senha`              | `{ email, codigo, senha }`: troca a senha e entra                  |
+| POST   | `/api/portal/sair`               | Sai deste aparelho                                                 |
+| GET    | `/api/portal/estado`             | Minha lista, avaliações, onde parou e lembretes (`{ dados }`)      |
+| PUT    | `/api/portal/estado`             | Guarda o mesmo (até 60 mil caracteres)                             |
+| GET    | `/api/portal/convite/{diagnostico}` | O nome e o e-mail do diagnóstico concluído e se já tem conta    |
 
 ### Auditoria (linha do tempo do líder)
 

@@ -111,7 +111,7 @@ public class AcessoRhService {
 
 	}
 
-	/** codigo: o do link da empresa, que também é o endereço da página do RH (/acompanhar/{codigo}). */
+	/** codigo: o do link da empresa, que também é o endereço da página do RH (/portal-gestor/{codigo}). */
 	public record EmpresaDoGestor(Long id, String nome, String codigo) {
 	}
 
@@ -124,7 +124,7 @@ public class AcessoRhService {
 	/**
 	 * Manda o código, se o e-mail for de um gestor. Para quem não é, responde igual e não manda
 	 * nada: a tela não revela quem acompanha uma empresa. empresa: o código da página de onde a
-	 * pessoa pediu (/acompanhar/{codigo}); se ela acompanha essa empresa, o e-mail vem com a marca
+	 * pessoa pediu (/portal-gestor/{codigo}); se ela acompanha essa empresa, o e-mail vem com a marca
 	 * dela e o botão entra direto nela.
 	 */
 	@Transactional
@@ -163,7 +163,7 @@ public class AcessoRhService {
 		var modelo = new AcessoRhEmail(destino == null ? null : destino.getNome(),
 				destino == null ? "DL" : MarcaEmpresa.siglaDe(destino.getNome()),
 				destino == null ? null : ConviteEmail.logoDe(destino, urlPublica), MarcaEmpresa.temaDe(destino),
-				codigo.substring(0, 3) + " " + codigo.substring(3), urlEntrar(link, codigoDestino),
+				codigo, urlEntrar(link, codigoDestino),
 				links.paginaDoRh(codigoDestino), "10 minutos");
 		enviar(email, codigo + " é o seu código de acesso", modelo, destino == null ? null : destino.getId());
 	}
@@ -250,6 +250,28 @@ public class AcessoRhService {
 	public void sair(String token) {
 		if (token != null && !token.isBlank()) {
 			acessos.findByTokenHash(hash(token)).ifPresent(a -> a.encerrar(clock.instant()));
+		}
+	}
+
+	// ------------------------------------------------------------------ conta única (Portal do Líder)
+
+	/**
+	 * O gestor que está conectado ao Portal do Líder (a mesma conta, com senha): as empresas saem da
+	 * lista de gestores, como no código por e-mail. Vazio se o e-mail não acompanha nenhuma empresa.
+	 */
+	@Transactional(readOnly = true)
+	public Optional<Gestor> gestorDoPortal(String bruto) {
+		String email = normalizar(bruto);
+		List<Empresa> dele = empresas.dosGestores(email);
+		return dele.isEmpty() ? Optional.empty() : Optional.of(new Gestor(null, email, empresasDe(dele), false));
+	}
+
+	/** Entrou na página do RH com a senha do portal: fica no histórico de acessos como as outras entradas. */
+	@Transactional
+	public void registrarEntrada(Gestor gestor, String aparelho) {
+		Instant agora = clock.instant();
+		for (EmpresaDoGestor e : gestor.empresas()) {
+			atividades.save(new AtividadeRh(e.id(), gestor.email(), AtividadeRh.Tipo.ENTROU, agora, recortar(aparelho)));
 		}
 	}
 
@@ -349,7 +371,7 @@ public class AcessoRhService {
 	 * links. ?empresa= diz para onde ir depois de entrar (a empresa do e-mail).
 	 */
 	private String urlEntrar(String link, String empresa) {
-		return urlPublica + "/acompanhar/entrar" + (empresa == null ? "" : "?empresa=" + empresa) + "#" + link;
+		return urlPublica + "/portal-gestor/entrar" + (empresa == null ? "" : "?empresa=" + empresa) + "#" + link;
 	}
 
 	private Empresa empresa(Long id) {

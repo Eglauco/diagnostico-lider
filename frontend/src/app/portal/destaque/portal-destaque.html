@@ -1,0 +1,69 @@
+<section class="pl-destaque" [attr.aria-label]="'Em destaque: ' + titulo().nome">
+  <div class="pl-midia">
+    <img [ngSrc]="titulo().foto + '?ar=16:9'" fill priority sizes="100vw" alt="" class="pl-foto" [class.some]="tocando()" />
+    @if (tocando() && titulo().video; as video) {
+      <video
+        #video
+        class="pl-video"
+        [src]="urlDoVideo(video)"
+        autoplay
+        muted
+        playsinline
+        [muted]="!comSom()"
+        (ended)="acabou()"
+        animate.enter="pl-video-entra"
+      ></video>
+    }
+    <span class="pl-veu"></span>
+  </div>
+
+  @if (titulo().original) {
+    <span class="pl-original" aria-label="Original Alê Prates"><b>ALÊ</b> PRATES</span>
+  }
+  @if (titulo().video) {
+    <button
+      type="button"
+      class="pl-circulo pl-som"
+      (click)="alternarSom()"
+      [attr.aria-label]="terminou() ? 'Assistir o vídeo de novo' : comSom() ? 'Desativar som' : 'Ativar som'"
+    >
+      <app-icone [nome]="terminou() ? 'de-novo' : comSom() ? 'som' : 'mudo'" [tamanho]="18" />
+    </button>
+  }
+
+  <div class="pl-texto">
+    <h1 class="pl-nome pl-destaque-nome">{{ titulo().nome }}</h1>
+    <p class="pl-meta">
+      <span>{{ tipo() }}</span>
+      <span>{{ titulo().temas[0] }}</span>
+      <span>{{ titulo().ano }}</span>
+      <span>{{ duracao() }}</span>
+      <span><span class="pl-nivel" [attr.aria-label]="'Nível ' + titulo().nivel">N{{ titulo().nivel }}</span></span>
+    </p>
+    <p class="pl-resumo">{{ titulo().resumo }}</p>
+    <div class="pl-botoes">
+      <a class="pl-botao pl-botao-claro" [routerLink]="['/portal-lider/assistir', titulo().id]">
+        <app-icone nome="play" [tamanho]="26" />
+        Assistir
+      </a>
+      <a
+        class="pl-botao pl-botao-cinza"
+        [routerLink]="[]"
+        [queryParams]="{ t: titulo().id }"
+        queryParamsHandling="merge"
+        [state]="manter"
+      >
+        <app-icone nome="info" [tamanho]="24" />
+        Mais informações
+      </a>
+    </div>
+  </div>
+
+  @if (selos().length) {
+    <ul class="pl-selos" aria-label="Selos">
+      @for (selo of selos(); track selo) {
+        <li><app-icone nome="curva" [tamanho]="18" [espessura]="2.4" class="pl-selo-icone" /> {{ selo }}</li>
+      }
+    </ul>
+  }
+</section>

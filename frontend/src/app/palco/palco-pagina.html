@@ -1,0 +1,116 @@
+@if (carregando()) {
+  <div class="grid min-h-dvh place-items-center" aria-busy="true">
+    <span class="size-9 animate-spin rounded-full border-[3px] border-linha border-t-brasa" aria-hidden="true"></span>
+    <span class="sr-only">Abrindo a palestra</span>
+  </div>
+} @else if (falha() === 'nao-existe') {
+  <app-nao-encontrado
+    sobretitulo="Palestra"
+    titulo="Este endereço não abre nenhuma palestra"
+    mensagem="Confira o endereço que está no telão ou aponte a câmera de novo para o QR Code."
+    [mostrarAcao]="false"
+  />
+} @else if (falha()) {
+  <div class="mx-auto flex min-h-dvh max-w-xl flex-col justify-center px-5 pb-10 sm:px-8">
+    <p class="rotulo text-brasa-escura">Sem conexão</p>
+    <h1 class="display mt-3 text-[40px] leading-[1.02] font-bold">Não conseguimos abrir a palestra</h1>
+    <p class="mt-4 text-[18px] text-abeto-2">Confira a internet do celular e tente de novo.</p>
+    <button type="button" class="botao-primario mt-8 self-start" (click)="tentarDeNovo()">
+      Tentar de novo <span class="seta" aria-hidden="true">→</span>
+    </button>
+  </div>
+} @else if (palco(); as p) {
+  @if (resultado(); as r) {
+    <div class="mx-auto flex min-h-dvh w-full max-w-xl flex-col">
+      <app-cabecalho-palco [empresa]="p.empresa" [apresentador]="p.apresentador" />
+      <app-resultado-palco class="aparecer" [resultado]="r" (responderDeNovo)="responderDeNovo()" />
+    </div>
+  } @else if (calculando()) {
+    <app-calculando />
+  } @else if (fechou() || !p.aberto) {
+    <app-nao-encontrado
+      sobretitulo="Palestra encerrada"
+      titulo="As respostas já fecharam"
+      [mensagem]="'As respostas de “' + p.titulo + '” acabaram. Obrigado pelo interesse.'"
+      [mostrarAcao]="false"
+    />
+  } @else {
+    <div class="mx-auto flex min-h-dvh w-full max-w-xl flex-col">
+      @if (passo() > 0) {
+        <app-barra-progresso class="sticky top-0 z-20" [atual]="passo()" [grupos]="[total()]" (voltar)="voltar()" />
+      }
+
+      <main class="palco flex-1" [attr.data-direcao]="direcao()">
+        @for (e of etapa(); track e.chave) {
+          <section
+            class="flex flex-col"
+            [class.etapa-cheia]="e.tipo !== 'inicio'"
+            animate.enter="etapa-entrar"
+            animate.leave="etapa-sair"
+          >
+            @switch (e.tipo) {
+              @case ('inicio') {
+                <div class="flex min-h-dvh flex-col">
+                  <app-cabecalho-palco [empresa]="p.empresa" [apresentador]="p.apresentador" />
+
+                  <div class="px-5 pt-10 sm:px-8 sm:pt-14">
+                    <p class="rotulo surgir flex items-center gap-2.5 text-brasa-escura" style="--i: 0">
+                      <span class="relative grid size-2.5 shrink-0 place-items-center" aria-hidden="true">
+                        <span class="absolute size-2.5 animate-ping rounded-full bg-brasa opacity-75"></span>
+                        <span class="size-2.5 rounded-full bg-brasa"></span>
+                      </span>
+                      Ao vivo · {{ p.titulo }}
+                    </p>
+                    <h1 class="display surgir mt-4 text-[44px] leading-[0.98] font-bold sm:text-[60px]" style="--i: 1">
+                      Em que ponto da curva está a sua carreira?
+                    </h1>
+                  </div>
+
+                  <app-curva class="surgir mt-7 px-3 sm:px-6" style="--i: 2" modo="hero" />
+
+                  <div class="px-5 sm:px-8">
+                    <p class="surgir mt-5 text-[18px] leading-relaxed text-abeto-2" style="--i: 3">
+                      Responda {{ total() === 1 ? 'a uma pergunta rápida' : total() + ' perguntas rápidas' }} e veja a sua faixa na
+                      hora. O retrato da sala inteira aparece no telão.
+                    </p>
+                    <p class="surgir mt-4 flex items-center gap-2 text-[15px] font-semibold text-abeto" style="--i: 4">
+                      <svg class="shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                        <rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" stroke-linecap="round" />
+                      </svg>
+                      Anônimo: você não precisa se identificar.
+                    </p>
+                  </div>
+
+                  <div class="rodape-fixo surgir mt-auto px-5 sm:px-8" style="--i: 5">
+                    @if (erro(); as mensagem) {
+                      <p class="mb-3 text-[15px] font-medium text-travada" role="alert">{{ mensagem }}</p>
+                    }
+                    <button type="button" class="botao-primario w-full" (click)="comecar()">
+                      Começar <span class="seta" aria-hidden="true">→</span>
+                    </button>
+                  </div>
+                </div>
+              }
+
+              @case ('pergunta') {
+                <app-etapa-pergunta
+                  [pergunta]="e.pergunta!"
+                  [numero]="e.numero"
+                  [total]="total()"
+                  [selecionadas]="escolhida(e.pergunta!)"
+                  [enviando]="enviando()"
+                  [ultima]="e.numero === total()"
+                  (escolher)="escolher(e.pergunta!, $event)"
+                  (avancar)="avancar()"
+                />
+                @if (erro(); as mensagem) {
+                  <p class="px-5 pb-8 text-[15px] font-medium text-travada sm:px-8" role="alert">{{ mensagem }}</p>
+                }
+              }
+            }
+          </section>
+        }
+      </main>
+    </div>
+  }
+}

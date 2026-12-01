@@ -1,0 +1,237 @@
+<dialog
+  #dialogo
+  class="pl-janela"
+  aria-labelledby="pl-janela-nome"
+  (cancel)="aoFechar()"
+  (close)="aoFechar()"
+  (click)="cliqueNoFundo($event)"
+>
+  @if (titulo(); as t) {
+    <article class="pl-painel">
+      <div class="pl-heroi">
+        <img [ngSrc]="t.foto + '?ar=16:9'" fill sizes="(min-width: 900px) 56vw, 100vw" alt="" class="pl-heroi-foto" [class.some]="tocando()" />
+        @if (tocando() && t.video; as video) {
+          <video class="pl-heroi-video" [src]="urlDoVideo(video)" autoplay muted loop playsinline [muted]="!comSom()" animate.enter="pl-video-entra"></video>
+        }
+        <span class="pl-heroi-veu"></span>
+
+        <button type="button" class="pl-circulo pl-fechar" (click)="fechar()" aria-label="Fechar">
+          <app-icone nome="fechar" [tamanho]="22" />
+        </button>
+
+        <div class="pl-heroi-texto">
+          @if (t.original) {
+            <span class="pl-heroi-marca"><b>ALÊ</b> PRATES</span>
+          }
+          <h2 id="pl-janela-nome" class="pl-nome pl-heroi-nome">{{ t.nome }}</h2>
+          @if (andamento(); as a) {
+            <div class="pl-heroi-progresso">
+              <span class="pl-barra"><span [style.width.%]="a.fracao * 100"></span></span>
+              <small>{{ a.vistos }} de {{ a.total }}min</small>
+            </div>
+          }
+          <div class="pl-heroi-botoes">
+            @if (t.selo === 'Em breve') {
+              <button type="button" class="pl-botao pl-botao-claro pl-botao-reto" (click)="estado.alternarLembrete(t.id)" [attr.aria-pressed]="estado.temLembrete(t.id)">
+                <app-icone [nome]="estado.temLembrete(t.id) ? 'ok' : 'sino'" [tamanho]="22" />
+                {{ estado.temLembrete(t.id) ? 'Lembrete ativado' : 'Lembrar-me' }}
+              </button>
+            } @else {
+              <a
+                class="pl-botao pl-botao-claro pl-botao-reto"
+                [routerLink]="['/portal-lider/assistir', t.id]"
+                [queryParams]="andamento()?.aulaId ? { aula: andamento()?.aulaId } : {}"
+              >
+                <app-icone nome="play" [tamanho]="24" />
+                {{ andamento() ? 'Continuar' : 'Assistir' }}
+              </a>
+            }
+            <button
+              type="button"
+              class="pl-circulo"
+              (click)="estado.alternarLista(t.id)"
+              [attr.aria-pressed]="estado.naLista(t.id)"
+              [attr.aria-label]="estado.naLista(t.id) ? 'Tirar da Minha lista' : 'Pôr na Minha lista'"
+            >
+              <app-icone [nome]="estado.naLista(t.id) ? 'ok' : 'mais'" [tamanho]="20" />
+            </button>
+            <app-portal-avaliacao [tituloId]="t.id" />
+            @if (t.video) {
+              <button
+                type="button"
+                class="pl-circulo pl-heroi-som"
+                (click)="comSom.set(!comSom())"
+                [attr.aria-label]="comSom() ? 'Desativar som' : 'Ativar som'"
+              >
+                <app-icone [nome]="comSom() ? 'som' : 'mudo'" [tamanho]="18" />
+              </button>
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="pl-info">
+        <div class="pl-info-principal">
+          <p class="pl-info-meta">
+            @if (faixaIndicada()) {
+              <span class="pl-verde">Indicado para você</span>
+            }
+            <span>{{ t.ano }}</span>
+            <span>{{ duracao(t) }}</span>
+            <span class="pl-etiqueta">Certificado</span>
+            <span class="pl-etiqueta">Legendas</span>
+          </p>
+          <p class="pl-info-nivel">
+            <span class="pl-nivel">N{{ t.nivel }}</span>
+            Nível {{ t.nivel }}: {{ niveis[t.nivel] }}
+          </p>
+          @if (t.selo === 'Em breve') {
+            <p class="pl-info-chamada">Estreia em {{ t.estreia }}</p>
+          } @else if (faixaIndicada()) {
+            <p class="pl-info-chamada">Pensada para quem está {{ faixaIndicada() }}</p>
+          }
+          @if (andamento(); as a) {
+            @if (a.rotulo) {
+              <p class="pl-info-aula"><b>{{ a.rotulo }}</b> "{{ a.nome }}"</p>
+            }
+            <p class="pl-info-resumo">{{ a.resumo }}</p>
+          } @else {
+            <p class="pl-info-resumo">{{ t.resumo }}</p>
+          }
+        </div>
+        <div class="pl-info-lado">
+          <p><span class="pl-rotulo">{{ t.mentores.length > 1 ? 'Mentores' : 'Mentoria' }}: </span>{{ t.mentores.join(', ') }}</p>
+          <p>
+            <span class="pl-rotulo">Temas: </span>
+            @for (tema of t.temas; track tema; let ultimo = $last) {
+              <a class="pl-link" routerLink="/portal-lider/temas" [queryParams]="{ tema }">{{ tema }}</a>{{ ultimo ? '' : ', ' }}
+            }
+          </p>
+          <p><span class="pl-rotulo">{{ t.tipo === 'trilha' ? 'Esta trilha é' : 'Esta palestra é' }}: </span>{{ t.clima.join(', ') }}</p>
+        </div>
+      </div>
+
+      @if (t.modulos?.length) {
+        <section class="pl-secao pl-aulas" aria-labelledby="pl-janela-aulas">
+          <div class="pl-aulas-topo">
+            <h3 id="pl-janela-aulas">Aulas</h3>
+            @if ((t.modulos?.length ?? 0) > 1) {
+              <div class="pl-seletor">
+                <button type="button" class="pl-seletor-botao" (click)="escolhendoModulo.set(!escolhendoModulo())" [attr.aria-expanded]="escolhendoModulo()">
+                  Módulo {{ modulo() }}
+                  <app-icone nome="triangulo" [tamanho]="18" />
+                </button>
+                @if (escolhendoModulo()) {
+                  <ul class="pl-seletor-lista" animate.enter="pl-seletor-entra">
+                    @for (m of t.modulos; track m.numero) {
+                      <li>
+                        <button type="button" [class.escolhido]="m.numero === modulo()" [attr.aria-current]="m.numero === modulo()" (click)="escolherModulo(m.numero)">
+                          Módulo {{ m.numero }} <small>({{ m.aulas.length }} aulas)</small>
+                        </button>
+                      </li>
+                    }
+                  </ul>
+                }
+              </div>
+            }
+          </div>
+          @if (moduloAtual(); as m) {
+            <p class="pl-aulas-modulo"><b>Módulo {{ m.numero }}:</b> {{ m.nome }}</p>
+            <ol class="pl-lista-aulas">
+              @for (aula of m.aulas; track aula.id) {
+                <li>
+                  <a
+                    class="pl-aula"
+                    [class.atual]="aula.id === andamento()?.aulaId"
+                    [routerLink]="['/portal-lider/assistir', t.id]"
+                    [queryParams]="{ aula: aula.id }"
+                  >
+                    <span class="pl-aula-numero">{{ aula.numero }}</span>
+                    <span class="pl-aula-capa">
+                      <img [ngSrc]="fotoDaAula(t, aula)" fill sizes="(min-width: 900px) 10vw, 30vw" alt="" />
+                      <span class="pl-aula-play"><app-icone nome="play" [tamanho]="22" /></span>
+                      @if (fracaoDaAula(t, aula); as fracao) {
+                        <span class="pl-barra pl-aula-barra"><span [style.width.%]="fracao * 100"></span></span>
+                      }
+                    </span>
+                    <span class="pl-aula-texto">
+                      <span class="pl-aula-topo">
+                        <b>{{ aula.nome }}</b>
+                        <span>{{ aula.minutos }}min</span>
+                      </span>
+                      <span class="pl-aula-resumo">{{ aula.resumo }}</span>
+                    </span>
+                  </a>
+                </li>
+              }
+            </ol>
+          }
+        </section>
+      }
+
+      <section class="pl-secao" aria-labelledby="pl-janela-semelhantes">
+        <h3 id="pl-janela-semelhantes">Títulos semelhantes</h3>
+        <div class="pl-grade-semelhantes" [class.fechada]="!todosSemelhantes()">
+          @for (s of semelhantes(); track s.id; let i = $index) {
+            @if (todosSemelhantes() || i < 6) {
+              <article class="pl-semelhante">
+                <a
+                  class="pl-semelhante-capa"
+                  [routerLink]="[]"
+                  [queryParams]="{ t: s.id }"
+                  queryParamsHandling="merge"
+                  [replaceUrl]="true"
+                  [state]="manter"
+                  [attr.aria-label]="'Ver detalhes de ' + s.nome"
+                >
+                  <app-portal-capa [titulo]="s" tamanhos="(min-width: 900px) 18vw, 50vw" />
+                  <span class="pl-semelhante-duracao">{{ duracao(s) }}</span>
+                  <span class="pl-semelhante-play"><app-icone nome="play" [tamanho]="26" /></span>
+                </a>
+                <div class="pl-semelhante-meta">
+                  <span class="pl-nivel">N{{ s.nivel }}</span>
+                  <span class="pl-etiqueta">Certificado</span>
+                  <span>{{ s.ano }}</span>
+                  <button
+                    type="button"
+                    class="pl-circulo pl-semelhante-lista"
+                    (click)="estado.alternarLista(s.id)"
+                    [attr.aria-pressed]="estado.naLista(s.id)"
+                    [attr.aria-label]="(estado.naLista(s.id) ? 'Tirar da Minha lista: ' : 'Pôr na Minha lista: ') + s.nome"
+                  >
+                    <app-icone [nome]="estado.naLista(s.id) ? 'ok' : 'mais'" [tamanho]="18" />
+                  </button>
+                </div>
+                <p class="pl-semelhante-resumo">{{ s.resumo }}</p>
+              </article>
+            }
+          }
+        </div>
+        @if (semelhantes().length > 6) {
+          <div class="pl-mostrar-mais">
+            <button
+              type="button"
+              class="pl-circulo"
+              (click)="todosSemelhantes.set(!todosSemelhantes())"
+              [attr.aria-expanded]="todosSemelhantes()"
+              [attr.aria-label]="todosSemelhantes() ? 'Mostrar menos títulos semelhantes' : 'Mostrar mais títulos semelhantes'"
+            >
+              <app-icone [nome]="todosSemelhantes() ? 'seta-cima' : 'seta-baixo'" [tamanho]="22" />
+            </button>
+          </div>
+        }
+      </section>
+
+      <section class="pl-secao pl-sobre" aria-labelledby="pl-janela-sobre">
+        <h3 id="pl-janela-sobre">Sobre <b>{{ t.nome }}</b></h3>
+        <p><span class="pl-rotulo">{{ t.mentores.length > 1 ? 'Mentores' : 'Mentoria' }}: </span>{{ t.mentores.join(', ') }}</p>
+        <p><span class="pl-rotulo">Temas: </span>{{ t.temas.join(', ') }}</p>
+        <p><span class="pl-rotulo">{{ t.tipo === 'trilha' ? 'Esta trilha é' : 'Esta palestra é' }}: </span>{{ t.clima.join(', ') }}</p>
+        <p>
+          <span class="pl-rotulo">Nível: </span><span class="pl-nivel">N{{ t.nivel }}</span>
+          {{ niveis[t.nivel] }}
+        </p>
+      </section>
+    </article>
+  }
+</dialog>

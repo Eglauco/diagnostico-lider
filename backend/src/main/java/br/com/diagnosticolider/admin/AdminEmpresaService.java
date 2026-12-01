@@ -274,7 +274,7 @@ public class AdminEmpresaService {
 	private Link link(Campanha campanha) {
 		return campanha == null ? null
 				: new Link(campanha.getCodigo(), url(campanha.getCodigo()), campanha.isAtiva(),
-						urlPublica + "/acompanhar/" + campanha.getCodigo());
+						urlPublica + "/portal-gestor/" + campanha.getCodigo());
 	}
 
 	private String url(String codigo) {

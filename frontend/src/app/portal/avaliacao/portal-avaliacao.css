@@ -1,0 +1,75 @@
+:host {
+  display: inline-block;
+}
+
+.pl-aval {
+  position: relative;
+  display: inline-grid;
+}
+
+/* As três opções abrem numa pílula por cima do botão, centrada nele. */
+.pl-aval-opcoes {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 3;
+  display: flex;
+  gap: 2px;
+  padding: 4px 6px;
+  border-radius: 999px;
+  background: #2f3136;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+  transform: translate(-50%, -50%);
+}
+.pl-aval-entra {
+  animation: pl-aval-abre 180ms var(--pl-curva) both;
+}
+@keyframes pl-aval-abre {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.6);
+  }
+}
+
+.pl-aval-opcao {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+  transition: background-color 150ms, transform 150ms;
+}
+.pl-aval-opcao:hover {
+  background: rgba(255, 255, 255, 0.14);
+  transform: scale(1.08);
+}
+.pl-aval-opcao.escolhida {
+  color: var(--pl-destaque);
+}
+
+.pl-aval-dica {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: #e8e8e8;
+  color: #111;
+  font: 600 13px/1 var(--pl-fonte);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%) translateY(4px);
+  transition: opacity 150ms, transform 150ms;
+}
+.pl-aval-opcao:hover .pl-aval-dica,
+.pl-aval-opcao:focus-visible .pl-aval-dica {
+  opacity: 1;
+  transform: translateX(-50%);
+}

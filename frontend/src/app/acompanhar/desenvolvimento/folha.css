@@ -1,0 +1,180 @@
+/*
+ * As folhas da aba Desenvolvimento (o painel do líder, a mensagem pronta, indicar trilha): sobem do
+ * rodapé no celular e entram pela direita no computador, como a linha do tempo da Participação.
+ */
+.folha {
+  width: 100%;
+  max-width: 100%;
+  max-height: 92dvh;
+  margin: auto 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 28px 28px 0 0;
+  background: var(--color-nevoa);
+  color: var(--color-abeto);
+  box-shadow: 0 -24px 60px -30px rgb(15 43 38 / 0.5);
+  overscroll-behavior: contain;
+}
+.folha[open] {
+  animation: folha-subir 360ms var(--ease-mola);
+}
+.folha::backdrop {
+  background: rgb(15 43 38 / 0.42);
+  backdrop-filter: blur(2px);
+  animation: aparecer 260ms ease-out;
+}
+@keyframes folha-subir {
+  from {
+    transform: translate3d(0, 48px, 0);
+    opacity: 0;
+  }
+}
+@keyframes folha-lado {
+  from {
+    transform: translate3d(48px, 0, 0);
+    opacity: 0;
+  }
+}
+@media (width >= 64rem) {
+  .folha {
+    width: min(500px, 100vw);
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0 0 0 auto;
+    border-radius: 28px 0 0 28px;
+    box-shadow: -30px 0 80px -40px rgb(15 43 38 / 0.55);
+  }
+  .folha[open] {
+    animation: folha-lado 380ms var(--ease-mola);
+  }
+  /* A mensagem e o indicar abrem por cima do painel do líder: no meio da tela, menores. */
+  .folha.folha-centro {
+    width: min(560px, calc(100vw - 48px));
+    height: auto;
+    max-height: min(88dvh, 760px);
+    margin: auto;
+    border-radius: 28px;
+    box-shadow: 0 30px 80px -30px rgb(15 43 38 / 0.6);
+  }
+  .folha.folha-centro[open] {
+    animation: folha-subir 320ms var(--ease-mola);
+  }
+}
+
+/* A alça do celular e o botão de fechar no canto. */
+.folha-fechar {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  color: var(--color-abeto-2);
+}
+.folha-fechar:hover {
+  background: #fff;
+  color: var(--color-abeto);
+}
+
+/* Um botão de envio na folha da mensagem (WhatsApp, Outlook, Gmail, copiar). */
+.envio {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1.5px var(--color-linha);
+  color: var(--color-abeto);
+  font-size: 15px;
+  font-weight: 600;
+  transition: box-shadow 180ms, background-color 180ms;
+}
+.envio:hover {
+  box-shadow: inset 0 0 0 1.5px var(--color-abeto-3);
+}
+.envio-whatsapp {
+  background: #1f9d5a;
+  box-shadow: none;
+  color: #fff;
+}
+.envio-whatsapp:hover {
+  background: #178a4d;
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .folha[open],
+  .folha::backdrop {
+    animation: none;
+  }
+}
+
+/* As ações rápidas do painel do líder (ícone em cima, rótulo embaixo) e as abas. */
+.acao-rapida {
+  display: flex;
+  min-height: 64px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px 4px;
+  border-radius: 16px;
+  background: var(--color-nevoa-2);
+  box-shadow: inset 0 0 0 1px var(--color-linha);
+  color: var(--color-abeto);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  transition: background-color 160ms, box-shadow 160ms;
+}
+.acao-rapida:hover {
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--color-abeto-3);
+}
+.abas-lider {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  display: flex;
+  gap: 2px;
+  margin: 20px -20px 0;
+  padding: 0 14px;
+  background: var(--color-nevoa);
+  box-shadow: 0 1px 0 var(--color-linha);
+}
+@media (width >= 64rem) {
+  .abas-lider {
+    margin: 20px -28px 0;
+    padding: 0 22px;
+  }
+}
+.aba-lider {
+  position: relative;
+  min-height: 48px;
+  padding: 0 10px;
+  color: var(--color-abeto-2);
+  font-size: 14.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.aba-lider[aria-selected='true'] {
+  color: var(--color-abeto);
+}
+.aba-lider[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  right: 10px;
+  bottom: 0;
+  left: 10px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--color-acao);
+}
+.aba-lider:focus-visible {
+  border-radius: 12px;
+  outline: 2px solid var(--color-acao);
+  outline-offset: -5px;
+}

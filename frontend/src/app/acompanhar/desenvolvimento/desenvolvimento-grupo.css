@@ -1,0 +1,96 @@
+/* O que mudou no time: a curva antes e depois, as faixas, as dimensões e o relatório impresso. */
+
+.botao-momento {
+  min-height: 40px;
+  padding: 0 18px;
+  border-radius: 999px;
+  color: var(--color-abeto-2);
+  font-size: 14px;
+  font-weight: 600;
+  transition: background-color 180ms, color 180ms;
+}
+.botao-momento[aria-pressed='true'] {
+  background: #fff;
+  color: var(--color-abeto);
+  box-shadow: 0 1px 4px rgb(15 43 38 / 0.16);
+}
+
+/* A barra de faixas: um bloco por faixa, 2 px de ar entre eles e o número escrito dentro. */
+.faixas-barra {
+  display: flex;
+  flex: 1;
+  gap: 2px;
+  height: 28px;
+}
+.faixas-barra span {
+  display: flex;
+  min-width: 26px;
+  align-items: center;
+  padding-left: 8px;
+  border-radius: 4px;
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+/* O halter da dimensão: o ponto vazio é antes, o cheio é depois, ligados por um traço. */
+.halter {
+  position: relative;
+  height: 6px;
+  margin-top: 12px;
+  border-radius: 999px;
+  background: var(--color-nevoa);
+}
+.halter-ligacao {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--color-acao);
+  opacity: 0.35;
+}
+.halter-antes,
+.halter-depois {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #fff;
+  transform: translate(-50%, -50%);
+}
+.halter-antes {
+  background: #fff;
+  border: 2.5px solid var(--color-abeto-3);
+}
+.halter-depois {
+  background: var(--color-acao);
+}
+.static-ponto {
+  position: static;
+  display: inline-block;
+  transform: none;
+}
+
+/* O relatório que sai na impressão (o resto da página some: ver styles.css). */
+.relatorio-portal {
+  color: #111;
+  font-family: var(--font-sans);
+  font-size: 13px;
+}
+.relatorio-portal table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.relatorio-portal th,
+.relatorio-portal td {
+  padding: 5px 8px 5px 0;
+  border-bottom: 1px solid #ddd;
+  font-weight: 400;
+  text-align: left;
+  vertical-align: top;
+}
+.relatorio-portal thead th,
+.relatorio-portal tbody th {
+  font-weight: 600;
+}

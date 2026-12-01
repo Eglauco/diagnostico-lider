@@ -1,0 +1,250 @@
+<div class="grid gap-4 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] lg:items-start lg:gap-6">
+  <!-- O ranking do período: só o gestor vê. -->
+  <article class="cartao p-5 surgir lg:p-6" aria-labelledby="titulo-ranking">
+    <div class="flex items-start justify-between gap-3">
+      <div class="min-w-0">
+        <p class="sobretitulo">Ranking · {{ dados.periodo() }} dias</p>
+        <h2 id="titulo-ranking" class="titulo-cartao mt-1">Quem mais se desenvolveu</h2>
+      </div>
+      <span class="pilula mt-1 bg-nevoa text-abeto-2"><app-icone-dev nome="cadeado" [tamanho]="13" [traco]="2.2" /> Só você vê</span>
+    </div>
+    <ol class="mt-3 -mx-2">
+      @for (r of ranking(); track r.e.lider.id) {
+        @let nivel = nivelDosPontos(r.x.pontos);
+        <li>
+          <button type="button" class="linha-toque linha-ranking" (click)="dados.abrirLider(r.e.lider.id, 'conquistas')" [attr.aria-label]="r.posicao + 'º, ' + r.e.lider.nome + ', ' + r.pontos + ' pontos, nível ' + nivel.atual.nome">
+            <span class="posicao" [class.podio]="r.posicao <= 3" aria-hidden="true">{{ r.posicao }}</span>
+            <span class="avatar" [style.background]="situacoes[r.e.situacao].fundo" [style.color]="situacoes[r.e.situacao].texto" aria-hidden="true">{{ iniciais(r.e.lider.nome) }}</span>
+            <span class="min-w-0 flex-1" aria-hidden="true">
+              <span class="block truncate text-[15px] font-semibold">{{ r.e.lider.nome }}</span>
+              <span class="block text-[12.5px] text-abeto-2">Nível {{ nivel.atual.numero }}, {{ nivel.atual.nome }} · {{ r.x.medalhas.length === 1 ? '1 medalha' : r.x.medalhas.length + ' medalhas' }}</span>
+            </span>
+            <span class="shrink-0 text-right" aria-hidden="true">
+              <strong class="block text-[16px] tabular-nums">{{ numero(r.pontos) }}</strong>
+              <span class="block text-[11.5px] text-abeto-2">pontos</span>
+            </span>
+            <span class="movimento" aria-hidden="true">
+              @if (r.movimento === null || r.movimento === 0) {
+                <span class="text-abeto-3">—</span>
+              } @else if (r.movimento > 0) {
+                <span class="text-[#17714A]"><app-icone-dev nome="subiu" [tamanho]="13" [traco]="2.6" />{{ r.movimento }}</span>
+              } @else {
+                <span class="texto-alerta"><app-icone-dev nome="desceu" [tamanho]="13" [traco]="2.6" />{{ -r.movimento }}</span>
+              }
+            </span>
+          </button>
+        </li>
+      } @empty {
+        <li class="texto-apoio px-2 py-4">Quando os líderes criarem o acesso, o ranking aparece aqui.</li>
+      }
+    </ol>
+    @if (dados.ranking().length > 8) {
+      <button type="button" class="botao-texto" [attr.aria-expanded]="todos()" (click)="todos.set(!todos())">
+        {{ todos() ? 'Mostrar só os 8 primeiros' : 'Ver todos os ' + dados.ranking().length }}
+      </button>
+    }
+
+    <!-- Para os líderes, só os vizinhos: motiva sem expor quem está embaixo. -->
+    <div class="mt-4 rounded-[20px] bg-nevoa-2 p-4">
+      <div class="flex items-start gap-3">
+        <div class="min-w-0 flex-1">
+          <p id="ranking-lideres" class="text-[15px] font-semibold">Mostrar aos líderes, só os vizinhos</p>
+          <p class="texto-apoio mt-0.5">Cada líder vê a própria posição e quem está logo acima e logo abaixo. Ninguém vê a lista inteira.</p>
+        </div>
+        <button type="button" role="switch" class="interruptor" [attr.aria-checked]="rankingParaLideres()" aria-labelledby="ranking-lideres" (click)="dados.alternarRankingParaLideres()"></button>
+      </div>
+      @if (rankingParaLideres() && vizinhos(); as v) {
+        <div class="mt-4">
+          <p class="text-[13px] text-abeto-2">Assim {{ primeiroNome(v.eu.e.lider.nome) }} vê no portal:</p>
+          <ol class="vizinhos mt-2">
+            @for (r of v.linhas; track r.e.lider.id) {
+              <li [class.vizinho-eu]="r === v.eu">
+                <span class="w-7 font-bold tabular-nums">{{ r.posicao }}º</span>
+                <span class="min-w-0 flex-1 truncate">{{ r === v.eu ? 'Você' : primeiroNome(r.e.lider.nome) }}</span>
+                <span class="tabular-nums">{{ numero(r.pontos) }}</span>
+              </li>
+            }
+          </ol>
+          <p class="mt-2 text-[13px] font-semibold">Faltam {{ numero(v.faltam) }} pontos para passar {{ primeiroNome(v.acima.e.lider.nome) }}.</p>
+        </div>
+      }
+    </div>
+
+    <details class="dobra mt-3">
+      <summary class="botao-texto">Como os pontos são contados <app-icone-dev class="seta" nome="baixo" [tamanho]="16" [traco]="2.4" /></summary>
+      <ul class="mt-2 space-y-1.5 text-[14px]">
+        @for (p of regrasDosPontos; track p.por) {
+          <li class="flex gap-3"><strong class="w-10 shrink-0 text-right tabular-nums">{{ p.pontos }}</strong><span>por {{ p.por }}</span></li>
+        }
+      </ul>
+      <p class="texto-apoio mt-3">
+        Os níveis:
+        @for (n of niveisDoPortal; track n.numero; let ultimo = $last) {
+          {{ n.nome }} ({{ numero(n.minimo) }}){{ ultimo ? '.' : ',' }}
+        }
+      </p>
+    </details>
+  </article>
+
+  <!-- Os níveis e as medalhas do período. -->
+  <article class="cartao p-5 surgir lg:p-6" style="--i: 1" aria-labelledby="titulo-niveis">
+    <p class="sobretitulo">Níveis</p>
+    <h2 id="titulo-niveis" class="titulo-cartao mt-1">Onde o time está</h2>
+    <ul class="mt-4 space-y-2.5">
+      @for (n of niveisDeCima(); track n.numero) {
+        <li class="flex items-center gap-3">
+          <span class="w-[104px] shrink-0 text-[13.5px]"><strong class="font-semibold">{{ n.nome }}</strong></span>
+          <span class="trilho flex-1" aria-hidden="true"><span [style.width.%]="(n.quantos / maiorNivel()) * 100"></span></span>
+          <span class="w-16 shrink-0 text-right text-[13.5px] tabular-nums">{{ n.quantos === 1 ? '1 líder' : n.quantos + ' líderes' }}</span>
+        </li>
+      }
+    </ul>
+
+    <h3 class="mt-7 text-[15px] font-semibold">Medalhas nos últimos {{ dados.periodo() }} dias</h3>
+    <ul class="mt-3 space-y-3">
+      @for (m of dados.medalhas().slice(0, 6); track m.e.lider.id + m.id) {
+        <li class="flex items-center gap-3">
+          <span class="medalha"><app-icone-dev [nome]="medalhas[m.id].desenho" [tamanho]="20" [traco]="2" /></span>
+          <span class="min-w-0 flex-1">
+            <span class="block text-[14.5px] leading-snug"><strong class="font-semibold">{{ primeiroNome(m.e.lider.nome) }}</strong> ganhou {{ medalhas[m.id].nome }}</span>
+            <span class="block text-[13px] text-abeto-2">{{ medalhas[m.id].criterio }} · {{ haQuanto(m.ha) }}</span>
+          </span>
+        </li>
+      } @empty {
+        <li class="texto-apoio">Nenhuma medalha nova no período.</li>
+      }
+    </ul>
+    @if (dados.medalhas().length > 6) {
+      <p class="mt-2 text-[13.5px] text-abeto-2">E mais {{ dados.medalhas().length - 6 }}.</p>
+    }
+  </article>
+</div>
+
+<!-- As mentorias ao vivo: a próxima em destaque, a agenda e o que já aconteceu. -->
+<section class="mt-12" aria-labelledby="titulo-mentorias">
+  <h2 id="titulo-mentorias" class="titulo-secao">Mentorias ao vivo</h2>
+  <p class="texto-apoio mt-1">Com a Alê Prates e os mentores do portal. Quem não pode ir assiste à gravação depois.</p>
+  <div class="mt-4 grid gap-4 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] lg:items-start lg:gap-6">
+    @if (proxima(); as a) {
+      @let d = dataEmPartes(a.m.emDias);
+      <article class="mentoria-destaque" aria-labelledby="titulo-proxima">
+        <div class="flex items-start gap-4">
+          <p class="data-bloco" [attr.aria-label]="dataPorExtenso(a.m.emDias, true)">
+            <span>{{ d.semana }}</span><strong>{{ d.dia }}</strong><span>{{ d.mes }}</span>
+          </p>
+          <div class="min-w-0 flex-1">
+            <p class="text-[12.5px] font-bold tracking-[0.12em] text-white/70 uppercase">Próxima · {{ emQuanto(a.m.emDias) }} · {{ a.m.hora }}</p>
+            <h3 id="titulo-proxima" class="display mt-1 text-[23px] leading-tight font-bold">{{ a.m.titulo }}</h3>
+            <p class="mt-1 text-[14.5px] text-white/80">com {{ a.m.mentor }} · {{ a.m.minutos }} min</p>
+          </div>
+        </div>
+        <p class="mt-4 text-[15px] leading-snug text-white/85">{{ a.m.resumo }}</p>
+        <div class="mt-5 flex flex-wrap items-center gap-3">
+          <div class="flex -space-x-2" aria-hidden="true">
+            @for (e of a.inscritos.slice(0, 5); track e.lider.id) {
+              <span class="avatar-inscrito">{{ iniciais(e.lider.nome) }}</span>
+            }
+            @if (a.inscritos.length > 5) {
+              <span class="avatar-inscrito avatar-mais">+{{ a.inscritos.length - 5 }}</span>
+            }
+          </div>
+          <p class="text-[14.5px] font-semibold">{{ a.inscritos.length === 1 ? '1 inscrito do time' : a.inscritos.length + ' inscritos do time' }}</p>
+        </div>
+        @if (a.convidaveis.length) {
+          <button type="button" class="botao-claro mt-5 w-full sm:w-auto" (click)="dados.convidarParaMentoria(a.m, a.convidaveis)">
+            {{ a.convidaveis.length === 1 ? 'Convidar quem falta' : 'Convidar os ' + a.convidaveis.length + ' que faltam' }}
+          </button>
+        }
+      </article>
+    }
+
+    <article class="cartao p-5 lg:p-6" aria-labelledby="titulo-agenda">
+      <h3 id="titulo-agenda" class="titulo-cartao">Agenda</h3>
+      <ul class="mt-3 divide-y divide-linha/70">
+        @for (a of outrasProximas(); track a.m.id) {
+          <li class="flex items-start gap-3 py-3">
+            <app-icone-dev class="mt-0.5 text-abeto-2" nome="calendario" [tamanho]="18" />
+            <div class="min-w-0 flex-1">
+              <p class="text-[15px] leading-snug font-semibold">{{ a.m.titulo }}</p>
+              <p class="mt-0.5 text-[13.5px] text-abeto-2">{{ dataPorExtenso(a.m.emDias, true) }}, {{ a.m.hora }} · {{ a.m.mentor }} · {{ a.inscritos.length }} inscritos</p>
+            </div>
+          </li>
+        }
+      </ul>
+      <h4 class="sobretitulo mt-5">Já aconteceram</h4>
+      <ul class="mt-1 divide-y divide-linha/70">
+        @for (a of passadas(); track a.m.id) {
+          <li class="flex items-start gap-3 py-3">
+            <app-icone-dev class="mt-0.5 text-abeto-2" nome="play" [tamanho]="18" />
+            <div class="min-w-0 flex-1">
+              <p class="text-[15px] leading-snug font-semibold">{{ a.m.titulo }}</p>
+              <p class="mt-0.5 text-[13.5px] text-abeto-2">{{ dataPorExtenso(a.m.emDias) }} · {{ a.m.mentor }}</p>
+              <p class="mt-1 text-[13.5px]">
+                <strong class="font-semibold">{{ a.presentes.length === 1 ? '1 líder ao vivo' : a.presentes.length + ' líderes ao vivo' }}</strong>
+                · {{ a.gravacao.length === 1 ? '1 viu a gravação' : a.gravacao.length + ' viram a gravação' }}
+              </p>
+            </div>
+          </li>
+        }
+      </ul>
+    </article>
+  </div>
+</section>
+
+<!-- Os lembretes automáticos: cada regra liga e desliga; nada sai enquanto é demonstração. -->
+<section class="mt-12" aria-labelledby="titulo-lembretes">
+  <h2 id="titulo-lembretes" class="titulo-secao">Lembretes automáticos</h2>
+  <p class="texto-apoio mt-1 max-w-2xl">A mensagem certa na hora certa, sem você precisar lembrar. Por enquanto é uma demonstração: nenhuma mensagem sai daqui.</p>
+  <ul class="mt-4 grid gap-3 grid-cols-[minmax(0,1fr)] lg:grid-cols-2 lg:gap-4">
+    <li class="cartao resumo-semanal p-4 lg:col-span-2 lg:p-5">
+      <div class="flex items-start gap-3">
+        <span class="icone-regra"><app-icone-dev nome="convite" [tamanho]="19" /></span>
+        <div class="min-w-0 flex-1">
+          <h3 id="regra-resumo" class="text-[16px] font-semibold">O resumo da semana, para você</h3>
+          <p class="texto-apoio mt-0.5">Toda segunda, às 8h, no seu e-mail: quem entrou, quem parou, conquistas e o que fazer.</p>
+        </div>
+        <button type="button" role="switch" class="interruptor" [attr.aria-checked]="dados.regraLigada('resumo')" aria-labelledby="regra-resumo" (click)="dados.alternarRegra('resumo')"></button>
+      </div>
+      <button type="button" class="botao-leve mt-4" (click)="dados.resumoSemanal.set(true)"><app-icone-dev nome="olho" [tamanho]="17" /> Ver como chega</button>
+    </li>
+    @for (regra of regras; track regra.id) {
+      @let s = dados.regras()[regra.id];
+      @let ligada = dados.regraLigada(regra.id);
+      <li class="cartao p-4 lg:p-5" [class.regra-desligada]="!ligada">
+        <div class="flex items-start gap-3">
+          <span class="icone-regra"><app-icone-dev nome="sino" [tamanho]="19" /></span>
+          <div class="min-w-0 flex-1">
+            <h3 [id]="'regra-' + regra.id" class="text-[16px] font-semibold">{{ regra.titulo }}</h3>
+            <p class="texto-apoio mt-0.5">{{ regra.quando }} · {{ regra.canal }}</p>
+          </div>
+          <button type="button" role="switch" class="interruptor" [attr.aria-checked]="ligada" [attr.aria-labelledby]="'regra-' + regra.id" (click)="dados.alternarRegra(regra.id)"></button>
+        </div>
+        @if (ligada) {
+          @if (s.proximo) {
+            <p class="regra-nota mt-3"><app-icone-dev nome="calendario" [tamanho]="16" /> {{ s.proximo }}</p>
+          }
+          @if (s.resultado) {
+            <p class="regra-nota mt-2"><app-icone-dev nome="check" [tamanho]="16" [traco]="2.4" /> {{ s.resultado }}</p>
+          }
+          @if (s.disparos.length) {
+            <h4 class="sobretitulo mt-4">Últimos envios</h4>
+            <ul class="mt-2 space-y-1.5 text-[13.5px]">
+              @for (d of s.disparos.slice(0, 3); track $index) {
+                <li class="flex items-baseline justify-between gap-3">
+                  <span class="min-w-0"><strong class="font-semibold">{{ d.quem }}</strong> · {{ d.detalhe }}</span>
+                  <span class="shrink-0 text-abeto-2">{{ haQuanto(d.ha) }}</span>
+                </li>
+              }
+            </ul>
+          }
+        } @else {
+          <p class="texto-apoio mt-3">Desligada.{{ s.proximo ? ' ' + s.proximo + '.' : '' }}</p>
+        }
+        <details class="dobra mt-2">
+          <summary class="botao-texto">Ver a mensagem <app-icone-dev class="seta" nome="baixo" [tamanho]="16" [traco]="2.4" /></summary>
+          <p class="mensagem-exemplo mt-1">{{ regra.exemplo }}</p>
+        </details>
+      </li>
+    }
+  </ul>
+</section>

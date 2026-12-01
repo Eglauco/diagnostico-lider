@@ -1,0 +1,161 @@
+/*
+ * A barra das seções da aba Desenvolvimento: presa logo abaixo do cabeçalho do Portal do Gestor
+ * (no celular, de ponta a ponta, rolando para o lado; no computador, com o filtro à direita).
+ */
+.nav-secoes {
+  position: sticky;
+  z-index: 20;
+  top: calc(max(12px, env(safe-area-inset-top)) + 60px);
+  margin: 0 -20px;
+  background: color-mix(in srgb, var(--color-nevoa) 92%, transparent);
+  box-shadow: 0 1px 0 var(--color-linha);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+@media (width >= 40rem) {
+  .nav-secoes {
+    margin: 0 -32px;
+  }
+}
+@media (width >= 64rem) {
+  .nav-secoes {
+    top: 73px;
+    margin: 0;
+  }
+}
+.nav-secoes-dentro {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.trilho-secoes {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+  overflow-x: auto;
+  padding: 0 12px;
+  scrollbar-width: none;
+}
+.trilho-secoes::-webkit-scrollbar {
+  display: none;
+}
+@media (width >= 40rem) {
+  .trilho-secoes {
+    padding: 0 24px;
+  }
+}
+@media (width >= 64rem) {
+  .trilho-secoes {
+    padding: 0;
+    margin-left: -12px;
+  }
+}
+.aba-secao {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  min-height: 52px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 12px;
+  color: var(--color-abeto-2);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: color 160ms;
+}
+.aba-secao:hover,
+.aba-secao[aria-current='page'] {
+  color: var(--color-abeto);
+}
+.aba-secao[aria-current='page']::after {
+  content: '';
+  position: absolute;
+  right: 12px;
+  bottom: 0;
+  left: 12px;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--color-acao);
+}
+.aba-secao:focus-visible {
+  border-radius: 14px;
+  outline: 2px solid var(--color-acao);
+  outline-offset: -6px;
+}
+.conta-secao {
+  display: inline-grid;
+  min-width: 21px;
+  height: 21px;
+  place-items: center;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--color-acao);
+  color: var(--color-sobre-acao);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* O filtro de período e cargo. */
+.filtro-aba {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.periodos {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--color-linha);
+}
+.periodo {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  color: var(--color-abeto-2);
+  font-size: 14.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 180ms, color 180ms;
+}
+.periodo[aria-pressed='true'] {
+  background: var(--color-acao);
+  color: var(--color-sobre-acao);
+}
+.periodo:focus-visible,
+.cargo-aba:focus-visible {
+  outline: 2px solid var(--color-acao);
+  outline-offset: 2px;
+}
+.cargo-aba {
+  height: 48px;
+  max-width: 100%;
+  padding: 0 36px 0 16px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--color-linha);
+  color: var(--color-abeto);
+  font-size: 15px;
+  font-weight: 600;
+}
+@media (width >= 64rem) {
+  .periodo {
+    min-height: 38px;
+  }
+  .cargo-aba {
+    height: 42px;
+  }
+}
+
+/* O começo da seção, abaixo da barra presa: daqui a página rola ao trocar de seção. */
+.topo-secao {
+  scroll-margin-top: 132px;
+}
+@media (width >= 64rem) {
+  .topo-secao {
+    scroll-margin-top: 140px;
+  }
+}

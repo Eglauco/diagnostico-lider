@@ -1,6 +1,7 @@
 import { afterRenderEffect, Component, computed, effect, inject, input, signal } from '@angular/core';
-import { DatePipe } from '@angular/common';
+import { DatePipe, NgOptimizedImage } from '@angular/common';
 import { httpResource } from '@angular/common/http';
+import { RouterLink } from '@angular/router';
 
 import { Resultado } from '../api/modelos';
 import { DiagnosticoApi } from '../api/diagnostico-api';
@@ -11,10 +12,11 @@ import { CreditoDiagnostico, MarcaEmpresaCabecalho } from '../compartilhado/marc
 import { aplicarTema } from '../compartilhado/tema-marca';
 import { semMovimento, vibrar } from '../compartilhado/util';
 import { NaoEncontrado } from '../nao-encontrado';
+import type { ConviteDoPortal } from '../portal/conta/conta-portal';
 
 @Component({
   selector: 'app-resultado-pagina',
-  imports: [CreditoDiagnostico, Curva, DatePipe, MarcaEmpresaCabecalho, NaoEncontrado],
+  imports: [CreditoDiagnostico, Curva, DatePipe, MarcaEmpresaCabecalho, NaoEncontrado, NgOptimizedImage, RouterLink],
   templateUrl: './resultado-pagina.html',
 })
 export class ResultadoPagina {
@@ -23,6 +25,10 @@ export class ResultadoPagina {
   readonly id = input.required<string>();
 
   protected readonly resultado = httpResource<Resultado>(() => `/api/public/diagnosticos/${this.id()}/resultado`);
+  /** O convite do Portal do Líder: o e-mail deste diagnóstico e se ele já tem conta (aí o botão só entra). */
+  protected readonly convite = httpResource<ConviteDoPortal>(() =>
+    this.resultado.hasValue() ? `/api/portal/convite/${encodeURIComponent(this.id())}` : undefined,
+  );
   protected readonly faixa = computed(() => {
     const r = this.resultado.value();
     return FAIXAS[r?.faixa.codigo ?? 'PLATO'] ?? FAIXAS['PLATO'];

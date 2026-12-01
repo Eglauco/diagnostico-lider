@@ -1,0 +1,120 @@
+/* A prévia fica no documento (rola junto com a página), centrada na altura do cartão. */
+.pl-previa {
+  position: absolute;
+  z-index: 40;
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--pl-superficie);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.75);
+  transform: translateY(-50%);
+  transform-origin: var(--origem-x) 50%;
+}
+.pl-previa-entra {
+  animation: pl-previa-cresce 260ms var(--pl-curva) both;
+}
+.pl-previa-sai {
+  animation: pl-previa-cresce 170ms ease-in reverse both;
+}
+@keyframes pl-previa-cresce {
+  from {
+    opacity: 0.7;
+    transform: translateY(-50%) scale(var(--escala));
+  }
+}
+
+.pl-previa-midia {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #000;
+}
+.pl-previa-midia img {
+  object-fit: cover;
+}
+.pl-previa-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 500ms ease;
+}
+.pl-previa-video.pronto {
+  opacity: 1;
+}
+.pl-previa-veu {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0) 45%);
+}
+.pl-previa-nome {
+  position: absolute;
+  right: 64px;
+  bottom: 14px;
+  left: 16px;
+  font-size: clamp(20px, 1.9vw, 32px);
+}
+.pl-previa-som {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  width: 32px;
+  height: 32px;
+  border-width: 1px;
+}
+
+.pl-previa-info {
+  padding: 16px 18px 18px;
+}
+.pl-previa-botoes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pl-previa-abrir {
+  margin-left: auto;
+}
+
+.pl-previa-aula {
+  margin: 14px 0 0;
+  font-size: 15px;
+  line-height: 1.3;
+}
+.pl-previa-progresso {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}
+.pl-previa-progresso .pl-barra {
+  flex: 1;
+}
+.pl-previa-progresso small {
+  color: var(--pl-texto-2);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.pl-previa-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  margin: 14px 0 0;
+  font-size: 15px;
+  font-weight: 500;
+}
+.pl-previa-clima {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 10px 0 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+.pl-previa-clima span + span::before {
+  content: '•';
+  margin: 0 7px;
+  color: rgba(255, 255, 255, 0.45);
+}

@@ -1,0 +1,185 @@
+@let r = dados.resumo();
+@let h = dados.horarios();
+<div class="grid gap-8 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start">
+  <!-- Onde os líderes param: uma trilha por cartão; abrir mostra quantos chegaram a cada aula. -->
+  <section aria-labelledby="titulo-param">
+    <h2 id="titulo-param" class="titulo-secao">Onde os líderes param</h2>
+    <p class="texto-apoio mt-1">Cada trilha que o time começou: quantos concluíram, a aula em que mais param e a nota que os líderes deram.</p>
+    <ul class="mt-4 space-y-3">
+      @for (t of dados.trilhas(); track t.titulo.id; let i = $index) {
+        <li class="cartao overflow-hidden surgir" [style.--i]="i">
+          <details class="dobra">
+            <summary class="trilha-resumo">
+              <img [ngSrc]="t.titulo.foto + '?ar=16:9'" width="88" height="50" alt="" class="mt-0.5 block shrink-0 rounded-lg bg-abeto/10 object-cover" />
+              <span class="min-w-0 flex-1">
+                <span class="block text-[15.5px] leading-snug font-semibold">{{ t.titulo.nome }}</span>
+                <span class="mt-0.5 flex flex-wrap items-center gap-x-2 text-[13px] text-abeto-2">
+                  <span>{{ t.comecaram === 1 ? '1 começou' : t.comecaram + ' começaram' }} · {{ t.concluiram === 1 ? '1 concluiu' : t.concluiram + ' concluíram' }}</span>
+                  <span class="inline-flex items-center gap-1 font-semibold text-abeto" [attr.aria-label]="'Nota ' + t.nota.toLocaleString('pt-BR') + ' de 5, em ' + t.avaliacoes + ' avaliações'">
+                    <app-icone-dev class="text-[#A86A00]" nome="estrela" [tamanho]="14" [traco]="2.2" />{{ t.nota.toLocaleString('pt-BR') }}
+                  </span>
+                </span>
+                <span class="trilho mt-2 block" aria-hidden="true"><span [style.width.%]="t.comecaram ? (t.concluiram / t.comecaram) * 100 : 0"></span></span>
+                @if (t.ondeParam; as o) {
+                  <span class="mt-2 block text-[13.5px] leading-snug">
+                    <strong class="font-semibold">{{ o.quantos === 1 ? '1 parou' : o.quantos + ' pararam' }} em {{ o.rotulo }}</strong>
+                    <span class="text-abeto-2">: {{ o.aula }}</span>
+                  </span>
+                }
+              </span>
+              <app-icone-dev class="seta mt-1 text-abeto-3" nome="baixo" [tamanho]="18" [traco]="2.4" />
+            </summary>
+            <div class="border-t border-linha/70 px-4 pt-5 pb-4">
+              <p class="text-[13.5px] font-semibold">Quantos chegaram a cada aula</p>
+              <div class="mt-6">
+                <app-grafico-semanas
+                  [valores]="t.porAula"
+                  [rotulos]="rotulosDe(t)"
+                  [destaque]="t.maiorQueda"
+                  [formatar]="formatarLideres"
+                  [detalhe]="detalheDaAula(t)"
+                  [altura]="100"
+                  [descricao]="'Líderes que chegaram a cada aula de ' + t.titulo.nome"
+                />
+              </div>
+              @if (t.maiorQueda !== null) {
+                <p class="texto-apoio mt-3">
+                  A maior queda é na Aula {{ t.maiorQueda + 1 }}, “{{ t.aulas[t.maiorQueda] }}”: de {{ t.porAula[t.maiorQueda - 1] }} para {{ t.porAula[t.maiorQueda] }} líderes.
+                </p>
+              }
+              @let parados = paradosEm(t);
+              @if (parados.length) {
+                <button type="button" class="botao-acao mt-3" (click)="dados.escrever('lembrar', parados)">
+                  {{ parados.length === 1 ? 'Lembrar quem parou' : 'Lembrar os ' + parados.length + ' que pararam' }}
+                </button>
+              }
+            </div>
+          </details>
+        </li>
+      } @empty {
+        <li class="cartao px-5 py-8 text-center text-[15px] text-abeto-2">Quando os líderes começarem as trilhas, elas aparecem aqui.</li>
+      }
+    </ul>
+  </section>
+
+  <div class="space-y-4">
+    <article class="cartao p-5 lg:p-6" aria-labelledby="titulo-assiste">
+      <p class="sobretitulo">O que o time assiste</p>
+      <h3 id="titulo-assiste" class="titulo-cartao mt-1">Os mais assistidos</h3>
+      <ol class="mt-4 space-y-3">
+        @for (m of r.maisAssistidos; track m.titulo.id) {
+          <li class="flex items-center gap-3">
+            <img [ngSrc]="m.titulo.foto + '?ar=16:9'" width="72" height="41" alt="" class="block shrink-0 rounded-lg bg-abeto/10 object-cover" />
+            <div class="min-w-0 flex-1">
+              <div class="flex items-baseline justify-between gap-2">
+                <span class="truncate text-[14.5px] font-semibold">{{ m.titulo.nome }}</span>
+                <span class="shrink-0 text-[13px] text-abeto-2">{{ formatarLideres(m.lideres) }}</span>
+              </div>
+              <div class="trilho mt-1.5" aria-hidden="true"><span [style.width.%]="(m.lideres / maisAssistido()) * 100"></span></div>
+            </div>
+          </li>
+        }
+      </ol>
+    </article>
+
+    <article class="cartao p-5 lg:p-6" aria-labelledby="titulo-dimensao">
+      <p class="sobretitulo">O que o time assistiu, por dimensão</p>
+      <h3 id="titulo-dimensao" class="titulo-cartao mt-1">{{ dados.dimensaoFraca() }} é o ponto mais frágil</h3>
+      <ul class="mt-4 space-y-3">
+        @for (d of r.porDimensao; track d.nome) {
+          <li>
+            <div class="flex items-baseline justify-between gap-3 text-[14px]">
+              <span class="font-semibold">
+                {{ d.nome }}
+                @if (d.nome === dados.dimensaoFraca()) {
+                  <span class="ml-1 text-[12.5px] font-semibold text-[#A52B40]">a mais frágil do grupo</span>
+                }
+              </span>
+              <strong class="tabular-nums">{{ porcentagem(d.parte) }}</strong>
+            </div>
+            <div class="trilho mt-1.5" aria-hidden="true">
+              <span [style.width.%]="d.parte * 100" [style.background]="d.nome === dados.dimensaoFraca() ? 'var(--color-acao)' : 'var(--color-abeto-3)'"></span>
+            </div>
+          </li>
+        }
+      </ul>
+      <button type="button" class="botao-leve mt-5" (click)="dados.indicar(dados.evolucoes())">Indicar uma trilha de {{ dados.dimensaoFraca() }}</button>
+    </article>
+  </div>
+</div>
+
+<div class="mt-10 grid gap-4 grid-cols-[minmax(0,1fr)] lg:grid-cols-2 lg:gap-6">
+  <!-- Quando o time estuda: dia da semana por horário (um tom só, do claro ao escuro). -->
+  <article class="cartao p-5 lg:p-6" aria-labelledby="titulo-horarios">
+    <p class="sobretitulo">Horários de estudo · {{ dados.periodo() }} dias</p>
+    <h3 id="titulo-horarios" class="titulo-cartao mt-1">O time estuda mais {{ pico() }}</h3>
+    <p class="texto-apoio mt-1">Bom horário para a próxima mentoria ao vivo e para os lembretes.</p>
+
+    <div class="mapa-horas mt-5">
+      <table>
+        <caption class="sr-only">Tempo assistido pelo time por dia da semana e horário, nos últimos {{ dados.periodo() }} dias</caption>
+        <thead>
+          <tr>
+            <td></td>
+            @for (b of blocos; track b; let i = $index) {
+              <th scope="col">{{ blocoCurto(i) }}</th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (linha of h.celulas; track $index; let d = $index) {
+            <tr>
+              <th scope="row">{{ dias[d].slice(0, 3) }}</th>
+              @for (v of linha; track $index; let b = $index) {
+                <td>
+                  <span
+                    class="celula-hora"
+                    tabindex="0"
+                    [class.celula-pico]="h.pico.dia === d && h.pico.bloco === b"
+                    [style.background]="corDa(v)"
+                    (pointerenter)="celulaAtiva.set({ dia: d, bloco: b })"
+                    (pointerleave)="celulaAtiva.set(null)"
+                    (focus)="celulaAtiva.set({ dia: d, bloco: b })"
+                    (blur)="celulaAtiva.set(null)"
+                  >
+                    <span class="sr-only">{{ dias[d] }}, {{ blocos[b] }}: {{ horas(v) }}</span>
+                    @let ativa = celulaAtiva();
+                    @if (ativa && ativa.dia === d && ativa.bloco === b) {
+                      <span class="dica-hora" aria-hidden="true"><strong>{{ horas(v) }}</strong>{{ dias[d] }}, {{ blocos[b] }}</span>
+                    }
+                  </span>
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+      <p class="mt-3 flex items-center gap-2 text-[12.5px] text-abeto-2" aria-hidden="true">
+        Menos <span class="escala-hora"></span> Mais
+      </p>
+    </div>
+
+    <h4 class="mt-6 text-[15px] font-semibold">Onde assistem</h4>
+    <div class="aparelhos mt-3" role="img" [attr.aria-label]="'No celular ' + porcentagem(h.celular) + ', no computador ' + porcentagem(h.computador)">
+      <span [style.flex-grow]="h.celular" class="bg-abeto">
+        <app-icone-dev nome="celular" [tamanho]="15" /> {{ porcentagem(h.celular) }}
+      </span>
+      <span [style.flex-grow]="h.computador" class="bg-abeto-3">
+        <app-icone-dev nome="computador" [tamanho]="15" /> {{ porcentagem(h.computador) }}
+      </span>
+    </div>
+    <p class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-abeto-2">
+      <span class="inline-flex items-center gap-1.5"><i class="block size-2.5 rounded-sm bg-abeto" aria-hidden="true"></i>Celular</span>
+      <span class="inline-flex items-center gap-1.5"><i class="block size-2.5 rounded-sm bg-abeto-3" aria-hidden="true"></i>Computador</span>
+      <span>Cada visita dura {{ h.sessao }} minutos, em média: aulas curtas funcionam.</span>
+    </p>
+  </article>
+
+  <article class="cartao p-5 lg:p-6" aria-labelledby="titulo-atividade">
+    <p class="sobretitulo">Últimas 12 semanas</p>
+    <h3 id="titulo-atividade" class="titulo-cartao mt-1">Líderes no portal por semana</h3>
+    <div class="mt-8">
+      <app-grafico-semanas [valores]="ativosPorSemana()" [formatar]="formatarLideres" [detalhe]="detalheDaSemana" [altura]="150" descricao="Líderes que entraram no portal por semana, nas últimas 12 semanas" />
+    </div>
+  </article>
+</div>

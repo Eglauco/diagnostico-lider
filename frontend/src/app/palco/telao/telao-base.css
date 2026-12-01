@@ -1,0 +1,231 @@
+/* =====================================================================
+   O telão do Modo Palco: a tela inteira do projetor, no mesmo visual de
+   sala de conselho da apresentação (fundo escuro na tinta da empresa,
+   números finos e grandes, legendas em caixa-alta). Tudo é medido em --u:
+   1% da largura, limitado pela altura em telas mais largas que 16:9.
+   ===================================================================== */
+
+:host {
+  --u: min(1vw, 1.778vh);
+  --tl-fundo: color-mix(in oklab, var(--color-abeto) 50%, #060808);
+  --tl-tinta: color-mix(in oklab, var(--color-nevoa) 20%, #fff);
+  --tl-tinta-2: color-mix(in oklab, var(--tl-tinta) 74%, transparent);
+  --tl-tinta-3: color-mix(in oklab, var(--tl-tinta) 46%, transparent);
+  --tl-linha: color-mix(in oklab, var(--tl-tinta) 15%, transparent);
+  --tl-acento: var(--tl-destaque, var(--color-brasa));
+  /* As faixas de sempre, mais claras: no escuro, as originais somem. */
+  --tl-travada: #ec6f82;
+  --tl-plato: #e8a93c;
+  --tl-ascensao: #45c48c;
+  --tl-calmo: cubic-bezier(0.16, 1, 0.3, 1);
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: calc(var(--u) * 1.4);
+  padding-block: calc(var(--u) * 2.4) calc(var(--u) * 1.8);
+  /* Mais larga que 16:9 (a janela comum do navegador, a tela ultralarga): o conteúdo fica num
+     palco 16:9 no meio. Sem isso, a curva cresce com a largura e espreme o texto, que segue a altura. */
+  padding-inline: max(calc(var(--u) * 3.6), calc((100vw - var(--u) * 100) / 2 + var(--u) * 3.6));
+  overflow: hidden;
+  background:
+    radial-gradient(80% 75% at 92% -8%, color-mix(in oklab, var(--color-abeto) 72%, transparent), transparent 66%),
+    radial-gradient(60% 60% at -6% 108%, color-mix(in oklab, var(--color-abeto) 36%, transparent), transparent 70%),
+    var(--tl-fundo);
+  color: var(--tl-tinta);
+  font-family: var(--font-sans);
+  font-size: calc(var(--u) * 1.5);
+  line-height: 1.4;
+  -webkit-font-smoothing: antialiased;
+}
+/* Grão de filme por cima de tudo, bem leve. */
+:host::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.06;
+  mix-blend-mode: overlay;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+}
+:host(.tl-sem-cursor) { cursor: none; }
+
+/* Tipografia ----------------------------------------------------------- */
+.tl-rotulo {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(var(--u) * 0.8);
+  margin: 0;
+  font-size: calc(var(--u) * 0.95);
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--tl-tinta-3);
+}
+.tl-titulo {
+  margin: 0;
+  max-width: 24ch;
+  font-family: var(--font-display);
+  font-variation-settings: 'opsz' 96;
+  font-stretch: 80%;
+  font-weight: 500;
+  font-size: calc(var(--u) * 4.1);
+  line-height: 1;
+  letter-spacing: -0.022em;
+  text-wrap: balance;
+}
+.tl-sub {
+  margin: 0;
+  max-width: 52ch;
+  font-size: calc(var(--u) * 1.6);
+  line-height: 1.38;
+  color: var(--tl-tinta-2);
+  text-wrap: pretty;
+}
+.tl-traco-acento { flex: none; width: calc(var(--u) * 2.4); height: 2px; background: var(--tl-acento); }
+
+/* O ponto que pulsa no "ao vivo". */
+.tl-pulso {
+  flex: none;
+  width: calc(var(--u) * 0.7);
+  height: calc(var(--u) * 0.7);
+  border-radius: 999px;
+  background: var(--tl-acento);
+  animation: tl-pulsar 2s ease-out infinite;
+}
+@keyframes tl-pulsar {
+  0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--tl-acento) 65%, transparent); }
+  100% { box-shadow: 0 0 0 calc(var(--u) * 1) transparent; }
+}
+
+/* Topo: a empresa e o nome da palestra; à direita, quem conduz. ------- */
+.tl-topo {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(var(--u) * 2);
+  min-height: calc(var(--u) * 3.4);
+}
+.tl-marca { display: flex; align-items: center; gap: calc(var(--u) * 1.2); min-width: 0; }
+.tl-marca .tl-rotulo { color: var(--tl-tinta-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tl-logo { display: inline-flex; flex: none; align-items: center; height: calc(var(--u) * 3); }
+.tl-logo img {
+  display: block;
+  height: 100%;
+  width: auto;
+  max-width: calc(var(--u) * 15);
+  object-fit: contain;
+  /* Logo vazada e de uma cor: a silhueta em branco. */
+  filter: brightness(0) invert(1);
+}
+.tl-logo-placa {
+  height: calc(var(--u) * 3.4);
+  padding: calc(var(--u) * 0.55) calc(var(--u) * 0.9);
+  border-radius: calc(var(--u) * 0.7);
+  background: #fff;
+}
+.tl-logo-placa img { filter: none; }
+.tl-logo-quem { height: calc(var(--u) * 2.6); }
+.tl-logo-quem.tl-logo-placa { height: calc(var(--u) * 3.2); }
+.tl-sigla {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: calc(var(--u) * 3);
+  aspect-ratio: 1;
+  border-radius: calc(var(--u) * 0.8);
+  background: var(--tl-acento);
+  color: var(--tl-fundo);
+  font-weight: 700;
+  font-size: calc(var(--u) * 1.1);
+}
+.tl-empresa { flex: none; font-weight: 600; font-size: calc(var(--u) * 1.4); }
+.tl-traco { flex: none; width: calc(var(--u) * 2.2); height: 1px; background: var(--tl-tinta-3); }
+.tl-quem-nome {
+  flex: none;
+  font-family: var(--font-display);
+  font-stretch: 80%;
+  font-size: calc(var(--u) * 1.7);
+  font-weight: 500;
+  color: var(--tl-tinta-2);
+}
+
+/* Rodapé: quem acabou de chegar, ou o status; os controles à direita. - */
+.tl-rodape {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 2);
+  min-height: calc(var(--u) * 3);
+}
+.tl-status { color: var(--tl-tinta-2); }
+.tl-reconectando {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  translate: -50% 0;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--tl-tinta) 12%, transparent);
+  color: var(--tl-tinta-2);
+  font-size: 15px;
+}
+
+/* Controles para quem opera o telão: aparecem quando o mouse mexe. */
+.tl-controles {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--tl-fundo) 70%, #000);
+  box-shadow: inset 0 0 0 1px var(--tl-linha), 0 18px 40px -20px #000;
+  font-size: 15px;
+  opacity: 0;
+  translate: 0 10px;
+  pointer-events: none;
+  transition: opacity 300ms, translate 300ms;
+}
+.tl-controles.tl-visivel { opacity: 1; translate: 0 0; pointer-events: auto; }
+.tl-controles button {
+  display: inline-grid;
+  place-items: center;
+  min-width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  color: var(--tl-tinta);
+  transition: background-color 200ms;
+}
+.tl-controles button:hover:not(:disabled) { background: var(--tl-linha); }
+.tl-controles button:disabled { opacity: 0.35; cursor: default; }
+.tl-controles button:focus-visible { outline: 3px solid var(--tl-acento); outline-offset: 2px; }
+.tl-controles svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.tl-texto-botao { padding: 0 16px; font-weight: 600; }
+.tl-pontos-fase { display: flex; gap: 6px; padding: 0 6px; }
+.tl-pontos-fase span { width: 7px; height: 7px; border-radius: 999px; background: var(--tl-tinta-3); transition: width 300ms, background-color 300ms; }
+.tl-pontos-fase span.tl-atual { width: 22px; background: var(--tl-acento); }
+
+/* Abrindo, ou telão que não existe. ----------------------------------- */
+.tl-aviso {
+  grid-row: 1 / -1;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: calc(var(--u) * 1.4);
+  text-align: center;
+}
+.tl-carregando {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 3px solid var(--tl-linha);
+  border-top-color: var(--tl-acento);
+  animation: tl-girar 900ms linear infinite;
+}
+@keyframes tl-girar { to { rotate: 360deg; } }

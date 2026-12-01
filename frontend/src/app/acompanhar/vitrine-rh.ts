@@ -458,7 +458,7 @@ export class VitrineRh {
 
   protected readonly endereco = computed(() => {
     const codigo = this.empresa();
-    return codigo ? `acompanhar/${codigo}` : 'acompanhar';
+    return codigo ? `portal-gestor/${codigo}` : 'portal-gestor';
   });
   protected readonly percentual = computed(() => Math.round((this.placar() / TOTAL) * 100));
   /** Quem falta não conta junto com o placar: fica parado enquanto o número sobe. */

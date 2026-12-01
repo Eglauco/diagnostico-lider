@@ -1,0 +1,237 @@
+@if (titulo(); as t) {
+  @if (fonte(); as src) {
+    <video
+      #video
+      class="pl-tela"
+      [src]="src"
+      playsinline
+      preload="auto"
+      [class.com-legenda]="legendas()"
+      (loadedmetadata)="carregou()"
+      (timeupdate)="andou()"
+      (progress)="andou()"
+      (play)="tocando.set(true)"
+      (pause)="tocando.set(false)"
+      (ended)="acabou()"
+      (click)="alternar()"
+      (dblclick)="alternarTelaCheia()"
+    ></video>
+  }
+
+  @if (aceno(); as a) {
+    @for (chave of [a.chave]; track chave) {
+      <div class="pl-aceno" aria-hidden="true"><app-icone [nome]="a.nome" [tamanho]="54" /></div>
+    }
+  }
+
+  @if (legendas() && tocando()) {
+    <p class="pl-legenda">{{ aulaAtual()?.resumo ?? t.resumo }}</p>
+  }
+
+  <div class="pl-camada" [class.visivel]="controlesVisiveis()">
+    <div class="pl-topo">
+      <button type="button" class="pl-botao-player" (click)="sair()" aria-label="Voltar ao portal">
+        <app-icone nome="voltar" [tamanho]="34" />
+      </button>
+      <div class="pl-topo-direita">
+        @if (relatado()) {
+          <p class="pl-relatado" role="status">Obrigado! Vamos verificar este vídeo.</p>
+        }
+        <button type="button" class="pl-botao-player" (click)="relatar()" aria-label="Relatar um problema com o vídeo">
+          <app-icone nome="bandeira" [tamanho]="28" />
+        </button>
+      </div>
+    </div>
+
+    <div class="pl-base">
+      <div class="pl-linha-tempo">
+        <input
+          type="range"
+          class="pl-tempo"
+          min="0"
+          [max]="duracao() || 0"
+          step="0.1"
+          [value]="tempo()"
+          [style.--feito.%]="feito()"
+          [style.--carregado.%]="carregado()"
+          aria-label="Posição no vídeo"
+          [attr.aria-valuetext]="textoDoTempo()"
+          (input)="buscar($any($event.target).valueAsNumber)"
+        />
+        <span class="pl-restante">{{ restante() }}</span>
+      </div>
+
+      <div class="pl-controles">
+        <div class="pl-grupo">
+          <button type="button" class="pl-botao-player" (click)="alternar()" [attr.aria-label]="tocando() ? 'Pausar' : 'Assistir'">
+            <app-icone [nome]="tocando() ? 'pausa' : 'play'" [tamanho]="38" />
+          </button>
+          <button type="button" class="pl-botao-player" (click)="pular(-10)" aria-label="Voltar 10 segundos">
+            <app-icone nome="recuar" [tamanho]="38" />
+          </button>
+          <button type="button" class="pl-botao-player" (click)="pular(10)" aria-label="Avançar 10 segundos">
+            <app-icone nome="avancar" [tamanho]="38" />
+          </button>
+          <div class="pl-volume" (mouseenter)="painel.set('volume')" (mouseleave)="painel() === 'volume' && painel.set(null)">
+            @if (painel() === 'volume') {
+              <div class="pl-volume-caixa">
+                <input
+                  type="range"
+                  class="pl-volume-barra"
+                  min="0"
+                  max="1"
+                  step="0.05"
+                  [value]="mudo() ? 0 : volume()"
+                  [style.--feito.%]="(mudo() ? 0 : volume()) * 100"
+                  aria-label="Volume"
+                  (input)="mudarVolume($any($event.target).valueAsNumber)"
+                />
+              </div>
+            }
+            <button type="button" class="pl-botao-player" (click)="alternarMudo()" [attr.aria-label]="mudo() ? 'Ativar som' : 'Desativar som'">
+              <app-icone [nome]="mudo() || volume() === 0 ? 'mudo' : 'som'" [tamanho]="38" />
+            </button>
+          </div>
+        </div>
+
+        <p class="pl-nome-no-player">
+          <b>{{ nomeDoTitulo(t) }}</b>
+          @if (aulaAtual(); as a) {
+            <span class="pl-rotulo-aula">{{ rotuloDaAula() }}</span> {{ a.nome }}
+          }
+        </p>
+
+        <div class="pl-grupo">
+          @if (proximaAula(); as p) {
+            <div class="pl-proxima">
+              <a
+                class="pl-botao-player"
+                [routerLink]="['/portal-lider/assistir', t.id]"
+                [queryParams]="{ aula: p.id }"
+                [replaceUrl]="true"
+                [attr.aria-label]="'Próxima aula: ' + p.nome"
+              >
+                <app-icone nome="proxima" [tamanho]="38" />
+              </a>
+              <div class="pl-proxima-cartao" aria-hidden="true">
+                <small>Próxima aula</small>
+                <b>{{ p.numero }}. {{ p.nome }}</b>
+                <span>{{ p.resumo }}</span>
+              </div>
+            </div>
+          }
+          @if (aulas().length) {
+            <button type="button" class="pl-botao-player" (click)="alternarPainel('aulas')" [attr.aria-expanded]="painel() === 'aulas'" aria-label="Aulas">
+              <app-icone nome="aulas" [tamanho]="38" />
+            </button>
+          }
+          <button type="button" class="pl-botao-player" (click)="alternarPainel('legendas')" [attr.aria-expanded]="painel() === 'legendas'" aria-label="Áudio e legendas">
+            <app-icone nome="legendas" [tamanho]="38" />
+          </button>
+          <button type="button" class="pl-botao-player" (click)="alternarPainel('velocidade')" [attr.aria-expanded]="painel() === 'velocidade'" aria-label="Velocidade">
+            <app-icone nome="velocidade" [tamanho]="38" />
+          </button>
+          <button type="button" class="pl-botao-player" (click)="alternarTelaCheia()" [attr.aria-label]="telaCheia() ? 'Sair da tela cheia' : 'Tela cheia'">
+            <app-icone [nome]="telaCheia() ? 'sair-tela-cheia' : 'tela-cheia'" [tamanho]="38" />
+          </button>
+        </div>
+      </div>
+    </div>
+
+    @switch (painel()) {
+      @case ('aulas') {
+        <div class="pl-painel-player pl-painel-aulas" role="dialog" aria-label="Aulas da trilha">
+          @for (m of t.modulos ?? []; track m.numero) {
+            <h3>Módulo {{ m.numero }}: {{ m.nome }}</h3>
+            <ul>
+              @for (a of m.aulas; track a.id) {
+                <li>
+                  <a
+                    [class.atual]="a.id === aulaAtual()?.id"
+                    [routerLink]="['/portal-lider/assistir', t.id]"
+                    [queryParams]="{ aula: a.id }"
+                    [replaceUrl]="true"
+                    (click)="painel.set(null)"
+                  >
+                    <span>{{ a.numero }}</span> {{ a.nome }} <small>{{ a.minutos }}min</small>
+                  </a>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      }
+      @case ('legendas') {
+        <div class="pl-painel-player pl-painel-legendas" role="dialog" aria-label="Áudio e legendas">
+          <div>
+            <h3>Áudio</h3>
+            <p class="escolhido"><app-icone nome="ok" [tamanho]="18" /> Português (original)</p>
+          </div>
+          <div>
+            <h3>Legendas</h3>
+            <button type="button" [class.escolhido]="!legendas()" (click)="legendas.set(false)">
+              @if (!legendas()) {
+                <app-icone nome="ok" [tamanho]="18" />
+              }
+              Desligadas
+            </button>
+            <button type="button" [class.escolhido]="legendas()" (click)="legendas.set(true)">
+              @if (legendas()) {
+                <app-icone nome="ok" [tamanho]="18" />
+              }
+              Português
+            </button>
+          </div>
+        </div>
+      }
+      @case ('velocidade') {
+        <div class="pl-painel-player pl-painel-velocidade" role="dialog" aria-label="Velocidade de reprodução">
+          <h3>Velocidade</h3>
+          <div class="pl-velocidades">
+            @for (v of velocidades; track v) {
+              <button type="button" [class.escolhido]="v === velocidade()" [attr.aria-pressed]="v === velocidade()" (click)="mudarVelocidade(v)">
+                <span class="pl-bolinha"></span>
+                {{ v === 1 ? '1x (normal)' : v + 'x' }}
+              </button>
+            }
+          </div>
+        </div>
+      }
+    }
+  </div>
+
+  @if (fim()) {
+    <div class="pl-fim">
+      @if (proximaAula(); as p) {
+        <div class="pl-fim-cartao">
+          <small>Próxima aula</small>
+          <b>{{ p.numero }}. {{ p.nome }}</b>
+          <span>{{ p.resumo }}</span>
+          <div class="pl-fim-botoes">
+            <button type="button" class="pl-fim-principal" (click)="irParaProxima()">
+              <app-icone nome="play" [tamanho]="20" />
+              {{ contagem() > 0 ? 'Próxima aula em ' + contagem() : 'Próxima aula' }}
+            </button>
+            @if (contagem() > 0) {
+              <button type="button" class="pl-fim-secundario" (click)="ficar()">Ficar aqui</button>
+            }
+          </div>
+        </div>
+      } @else {
+        <div class="pl-fim-cartao">
+          <small>Você concluiu</small>
+          <b>{{ t.nome }}</b>
+          <span>Ótimo trabalho. Na Minha jornada, este título fica em "Assistir novamente".</span>
+          <div class="pl-fim-botoes">
+            <a class="pl-fim-principal" routerLink="/portal-lider">Voltar ao portal</a>
+          </div>
+        </div>
+      }
+    </div>
+  }
+} @else {
+  <div class="pl-nao-achou">
+    <p>Este título não existe ou saiu do portal.</p>
+    <a routerLink="/portal-lider">Voltar ao portal</a>
+  </div>
+}

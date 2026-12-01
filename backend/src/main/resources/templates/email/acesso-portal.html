@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title th:text="${a.cadastro} ? 'Seu código para criar o acesso' : 'Seu código para trocar a senha'">Seu código</title>
+</head>
+<!-- Código do Portal do Líder (criar o acesso ou trocar a senha), com a marca da Alê Prates:
+     marinho, o verde ascensão e o nome como no logo. Estilos inline e tabelas: é o que todo cliente
+     de e-mail entende. -->
+<body style="margin:0;padding:0;background:#EEF1F6;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0B2A55;">
+<span style="display:none;max-height:0;overflow:hidden;opacity:0;"
+      th:text="|Digite ${a.codigo} na tela em que você pediu. Vale por ${a.validade}.|">Resumo.</span>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#EEF1F6;">
+  <tr>
+    <td align="center" style="padding:32px 16px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#FFFFFF;border-radius:20px;">
+        <!-- A marca: ALÊ forte, PRATES leve, e o nome do portal em verde -->
+        <tr>
+          <td style="padding:28px 32px 0;">
+            <p style="margin:0;font-size:24px;line-height:1;letter-spacing:0.01em;color:#0B2A55;"><b style="font-weight:800;">ALÊ</b> <span style="font-weight:300;">PRATES</span></p>
+            <p style="margin:8px 0 0;font-size:12px;line-height:1.4;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#1E9E55;">Portal do Líder</p>
+          </td>
+        </tr>
+
+        <tr>
+          <td style="padding:24px 32px 0;">
+            <h1 style="margin:0;font-size:26px;line-height:1.2;font-weight:700;letter-spacing:-0.02em;"
+                th:text="${a.cadastro} ? 'Seu código para criar o acesso' : 'Seu código para trocar a senha'">Seu código para criar o acesso</h1>
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:20px;background:#F2F5FA;border-radius:16px;">
+              <tr>
+                <td align="center" style="padding:22px 12px;">
+                  <!-- 3 + 3 para ler, mas sem um espaço de verdade (os spans ficam colados): copiar traz só os 6 números. -->
+                  <span style="font-family:'SF Mono','Roboto Mono',Menlo,Consolas,monospace;font-size:38px;line-height:1;font-weight:700;letter-spacing:0.14em;color:#0B2A55;"><span th:text="${a.codigo.substring(0, 3)}">482</span><span style="padding-left:0.3em;" th:text="${a.codigo.substring(3)}">913</span></span>
+                </td>
+              </tr>
+            </table>
+            <p style="margin:14px 0 0;font-size:15px;line-height:1.55;color:#4B5E7E;"
+               th:text="|Digite na tela em que você pediu. Vale por ${a.validade} e funciona uma vez.|">Digite na tela em que você pediu.</p>
+            <p th:if="${a.cadastro}" style="margin:12px 0 0;font-size:15px;line-height:1.55;color:#4B5E7E;">Com o acesso criado, você entra com este e-mail e a sua senha no Portal do Líder e, se acompanha a avaliação da sua empresa, também no Portal do Gestor. No celular ou no computador.</p>
+          </td>
+        </tr>
+
+        <!-- Rodapé -->
+        <tr>
+          <td style="padding:28px 32px 28px;">
+            <p style="margin:0;padding-top:18px;border-top:1px solid #DCE3EE;font-size:12px;line-height:1.5;color:#7A8AA6;">
+              Se não foi você que pediu, ignore este e-mail: ninguém entra sem o código.
+              O portal fica em <a th:href="${a.portal}" th:text="${a.portal}" href="#" style="color:#0B2A55;">o endereço do portal</a>.
+            </p>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+</body>
+</html>

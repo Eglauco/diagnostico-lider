@@ -16,6 +16,8 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 import br.com.diagnosticolider.acesso.QuemEsta;
 import br.com.diagnosticolider.compartilhado.RegraNegocioException;
+import br.com.diagnosticolider.portal.CookiePortal;
+import br.com.diagnosticolider.portal.PortalService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
@@ -28,8 +30,28 @@ class RhWebConfig implements WebMvcConfigurer {
 
 	private final AcessoRhService acessos;
 
-	RhWebConfig(AcessoRhService acessos) {
+	private final PortalService portal;
+
+	RhWebConfig(AcessoRhService acessos, PortalService portal) {
 		this.acessos = acessos;
+		this.portal = portal;
+	}
+
+	/**
+	 * Conta única: sem o cookie do RH (ou com ele vencido), vale quem está conectado ao Portal do
+	 * Líder, se acompanha alguma empresa. Renova o cookie do portal quando o acesso foi estendido.
+	 */
+	static AcessoRhService.Gestor pelaContaDoPortal(PortalService portal, AcessoRhService acessos,
+			HttpServletRequest request, HttpServletResponse response) {
+		String token = CookiePortal.ler(request);
+		var pessoa = portal.pessoa(token).orElse(null);
+		if (pessoa == null) {
+			return null;
+		}
+		if (pessoa.renovado() && response != null) {
+			CookiePortal.gravar(request, response, token);
+		}
+		return acessos.gestorDoPortal(pessoa.email()).orElse(null);
 	}
 
 	@Override
@@ -49,11 +71,14 @@ class RhWebConfig implements WebMvcConfigurer {
 				String token = CookieRh.ler(request);
 				AcessoRhService.Gestor gestor = acessos.gestor(token).orElse(null);
 				if (gestor == null) {
+					gestor = pelaContaDoPortal(portal, acessos, request, response);
+				}
+				if (gestor == null) {
 					if (parametro.isOptional()) {
 						return null;
 					}
 					throw RegraNegocioException.comStatus(HttpStatus.UNAUTHORIZED,
-							"Entre com o seu e-mail para acompanhar a avaliação.");
+							"Entre com o seu e-mail e a sua senha para acompanhar a avaliação.");
 				}
 				if (gestor.renovado() && response != null) {
 					// Usou de novo: mais 30 dias neste aparelho.

@@ -9,13 +9,13 @@ export const API_RH = '/api/acompanhar';
 export interface EmpresaDoGestor {
   id: number;
   nome: string;
-  /** O código do link da empresa: a página dela é /acompanhar/{codigo} (null: empresa sem link). */
+  /** O código do link da empresa: a página dela é /portal-gestor/{codigo} (null: empresa sem link). */
   codigo: string | null;
 }
 
 /** O endereço da página de uma empresa (pelo código; sem código, pelo número). */
 export function rotaDaEmpresa(e: EmpresaDoGestor): (string | number)[] {
-  return ['/acompanhar', e.codigo ?? e.id];
+  return ['/portal-gestor', e.codigo ?? e.id];
 }
 
 export interface GestorRh {
@@ -264,6 +264,14 @@ export class SessaoRh {
 
   async entrar(pedido: { email?: string; codigo?: string; link?: string }): Promise<GestorRh> {
     const sessao = await firstValueFrom(this.http.post<{ gestor: GestorRh }>(`${API_RH}/entrar`, pedido));
+    this.gestor.set(sessao.gestor);
+    this.conferida = true;
+    return sessao.gestor;
+  }
+
+  /** Conta única: o e-mail e a senha do Portal do Líder. Entra nos dois (403 para quem não acompanha empresa). */
+  async entrarComSenha(email: string, senha: string): Promise<GestorRh> {
+    const sessao = await firstValueFrom(this.http.post<{ gestor: GestorRh }>(`${API_RH}/entrar-com-senha`, { email, senha }));
     this.gestor.set(sessao.gestor);
     this.conferida = true;
     return sessao.gestor;

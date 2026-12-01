@@ -1,0 +1,223 @@
+/* Os painéis do player (volume, aulas, legendas, velocidade, próxima aula) e o cartão do fim. */
+.pl-volume {
+  position: relative;
+}
+.pl-volume-caixa {
+  position: absolute;
+  bottom: calc(100% - 4px);
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 150px;
+  padding: 14px 0;
+  border-radius: 6px;
+  background: rgba(38, 40, 44, 0.95);
+  transform: translateX(-50%);
+}
+.pl-volume-barra {
+  width: 6px;
+  height: 120px;
+  margin: 0;
+  appearance: none;
+  background: linear-gradient(to top, var(--pl-destaque) var(--feito), rgba(255, 255, 255, 0.3) var(--feito));
+  border-radius: 3px;
+  writing-mode: vertical-lr;
+  direction: rtl;
+  cursor: pointer;
+}
+.pl-volume-barra::-webkit-slider-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--pl-destaque);
+  appearance: none;
+}
+
+.pl-proxima {
+  position: relative;
+}
+.pl-proxima-cartao {
+  position: absolute;
+  right: -40px;
+  bottom: calc(100% + 12px);
+  display: none;
+  width: 340px;
+  padding: 16px 18px;
+  border-radius: 8px;
+  background: rgba(38, 40, 44, 0.97);
+}
+.pl-proxima:hover .pl-proxima-cartao {
+  display: grid;
+  gap: 6px;
+}
+.pl-proxima-cartao small,
+.pl-fim-cartao small {
+  color: var(--pl-destaque);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.pl-proxima-cartao span {
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+.pl-painel-player {
+  position: absolute;
+  right: 28px;
+  bottom: 118px;
+  max-height: calc(100% - 200px);
+  overflow-y: auto;
+  padding: 18px 22px;
+  border-radius: 10px;
+  background: rgba(38, 40, 44, 0.97);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+.pl-painel-player h3 {
+  margin: 0 0 10px;
+  font-size: 18px;
+}
+.pl-painel-player button {
+  border: 0;
+  background: none;
+  color: rgba(255, 255, 255, 0.75);
+  font: 500 16px/1.2 var(--pl-fonte);
+  cursor: pointer;
+}
+.pl-painel-player button:hover,
+.pl-painel-player .escolhido {
+  color: #fff;
+}
+
+.pl-painel-aulas {
+  width: min(520px, calc(100% - 56px));
+}
+.pl-painel-aulas ul {
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+.pl-painel-aulas a {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 15px;
+  text-decoration: none;
+}
+.pl-painel-aulas a:hover,
+.pl-painel-aulas a.atual {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+.pl-painel-aulas a.atual {
+  box-shadow: inset 3px 0 0 var(--pl-destaque);
+}
+.pl-painel-aulas small {
+  margin-left: auto;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.pl-painel-legendas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(170px, 1fr));
+  gap: 28px;
+}
+.pl-painel-legendas p,
+.pl-painel-legendas button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 8px 0;
+}
+.pl-painel-legendas button:not(.escolhido) {
+  padding-left: 26px;
+}
+
+.pl-painel-velocidade {
+  width: min(640px, calc(100% - 56px));
+}
+.pl-velocidades {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+}
+.pl-velocidades button {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+.pl-bolinha {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.4);
+}
+.pl-velocidades .escolhido .pl-bolinha {
+  width: 22px;
+  height: 22px;
+  border: 4px solid #fff;
+  background: var(--pl-destaque);
+}
+
+.pl-fim {
+  position: absolute;
+  right: 36px;
+  bottom: 140px;
+  animation: pl-fim-entra 300ms ease both;
+}
+@keyframes pl-fim-entra {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+.pl-fim-cartao {
+  display: grid;
+  gap: 8px;
+  width: min(380px, calc(100vw - 72px));
+  padding: 20px 22px;
+  border-radius: 12px;
+  background: rgba(30, 31, 34, 0.96);
+}
+.pl-fim-cartao b {
+  font-size: 18px;
+}
+.pl-fim-cartao span {
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.pl-fim-botoes {
+  display: flex;
+  gap: 10px;
+  margin-top: 6px;
+}
+.pl-fim-principal,
+.pl-fim-secundario {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 6px;
+  font: 700 15px/1 var(--pl-fonte);
+  text-decoration: none;
+  cursor: pointer;
+}
+.pl-fim-principal {
+  background: #fff;
+  color: #0b0b0c;
+}
+.pl-fim-secundario {
+  background: rgba(128, 130, 138, 0.42);
+  color: #fff;
+}

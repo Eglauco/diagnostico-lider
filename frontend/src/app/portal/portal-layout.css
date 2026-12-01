@@ -1,0 +1,47 @@
+/* As cores e medidas do portal. Para o white label, basta trocar estas variáveis. */
+:host {
+  --pl-fundo: #111214;
+  --pl-superficie: #1b1c1f;
+  --pl-linha: rgba(255, 255, 255, 0.14);
+  --pl-texto-2: rgba(255, 255, 255, 0.74);
+  --pl-texto-3: rgba(255, 255, 255, 0.52);
+  /* O verde ascensão da Alê Prates: a cor de destaque (progresso, selos, nível). */
+  --pl-destaque: #2fcb6b;
+  --pl-sobre-destaque: #07101f;
+  --pl-botao-cinza: rgba(128, 130, 138, 0.42);
+  --pl-fonte: var(--font-sans);
+  --pl-fonte-titulo: var(--font-display);
+  --pl-vao: 8px;
+  --pl-curva: cubic-bezier(0.25, 0.8, 0.25, 1);
+
+  display: block;
+  min-height: 100dvh;
+  overflow-x: clip;
+  background: var(--pl-fundo);
+  color: #fff;
+  font-family: var(--pl-fonte);
+  -webkit-font-smoothing: antialiased;
+}
+
+main {
+  display: block;
+  min-height: 70vh;
+  padding-bottom: 56px;
+  outline: none;
+}
+
+.pl-pular {
+  position: absolute;
+  top: -80px;
+  left: 16px;
+  z-index: 60;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: #fff;
+  color: #000;
+  font-weight: 600;
+  text-decoration: none;
+}
+.pl-pular:focus {
+  top: 12px;
+}

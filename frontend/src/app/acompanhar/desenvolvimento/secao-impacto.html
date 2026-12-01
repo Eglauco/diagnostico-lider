@@ -1,0 +1,373 @@
+@let a = dados.avaliacoes();
+@let d = dados.desafios();
+@let p = dados.pesquisa();
+@let i = dados.impacto();
+
+<!-- A escada do aprendizado ao resultado, sobre a subida da curva da carreira. -->
+<section class="escada-impacto surgir" aria-labelledby="titulo-escada">
+  <p class="sobretitulo">Do aprendizado ao resultado</p>
+  <h2 id="titulo-escada" class="titulo-secao mt-1">O portal está mudando a liderança?</h2>
+  <p class="texto-apoio mt-1 max-w-2xl">Cinco degraus, do que o líder aprendeu ao que o negócio sente. Cada um tem a sua prova logo abaixo.</p>
+  @let sb = subida();
+  <svg class="mt-4 block h-auto w-full" [attr.viewBox]="'0 0 ' + sb.largura + ' ' + sb.altura" aria-hidden="true">
+    <path [attr.d]="sb.caminho" fill="none" stroke="var(--color-brasa)" stroke-width="4" stroke-linecap="round" class="subida-traco" pathLength="1" />
+    @for (g of sb.degraus; track $index; let n = $index) {
+      <circle [attr.cx]="g.x" [attr.cy]="g.y" r="15" fill="#fff" stroke="var(--color-brasa)" stroke-width="3" />
+      <text [attr.x]="g.x" [attr.y]="g.y + 5.5" text-anchor="middle" class="numero-degrau">{{ n + 1 }}</text>
+    }
+  </svg>
+  <ol class="degraus mt-3">
+    @for (s of escada(); track s.id; let n = $index) {
+      <li>
+        <button type="button" class="degrau" (click)="irPara(s.id)">
+          <span class="degrau-numero" aria-hidden="true">{{ n + 1 }}</span>
+          <span class="min-w-0">
+            <span class="block text-[14px] font-semibold">{{ s.titulo }}</span>
+            <span class="degrau-valor">{{ s.valor }}</span>
+            <span class="block text-[13px] leading-snug text-abeto-2">{{ s.texto }}</span>
+          </span>
+        </button>
+      </li>
+    }
+  </ol>
+</section>
+
+<!-- 1. Aprenderam: as avaliações das trilhas. -->
+<section id="aprenderam" class="ancora mt-12" aria-labelledby="titulo-aprenderam">
+  <p class="sobretitulo"><span class="degrau-numero degrau-pequeno" aria-hidden="true">1</span> Aprenderam</p>
+  <h2 id="titulo-aprenderam" class="titulo-secao mt-1">Avaliações das trilhas</h2>
+  <div class="mt-4 grid gap-4 grid-cols-[minmax(0,1fr)] lg:grid-cols-[320px_minmax(0,1fr)] lg:gap-6">
+    <div class="cartao p-5 lg:p-6">
+      <p class="numero-impacto">{{ decimal(a.media) }}<span> de 10</span></p>
+      <p class="texto-apoio mt-1">nota média em {{ a.total }} avaliações</p>
+      <p class="mt-4 text-[15px]"><strong>{{ a.total ? porcentagem(a.aprovados / a.total) : '—' }}</strong> com 7 ou mais</p>
+      @if (a.abaixo.length) {
+        <h3 class="mt-5 text-[15px] font-semibold">Abaixo de 7</h3>
+        <ul class="mt-2 divide-y divide-linha/70">
+          @for (n of a.abaixo.slice(0, 5); track $index) {
+            <li>
+              <button type="button" class="linha-toque linha-compacta" (click)="dados.abrirLider(n.e.lider.id, 'competencias')">
+                <span class="min-w-0 flex-1">
+                  <span class="block truncate text-[14.5px] font-semibold">{{ n.e.lider.nome }}</span>
+                  <span class="block truncate text-[12.5px] text-abeto-2">{{ n.titulo.nome }}</span>
+                </span>
+                <strong class="texto-alerta shrink-0 text-[15px] tabular-nums">{{ decimal(n.nota) }}</strong>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+    <div class="cartao p-5 lg:p-6">
+      <h3 class="titulo-cartao">Nota média por trilha</h3>
+      <ul class="mt-4 space-y-3.5">
+        @for (t of a.porTrilha; track t.titulo.id) {
+          <li>
+            <div class="flex items-baseline justify-between gap-3 text-[14px]">
+              <span class="min-w-0 truncate font-semibold">{{ t.titulo.nome }}</span>
+              <span class="shrink-0 tabular-nums"><strong>{{ decimal(t.media) }}</strong> <span class="ml-1 text-abeto-2">· {{ t.quantos }} {{ t.quantos === 1 ? 'líder' : 'líderes' }}</span></span>
+            </div>
+            <div class="regua-nota" aria-hidden="true">
+              <span [style.width.%]="t.media * 10" [class.regua-nota-baixa]="t.media < 7"></span>
+              <i class="regua-nota-corte"></i>
+            </div>
+          </li>
+        } @empty {
+          <li class="texto-apoio">As avaliações aparecem quando os líderes chegam ao fim do primeiro módulo.</li>
+        }
+      </ul>
+      <p class="mt-4 flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-abeto-2">
+        <span class="inline-flex items-center gap-1.5"><i class="block h-2 w-4 rounded-sm bg-abeto" aria-hidden="true"></i>Nota média, de 0 a 10</span>
+        <span class="inline-flex items-center gap-1.5"><i class="block h-3 w-0.5 rounded-sm bg-[#A86A00]" aria-hidden="true"></i>Nota 7, a de aprovação</span>
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- 2. Aplicaram: os desafios práticos, com a validação do gestor. -->
+<section id="aplicaram" class="ancora mt-12" aria-labelledby="titulo-aplicaram">
+  <span id="desafios" class="ancora block" aria-hidden="true"></span>
+  <p class="sobretitulo"><span class="degrau-numero degrau-pequeno" aria-hidden="true">2</span> Aplicaram</p>
+  <h2 id="titulo-aplicaram" class="titulo-secao mt-1">Desafios práticos</h2>
+  <p class="texto-apoio mt-1 max-w-2xl">No meio de cada trilha, uma missão para fazer com o time. O líder conta como foi e você valida: vale 100 pontos e a medalha Mão na massa.</p>
+  <dl class="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-4 lg:gap-3">
+    <div class="conta-desafio conta-destaque"><dt>Esperam você</dt><dd>{{ d.aguardando.length }}</dd></div>
+    <div class="conta-desafio"><dt>Validados</dt><dd>{{ d.validados.length }}</dd></div>
+    <div class="conta-desafio"><dt>Ajuste pedido</dt><dd>{{ d.ajuste.length }}</dd></div>
+    <div class="conta-desafio"><dt>Ainda sem relato</dt><dd>{{ d.semRelato.length }}</dd></div>
+  </dl>
+
+  <ul class="mt-4 grid gap-3 grid-cols-[minmax(0,1fr)] lg:grid-cols-2 lg:gap-4">
+    @for (l of completosAguardando(); track l.e.lider.id) {
+      @if (l.x.desafio; as x) {
+        <li class="cartao relato p-4 lg:p-5">
+          <div class="flex items-center gap-3">
+            <span class="avatar" [style.background]="situacoes[l.e.situacao].fundo" [style.color]="situacoes[l.e.situacao].texto" aria-hidden="true">{{ iniciais(l.e.lider.nome) }}</span>
+            <div class="min-w-0 flex-1">
+              <p class="text-[15.5px] leading-snug font-semibold">{{ l.e.lider.nome }}</p>
+              <p class="text-[13px] text-abeto-2">{{ x.titulo.nome }} · enviou {{ haQuanto(x.enviadoHa) }}</p>
+            </div>
+          </div>
+          <p class="mt-3 text-[13.5px] leading-snug text-abeto-2"><strong class="font-semibold text-abeto">Missão:</strong> {{ x.missao }}</p>
+          <blockquote class="relato-texto mt-3">{{ x.relato }}</blockquote>
+          @if (ajustando() === x.id) {
+            <div class="mt-3">
+              <label [for]="'ajuste-' + x.id" class="text-[14px] font-semibold">O que falta? (vai para {{ l.e.lider.nome.split(' ')[0] }})</label>
+              <textarea
+                #campoAjuste
+                [id]="'ajuste-' + x.id"
+                rows="3"
+                class="mt-2 block w-full resize-y rounded-[16px] bg-white px-4 py-3 text-[16px] leading-snug ring-1 ring-linha outline-none focus:ring-2 focus:ring-abeto"
+                placeholder="Ex.: conte como a pessoa reagiu e o que você faria diferente."
+                [value]="comentario()"
+                (input)="comentario.set(campoAjuste.value)"
+              ></textarea>
+              <div class="mt-3 flex flex-wrap gap-2">
+                <button type="button" class="botao-acao" (click)="pedirAjuste(l)">Pedir o ajuste</button>
+                <button type="button" class="botao-leve" (click)="ajustando.set(null)">Cancelar</button>
+              </div>
+            </div>
+          } @else {
+            <div class="mt-4 flex flex-wrap gap-2">
+              <button type="button" class="botao-acao" (click)="validar(l)"><app-icone-dev nome="check" [tamanho]="17" [traco]="2.6" /> Validar</button>
+              <button type="button" class="botao-leve" (click)="abrirAjuste(l)">Pedir ajuste</button>
+            </div>
+          }
+        </li>
+      }
+    } @empty {
+      <li class="cartao px-5 py-6 text-[15px] text-abeto-2 lg:col-span-2">Nenhum relato esperando você. Quando um líder mandar, ele aparece aqui.</li>
+    }
+  </ul>
+  @if (completosValidados().length) {
+    <h3 class="mt-6 text-[15px] font-semibold">Validados por último</h3>
+    <ul class="mt-2 space-y-2">
+      @for (l of completosValidados(); track l.e.lider.id) {
+        <li class="flex items-start gap-2.5 text-[14px] leading-snug">
+          <app-icone-dev class="mt-0.5 text-[#17714A]" nome="check" [tamanho]="16" [traco]="2.6" />
+          <span><strong class="font-semibold">{{ l.e.lider.nome }}</strong> · {{ l.x.desafio?.titulo?.nome }} · {{ haQuanto(l.x.desafio?.validadoHa ?? 0) }}</span>
+        </li>
+      }
+    </ul>
+  }
+</section>
+
+<!-- 3. A equipe sentiu: a pesquisa mensal com a equipe de cada líder (anônima). -->
+<section id="equipe" class="ancora mt-12" aria-labelledby="titulo-equipe">
+  <p class="sobretitulo"><span class="degrau-numero degrau-pequeno" aria-hidden="true">3</span> A equipe sentiu</p>
+  <h2 id="titulo-equipe" class="titulo-secao mt-1">Pesquisa com a equipe</h2>
+  <p class="texto-apoio mt-1 max-w-2xl">Todo mês, a equipe de cada líder responde 4 perguntas, de 1 a 5, sem se identificar. A média de um líder só aparece com {{ minimo }} respostas ou mais.</p>
+  <div class="mt-4 grid gap-4 grid-cols-[minmax(0,1fr)] lg:grid-cols-2 lg:gap-6">
+    <article class="cartao p-5 lg:p-6" aria-labelledby="titulo-pesquisa-time">
+      <h3 id="titulo-pesquisa-time" class="sr-only">O time na pesquisa</h3>
+      <div class="flex flex-wrap items-end gap-x-4 gap-y-2">
+        <p class="numero-impacto">{{ decimal(p.media) }}<span> de 5</span></p>
+        <p class="pilula mb-1" [class.pilula-sobe]="p.media >= p.anterior" [class.pilula-desce]="p.media < p.anterior">{{ variacaoDe(p.media, p.anterior) }} no mês</p>
+      </div>
+      <p class="texto-apoio mt-1">{{ p.respostas }} respostas de {{ p.convidados }} pessoas ({{ p.convidados ? porcentagem(p.respostas / p.convidados) : '—' }})</p>
+
+      @let ln = linha();
+      <div class="relative mt-5">
+        <svg class="block h-auto w-full overflow-visible" [attr.viewBox]="'0 0 ' + ln.largura + ' ' + ln.altura" role="img" [attr.aria-label]="'A média do time nos últimos 6 meses: de ' + decimal(ln.pontos[0].v) + ' para ' + decimal(ln.pontos[ln.pontos.length - 1].v)">
+          <line x1="0" [attr.x2]="ln.largura" [attr.y1]="ln.altura - 20" [attr.y2]="ln.altura - 20" stroke="var(--color-linha)" />
+          <path [attr.d]="ln.caminho" fill="none" stroke="var(--color-abeto)" stroke-width="2" stroke-linejoin="round" />
+          @for (pt of ln.pontos; track $index; let n = $index; let ultimo = $last) {
+            <circle [attr.cx]="pt.x" [attr.cy]="pt.y" [attr.r]="pontoAtivo() === n || ultimo ? 5 : 4" fill="var(--color-abeto)" stroke="#fff" stroke-width="2" />
+            <rect [attr.x]="pt.x - 22" y="0" width="44" [attr.height]="ln.altura" fill="transparent" (pointerenter)="pontoAtivo.set(n)" (pointerleave)="pontoAtivo.set(null)" />
+            <text [attr.x]="pt.x" [attr.y]="ln.altura - 4" text-anchor="middle" class="rotulo-mes">{{ pt.mes }}</text>
+            @if (ultimo || pontoAtivo() === n) {
+              <text [attr.x]="pt.x" [attr.y]="pt.y - 12" text-anchor="middle" class="valor-mes">{{ decimal(pt.v) }}</text>
+            }
+          }
+        </svg>
+        <div class="sr-only">
+          <table>
+            <caption>A média do time na pesquisa, por mês</caption>
+            <tbody>
+              @for (pt of ln.pontos; track $index) {
+                <tr><th scope="row">{{ pt.mes }}</th><td>{{ decimal(pt.v) }}</td></tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <h4 class="mt-6 text-[15px] font-semibold">Pergunta por pergunta</h4>
+      <ul class="mt-3 space-y-3">
+        @for (q of p.perguntas; track q.texto) {
+          <li class="flex items-baseline justify-between gap-3 text-[14px]">
+            <span class="min-w-0">{{ q.texto }}</span>
+            <span class="shrink-0 tabular-nums"><strong>{{ decimal(q.media) }}</strong> <span [class.texto-alerta]="q.media < q.anterior" class="ml-1.5 text-[12.5px] font-semibold">{{ variacaoDe(q.media, q.anterior) }}</span></span>
+          </li>
+        }
+      </ul>
+      @if (p.feedback.com !== null && p.feedback.sem !== null) {
+        <p class="destaque-impacto mt-5">
+          <app-icone-dev nome="brilho" [tamanho]="17" />
+          <span>As equipes de quem concluiu trilhas de pessoas ou comunicação dão <strong>{{ decimal(p.feedback.com) }}</strong> em “Recebo feedback que me ajuda a melhorar”, contra <strong>{{ decimal(p.feedback.sem) }}</strong> das outras.</span>
+        </p>
+      }
+    </article>
+
+    <article class="cartao p-5 lg:p-6" aria-labelledby="titulo-pesquisa-lider">
+      <h3 id="titulo-pesquisa-lider" class="titulo-cartao">Cada líder</h3>
+      <ul class="mt-3 divide-y divide-linha/70">
+        @for (x of porLiderVisivel(); track x.e.lider.id) {
+          <li>
+            <button type="button" class="linha-toque linha-compacta" (click)="dados.abrirLider(x.e.lider.id, 'competencias')">
+              <span class="min-w-0 flex-1">
+                <span class="block truncate text-[14.5px] font-semibold">{{ x.e.lider.nome }}</span>
+                <span class="block text-[12.5px] text-abeto-2">{{ x.p.respostas }} de {{ x.p.tamanho }} responderam</span>
+              </span>
+              <span class="shrink-0 text-right tabular-nums">
+                <strong class="block text-[15px]">{{ decimal(x.p.media) }}</strong>
+                <span class="block text-[12.5px] font-semibold" [class.texto-alerta]="x.p.media < x.p.anterior">{{ variacaoDe(x.p.media, x.p.anterior) }}</span>
+              </span>
+            </button>
+          </li>
+        }
+      </ul>
+      @if (escondidos()) {
+        <p class="mt-3 flex items-start gap-2 text-[13px] leading-snug text-abeto-2">
+          <app-icone-dev class="mt-0.5" nome="cadeado" [tamanho]="15" />
+          {{ escondidos() === 1 ? '1 líder teve' : escondidos() + ' líderes tiveram' }} menos de {{ minimo }} respostas: a média fica escondida para proteger a equipe.
+        </p>
+      }
+    </article>
+  </div>
+</section>
+
+<!-- 4. A carreira andou: o novo diagnóstico, só do grupo. -->
+<section id="carreira" class="ancora mt-12" aria-labelledby="titulo-carreira">
+  <p class="sobretitulo"><span class="degrau-numero degrau-pequeno" aria-hidden="true">4</span> A carreira andou</p>
+  <h2 id="titulo-carreira" class="titulo-secao mt-1">O novo diagnóstico</h2>
+  <article class="cartao mt-4 p-5 lg:p-7" aria-labelledby="titulo-evolucao">
+    <p class="sobretitulo">Só números do grupo</p>
+    @if (dados.grupo(); as g) {
+      <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-10">
+        <div>
+          <h3 id="titulo-evolucao" class="titulo-cartao mt-1">{{ g.refizeram }} líderes refizeram o diagnóstico</h3>
+          <div class="mt-4 flex flex-wrap items-end gap-x-4 gap-y-2">
+            <p>
+              <span class="block text-[13px] text-abeto-2">Índice médio antes</span>
+              <span class="text-[32px] leading-none font-bold">{{ g.antes.media }}</span>
+            </p>
+            <app-icone-dev class="mb-2 text-abeto-3" nome="seta" [tamanho]="22" [traco]="2.2" />
+            <p>
+              <span class="block text-[13px] text-abeto-2">depois</span>
+              <span class="text-[32px] leading-none font-bold">{{ g.depois.media }}</span>
+            </p>
+            <span class="pilula pilula-sobe mb-1">{{ g.depois.media - g.antes.media >= 0 ? '+' : '' }}{{ g.depois.media - g.antes.media }} pontos</span>
+          </div>
+          <div class="mt-5 inline-flex rounded-full bg-nevoa p-1" role="group" aria-label="Mostrar na curva">
+            <button type="button" class="botao-momento" [attr.aria-pressed]="momento() === 'antes'" (click)="momento.set('antes')">Antes</button>
+            <button type="button" class="botao-momento" [attr.aria-pressed]="momento() === 'depois'" (click)="momento.set('depois')">Depois</button>
+          </div>
+          <app-curva class="mt-3 block" modo="grupo" [pontos]="pontosDaCurva()" [largura]="larguraDaCurva()" />
+        </div>
+        <div>
+          <h4 class="mt-6 text-[15px] font-semibold lg:mt-1">Faixas</h4>
+          <div class="mt-3 space-y-2.5">
+            @for (m of [{ rotulo: 'Antes', r: g.antes }, { rotulo: 'Depois', r: g.depois }]; track m.rotulo) {
+              <div class="flex items-center gap-3">
+                <span class="w-14 shrink-0 text-[13.5px] text-abeto-2">{{ m.rotulo }}</span>
+                <div class="faixas-barra" role="img" [attr.aria-label]="m.rotulo + ': ' + textoDasFaixas(m.r.faixas)">
+                  @for (f of m.r.faixas; track f.codigo) {
+                    @if (f.quantidade) {
+                      <span [style.flex-grow]="f.quantidade" [style.background]="faixas[f.codigo].texto">{{ f.quantidade }}</span>
+                    }
+                  }
+                </div>
+              </div>
+            }
+          </div>
+          <ul class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-abeto-2">
+            @for (codigo of ['TRAVADA', 'PLATO', 'ASCENSAO']; track codigo) {
+              <li class="inline-flex items-center gap-1.5"><i class="block size-2.5 rounded-sm" [style.background]="faixas[codigo].texto" aria-hidden="true"></i>{{ faixas[codigo].rotulo }}</li>
+            }
+          </ul>
+          <h4 class="mt-6 text-[15px] font-semibold">Dimensões</h4>
+          <ul class="mt-3 space-y-4">
+            @for (dim of g.antes.dimensoes; track dim.nome; let n = $index) {
+              @let depois = g.depois.dimensoes[n].media;
+              <li>
+                <div class="flex items-baseline justify-between gap-3 text-[14px]">
+                  <span class="font-semibold">{{ dim.nome }}</span>
+                  <span class="tabular-nums"><span class="text-abeto-2">{{ dim.media }} →</span> <strong class="ml-1">{{ depois }}</strong> <span class="ml-1 font-semibold text-[#17714A]">+{{ depois - dim.media }}</span></span>
+                </div>
+                <div class="halter" aria-hidden="true">
+                  <span class="halter-ligacao" [style.left.%]="dim.media" [style.width.%]="depois - dim.media"></span>
+                  <span class="halter-antes" [style.left.%]="dim.media"></span>
+                  <span class="halter-depois" [style.left.%]="depois"></span>
+                </div>
+              </li>
+            }
+          </ul>
+          <p class="mt-3 flex gap-4 text-[13px] text-abeto-2">
+            <span class="inline-flex items-center gap-1.5"><i class="halter-antes static-ponto" aria-hidden="true"></i>Antes</span>
+            <span class="inline-flex items-center gap-1.5"><i class="halter-depois static-ponto" aria-hidden="true"></i>Depois</span>
+          </p>
+          <p class="mt-4 text-[13px] leading-snug text-abeto-2">Cada ponto é um líder que refez, sem identificação. O resultado de cada um fica com ele.</p>
+        </div>
+      </div>
+    } @else {
+      <h3 id="titulo-evolucao" class="titulo-cartao mt-1">Abre com 3 líderes que refizeram</h3>
+      <p class="texto-apoio mt-2">
+        {{ dados.resumo().refizeram === 0 ? 'Ninguém refez o diagnóstico ainda.' : dados.resumo().refizeram === 1 ? '1 líder refez até agora.' : dados.resumo().refizeram + ' líderes refizeram até agora.' }}
+        Com 3, aparece o antes e depois do grupo, sem identificar ninguém.
+      </p>
+    }
+  </article>
+</section>
+
+<!-- 5. O negócio sentiu: retenção das equipes e a comparação com outras empresas. -->
+<section id="negocio" class="ancora mt-12" aria-labelledby="titulo-negocio">
+  <p class="sobretitulo"><span class="degrau-numero degrau-pequeno" aria-hidden="true">5</span> O negócio sentiu</p>
+  <h2 id="titulo-negocio" class="titulo-secao mt-1">Retenção e comparação</h2>
+  <div class="mt-4 grid gap-4 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] lg:gap-6">
+    <article class="cartao p-5 lg:p-6" aria-labelledby="titulo-retencao">
+      <h3 id="titulo-retencao" class="titulo-cartao">Quem saiu das equipes nos últimos 12 meses</h3>
+      <ul class="mt-5 space-y-5">
+        @for (g of [{ rotulo: 'Equipes de líderes ativos no portal', x: i.ativos, forte: true }, { rotulo: 'Equipes dos outros líderes', x: i.outros, forte: false }]; track g.rotulo) {
+          <li>
+            <div class="flex items-baseline justify-between gap-3">
+              <span class="text-[14.5px] font-semibold">{{ g.rotulo }}</span>
+              <strong class="text-[22px] tabular-nums">{{ porcentagem(g.x.taxa) }}</strong>
+            </div>
+            <div class="trilho mt-2" aria-hidden="true"><span [style.width.%]="Math.min(100, g.x.taxa * 400)" [style.background]="g.forte ? 'var(--color-abeto)' : 'var(--color-abeto-3)'"></span></div>
+            <p class="mt-1 text-[12.5px] text-abeto-2">{{ g.x.saidas }} de {{ g.x.pessoas }} pessoas · {{ g.x.lideres }} líderes · pesquisa {{ decimal(g.x.pesquisa) }}</p>
+          </li>
+        }
+      </ul>
+      <p class="mt-5 flex items-start gap-2 text-[13px] leading-snug text-abeto-2">
+        <app-icone-dev class="mt-0.5" nome="risco" [tamanho]="15" />
+        É uma relação, não uma prova de causa: líderes ativos também podem ser os que já cuidavam melhor do time. Cruze com os números do RH.
+      </p>
+    </article>
+
+    <article class="cartao p-5 lg:p-6" aria-labelledby="titulo-mercado">
+      <h3 id="titulo-mercado" class="titulo-cartao">Seu time e outras empresas</h3>
+      <p class="texto-apoio mt-1">Comparação com a média das empresas que usam o portal e com as 25% melhores.</p>
+      <ul class="mt-5 space-y-5">
+        @for (b of i.benchmark; track b.rotulo) {
+          <li>
+            <div class="flex items-baseline justify-between gap-3 text-[14px]">
+              <span class="font-semibold">{{ b.rotulo }}</span>
+              <span class="shrink-0 tabular-nums"><strong>{{ b.formatar(b.seu) }}</strong> <span class="ml-1 text-abeto-2">· média {{ b.formatar(b.media) }}</span></span>
+            </div>
+            <div class="regua-mercado" role="img" [attr.aria-label]="b.rotulo + ': seu time ' + b.formatar(b.seu) + ', média ' + b.formatar(b.media) + ', melhores 25% ' + b.formatar(b.top)">
+              <i class="mercado-top" [style.left.%]="naRegua(b, b.top)"></i>
+              <i class="mercado-media" [style.left.%]="naRegua(b, b.media)"></i>
+              <i class="mercado-seu" [class.mercado-abaixo]="!acima(b)" [style.left.%]="naRegua(b, b.seu)"></i>
+            </div>
+          </li>
+        }
+      </ul>
+      <p class="mt-5 flex flex-wrap gap-x-4 gap-y-1 text-[12.5px] text-abeto-2">
+        <span class="inline-flex items-center gap-1.5"><i class="mercado-seu static-ponto" aria-hidden="true"></i>Seu time</span>
+        <span class="inline-flex items-center gap-1.5"><i class="mercado-media static-ponto" aria-hidden="true"></i>Média das empresas</span>
+        <span class="inline-flex items-center gap-1.5"><i class="mercado-top static-ponto" aria-hidden="true"></i>As 25% melhores</span>
+      </p>
+    </article>
+  </div>
+</section>

@@ -1,0 +1,70 @@
+/* O fundo da faixa, desenhado para o portal na paleta da Alê Prates: a base em marinho e noite,
+   brilhos (verde ascensão, âmbar e um violeta frio), ondas de luz desfocadas e, nítida, a curva
+   verde da marca que sobe até o ponto. Passa 30 px das bordas da faixa e some em cima e embaixo. */
+.pl-colecao-fundo {
+  position: absolute;
+  inset: -30px 0;
+  z-index: -1;
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 42% 60% at 74% 58%, rgba(47, 203, 107, 0.34), transparent 70%),
+    radial-gradient(ellipse 36% 46% at 44% 16%, rgba(242, 181, 68, 0.22), transparent 70%),
+    radial-gradient(ellipse 40% 60% at 10% 30%, rgba(110, 92, 222, 0.3), transparent 72%),
+    linear-gradient(118deg, #0a1a38 0%, #0b2a55 42%, #0c3a44 72%, #07101f 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 120px, #000 calc(100% - 120px), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 120px, #000 calc(100% - 120px), transparent 100%);
+}
+
+.pl-ondas,
+.pl-curva {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.pl-ondas {
+  filter: blur(26px);
+}
+.pl-onda {
+  fill: none;
+  stroke-linecap: round;
+}
+.pl-onda-verde {
+  stroke: #2fcb6b;
+  stroke-opacity: 0.42;
+  stroke-width: 96;
+}
+.pl-onda-azul {
+  stroke: #5f8cff;
+  stroke-opacity: 0.26;
+  stroke-width: 76;
+}
+.pl-onda-ambar {
+  stroke: #f2b544;
+  stroke-opacity: 0.22;
+  stroke-width: 66;
+}
+.pl-onda-menta {
+  stroke: #7ee0a6;
+  stroke-opacity: 0.26;
+  stroke-width: 44;
+}
+.pl-onda-violeta {
+  stroke: #8a7cff;
+  stroke-opacity: 0.3;
+  stroke-width: 70;
+}
+
+/* A assinatura: a curva verde que sobe até o ponto, com brilho. */
+.pl-curva {
+  filter: drop-shadow(0 0 10px rgba(47, 203, 107, 0.85)) drop-shadow(0 0 28px rgba(47, 203, 107, 0.45));
+}
+.pl-curva path {
+  fill: none;
+  stroke: #2fcb6b;
+  stroke-width: 7;
+  stroke-linecap: round;
+}
+.pl-curva circle {
+  fill: #2fcb6b;
+}

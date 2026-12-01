@@ -1,0 +1,190 @@
+/* Metas e PDI: a meta, a barra das obrigatórias, os números do PDI, a régua e a matriz das competências. */
+
+.campo-meta {
+  height: 44px;
+  padding: 0 34px 0 14px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1.5px var(--color-linha);
+  font-size: 15px;
+  font-weight: 600;
+}
+.campo-meta:focus-visible {
+  outline: 2px solid var(--color-acao);
+  outline-offset: 2px;
+}
+
+/* Quem está em cada estado numa obrigatória: um bloco por estado, com o número escrito dentro. */
+.estados-barra {
+  display: flex;
+  gap: 2px;
+  height: 28px;
+}
+.estados-barra span {
+  display: flex;
+  min-width: 28px;
+  align-items: center;
+  padding-left: 9px;
+  border-radius: 4px;
+  color: #fff;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.numero-pdi {
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-linha) 80%, transparent);
+}
+.numero-pdi dt {
+  color: var(--color-abeto-2);
+  font-size: 13px;
+  line-height: 1.25;
+}
+.numero-pdi dd {
+  margin-top: 2px;
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.numero-pdi dd span {
+  color: var(--color-abeto-3);
+  font-size: 17px;
+}
+.numero-pdi .numero-pdi-detalhe {
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+/* A régua de 1 a 5: a barra é a média do time; o traço âmbar, o esperado para o cargo. */
+.regua-competencia {
+  position: relative;
+  height: 10px;
+  margin-top: 8px;
+  border-radius: 999px;
+  background: var(--color-nevoa);
+}
+.regua-media {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 999px;
+  background: var(--color-abeto);
+  transition: width 700ms var(--ease-mola);
+}
+.regua-media.regua-abaixo {
+  background: var(--color-abeto-2);
+}
+.regua-esperado {
+  position: absolute;
+  top: -4px;
+  width: 3px;
+  height: 18px;
+  border-radius: 2px;
+  background: #a86a00;
+  box-shadow: 0 0 0 2px #fff;
+  transform: translateX(-50%);
+}
+
+.lacuna + .lacuna {
+  padding-top: 16px;
+  border-top: 1px solid color-mix(in srgb, var(--color-linha) 70%, transparent);
+}
+
+/* A matriz: rola para o lado no celular, com o nome do líder preso à esquerda. */
+.matriz-rolagem {
+  margin: 0 -20px;
+  overflow-x: auto;
+  padding: 0 20px 4px;
+}
+.matriz-rolagem:focus-visible {
+  outline: 2px solid var(--color-acao);
+  outline-offset: 2px;
+}
+@media (width >= 64rem) {
+  .matriz-rolagem {
+    margin: 0;
+    padding: 0;
+  }
+}
+.matriz {
+  min-width: 620px;
+  border-collapse: separate;
+  border-spacing: 3px;
+  table-layout: fixed;
+}
+.matriz thead th {
+  padding: 0 4px 6px;
+  color: var(--color-abeto-2);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  vertical-align: bottom;
+}
+.matriz .matriz-nome {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  width: 136px;
+  background: #fff;
+  text-align: left;
+}
+.matriz-lider {
+  display: block;
+  width: 100%;
+  min-height: 40px;
+  padding-right: 8px;
+  overflow: hidden;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.matriz-lider:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.nivel {
+  position: relative;
+  display: grid;
+  height: 40px;
+  place-items: center;
+  border-radius: 8px;
+  color: var(--color-abeto);
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 700;
+}
+.nivel.nivel-escuro {
+  color: #fff;
+}
+.nivel.nivel-vazio {
+  background: var(--color-nevoa-2);
+  color: var(--color-abeto-3);
+  font-weight: 500;
+}
+.nivel.nivel-legenda {
+  width: 26px;
+  height: 22px;
+  border-radius: 5px;
+  font-size: 12px;
+}
+.nivel-abaixo {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #c2364b;
+  box-shadow: 0 0 0 2px #fff;
+}
+.nivel-abaixo.static-ponto {
+  position: static;
+  display: inline-block;
+}

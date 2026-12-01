@@ -42,7 +42,7 @@ public final class EmpresaDtos {
 			List<CargoService.Pedido> cargos, Instant encerraEm, List<String> gestores) {
 	}
 
-	/** O link que vai para os líderes da empresa; paginaRh: onde os gestores acompanham (/acompanhar/{codigo}). */
+	/** O link que vai para os líderes da empresa; paginaRh: onde os gestores acompanham (/portal-gestor/{codigo}). */
 	public record Link(String codigo, String url, boolean ativo, String paginaRh) {
 	}
 

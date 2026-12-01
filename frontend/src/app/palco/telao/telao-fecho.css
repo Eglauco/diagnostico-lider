@@ -1,0 +1,175 @@
+/* =====================================================================
+   O fecho do telão: o diagnóstico da sala. Entra em três tempos, para o
+   silêncio fazer o trabalho: a sala em 10 pessoas e o veredito ("8 em
+   cada 10…"), as provas (uma por pergunta) e o recado para a empresa.
+   ===================================================================== */
+
+.tl-fecho {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-areas:
+    'rotulo rotulo'
+    'veredito provas'
+    'custo custo';
+  column-gap: calc(var(--u) * 4.4);
+  row-gap: calc(var(--u) * 1.8);
+  min-height: 0;
+}
+.tl-fecho-rotulo { grid-area: rotulo; }
+
+/* O veredito ---------------------------------------------------------- */
+.tl-veredito { grid-area: veredito; position: relative; isolation: isolate; align-self: center; }
+/* Uma luz baixa na cor da curva atrás do número. */
+.tl-veredito::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  left: calc(var(--u) * -6);
+  top: calc(var(--u) * 1);
+  width: calc(var(--u) * 40);
+  height: calc(var(--u) * 26);
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--tl-acento) 20%, transparent), transparent);
+  pointer-events: none;
+  animation: tl-aparecer 1600ms ease both 1300ms;
+}
+.tl-fecho-ascensao .tl-veredito::before {
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--tl-ascensao) 18%, transparent), transparent);
+}
+@keyframes tl-aparecer { from { opacity: 0; } }
+
+/* A sala em 10 pessoas, uma a uma; quem fica fora do veredito, apagado. */
+.tl-pessoas { display: flex; gap: calc(var(--u) * 0.75); margin: 0; padding: 0; list-style: none; }
+.tl-pessoas li { width: calc(var(--u) * 3); animation: tl-pessoa 650ms var(--tl-calmo) both; animation-delay: calc(var(--i, 0) * 120ms + 350ms); }
+.tl-pessoas svg { display: block; width: 100%; height: auto; fill: currentColor; }
+.tl-pessoas li[data-faixa='TRAVADA'] { color: var(--tl-travada); }
+.tl-pessoas li[data-faixa='PLATO'] { color: var(--tl-plato); }
+.tl-pessoas li[data-faixa='ASCENSAO'] { color: var(--tl-ascensao); }
+.tl-fecho:not(.tl-fecho-ascensao) .tl-pessoas li[data-faixa='ASCENSAO'] svg,
+.tl-fecho-ascensao .tl-pessoas li:not([data-faixa='ASCENSAO']) svg { opacity: 0.3; }
+@keyframes tl-pessoa {
+  0% { opacity: 0; transform: translate3d(0, calc(var(--u) * 1.2), 0) scale(0.6); }
+  60% { opacity: 1; transform: translate3d(0, calc(var(--u) * -0.2), 0) scale(1.06); }
+  100% { opacity: 1; transform: none; }
+}
+
+.tl-veredito-titulo { margin: calc(var(--u) * 1.4) 0 0; font-weight: inherit; }
+.tl-veredito-numero,
+.tl-veredito-em-cada {
+  display: inline-block;
+  font-family: var(--font-display);
+  font-variation-settings: 'opsz' 96;
+  letter-spacing: -0.03em;
+}
+.tl-veredito-numero {
+  font-stretch: 75%;
+  font-weight: 300;
+  font-size: calc(var(--u) * 15);
+  line-height: 0.8;
+  letter-spacing: -0.05em;
+  color: var(--tl-acento);
+  font-variant-numeric: tabular-nums;
+  animation: tl-numero 1000ms var(--tl-calmo) both 1600ms;
+}
+.tl-fecho-ascensao .tl-veredito-numero { color: var(--tl-ascensao); }
+.tl-veredito-em-cada {
+  margin-left: calc(var(--u) * 0.9);
+  font-stretch: 80%;
+  font-weight: 500;
+  font-size: calc(var(--u) * 4.6);
+  line-height: 1;
+  animation: tl-numero 1000ms var(--tl-calmo) both 1800ms;
+}
+@keyframes tl-numero { from { opacity: 0; transform: translate3d(0, calc(var(--u) * 1.4), 0) scale(0.94); } }
+.tl-veredito-frase {
+  display: block;
+  margin-top: calc(var(--u) * 0.9);
+  max-width: 19ch;
+  font-family: var(--font-display);
+  font-variation-settings: 'opsz' 96;
+  font-stretch: 80%;
+  font-weight: 500;
+  font-size: calc(var(--u) * 2.8);
+  line-height: 1.04;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+  animation: tl-entrar 1000ms var(--tl-calmo) both 2100ms;
+}
+.tl-veredito-complemento {
+  margin: calc(var(--u) * 1.2) 0 0;
+  max-width: 46ch;
+  font-size: calc(var(--u) * 1.45);
+  line-height: 1.4;
+  color: var(--tl-tinta-2);
+  text-wrap: pretty;
+  animation: tl-entrar 1000ms var(--tl-calmo) both 2400ms;
+}
+
+/* As provas: uma por pergunta; a mais forte ganha a cor de destaque. --- */
+.tl-provas { grid-area: provas; align-self: center; display: grid; margin: 0; padding: 0; list-style: none; }
+.tl-prova {
+  display: grid;
+  grid-template-columns: calc(var(--u) * 10.5) minmax(0, 1fr);
+  column-gap: calc(var(--u) * 1.6);
+  align-items: center;
+  padding: calc(var(--u) * 1.25) 0;
+  border-top: 1px solid var(--tl-linha);
+  animation: tl-entrar 900ms var(--tl-calmo) both;
+  animation-delay: calc(2900ms + var(--i, 0) * 380ms);
+}
+.tl-prova:last-child { border-bottom: 1px solid var(--tl-linha); }
+.tl-prova-pct {
+  grid-row: 1 / span 2;
+  font-family: var(--font-display);
+  font-variation-settings: 'opsz' 96;
+  font-stretch: 75%;
+  font-weight: 300;
+  font-size: calc(var(--u) * 5.2);
+  line-height: 0.9;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.tl-prova-pct small { margin-left: 0.06em; font-size: 0.42em; color: var(--tl-tinta-3); }
+.tl-prova-maior .tl-prova-pct { color: var(--tl-acento); }
+.tl-prova-texto { align-self: end; font-size: calc(var(--u) * 1.5); line-height: 1.3; text-wrap: pretty; }
+.tl-prova-dimensao {
+  align-self: start;
+  margin-top: calc(var(--u) * 0.45);
+  font-size: calc(var(--u) * 0.88);
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--tl-tinta-3);
+}
+
+/* O recado para a empresa: por último, em destaque. ------------------- */
+.tl-custo {
+  grid-area: custo;
+  display: flex;
+  align-items: baseline;
+  gap: calc(var(--u) * 1.6);
+  margin: 0;
+  padding: calc(var(--u) * 1.1) calc(var(--u) * 1.6);
+  border-radius: calc(var(--u) * 0.9);
+  background: color-mix(in oklab, var(--tl-acento) 11%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--tl-acento) 32%, transparent);
+  font-size: calc(var(--u) * 1.45);
+  line-height: 1.38;
+  animation: tl-entrar 1000ms var(--tl-calmo) both 4100ms;
+}
+.tl-custo-rotulo {
+  flex: none;
+  font-size: calc(var(--u) * 0.9);
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--tl-acento);
+}
+.tl-custo-fonte { margin-left: 0.4em; font-size: 0.82em; color: var(--tl-tinta-3); }
+
+/* Celular em pé: uma coluna. */
+@media (max-aspect-ratio: 1 / 1) {
+  .tl-fecho { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'rotulo' 'veredito' 'provas' 'custo'; }
+  .tl-custo { flex-direction: column; gap: calc(var(--u) * 0.5); }
+}

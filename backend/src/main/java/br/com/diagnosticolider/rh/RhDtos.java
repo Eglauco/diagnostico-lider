@@ -22,19 +22,24 @@ import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
-/** O que a página do RH (/acompanhar) troca com o servidor. */
+/** O que a página do RH (/portal-gestor) troca com o servidor. */
 final class RhDtos {
 
 	private RhDtos() {
 	}
 
-	/** empresa: o código da página de onde pediu (/acompanhar/{codigo}), para o e-mail levar a ela. */
+	/** empresa: o código da página de onde pediu (/portal-gestor/{codigo}), para o e-mail levar a ela. */
 	record PedirCodigo(@NotBlank(message = "Digite o seu e-mail.") @Size(max = 254) String email,
 			@Size(max = 80) String empresa) {
 	}
 
 	/** Pelo código digitado (email + codigo) ou pelo botão do e-mail (link). */
 	record Entrar(@Size(max = 254) String email, @Size(max = 20) String codigo, @Size(max = 100) String link) {
+	}
+
+	/** Conta única: o e-mail e a senha do Portal do Líder. */
+	record EntrarComSenha(@NotBlank(message = "Digite o seu e-mail.") @Size(max = 254) String email,
+			@NotBlank(message = "Digite a sua senha.") @Size(max = 128) String senha) {
 	}
 
 	/**

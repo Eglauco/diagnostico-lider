@@ -1,0 +1,204 @@
+/* O diálogo cobre a tela e rola por conta própria; o painel fica no meio, com respiro em cima. */
+.pl-janela {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 32px 16px 72px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  background: transparent;
+  color: #fff;
+}
+.pl-janela::backdrop {
+  background: rgba(0, 0, 0, 0.72);
+}
+
+.pl-painel {
+  position: relative;
+  width: min(880px, 100%);
+  margin: 0 auto;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--pl-superficie);
+  box-shadow: 0 12px 44px rgba(0, 0, 0, 0.6);
+  animation: pl-janela-abre 320ms var(--pl-curva) both;
+}
+@keyframes pl-janela-abre {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.94);
+  }
+}
+
+.pl-heroi {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  max-height: 520px;
+  width: 100%;
+  overflow: hidden;
+  background: #000;
+}
+.pl-heroi-foto {
+  object-fit: cover;
+  transition: opacity 800ms ease;
+}
+.pl-heroi-foto.some {
+  opacity: 0;
+}
+.pl-heroi-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pl-video-entra {
+  animation: pl-surge 800ms ease both;
+}
+@keyframes pl-surge {
+  from {
+    opacity: 0;
+  }
+}
+.pl-heroi-veu {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, var(--pl-superficie) 0%, rgba(27, 28, 31, 0.55) 26%, rgba(0, 0, 0, 0) 58%);
+}
+
+.pl-fechar {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 2;
+  width: 38px;
+  height: 38px;
+  border: 0;
+  background: #17181a;
+}
+.pl-fechar:hover {
+  background: #2a2c30;
+}
+
+.pl-heroi-texto {
+  position: absolute;
+  right: 48px;
+  bottom: 40px;
+  left: 48px;
+}
+.pl-heroi-marca {
+  display: block;
+  margin-bottom: 10px;
+  font-family: var(--pl-fonte-titulo);
+  font-size: 17px;
+  font-weight: 300;
+  font-stretch: 76%;
+}
+.pl-heroi-marca b {
+  font-weight: 800;
+}
+.pl-heroi-nome {
+  max-width: 11ch;
+  margin-bottom: 20px;
+  font-size: clamp(36px, 6vw, 64px);
+}
+.pl-heroi-progresso {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 420px;
+  margin-bottom: 16px;
+}
+.pl-heroi-progresso .pl-barra {
+  flex: 1;
+}
+.pl-heroi-progresso small {
+  color: var(--pl-texto-2);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.pl-heroi-botoes {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pl-botao-reto {
+  height: 42px;
+  border-radius: 6px;
+}
+.pl-heroi-som {
+  margin-left: auto;
+}
+
+.pl-info {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 32px;
+  padding: 4px 48px 12px;
+}
+.pl-info-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 0 0 10px;
+  color: var(--pl-texto-2);
+  font-size: 16px;
+}
+.pl-info-nivel {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 18px;
+  font-size: 14px;
+}
+.pl-info-chamada {
+  margin: 0 0 14px;
+  font-size: 19px;
+  font-weight: 700;
+}
+.pl-info-aula {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+.pl-info-resumo {
+  margin: 0;
+  font-size: 15.5px;
+  line-height: 1.5;
+}
+.pl-info-lado p {
+  margin: 0 0 14px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.pl-link {
+  color: #fff;
+  text-decoration: none;
+}
+.pl-link:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 699px) {
+  .pl-janela {
+    padding: 0;
+  }
+  .pl-painel {
+    border-radius: 0;
+  }
+  .pl-heroi-texto {
+    right: 18px;
+    bottom: 18px;
+    left: 18px;
+  }
+  .pl-info {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding: 4px 18px 8px;
+  }
+}

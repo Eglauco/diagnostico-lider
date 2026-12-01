@@ -1,0 +1,262 @@
+<!--
+  O fundo: as capas do portal passando devagar, inclinadas, sob um véu escuro (no celular, uma faixa no
+  alto). As duas primeiras capas das fileiras do alto são as que aparecem primeiro: essas carregam antes.
+-->
+<div class="pa-mural" aria-hidden="true">
+  <div class="pa-mural-giro">
+    @for (fileira of mural(); track $index; let f = $index) {
+      <div class="pa-mural-fileira" [class.pa-ao-contrario]="f % 2 === 1" [style.animation-duration.s]="fileira.segundos">
+        @for (foto of fileira.fotos; track $index) {
+          <span class="pa-capa">
+            <img [ngSrc]="foto + '?ar=16:9'" fill sizes="(min-width: 740px) 19vw, 40vw" alt="" [priority]="f < 4 && $index < 2" />
+          </span>
+        }
+      </div>
+    }
+  </div>
+</div>
+
+<div class="pa-pagina">
+  <header class="pa-topo">
+    <img class="pa-logo" ngSrc="marca/ale-prates-plataforma.png" width="222" height="68" priority disableOptimizedSrcset alt="Alê Prates" />
+  </header>
+
+  <main class="pa-conteudo">
+    <section class="pa-cartao" aria-labelledby="pa-titulo">
+      @if (f.etapa() === 'codigo') {
+        <button type="button" class="pa-voltar" (click)="f.voltar()">
+          <app-icone nome="seta-esquerda" [tamanho]="20" />
+          {{ modo() === 'criar' ? 'Voltar aos seus dados' : 'Usar outro e-mail' }}
+        </button>
+      }
+
+      <p class="pa-selo"><app-icone nome="curva" [tamanho]="18" /> Portal do Líder</p>
+      <h1 id="pa-titulo" class="pa-titulo">
+        @if (f.etapa() === 'codigo') {
+          {{ modo() === 'criar' ? 'Digite o código' : 'Escolha a senha nova' }}
+        } @else if (modo() === 'entrar') {
+          Entrar
+        } @else if (modo() === 'senha') {
+          Trocar a senha
+        } @else if (primeiroNome()) {
+          {{ primeiroNome() }}, o seu acesso está liberado
+        } @else {
+          Crie o seu acesso
+        }
+      </h1>
+
+      @if (f.etapa() === 'codigo') {
+        <p class="pa-texto">
+          @if (liberado()) {
+            Mandamos um código de 6 números para <strong class="pa-email">{{ f.email().trim() }}</strong>.
+          } @else if (modo() === 'criar') {
+            Se <strong class="pa-email">{{ f.email().trim() }}</strong> tem acesso ao portal, o código de 6 números chega em instantes.
+          } @else {
+            Se houver uma conta com <strong class="pa-email">{{ f.email().trim() }}</strong>, o código de 6 números chega em instantes.
+          }
+          Ele vale por 10 minutos.
+        </p>
+      } @else if (modo() === 'criar') {
+        <p class="pa-texto">
+          @if (convite()) {
+            O seu diagnóstico liberou trilhas e palestras para o seu próximo passo. Escolha uma senha e entre quando quiser.
+          } @else {
+            Para quem fez o Diagnóstico do Líder e para quem acompanha a avaliação da empresa: use o mesmo e-mail.
+          }
+        </p>
+      } @else if (modo() === 'senha') {
+        <p class="pa-texto">Digite o e-mail da sua conta. Mandamos um código para você escolher uma senha nova.</p>
+      }
+
+      @if (aviso(); as a) {
+        <p class="pa-caixa pa-caixa-aviso" role="status">
+          <app-icone nome="info" [tamanho]="20" />
+          <span>{{ a }}</span>
+        </p>
+      }
+
+      <form class="pa-formulario" novalidate (submit)="$event.preventDefault(); f.enviar()">
+        @if (f.etapa() === 'dados') {
+          @if (modo() === 'criar') {
+            <div class="pa-campo" [class.pa-campo-erro]="!!f.errosDosCampos().nome">
+              <input
+                id="pa-nome"
+                type="text"
+                autocomplete="name"
+                autocapitalize="words"
+                enterkeyhint="next"
+                maxlength="120"
+                placeholder=" "
+                [value]="f.nome()"
+                (input)="f.digitouNome($any($event.target).value)"
+                [attr.aria-invalid]="!!f.errosDosCampos().nome"
+                [attr.aria-describedby]="f.errosDosCampos().nome ? 'pa-nome-erro' : null"
+              />
+              <label for="pa-nome">Seu nome</label>
+            </div>
+            @if (f.errosDosCampos().nome; as m) {
+              <p id="pa-nome-erro" class="pa-erro-campo"><app-icone nome="alerta" [tamanho]="16" />{{ m }}</p>
+            }
+          }
+
+          <div class="pa-campo" [class.pa-campo-erro]="!!f.errosDosCampos().email">
+            <input
+              id="pa-email"
+              type="email"
+              inputmode="email"
+              autocomplete="username"
+              autocapitalize="off"
+              spellcheck="false"
+              [attr.enterkeyhint]="modo() === 'senha' ? 'send' : 'next'"
+              maxlength="254"
+              placeholder=" "
+              [value]="f.email()"
+              (input)="f.digitouEmail($any($event.target).value)"
+              [attr.aria-invalid]="!!f.errosDosCampos().email"
+              [attr.aria-describedby]="f.errosDosCampos().email ? 'pa-email-erro' : null"
+            />
+            <label for="pa-email">E-mail</label>
+          </div>
+          @if (f.errosDosCampos().email; as m) {
+            <p id="pa-email-erro" class="pa-erro-campo"><app-icone nome="alerta" [tamanho]="16" />{{ m }}</p>
+          }
+        } @else {
+          <!-- O e-mail vai junto, escondido, para o gerenciador de senhas guardar a senha nova na conta certa. -->
+          <input hidden type="email" autocomplete="username" [value]="f.email().trim()" />
+
+          <!-- Sem limite de tamanho no campo: colar "672 997" (ou o assunto do e-mail) chega inteiro, e o fluxo deixa só os 6 números. -->
+          <div class="pa-codigo" [class.pa-codigo-erro]="f.erroNoCodigo()" (click)="campoCodigo.focus()">
+            <input
+              #campoCodigo
+              id="pa-codigo"
+              class="pa-codigo-campo"
+              type="text"
+              inputmode="numeric"
+              autocomplete="one-time-code"
+              pattern="[0-9]*"
+              [attr.enterkeyhint]="modo() === 'criar' ? 'go' : 'next'"
+              aria-label="Código de 6 números"
+              [attr.aria-invalid]="f.erroNoCodigo()"
+              [attr.aria-describedby]="f.erro() ? 'pa-erro' : null"
+              [value]="f.codigo()"
+              (input)="f.digitouCodigo(campoCodigo)"
+              (focus)="f.focadoNoCodigo.set(true)"
+              (blur)="f.focadoNoCodigo.set(false)"
+            />
+            <div class="pa-casas" aria-hidden="true">
+              @for (i of casas; track i) {
+                <span class="pa-casa" [class.pa-casa-cheia]="!!f.codigo()[i]" [class.pa-casa-atual]="f.focadoNoCodigo() && i === f.casaAtual()">{{
+                  f.codigo()[i] ?? ''
+                }}</span>
+              }
+            </div>
+          </div>
+        }
+
+        @if (f.pedeSenha()) {
+          <div class="pa-campo pa-campo-senha" [class.pa-campo-erro]="!!f.errosDosCampos().senha">
+            <input
+              id="pa-senha"
+              [type]="f.mostrarSenha() ? 'text' : 'password'"
+              [attr.autocomplete]="modo() === 'entrar' ? 'current-password' : 'new-password'"
+              autocapitalize="off"
+              spellcheck="false"
+              [attr.enterkeyhint]="modo() === 'criar' ? 'next' : 'go'"
+              maxlength="128"
+              [attr.minlength]="modo() === 'entrar' ? null : senhaMinima"
+              placeholder=" "
+              [value]="f.senha()"
+              (input)="f.digitouSenha($any($event.target).value)"
+              [attr.aria-invalid]="!!f.errosDosCampos().senha"
+              [attr.aria-describedby]="f.errosDosCampos().senha ? 'pa-senha-erro' : modo() === 'entrar' ? null : 'pa-senha-dica'"
+            />
+            <label for="pa-senha">{{ modo() === 'entrar' ? 'Senha' : modo() === 'criar' ? 'Crie uma senha' : 'Senha nova' }}</label>
+            <button
+              type="button"
+              class="pa-olho"
+              aria-label="Mostrar a senha"
+              aria-controls="pa-senha"
+              [attr.aria-pressed]="f.mostrarSenha()"
+              (click)="f.mostrarSenha.set(!f.mostrarSenha())"
+            >
+              <app-icone [nome]="f.mostrarSenha() ? 'olho-fechado' : 'olho'" [tamanho]="22" />
+            </button>
+          </div>
+          @if (f.errosDosCampos().senha; as m) {
+            <p id="pa-senha-erro" class="pa-erro-campo"><app-icone nome="alerta" [tamanho]="16" />{{ m }}</p>
+          } @else if (modo() !== 'entrar') {
+            <p id="pa-senha-dica" class="pa-dica">Pelo menos {{ senhaMinima }} caracteres. Uma frase curta é fácil de lembrar e difícil de adivinhar.</p>
+          }
+        }
+
+        @if (f.erro(); as e) {
+          <div id="pa-erro" class="pa-caixa pa-caixa-erro" role="alert">
+            <app-icone nome="alerta" [tamanho]="20" />
+            <div>
+              <p>{{ e }}</p>
+              @if (f.jaTemConta()) {
+                <button type="button" class="pa-link-forte" (click)="entrarComEsteEmail()">Entrar com este e-mail</button>
+              }
+            </div>
+          </div>
+        }
+
+        <button type="submit" class="pa-botao" [attr.aria-busy]="f.enviando()" [disabled]="f.enviando()">
+          @if (f.enviando()) {
+            <span class="pa-girando" aria-hidden="true"></span>
+            {{ f.botao()[1] }}
+          } @else {
+            {{ f.botao()[0] }}
+          }
+        </button>
+      </form>
+
+      @if (f.etapa() === 'codigo') {
+        <p class="pa-reenviar">
+          Não chegou? Veja no spam ou
+          @if (f.espera() > 0) {
+            <span class="pa-espera">peça outro em {{ f.espera() }}s.</span>
+          } @else {
+            <button type="button" class="pa-link-forte" [disabled]="f.enviando()" (click)="f.reenviar()">mande de novo</button>
+          }
+        </p>
+        @if (modo() === 'senha') {
+          <p class="pa-dica pa-dica-solta">
+            <app-icone nome="cadeado" [tamanho]="16" />
+            Ao salvar, os outros aparelhos conectados à sua conta saem dela.
+          </p>
+        }
+        <p class="pa-so-leitor" aria-live="polite">{{ f.anuncio() }}</p>
+      } @else if (modo() === 'entrar') {
+        <a class="pa-link" routerLink="/portal-lider/esqueci-a-senha" [queryParams]="parametros()">Esqueci a senha</a>
+        <div class="pa-outro-caminho">
+          <p>Primeira vez aqui? <a routerLink="/portal-lider/criar-acesso" [queryParams]="parametros()">Crie o seu acesso</a>.</p>
+          <p class="pa-miudo">
+            O portal é liberado para quem fez o Diagnóstico do Líder e para quem acompanha a avaliação da empresa, com o mesmo e-mail.
+          </p>
+        </div>
+      } @else {
+        @if (modo() === 'criar' && convite()) {
+          <ul class="pa-beneficios">
+            <li><app-icone nome="play" [tamanho]="16" /> Trilhas e palestras da Alê Prates e de mentores</li>
+            <li><app-icone nome="curva" [tamanho]="16" /> Indicações pelo resultado do seu diagnóstico</li>
+            <li><app-icone nome="de-novo" [tamanho]="16" /> Continue de onde parou, no celular ou no computador</li>
+          </ul>
+        }
+        <div class="pa-outro-caminho">
+          <p>
+            {{ modo() === 'criar' ? 'Já tem acesso?' : 'Lembrou a senha?' }}
+            <a routerLink="/portal-lider/entrar" [queryParams]="parametros()">Entrar</a>.
+          </p>
+          @if (modo() === 'criar') {
+            <!-- Transparência: a empresa que acompanha a avaliação vê o uso do portal, nunca o resultado. -->
+            <p class="pa-miudo">
+              Se a sua empresa acompanha a avaliação, ela vê o seu uso do portal: trilhas, progresso e horas. O resultado do seu
+              diagnóstico continua só seu.
+            </p>
+          }
+        </div>
+      }
+    </section>
+  </main>
+</div>

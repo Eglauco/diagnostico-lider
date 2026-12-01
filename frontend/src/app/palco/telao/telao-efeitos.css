@@ -1,0 +1,181 @@
+/* =====================================================================
+   Os efeitos das chegadas no telão: cada pessoa que responde cai na sala
+   e estoura em faíscas, o contador pula com "+N", a curva brilha, o QR Code
+   chama, o rodapé mostra o ritmo da sala e os números redondos ganham
+   confetes. Com "reduzir movimento" ligado, nada disso acontece.
+   ===================================================================== */
+
+/* Quem chega depois de o telão abrir cai de mais alto, com um quique. */
+.tl-bolinha-nova { animation: tl-chegar 1100ms cubic-bezier(0.2, 0.8, 0.3, 1) both; }
+@keyframes tl-chegar {
+  0% { opacity: 0; transform: translate(0, -240px) scale(0.5); }
+  55% { opacity: 1; transform: translate(0, 10px) scale(1.3); }
+  72% { transform: translate(0, -5px) scale(0.92); }
+  100% { opacity: 1; transform: translate(0, 0) scale(1); }
+}
+
+/* O estouro: duas ondas e as faíscas saindo do ponto na hora em que ele pousa. */
+.tl-estouro { pointer-events: none; }
+.tl-onda {
+  fill: none;
+  stroke: var(--tl-acento);
+  stroke-width: 3;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tl-onda 1400ms ease-out 600ms both;
+}
+.tl-onda-2 { stroke: var(--tl-tinta); stroke-width: 1.6; animation-duration: 1900ms; animation-delay: 760ms; }
+@keyframes tl-onda {
+  from { opacity: 0.95; transform: scale(1); }
+  to { opacity: 0; transform: scale(6); }
+}
+.tl-faisca { fill: var(--tl-acento); animation: tl-faisca 1100ms cubic-bezier(0.15, 0.75, 0.3, 1) 600ms both; }
+.tl-faisca:nth-child(even of .tl-faisca) { fill: var(--tl-tinta); }
+@keyframes tl-faisca {
+  from { opacity: 1; transform: rotate(var(--ang)) translate(0, 0) scale(1.2); }
+  to { opacity: 0; transform: rotate(var(--ang)) translate(calc(var(--dist) * 1px), 0) scale(0.2); }
+}
+
+/* A sala acende conforme enche; a cada leva que chega, brilha mais forte por um instante. */
+.tl-brilho {
+  position: absolute;
+  inset: -10% 0 -8%;
+  z-index: 0;
+  pointer-events: none;
+  background: radial-gradient(55% 60% at 50% 62%, color-mix(in oklab, var(--tl-acento) 34%, transparent), transparent 72%);
+  opacity: calc(0.12 + var(--energia, 0) * 0.5);
+  transition: opacity 1600ms var(--tl-calmo);
+}
+:host(.tl-chegou) .tl-brilho { opacity: calc(0.42 + var(--energia, 0) * 0.5); transition-duration: 250ms; }
+:host(.tl-revelado) .tl-brilho { opacity: 0.08; }
+.tl-curva > svg { position: relative; z-index: 1; }
+.tl-traco-curva { transition: filter 900ms var(--tl-calmo); }
+:host(.tl-chegou:not(.tl-revelado)) .tl-traco-curva { filter: drop-shadow(0 0 7px var(--tl-acento)); transition-duration: 200ms; }
+
+/* O contador pula a cada leva, e o "+N" sobe e some. */
+.tl-numero-caixa { position: relative; display: inline-block; }
+.tl-numero { display: inline-block; transform-origin: 70% 60%; }
+.tl-numero-pula { animation: tl-pula 750ms cubic-bezier(0.3, 1.6, 0.5, 1) both; }
+@keyframes tl-pula {
+  0% { transform: scale(1); }
+  30% {
+    transform: scale(1.14);
+    color: color-mix(in oklab, var(--tl-acento) 45%, var(--tl-tinta));
+    text-shadow: 0 0 calc(var(--u) * 3) color-mix(in oklab, var(--tl-acento) 60%, transparent);
+  }
+  100% { transform: scale(1); }
+}
+.tl-mais {
+  position: absolute;
+  top: calc(var(--u) * -1.6);
+  right: calc(var(--u) * -0.4);
+  font-family: var(--font-display);
+  font-stretch: 80%;
+  font-weight: 600;
+  font-size: calc(var(--u) * 3.4);
+  line-height: 1;
+  color: var(--tl-acento);
+  text-shadow: 0 0 calc(var(--u) * 1.5) color-mix(in oklab, var(--tl-acento) 55%, transparent);
+  pointer-events: none;
+  animation: tl-mais 2200ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+}
+@keyframes tl-mais {
+  0% { opacity: 0; transform: translate3d(0, calc(var(--u) * 1.5), 0) scale(0.6); }
+  14% { opacity: 1; transform: translate3d(0, 0, 0) scale(1.15); }
+  70% { opacity: 1; }
+  100% { opacity: 0; transform: translate3d(0, calc(var(--u) * -3.5), 0) scale(1); }
+}
+
+/* O QR Code chama a sala, com uma onda leve em volta. */
+.tl-qr::after {
+  content: '';
+  position: absolute;
+  inset: calc(var(--u) * -0.5);
+  border-radius: calc(var(--u) * 2);
+  pointer-events: none;
+  animation: tl-qr-chama 2600ms ease-out infinite;
+}
+.tl-qr-fechado::after { animation: none; }
+@keyframes tl-qr-chama {
+  0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--tl-acento) 60%, transparent); }
+  70%, 100% { box-shadow: 0 0 0 calc(var(--u) * 2.6) transparent; }
+}
+
+/* O ritmo da sala no rodapé. */
+.tl-ritmo { display: flex; align-items: center; gap: calc(var(--u) * 0.9); min-width: 0; }
+.tl-ritmo .tl-rotulo { color: var(--tl-tinta-2); }
+.tl-ritmo-numero {
+  font-family: var(--font-display);
+  font-stretch: 80%;
+  font-weight: 600;
+  font-size: calc(var(--u) * 2.3);
+  line-height: 1;
+  color: var(--tl-acento);
+  animation: tl-ritmo 700ms cubic-bezier(0.3, 1.6, 0.5, 1) both;
+}
+@keyframes tl-ritmo { from { opacity: 0; transform: scale(0.5); } }
+.tl-ritmo-quente .tl-pulso { animation-duration: 1s; }
+
+/* O marco: a sala chegou a um número redondo. */
+.tl-marco {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  text-align: center;
+  pointer-events: none;
+}
+.tl-marco::before {
+  content: '';
+  position: absolute;
+  inset: 0 10%;
+  z-index: -1;
+  background: radial-gradient(closest-side, color-mix(in oklab, var(--tl-fundo) 90%, transparent) 45%, transparent);
+  animation: tl-escurecer 500ms ease both;
+}
+@keyframes tl-escurecer { from { opacity: 0; } }
+.tl-marco-numero {
+  margin: 0;
+  font-family: var(--font-display);
+  font-variation-settings: 'opsz' 96;
+  font-stretch: 75%;
+  font-weight: 300;
+  font-size: calc(var(--u) * 15);
+  line-height: 0.8;
+  letter-spacing: -0.05em;
+  color: var(--tl-acento);
+  text-shadow: 0 0 calc(var(--u) * 4) color-mix(in oklab, var(--tl-acento) 45%, transparent);
+  animation: tl-marco-entra 1000ms cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+.tl-marco-texto {
+  margin: calc(var(--u) * 1.2) 0 0;
+  font-family: var(--font-display);
+  font-stretch: 80%;
+  font-weight: 500;
+  font-size: calc(var(--u) * 3);
+  animation: tl-marco-texto 900ms var(--tl-calmo) both 250ms;
+}
+@keyframes tl-marco-entra { from { opacity: 0; transform: scale(0.4); } }
+@keyframes tl-marco-texto { from { opacity: 0; transform: translate3d(0, calc(var(--u) * 1.4), 0); } }
+.tl-confetes { position: absolute; left: 50%; top: 42%; width: 0; height: 0; }
+.tl-confetes span {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(var(--l) * var(--u));
+  height: calc(var(--a) * var(--u));
+  border-radius: 2px;
+  opacity: 0;
+  animation: tl-confete 2800ms cubic-bezier(0.12, 0.7, 0.3, 1) both;
+  animation-delay: calc(var(--atraso) * 1ms);
+}
+@keyframes tl-confete {
+  0% { opacity: 1; transform: translate(0, 0) rotate(0deg) scale(0.3); }
+  65% { opacity: 1; }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--x) * var(--u)), calc((var(--y) + 10) * var(--u))) rotate(calc(var(--giro) * 1deg)) scale(1);
+  }
+}

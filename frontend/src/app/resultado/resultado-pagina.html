@@ -95,6 +95,38 @@
       </ol>
     </section>
 
+    <!--
+      O convite para o Portal do Líder: uma janela escura do portal (a marca da Alê Prates) dentro do
+      resultado. O acesso já está liberado para o e-mail deste diagnóstico; quem já tem conta só entra.
+    -->
+    <section class="px-5 pt-12 sm:px-8" aria-labelledby="titulo-portal">
+      <div class="relative isolate overflow-hidden rounded-[28px] bg-[#0b0c0d] px-6 pt-6 pb-7 text-white shadow-[0_30px_60px_-34px_rgb(11_12_13/0.9)] sm:px-8 sm:pt-8">
+        <svg class="pointer-events-none absolute -right-10 -bottom-8 -z-10 w-[300px] text-[#2fcb6b] opacity-20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path d="M2 18.5c3 0 4.2-2.8 6.5-4.6s4.9-1.7 7.2-2.9 3.1-2.9 4.2-4" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" />
+          <circle cx="20.4" cy="6.4" r="1.5" fill="currentColor" />
+        </svg>
+        <img ngSrc="marca/ale-prates-plataforma.png" width="222" height="68" disableOptimizedSrcset alt="Alê Prates" class="h-7 w-auto [filter:brightness(0)_invert(1)]" />
+        <p class="mt-6 text-[12px] font-bold tracking-[0.18em] text-[#2fcb6b] uppercase">Liberado para você</p>
+        <h2 id="titulo-portal" class="display mt-2 text-[30px] leading-[1.06] font-bold">Continue no Portal do Líder</h2>
+        <p class="mt-3 text-[16px] leading-relaxed text-white/75">
+          Trilhas e palestras da Alê Prates e de mentores, indicadas pelo seu resultado. O acesso já está liberado para
+          <span class="font-semibold break-all text-white">{{ r.emailMascarado }}</span>.
+        </p>
+        @let temConta = convite.hasValue() && convite.value().temConta;
+        <a
+          [routerLink]="temConta ? '/portal-lider/entrar' : '/portal-lider/criar-acesso'"
+          [queryParams]="temConta ? { email: convite.value()!.email } : { diagnostico: r.id }"
+          class="mt-6 flex min-h-14 w-full items-center justify-center gap-2 rounded-full bg-[#2fcb6b] px-6 text-[17px] font-bold text-[#07101f] transition hover:bg-[#4bdb82]"
+        >
+          {{ temConta ? 'Entrar no portal' : 'Criar meu acesso' }}
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </a>
+        @if (!temConta) {
+          <p class="mt-3 text-center text-[13px] text-white/60">Leva um minuto: você escolhe uma senha e confirma com um código no e-mail.</p>
+        }
+      </div>
+    </section>
+
     <p class="px-5 pt-10 pb-6 text-[13px] leading-snug text-abeto-2 sm:px-8">
       Este diagnóstico é um ponto de partida para reflexão e conversa, não uma avaliação definitiva da sua carreira.
     </p>

@@ -297,3 +297,42 @@
   }
   .curva-desenhar { stroke-dashoffset: 0; }
 }
+
+/* Portal do Líder: a página inteira fica escura enquanto ele está aberto (também além da rolagem),
+   a barra de rolagem não pula ao abrir a janela de detalhes, e a página para de rolar por trás dela. */
+html.portal-escuro,
+html.portal-escuro body {
+  background: #111214;
+  color-scheme: dark;
+}
+html.portal-escuro {
+  scrollbar-gutter: stable;
+}
+html.portal-janela {
+  overflow: hidden;
+}
+
+/* "Resumo em PDF" do Portal do Gestor: na impressão, só o relatório aparece (a página e os painéis
+   abertos por cima somem); na tela, o relatório nunca aparece. */
+.so-impressao {
+  display: none;
+}
+@media print {
+  html.imprimindo body * {
+    visibility: hidden !important;
+  }
+  html.imprimindo dialog {
+    display: none !important;
+  }
+  html.imprimindo .so-impressao {
+    position: absolute;
+    top: 0;
+    left: 0;
+    display: block;
+    width: 100%;
+  }
+  html.imprimindo .so-impressao,
+  html.imprimindo .so-impressao * {
+    visibility: visible !important;
+  }
+}

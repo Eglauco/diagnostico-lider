@@ -1,0 +1,113 @@
+import { Component, computed, input } from '@angular/core';
+
+/** Um ícone: traços (contorno) e/ou partes cheias, numa grade de 24×24. */
+interface Desenho {
+  tracos?: string[];
+  cheios?: string[];
+  /** Texto no meio (o "10" de voltar e avançar). */
+  texto?: string;
+  girar?: number;
+}
+
+const ALTO_FALANTE = 'M4 9.5h3.2L12 5.6v12.8l-4.8-3.9H4z';
+const POLEGAR = [
+  'M7.5 10.5v9h-3v-9z',
+  'M7.5 19.5h8.6a2 2 0 0 0 2-1.6l1.2-5.6a2 2 0 0 0-2-2.4h-4.1l.7-3.4a1.8 1.8 0 0 0-3.3-1.3L7.5 10.5',
+];
+
+const DESENHOS = {
+  play: { cheios: ['M7 4.8v14.4c0 .5.6.8 1 .5l11.3-7.2a.6.6 0 0 0 0-1L8 4.3c-.4-.3-1 0-1 .5z'] },
+  pausa: { cheios: ['M6.5 4.5h3.6v15H6.5z', 'M13.9 4.5h3.6v15h-3.6z'] },
+  mais: { tracos: ['M12 5v14', 'M5 12h14'] },
+  ok: { tracos: ['M5 12.5l4.5 4.5L19 7.5'] },
+  polegar: { tracos: POLEGAR },
+  'polegar-baixo': { tracos: POLEGAR, girar: 180 },
+  coracao: { tracos: ['M12 19.6s-7.6-4.6-7.6-10.1A4.2 4.2 0 0 1 12 7.1a4.2 4.2 0 0 1 7.6 2.4c0 5.5-7.6 10.1-7.6 10.1z'] },
+  'seta-baixo': { tracos: ['M6 9.5l6 6 6-6'] },
+  'seta-cima': { tracos: ['M6 14.5l6-6 6 6'] },
+  'seta-direita': { tracos: ['M9.5 5.5l6.5 6.5-6.5 6.5'] },
+  'seta-esquerda': { tracos: ['M14.5 5.5L8 12l6.5 6.5'] },
+  triangulo: { cheios: ['M7 10l5 5 5-5z'] },
+  busca: { tracos: ['M10.5 4.5a6 6 0 1 0 0 12 6 6 0 0 0 0-12z', 'M15 15l5 5'] },
+  sino: { tracos: ['M6.5 16.5v-5a5.5 5.5 0 0 1 11 0v5l1.5 2h-14z', 'M10 20.5a2 2 0 0 0 4 0'] },
+  som: { cheios: [ALTO_FALANTE], tracos: ['M15.5 9.2a4 4 0 0 1 0 5.6', 'M18.2 6.6a7.6 7.6 0 0 1 0 10.8'] },
+  mudo: { cheios: [ALTO_FALANTE], tracos: ['M16 9.5l5 5', 'M21 9.5l-5 5'] },
+  'de-novo': { tracos: ['M5.5 12a6.5 6.5 0 1 0 2-4.7', 'M5.5 4.5v3.8h3.8'] },
+  voltar: { tracos: ['M19.5 12h-15', 'M10.5 6l-6 6 6 6'] },
+  bandeira: { tracos: ['M6 20.5V4', 'M6 4.5h11l-2.4 4 2.4 4H6'] },
+  recuar: { tracos: ['M6 12a6 6 0 1 0 1.8-4.3', 'M7.8 4.4v3.3h3.3'], texto: '10' },
+  avancar: { tracos: ['M18 12a6 6 0 1 1-1.8-4.3', 'M16.2 4.4v3.3h-3.3'], texto: '10' },
+  proxima: { cheios: ['M5.5 5.2v13.6c0 .4.5.7.8.4l8.6-6.8a.5.5 0 0 0 0-.8L6.3 4.8c-.3-.3-.8 0-.8.4z'], tracos: ['M18.5 5v14'] },
+  aulas: { tracos: ['M3.5 8.5h13v11h-13z', 'M7 5h13.5v11'] },
+  legendas: { tracos: ['M3.5 5.5h17v13h-17z', 'M7 11h4', 'M13 11h4', 'M7 14.5h7'] },
+  velocidade: { tracos: ['M4.6 17.5a8.5 8.5 0 1 1 14.8 0', 'M12 13.5l3.5-4'] },
+  'tela-cheia': { tracos: ['M4 9V4h5', 'M15 4h5v5', 'M20 15v5h-5', 'M9 20H4v-5'] },
+  'sair-tela-cheia': { tracos: ['M9 4v5H4', 'M20 9h-5V4', 'M15 20v-5h5', 'M4 15h5v5'] },
+  fechar: { tracos: ['M6 6l12 12', 'M18 6L6 18'] },
+  info: { tracos: ['M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17z', 'M12 11v5.5', 'M12 7.8v.2'] },
+  alerta: { tracos: ['M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17z', 'M12 7.5V13', 'M12 16.2v.2'] },
+  olho: { tracos: ['M2.8 12s3.4-6.3 9.2-6.3 9.2 6.3 9.2 6.3-3.4 6.3-9.2 6.3S2.8 12 2.8 12z', 'M12 9.3a2.7 2.7 0 1 0 0 5.4 2.7 2.7 0 0 0 0-5.4z'] },
+  'olho-fechado': {
+    tracos: ['M2.8 12s3.4-6.3 9.2-6.3 9.2 6.3 9.2 6.3-3.4 6.3-9.2 6.3S2.8 12 2.8 12z', 'M12 9.3a2.7 2.7 0 1 0 0 5.4 2.7 2.7 0 0 0 0-5.4z', 'M4.5 4.5l15 15'],
+  },
+  cadeado: { tracos: ['M6 10.5h12v9.5H6z', 'M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5'] },
+  envelope: { tracos: ['M3.5 6h17v12h-17z', 'M4 6.5l8 6.5 8-6.5'] },
+  /** A curva verde que sobe até o ponto, do símbolo da Alê Prates. */
+  curva: {
+    tracos: ['M3.5 16.5c2.6 0 3.7-2.4 5.7-4s4.3-1.5 6.3-2.5 2.7-2.5 3.7-3.5'],
+    cheios: ['M19.6 4.3a2.1 2.1 0 1 0 0 4.2 2.1 2.1 0 0 0 0-4.2z'],
+  },
+} satisfies Record<string, Desenho>;
+
+export type NomeDoIcone = keyof typeof DESENHOS;
+
+/** Os ícones do portal, desenhados para ele (traço arredondado, 24×24). */
+@Component({
+  selector: 'app-icone',
+  template: `
+    <svg viewBox="0 0 24 24" [attr.width]="tamanho()" [attr.height]="tamanho()" aria-hidden="true" focusable="false">
+      <g [attr.transform]="giro()">
+        @for (d of desenho().cheios ?? []; track $index) {
+          <path [attr.d]="d" fill="currentColor" />
+        }
+        @for (d of desenho().tracos ?? []; track $index) {
+          <path
+            [attr.d]="d"
+            [attr.fill]="cheio() ? 'currentColor' : 'none'"
+            stroke="currentColor"
+            [attr.stroke-width]="espessura()"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        }
+      </g>
+      @if (desenho().texto; as texto) {
+        <text x="12" y="14.7" text-anchor="middle" font-size="6.6" font-weight="700" fill="currentColor">{{ texto }}</text>
+      }
+    </svg>
+  `,
+  styles: `
+    :host {
+      display: inline-grid;
+      place-items: center;
+      flex: none;
+      line-height: 0;
+    }
+    text {
+      font-family: var(--font-sans);
+    }
+  `,
+})
+export class Icone {
+  readonly nome = input.required<NomeDoIcone>();
+  readonly tamanho = input(24);
+  readonly espessura = input(2);
+  /** Preenche os traços (avaliação escolhida, por exemplo). */
+  readonly cheio = input(false);
+
+  protected readonly desenho = computed<Desenho>(() => DESENHOS[this.nome()]);
+  protected readonly giro = computed(() => {
+    const graus = this.desenho().girar;
+    return graus ? `rotate(${graus} 12 12)` : null;
+  });
+}

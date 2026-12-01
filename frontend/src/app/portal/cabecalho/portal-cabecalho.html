@@ -1,0 +1,132 @@
+<header class="pl-cab">
+  <a class="pl-logo" routerLink="/portal-lider" aria-label="Alê Prates: início do portal">
+    <img ngSrc="marca/ale-prates-plataforma.png" width="222" height="68" priority disableOptimizedSrcset alt="" />
+  </a>
+
+  <nav class="pl-menu" aria-label="Principal">
+    <ul>
+      @for (item of menu; track item.link) {
+        <li>
+          <a
+            [routerLink]="item.link"
+            routerLinkActive="ativo"
+            [routerLinkActiveOptions]="{ exact: item.exato }"
+            ariaCurrentWhenActive="page"
+            >{{ item.rotulo }}</a
+          >
+        </li>
+      }
+    </ul>
+  </nav>
+
+  <!-- Em telas mais estreitas, o menu cabe num botão "Navegar". -->
+  <div class="pl-navegar" data-menu>
+    <button type="button" class="pl-navegar-botao" (click)="alternar('navegar')" [attr.aria-expanded]="aberto() === 'navegar'">
+      Navegar <app-icone nome="triangulo" [tamanho]="16" />
+    </button>
+    @if (aberto() === 'navegar') {
+      <ul class="pl-painel pl-painel-navegar" animate.enter="pl-painel-entra">
+        @for (item of menu; track item.link) {
+          <li>
+            <a [routerLink]="item.link" routerLinkActive="ativo" [routerLinkActiveOptions]="{ exact: item.exato }">{{ item.rotulo }}</a>
+          </li>
+        }
+      </ul>
+    }
+  </div>
+
+  <div class="pl-acoes">
+    <div class="pl-busca" [class.aberta]="buscando()">
+      <button type="button" class="pl-icone-botao" (click)="abrirBusca()" aria-label="Buscar" [attr.tabindex]="buscando() ? -1 : 0">
+        <app-icone nome="busca" [tamanho]="24" />
+      </button>
+      <input
+        #campo
+        type="search"
+        class="pl-busca-campo"
+        placeholder="Trilhas, aulas, mentores e temas"
+        aria-label="Buscar no portal"
+        enterkeyhint="search"
+        autocomplete="off"
+        [value]="termo()"
+        [attr.tabindex]="buscando() ? 0 : -1"
+        (input)="digitou($any($event.target).value)"
+        (blur)="saiuDoCampo()"
+        (keydown.escape)="limpar()"
+      />
+      @if (termo()) {
+        <button type="button" class="pl-limpar" (click)="limpar()" aria-label="Limpar a busca">
+          <app-icone nome="fechar" [tamanho]="18" />
+        </button>
+      }
+    </div>
+
+    <div class="pl-avisos" data-menu>
+      <button
+        type="button"
+        class="pl-icone-botao"
+        (click)="alternar('avisos')"
+        [attr.aria-expanded]="aberto() === 'avisos'"
+        [attr.aria-label]="avisosVistos() ? 'Notificações' : 'Notificações: ' + avisos.length + ' novas'"
+      >
+        <app-icone nome="sino" [tamanho]="24" />
+        @if (!avisosVistos()) {
+          <span class="pl-contador" aria-hidden="true">{{ avisos.length }}</span>
+        }
+      </button>
+      @if (aberto() === 'avisos') {
+        <div class="pl-painel pl-painel-avisos" animate.enter="pl-painel-entra">
+          <ul>
+            @for (aviso of avisos; track aviso.titulo) {
+              <li>
+                <a class="pl-aviso" [routerLink]="[]" [queryParams]="{ t: aviso.titulo }" queryParamsHandling="merge" [state]="manter">
+                  <span class="pl-aviso-foto"><img [ngSrc]="aviso.foto + '?ar=16:9'" fill sizes="(min-width: 600px) 8vw, 30vw" alt="" /></span>
+                  <span class="pl-aviso-texto">
+                    {{ aviso.texto }}
+                    <small>{{ aviso.quando }}</small>
+                  </span>
+                </a>
+              </li>
+            }
+          </ul>
+        </div>
+      }
+    </div>
+
+    <div class="pl-perfil" data-menu>
+      <button
+        type="button"
+        class="pl-avatar-botao"
+        (click)="alternar('perfil')"
+        [attr.aria-expanded]="aberto() === 'perfil'"
+        [attr.aria-label]="'Menu do perfil de ' + conta.primeiroNome()"
+      >
+        <span class="pl-avatar" aria-hidden="true">{{ conta.pessoa()?.inicial }}</span>
+        <app-icone nome="triangulo" [tamanho]="18" class="pl-seta-perfil" />
+      </button>
+      @if (aberto() === 'perfil') {
+        <div class="pl-painel pl-painel-perfil" animate.enter="pl-painel-entra">
+          <p class="pl-perfil-nome">
+            <span class="pl-avatar pl-avatar-pequeno" aria-hidden="true">{{ conta.pessoa()?.inicial }}</span>
+            <span>
+              {{ conta.pessoa()?.nome }}
+              <small>{{ conta.pessoa()?.email }}</small>
+            </span>
+          </p>
+          <ul>
+            <li><a routerLink="/portal-lider/minha-jornada">Minha jornada</a></li>
+            <li><a routerLink="/portal-lider/minha-jornada" fragment="minha-lista">Minha lista</a></li>
+            <li><a routerLink="/portal-lider/temas">Navegar por tema</a></li>
+            <!-- Conta única: o gestor vai para o painel da empresa já conectado. -->
+            @for (empresa of conta.pessoa()?.empresas ?? []; track empresa.codigo) {
+              @if (empresa.codigo) {
+                <li><a [routerLink]="['/portal-gestor', empresa.codigo]">Portal do Gestor · {{ empresa.nome }}</a></li>
+              }
+            }
+          </ul>
+          <button type="button" class="pl-sair" (click)="sair()">Sair do portal</button>
+        </div>
+      }
+    </div>
+  </div>
+</header>

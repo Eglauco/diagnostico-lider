@@ -61,6 +61,22 @@
             <p th:style="|margin:16px 0 0;font-size:14px;line-height:1.5;color:${t.tinta2};|" style="margin:16px 0 0;font-size:14px;line-height:1.5;color:#4A635C;">O relatório completo, com os próximos passos recomendados, está em PDF neste e-mail.</p>
           </td>
         </tr>
+        <!-- O convite para o Portal do Líder, com a marca da Alê Prates (marinho e o verde ascensão). -->
+        <tr>
+          <td style="padding:24px 32px 0;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#0B2A55;border-radius:16px;">
+              <tr>
+                <td style="padding:22px 22px 24px;">
+                  <p style="margin:0;font-size:12px;line-height:1.4;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#2FCB6B;">Portal do Líder</p>
+                  <p style="margin:8px 0 0;font-size:20px;line-height:1.3;font-weight:700;color:#FFFFFF;">Trilhas e palestras para o seu próximo passo</p>
+                  <p style="margin:8px 0 0;font-size:15px;line-height:1.5;color:#C9D4E6;">Com o seu diagnóstico, você já tem acesso. Crie a sua senha e comece pelo que foi indicado para você.</p>
+                  <a th:href="${#strings.replace(r.urlResultado, '/resultado/', '/portal-lider/criar-acesso?diagnostico=')}" href="#"
+                     style="display:inline-block;margin-top:16px;background:#2FCB6B;color:#07101F;text-decoration:none;font-weight:700;font-size:15px;padding:13px 22px;border-radius:999px;">Criar meu acesso</a>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
         <tr>
           <td style="padding:28px 32px 28px;">
             <p th:style="|margin:0;padding-top:18px;border-top:1px solid ${t.linha};font-size:12px;line-height:1.5;color:${t.tinta3};|"

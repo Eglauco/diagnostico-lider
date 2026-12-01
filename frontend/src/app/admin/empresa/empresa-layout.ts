@@ -7,20 +7,23 @@ import { filter, map } from 'rxjs';
 import { EmpresaAtual } from './empresa-atual';
 import { prazoDaAvaliacao } from './prazo';
 
-type Aba = 'visao' | 'diagnostico' | 'lideres' | 'resultado' | 'editar';
+type Aba = 'visao' | 'diagnostico' | 'lideres' | 'resultado' | 'palco' | 'editar';
 
 const TITULO_ABA: Record<Aba, string> = {
   visao: 'Visão geral',
   diagnostico: 'Diagnóstico',
   lideres: 'Líderes',
   resultado: 'Resultado',
+  palco: 'Palco',
   editar: 'Marca e cargos',
 };
+
+const ABAS: readonly string[] = ['diagnostico', 'lideres', 'resultado', 'palco', 'editar'];
 
 /**
  * /administrador/empresas/:id — tudo da empresa num lugar só. O cabeçalho (marca, prazo, quantos
  * responderam, link) fica parado; as abas trocam embaixo: Visão geral, Diagnóstico, Líderes,
- * Resultado e Marca e cargos. No celular, as abas rolam de lado e grudam no topo ao rolar a página.
+ * Resultado, Palco e Marca e cargos. No celular, as abas rolam de lado e grudam no topo ao rolar a página.
  */
 @Component({
   selector: 'app-empresa-layout',
@@ -178,6 +181,7 @@ const TITULO_ABA: Record<Aba, string> = {
             }
           </a>
           <a class="aba-empresa" [routerLink]="['/administrador/empresas', id(), 'resultado']" routerLinkActive ariaCurrentWhenActive="page">Resultado</a>
+          <a class="aba-empresa" [routerLink]="['/administrador/empresas', id(), 'palco']" routerLinkActive ariaCurrentWhenActive="page">Palco</a>
           <a class="aba-empresa" [routerLink]="['/administrador/empresas', id(), 'editar']" routerLinkActive ariaCurrentWhenActive="page">Marca e cargos</a>
         </div>
       </nav>
@@ -224,7 +228,7 @@ export class EmpresaLayout {
 
   protected readonly aba = computed<Aba>(() => {
     const final = this.caminho().split('/').pop();
-    return final === 'diagnostico' || final === 'lideres' || final === 'resultado' || final === 'editar' ? final : 'visao';
+    return final && ABAS.includes(final) ? (final as Aba) : 'visao';
   });
 
   protected readonly sigla = computed(() =>

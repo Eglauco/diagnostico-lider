@@ -7,7 +7,7 @@ import { EntrarRh } from './entrar-rh';
 import { GestorRh, rotaDaEmpresa, SessaoRh } from './rh-api';
 
 /**
- * /acompanhar: quem não entrou vê a entrada por código; quem acompanha uma empresa vai direto
+ * /portal-gestor: quem não entrou vê a entrada por código; quem acompanha uma empresa vai direto
  * para ela; quem acompanha mais de uma escolhe.
  */
 @Component({
@@ -29,7 +29,7 @@ import { GestorRh, rotaDaEmpresa, SessaoRh } from './rh-api';
             <app-marca />
             <button type="button" class="inline-flex min-h-12 items-center px-2 text-[15px] font-semibold text-abeto-2 hover:text-abeto" (click)="sair()">Sair</button>
           </header>
-          <p class="rotulo surgir mt-10 text-brasa-escura" style="--i: 0">Acompanhamento da avaliação</p>
+          <p class="rotulo surgir mt-10 text-brasa-escura" style="--i: 0">Portal do Gestor</p>
           <h1 class="display surgir mt-2 text-[36px] leading-[1.04] font-bold" style="--i: 1">Qual avaliação você quer ver?</h1>
           <p class="surgir mt-3 text-[16px] text-abeto-2" style="--i: 2">{{ g.email }} acompanha {{ g.empresas.length }} empresas.</p>
           <ul class="mt-7 space-y-3">
@@ -59,7 +59,7 @@ export class AcompanharPagina {
   protected readonly sessao = inject(SessaoRh);
   private readonly router = inject(Router);
 
-  /** Para onde voltar depois de entrar (ex.: /acompanhar/3?aba=resultado). */
+  /** Para onde voltar depois de entrar (ex.: /portal-gestor/3?aba=resultado). */
   readonly voltar = input<string>();
 
   protected readonly falha = signal<string | null>(null);
@@ -81,8 +81,8 @@ export class AcompanharPagina {
 
   protected seguir(gestor: GestorRh) {
     const voltar = this.voltar();
-    // /acompanhar/demo (ou o número antigo, /acompanhar/1), com ou sem ?aba=.
-    const pedida = voltar?.match(/^\/acompanhar\/([\w-]+)(?:[?#].*)?$/)?.[1];
+    // /portal-gestor/demo (ou o número antigo, /portal-gestor/1), com ou sem ?aba=.
+    const pedida = voltar?.match(/^\/portal-gestor\/([\w-]+)(?:[?#].*)?$/)?.[1];
     if (voltar && pedida && gestor.empresas.some((e) => e.codigo === pedida || String(e.id) === pedida)) {
       void this.router.navigateByUrl(voltar, { replaceUrl: true });
     } else if (gestor.empresas.length === 1) {
