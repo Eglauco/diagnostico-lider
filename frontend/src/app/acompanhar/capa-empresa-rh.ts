@@ -71,8 +71,13 @@ import { fotoDoTopo, MarcaEmpresa } from '../compartilhado/tema-marca';
           <div class="min-w-0">
             <p class="display line-clamp-2 text-[22px] leading-tight font-bold [text-shadow:0_1px_14px_rgb(0_0_0/0.28)] sm:text-[28px] lg:text-[34px]">{{ empresa().nome }}</p>
             <p class="mt-1 flex items-center gap-2 text-[13.5px] font-medium text-white/85 sm:text-[14.5px]">
-              <i class="vivo" aria-hidden="true"></i>
-              Avaliação dos líderes, ao vivo
+              <!-- Encerrada, nada mais muda: sem o ponto pulsando e sem o "ao vivo". -->
+              @if (encerrada()) {
+                Avaliação dos líderes · encerrada
+              } @else {
+                <i class="vivo" aria-hidden="true"></i>
+                Avaliação dos líderes, ao vivo
+              }
             </p>
           </div>
         </div>
@@ -82,6 +87,8 @@ import { fotoDoTopo, MarcaEmpresa } from '../compartilhado/tema-marca';
 })
 export class CapaEmpresaRh {
   readonly empresa = input.required<MarcaEmpresa>();
+  /** A avaliação já encerrou (o prazo passou): a capa deixa de dizer "ao vivo". */
+  readonly encerrada = input(false);
 
   /** A imagem do topo (ou, sem ela, a foto da entrada). */
   protected readonly fundo = computed(() => fotoDoTopo(this.empresa()));

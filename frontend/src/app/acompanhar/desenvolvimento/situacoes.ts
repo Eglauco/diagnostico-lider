@@ -63,6 +63,10 @@ export function fraseDaSituacao(e: EvolucaoDoLider): string {
     case 'ACELERANDO':
       return `${nome} esteve no portal ${haQuanto(e.ultimoAcessoHa)} e está assistindo mais a cada semana.`;
     case 'EM_RITMO':
+      // Só a semana atual com estudo (a primeira): ainda não há "últimas semanas" para manter.
+      if (e.semanas.slice(0, -1).every((m) => m < 0.5)) {
+        return `${nome} esteve no portal ${haQuanto(e.ultimoAcessoHa)} e começou a estudar esta semana.`;
+      }
       return `${nome} esteve no portal ${haQuanto(e.ultimoAcessoHa)} e mantém o ritmo das últimas semanas.`;
     case 'DESACELEROU':
       return `${nome} não entra no portal ${haQuanto(e.ultimoAcessoHa)} e o ritmo caiu nas últimas semanas. Um lembrete agora costuma bastar.`;

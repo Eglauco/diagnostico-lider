@@ -99,21 +99,28 @@
             <p class="pl-info-resumo">{{ t.resumo }}</p>
           }
         </div>
+        <!-- Mentores, temas e clima são opcionais no painel: sem nenhum, a linha some (o rótulo sozinho fica vazio). -->
         <div class="pl-info-lado">
-          <p>
-            <span class="pl-rotulo">{{ t.mentores.length > 1 ? 'Mentores' : 'Mentoria' }}: </span>
-            <!-- Cada nome leva à página do mentor (o sem cadastro no painel fica só com o nome, sem link). -->
-            @for (m of mentores(); track m.nome; let ultimo = $last) {
-              <a class="pl-link" [routerLink]="m.id ? rotaDoMentor(m) : null">{{ m.nome }}</a>{{ ultimo ? '' : ', ' }}
-            }
-          </p>
-          <p>
-            <span class="pl-rotulo">Temas: </span>
-            @for (tema of t.temas; track tema; let ultimo = $last) {
-              <a class="pl-link" routerLink="/portal-lider/temas" [queryParams]="{ tema }">{{ tema }}</a>{{ ultimo ? '' : ', ' }}
-            }
-          </p>
-          <p><span class="pl-rotulo">Este conteúdo é: </span>{{ t.clima.join(', ') }}</p>
+          @if (mentores().length) {
+            <p>
+              <span class="pl-rotulo">{{ t.mentores.length > 1 ? 'Mentores' : 'Mentoria' }}: </span>
+              <!-- Cada nome leva à página do mentor (o sem cadastro no painel fica só com o nome, sem link). -->
+              @for (m of mentores(); track m.nome; let ultimo = $last) {
+                <a class="pl-link" [routerLink]="m.id ? rotaDoMentor(m) : null">{{ m.nome }}</a>{{ ultimo ? '' : ', ' }}
+              }
+            </p>
+          }
+          @if (t.temas.length) {
+            <p>
+              <span class="pl-rotulo">Temas: </span>
+              @for (tema of t.temas; track tema; let ultimo = $last) {
+                <a class="pl-link" routerLink="/portal-lider/temas" [queryParams]="{ tema }">{{ tema }}</a>{{ ultimo ? '' : ', ' }}
+              }
+            </p>
+          }
+          @if (t.clima.length) {
+            <p><span class="pl-rotulo">Este conteúdo é: </span>{{ t.clima.join(', ') }}</p>
+          }
         </div>
       </div>
 
@@ -352,14 +359,20 @@
 
       <section class="pl-secao pl-sobre" aria-labelledby="pl-janela-sobre">
         <h3 id="pl-janela-sobre">Sobre <b>{{ t.nome }}</b></h3>
-        <p>
-          <span class="pl-rotulo">{{ t.mentores.length > 1 ? 'Mentores' : 'Mentoria' }}: </span>
-          @for (m of mentores(); track m.nome; let ultimo = $last) {
-            <a class="pl-link" [routerLink]="m.id ? rotaDoMentor(m) : null">{{ m.nome }}</a>{{ ultimo ? '' : ', ' }}
-          }
-        </p>
-        <p><span class="pl-rotulo">Temas: </span>{{ t.temas.join(', ') }}</p>
-        <p><span class="pl-rotulo">Este conteúdo é: </span>{{ t.clima.join(', ') }}</p>
+        @if (mentores().length) {
+          <p>
+            <span class="pl-rotulo">{{ t.mentores.length > 1 ? 'Mentores' : 'Mentoria' }}: </span>
+            @for (m of mentores(); track m.nome; let ultimo = $last) {
+              <a class="pl-link" [routerLink]="m.id ? rotaDoMentor(m) : null">{{ m.nome }}</a>{{ ultimo ? '' : ', ' }}
+            }
+          </p>
+        }
+        @if (t.temas.length) {
+          <p><span class="pl-rotulo">Temas: </span>{{ t.temas.join(', ') }}</p>
+        }
+        @if (t.clima.length) {
+          <p><span class="pl-rotulo">Este conteúdo é: </span>{{ t.clima.join(', ') }}</p>
+        }
         <p>
           <span class="pl-rotulo">Nível: </span><span class="pl-nivel">N{{ t.nivel }}</span>
           {{ niveis[t.nivel] }}

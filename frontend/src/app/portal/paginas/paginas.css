@@ -75,6 +75,13 @@
   justify-content: space-between;
   background: var(--pl-fundo);
 }
+/* No celular, o cabeçalho tem 64 px e os filtros quebram em três linhas: fixo, o topo descia 12 px
+   sobre o começo dos cartões e tomaria um terço da tela. Ali, ele rola com a página. */
+@media (max-width: 599px) {
+  .pl-topo-fixo {
+    position: static;
+  }
+}
 
 .pl-escolha {
   position: relative;

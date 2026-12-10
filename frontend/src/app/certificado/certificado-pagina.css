@@ -184,6 +184,10 @@
   font-weight: 600;
 }
 .dica a {
+  /* No meio da frase, mas com alvo de toque de 48 px. */
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
   color: var(--marinho);
   font-weight: 600;
   text-underline-offset: 3px;

@@ -91,6 +91,18 @@ const LINKS_FIXOS = [
       margin: 0;
       font-size: 12px;
     }
+    /* No toque (celular e tablet), cada atalho e o botão do código com alvo de 48 px. */
+    @media (max-width: 1023px) {
+      .pl-rodape-links {
+        row-gap: 0;
+      }
+      .pl-rodape-links a,
+      .pl-codigo {
+        display: inline-flex;
+        align-items: center;
+        min-height: 48px;
+      }
+    }
     a:focus-visible,
     button:focus-visible {
       outline: 2px solid #fff;

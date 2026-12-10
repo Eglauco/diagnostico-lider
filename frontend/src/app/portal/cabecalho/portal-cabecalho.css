@@ -370,6 +370,12 @@ button:focus-visible {
   .pl-logo img {
     height: 28px;
   }
+  /* O logo menor continua com alvo de toque de 48 px de altura. */
+  .pl-logo {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+  }
   .pl-navegar-botao {
     min-height: 48px;
   }
@@ -391,6 +397,7 @@ button:focus-visible {
     min-height: 48px;
     margin-right: -7px;
   }
+  /* Aberta, cobre o logo e o Navegar: o fundo opaco não deixa os dois aparecerem por trás do texto. */
   .pl-busca.aberta {
     position: absolute;
     right: var(--pl-margem);
@@ -398,6 +405,7 @@ button:focus-visible {
     z-index: 2;
     width: auto;
     margin-left: 0;
+    background: rgb(11, 12, 13);
   }
   .pl-sino-link {
     display: grid;

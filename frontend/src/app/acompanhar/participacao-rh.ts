@@ -129,8 +129,12 @@ const COR_GRUPO: Record<SituacaoLider, string> = {
 
           <div class="surgir mt-5 flex items-center justify-between gap-3 text-[13.5px] text-abeto-2" style="--i: 4">
             <span class="inline-flex items-center gap-2">
-              <i class="ao-vivo" aria-hidden="true"></i>
-              Ao vivo · atualizado {{ atualizado() }}
+              @if (painel().encerrada) {
+                Atualizado {{ atualizado() }}
+              } @else {
+                <i class="ao-vivo" aria-hidden="true"></i>
+                Ao vivo · atualizado {{ atualizado() }}
+              }
             </span>
             <button type="button" class="-mr-2 inline-flex min-h-12 lg:min-h-11 items-center gap-1.5 rounded-full px-3 font-semibold text-abeto hover:bg-nevoa-2" [attr.aria-busy]="atualizando()" (click)="atualizar.emit()">
               <svg [class.animate-spin]="atualizando()" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v4.5h-4.5" stroke-linecap="round" stroke-linejoin="round" /></svg>

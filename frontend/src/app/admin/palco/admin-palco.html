@@ -249,11 +249,17 @@
         {{ c.acao === 'zerar' ? 'Zerar as respostas de “' + c.palco.titulo + '”?' : 'Excluir “' + c.palco.titulo + '”?' }}
       </h2>
       <p id="confirmar-texto" class="mt-2 text-[15px] text-abeto-2">
+        <!-- Uma resposta só: "a resposta", nunca "as 1 respostas". -->
         @if (c.acao === 'zerar') {
-          As {{ c.palco.respostas | number }} respostas somem do telão e do resumo. O QR Code e o link do telão continuam os mesmos.
-          Não dá para desfazer.
+          @if (c.palco.respostas === 1) {
+            A resposta some do telão e do resumo.
+          } @else {
+            As {{ c.palco.respostas | number }} respostas somem do telão e do resumo.
+          }
+          O QR Code e o link do telão continuam os mesmos. Não dá para desfazer.
         } @else {
-          O palco, as {{ c.palco.respostas | number }} respostas, o QR Code e o link do telão deixam de existir. Não dá para desfazer.
+          O palco{{ c.palco.respostas === 0 ? '' : c.palco.respostas === 1 ? ', a resposta' : ', as ' + (c.palco.respostas | number) + ' respostas' }},
+          o QR Code e o link do telão deixam de existir. Não dá para desfazer.
         }
       </p>
       <div class="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

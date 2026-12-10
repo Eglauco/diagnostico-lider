@@ -536,9 +536,12 @@ function fraseDas(n: NumerosDasAvaliacoes, nome: string): string {
       ? `${nome} ainda não fez nenhuma avaliação: ${plural(n.pendentes, 'módulo assistido espera', 'módulos assistidos esperam')} a avaliação.`
       : `${nome} ainda não fez nenhuma avaliação dos módulos.`;
   }
-  const partes = [`passou de primeira em ${numero(n.dePrimeira)}`];
-  if (n.depois) partes.push(`depois de refazer em ${numero(n.depois)}`);
+  // Sem nenhuma de primeira, a frase não começa por "passou de primeira em 0".
+  const partes: string[] = [];
+  if (n.dePrimeira) partes.push(`passou de primeira em ${numero(n.dePrimeira)}`);
+  if (n.depois) partes.push(`${n.dePrimeira ? '' : 'passou '}depois de refazer em ${numero(n.depois)}`);
   if (n.abaixo) partes.push(`está abaixo de 7,0 em ${numero(n.abaixo)}`);
+  if (!partes.length) partes.push('ainda sem nota de aprovação');
   const juntas = partes.length > 1 ? `${partes.slice(0, -1).join(', ')} e ${partes.at(-1)}` : partes[0];
   const pendentes = n.pendentes ? ` ${plural(n.pendentes, 'módulo assistido ainda espera', 'módulos assistidos ainda esperam')} a avaliação.` : '';
   return `Fez ${plural(n.feitas, 'avaliação', 'avaliações')}: ${juntas}.${pendentes}`;

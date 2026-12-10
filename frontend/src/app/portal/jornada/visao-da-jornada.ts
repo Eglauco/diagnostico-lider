@@ -114,10 +114,14 @@ export class VisaoDaJornada {
     }),
   );
 
-  /** O horário sugerido para a agenda: o dia e a hora em que a pessoa mais estuda. */
+  /**
+   * O horário sugerido para a agenda: o dia e a hora em que a pessoa mais estuda. Só com estudo
+   * bastante para dizer (a mesma regra da frase do ritmo): uma aula de 2 minutos à 1h da manhã
+   * não é um ritmo, e a sugestão saía "quintas, às 1h".
+   */
   readonly sugestaoDeHorario = computed<Horario | null>(() => {
     const h = this.horarios();
-    if (!h?.pico) return null;
+    if (!h?.pico || !fraseDoRitmo(h)) return null;
     const hora = h.horaDoPico ?? 8;
     return { dias: [h.pico.dia], hora: `${String(hora).padStart(2, '0')}:00`, minutos: 30 };
   });

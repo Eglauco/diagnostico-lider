@@ -389,8 +389,12 @@ export class PlayerPagina {
   protected buscar(segundos: number): void {
     const player = this.player();
     if (!player || !Number.isFinite(segundos)) return;
-    this.tempo.set(segundos);
-    void player.setCurrentTime(segundos).catch(nada);
+    // O Vimeo não avisa o fim (ended) de um pulo direto para o último instante: o vídeo parava lá,
+    // sem o cartão da próxima aula. Um segundo antes, o fim acontece tocando, como no fim normal.
+    const duracao = this.duracao();
+    const destino = duracao > 2 ? Math.min(segundos, duracao - 1) : segundos;
+    this.tempo.set(destino);
+    void player.setCurrentTime(destino).catch(nada);
   }
 
   protected mudarVolume(valor: number): void {

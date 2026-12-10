@@ -328,7 +328,7 @@
             <span class="pl-fim-selo" aria-hidden="true"><app-icone nome="prova" [tamanho]="28" /></span>
             <small>Fim do módulo {{ m.numero }}</small>
             <h2 id="pl-fim-titulo">Teste o que você aprendeu</h2>
-            <p>São {{ perguntas(m) }} rápidas sobre "{{ m.nome }}". A cada resposta, você já vê a certa e o porquê.</p>
+            <p>São {{ perguntas(m) }} rápidas sobre "{{ m.nome }}". No fim, você vê a sua nota: para passar, 7,0 ou mais.</p>
             <div class="pl-fim-botoes">
               <a #acaoDoFim class="pl-fim-principal" [routerLink]="['/portal-lider/avaliacao', t.id, m.numero]" [replaceUrl]="true">
                 Fazer a avaliação

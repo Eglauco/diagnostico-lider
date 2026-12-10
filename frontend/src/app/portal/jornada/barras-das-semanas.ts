@@ -267,6 +267,8 @@ export class BarrasDasSemanas {
     const daSemana = esta
       ? ` Esta semana: ${tempoPorExtenso(esta.minutos)} de ${esta.meta} minutos.`
       : '';
+    // Com uma semana só (a primeira), a contagem seria "Últimas 1 semanas": basta a frase desta semana.
+    if (lista.length <= 1) return daSemana.trim() || 'Sem semanas de estudo ainda.';
     return `Últimas ${lista.length} semanas: ${noRitmo} no ritmo.${daSemana}`;
   });
 }

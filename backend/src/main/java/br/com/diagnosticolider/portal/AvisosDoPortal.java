@@ -326,9 +326,10 @@ public class AvisosDoPortal {
 		});
 	}
 
+	/** Com o envio desligado (RESUMO_SEMANAL_ATIVO), a página não promete a data do próximo resumo. */
 	private Preferencias preferenciasDe(PreferenciaPortal p, Instant agora) {
 		return new Preferencias(p.isResumoSemanal(), p.semNoSino().stream().map(Enum::name).toList(),
-				p.isResumoSemanal() ? proximoResumo(agora) : null);
+				p.isResumoSemanal() && propriedades.resumoSemanal().ativo() ? proximoResumo(agora) : null);
 	}
 
 	/** Quando sai o próximo resumo: "segunda-feira, 14 de dezembro, a partir das 7h" (feriado passa para o dia útil seguinte). */
