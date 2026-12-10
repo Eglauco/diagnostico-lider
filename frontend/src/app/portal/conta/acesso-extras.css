@@ -208,6 +208,10 @@
   margin: 0;
 }
 .pa-outro-caminho a {
+  /* No meio da frase, mas com alvo de toque de 48 px (como o "Crie a sua senha" do Portal do Gestor). */
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
   color: #fff;
   font-weight: 600;
   text-decoration: underline;

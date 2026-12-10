@@ -32,7 +32,7 @@ import { FormValueControl } from '@angular/forms/signals';
       />
       <button
         type="button"
-        class="grid size-11 shrink-0 place-items-center rounded-xl text-abeto-2 transition-colors hover:bg-nevoa hover:text-abeto"
+        class="grid size-12 shrink-0 place-items-center rounded-xl text-abeto-2 transition-colors hover:bg-nevoa hover:text-abeto"
         [attr.aria-pressed]="visivel()"
         [attr.aria-controls]="idCampo()"
         [attr.aria-label]="visivel() ? 'Esconder senha' : 'Mostrar senha'"
