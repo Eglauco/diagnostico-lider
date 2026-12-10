@@ -1,0 +1,196 @@
+/* Mentores: a grade de cartões em pé, um por mentor (o carrossel do topo tem os próprios arquivos). */
+.pl-todos-topo {
+  margin: 40px var(--pl-margem) 16px;
+}
+.pl-todos-topo h2 {
+  margin: 0 0 6px;
+  font-size: clamp(22px, 1.8vw, 26px);
+  font-weight: 650;
+  letter-spacing: -0.005em;
+}
+.pl-todos-topo p {
+  max-width: 44em;
+  margin: 0;
+  color: var(--pl-texto-2);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.pl-topo-mentores {
+  padding-bottom: 18px;
+}
+.pl-topo-mentores p {
+  flex-basis: 100%;
+  max-width: 44em;
+  margin: -4px 0 0;
+  color: var(--pl-texto-2);
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.pl-mentores {
+  display: grid;
+  grid-template-columns: repeat(var(--colunas), minmax(0, 1fr));
+  gap: clamp(12px, 1.4vw, 22px) clamp(10px, 1.1vw, 16px);
+  margin: 0;
+  padding: 0 var(--pl-margem);
+  list-style: none;
+}
+/* Entram em cascata, um pouco depois do outro. */
+.pl-mentores > li {
+  animation: pl-mentor-entra 640ms var(--pl-curva) both;
+  animation-delay: calc(var(--i) * 45ms);
+}
+@keyframes pl-mentor-entra {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+
+.pl-mentor-cartao {
+  position: relative;
+  isolation: isolate;
+  display: block;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--pl-superficie);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.06);
+  color: #fff;
+  text-decoration: none;
+  transition:
+    transform 420ms var(--pl-curva),
+    box-shadow 420ms var(--pl-curva);
+}
+.pl-mentor-midia {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+}
+.pl-mentor-midia img {
+  object-fit: cover;
+  transition: transform 900ms var(--pl-curva);
+}
+/* O véu de baixo, para o nome ficar legível em qualquer foto. */
+.pl-mentor-cartao::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(to top, rgb(0 0 0 / 0.92) 0%, rgb(0 0 0 / 0.6) 30%, rgb(0 0 0 / 0) 60%);
+}
+/* A linha verde da ascensão, que cresce da esquerda quando o cartão é apontado. */
+.pl-mentor-cartao::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  background: var(--pl-destaque);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 520ms var(--pl-curva);
+}
+
+/* Sem foto: as iniciais grandes sobre o degradê da marca. */
+.pl-mentor-iniciais {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding-bottom: 34%;
+  background: linear-gradient(155deg, #2fcb6b -12%, #0b2a55 58%, #07101f 100%);
+  color: rgb(255 255 255 / 0.92);
+  font: 800 clamp(64px, 7vw, 112px) / 1 var(--pl-fonte-titulo);
+  font-stretch: 75%;
+  letter-spacing: 0.01em;
+}
+
+.pl-mentor-texto {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 7px;
+  padding: clamp(12px, 1.2vw, 18px);
+}
+.pl-mentor-nome {
+  max-width: 9ch;
+  font-size: clamp(25px, 2.3vw, 38px);
+  text-shadow: 0 2px 14px rgb(0 0 0 / 0.6);
+}
+.pl-mentor-especialidade {
+  display: -webkit-box;
+  overflow: hidden;
+  color: rgb(255 255 255 / 0.86);
+  font-size: 14px;
+  line-height: 1.3;
+  text-shadow: 0 1px 8px rgb(0 0 0 / 0.5);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.pl-mentor-conteudos {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 2px;
+  color: var(--pl-destaque);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+@media (hover: hover) {
+  .pl-mentor-cartao:hover {
+    transform: translateY(-4px);
+    box-shadow:
+      0 0 0 1px rgb(255 255 255 / 0.18),
+      0 24px 44px -20px rgb(0 0 0 / 0.85);
+  }
+  .pl-mentor-cartao:hover .pl-mentor-midia img {
+    transform: scale(1.06);
+  }
+  .pl-mentor-cartao:hover::after {
+    transform: scaleX(1);
+  }
+}
+.pl-mentor-cartao:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 3px;
+}
+.pl-mentor-cartao:focus-visible::after {
+  transform: scaleX(1);
+}
+.pl-mentor-cartao:active {
+  transform: scale(0.98);
+}
+
+@media (max-width: 639px) {
+  .pl-todos-topo {
+    margin-top: 28px;
+  }
+  .pl-topo-mentores p {
+    font-size: 15px;
+  }
+  .pl-mentor-especialidade {
+    font-size: 13px;
+  }
+  .pl-mentor-conteudos {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pl-mentores > li {
+    animation: none;
+  }
+  .pl-mentor-cartao,
+  .pl-mentor-midia img,
+  .pl-mentor-cartao::after {
+    transition: none;
+  }
+}

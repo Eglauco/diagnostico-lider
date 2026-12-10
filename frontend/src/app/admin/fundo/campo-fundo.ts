@@ -93,7 +93,7 @@ const ESPEC: Record<
         Tamanho ideal: <strong class="font-semibold tabular-nums">{{ espec().ideal }}</strong>, {{ espec().formato }}.
         <span class="text-abeto-2">Mínimo {{ espec().rotuloMinimo }}. JPG ou PNG.</span>
       </p>
-      <button type="button" class="min-h-10 rounded-full px-3 text-[14px] font-semibold text-abeto underline decoration-linha underline-offset-4 hover:decoration-abeto" (click)="copiarPedido()">
+      <button type="button" class="min-h-12 rounded-full px-3 text-[14px] font-semibold text-abeto underline lg:min-h-10 decoration-linha underline-offset-4 hover:decoration-abeto" (click)="copiarPedido()">
         {{ pedidoCopiado() ? 'Pedido copiado' : 'Copiar o pedido para o cliente' }}
       </button>
     </div>

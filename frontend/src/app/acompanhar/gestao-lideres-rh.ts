@@ -1,3 +1,4 @@
+import { DecimalPipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Component, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
@@ -8,6 +9,7 @@ import { RevisaoImportacao } from '../admin/convites/revisao-importacao';
 import { Importacao } from '../admin/admin-modelos';
 import { problemaDe } from '../api/diagnostico-api';
 import { baixarArquivo } from '../compartilhado/download';
+import { numero } from '../compartilhado/formatos';
 import { API_RH, GestaoRh } from './rh-api';
 
 export interface AvisoRh {
@@ -24,7 +26,7 @@ export interface AvisoRh {
  */
 @Component({
   selector: 'app-gestao-lideres-rh',
-  imports: [NovoConvite, RevisaoImportacao],
+  imports: [DecimalPipe, NovoConvite, RevisaoImportacao],
   host: { class: 'block' },
   styleUrl: './acompanhar.css',
   styles: `
@@ -71,7 +73,7 @@ export interface AvisoRh {
           <span>Importar<span class="hidden min-[400px]:inline"> planilha</span></span>
         }
       </button>
-      <button type="button" class="col-span-2 inline-flex min-h-11 items-center justify-center gap-1.5 px-2 text-[14px] font-semibold text-abeto-2 underline decoration-linha underline-offset-4 hover:text-abeto sm:col-span-1" (click)="baixarModelo()">
+      <button type="button" class="col-span-2 inline-flex min-h-12 lg:min-h-11 items-center justify-center gap-1.5 px-2 text-[14px] font-semibold text-abeto-2 underline decoration-linha underline-offset-4 hover:text-abeto sm:col-span-1" (click)="baixarModelo()">
         Baixar a planilha modelo
       </button>
       <input #arquivo type="file" class="sr-only" accept=".xlsx,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" tabindex="-1" aria-hidden="true" (change)="aoEscolher($event)" />
@@ -86,7 +88,7 @@ export interface AvisoRh {
               <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="M4 7l8 6 8-6" stroke-linecap="round" stroke-linejoin="round" /></svg>
             </span>
             <p class="min-w-0 flex-1 text-[15px] leading-snug">
-              <strong class="font-semibold">{{ g.naoEnviados === 1 ? '1 líder ainda não recebeu o convite.' : g.naoEnviados + ' líderes ainda não receberam o convite.' }}</strong>
+              <strong class="font-semibold">{{ g.naoEnviados === 1 ? '1 líder ainda não recebeu o convite.' : (g.naoEnviados | number) + ' líderes ainda não receberam o convite.' }}</strong>
               <span class="block text-[14px] text-abeto-2">
                 {{ g.emailAtivo ? (g.naoEnviados === 1 ? 'Recebe' : 'Cada um recebe') + ' o link pessoal por e-mail, com o nome da ' + empresa() + '.' : 'O envio de e-mail está desligado: mande o link pelo WhatsApp.' }}
               </span>
@@ -94,7 +96,7 @@ export interface AvisoRh {
           </div>
           @if (g.emailAtivo) {
             <button type="button" class="botao-primario min-h-12 w-full shrink-0 px-5 text-[15px] sm:w-auto" (click)="confirmarEnvio()">
-              Enviar {{ g.naoEnviados === 1 ? 'o convite' : g.naoEnviados + ' convites' }}
+              Enviar {{ g.naoEnviados === 1 ? 'o convite' : (g.naoEnviados | number) + ' convites' }}
             </button>
           }
         </div>
@@ -105,7 +107,7 @@ export interface AvisoRh {
     <dialog #confirmacao class="dialogo-rh" aria-labelledby="envio-titulo" (close)="previa.set(null)">
       <div class="p-6">
         <h2 id="envio-titulo" class="display text-[26px] leading-tight font-bold">
-          Enviar {{ (gestao()?.naoEnviados ?? 0) === 1 ? 'o convite' : (gestao()?.naoEnviados ?? 0) + ' convites' }}?
+          Enviar {{ (gestao()?.naoEnviados ?? 0) === 1 ? 'o convite' : ((gestao()?.naoEnviados ?? 0) | number) + ' convites' }}?
         </h2>
         <p class="mt-2 text-[15px] leading-snug text-abeto-2">
           Cada líder recebe por e-mail o link pessoal, com os dados já preenchidos e o nome da {{ empresa() }}. Quem já recebeu não recebe de novo.
@@ -113,7 +115,7 @@ export interface AvisoRh {
         @if (previa(); as html) {
           <iframe class="previa mt-4" title="Prévia do e-mail de convite" [srcdoc]="html"></iframe>
         } @else {
-          <button type="button" class="mt-3 inline-flex min-h-11 items-center gap-2 text-[15px] font-semibold text-abeto underline decoration-linha underline-offset-4" [attr.aria-busy]="carregandoPrevia()" (click)="verPrevia()">
+          <button type="button" class="mt-3 inline-flex min-h-12 lg:min-h-11 items-center gap-2 text-[15px] font-semibold text-abeto underline decoration-linha underline-offset-4" [attr.aria-busy]="carregandoPrevia()" (click)="verPrevia()">
             {{ carregandoPrevia() ? 'Abrindo o e-mail…' : 'Ver o e-mail que eles recebem' }}
           </button>
         }
@@ -182,7 +184,7 @@ export class GestaoLideresRh {
     this.importacao.set(null);
     this.mudou.emit();
     const envio = this.gestao()?.emailAtivo ? ` Envie ${total === 1 ? 'o convite' : 'os convites'} quando quiser.` : '';
-    this.aviso.emit({ tipo: 'ok', texto: `${total} ${total === 1 ? 'líder entrou' : 'líderes entraram'} na lista.${envio}` });
+    this.aviso.emit({ tipo: 'ok', texto: `${numero(total)} ${total === 1 ? 'líder entrou' : 'líderes entraram'} na lista.${envio}` });
   }
 
   protected aoEscolher(evento: Event) {
@@ -243,7 +245,7 @@ export class GestaoLideresRh {
       this.confirmacao().nativeElement.close();
       this.aviso.emit({
         tipo: 'ok',
-        texto: `${r.enviando === 1 ? 'O convite está saindo' : r.enviando + ' convites estão saindo'}. Em instantes aparecem como enviados.`,
+        texto: `${r.enviando === 1 ? 'O convite está saindo' : numero(r.enviando) + ' convites estão saindo'}. Em instantes aparecem como enviados.`,
       });
       // O envio é em segundo plano: a lista se atualiza logo depois.
       this.mudou.emit();

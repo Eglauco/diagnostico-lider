@@ -7,12 +7,15 @@ import { filter } from 'rxjs';
 import { MANTER_ROLAGEM } from '../../compartilhado/rolagem';
 import { semMovimento } from '../../compartilhado/util';
 import { PortalAvaliacao } from '../avaliacao/portal-avaliacao';
-import { aulasDe, duracao, indicadoPara, nomeDoTipo, Titulo, urlDoVideo } from '../catalogo';
+import { aulasDe, duracao, indicadoPara, rotuloDaAula, Titulo, umVideoSo } from '../catalogo';
+import { CatalogoDoPortal } from '../catalogo-do-portal';
 import { ContaPortal } from '../conta/conta-portal';
 import { Icone } from '../icone';
+import { FocoDaFoto } from '../imagens';
 import { PortalEstado } from '../portal-estado';
 import { Sobreposicoes } from '../sobreposicoes';
 import { TelaDoPortal } from '../tela';
+import { PortalVideo } from '../video/portal-video';
 
 /** Onde a pessoa parou, do jeito que a prévia e os detalhes mostram. */
 export interface Andamento {
@@ -29,22 +32,21 @@ export function andamentoDe(t: Titulo, estado: PortalEstado): Andamento | null {
   const p = estado.progressoDe(t.id);
   const fracao = estado.fracao(t.id);
   if (!p || fracao === null) return null;
-  const aulas = aulasDe(t);
-  const aula = aulas.find((a) => a.id === p.aula);
-  if (aula) {
-    const modulo = t.modulos?.find((m) => m.aulas.includes(aula));
+  const aula = aulasDe(t).find((a) => a.id === p.aula);
+  if (aula && !umVideoSo(t)) {
     return {
-      rotulo: `M${modulo?.numero ?? 1}:A${aula.numero}`,
+      rotulo: rotuloDaAula(t, aula),
       nome: aula.nome,
-      resumo: aula.resumo,
+      resumo: aula.resumo || t.resumo,
       aulaId: aula.id,
       fracao,
       vistos: Math.round(fracao * aula.minutos),
       total: aula.minutos,
     };
   }
-  const total = t.minutos ?? 0;
-  return { rotulo: '', nome: t.nome, resumo: t.resumo, aulaId: null, fracao, vistos: Math.round(fracao * total), total };
+  // O conteúdo de um vídeo só: mostra o conteúdo inteiro.
+  const total = t.minutos ?? aula?.minutos ?? 0;
+  return { rotulo: '', nome: t.nome, resumo: t.resumo, aulaId: aula?.id ?? null, fracao, vistos: Math.round(fracao * total), total };
 }
 
 /**
@@ -53,7 +55,7 @@ export function andamentoDe(t: Titulo, estado: PortalEstado): Andamento | null {
  */
 @Component({
   selector: 'app-portal-previa',
-  imports: [NgOptimizedImage, RouterLink, Icone, PortalAvaliacao],
+  imports: [NgOptimizedImage, RouterLink, Icone, PortalAvaliacao, FocoDaFoto, PortalVideo],
   templateUrl: './portal-previa.html',
   styleUrls: ['../portal-base.css', './portal-previa.css'],
   host: { '(document:keydown.escape)': 'sobreposicoes.fecharPrevia()' },
@@ -67,7 +69,6 @@ export class PortalPrevia {
   protected readonly comMovimento = !semMovimento();
 
   protected readonly comSom = signal(false);
-  protected readonly videoPronto = signal(false);
 
   /** Uma vez e meia o cartão, centrada nele (encostada na margem quando o cartão está na beirada). */
   protected readonly caixa = computed(() => {
@@ -93,8 +94,11 @@ export class PortalPrevia {
   });
 
   protected readonly duracao = duracao;
-  protected readonly nomeDoTipo = nomeDoTipo;
-  protected readonly urlDoVideo = urlDoVideo;
+  private readonly catalogo = inject(CatalogoDoPortal);
+  /** O nome de um conteúdo da categoria ("Trilha"). */
+  protected nomeDaCategoria(t: Titulo): string {
+    return this.catalogo.nomeDaCategoria(t);
+  }
 
   /** Pensado para a faixa do diagnóstico de quem está assistindo. */
   protected indicado(t: Titulo): boolean {
@@ -113,7 +117,6 @@ export class PortalPrevia {
       this.sobreposicoes.previa();
       untracked(() => {
         this.comSom.set(false);
-        this.videoPronto.set(false);
       });
     });
   }

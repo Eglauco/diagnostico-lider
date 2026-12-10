@@ -1,3 +1,4 @@
+import { DecimalPipe } from '@angular/common';
 import { Component, computed, effect, ElementRef, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { HttpClient, httpResource } from '@angular/common/http';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
@@ -6,7 +7,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { problemaDe } from '../../api/diagnostico-api';
 import { baixarArquivo, buscarArquivo, compartilharArquivo, podeCompartilharArquivos } from '../../compartilhado/download';
-import { quando } from '../../compartilhado/formatos';
+import { numero, quando } from '../../compartilhado/formatos';
 import { API_ADMIN, ConviteItem, Convites, EmpresaDetalhe, Importacao, StatusConvite } from '../admin-modelos';
 import { EmpresaAtual } from '../empresa/empresa-atual';
 import { encerramentoPorExtenso } from '../encerramento/secao-encerramento';
@@ -25,7 +26,7 @@ type FiltroOrigem = 'todas' | 'convidados' | 'link';
  */
 @Component({
   selector: 'app-admin-convites',
-  imports: [CartaoAcompanhamento, DetalheConvite, NovoConvite, RevisaoImportacao, RouterLink],
+  imports: [CartaoAcompanhamento, DecimalPipe, DetalheConvite, NovoConvite, RevisaoImportacao, RouterLink],
   templateUrl: './admin-convites.html',
   styleUrl: '../admin.css',
   host: { class: 'block' },
@@ -99,7 +100,7 @@ export class AdminConvites {
     const r = this.dados()?.resumo;
     if (!r) return [];
     const pct = (n: number) => (r.convidados ? Math.round((n / r.convidados) * 100) : 0);
-    const inativos = r.inativos ? r.inativos + ' inativo' + (r.inativos === 1 ? '' : 's') + ' fora dos cálculos' : 'com link pessoal';
+    const inativos = r.inativos ? numero(r.inativos) + ' inativo' + (r.inativos === 1 ? '' : 's') + ' fora dos cálculos' : 'com link pessoal';
     const funil = [
       { rotulo: 'Convidados', valor: r.convidados, sub: inativos },
       { rotulo: 'Abriram o link', valor: r.abriram, sub: pct(r.abriram) + '% dos convidados' },
@@ -110,7 +111,7 @@ export class AdminConvites {
       funil.push({
         rotulo: 'Pelo link da empresa',
         valor: r.peloLink,
-        sub: r.peloLinkConcluiram === r.peloLink ? 'todos concluíram' : r.peloLinkConcluiram + ' concluíram',
+        sub: r.peloLinkConcluiram === r.peloLink ? 'todos concluíram' : numero(r.peloLinkConcluiram) + ' concluíram',
       });
     }
     return funil;
@@ -235,7 +236,7 @@ export class AdminConvites {
     this.convites.reload();
     this.aviso.set({
       tipo: 'ok',
-      texto: `${total} ${total === 1 ? 'convite criado' : 'convites criados'}. ${
+      texto: `${numero(total)} ${total === 1 ? 'convite criado' : 'convites criados'}. ${
         this.dados()?.emailAtivo ? 'Envie quando quiser.' : 'O envio por e-mail está desligado neste servidor.'
       }`,
     });

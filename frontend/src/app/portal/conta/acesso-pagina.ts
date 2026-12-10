@@ -3,7 +3,7 @@ import { Component, computed, DestroyRef, DOCUMENT, effect, ElementRef, inject, 
 import { Router, RouterLink } from '@angular/router';
 
 import { armazenamento, telaQueCombina, vibrar } from '../../compartilhado/util';
-import { TITULOS } from '../catalogo';
+import { TITULOS_DE_EXEMPLO } from '../catalogo-exemplo';
 import { Icone } from '../icone';
 import { preconectar } from '../imagens';
 import { ContaPortal, ConviteDoPortal } from './conta-portal';
@@ -13,11 +13,11 @@ import { destinoSeguro } from './guardas';
 export const ULTIMO_EMAIL = 'portal:email';
 
 /**
- * O fundo: as capas do catálogo em fileiras, cada uma começando num ponto. As 11 capas aparecem duas
- * vezes: a fileira anda metade da largura e volta ao mesmo desenho, sem emenda (11 capas cobrem
- * até uma tela de 3.400 px).
+ * O fundo: capas em fileiras, cada uma começando num ponto. As 11 capas aparecem duas vezes: a
+ * fileira anda metade da largura e volta ao mesmo desenho, sem emenda (11 capas cobrem até uma tela
+ * de 3.400 px). É só imagem, e quem ainda não entrou não lê o catálogo: são as fotos do exemplo.
  */
-const CAPAS = TITULOS.filter((t) => t.selo !== 'Em breve').map((t) => t.foto);
+const CAPAS = TITULOS_DE_EXEMPLO.filter((t) => t.selo !== 'Em breve').map((t) => t.foto);
 const MURAL = Array.from({ length: 7 }, (_, f) => {
   const inicio = (f * 7) % CAPAS.length;
   const fileira = [...CAPAS.slice(inicio), ...CAPAS.slice(0, inicio)].slice(0, 11);
@@ -27,9 +27,10 @@ const MURAL = Array.from({ length: 7 }, (_, f) => {
 /**
  * A entrada do Portal do Líder, em três modos (o da rota): entrar com e-mail e senha; criar o acesso
  * (nome, e-mail e senha, e o código de 6 números que chega no e-mail); e trocar a senha (o código e
- * a senha nova). O acesso é liberado para o e-mail de quem concluiu o diagnóstico, dos gestores que
- * acompanham a avaliação e da equipe do painel. Pelo convite do resultado (?diagnostico=), o nome e
- * o e-mail já chegam preenchidos. O fluxo (campos, código, erros) é o mesmo do Portal do Gestor.
+ * a senha nova). O acesso é liberado para o e-mail de quem concluiu o diagnóstico e dos gestores que
+ * acompanham a avaliação; a equipe do painel entra com o e-mail e a senha do painel, sem criar nada.
+ * Pelo convite do resultado (?diagnostico=), o nome e o e-mail já chegam preenchidos. O fluxo
+ * (campos, código, erros) é o mesmo do Portal do Gestor.
  */
 @Component({
   selector: 'app-acesso-pagina',

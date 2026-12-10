@@ -1,0 +1,226 @@
+/* A avaliação do módulo: as cores do portal (fundo escuro, verde de destaque) numa coluna de leitura. */
+:host {
+  --pl-fundo: #111214;
+  --pl-superficie: #1b1c1f;
+  --pl-linha: rgba(255, 255, 255, 0.16);
+  --pl-texto-2: rgba(255, 255, 255, 0.76);
+  --pl-texto-3: rgba(255, 255, 255, 0.56);
+  --pl-destaque: #2fcb6b;
+  --pl-sobre-destaque: #07101f;
+  --pl-fonte: var(--font-sans);
+  --pl-fonte-titulo: var(--font-display);
+  --pa-margem-direita: max(16px, env(safe-area-inset-right));
+  --pa-margem-esquerda: max(16px, env(safe-area-inset-left));
+
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  background: var(--pl-fundo);
+  color: #fff;
+  font-family: var(--pl-fonte);
+  -webkit-font-smoothing: antialiased;
+}
+
+.pa-topo {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: max(6px, env(safe-area-inset-top)) var(--pa-margem-direita) 12px calc(var(--pa-margem-esquerda) - 8px);
+  background: rgba(17, 18, 20, 0.94);
+  backdrop-filter: blur(10px);
+}
+.pa-topo-linha {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pa-sair {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: #fff;
+  cursor: pointer;
+}
+.pa-sair:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+.pa-topo-texto {
+  display: grid;
+  min-width: 0;
+  margin: 0;
+}
+.pa-topo-texto small,
+.pa-topo-texto b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pa-topo-texto small {
+  color: var(--pl-texto-3);
+  font-size: 13px;
+}
+.pa-topo-texto b {
+  font-size: 15px;
+  font-weight: 600;
+}
+.pa-progresso {
+  display: flex;
+  gap: 4px;
+  max-width: 720px;
+  margin: 8px auto 0;
+  padding-left: 8px;
+}
+.pa-progresso span {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.16);
+  transition: background-color 250ms;
+}
+/* Respondida fica cheia; a da vez, branca. Nenhuma cor diz se acertou. */
+.pa-progresso .feita {
+  background: rgba(255, 255, 255, 0.5);
+}
+.pa-progresso .atual {
+  background: #fff;
+}
+
+.pa-corpo {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  width: 100%;
+  max-width: calc(720px + var(--pa-margem-direita) + var(--pa-margem-esquerda));
+  margin: 0 auto;
+  padding: 26px var(--pa-margem-direita) 0 var(--pa-margem-esquerda);
+}
+/* No celular, a pergunta ocupa a altura toda: com pouco texto, o botão desce até o pé da tela. */
+.pa-form {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+/* O botão de seguir fica sempre à mão no celular, acima da barra do iPhone. */
+.pa-acoes {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  gap: 10px;
+  margin-top: auto;
+  padding: 20px 0 max(16px, env(safe-area-inset-bottom));
+  background: linear-gradient(to top, var(--pl-fundo) 72%, rgba(17, 18, 20, 0));
+}
+.pa-botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 52px;
+  padding: 0 28px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  color: #0b0b0c;
+  font: 700 17px/1.2 var(--pl-fonte);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 150ms,
+    transform 150ms;
+}
+.pa-botao:hover {
+  background: rgba(255, 255, 255, 0.85);
+}
+.pa-botao:active {
+  transform: scale(0.98);
+}
+.pa-botao:disabled {
+  background: rgba(255, 255, 255, 0.16);
+  color: rgba(255, 255, 255, 0.55);
+  cursor: not-allowed;
+  transform: none;
+}
+.pa-botao-cinza {
+  background: rgba(128, 130, 138, 0.42);
+  color: #fff;
+}
+/* Voltar fica do tamanho da palavra; a próxima pergunta, com o resto da linha. */
+.pa-voltar {
+  flex: none;
+  width: auto;
+  padding: 0 20px;
+}
+.pa-seguir {
+  flex: 1;
+}
+.pa-botao-cinza:hover {
+  background: rgba(128, 130, 138, 0.62);
+}
+.pa-botao:focus-visible,
+.pa-sair:focus-visible,
+.pa-marcar:focus-visible,
+.pa-nao-achou :is(a, button):focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+.pa-nao-achou {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
+  min-height: 100dvh;
+  padding: 24px;
+  text-align: center;
+}
+.pa-nao-achou p {
+  max-width: 30em;
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.5;
+}
+.pa-nao-achou a,
+.pa-nao-achou button {
+  display: inline-grid;
+  place-items: center;
+  min-height: 48px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  color: #0b0b0c;
+  font: 700 16px/1 var(--pl-fonte);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+/* No computador, o botão sai da barra fixa e vem logo depois da pergunta (no celular, fica no pé, perto do polegar). */
+@media (min-width: 800px) {
+  .pa-corpo {
+    padding-top: 48px;
+  }
+  .pa-acoes {
+    position: static;
+    margin-top: 0;
+    padding: 28px 0 56px;
+    background: none;
+  }
+  .pa-botao {
+    width: auto;
+    min-width: 220px;
+  }
+  .pa-voltar {
+    min-width: 0;
+  }
+  .pa-seguir {
+    flex: none;
+  }
+}

@@ -3,7 +3,10 @@ import { Router, RouterLink } from '@angular/router';
 
 import { iniciais, ROTA_ENTRAR, SessaoPainel } from './sessao';
 
-/** Avatar no cabeçalho: quem está logado, sua marca, usuários do painel, trocar senha e sair. */
+/**
+ * Avatar no cabeçalho: quem está logado, sua marca, usuários do painel, trocar senha, abrir o
+ * diagnóstico e o Portal do Líder (a equipe entra lá com a mesma senha) e sair.
+ */
 @Component({
   selector: 'app-menu-conta',
   imports: [RouterLink],
@@ -14,10 +17,11 @@ import { iniciais, ROTA_ENTRAR, SessaoPainel } from './sessao';
     '(document:keydown.escape)': 'fechar(true)',
   },
   template: `
+    <!-- O círculo tem 40 px; o toque pega 48 px (a borda invisível do ::before). -->
     <button
       #botao
       type="button"
-      class="avatar size-10 text-[14px] ring-2 ring-white transition-transform hover:scale-105"
+      class="avatar relative size-10 text-[14px] ring-2 ring-white transition-transform before:absolute before:-inset-1 hover:scale-105"
       aria-controls="menu-conta"
       [attr.aria-expanded]="aberto()"
       [attr.aria-label]="'Sua conta: ' + (usuario()?.nome ?? '')"
@@ -37,32 +41,39 @@ import { iniciais, ROTA_ENTRAR, SessaoPainel } from './sessao';
         </div>
         <ul class="border-t border-linha py-1.5">
           <li>
-            <a routerLink="/administrador/sua-marca" class="flex min-h-11 items-center gap-3 px-4 text-[15px] font-medium hover:bg-nevoa-2" (click)="fechar()">
+            <a routerLink="/administrador/sua-marca" class="flex min-h-12 items-center gap-3 px-4 text-[15px] font-medium hover:bg-nevoa-2" (click)="fechar()">
               <svg class="text-abeto-2" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3.5 18.5C7 18.5 7.8 6.5 12 6.5s5.5 4 8.5 6" stroke-linecap="round" /><circle cx="12" cy="6.5" r="1.6" fill="currentColor" stroke="none" /></svg>
               Sua marca
             </a>
           </li>
           <li>
-            <a routerLink="/administrador/usuarios" class="flex min-h-11 items-center gap-3 px-4 text-[15px] font-medium hover:bg-nevoa-2" (click)="fechar()">
+            <a routerLink="/administrador/usuarios" class="flex min-h-12 items-center gap-3 px-4 text-[15px] font-medium hover:bg-nevoa-2" (click)="fechar()">
               <svg class="text-abeto-2" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="9" cy="8" r="3.5" /><path d="M3 19.5c.8-3 3.2-4.5 6-4.5s5.2 1.5 6 4.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 15.3c1.4.7 2.5 2.1 3 4.2" stroke-linecap="round" /></svg>
               Usuários do painel
             </a>
           </li>
           <li>
-            <button type="button" class="flex min-h-11 w-full items-center gap-3 px-4 text-left text-[15px] font-medium hover:bg-nevoa-2" (click)="pedirTrocaDeSenha()">
+            <button type="button" class="flex min-h-12 w-full items-center gap-3 px-4 text-left text-[15px] font-medium hover:bg-nevoa-2" (click)="pedirTrocaDeSenha()">
               <svg class="text-abeto-2" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" stroke-linecap="round" /></svg>
               Trocar minha senha
             </button>
           </li>
           <li>
-            <a href="/" target="_blank" rel="noopener" class="flex min-h-11 items-center gap-3 px-4 text-[15px] font-medium hover:bg-nevoa-2" (click)="fechar()">
+            <a href="/" target="_blank" rel="noopener" class="flex min-h-12 items-center gap-3 px-4 text-[15px] font-medium hover:bg-nevoa-2" (click)="fechar()">
               <svg class="text-abeto-2" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8" stroke-linecap="round" stroke-linejoin="round" /></svg>
               Abrir o diagnóstico<span class="sr-only"> (abre em nova aba)</span>
             </a>
           </li>
+          <li>
+            <!-- A equipe entra no portal com o e-mail e a senha do painel. -->
+            <a href="/portal-lider" target="_blank" rel="noopener" class="flex min-h-12 items-center gap-3 px-4 text-[15px] font-medium hover:bg-nevoa-2" (click)="fechar()">
+              <svg class="text-abeto-2" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              Abrir o Portal do Líder<span class="sr-only"> (abre em nova aba)</span>
+            </a>
+          </li>
         </ul>
         <div class="border-t border-linha py-1.5">
-          <button type="button" class="flex min-h-11 w-full items-center gap-3 px-4 text-left text-[15px] font-semibold text-[#A52B40] hover:bg-travada-suave" [disabled]="saindo()" (click)="sair()">
+          <button type="button" class="flex min-h-12 w-full items-center gap-3 px-4 text-left text-[15px] font-semibold text-[#A52B40] hover:bg-travada-suave" [disabled]="saindo()" (click)="sair()">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10" stroke-linecap="round" stroke-linejoin="round" /></svg>
             {{ saindo() ? 'Saindo…' : 'Sair' }}
           </button>

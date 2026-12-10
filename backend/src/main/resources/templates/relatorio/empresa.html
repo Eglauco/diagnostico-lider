@@ -69,7 +69,9 @@
   .curva-grupo svg { display: block; width: 100%; height: auto; overflow: visible; }
   .curva-grupo .rot { font-family: 'Instrument Sans', sans-serif; font-size: 10.5px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; fill: rgba(237,242,239,0.55); }
   .curva-grupo .pilula { font-family: 'Instrument Sans', sans-serif; font-size: 11.5px; font-weight: 600; fill: var(--abeto); }
-  .ponto { stroke: #fff; stroke-width: 1.6; }
+  /* As bolinhas ficam em cima do traço: o contorno na cor do fundo separa as duas, como uma conta num fio. */
+  .ponto { stroke: var(--abeto); stroke-width: 2.4; paint-order: stroke; }
+  .curva-grupo .numero { font-family: 'Instrument Sans', sans-serif; font-size: 11px; font-weight: 600; fill: #EDF2EF; font-variant-numeric: tabular-nums; }
   .p-TRAVADA { fill: var(--travada); } .p-PLATO { fill: #D18A0F; } .p-ASCENSAO { fill: #2BA571; }
   .legenda { margin-top: 8px; display: flex; gap: 16px; font-size: 11px; color: rgba(237,242,239,0.75); }
   .legenda i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; border: 1.5px solid #fff; vertical-align: -1px; }
@@ -313,10 +315,10 @@
     <div th:if="${r.logo == null}" class="monograma-capa" th:text="${r.sigla}">CH</div>
     <p class="sobre" th:text="${r.situacao != null} ? |Relatório consolidado · ${r.situacao.rotulo}| : 'Relatório consolidado de carreira'">Relatório consolidado de carreira</p>
     <h1 class="display" th:classappend="${#strings.length(r.empresa) > 24} ? 'longo'" th:text="${r.empresa}">Empresa</h1>
-    <p class="meta" th:text="|${r.lideres} líderes concluíram o diagnóstico ${r.periodo}|">12 líderes</p>
+    <p class="meta" th:text="|${#numbers.formatInteger(r.lideres, 1, 'POINT')} líderes concluíram o diagnóstico ${r.periodo}|">12 líderes</p>
 
     <figure class="curva-grupo" th:with="c=${r.curva.desenho}">
-      <svg th:attr="viewBox=|0 0 ${c.largura} ${c.altura}|" role="img" aria-label="Curva da carreira com a posição de cada líder">
+      <svg th:attr="viewBox=|0 0 ${c.largura} ${c.altura}|" role="img" aria-label="Curva da carreira com quantos líderes estão em cada trecho">
         <defs>
           <linearGradient id="brilho" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" th:attr="stop-color=${r.tema.destaqueSobreTinta}" stop-opacity="0.24"/>
@@ -334,8 +336,11 @@
           <text class="pilula" text-anchor="middle" th:attr="x=${m.x},y=${m.y + 15}" th:text="|Média do grupo: ${r.indice.media}|">Média do grupo: 62</text>
         </g>
 
-        <circle th:each="p : ${r.curva.pontos}" th:class="|ponto p-${p.faixa}|"
-                th:attr="cx=${p.x},cy=${p.y},r=${r.curva.raio}"/>
+        <!-- Uma bolinha por trecho do índice (RelatorioEmpresaService.curva): a área acompanha a quantidade de
+             líderes e o número ao lado diz quantos são, seja de 5 ou de 10 mil. -->
+        <circle th:each="b : ${r.curva.bolinhas}" th:class="|ponto p-${b.faixa}|" th:attr="cx=${b.x},cy=${b.y},r=${b.r}"/>
+        <text th:each="b : ${r.curva.bolinhas}" class="numero" text-anchor="middle" dominant-baseline="central"
+              th:attr="x=${b.numeroX},y=${b.numeroY}" th:text="${b.texto}">12</text>
 
         <text class="rot" text-anchor="middle" th:attr="x=${c.subida.x},y=${c.subida.y}" th:text="${c.subida.texto}">Subida</text>
         <text class="rot" text-anchor="middle" th:attr="x=${c.plato.x},y=${c.plato.y}" th:text="${c.plato.texto}">Platô</text>
@@ -345,7 +350,7 @@
         <span><i style="background:#C2364B"></i>Travada</span>
         <span><i style="background:#D18A0F"></i>Platô</span>
         <span><i style="background:#2BA571"></i>Ascensão</span>
-        <span>Cada ponto é um líder, sem identificação.</span>
+        <span>Cada bolinha mostra quantos líderes estão naquele trecho, sem identificar ninguém.</span>
       </figcaption>
     </figure>
   </div>
@@ -359,7 +364,7 @@
       </div>
       <div class="kpi">
         <dt>Líderes avaliados</dt>
-        <dd class="display" th:text="${r.lideres}">12</dd>
+        <dd class="display" th:text="${#numbers.formatInteger(r.lideres, 1, 'POINT')}">12</dd>
         <p th:text="|de ${r.participacao.iniciaram} que começaram o diagnóstico|">de 14</p>
       </div>
       <div class="kpi">
@@ -378,7 +383,7 @@
         <div class="faixa-col" th:each="f : ${r.faixas}" th:classappend="|f-${f.codigo}|">
           <b th:text="${f.titulo}">Carreira travada</b>
           <strong class="display" th:text="|${f.percentual}%|">25%</strong>
-          <span th:text="|${f.quantidade} ${f.quantidade == 1 ? 'líder' : 'líderes'} · índice de ${f.minimo} a ${f.maximo}|">3 líderes</span>
+          <span th:text="|${#numbers.formatInteger(f.quantidade, 1, 'POINT')} ${f.quantidade == 1 ? 'líder' : 'líderes'} · índice de ${f.minimo} a ${f.maximo}|">3 líderes</span>
         </div>
       </div>
     </section>
@@ -406,7 +411,7 @@
   <div class="abertura">
     <p class="rotulo">Resumo executivo</p>
     <h2 class="display">O retrato do grupo</h2>
-    <p th:text="|O que mais chama a atenção nos ${r.lideres} diagnósticos concluídos.|">O que mais chama a atenção.</p>
+    <p th:text="|O que mais chama a atenção nos ${#numbers.formatInteger(r.lideres, 1, 'POINT')} diagnósticos concluídos.|">O que mais chama a atenção.</p>
   </div>
 
   <ul class="destaques">
@@ -439,7 +444,7 @@
         <div><dt>Maior índice</dt><dd class="display" th:text="${r.indice.maior}">94</dd></div>
       </dl>
       <p class="referencia" th:if="${r.referencia}">
-        Média geral de <strong th:text="${r.referencia.lideres}">40</strong> líderes que já fizeram o diagnóstico:
+        Média geral de <strong th:text="${#numbers.formatInteger(r.referencia.lideres, 1, 'POINT')}">40</strong> líderes que já fizeram o diagnóstico:
         <strong th:text="${r.referencia.media}">58</strong>. <span th:text="|${#strings.capitalize(r.referencia.comparacao)}.|">A empresa está 4 pontos acima.</span>
       </p>
     </section>
@@ -473,7 +478,7 @@
         th:classappend="|${g.outros ? 'outros' : ''} ${g == pc.maisTravado ? 'pior' : ''} ${!g.outros and (it.last or pc.grupos[it.index + 1].outros) ? 'ultimo-cargo' : ''}|">
       <div class="degrau-nome">
         <b th:text="${g.nome}">Gerente</b>
-        <small th:text="|${g.lideres} líderes|">5 líderes</small>
+        <small th:text="|${#numbers.formatInteger(g.lideres, 1, 'POINT')} líderes|">5 líderes</small>
         <span class="chip f-TRAVADA" th:if="${g == pc.maisTravado}"><i></i>Mais travado</span>
       </div>
       <div>
@@ -523,7 +528,7 @@
     </thead>
     <tbody>
       <tr th:each="g : ${pc.grupos}">
-        <th scope="row"><b th:text="${g.nome}">Gerente</b><small th:text="|${g.lideres} líderes|">5 líderes</small></th>
+        <th scope="row"><b th:text="${g.nome}">Gerente</b><small th:text="|${#numbers.formatInteger(g.lideres, 1, 'POINT')} líderes|">5 líderes</small></th>
         <td th:each="c : ${g.dimensoes}" th:class="${c.media != null} ? |f-${c.faixa}| : 'f-neutro'" th:text="${c.media != null} ? ${c.media} : '—'">58</td>
         <td class="geral" th:classappend="|f-${g.faixaDaMedia}|" th:text="${g.media}">58</td>
       </tr>
@@ -540,7 +545,7 @@
       <li class="degrau" th:each="t : ${pc.tempos}">
         <div class="degrau-nome">
           <b th:text="${t.rotulo}">De 1 a 2 anos</b>
-          <small th:text="${t.oculto} ? 'menos de 3 líderes' : (${t.lideres == 0} ? 'nenhum líder' : |${t.lideres} líderes|)">4 líderes</small>
+          <small th:text="${t.oculto} ? 'menos de 3 líderes' : (${t.lideres == 0} ? 'nenhum líder' : |${#numbers.formatInteger(t.lideres, 1, 'POINT')} líderes|)">4 líderes</small>
         </div>
         <div th:if="${t.media != null}">
           <div class="barra-pilha">
@@ -640,11 +645,11 @@
           <span class="letra" th:text="${o.letra}">A</span>
           <span class="texto"><span th:text="${o.texto}">Opção</span><small th:text="|${o.pontos} ${o.pontos == 1 ? 'ponto' : 'pontos'}|">4 pontos</small></span>
           <span class="barra"><i th:style="|width: ${o.percentual}%|"></i></span>
-          <span class="pct"><span th:text="|${o.percentual}%|">42%</span><small th:text="|${o.quantidade} ${o.quantidade == 1 ? 'líder' : 'líderes'}|">5 líderes</small></span>
+          <span class="pct"><span th:text="|${o.percentual}%|">42%</span><small th:text="|${#numbers.formatInteger(o.quantidade, 1, 'POINT')} ${o.quantidade == 1 ? 'líder' : 'líderes'}|">5 líderes</small></span>
         </li>
       </ul>
       <p class="perg-rodape">
-        <span th:text="|${p.respondentes} ${p.respondentes == 1 ? 'líder respondeu' : 'líderes responderam'}|">12 líderes responderam</span>
+        <span th:text="|${#numbers.formatInteger(p.respondentes, 1, 'POINT')} ${p.respondentes == 1 ? 'líder respondeu' : 'líderes responderam'}|">12 líderes responderam</span>
         · <strong th:text="|${p.alerta}%|">33%</strong> escolheram alternativas da metade de baixo da escala.
       </p>
     </article>
@@ -673,7 +678,7 @@
     <article class="grupo" th:each="f : ${r.faixas}" th:classappend="|f-${f.codigo} ${f.quantidade == 0 ? 'vazio' : ''}|">
       <div class="grupo-cab">
         <h4 class="display" th:text="${f.titulo}">Carreira no platô</h4>
-        <span th:text="${f.quantidade == 0} ? 'Nenhum líder nesta faixa' : |${f.quantidade} ${f.quantidade == 1 ? 'líder' : 'líderes'} · ${f.percentual}%|">5 líderes · 42%</span>
+        <span th:text="${f.quantidade == 0} ? 'Nenhum líder nesta faixa' : |${#numbers.formatInteger(f.quantidade, 1, 'POINT')} ${f.quantidade == 1 ? 'líder' : 'líderes'} · ${f.percentual}%|">5 líderes · 42%</span>
       </div>
       <p class="faixa-limite" th:text="|Índice de ${f.minimo} a ${f.maximo}|">Índice de 40 a 69</p>
       <p class="leitura" th:if="${f.leitura}" th:text="${f.leitura}">Leitura</p>
@@ -712,7 +717,7 @@
     </section>
     <section>
       <h4>Base deste relatório</h4>
-      <p th:text="|${r.lideres} diagnósticos concluídos pelo link da empresa ${r.periodo}. Questionário: ${r.questionario}.|">Base</p>
+      <p th:text="|${#numbers.formatInteger(r.lideres, 1, 'POINT')} diagnósticos concluídos pelo link da empresa ${r.periodo}. Questionário: ${r.questionario}.|">Base</p>
       <p>Quem começou e não terminou entra só na taxa de conclusão.</p>
       <p th:if="${r.situacao != null}" th:text="${r.situacao.explicacao}">Situação</p>
       <p th:if="${r.notaVersoes}" th:text="${r.notaVersoes}">Nota</p>
@@ -724,7 +729,7 @@
     </section>
     <section th:if="${r.referencia}">
       <h4>Referência geral</h4>
-      <p th:text="|Média de todos os ${r.referencia.lideres} líderes que já concluíram o diagnóstico, de todas as empresas e do link aberto. Serve para situar a empresa, não como meta.|">Referência</p>
+      <p th:text="|Média de todos os ${#numbers.formatInteger(r.referencia.lideres, 1, 'POINT')} líderes que já concluíram o diagnóstico, de todas as empresas e do link aberto. Serve para situar a empresa, não como meta.|">Referência</p>
     </section>
   </div>
 

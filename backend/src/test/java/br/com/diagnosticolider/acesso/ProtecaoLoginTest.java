@@ -68,6 +68,26 @@ class ProtecaoLoginTest {
 	}
 
 	@Test
+	void osErrosDoPortalSomamNoEmailMasNaoNoIp() {
+		for (int i = 0; i < 3; i++) {
+			protecao.falhou("ana@exemplo.com", "1.1.1.1");
+		}
+		protecao.falhouNoPortal("ana@exemplo.com");
+		assertThat(protecao.bloqueioDoEmail("ana@exemplo.com")).isEmpty();
+
+		protecao.falhouNoPortal("ana@exemplo.com");
+		// 3 erros no painel e 2 no portal: o e-mail trava nas duas portas.
+		assertThat(protecao.bloqueio("ana@exemplo.com", "2.2.2.2")).isPresent();
+		assertThat(protecao.bloqueioDoEmail("ana@exemplo.com")).isPresent();
+
+		// Muitos erros no portal vindos da mesma rede (uma palestra) não travam o IP no painel.
+		for (int i = 0; i < ProtecaoLogin.LIMITE_POR_IP; i++) {
+			protecao.falhouNoPortal("pessoa" + i + "@exemplo.com");
+		}
+		assertThat(protecao.bloqueio("bia@exemplo.com", "1.1.1.1")).isEmpty();
+	}
+
+	@Test
 	void acertarASenhaZeraOsErrosDoEmail() {
 		for (int i = 0; i < ProtecaoLogin.LIMITE_POR_EMAIL - 1; i++) {
 			protecao.falhou("ana@exemplo.com", "1.1.1.1");

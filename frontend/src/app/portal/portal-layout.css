@@ -45,3 +45,23 @@ main {
 .pl-pular:focus {
   top: 12px;
 }
+
+/* Os conteúdos não vieram: o aviso ocupa o lugar da página, com o "Tentar de novo". */
+.pl-sem-catalogo {
+  display: grid;
+  justify-items: center;
+  gap: 18px;
+  margin: 0 var(--pl-margem);
+  padding: clamp(120px, 22vh, 200px) 0 64px;
+  text-align: center;
+}
+.pl-sem-catalogo p {
+  max-width: 30em;
+  margin: 0;
+  color: var(--pl-texto-2);
+  font-size: 17px;
+  line-height: 1.5;
+}
+.pl-sem-catalogo .pl-botao {
+  min-height: 48px;
+}

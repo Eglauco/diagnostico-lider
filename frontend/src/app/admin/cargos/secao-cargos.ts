@@ -1,6 +1,8 @@
+import { DecimalPipe } from '@angular/common';
 import { Component, computed, ElementRef, inject, input, model, output, signal } from '@angular/core';
 
 import { CargoEditavel, cargosSugeridos, MAXIMO_CARGOS, novoCargo } from './cargos';
+import { numero } from '../../compartilhado/formatos';
 
 /**
  * "Cargos dos líderes": a lista que o líder vê no link da empresa, na ordem da hierarquia.
@@ -11,6 +13,7 @@ import { CargoEditavel, cargosSugeridos, MAXIMO_CARGOS, novoCargo } from './carg
  */
 @Component({
   selector: 'app-secao-cargos',
+  imports: [DecimalPipe],
   host: { class: 'block' },
   template: `
     <fieldset id="cargos-secao" tabindex="-1" class="scroll-mt-36 outline-none">
@@ -90,9 +93,9 @@ import { CargoEditavel, cargosSugeridos, MAXIMO_CARGOS, novoCargo } from './carg
             <li class="aparecer flex items-start gap-3 rounded-2xl bg-nevoa-2 px-3.5 py-2.5 text-[14px] ring-1 ring-linha/70">
               <p class="flex-1 text-abeto-2">
                 <strong class="font-semibold text-abeto">{{ r.cargo.nome }}</strong> sai da lista do líder.
-                {{ r.cargo.diagnosticos === 1 ? 'O diagnóstico que já tem continua' : 'Os ' + r.cargo.diagnosticos + ' diagnósticos que já tem continuam' }} no relatório.
+                {{ r.cargo.diagnosticos === 1 ? 'O diagnóstico que já tem continua' : 'Os ' + (r.cargo.diagnosticos | number) + ' diagnósticos que já tem continuam' }} no relatório.
               </p>
-              <button type="button" class="-my-1 min-h-11 shrink-0 rounded-full px-3 font-semibold text-abeto underline decoration-linha underline-offset-4 hover:decoration-abeto" (click)="desfazer(r.cargo)">
+              <button type="button" class="-my-1 min-h-12 lg:min-h-11 shrink-0 rounded-full px-3 font-semibold text-abeto underline decoration-linha underline-offset-4 hover:decoration-abeto" (click)="desfazer(r.cargo)">
                 Desfazer
               </button>
             </li>
@@ -167,7 +170,7 @@ export class SecaoCargos {
   );
 
   protected rotuloUso(n: number): string {
-    return n === 1 ? '1 líder já escolheu este cargo' : `${n} líderes já escolheram este cargo`;
+    return n === 1 ? '1 líder já escolheu este cargo' : `${numero(n)} líderes já escolheram este cargo`;
   }
 
   protected renomear(i: number, nome: string) {

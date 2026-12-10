@@ -28,21 +28,21 @@ import { haQuanto } from './situacoes';
         </div>
         <p class="text-right">
           <strong class="display block text-[28px] leading-none">{{ numero(l.x.pontos) }}</strong>
-          <span class="text-[12.5px] text-white/70">pontos no total</span>
+          <span class="text-[12.5px] text-white/70">{{ l.x.pontos === 1 ? 'ponto no total' : 'pontos no total' }}</span>
         </p>
       </div>
       <div class="trilho-nivel mt-4" role="progressbar" [attr.aria-valuenow]="Math.round(n.parte * 100)" aria-valuemin="0" aria-valuemax="100" [attr.aria-label]="n.proximo ? 'Caminho até ' + n.proximo.nome : 'Nível máximo'">
         <span [style.width.%]="n.parte * 100"></span>
       </div>
-      <p class="mt-2 text-[13.5px] text-white/80">{{ n.proximo ? 'Faltam ' + numero(n.faltam) + ' pontos para ' + n.proximo.nome : 'Chegou ao nível mais alto' }}</p>
+      <p class="mt-2 text-[13.5px] text-white/80">{{ falta() }}</p>
       @if (posicao(); as p) {
-        <p class="mt-3 text-[14px] font-semibold">{{ p.posicao }}º no ranking dos últimos {{ dados.periodo() }} dias · {{ numero(p.pontos) }} pontos</p>
+        <p class="mt-3 text-[14px] font-semibold">{{ p.posicao }}º no ranking dos últimos {{ dados.periodo() }} dias · {{ plural(p.pontos, 'ponto', 'pontos') }}</p>
       }
     </section>
 
     <section class="mt-6" aria-labelledby="lider-medalhas">
       <h3 id="lider-medalhas" class="sobretitulo">Medalhas · {{ l.x.medalhas.length }} de {{ todas.length }}</h3>
-      <ul class="mt-3 grid grid-cols-2 gap-2">
+      <ul class="mt-3 grid grid-cols-2 gap-2 xl:grid-cols-3">
         @for (id of todas; track id) {
           @let ganhou = quando(id);
           <li class="medalha-cartao" [class.medalha-falta]="ganhou === null">
@@ -75,7 +75,7 @@ import { haQuanto } from './situacoes';
       <h3 id="lider-pontos" class="sobretitulo">De onde vieram os pontos</h3>
       <ul class="bloco-lider bloco-lista mt-3 divide-y divide-linha/70">
         <li class="flex min-h-12 items-center justify-between gap-3 py-2 text-[14px]">
-          <span>Minutos de aula e palestra, no total</span>
+          <span>Minutos de aula, no total</span>
           <strong class="shrink-0 tabular-nums">+{{ numero(l.e.minutosTotal) }}</strong>
         </li>
         @for (ev of eventos(); track $index) {
@@ -98,6 +98,12 @@ export class LiderConquistasRh {
   protected readonly todas = Object.keys(MEDALHAS) as IdMedalha[];
 
   protected readonly nivel = computed(() => nivelDosPontos(this.lider().x.pontos));
+  /** Quanto falta para o próximo nível: "Falta 1 ponto para…", "Faltam 120 pontos para…". */
+  protected readonly falta = computed(() => {
+    const n = this.nivel();
+    if (!n.proximo) return 'Chegou ao nível mais alto';
+    return `${n.faltam === 1 ? 'Falta' : 'Faltam'} ${this.plural(n.faltam, 'ponto', 'pontos')} para ${n.proximo.nome}`;
+  });
   protected readonly posicao = computed(() => this.dados.ranking().find((r) => r.e.lider.id === this.lider().e.lider.id) ?? null);
   protected readonly eventos = computed(() => [...this.lider().x.eventos].sort((a, b) => a.ha - b.ha).slice(0, 6));
   protected readonly primeiro = computed(() => primeiroNome(this.lider().e.lider.nome));
@@ -128,5 +134,9 @@ export class LiderConquistasRh {
 
   protected numero(v: number): string {
     return v.toLocaleString('pt-BR');
+  }
+
+  protected plural(n: number, um: string, varios: string): string {
+    return `${this.numero(n)} ${n === 1 ? um : varios}`;
   }
 }

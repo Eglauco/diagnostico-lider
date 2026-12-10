@@ -9,6 +9,97 @@
   font-weight: 600;
   letter-spacing: -0.005em;
 }
+/* A fileira de um mentor: o rosto dele abre o título, na altura da linha (sem foto, as iniciais). */
+.pl-fileira-nome.com-mentor {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pl-fileira-mentor {
+  position: relative;
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #2a2c30;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.12);
+  color: var(--pl-texto-2);
+  font: 700 15px/1 var(--pl-fonte-titulo);
+  letter-spacing: 0.02em;
+  /* As iniciais não entram quando alguém seleciona o título para copiar. */
+  user-select: none;
+}
+.pl-fileira-mentor img {
+  object-fit: cover;
+}
+/* O nome que leva à página da fileira (a do mentor), com o "Ver tudo" que entra deslizando. */
+.pl-fileira-link {
+  display: inline-flex;
+  align-items: center;
+  gap: inherit;
+  min-height: 44px;
+  color: inherit;
+  text-decoration: none;
+}
+.pl-ver-tudo {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 2px;
+  color: var(--pl-destaque);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  opacity: 0;
+  transform: translateX(-10px);
+  transition:
+    opacity 280ms var(--pl-curva),
+    transform 420ms var(--pl-curva);
+}
+.pl-fileira-link:hover .pl-ver-tudo,
+.pl-fileira-link:focus-visible .pl-ver-tudo {
+  opacity: 1;
+  transform: none;
+}
+.pl-fileira-link:focus-visible {
+  border-radius: 6px;
+  outline: 2px solid #fff;
+  outline-offset: 4px;
+}
+/* No toque não existe "passar o mouse": a seta fica sempre à mostra, sem o texto. */
+@media (hover: none) {
+  .pl-ver-tudo {
+    opacity: 1;
+    transform: none;
+  }
+  .pl-ver-tudo-texto {
+    display: none;
+  }
+}
+@media (max-width: 699px) {
+  .pl-fileira-nome.com-mentor {
+    gap: 10px;
+  }
+  .pl-fileira-mentor {
+    width: 32px;
+    height: 32px;
+    font-size: 12.5px;
+  }
+}
+/* A frase das fileiras montadas no painel: colada no nome, mais leve, sem passar de uma linha boa de ler. */
+.pl-fileira-nome:has(+ .pl-fileira-frase) {
+  margin-bottom: 2px;
+}
+.pl-fileira-frase {
+  max-width: 62ch;
+  margin: 0 var(--pl-margem) 12px;
+  color: var(--pl-texto-2);
+  font-size: 15px;
+  line-height: 1.4;
+}
 
 /* A janela corta o trilho nas bordas da tela; o respiro de cima e de baixo guarda o contorno do foco. */
 .pl-janela {

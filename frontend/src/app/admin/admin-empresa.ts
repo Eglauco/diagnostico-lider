@@ -1,6 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { httpResource } from '@angular/common/http';
-import { Location } from '@angular/common';
+import { DecimalPipe, Location } from '@angular/common';
 import { RouterLink } from '@angular/router';
 
 import { FAIXAS, ORDEM_FAIXAS } from '../compartilhado/faixas';
@@ -16,7 +16,7 @@ import { KitQr } from './qr/kit-qr';
  */
 @Component({
   selector: 'app-admin-empresa',
-  imports: [KitQr, RouterLink],
+  imports: [DecimalPipe, KitQr, RouterLink],
   templateUrl: './admin-empresa.html',
   styleUrl: './admin.css',
   host: { class: 'block' },

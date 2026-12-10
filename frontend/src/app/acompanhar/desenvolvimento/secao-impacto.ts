@@ -1,9 +1,11 @@
-import { Component, computed, DOCUMENT, inject, signal } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
+import { Component, computed, DOCUMENT, effect, ElementRef, inject, signal, viewChild } from '@angular/core';
 
 import { Curva, PontoGrupo } from '../../compartilhado/curva';
 import { alturaNaCurva } from '../../compartilhado/curva-carreira';
 import { FAIXAS } from '../../compartilhado/faixas';
-import { telaDeComputador } from '../../compartilhado/util';
+import { numero } from '../../compartilhado/formatos';
+import { telaDeComputador, telaQueCombina } from '../../compartilhado/util';
 import { DadosDaAba } from './dados-da-aba';
 import { MINIMO_DE_RESPOSTAS } from './dados-lider';
 import { LiderCompleto, LinhaDoBenchmark } from './dados-time';
@@ -19,12 +21,12 @@ const decimal = (v: number | null | undefined) =>
 /**
  * Impacto: a escada do aprendizado ao resultado, desenhada sobre a subida da curva da carreira
  * (aprenderam, aplicaram, a equipe sentiu, a carreira andou, o negócio sentiu) e um bloco para cada
- * degrau: avaliações das trilhas, desafios práticos (com a validação do gestor), a pesquisa mensal
+ * degrau: avaliações dos conteúdos, desafios práticos (com a validação do gestor), a pesquisa mensal
  * com a equipe (anônima), o novo diagnóstico (só do grupo) e a retenção com a comparação de mercado.
  */
 @Component({
   selector: 'app-secao-impacto',
-  imports: [Curva, IconeDev],
+  imports: [Curva, DecimalPipe, IconeDev],
   host: { class: 'block' },
   templateUrl: './secao-impacto.html',
   styleUrls: ['./secoes.css', './desenvolvimento-grupo.css', './impacto.css'],
@@ -32,6 +34,17 @@ const decimal = (v: number | null | undefined) =>
 export class SecaoImpacto {
   protected readonly dados = inject(DadosDaAba);
   private readonly documento = inject(DOCUMENT);
+
+  constructor() {
+    // Acompanha a largura do cartão da pesquisa (ele só existe quando a seção tem a pesquisa).
+    effect((aoLimpar) => {
+      const caixa = this.caixaDaLinha()?.nativeElement;
+      if (!caixa) return;
+      const observador = new ResizeObserver(([e]) => this.larguraDaCaixa.set(Math.round(e.contentRect.width)));
+      observador.observe(caixa);
+      aoLimpar(() => observador.disconnect());
+    });
+  }
 
   protected readonly decimal = decimal;
   protected readonly porcentagem = porcentagem;
@@ -45,10 +58,11 @@ export class SecaoImpacto {
   // ---------------------------------------------------------------- a escada
   /**
    * A subida da curva da carreira, de 0 a 0,56 (antes do platô). O desenho tem a largura da tela (360 no
-   * celular, 1000 no computador), para os números dos degraus ficarem do mesmo tamanho nos dois.
+   * celular, 1000 no computador e 1320 a partir de 1.280 px), para os números dos degraus ficarem do
+   * mesmo tamanho em todos.
    */
   protected readonly subida = computed(() => {
-    const largura = this.computador() ? 1000 : 360;
+    const largura = this.largo() ? 1320 : this.computador() ? 1000 : 360;
     const altura = this.computador() ? 170 : 150;
     const a0 = alturaNaCurva(0);
     const a1 = alturaNaCurva(0.56);
@@ -68,8 +82,8 @@ export class SecaoImpacto {
     const i = this.dados.impacto();
     const delta = Math.round((p.media - p.anterior) * 10) / 10;
     return [
-      { id: 'aprenderam', titulo: 'Aprenderam', valor: decimal(a.media), texto: 'de nota média nas avaliações das trilhas' },
-      { id: 'aplicaram', titulo: 'Aplicaram', valor: String(d.validados.length), texto: d.validados.length === 1 ? 'desafio prático validado' : 'desafios práticos validados' },
+      { id: 'aprenderam', titulo: 'Aprenderam', valor: decimal(a.media), texto: 'de nota média nas avaliações dos conteúdos' },
+      { id: 'aplicaram', titulo: 'Aplicaram', valor: numero(d.validados.length), texto: d.validados.length === 1 ? 'desafio prático validado' : 'desafios práticos validados' },
       { id: 'equipe', titulo: 'A equipe sentiu', valor: decimal(p.media), texto: `de 5 na pesquisa com a equipe${delta ? ` (${delta > 0 ? '+' : '−'}${decimal(Math.abs(delta))} no mês)` : ''}` },
       { id: 'carreira', titulo: 'A carreira andou', valor: g ? `+${g.depois.media - g.antes.media}` : '—', texto: g ? 'pontos no índice de quem refez o diagnóstico' : 'abre com 3 líderes que refizeram o diagnóstico' },
       {
@@ -116,10 +130,13 @@ export class SecaoImpacto {
   protected readonly porLiderVisivel = computed(() => this.dados.pesquisa().porLider.filter((x) => x.visivel));
   protected readonly escondidos = computed(() => this.dados.pesquisa().porLider.filter((x) => !x.visivel).length);
   protected readonly pontoAtivo = signal<number | null>(null);
+  /** O cartão da linha, medido na tela: o desenho tem a largura dele, sem esticar o texto dos meses. */
+  private readonly caixaDaLinha = viewChild<ElementRef<HTMLElement>>('caixaDaLinha');
+  protected readonly larguraDaCaixa = signal(0);
   /** A linha dos 6 meses: escala de 1 a 5 aproximada (a linha pode começar acima de zero). */
   protected readonly linha = computed(() => {
     const valores = this.dados.pesquisa().historico;
-    const largura = 320;
+    const largura = Math.max(280, this.larguraDaCaixa() || 320);
     const altura = 120;
     const min = Math.max(1, Math.floor((Math.min(...valores) - 0.3) * 2) / 2);
     const max = Math.min(5, Math.ceil((Math.max(...valores) + 0.3) * 2) / 2);
@@ -148,6 +165,7 @@ export class SecaoImpacto {
   // ---------------------------------------------------------------- novo diagnóstico (do grupo)
   protected readonly momento = signal<'antes' | 'depois'>('depois');
   private readonly computador = telaDeComputador();
+  private readonly largo = telaQueCombina('(min-width: 80rem)');
   protected readonly larguraDaCurva = computed(() => (this.computador() ? 420 : 340));
   protected readonly pontosDaCurva = computed<PontoGrupo[]>(() => {
     const g = this.dados.grupo();
@@ -156,7 +174,7 @@ export class SecaoImpacto {
   });
 
   protected textoDasFaixas(faixas: { codigo: string; quantidade: number }[]): string {
-    return faixas.map((f) => `${FAIXAS[f.codigo]?.rotulo ?? f.codigo} ${f.quantidade}`).join(', ');
+    return faixas.map((f) => `${FAIXAS[f.codigo]?.rotulo ?? f.codigo} ${numero(f.quantidade)}`).join(', ');
   }
 
   // ---------------------------------------------------------------- comparação

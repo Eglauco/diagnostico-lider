@@ -3,6 +3,7 @@ package br.com.diagnosticolider.notificacao;
 import java.time.Duration;
 import java.util.Base64;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -58,9 +59,10 @@ class ResendEmailSender implements EmailSender {
 		this.esperar = esperar;
 	}
 
-	@JsonInclude(JsonInclude.Include.NON_NULL)
-	record Requisicao(String from, List<String> to, String subject, String html, List<AnexoResend> attachments,
-			@JsonProperty("reply_to") String replyTo) {
+	/** text: a versão em texto puro; headers: os cabeçalhos extras (o List-Unsubscribe do descadastro). */
+	@JsonInclude(JsonInclude.Include.NON_EMPTY)
+	record Requisicao(String from, List<String> to, String subject, String html, String text, List<AnexoResend> attachments,
+			@JsonProperty("reply_to") String replyTo, Map<String, String> headers) {
 	}
 
 	/** content_id: imagem embutida (cid:); sem ele, anexo comum. */
@@ -82,8 +84,11 @@ class ResendEmailSender implements EmailSender {
 			.stream()
 			.map(a -> new AnexoResend(a.nome(), Base64.getEncoder().encodeToString(a.conteudo()), a.cid()))
 			.toList();
-		var corpo = new Requisicao(remetente, m.para(), m.assunto(), m.html(), anexos, responderPara);
-		String chave = UUID.randomUUID().toString();
+		var corpo = new Requisicao(remetente, m.para(), m.assunto(), m.html(), m.extras().texto(), anexos, responderPara,
+				m.extras().cabecalhos());
+		// A mesma chave nas novas tentativas: o Resend não manda duas vezes. Quem chama pode dar a dele (o resumo
+		// semanal de uma pessoa numa semana), que vale também entre duas rodadas do agendador.
+		String chave = m.extras().chave() != null ? m.extras().chave() : UUID.randomUUID().toString();
 		for (int tentativa = 1;; tentativa++) {
 			try {
 				RespostaResend resposta = http.post()

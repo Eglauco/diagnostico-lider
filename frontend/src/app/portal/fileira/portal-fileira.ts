@@ -1,11 +1,14 @@
+import { NgOptimizedImage, NgTemplateOutlet } from '@angular/common';
 import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { MANTER_ROLAGEM } from '../../compartilhado/rolagem';
 import { PortalCapa } from '../capa/portal-capa';
 import { PortalCartao } from '../cartao/portal-cartao';
-import { duracao, nomeDoTipo, Titulo } from '../catalogo';
+import { duracao, iniciais, Mentor, Titulo } from '../catalogo';
+import { CatalogoDoPortal } from '../catalogo-do-portal';
 import { Icone } from '../icone';
+import { FocoDaFoto } from '../imagens';
 import { NUMEROS_DO_TOP } from './numeros-top10';
 import { Sobreposicoes, Variante } from '../sobreposicoes';
 import { TelaDoPortal } from '../tela';
@@ -19,21 +22,32 @@ let contador = 0;
  */
 @Component({
   selector: 'app-portal-fileira',
-  imports: [RouterLink, PortalCapa, PortalCartao, Icone],
+  imports: [NgOptimizedImage, NgTemplateOutlet, RouterLink, PortalCapa, PortalCartao, Icone, FocoDaFoto],
   templateUrl: './portal-fileira.html',
   styleUrl: './portal-fileira.css',
 })
 export class PortalFileira {
   readonly nome = input.required<string>();
+  /** A linha embaixo do nome (as fileiras montadas no painel podem ter). */
+  readonly frase = input('');
   readonly itens = input.required<Titulo[]>();
   readonly variante = input<Variante>('padrao');
+  /** Numerada pela ordem que o painel escolheu, não por um ranking: o rótulo diz "1º", não "1º lugar". */
+  readonly ordem = input(false);
   /** Vagas de cartão reservadas à esquerda (a faixa de coleção põe o painel ali). */
   readonly reservados = input(0);
   /** Sem o título à mostra (a faixa de coleção tem o seu); continua lá para leitores de tela. */
   readonly nomeVisivel = input(true);
+  /** A fileira de um mentor: a foto dele (ou as iniciais) vai antes do nome. */
+  readonly mentor = input<Mentor | null>(null);
+  /** Para onde o nome leva (a página do mentor); sem ele, o nome é só o título. */
+  readonly link = input<string[] | null>(null);
+
+  protected readonly iniciais = iniciais;
 
   protected readonly tela = inject(TelaDoPortal);
   protected readonly sobreposicoes = inject(Sobreposicoes);
+  private readonly catalogo = inject(CatalogoDoPortal);
   protected readonly manter = MANTER_ROLAGEM;
   protected readonly idDoNome = `pl-fileira-${++contador}`;
   /** As duas camadas do número do Top 10: o contorno e, por cima, o miolo da cor do fundo. */
@@ -76,6 +90,6 @@ export class PortalFileira {
   }
 
   protected rotuloTop(t: Titulo, posicao: number): string {
-    return `${posicao}º lugar: ${t.nome}, ${nomeDoTipo(t)}, ${duracao(t)}`;
+    return `${posicao}º${this.ordem() ? '' : ' lugar'}: ${t.nome}, ${this.catalogo.nomeDaCategoria(t)}, ${duracao(t)}`;
   }
 }

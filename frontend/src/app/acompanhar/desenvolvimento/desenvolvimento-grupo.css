@@ -1,4 +1,4 @@
-/* O que mudou no time: a curva antes e depois, as faixas, as dimensões e o relatório impresso. */
+/* O que mudou no time: a curva antes e depois, as faixas e as dimensões. */
 
 .botao-momento {
   min-height: 40px;
@@ -8,6 +8,11 @@
   font-size: 14px;
   font-weight: 600;
   transition: background-color 180ms, color 180ms;
+}
+@media (width < 64rem) {
+  .botao-momento {
+    min-height: 48px;
+  }
 }
 .botao-momento[aria-pressed='true'] {
   background: #fff;
@@ -72,25 +77,3 @@
   transform: none;
 }
 
-/* O relatório que sai na impressão (o resto da página some: ver styles.css). */
-.relatorio-portal {
-  color: #111;
-  font-family: var(--font-sans);
-  font-size: 13px;
-}
-.relatorio-portal table {
-  width: 100%;
-  border-collapse: collapse;
-}
-.relatorio-portal th,
-.relatorio-portal td {
-  padding: 5px 8px 5px 0;
-  border-bottom: 1px solid #ddd;
-  font-weight: 400;
-  text-align: left;
-  vertical-align: top;
-}
-.relatorio-portal thead th,
-.relatorio-portal tbody th {
-  font-weight: 600;
-}

@@ -1,6 +1,7 @@
 import { afterNextRender, Component, computed, DestroyRef, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
 
 import { primeiroNome } from '../rh-api';
+import { AvisoDaAba } from './aviso-da-aba';
 import { DadosDaAba } from './dados-da-aba';
 import { LiderCompleto, pautaDoUmAUm, textoDaPauta } from './dados-time';
 import { IconeDev } from './icone-dev';
@@ -11,7 +12,7 @@ import { IconeDev } from './icone-dev';
  */
 @Component({
   selector: 'app-pauta-rh',
-  imports: [IconeDev],
+  imports: [AvisoDaAba, IconeDev],
   styleUrls: ['./folha.css', './secoes.css'],
   template: `
     <dialog #folha class="folha folha-centro" aria-labelledby="pauta-titulo" (close)="fechar.emit()" (click)="cliqueFora($event)">
@@ -54,6 +55,7 @@ import { IconeDev } from './icone-dev';
           <p class="sr-only" aria-live="polite">{{ copiada() ? 'Pauta copiada' : '' }}</p>
         </div>
       </div>
+      <app-aviso-da-aba />
     </dialog>
   `,
 })

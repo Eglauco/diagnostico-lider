@@ -26,6 +26,16 @@ export function dataCompleta(iso: string | null | undefined): string {
   return iso ? COMPLETA.format(new Date(iso)) : '—';
 }
 
+const NUMERO = new Intl.NumberFormat('pt-BR');
+
+/**
+ * "10.000": contagens de líderes, respostas e pessoas, com ponto de milhar. Nos templates, o pipe
+ * `number` faz o mesmo (o app roda em pt-BR).
+ */
+export function numero(n: number): string {
+  return NUMERO.format(n);
+}
+
 /** Tempo entre dois instantes: "menos de 1 min", "3 min", "1 h 05 min". */
 export function duracao(inicio: string | null | undefined, fim: string | null | undefined): string | null {
   if (!inicio || !fim) return null;

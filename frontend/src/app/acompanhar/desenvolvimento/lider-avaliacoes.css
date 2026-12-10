@@ -1,0 +1,400 @@
+/* A aba Avaliações do painel do líder, depois de lider-ritmo.css (o cartão, os botões do relatório, os números, o "Como ler" e o carregando). */
+
+[data-tom='alerta'] {
+  --tom: #c2364b;
+  --fundo: #fdedef;
+  --texto: #a52b40;
+}
+[data-tom='atencao'] {
+  --tom: #a86a00;
+  --fundo: #fbf0dc;
+  --texto: #855300;
+}
+
+.titulo-da-secao {
+  color: var(--color-abeto-2);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.titulo-da-secao .conta {
+  margin-left: 4px;
+  color: var(--color-abeto-3);
+}
+
+/* O resumo: os números dentro do cartão, em névoa (2 no celular, 4 no computador). */
+.numeros {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.numeros .numero {
+  background: var(--color-nevoa-2);
+  box-shadow: none;
+}
+@media (width >= 64rem) {
+  .numeros {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.baixa {
+  color: #a52b40;
+}
+
+/*
+ * Os pontos de atenção: um cartão por tipo, com a cor e o ícone dele, a ideia para a conversa (uma vez só)
+ * e os módulos, um por linha (dois cartões por linha no computador).
+ */
+.pontos {
+  display: grid;
+  gap: 8px;
+}
+@media (width >= 64rem) {
+  .pontos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+.grupo {
+  padding: 14px 16px 4px 14px;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow:
+    inset 3px 0 0 var(--tom),
+    inset 0 0 0 1px rgb(210 221 216 / 0.7);
+}
+.grupo[data-tipo='abaixo'] {
+  --tom: #c2364b;
+  --fundo: #fdedef;
+  --texto: #a52b40;
+}
+.grupo[data-tipo='tentativas'],
+.grupo[data-tipo='custou'],
+.grupo[data-tipo='rapida'] {
+  --tom: #a86a00;
+  --fundo: #fbf0dc;
+  --texto: #855300;
+}
+.grupo[data-tipo='sem-avaliacao'] {
+  --tom: #7d918b;
+  --fundo: var(--color-nevoa);
+  --texto: var(--color-abeto-2);
+}
+.grupo-topo {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.ponto-icone {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--fundo);
+  color: var(--texto);
+}
+.grupo-titulo {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.grupo-conta {
+  margin-top: 1px;
+  color: var(--texto);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.ponto-conversa {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  background: var(--color-nevoa-2);
+  color: var(--color-abeto-2);
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+.ponto-conversa strong {
+  color: var(--color-abeto);
+}
+.grupo-modulos {
+  margin-top: 6px;
+}
+.grupo-modulos li {
+  padding: 9px 0;
+}
+.grupo-modulos li + li {
+  border-top: 1px solid rgb(210 221 216 / 0.5);
+}
+.ponto-onde {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.ponto-texto {
+  margin-top: 2px;
+  color: var(--color-abeto-2);
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+/* "Ver os outros 7": a mesma linha do "Ver as tentativas" dos módulos (as regras estão juntas, lá). */
+.ver-mais {
+  width: 100%;
+  border-top: 1px solid rgb(210 221 216 / 0.7);
+  text-align: left;
+}
+
+.tudo-certo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: 18px;
+  background: #e2f2ea;
+  color: #17714a;
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+/* Os módulos de um conteúdo: um cartão cada (dois por linha no computador). */
+.modulos {
+  display: grid;
+  gap: 8px;
+}
+@media (width >= 64rem) {
+  .modulos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+}
+.modulo {
+  padding: 14px 16px 6px;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px rgb(210 221 216 / 0.7);
+}
+.modulo-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+/* 120px para o nome: o selo mais longo ("Passou de primeira") cabe ao lado já em 375px. */
+.modulo-topo > div {
+  min-width: 0;
+  flex: 1 1 120px;
+}
+.modulo-rotulo {
+  color: var(--color-abeto-2);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+.modulo-nome {
+  margin-top: 1px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.chip {
+  display: inline-flex;
+  min-height: 28px;
+  flex: none;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px 3px 8px;
+  border-radius: 999px;
+  background: var(--fundo);
+  color: var(--texto);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* As notas: a 1ª, a melhor e a última (ou só a nota, numa tentativa). */
+.notas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+.notas dt {
+  color: var(--color-abeto-2);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.notas dd {
+  margin-top: 1px;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.notas dd.baixa {
+  color: #a52b40;
+}
+
+/* A trilha das tentativas: da primeira à última, com a linha do 7,0. Bolinha cheia passou; vazada, não. */
+.trilha {
+  position: relative;
+  height: 48px;
+  margin: 12px 0 4px;
+}
+.trilha svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.trilha-corte {
+  stroke: var(--color-abeto-3);
+  stroke-dasharray: 3 3;
+  stroke-width: 1;
+}
+.trilha-linha {
+  fill: none;
+  stroke: rgb(15 43 38 / 0.35);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+.trilha-ponto {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow:
+    inset 0 0 0 2.5px #c2364b,
+    0 0 0 2px #fff;
+}
+.trilha-ponto.passou {
+  background: #1f8a5b;
+  box-shadow: 0 0 0 2px #fff;
+}
+.trilha-sete {
+  position: absolute;
+  right: 0;
+  padding-left: 4px;
+  background: #fff;
+  color: var(--color-abeto-2);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  transform: translateY(-50%);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Cada tentativa: fechado, com a quantidade e quando foi a última (o "Ver os outros" dos pontos usa a mesma linha). */
+.tentativas {
+  margin-top: 6px;
+  border-top: 1px solid rgb(210 221 216 / 0.7);
+}
+.tentativas summary,
+.ver-mais {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.tentativas summary::-webkit-details-marker {
+  display: none;
+}
+.tentativas summary::after,
+.ver-mais::after {
+  width: 8px;
+  height: 8px;
+  flex: none;
+  margin: -4px 4px 0 auto;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  content: '';
+  transform: rotate(45deg);
+  transition: transform 160ms;
+}
+.tentativas[open] summary::after,
+.ver-mais[aria-expanded='true']::after {
+  margin-top: 4px;
+  transform: rotate(-135deg);
+}
+.tentativas summary:focus-visible,
+.ver-mais:focus-visible {
+  border-radius: 8px;
+  outline: 2px solid var(--color-acao);
+  outline-offset: 2px;
+}
+.tentativas .quando {
+  color: var(--color-abeto-2);
+  font-size: 13px;
+  font-weight: 500;
+}
+.tentativas ol {
+  padding-bottom: 8px;
+}
+.tentativa {
+  display: grid;
+  grid-template-columns: 28px 46px minmax(0, 1fr);
+  align-items: baseline;
+  gap: 2px 8px;
+  padding: 8px 0;
+  border-top: 1px solid rgb(210 221 216 / 0.5);
+}
+.tentativa-numero {
+  color: var(--color-abeto-2);
+  font-size: 13px;
+  font-weight: 700;
+}
+.tentativa-nota {
+  padding: 2px 0;
+  border-radius: 8px;
+  background: #e2f2ea;
+  color: #17714a;
+  font-size: 14px;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.tentativa-nota.baixa {
+  background: #fdedef;
+  color: #a52b40;
+}
+.tentativa-info {
+  color: var(--color-abeto-2);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.tentativa-info app-icone-dev {
+  display: inline-block;
+  vertical-align: -2px;
+}
+
+.modulo-falta {
+  margin: 10px 0 10px;
+  color: var(--color-abeto-2);
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tentativas summary::after,
+  .ver-mais::after {
+    transition: none;
+  }
+}

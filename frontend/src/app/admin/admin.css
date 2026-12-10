@@ -97,6 +97,13 @@ tbody tr {
     color 180ms,
     box-shadow 180ms;
 }
+/* No toque (celular e tablet), 48 px de alvo nos chips e no seletor. */
+@media (pointer: coarse), (width < 64rem) {
+  .chip,
+  .segmentado button {
+    min-height: 48px;
+  }
+}
 .segmentado button:hover {
   color: var(--color-abeto);
 }
@@ -245,7 +252,9 @@ tbody tr {
 }
 
 /* Diálogo largo (revisão da planilha, detalhe do convite): quase a tela toda no celular;
-   no computador, até 60rem. O conteúdo rola por dentro, com cabeçalho e rodapé fixos. */
+   no computador, até 60rem. O conteúdo rola por dentro, com cabeçalho e rodapé fixos. A área que
+   rola leva `relative`: sem isso, o que nela é position: absolute (como os textos só para leitores
+   de tela) fica preso à janela, fora da rolagem, e a janela ganha uma segunda barra. */
 .dialogo-largo {
   height: 92dvh;
 }

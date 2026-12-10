@@ -69,7 +69,9 @@
   .curva svg { display: block; width: 100%; height: auto; margin-top: 3mm; overflow: visible; }
   .curva .rot { font-size: 10.5px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; fill: var(--abeto-3); }
   .curva .pilula { font-size: 11.5px; font-weight: 600; fill: #fff; }
-  .ponto { stroke: #fff; stroke-width: 1.4; }
+  /* As bolinhas ficam em cima do traço: o contorno branco separa as duas, como uma conta num fio. */
+  .curva .ponto { stroke: #fff; stroke-width: 2.4; paint-order: stroke; }
+  .curva .numero { font-size: 11px; font-weight: 600; fill: var(--abeto); font-variant-numeric: tabular-nums; }
   .p-TRAVADA, .f-TRAVADA i { fill: var(--travada); background: var(--travada); }
   .p-PLATO, .f-PLATO i { fill: var(--plato); background: var(--plato); }
   .p-ASCENSAO, .f-ASCENSAO i { fill: var(--ascensao); background: var(--ascensao); }
@@ -125,7 +127,7 @@
 
       <div class="indicadores">
         <div class="indicador c-concluidos">
-          <strong class="display"><th:block th:text="${r.resumo.concluidos}">30</th:block><small th:text="|${r.resumo.taxaConclusao}%|">81%</small></strong>
+          <strong class="display"><th:block th:text="${#numbers.formatInteger(r.resumo.concluidos, 1, 'POINT')}">30</th:block><small th:text="|${r.resumo.taxaConclusao}%|">81%</small></strong>
           <span>Concluídos</span>
         </div>
         <div class="indicador c-andamento">
@@ -142,10 +144,10 @@
         <figcaption>
           <strong>Onde estão os líderes</strong>
           <span class="legenda">
-            <span th:each="f : ${r.faixas}" th:class="|f-${f.codigo}|"><i></i><th:block th:text="${f.rotulo}">Platô</th:block> <b th:text="${f.quantidade}">12</b> <th:block th:text="|· ${f.percentual}%|">· 40%</th:block></span>
+            <span th:each="f : ${r.faixas}" th:class="|f-${f.codigo}|"><i></i><th:block th:text="${f.rotulo}">Platô</th:block> <b th:text="${#numbers.formatInteger(f.quantidade, 1, 'POINT')}">12</b> <th:block th:text="|· ${f.percentual}%|">· 40%</th:block></span>
           </span>
         </figcaption>
-        <svg th:attr="viewBox=|0 0 ${c.largura} ${c.altura}|" role="img" aria-label="Curva da carreira com a posição de cada líder">
+        <svg th:attr="viewBox=|0 0 ${c.largura} ${c.altura}|" role="img" aria-label="Curva da carreira com quantos líderes estão em cada trecho">
           <defs>
             <linearGradient id="brilho" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0" stop-color="#FF5B37" stop-opacity="0.16"/>
@@ -160,7 +162,10 @@
             <rect th:attr="x=${m.x - 70},y=${m.y}" width="140" height="22" rx="11" fill="#0F2B26"/>
             <text class="pilula" text-anchor="middle" th:attr="x=${m.x},y=${m.y + 15}" th:text="|Média da lista: ${r.resumo.indiceMedio}|">Média da lista: 62</text>
           </g>
-          <circle th:each="pt : ${r.curva.pontos}" th:class="|ponto p-${pt.faixa}|" th:attr="cx=${pt.x},cy=${pt.y},r=${r.curva.raio}"/>
+          <!-- Uma bolinha por trecho do índice, com a área proporcional à quantidade e o número ao lado. -->
+          <circle th:each="b : ${r.curva.bolinhas}" th:class="|ponto p-${b.faixa}|" th:attr="cx=${b.x},cy=${b.y},r=${b.r}"/>
+          <text th:each="b : ${r.curva.bolinhas}" class="numero" text-anchor="middle" dominant-baseline="central"
+                th:attr="x=${b.numeroX},y=${b.numeroY}" th:text="${b.texto}">12</text>
           <text class="rot" text-anchor="middle" th:attr="x=${c.subida.x},y=${c.subida.y}" th:text="${c.subida.texto}">Subida</text>
           <text class="rot" text-anchor="middle" th:attr="x=${c.plato.x},y=${c.plato.y}" th:text="${c.plato.texto}">Platô</text>
           <text class="rot" text-anchor="middle" th:attr="x=${c.queda.x},y=${c.queda.y}" th:text="${c.queda.texto}">Queda</text>

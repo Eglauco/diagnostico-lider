@@ -100,6 +100,10 @@
 .pl-icone-botao:hover {
   background: rgba(255, 255, 255, 0.14);
 }
+/* O sino é um link para a página de avisos no celular e o botão do painel no computador. */
+.pl-sino-link {
+  display: none;
+}
 .pl-contador {
   position: absolute;
   top: 5px;
@@ -124,12 +128,23 @@
   overflow: hidden;
   border: 1px solid transparent;
   border-radius: 999px;
-  transition: width 300ms var(--pl-curva), border-color 200ms, background-color 200ms;
+  transition:
+    width 300ms var(--pl-curva),
+    margin-left 300ms var(--pl-curva),
+    border-color 200ms,
+    background-color 200ms;
 }
+/* Aberta, a pílula cresce para a esquerda, por cima do fim do menu quando falta espaço: o lugar
+   dela na linha continua o da lupa, e o sino e o avatar não saem da tela. O fundo quase opaco
+   esconde o que fica embaixo. */
 .pl-busca.aberta {
-  width: min(330px, 34vw);
+  --largura-busca: min(330px, 34vw);
+  width: var(--largura-busca);
+  margin-left: calc(44px - var(--largura-busca));
   border-color: rgba(255, 255, 255, 0.55);
-  background: rgba(0, 0, 0, 0.74);
+  background: rgba(11, 12, 13, 0.96);
+  /* Uma sombra à esquerda apaga aos poucos o item do menu que fica cortado. */
+  box-shadow: -22px 0 18px -8px rgba(11, 12, 13, 0.92);
 }
 .pl-busca.aberta:focus-within {
   border-color: #fff;
@@ -255,37 +270,10 @@
 }
 
 .pl-painel-avisos {
-  width: 380px;
-}
-.pl-aviso {
-  display: flex;
-  gap: 12px;
-  padding: 10px 14px;
-}
-.pl-aviso:hover {
-  background: rgba(255, 255, 255, 0.07);
-}
-.pl-aviso-foto {
-  position: relative;
-  flex: none;
-  width: 112px;
-  aspect-ratio: 16 / 9;
-  overflow: hidden;
-  border-radius: 6px;
-}
-.pl-aviso-foto img {
-  object-fit: cover;
-}
-.pl-aviso-texto {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  font-size: 14px;
-  line-height: 1.35;
-}
-.pl-aviso-texto small {
-  color: var(--pl-texto-3);
-  font-size: 12px;
+  width: 420px;
+  padding: 8px 0 6px;
+  /* Opaco: a lista é longa e a foto do topo não deve aparecer por trás dos avisos. */
+  background: #111214;
 }
 
 .pl-painel-perfil {
@@ -313,6 +301,14 @@
 .pl-sair:hover {
   background: rgba(255, 255, 255, 0.07);
   text-decoration: underline;
+}
+.pl-perfil-privacidade {
+  margin: 0 0 6px;
+  padding: 0 16px 10px;
+  border-bottom: 1px solid var(--pl-linha);
+  color: var(--pl-texto-3);
+  font-size: 12px;
+  line-height: 1.4;
 }
 .pl-perfil-nome small {
   display: block;
@@ -350,13 +346,50 @@ button:focus-visible {
     display: block;
   }
 }
+/* Com mais categorias no menu, ele vira o "Navegar" mais cedo (e sempre, com muitas): não passa da tela. */
+@media (max-width: 1439px) {
+  :host(.menu-longo) .pl-menu {
+    display: none;
+  }
+  :host(.menu-longo) .pl-navegar {
+    display: block;
+  }
+}
+:host(.menu-muito-longo) .pl-menu {
+  display: none;
+}
+:host(.menu-muito-longo) .pl-navegar {
+  display: block;
+}
 @media (max-width: 599px) {
+  /* Logo, Navegar e três alvos de 48 px (busca, sino e perfil) cabem em 360 px. */
   .pl-cab {
-    gap: 12px;
+    gap: 8px;
     height: 64px;
   }
   .pl-logo img {
-    height: 32px;
+    height: 28px;
+  }
+  .pl-navegar-botao {
+    min-height: 48px;
+  }
+  .pl-acoes {
+    gap: 0;
+  }
+  .pl-busca {
+    width: 48px;
+    height: 48px;
+  }
+  .pl-busca .pl-icone-botao {
+    width: 46px;
+    height: 46px;
+  }
+  /* O alvo do perfil passa um pouco da margem; o avatar fica alinhado com ela. */
+  .pl-avatar-botao {
+    justify-content: center;
+    min-width: 48px;
+    min-height: 48px;
+    margin-right: -7px;
   }
   .pl-busca.aberta {
     position: absolute;
@@ -364,7 +397,17 @@ button:focus-visible {
     left: var(--pl-margem);
     z-index: 2;
     width: auto;
+    margin-left: 0;
   }
+  .pl-sino-link {
+    display: grid;
+    width: 48px;
+    height: 48px;
+  }
+  .pl-sino-botao {
+    display: none;
+  }
+  /* Se a janela estreitar com o painel aberto, ele ocupa a largura da tela. */
   .pl-painel-avisos {
     position: fixed;
     top: 64px;
@@ -389,5 +432,10 @@ button:focus-visible {
     min-height: 48px;
     padding-top: 0;
     padding-bottom: 0;
+  }
+}
+@media (max-width: 374px) {
+  .pl-logo img {
+    height: 25px;
   }
 }

@@ -1,0 +1,631 @@
+/*
+ * O painel de um conteúdo: a base é a do painel do líder (lider-portal.css: o tamanho, o topo, as duas
+ * colunas, as abas e o passar de um em um); aqui fica só o que é dele.
+ */
+
+/* A capa no topo, no lugar das iniciais do líder. */
+.conteudo-capa {
+  flex: none;
+  width: 64px;
+  height: 36px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--color-abeto) 10%, transparent);
+  object-fit: cover;
+}
+@media (width >= 64rem) {
+  .conteudo-capa {
+    width: 112px;
+    height: 63px;
+    border-radius: 14px;
+  }
+}
+
+/* O cargo escolhido na aba também vale aqui: o aviso e o jeito de ver todos. */
+.nota-do-cargo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 8px;
+  margin: -6px 0 6px;
+  color: var(--color-abeto-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+.nota-do-cargo button {
+  min-height: 44px;
+  color: var(--color-abeto);
+  text-decoration: underline;
+  text-decoration-color: var(--color-linha);
+  text-underline-offset: 4px;
+}
+.nota-do-cargo button:hover {
+  text-decoration-color: var(--color-abeto);
+}
+
+/* Quem concluiu, está fazendo, parou e não começou: uma barra só, 2 px de ar entre as partes. */
+.estados-barra {
+  display: flex;
+  gap: 2px;
+  height: 12px;
+}
+.estados-barra span {
+  min-width: 4px;
+  border-radius: 4px;
+}
+/* Os estados embaixo da barra: o número e o nome; tocar abre a lista só com eles. */
+.estados {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.estado {
+  display: grid;
+  min-height: 52px;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 8px;
+  padding: 6px 12px;
+  border-radius: 14px;
+  background: var(--color-nevoa-2);
+  text-align: left;
+  transition:
+    background-color 160ms,
+    box-shadow 160ms;
+}
+.estado:hover:not(:disabled) {
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--color-abeto-3);
+}
+.estado:focus-visible {
+  outline: 2px solid var(--color-acao);
+  outline-offset: 2px;
+}
+.estado:disabled {
+  opacity: 0.55;
+}
+.estado i {
+  grid-row: span 2;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.estado strong {
+  font-family: var(--font-display);
+  font-size: 19px;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.estado span {
+  overflow: hidden;
+  color: var(--color-abeto-2);
+  font-size: 12.5px;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sem-acesso {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  margin-top: 2px;
+  color: var(--color-abeto-2);
+  font-size: 13px;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--color-linha);
+  text-underline-offset: 4px;
+}
+
+/* As ações pequenas: dividem a linha por igual (uma, duas ou três). */
+.acoes-rapidas {
+  display: flex;
+  gap: 8px;
+}
+.acoes-rapidas .acao-rapida {
+  min-width: 0;
+  flex: 1 1 0;
+}
+
+/* Os números: dois por linha no celular e no resumo; três no detalhe do tablet; quatro nas avaliações. */
+.numeros-conteudo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+@media (width >= 48rem) and (width < 64rem) {
+  .lider-detalhe .numeros-conteudo {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (width >= 48rem) {
+  .lider-detalhe .numeros-quatro {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.numero {
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px rgb(210 221 216 / 0.7);
+}
+.numero dt {
+  color: var(--color-abeto-2);
+  font-size: 13px;
+  line-height: 1.3;
+}
+.valor {
+  margin-top: 2px;
+  font-family: var(--font-display);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.valor span {
+  color: var(--color-abeto-2);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 600;
+}
+.valor-texto {
+  font-size: 19px;
+  line-height: 1.2;
+}
+.detalhe {
+  margin-top: 2px;
+  color: var(--color-abeto-2);
+  font-size: 12.5px;
+  line-height: 1.3;
+}
+.baixa {
+  color: #a52b40;
+}
+
+/* Perto dos outros conteúdos: este conteúdo e a média dos outros, uma barra embaixo da outra. */
+.comparacao + .comparacao {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-linha);
+}
+.comparar {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr) 2.75rem;
+  align-items: center;
+  gap: 8px 10px;
+  margin-top: 10px;
+  color: var(--color-abeto-2);
+  font-size: 13px;
+}
+.comparar strong {
+  color: var(--color-abeto);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.comparar .parte-dos-outros {
+  background: var(--color-abeto-3);
+}
+
+/* O período da seção de horários, dentro do painel (o mesmo filtro da aba). */
+.periodos-mini {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--color-linha);
+}
+.periodos-mini button {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 999px;
+  color: var(--color-abeto-2);
+  font-size: 13.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    background-color 180ms,
+    color 180ms;
+}
+.periodos-mini button[aria-pressed='true'] {
+  background: var(--color-acao);
+  color: var(--color-sobre-acao);
+}
+.periodos-mini button:focus-visible {
+  outline: 2px solid var(--color-acao);
+  outline-offset: 2px;
+}
+
+/* Aula a aula: um cartão por aula, com até onde chegam, o que acontece nela e quem parou. */
+.aulas {
+  display: grid;
+  gap: 8px;
+}
+.aula {
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px rgb(210 221 216 / 0.7);
+}
+.aula-queda {
+  box-shadow: inset 0 0 0 1.5px #e4a5b0;
+}
+.aula-numero {
+  display: grid;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--color-nevoa-2);
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.trilho-fino {
+  height: 6px;
+}
+.aula-fatos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+.fato {
+  display: inline-flex;
+  min-height: 26px;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--color-nevoa-2);
+  color: var(--color-abeto);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.fato-ruim {
+  background: #fdedef;
+  color: #a52b40;
+}
+.parados {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-linha);
+}
+.parado {
+  display: flex;
+  width: 100%;
+  min-height: 52px;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 0;
+  font-size: 14px;
+  line-height: 1.3;
+  text-align: left;
+}
+.parado:hover .parado-nome {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.parado:focus-visible {
+  border-radius: 10px;
+  outline: 2px solid var(--color-acao);
+  outline-offset: 2px;
+}
+.nota-tempo {
+  display: flex;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: var(--color-nevoa-2);
+  color: var(--color-abeto-2);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.ir-avaliacao {
+  display: flex;
+  width: 100%;
+  min-height: 56px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 16px;
+  background: var(--color-nevoa-2);
+  box-shadow: inset 0 0 0 1px var(--color-linha);
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: left;
+  transition:
+    background-color 160ms,
+    box-shadow 160ms;
+}
+.ir-avaliacao:hover {
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--color-abeto-3);
+}
+
+/* Os líderes: os filtros rolam de lado no celular; cada líder é uma linha que abre o painel dele.
+   Só as margens dos lados: a de cima vem do template (mt-5, como o começo das outras abas). */
+.chips-rolam {
+  display: flex;
+  gap: 8px;
+  margin-inline: calc(-1 * var(--margem));
+  padding: 2px var(--margem);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.chips-rolam::-webkit-scrollbar {
+  display: none;
+}
+.chips-rolam .chip-rh {
+  flex: none;
+}
+@media (width >= 64rem) {
+  .chips-rolam {
+    flex-wrap: wrap;
+    margin-inline: 0;
+    padding: 0;
+    overflow: visible;
+  }
+}
+.contagem {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+.campo {
+  height: 48px;
+  max-width: 100%;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--color-linha);
+  color: var(--color-abeto);
+  font-size: 16px;
+}
+.campo::placeholder {
+  color: var(--color-abeto-3);
+}
+.campo:focus-visible {
+  outline: 2px solid var(--color-acao);
+  outline-offset: 2px;
+}
+.campo-ordem {
+  padding-right: 36px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.lista-lideres {
+  overflow: hidden;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px rgb(210 221 216 / 0.7);
+}
+.lista-lideres li + li {
+  border-top: 1px solid rgb(210 221 216 / 0.7);
+}
+.linha-lider {
+  display: flex;
+  width: 100%;
+  min-height: 72px;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  text-align: left;
+  transition: background-color 160ms;
+}
+.linha-lider:hover {
+  background: var(--color-nevoa-2);
+}
+.linha-lider:focus-visible {
+  outline: 2px solid var(--color-acao);
+  outline-offset: -3px;
+  border-radius: 20px;
+}
+.fatos-lider {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.vazio {
+  padding: 18px 16px;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px rgb(210 221 216 / 0.7);
+  color: var(--color-abeto-2);
+  font-size: 14.5px;
+  line-height: 1.4;
+}
+
+/* As avaliações: um cartão por módulo; no painel do administrador, pergunta a pergunta. */
+.aviso-gabarito {
+  display: flex;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: #fbf0dc;
+  color: #6b4300;
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+.carregando {
+  display: flex;
+  min-height: 120px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--color-abeto-2);
+  font-size: 14.5px;
+}
+.girando {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border: 2px solid var(--color-linha);
+  border-top-color: var(--color-abeto);
+  border-radius: 50%;
+  animation: girar 800ms linear infinite;
+}
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.botao-arquivo {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--color-nevoa-2);
+  box-shadow: inset 0 0 0 1px var(--color-linha);
+  font-size: 14.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    background-color 160ms,
+    box-shadow 160ms;
+}
+.botao-arquivo:hover:not(:disabled),
+.botao-arquivo[aria-expanded='true'] {
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--color-abeto-3);
+}
+.modulo-avaliacao {
+  padding: 16px;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px rgb(210 221 216 / 0.7);
+}
+.modulo-avaliacao .numero {
+  background: var(--color-nevoa-2);
+  box-shadow: none;
+}
+.faixas-barra {
+  display: flex;
+  gap: 2px;
+  height: 10px;
+}
+.faixas-barra span {
+  min-width: 4px;
+  border-radius: 4px;
+}
+.faixas-legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 8px;
+  color: var(--color-abeto-2);
+  font-size: 12.5px;
+}
+.faixas-legenda i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 5px;
+  border-radius: 2px;
+}
+.nomes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.nome-lider {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--color-nevoa-2);
+  box-shadow: inset 0 0 0 1px var(--color-linha);
+  font-size: 13.5px;
+  font-weight: 600;
+  transition:
+    background-color 160ms,
+    box-shadow 160ms;
+}
+/* No celular, 48 px de alvo de toque (depois das regras de cada um, para valer). */
+@media (width < 64rem) {
+  .nota-do-cargo button,
+  .sem-acesso,
+  .periodos-mini button,
+  .nome-lider {
+    min-height: 48px;
+  }
+}
+.nome-lider:hover {
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--color-abeto-3);
+}
+.perguntas {
+  display: grid;
+  gap: 6px;
+}
+.pergunta {
+  border-radius: 16px;
+  background: var(--color-nevoa-2);
+}
+.pergunta summary {
+  display: flex;
+  min-height: 56px;
+  gap: 10px;
+  padding: 12px 14px;
+  cursor: pointer;
+  list-style: none;
+}
+.pergunta summary::-webkit-details-marker {
+  display: none;
+}
+.pergunta summary:focus-visible {
+  border-radius: 16px;
+  outline: 2px solid var(--color-acao);
+  outline-offset: -2px;
+}
+.pergunta .aula-numero,
+.pergunta .trilho {
+  background: #fff;
+}
+.seta-pergunta {
+  transition: transform 200ms var(--ease-mola);
+}
+.pergunta[open] .seta-pergunta {
+  transform: rotate(180deg);
+}
+.pergunta-dentro {
+  padding: 0 14px 14px;
+}
+@media (width >= 48rem) {
+  .pergunta-dentro {
+    padding-left: 56px;
+  }
+}
+.alternativa {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: #fff;
+  font-size: 13.5px;
+  line-height: 1.35;
+}
+.alternativa-certa {
+  box-shadow: inset 0 0 0 1.5px var(--color-ascensao);
+}
+.certa {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: 6px;
+  color: #17714a;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .girando {
+    animation: none;
+  }
+}

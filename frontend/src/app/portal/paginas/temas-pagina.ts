@@ -2,7 +2,8 @@ import { Component, computed, inject, input } from '@angular/core';
 import { Router } from '@angular/router';
 
 import { MANTER_ROLAGEM } from '../../compartilhado/rolagem';
-import { colecao as colecaoPorId, TEMAS, TITULOS, titulosDaColecao } from '../catalogo';
+import { maisNovos } from '../catalogo';
+import { CatalogoDoPortal } from '../catalogo-do-portal';
 import { PortalGrade } from '../grade/portal-grade';
 
 const ORDENS = [
@@ -13,7 +14,7 @@ const ORDENS = [
 ];
 
 /**
- * Navegar por tema: os filtros (tema, tipo e ordem) ficam na URL e a grade mostra o resultado. Com
+ * Navegar por tema: os filtros (tema, categoria e ordem) ficam na URL e a grade mostra o resultado. Com
  * ?colecao=, mostra só os títulos daquela coleção em destaque (o "Ver tudo" da faixa).
  */
 @Component({
@@ -34,15 +35,18 @@ const ORDENS = [
         <label for="pl-filtro-tema">Escolha o que ver</label>
         <select id="pl-filtro-tema" [value]="tema() ?? ''" (change)="filtrar('tema', $any($event.target).value)">
           <option value="">Todos os temas</option>
-          @for (t of temas; track t) {
-            <option [value]="t">{{ t }}</option>
+          @for (t of temas(); track t) {
+            <option [value]="t" [selected]="t === tema()">{{ t }}</option>
           }
         </select>
-        <select aria-label="Tipo" [value]="tipo() ?? ''" (change)="filtrar('tipo', $any($event.target).value)">
-          <option value="">Trilhas e palestras</option>
-          <option value="trilha">Só trilhas</option>
-          <option value="palestra">Só palestras</option>
-        </select>
+        @if (categorias().length > 1) {
+          <select aria-label="Categoria" [value]="categoria() ?? ''" (change)="filtrar('categoria', $any($event.target).value)">
+            <option value="">Todas as categorias</option>
+            @for (c of categorias(); track c.id) {
+              <option [value]="c.id" [selected]="c.id === categoria()">{{ c.plural }}</option>
+            }
+          </select>
+        }
         <select aria-label="Ordem" [value]="ordem() ?? 'sugestoes'" (change)="filtrar('ordem', $any($event.target).value)">
           @for (o of ordens; track o.valor) {
             <option [value]="o.valor">{{ o.rotulo }}</option>
@@ -53,33 +57,37 @@ const ORDENS = [
     @if (itens().length) {
       <app-portal-grade [itens]="itens()" />
     } @else {
-      <p class="pl-sem-resultado">Nenhum título com esses filtros ainda. Escolha outro tema ou tipo.</p>
+      <p class="pl-sem-resultado">Nenhum conteúdo com esses filtros ainda. Escolha outro tema ou categoria.</p>
     }
   `,
   styleUrl: './paginas.css',
 })
 export class TemasPagina {
   readonly tema = input<string>();
-  readonly tipo = input<string>();
+  /** O id da categoria (vazio: todas). */
+  readonly categoria = input<string>();
   readonly ordem = input<string>();
   readonly colecao = input<string>();
 
   private readonly router = inject(Router);
-  protected readonly temas = TEMAS;
+  private readonly catalogo = inject(CatalogoDoPortal);
+  protected readonly temas = this.catalogo.temas;
+  /** As categorias com conteúdo à mostra, na ordem do painel (com uma só, o filtro não aparece). */
+  protected readonly categorias = this.catalogo.categoriasComConteudo;
   protected readonly ordens = ORDENS;
-  protected readonly colecaoAtual = computed(() => colecaoPorId(this.colecao()));
+  protected readonly colecaoAtual = computed(() => this.catalogo.colecao(this.colecao()));
 
   protected readonly itens = computed(() => {
     const tema = this.tema();
-    const tipo = this.tipo();
+    const categoria = this.categoria();
     const c = this.colecaoAtual();
-    const base = c ? titulosDaColecao(c) : TITULOS;
-    const lista = base.filter((t) => (!tema || t.temas.includes(tema)) && (!tipo || t.tipo === tipo));
+    const base = c ? this.catalogo.titulosDaColecao(c) : this.catalogo.titulos();
+    const lista = base.filter((t) => (!tema || t.temas.includes(tema)) && (!categoria || t.categoria === categoria));
     // Na coleção, as sugestões seguem a ordem escolhida para ela.
     if (c && (!this.ordem() || this.ordem() === 'sugestoes')) return lista;
     switch (this.ordem()) {
       case 'recentes':
-        return [...lista].sort((a, b) => b.ano - a.ano || b.popularidade - a.popularidade);
+        return [...lista].sort(maisNovos);
       case 'az':
         return [...lista].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
       case 'za':
@@ -89,7 +97,7 @@ export class TemasPagina {
     }
   });
 
-  protected filtrar(chave: 'tema' | 'tipo' | 'ordem' | 'colecao', valor: string): void {
+  protected filtrar(chave: 'tema' | 'categoria' | 'ordem' | 'colecao', valor: string): void {
     void this.router.navigate([], {
       queryParams: { [chave]: valor || null },
       queryParamsHandling: 'merge',

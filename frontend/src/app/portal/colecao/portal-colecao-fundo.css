@@ -68,3 +68,45 @@
 .pl-curva circle {
   fill: #2fcb6b;
 }
+
+/* A imagem enviada no painel: a faixa toda, no ponto de foco escolhido, chegando devagar por cima do
+   degradê (que fica, se ela não carregar). */
+.pl-colecao-imagem {
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 500ms ease-out;
+}
+.pl-colecao-imagem.pronta {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pl-colecao-imagem {
+    transition: none;
+  }
+}
+
+/* O véu por cima da imagem, na cor do fundo da página: escuro atrás do nome e da descrição (o branco
+   fica legível em qualquer foto) e leve atrás dos cartões. Com o painel ao lado, escurece até o fim
+   dele (a margem e duas vagas de cartão) e clareia logo depois; empilhado, escurece a parte de cima. */
+.pl-colecao-veu {
+  --pl-fim-do-painel: calc(var(--pl-margem) + 2 * (100% - 2 * var(--pl-margem) + var(--pl-vao)) / var(--pl-por-pagina) - var(--pl-vao));
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    rgb(17 18 20 / 0.86) 0%,
+    rgb(17 18 20 / 0.72) var(--pl-fim-do-painel),
+    rgb(17 18 20 / 0.18) calc(var(--pl-fim-do-painel) + 20%),
+    rgb(17 18 20 / 0.18) 100%
+  );
+}
+.empilhada .pl-colecao-veu {
+  background: linear-gradient(
+    180deg,
+    rgb(17 18 20 / 0.55) 0%,
+    rgb(17 18 20 / 0.76) 14%,
+    rgb(17 18 20 / 0.76) 62%,
+    rgb(17 18 20 / 0.32) 74%,
+    rgb(17 18 20 / 0.45) 100%
+  );
+}

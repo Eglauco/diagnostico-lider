@@ -11,7 +11,8 @@ export interface Painel {
   emAndamento: number;
   indiceMedio: number | null;
   porFaixa: Record<string, number>;
-  pontos: { indice: number; faixa: string }[];
+  /** Quantos líderes concluíram com cada índice e faixa (somados, sem identificação). */
+  pontos: { indice: number; faixa: string; quantidade: number }[];
   campanhas: { codigo: string; nome: string; empresa: string | null; empresaId: number | null; total: number }[];
   /** Cargos do link escolhido, para filtrar (valor: id do cargo ou "outro"). Vazio sem cargos. */
   cargos: { valor: string; nome: string; total: number }[];

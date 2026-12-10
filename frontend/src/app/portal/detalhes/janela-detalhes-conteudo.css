@@ -1,0 +1,224 @@
+/* O que vem com o conteúdo: a avaliação de cada módulo, o desafio prático, os materiais de apoio e quem ensina. */
+.pl-prova {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 16px;
+  margin-top: 8px;
+  padding: 18px 16px 18px 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+.pl-prova-icone {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: rgba(47, 203, 107, 0.14);
+  color: var(--pl-destaque);
+}
+.pl-prova-texto {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 220px;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 16px;
+}
+.pl-prova-texto small {
+  color: var(--pl-texto-2);
+  font-size: 14px;
+}
+.pl-prova-botao {
+  height: 48px;
+  padding: 0 20px;
+  font-size: 15px;
+}
+
+/* O desafio prático: a missão do conteúdo, para fazer no trabalho. */
+.pl-desafio {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 16px;
+  padding: 22px 22px 22px 18px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(47, 203, 107, 0.16), rgba(47, 203, 107, 0.04) 60%), #24262a;
+  box-shadow: inset 0 0 0 1px rgba(47, 203, 107, 0.28);
+}
+.pl-desafio-icone {
+  color: var(--pl-destaque);
+}
+.pl-desafio-texto h3 {
+  margin: 2px 0 8px;
+  font-size: 20px;
+}
+.pl-desafio-texto p {
+  margin: 0 0 16px;
+  font-size: 15.5px;
+  line-height: 1.5;
+}
+.pl-desafio-botao {
+  height: 48px;
+  padding: 0 20px 0 14px;
+  background: #fff;
+  color: #0b0b0c;
+  font-size: 15px;
+}
+.pl-desafio-botao:hover {
+  background: rgba(255, 255, 255, 0.82);
+}
+.pl-desafio.feito .pl-desafio-botao {
+  background: var(--pl-destaque);
+  color: var(--pl-sobre-destaque);
+}
+
+.pl-materiais {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pl-material {
+  display: flex;
+  min-height: 64px;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 16px 10px 10px;
+  border-radius: 8px;
+  background: #2a2c30;
+  color: #fff;
+  text-decoration: none;
+  transition: background-color 150ms;
+}
+.pl-material:hover {
+  background: #34363b;
+}
+.pl-material-formato {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  place-items: center;
+  border-radius: 8px;
+  background: #3a3c41;
+  font: 800 12px/1 var(--pl-fonte);
+  letter-spacing: 0.04em;
+}
+.pl-material-formato[data-formato='PDF'] {
+  background: #b4233c;
+}
+.pl-material-formato[data-formato='Word'] {
+  background: #2b5797;
+}
+.pl-material-formato[data-formato='Excel'] {
+  background: #1e7145;
+}
+.pl-material-formato[data-formato='PowerPoint'] {
+  background: #c1501f;
+}
+.pl-material-texto {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 15px;
+}
+.pl-material-texto b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pl-material-texto small {
+  overflow: hidden;
+  color: var(--pl-texto-2);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pl-mentores {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* A linha de quem ensina leva à página do mentor: o fundo acende no mouse e a seta anda um pouco.
+   O respiro negativo deixa a foto e o texto alinhados com o resto da seção. */
+.pl-mentor {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: -8px;
+  padding: 8px;
+  border-radius: 14px;
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 180ms;
+}
+.pl-mentor[href]:hover {
+  background: #2a2c30;
+}
+.pl-mentor[href]:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 0;
+}
+.pl-mentor-seta {
+  flex: none;
+  margin-left: auto;
+  color: var(--pl-texto-3);
+  transition:
+    color 180ms,
+    transform 240ms var(--pl-curva);
+}
+.pl-mentor[href]:hover .pl-mentor-seta,
+.pl-mentor[href]:focus-visible .pl-mentor-seta {
+  color: #fff;
+  transform: translateX(3px);
+}
+.pl-mentor-foto {
+  position: relative;
+  display: grid;
+  width: 64px;
+  height: 64px;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #2a2c30;
+  color: var(--pl-texto-2);
+  font: 700 22px/1 var(--pl-fonte-titulo);
+}
+.pl-mentor-foto img {
+  object-fit: cover;
+}
+.pl-mentor-texto {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 16px;
+}
+.pl-mentor-texto small {
+  color: var(--pl-texto-2);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+@media (max-width: 699px) {
+  .pl-materiais,
+  .pl-mentores {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pl-prova {
+    padding-right: 0;
+  }
+  .pl-prova-botao {
+    width: 100%;
+  }
+}

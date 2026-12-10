@@ -22,6 +22,8 @@ import br.com.diagnosticolider.portal.PortalDtos.NovaSenha;
 import br.com.diagnosticolider.portal.PortalDtos.PedirCodigo;
 import br.com.diagnosticolider.portal.PortalDtos.PessoaDto;
 import br.com.diagnosticolider.portal.PortalDtos.Sessao;
+import br.com.diagnosticolider.portal.PortalDtos.TentativaEnviada;
+import br.com.diagnosticolider.portal.PortalDtos.Uso;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
@@ -36,8 +38,24 @@ class PortalController {
 
 	private final PortalService portal;
 
-	PortalController(PortalService portal) {
+	private final UsoNoPortal uso;
+
+	private final IndicacoesDoPortal indicacoes;
+
+	private final TentativasNoPortal tentativas;
+
+	private final JornadaDoLider jornada;
+
+	private final AvisosDoPortal avisos;
+
+	PortalController(PortalService portal, UsoNoPortal uso, IndicacoesDoPortal indicacoes, TentativasNoPortal tentativas,
+			JornadaDoLider jornada, AvisosDoPortal avisos) {
 		this.portal = portal;
+		this.uso = uso;
+		this.indicacoes = indicacoes;
+		this.tentativas = tentativas;
+		this.jornada = jornada;
+		this.avisos = avisos;
 	}
 
 	/** Quem está neste aparelho (null: ninguém). Também entrega o cookie XSRF-TOKEN do login. */
@@ -55,7 +73,7 @@ class PortalController {
 		if (pessoa.renovado()) {
 			CookiePortal.gravar(request, response, token);
 		}
-		return new Sessao(PessoaDto.de(pessoa));
+		return sessaoDe(pessoa);
 	}
 
 	/** Manda o código (criar o acesso ou trocar a senha). Para quem não tem acesso, responde igual. */
@@ -70,7 +88,7 @@ class PortalController {
 		var entrada = portal.criarConta(pedido.email(), pedido.codigo(), pedido.senha(), pedido.nome(),
 				request.getRemoteAddr(), request.getHeader(HttpHeaders.USER_AGENT));
 		CookiePortal.gravar(request, response, entrada.token());
-		return new Sessao(PessoaDto.de(entrada.pessoa()));
+		return sessaoDe(entrada.pessoa());
 	}
 
 	@PostMapping("/entrar")
@@ -78,7 +96,7 @@ class PortalController {
 		var entrada = portal.entrar(pedido.email(), pedido.senha(), request.getRemoteAddr(),
 				request.getHeader(HttpHeaders.USER_AGENT));
 		CookiePortal.gravar(request, response, entrada.token());
-		return new Sessao(PessoaDto.de(entrada.pessoa()));
+		return sessaoDe(entrada.pessoa());
 	}
 
 	@PostMapping("/senha")
@@ -87,7 +105,7 @@ class PortalController {
 		var entrada = portal.redefinirSenha(pedido.email(), pedido.codigo(), pedido.senha(), request.getRemoteAddr(),
 				request.getHeader(HttpHeaders.USER_AGENT));
 		CookiePortal.gravar(request, response, entrada.token());
-		return new Sessao(PessoaDto.de(entrada.pessoa()));
+		return sessaoDe(entrada.pessoa());
 	}
 
 	@PostMapping("/sair")
@@ -106,6 +124,46 @@ class PortalController {
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void salvarEstado(PortalService.Pessoa pessoa, @RequestBody Estado estado) {
 		portal.salvarEstado(pessoa, estado.dados());
+		// Começou ou concluiu um conteúdo, mudou a meta ou a pausa: o sino se atualiza na próxima leitura.
+		avisos.mudou(pessoa.contaId());
+	}
+
+	/**
+	 * O aviso do portal: o tempo assistido numa aula (o player manda a cada 30 s enquanto o vídeo toca)
+	 * ou só que a pessoa está no portal (abrir e navegar mantêm a visita aberta).
+	 */
+	@PostMapping("/uso")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void uso(PortalService.Pessoa pessoa, @RequestBody @Validated Uso aviso) {
+		uso.registrar(pessoa.contaId(), aviso.conteudo(), aviso.aula(), aviso.segundos(), aviso.aparelho());
+	}
+
+	/**
+	 * Terminou a avaliação de um módulo: a nota é calculada aqui, com o gabarito, e a tentativa fica
+	 * guardada (o gestor vê na aba Avaliações). Devolve os acertos, o total e o número da tentativa.
+	 */
+	@PostMapping("/tentativas")
+	TentativasNoPortal.Resultado tentativa(PortalService.Pessoa pessoa, @RequestBody @Validated TentativaEnviada t) {
+		TentativasNoPortal.Resultado resultado = tentativas.registrar(pessoa.contaId(), t.chave(), t.conteudo(), t.modulo(),
+				t.duracao(), t.aparelho(),
+				t.respostas().stream().map(r -> new TentativasNoPortal.Enviada(r.pergunta(), r.alternativa(), r.segundos())).toList());
+		// A revisão sugerida e o certificado dependem da nota: o sino se atualiza na próxima leitura.
+		avisos.mudou(pessoa.contaId());
+		return resultado;
+	}
+
+	/**
+	 * A Minha jornada de quem está conectado: o próprio uso do portal, as notas das avaliações (só as
+	 * notas), os diagnósticos e as indicações do gestor. Nunca de outra pessoa: não recebe id.
+	 */
+	@GetMapping("/jornada")
+	JornadaDoLider.Jornada jornada(PortalService.Pessoa pessoa) {
+		return jornada.daPessoa(pessoa);
+	}
+
+	/** A pessoa conectada, com os conteúdos que o gestor indicou a ela. */
+	private Sessao sessaoDe(PortalService.Pessoa pessoa) {
+		return new Sessao(PessoaDto.de(pessoa, indicacoes.conteudosDoEmail(pessoa.email())));
 	}
 
 	/** O convite do fim do diagnóstico: o e-mail e o nome já preenchidos, e se a conta já existe. */

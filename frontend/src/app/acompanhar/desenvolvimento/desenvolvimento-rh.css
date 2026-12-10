@@ -1,4 +1,4 @@
-/* A janela escura do Portal do Líder (Visão geral) e a linha de cada líder (Líderes). */
+/* A janela escura do Portal do Líder (Visão geral), a linha de cada líder e o botão do PDF (Líderes). */
 
 .janela-portal {
   position: relative;
@@ -60,7 +60,7 @@
   font-weight: 700;
 }
 .chip-portal.chip-desce,
-.kpi-variacao.chip-desce {
+.kpi-portal .kpi-variacao.chip-desce {
   background: rgb(255 143 133 / 0.14);
   color: #ffa39b;
 }
@@ -121,8 +121,35 @@
   }
 }
 
+/* Os botões de exportar a lista (planilha e PDF): 48 px de altura, como todo alvo de toque. */
+.botao-exportar {
+  min-height: 48px;
+}
+/* O do PDF abre o menu (imprimir, abrir, baixar); a largura não pula entre "PDF", "Gerando…" e "Baixado". */
+.botao-pdf {
+  min-width: 7.75rem;
+}
+.girando {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border: 2px solid var(--color-linha);
+  border-top-color: var(--color-abeto);
+  border-radius: 50%;
+  animation: girar 800ms linear infinite;
+}
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .trilho-portal span {
     transition: none;
+  }
+  .girando {
+    animation: none;
   }
 }

@@ -31,18 +31,6 @@
 .pl-previa-midia img {
   object-fit: cover;
 }
-.pl-previa-video {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0;
-  transition: opacity 500ms ease;
-}
-.pl-previa-video.pronto {
-  opacity: 1;
-}
 .pl-previa-veu {
   position: absolute;
   inset: 0;

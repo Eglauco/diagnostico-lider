@@ -1,0 +1,91 @@
+/* A linha do tempo e o tempo que falta (no celular, um pouco mais justos). */
+.pl-linha-tempo {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 6px;
+}
+.pl-restante {
+  min-width: 52px;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* A linha do tempo: o que já foi visto em verde, o que já carregou em cinza claro. */
+.pl-tempo {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  margin: 0;
+  background: transparent;
+  cursor: pointer;
+  appearance: none;
+  touch-action: none;
+}
+.pl-tempo:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+.pl-tempo::-webkit-slider-runnable-track {
+  height: 5px;
+  border-radius: 3px;
+  background: linear-gradient(
+    to right,
+    var(--pl-destaque) var(--feito),
+    rgba(255, 255, 255, 0.45) var(--feito) var(--carregado),
+    rgba(255, 255, 255, 0.22) var(--carregado)
+  );
+  transition: height 150ms;
+}
+.pl-tempo:hover::-webkit-slider-runnable-track {
+  height: 8px;
+}
+.pl-tempo::-webkit-slider-thumb {
+  width: 18px;
+  height: 18px;
+  margin-top: -6.5px;
+  border-radius: 50%;
+  background: var(--pl-destaque);
+  appearance: none;
+  transform: scale(0.8);
+  transition: transform 150ms;
+}
+.pl-tempo:hover::-webkit-slider-thumb {
+  margin-top: -5px;
+  transform: scale(1.1);
+}
+.pl-tempo::-moz-range-track {
+  height: 5px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.22);
+}
+.pl-tempo::-moz-range-progress {
+  height: 5px;
+  border-radius: 3px;
+  background: var(--pl-destaque);
+}
+.pl-tempo::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--pl-destaque);
+}
+
+@media (max-width: 799px) {
+  .pl-linha-tempo {
+    gap: 10px;
+  }
+  .pl-restante {
+    min-width: 44px;
+    font-size: 14px;
+  }
+}
+
+/* No toque, a barra continua fina, mas a área para pegar com o dedo tem 48 px. */
+@media (pointer: coarse) {
+  .pl-tempo {
+    height: 48px;
+  }
+}

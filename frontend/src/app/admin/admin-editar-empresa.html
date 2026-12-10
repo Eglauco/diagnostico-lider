@@ -1,11 +1,11 @@
-<main class="mx-auto max-w-6xl px-4 pt-6 sm:px-6">
+<main class="mx-auto max-w-pagina px-4 pt-6 sm:px-6 lg:px-8">
   @if (empresa.error()) {
     <div class="cartao mt-6 p-8 text-center" role="alert">
       <p class="text-[18px] font-semibold">Não encontramos esta empresa.</p>
       <a routerLink="/administrador/empresas" class="botao-secundario mt-5">Ver todas as empresas</a>
     </div>
   } @else if (carregado() && empresa.hasValue()) {
-    <form class="grid lg:grid-cols-[minmax(0,1fr)_320px] lg:gap-x-14" novalidate (submit)="salvar($event)">
+    <form class="grid lg:grid-cols-[minmax(0,48rem)_340px] lg:gap-x-14" novalidate (submit)="salvar($event)">
       <div class="lg:col-start-1">
         <h2 class="display text-[30px] leading-[1.05] font-bold sm:text-[36px]">Nome, marca e cargos</h2>
 
@@ -95,7 +95,7 @@
         </div>
       </aside>
 
-      <div class="rodape-fixo -mx-4 mt-2 px-4 lg:static lg:col-start-1 lg:mx-0 lg:mt-6 lg:bg-none lg:px-0 lg:pt-0 lg:pb-16">
+      <div class="rodape-fixo -mx-4 mt-2 px-4 sm:-mx-6 sm:px-6 lg:static lg:col-start-1 lg:mx-0 lg:mt-6 lg:bg-none lg:px-0 lg:pt-0 lg:pb-16">
         <div class="flex flex-col-reverse gap-2 sm:flex-row">
           <a [routerLink]="['/administrador/empresas', id()]" class="botao-secundario">Cancelar</a>
           <button type="submit" class="botao-primario sm:min-w-56" [attr.aria-busy]="enviando()" [disabled]="enviando()">
@@ -111,7 +111,7 @@
       </div>
     </form>
   } @else {
-    <div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]" aria-hidden="true">
+    <div class="mt-6 grid gap-6 lg:grid-cols-[minmax(0,48rem)_340px]" aria-hidden="true">
       <div class="space-y-4">
         <div class="h-12 w-2/3 animate-pulse rounded-2xl bg-white/70"></div>
         <div class="h-14 animate-pulse rounded-2xl bg-white/70"></div>

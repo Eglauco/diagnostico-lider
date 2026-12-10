@@ -1,6 +1,8 @@
-import { Service, signal } from '@angular/core';
+import { HttpClient } from '@angular/common/http';
+import { inject, Service, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
 
-import { armazenamento } from '../../compartilhado/util';
+import { numero } from '../../compartilhado/formatos';
 import { Titulo } from '../../portal/catalogo';
 import { primeiroNome } from '../rh-api';
 import { conquistaRecente, EvolucaoDoLider } from './dados-exemplo';
@@ -11,7 +13,7 @@ export type TipoDeMensagem = 'lembrar' | 'reconhecer' | 'convidar' | 'indicar' |
 export interface PedidoDeMensagem {
   tipo: TipoDeMensagem;
   lideres: EvolucaoDoLider[];
-  /** A trilha indicada (no "indicar") ou a obrigatória (no "prazo"). */
+  /** O conteúdo indicado (no "indicar") ou o obrigatório (no "prazo"). */
   titulo?: Titulo;
   /** "vence em 18 de dezembro" (no "prazo"). */
   prazo?: string;
@@ -23,7 +25,7 @@ export interface PedidoDeMensagem {
 
 /** O título da folha da mensagem: "Lembrar Ana" ou "Lembrar 4 líderes". */
 export function tituloDoPedido(p: PedidoDeMensagem): string {
-  const quem = p.lideres.length === 1 ? primeiroNome(p.lideres[0].lider.nome) : `${p.lideres.length} líderes`;
+  const quem = p.lideres.length === 1 ? primeiroNome(p.lideres[0].lider.nome) : `${numero(p.lideres.length)} líderes`;
   switch (p.tipo) {
     case 'lembrar':
       return `Lembrar ${quem}`;
@@ -43,7 +45,7 @@ export function tituloDoPedido(p: PedidoDeMensagem): string {
 }
 
 /**
- * A mensagem pronta. Com um líder só (ou no WhatsApp de cada um), vai com o nome e a trilha dele;
+ * A mensagem pronta. Com um líder só (ou no WhatsApp de cada um), vai com o nome e o conteúdo dele;
  * para vários de uma vez (o e-mail em cópia oculta), sai sem nome.
  */
 export function mensagemDoPortal(p: PedidoDeMensagem, e: EvolucaoDoLider | null, origem: string): { assunto: string; corpo: string } {
@@ -52,21 +54,41 @@ export function mensagemDoPortal(p: PedidoDeMensagem, e: EvolucaoDoLider | null,
   const portal = `${origem}/portal-lider`;
   switch (p.tipo) {
     case 'lembrar': {
-      const atual = e?.trilhas.filter((t) => t.concluidaHa === null).sort((a, b) => a.ultimaHa - b.ultimaHa)[0];
+      // Do painel de um conteúdo: o lembrete é daquele conteúdo (para vários de uma vez, sem a parte de cada um).
+      if (p.titulo) {
+        const t = p.titulo;
+        const nele = e?.conteudos.find((x) => x.titulo.id === t.id && x.concluidoHa === null);
+        return {
+          assunto: `Seu próximo passo em ${t.nome}`,
+          corpo: nele
+            ? `${ola} Passando para lembrar do conteúdo "${t.nome}" no Portal do Líder: você está em ${Math.round(nele.progresso * 100)}%. Que tal separar 15 minutos esta semana para ${nele.aula ? 'a próxima aula' : 'terminar'}?\n\n${portal}?t=${t.id}`
+            : `${ola} Passando para lembrar do conteúdo "${t.nome}" no Portal do Líder: ele continua de onde você parou. Que tal separar 15 minutos esta semana para a próxima aula?\n\n${portal}?t=${t.id}`,
+        };
+      }
+      const atual = e?.conteudos.filter((t) => t.concluidoHa === null).sort((a, b) => a.ultimaHa - b.ultimaHa)[0];
       return {
         assunto: 'Seu próximo passo no Portal do Líder',
         corpo: atual
-          ? `${ola} Passando para lembrar do Portal do Líder: a trilha "${atual.titulo.nome}" está em ${Math.round(atual.progresso * 100)}%. Que tal separar 15 minutos esta semana para a próxima aula?\n\n${portal}?t=${atual.titulo.id}`
-          : `${ola} Passando para lembrar do Portal do Líder: as trilhas continuam de onde você parou. Que tal separar 15 minutos esta semana?\n\n${portal}`,
+          ? `${ola} Passando para lembrar do Portal do Líder: o conteúdo "${atual.titulo.nome}" está em ${Math.round(atual.progresso * 100)}%. Que tal separar 15 minutos esta semana para ${atual.aula ? 'a próxima aula' : 'terminar'}?\n\n${portal}?t=${atual.titulo.id}`
+          : `${ola} Passando para lembrar do Portal do Líder: os conteúdos continuam de onde você parou. Que tal separar 15 minutos esta semana?\n\n${portal}`,
       };
     }
     case 'reconhecer': {
+      if (p.titulo) {
+        const t = p.titulo;
+        return {
+          assunto: `Parabéns por concluir ${t.nome}`,
+          corpo: nome
+            ? `Parabéns, ${nome}! Você concluiu o conteúdo "${t.nome}" no Portal do Líder. É muito bom ver você investindo no seu desenvolvimento. Conte comigo para colocar isso em prática!`
+            : `Parabéns! Vocês concluíram o conteúdo "${t.nome}" no Portal do Líder. É muito bom ver o time investindo no próprio desenvolvimento. Contem comigo para colocar isso em prática!`,
+        };
+      }
       const conquista = e ? conquistaRecente(e) : null;
       return {
-        assunto: 'Parabéns pela trilha concluída',
+        assunto: 'Parabéns pelo conteúdo concluído',
         corpo: conquista
-          ? `Parabéns, ${nome}! Você concluiu a trilha "${conquista.titulo.nome}" no Portal do Líder. É muito bom ver você investindo no seu desenvolvimento. Conte comigo para colocar isso em prática!`
-          : `Parabéns! Vocês concluíram trilhas no Portal do Líder esta semana. É muito bom ver o time investindo no próprio desenvolvimento. Contem comigo para colocar isso em prática!`,
+          ? `Parabéns, ${nome}! Você concluiu o conteúdo "${conquista.titulo.nome}" no Portal do Líder. É muito bom ver você investindo no seu desenvolvimento. Conte comigo para colocar isso em prática!`
+          : `Parabéns! Vocês concluíram conteúdos no Portal do Líder esta semana. É muito bom ver o time investindo no próprio desenvolvimento. Contem comigo para colocar isso em prática!`,
       };
     }
     case 'convidar':
@@ -85,11 +107,11 @@ export function mensagemDoPortal(p: PedidoDeMensagem, e: EvolucaoDoLider | null,
     }
     case 'prazo': {
       const t = p.titulo!;
-      const andamento = e?.trilhas.find((x) => x.titulo.id === t.id);
+      const andamento = e?.conteudos.find((x) => x.titulo.id === t.id);
       const onde = andamento ? ` Você está em ${Math.round(andamento.progresso * 100)}%.` : nome ? ' Ainda dá tempo de começar.' : '';
       return {
         assunto: `Prazo de ${t.nome}: ${p.prazo ?? 'está chegando'}`,
-        corpo: `${ola} A trilha "${t.nome}" faz parte do desenvolvimento dos líderes e o prazo ${p.prazo ?? 'está chegando'}.${onde} Que tal reservar 20 minutos nesta semana?\n\n${portal}?t=${t.id}`,
+        corpo: `${ola} O conteúdo "${t.nome}" faz parte do desenvolvimento dos líderes e o prazo ${p.prazo ?? 'está chegando'}.${onde} Que tal reservar 20 minutos nesta semana?\n\n${portal}?t=${t.id}`,
       };
     }
     case 'mentoria': {
@@ -111,42 +133,52 @@ export interface Indicacao {
 }
 
 /**
- * As trilhas que o gestor indicou a cada líder. De exemplo: ficam neste aparelho (por empresa) até o
- * portal guardar e mostrar a indicação ao líder.
+ * Os conteúdos que o gestor indicou a cada líder, guardados no servidor: o líder vê a fileira
+ * "Indicados pelo seu gestor" no topo do portal. Chegam com o uso da aba; indicar e tirar mudam na
+ * hora e voltam atrás se o servidor recusar. No painel do administrador, só para ver.
  */
 @Service()
 export class IndicacoesRh {
+  private readonly http = inject(HttpClient);
   private readonly porLider = signal<Record<number, Indicacao[]>>({});
-  private empresaId: number | null = null;
+  /** O endereço da empresa no Portal do Gestor (null no painel: lá não se indica). */
+  private base: string | null = null;
 
-  usar(empresaId: number): void {
-    if (this.empresaId === empresaId) return;
-    this.empresaId = empresaId;
-    this.porLider.set(armazenamento.ler<Record<number, Indicacao[]>>(this.chave()) ?? {});
+  usar(base: string | null, lideres: { id: number; indicacoes: { conteudo: string; em: string }[] }[]): void {
+    this.base = base;
+    this.porLider.set(Object.fromEntries(lideres.map((l) => [l.id, l.indicacoes.map((i) => ({ tituloId: i.conteudo, quando: Date.parse(i.em) }))])));
   }
 
   de(liderId: number): Indicacao[] {
     return this.porLider()[liderId] ?? [];
   }
 
-  indicar(liderIds: number[], tituloId: string): void {
+  async indicar(liderIds: number[], tituloId: string): Promise<void> {
+    if (!this.base || !liderIds.length) return;
+    const antes = this.porLider();
     const agora = Date.now();
     this.porLider.update((atual) => {
       const novo = { ...atual };
-      for (const id of liderIds) {
-        novo[id] = [{ tituloId, quando: agora }, ...(atual[id] ?? []).filter((i) => i.tituloId !== tituloId)];
-      }
+      for (const id of liderIds) novo[id] = [{ tituloId, quando: agora }, ...(atual[id] ?? []).filter((i) => i.tituloId !== tituloId)];
       return novo;
     });
-    armazenamento.gravar(this.chave(), this.porLider());
+    try {
+      await firstValueFrom(this.http.post(`${this.base}/indicacoes`, { lideres: liderIds, conteudo: tituloId }));
+    } catch (erro) {
+      this.porLider.set(antes);
+      throw erro;
+    }
   }
 
-  remover(liderId: number, tituloId: string): void {
+  async remover(liderId: number, tituloId: string): Promise<void> {
+    if (!this.base) return;
+    const antes = this.porLider();
     this.porLider.update((atual) => ({ ...atual, [liderId]: (atual[liderId] ?? []).filter((i) => i.tituloId !== tituloId) }));
-    armazenamento.gravar(this.chave(), this.porLider());
-  }
-
-  private chave(): string {
-    return `rh:indicacoes:${this.empresaId}`;
+    try {
+      await firstValueFrom(this.http.delete(`${this.base}/indicacoes/${liderId}/${encodeURIComponent(tituloId)}`));
+    } catch (erro) {
+      this.porLider.set(antes);
+      throw erro;
+    }
   }
 }

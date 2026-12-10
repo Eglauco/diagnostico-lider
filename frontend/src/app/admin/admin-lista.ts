@@ -1,3 +1,4 @@
+import { DecimalPipe } from '@angular/common';
 import { Component, computed, effect, ElementRef, inject, input, linkedSignal, signal, untracked, viewChild } from '@angular/core';
 import { httpResource, HttpResourceRef } from '@angular/common/http';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
@@ -7,6 +8,7 @@ import { baixarArquivo, buscarArquivo, compartilharArquivo, podeCompartilharArqu
 import { estiloFaixa, FAIXAS, ORDEM_FAIXAS } from '../compartilhado/faixas';
 import { quando } from '../compartilhado/formatos';
 import { MANTER_ROLAGEM } from '../compartilhado/rolagem';
+import { telaDeComputador } from '../compartilhado/util';
 import { API_ADMIN, EncontradoEmEmpresa, ItemLista, OrigemLider, Pagina, Painel } from './admin-modelos';
 import { EmpresaAtual } from './empresa/empresa-atual';
 import { SeloFaixa, SeloStatus } from './selos';
@@ -45,7 +47,7 @@ function semVazios(valores: Record<string, string | number | null | undefined>):
  */
 @Component({
   selector: 'app-admin-lista',
-  imports: [Curva, RouterLink, SeloFaixa, SeloStatus],
+  imports: [Curva, DecimalPipe, RouterLink, SeloFaixa, SeloStatus],
   templateUrl: './admin-lista.html',
   styleUrl: './admin.css',
   host: { class: 'block', '(document:keydown)': 'atalho($event)' },
@@ -54,6 +56,12 @@ export class AdminLista {
   private readonly router = inject(Router);
   private readonly rota = inject(ActivatedRoute);
   private readonly empresaAtual = inject(EmpresaAtual, { optional: true });
+  private readonly computador = telaDeComputador();
+  /**
+   * No computador, a curva "Onde estão os líderes" é desenhada mais larga: numa coluna de 800 px ela não
+   * cresce até quase 500 px de altura (traço e bolinhas ficam do tamanho certo, e o cartão ao lado não sobra vazio).
+   */
+  protected readonly larguraDaCurva = computed(() => (this.computador() ? 640 : 360));
 
   /** Vem do "data" da rota: o Diagnóstico Geral ou a aba de uma empresa. */
   readonly modo = input<'geral' | 'empresa'>('geral');
@@ -153,7 +161,7 @@ export class AdminLista {
     return `${pontos} ${pontos === 1 ? 'ponto' : 'pontos'} ${diferenca > 0 ? 'acima' : 'abaixo'} da média geral (${p.referencia.media})`;
   });
   protected readonly pontos = computed(() =>
-    (this.dadosPainel()?.pontos ?? []).map((p) => ({ indice: p.indice, cor: estiloFaixa(p.faixa)?.cor ?? '#0F2B26' })),
+    (this.dadosPainel()?.pontos ?? []).map((p) => ({ indice: p.indice, quantidade: p.quantidade, cor: estiloFaixa(p.faixa)?.cor ?? '#0F2B26' })),
   );
   protected readonly distribuicao = computed(() => {
     const p = this.dadosPainel();

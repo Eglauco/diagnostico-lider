@@ -43,6 +43,10 @@ class ContaPortal {
 	@Column(nullable = false)
 	private boolean ativa = true;
 
+	/** O nome que a pessoa escolheu para os certificados (nulo: o da conta). */
+	@Column(name = "nome_no_certificado", length = 120)
+	private String nomeNoCertificado;
+
 	protected ContaPortal() {
 	}
 
@@ -62,6 +66,10 @@ class ContaPortal {
 
 	void acessou(Instant agora) {
 		this.ultimoAcesso = agora;
+	}
+
+	void escolherNomeNoCertificado(String nome) {
+		this.nomeNoCertificado = nome;
 	}
 
 	Long getId() {
@@ -84,8 +92,20 @@ class ContaPortal {
 		return credenciaisEm;
 	}
 
+	Instant getCriadaEm() {
+		return criadaEm;
+	}
+
+	Instant getUltimoAcesso() {
+		return ultimoAcesso;
+	}
+
 	boolean isAtiva() {
 		return ativa;
+	}
+
+	String getNomeNoCertificado() {
+		return nomeNoCertificado;
 	}
 
 }

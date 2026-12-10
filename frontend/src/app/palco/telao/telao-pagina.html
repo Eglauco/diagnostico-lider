@@ -64,16 +64,16 @@
             <div class="tl-contador">
               <span class="tl-numero-caixa" aria-hidden="true">
                 @for (k of [chavePulo()]; track k) {
-                  <span class="tl-numero" [class.tl-numero-pula]="k > 0">{{ totalExibido() }}</span>
+                  <span class="tl-numero" [class.tl-numero-pula]="k > 0">{{ totalExibido() | number }}</span>
                 }
                 @if (pulo(); as p) {
                   @for (k of [p.chave]; track k) {
-                    <span class="tl-mais">+{{ p.n }}</span>
+                    <span class="tl-mais">+{{ p.n | number }}</span>
                   }
                 }
               </span>
               <span class="tl-legenda">{{ total() === 1 ? 'líder respondeu' : 'líderes responderam' }}</span>
-              <span class="sr-only" aria-live="polite">{{ total() }} {{ total() === 1 ? 'resposta' : 'respostas' }}</span>
+              <span class="sr-only" aria-live="polite">{{ total() | number }} {{ total() === 1 ? 'resposta' : 'respostas' }}</span>
             </div>
           </section>
         }
@@ -81,7 +81,7 @@
           <section class="tl-revelacao" animate.enter="tl-entra" animate.leave="tl-sai">
             <p class="tl-rotulo">
               <span class="tl-traco-acento" aria-hidden="true"></span>
-              A sala, agora · {{ total() }} {{ total() === 1 ? 'resposta' : 'respostas' }}
+              A sala, agora · {{ total() | number }} {{ total() === 1 ? 'resposta' : 'respostas' }}
             </p>
             <h1 class="tl-titulo">{{ tituloDaSala() }}</h1>
             <p class="tl-sub">{{ legenda() }}</p>
@@ -117,7 +117,7 @@
             <section class="tl-fecho" [class.tl-fecho-ascensao]="!d.parada" animate.enter="tl-entra" animate.leave="tl-sai">
               <p class="tl-rotulo tl-fecho-rotulo">
                 <span class="tl-traco-acento" aria-hidden="true"></span>
-                Diagnóstico da sala · {{ d.total }} {{ d.total === 1 ? 'líder' : 'líderes' }}
+                Diagnóstico da sala · {{ d.total | number }} {{ d.total === 1 ? 'líder' : 'líderes' }}
               </p>
               @if (d.total) {
                 <div class="tl-veredito">
@@ -175,7 +175,7 @@
           </div>
         }
       </div>
-      <svg [attr.viewBox]="viewBox" role="img" [attr.aria-label]="total() + ' pontos na curva da carreira, um por pessoa da sala'">
+      <svg [attr.viewBox]="viewBox" role="img" [attr.aria-label]="(total() === 1 ? '1 ponto' : total() + ' pontos') + ' na curva da carreira, um por pessoa da sala'">
         <defs>
           <linearGradient id="tl-area" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" class="tl-area-cor" stop-opacity="0.22" />
@@ -236,7 +236,7 @@
                 ></span>
               }
             </div>
-            <p class="tl-marco-numero">{{ m.valor }}</p>
+            <p class="tl-marco-numero">{{ m.valor | number }}</p>
             <p class="tl-marco-texto">líderes já responderam!</p>
           </div>
         }
@@ -263,7 +263,7 @@
         @if (aberto()) {
           <span class="tl-pulso" aria-hidden="true"></span>
         }
-        {{ total() }} {{ total() === 1 ? 'resposta' : 'respostas' }} · {{ aberto() ? 'ao vivo' : 'encerrado' }}
+        {{ total() | number }} {{ total() === 1 ? 'resposta' : 'respostas' }} · {{ aberto() ? 'ao vivo' : 'encerrado' }}
       </span>
     }
 

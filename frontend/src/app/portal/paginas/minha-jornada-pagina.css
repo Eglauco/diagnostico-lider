@@ -1,0 +1,110 @@
+/* Minha jornada: o topo, a grade dos cartões (um embaixo do outro no celular; duas colunas no tablet;
+   três no computador, com o próximo passo largo) e, embaixo, os conteúdos e quem vê o quê. */
+:host {
+  display: block;
+  padding-top: 10px;
+}
+.cabeca {
+  padding: 6px var(--pl-margem) 18px;
+}
+.cabeca h1 {
+  margin: 0;
+  font-size: clamp(28px, 2.6vw, 38px);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.resumo {
+  min-height: 1.5em;
+  overflow-wrap: anywhere;
+  margin: 6px 0 0;
+  color: var(--pl-texto-2);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.parte {
+  white-space: nowrap;
+}
+app-primeiros-passos {
+  margin: 0 var(--pl-margem) 16px;
+}
+.cartoes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: 0 var(--pl-margem);
+}
+@media (min-width: 48rem) {
+  .cartoes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+  app-primeiros-passos {
+    margin-bottom: 20px;
+  }
+}
+@media (min-width: 48rem) and (max-width: 79.99rem) {
+  .cartoes > app-cartao-da-curva {
+    grid-column: 1 / -1;
+  }
+}
+/* Os certificados ocupam a linha toda: os papéis lado a lado. */
+@media (min-width: 48rem) {
+  .cartoes > app-cartao-dos-certificados {
+    grid-column: 1 / -1;
+  }
+}
+@media (min-width: 80rem) {
+  .cartoes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .cartoes > app-proximo-passo,
+  .sem-curva > app-cartao-das-avaliacoes {
+    grid-column: span 2;
+  }
+}
+.esqueleto {
+  height: 240px;
+  border-radius: 20px;
+  background: var(--pl-superficie);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .esqueleto {
+    background: linear-gradient(
+        100deg,
+        var(--pl-superficie) 40%,
+        #26282c 50%,
+        var(--pl-superficie) 60%
+      )
+      0 0 / 220% 100%;
+    animation: brilho 1.4s linear infinite;
+  }
+}
+@keyframes brilho {
+  to {
+    background-position: -220% 0;
+  }
+}
+.falha {
+  margin: 0 var(--pl-margem);
+  padding: 24px 20px;
+  border-radius: 20px;
+  background: var(--pl-superficie);
+  font-size: 16px;
+}
+.falha p {
+  margin: 0 0 16px;
+}
+.embaixo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 48px;
+  margin-top: 44px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

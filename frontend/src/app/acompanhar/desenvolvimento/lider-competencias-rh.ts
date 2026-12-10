@@ -6,14 +6,12 @@ import { COMPETENCIAS, competencia, MINIMO_DE_RESPOSTAS, NIVEIS_DE_COMPETENCIA, 
 import { LiderCompleto } from './dados-time';
 import { IconeDev } from './icone-dev';
 import { COR_DO_NIVEL } from './secao-metas';
-import { haQuanto } from './situacoes';
-
-const decimal = (v: number) => v.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+import { decimal } from './situacoes';
 
 /**
- * A aba "Competências" do painel de um líder: o nível em cada competência (medido nas avaliações das
- * trilhas) contra o esperado para o cargo, as notas das avaliações e a pesquisa com a equipe dele
- * (só com 3 respostas ou mais).
+ * A aba "Competências" do painel de um líder: o nível em cada competência (medido nas avaliações dos
+ * conteúdos) contra o esperado para o cargo e a pesquisa com a equipe dele (só com 3 respostas ou mais).
+ * As notas das avaliações dos módulos, tentativa a tentativa, ficam na aba Avaliações.
  */
 @Component({
   selector: 'app-lider-competencias-rh',
@@ -23,8 +21,8 @@ const decimal = (v: number) => v.toLocaleString('pt-BR', { minimumFractionDigits
   template: `
     @let l = lider();
     <section class="mt-5" aria-labelledby="lider-competencias">
-      <h3 id="lider-competencias" class="sobretitulo">Competências · avaliações das trilhas</h3>
-      <ul class="bloco-lider mt-3 space-y-4">
+      <h3 id="lider-competencias" class="sobretitulo">Competências · avaliações dos conteúdos</h3>
+      <ul class="bloco-lider mt-3 space-y-4 xl:grid xl:grid-cols-2 xl:gap-x-8 xl:gap-y-4 xl:space-y-0">
         @for (k of l.x.competencias; track k.id) {
           <li>
             <div class="flex items-baseline justify-between gap-3 text-[14.5px]">
@@ -45,29 +43,11 @@ const decimal = (v: number) => v.toLocaleString('pt-BR', { minimumFractionDigits
         <span>De 1 (Iniciante) a 5 (Referência)</span>
         <span class="inline-flex items-center gap-1.5"><i class="block h-3 w-3 rounded-[3px] ring-2 ring-[#A86A00] ring-inset" aria-hidden="true"></i>Esperado para o cargo</span>
       </p>
-      @if (lacuna(); as c) {
+      <!-- Indicar é do gestor: no painel do administrador, só a lacuna aparece. -->
+      @if (dados.doPainel() ? null : lacuna(); as c) {
         <button type="button" class="botao-acao mt-3" (click)="dados.indicar([l.e], { rotulo: 'Para ' + c.nome + ', a maior lacuna de ' + primeiro(), titulos: titulosDa(c.id) })">
-          Indicar uma trilha de {{ c.nome }}
+          Indicar um conteúdo de {{ c.nome }}
         </button>
-      }
-    </section>
-
-    <section class="mt-6" aria-labelledby="lider-avaliacoes">
-      <h3 id="lider-avaliacoes" class="sobretitulo">Avaliações</h3>
-      @if (l.x.avaliacoes.length) {
-        <ul class="bloco-lider bloco-lista mt-3 divide-y divide-linha/70">
-          @for (a of l.x.avaliacoes; track a.titulo.id) {
-            <li class="flex min-h-14 items-center justify-between gap-3 py-2">
-              <span class="min-w-0">
-                <span class="block text-[14.5px] leading-snug font-semibold">{{ a.titulo.nome }}</span>
-                <span class="block text-[12.5px] text-abeto-2">{{ a.final ? 'Avaliação final' : 'Avaliação do módulo' }} · {{ haQuanto(a.ha) }}</span>
-              </span>
-              <strong class="shrink-0 text-[17px] tabular-nums" [class.texto-alerta]="a.nota < 7">{{ decimal(a.nota) }}</strong>
-            </li>
-          }
-        </ul>
-      } @else {
-        <p class="bloco-lider texto-apoio mt-3">As avaliações aparecem quando {{ primeiro() }} chega ao fim do primeiro módulo de uma trilha.</p>
       }
     </section>
 
@@ -103,7 +83,6 @@ export class LiderCompetenciasRh {
   readonly lider = input.required<LiderCompleto>();
 
   protected readonly dados = inject(DadosDaAba);
-  protected readonly haQuanto = haQuanto;
   protected readonly decimal = decimal;
   protected readonly niveis = NIVEIS_DE_COMPETENCIA;
   protected readonly cores = COR_DO_NIVEL;

@@ -1,3 +1,4 @@
+import { DecimalPipe } from '@angular/common';
 import { Component, computed, DestroyRef, effect, ElementRef, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { Title } from '@angular/platform-browser';
@@ -7,27 +8,29 @@ import { filter, map } from 'rxjs';
 import { EmpresaAtual } from './empresa-atual';
 import { prazoDaAvaliacao } from './prazo';
 
-type Aba = 'visao' | 'diagnostico' | 'lideres' | 'resultado' | 'palco' | 'editar';
+type Aba = 'visao' | 'diagnostico' | 'lideres' | 'resultado' | 'desenvolvimento' | 'palco' | 'editar';
 
 const TITULO_ABA: Record<Aba, string> = {
   visao: 'Visão geral',
   diagnostico: 'Diagnóstico',
   lideres: 'Líderes',
   resultado: 'Resultado',
+  desenvolvimento: 'Desenvolvimento',
   palco: 'Palco',
   editar: 'Marca e cargos',
 };
 
-const ABAS: readonly string[] = ['diagnostico', 'lideres', 'resultado', 'palco', 'editar'];
+const ABAS: readonly string[] = ['diagnostico', 'lideres', 'resultado', 'desenvolvimento', 'palco', 'editar'];
 
 /**
  * /administrador/empresas/:id — tudo da empresa num lugar só. O cabeçalho (marca, prazo, quantos
  * responderam, link) fica parado; as abas trocam embaixo: Visão geral, Diagnóstico, Líderes,
- * Resultado, Palco e Marca e cargos. No celular, as abas rolam de lado e grudam no topo ao rolar a página.
+ * Resultado, Desenvolvimento, Palco e Marca e cargos. No celular, as abas rolam de lado e grudam no
+ * topo ao rolar a página.
  */
 @Component({
   selector: 'app-empresa-layout',
-  imports: [RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [DecimalPipe, RouterLink, RouterLinkActive, RouterOutlet],
   providers: [EmpresaAtual],
   host: { class: 'block' },
   styleUrl: '../admin.css',
@@ -77,10 +80,10 @@ const ABAS: readonly string[] = ['diagnostico', 'lideres', 'resultado', 'palco',
     }
   `,
   template: `
-    <div class="mx-auto max-w-6xl px-4 pt-6 sm:px-6">
+    <div class="mx-auto max-w-pagina px-4 pt-6 sm:px-6 lg:px-8">
       <a
         routerLink="/administrador/empresas"
-        class="-ml-2 inline-flex min-h-11 items-center gap-1.5 rounded-full px-2 text-[15px] font-semibold text-abeto-2 transition-colors hover:text-abeto"
+        class="-ml-2 inline-flex min-h-12 lg:min-h-11 items-center gap-1.5 rounded-full px-2 text-[15px] font-semibold text-abeto-2 transition-colors hover:text-abeto"
       >
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke-linecap="round" stroke-linejoin="round" /></svg>
         Empresas
@@ -106,12 +109,12 @@ const ABAS: readonly string[] = ['diagnostico', 'lideres', 'resultado', 'palco',
             <h1 class="display min-w-0 text-[30px] leading-[1.02] font-bold break-words sm:self-end sm:text-[40px]">{{ e.nome }}</h1>
               <div class="col-span-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[14px] text-abeto-2 sm:col-span-1 sm:col-start-2 sm:self-start">
                 @if (prazo(); as pz) {
-                  <a [routerLink]="['/administrador/empresas', id(), 'editar']" fragment="encerramento-secao" class="inline-flex min-h-7 items-center gap-2 hover:text-abeto" title="Mudar a data de encerramento">
+                  <a [routerLink]="['/administrador/empresas', id(), 'editar']" fragment="encerramento-secao" class="relative inline-flex min-h-7 items-center gap-2 before:absolute before:inset-x-0 before:-inset-y-2.5 hover:text-abeto" title="Mudar a data de encerramento">
                     <i class="block size-2 shrink-0 rounded-full" [class]="pz.aberta ? (pz.urgente ? 'bg-travada' : 'bg-ascensao') : 'bg-abeto-3'" aria-hidden="true"></i>
                     <span [class.font-semibold]="pz.urgente" [class.text-travada]="pz.urgente">{{ pz.texto }}</span>
                   </a>
                 } @else {
-                  <a [routerLink]="['/administrador/empresas', id(), 'editar']" fragment="encerramento-secao" class="inline-flex min-h-7 items-center gap-2 hover:text-abeto">
+                  <a [routerLink]="['/administrador/empresas', id(), 'editar']" fragment="encerramento-secao" class="relative inline-flex min-h-7 items-center gap-2 before:absolute before:inset-x-0 before:-inset-y-2.5 hover:text-abeto">
                     <i class="block size-2 shrink-0 rounded-full bg-ascensao" aria-hidden="true"></i>
                     Aberta, sem data para encerrar
                   </a>
@@ -121,7 +124,7 @@ const ABAS: readonly string[] = ['diagnostico', 'lideres', 'resultado', 'palco',
                     <span class="block h-1.5 w-16 overflow-hidden rounded-full bg-linha/70" aria-hidden="true">
                       <span class="block h-full rounded-full bg-ascensao transition-[width] duration-700" [style.width.%]="progresso()"></span>
                     </span>
-                    <span><strong class="font-semibold text-abeto tabular-nums">{{ e.indicadores.lideresConcluiram }} de {{ e.indicadores.lideres }}</strong> {{ e.indicadores.lideres === 1 ? 'líder respondeu' : 'líderes responderam' }}</span>
+                    <span><strong class="font-semibold text-abeto tabular-nums">{{ e.indicadores.lideresConcluiram | number }} de {{ e.indicadores.lideres | number }}</strong> {{ e.indicadores.lideres === 1 ? 'líder respondeu' : 'líderes responderam' }}</span>
                   </span>
                 } @else {
                   <span class="inline-flex min-h-7 items-center">Nenhum líder ainda</span>
@@ -166,21 +169,22 @@ const ABAS: readonly string[] = ['diagnostico', 'lideres', 'resultado', 'palco',
     @if (!atual.empresa.error() || dados()) {
       <!-- As abas: grudam embaixo do cabeçalho do painel ao rolar. -->
       <nav class="sticky top-16 z-20 mt-5 border-b border-linha/80 bg-nevoa/90 backdrop-blur-md" aria-label="Seções da empresa">
-        <div #abas class="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-2 [scrollbar-width:none] sm:px-4">
+        <div #abas class="mx-auto flex max-w-pagina gap-1 overflow-x-auto px-0.5 [scrollbar-width:none] sm:px-2.5 lg:px-[18px]">
           <a class="aba-empresa" [routerLink]="['/administrador/empresas', id()]" routerLinkActive [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Visão geral</a>
           <a class="aba-empresa" [routerLink]="['/administrador/empresas', id(), 'diagnostico']" routerLinkActive ariaCurrentWhenActive="page">
             Diagnóstico
             @if (dados(); as e) {
-              <span class="contagem">{{ e.indicadores.total }}</span>
+              <span class="contagem">{{ e.indicadores.total | number }}</span>
             }
           </a>
           <a class="aba-empresa" [routerLink]="['/administrador/empresas', id(), 'lideres']" routerLinkActive ariaCurrentWhenActive="page">
             Líderes
             @if (dados(); as e) {
-              <span class="contagem">{{ e.indicadores.lideres }}</span>
+              <span class="contagem">{{ e.indicadores.lideres | number }}</span>
             }
           </a>
           <a class="aba-empresa" [routerLink]="['/administrador/empresas', id(), 'resultado']" routerLinkActive ariaCurrentWhenActive="page">Resultado</a>
+          <a class="aba-empresa" [routerLink]="['/administrador/empresas', id(), 'desenvolvimento']" routerLinkActive ariaCurrentWhenActive="page">Desenvolvimento</a>
           <a class="aba-empresa" [routerLink]="['/administrador/empresas', id(), 'palco']" routerLinkActive ariaCurrentWhenActive="page">Palco</a>
           <a class="aba-empresa" [routerLink]="['/administrador/empresas', id(), 'editar']" routerLinkActive ariaCurrentWhenActive="page">Marca e cargos</a>
         </div>

@@ -1,0 +1,163 @@
+/* Os trailers dos conteúdos na capa do mentor (mentor-trailers.ts): o vídeo, entre a imagem e o véu; os
+   botões de pausa e de som, no canto de cima; e o botão de assistir o conteúdo do trailer que passa, que
+   só existe com ele. */
+.pl-trailer {
+  position: absolute;
+  inset: 0;
+  transition: opacity 700ms ease;
+}
+/* O trailer que acabou some devagar e o rosto volta por baixo dele. */
+.pl-trailer.saindo {
+  opacity: 0;
+}
+/* Na capa montada o véu é mais leve (o fundo desfocado já é escuro). Sobre um vídeo claro ele não
+   basta: este reforço entra junto com o vídeo e deixa o lado do texto tão escuro quanto numa capa. */
+.pl-trailer-veu {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: linear-gradient(77deg, rgb(0 0 0 / 0.5) 0%, rgb(0 0 0 / 0.26) 38%, rgb(0 0 0 / 0) 64%);
+  transition: opacity 700ms ease;
+}
+.montada .pl-trailer-veu.visivel {
+  opacity: 1;
+}
+
+/* Pausa (ou "de novo", no fim) e som, no canto oposto ao da volta para a lista. */
+.pl-trailer-controles {
+  position: absolute;
+  top: 18px;
+  right: 20px;
+  display: flex;
+  gap: 8px;
+}
+.pl-trailer-botao {
+  width: 48px;
+  height: 48px;
+  border-width: 1px;
+  backdrop-filter: blur(10px);
+}
+
+/* A vaga do botão do conteúdo: abre na largura quando o trailer aparece e fecha quando o rosto volta,
+   e o "Sobre" desliza junto em vez de pular. Fechando, o botão some antes da vaga. */
+.pl-vaga {
+  display: grid;
+  flex: none;
+  grid-template-columns: 0fr;
+  transition: grid-template-columns 480ms var(--pl-curva) 120ms;
+}
+.pl-vaga.aberta {
+  grid-template-columns: 1fr;
+  transition-delay: 0s;
+}
+.pl-vaga-dentro {
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  overflow: clip;
+}
+
+/* "Assistir" (ou "Continuar") em cima e o nome do conteúdo embaixo. O vão até o "Sobre" é a margem
+   dele, dentro da vaga: fechada, não sobra nada. */
+.pl-botoes .pl-botao-conteudo {
+  display: flex;
+  justify-content: flex-start;
+  gap: 12px;
+  width: max-content;
+  margin-right: 12px;
+  padding: 0 28px 0 20px;
+  opacity: 0;
+  transition: opacity 180ms, background-color 150ms, transform 150ms;
+}
+.pl-vaga.aberta .pl-botao-conteudo {
+  opacity: 1;
+  transition: opacity 360ms 220ms, background-color 150ms, transform 150ms;
+}
+@starting-style {
+  .pl-vaga.aberta .pl-botao-conteudo {
+    opacity: 0;
+  }
+}
+/* O anel de foco por dentro: o de fora seria cortado pela vaga (e branco sobre branco não aparece). */
+.pl-botao-conteudo:focus-visible {
+  outline-color: #0b0b0c;
+  outline-offset: -5px;
+}
+.pl-botao-textos {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+.pl-botao-verbo {
+  color: rgb(11 11 12 / 0.62);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+/* Todos os nomes na mesma célula (a largura é a do maior); o da vez entra subindo. */
+.pl-botao-nomes {
+  display: grid;
+  max-width: 320px;
+}
+.pl-botao-nome {
+  grid-area: 1 / 1;
+  overflow: hidden;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-overflow: ellipsis;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 300ms, transform 420ms var(--pl-curva), visibility 420ms;
+}
+.pl-botao-nome.atual {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+}
+
+@media (max-width: 799px) {
+  /* No celular o véu já é forte embaixo, onde fica o texto. */
+  .pl-trailer-veu {
+    display: none;
+  }
+  .pl-trailer-controles {
+    top: 12px;
+    right: 12px;
+  }
+  /* A vaga é uma linha inteira e abre na altura: o texto sobe devagar para dar lugar ao botão. */
+  .pl-vaga {
+    flex: 1 1 100%;
+    grid-template-columns: 1fr;
+    grid-template-rows: 0fr;
+    transition-property: grid-template-rows;
+  }
+  .pl-vaga.aberta {
+    grid-template-rows: 1fr;
+  }
+  .pl-botoes .pl-botao-conteudo {
+    justify-content: center;
+    width: 100%;
+    height: auto;
+    min-height: 56px;
+    margin: 0 0 12px;
+    padding: 9px 20px 9px 16px;
+  }
+  .pl-botao-nomes {
+    max-width: none;
+  }
+  /* O nome comprido quebra em duas linhas em vez de ser cortado. */
+  .pl-botao-nome {
+    display: -webkit-box;
+    font-size: 16px;
+    white-space: normal;
+    text-wrap: balance;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+}

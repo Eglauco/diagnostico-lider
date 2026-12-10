@@ -13,9 +13,18 @@ import { VitrineRh } from './vitrine-rh';
 
 const ULTIMO_EMAIL = 'rh:email';
 
-/** Um grupo ilustrativo na curva da abertura (não são dados de ninguém). */
-const GRUPO_ILUSTRATIVO: PontoGrupo[] = [22, 31, 38, 44, 47, 52, 55, 58, 58, 63, 71, 78, 84].map((indice) => ({
+/** Um grupo ilustrativo na curva da abertura (não são dados de ninguém): índice e quantos líderes. */
+const GRUPO_ILUSTRATIVO: PontoGrupo[] = [
+  [25, 1],
+  [35, 3],
+  [45, 5],
+  [55, 8],
+  [65, 6],
+  [75, 4],
+  [85, 2],
+].map(([indice, quantidade]) => ({
   indice,
+  quantidade,
   cor: indice < 40 ? FAIXAS['TRAVADA'].cor : indice < 70 ? FAIXAS['PLATO'].cor : FAIXAS['ASCENSAO'].cor,
 }));
 
@@ -281,7 +290,7 @@ const GRUPO_ILUSTRATIVO: PontoGrupo[] = [22, 31, 38, 44, 47, 52, 55, 58, 58, 63,
             <div id="rh-erro" class="aparecer mt-6 rounded-2xl bg-white px-4 py-3 text-[15px] leading-snug ring-1 ring-travada/40" role="alert">
               <p class="font-medium text-travada">{{ e }}</p>
               @if (f.jaTemConta()) {
-                <button type="button" class="inline-flex min-h-11 items-center font-semibold text-abeto underline decoration-linha underline-offset-4 hover:decoration-abeto" (click)="irPara('entrar')">
+                <button type="button" class="inline-flex min-h-12 lg:min-h-11 items-center font-semibold text-abeto underline decoration-linha underline-offset-4 hover:decoration-abeto" (click)="irPara('entrar')">
                   Entrar com este e-mail
                 </button>
               }
@@ -325,6 +334,7 @@ const GRUPO_ILUSTRATIVO: PontoGrupo[] = [22, 31, 38, 44, 47, 52, 55, 58, 58, 63,
                 Crie a sua senha
               </button>
             </p>
+            <p class="mt-2 max-w-[36ch] text-[14px] leading-snug text-balance">A equipe do painel entra com o e-mail e a senha do painel.</p>
           </div>
         } @else {
           <p class="mt-5 text-center text-[15px] text-abeto-2">

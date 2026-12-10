@@ -315,7 +315,7 @@ function entrega(p: PassoRh): { texto: string; tom: 'ok' | 'espera' | 'atencao' 
             } @else if (passos.error()) {
               <p class="mt-4 rounded-2xl bg-white px-4 py-4 text-[15px] text-abeto-2" role="alert">
                 Não deu para carregar agora.
-                <button type="button" class="font-semibold text-abeto underline underline-offset-4" (click)="passos.reload()">Tentar de novo</button>
+                <button type="button" class="inline-flex min-h-12 items-center font-semibold text-abeto underline underline-offset-4 lg:min-h-11" (click)="passos.reload()">Tentar de novo</button>
               </p>
             } @else {
               @for (dia of dias(); track dia.rotulo; let d = $index) {
@@ -353,7 +353,7 @@ function entrega(p: PassoRh): { texto: string; tom: 'ok' | 'espera' | 'atencao' 
                           <p class="mt-0.5 text-[14px] leading-snug text-abeto-2">{{ p.detalhe }}</p>
                         }
                         @if (p.por) {
-                          <p class="mt-0.5 truncate text-[13px] text-abeto-3" [title]="p.por">por {{ p.por }}</p>
+                          <p class="mt-0.5 truncate text-[13px] text-abeto-2" [title]="p.por">por {{ p.por }}</p>
                         }
                         @if (entregaDe(p); as e) {
                           <span class="entrega mt-2" [class]="'entrega-' + e.tom">

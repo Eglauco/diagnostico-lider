@@ -36,6 +36,9 @@ export function variacao(atual: number, anterior: number): { texto: string; curt
 
 export const porcentagem = (parte: number) => `${Math.round(parte * 100)}%`;
 
+/** "7,5" ou "10,0": as notas e as médias, sempre com uma casa. */
+export const decimal = (v: number) => v.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
 export interface EstiloSituacao {
   rotulo: string;
   /** O ponto e a barra (nunca o texto). */
@@ -64,7 +67,7 @@ export function fraseDaSituacao(e: EvolucaoDoLider): string {
     case 'DESACELEROU':
       return `${nome} não entra no portal ${haQuanto(e.ultimoAcessoHa)} e o ritmo caiu nas últimas semanas. Um lembrete agora costuma bastar.`;
     case 'PAROU':
-      return `${nome} não entra no portal ${haQuanto(e.ultimoAcessoHa)}. Vale um lembrete com a trilha em que parou.`;
+      return `${nome} não entra no portal ${haQuanto(e.ultimoAcessoHa)}. Vale um lembrete com o conteúdo em que parou.`;
     case 'SEM_CONTA':
       return `${nome} respondeu o diagnóstico, mas ainda não criou o acesso ao Portal do Líder.`;
   }

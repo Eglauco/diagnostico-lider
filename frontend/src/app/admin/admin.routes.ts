@@ -82,6 +82,12 @@ export const ROTAS_ADMIN: Routes = [
             loadComponent: () => import('./resultado/admin-resultado').then((m) => m.AdminResultado),
           },
           {
+            // A aba Desenvolvimento do gestor, só para olhar, com a ficha de verdade de cada líder (?secao=, ?lider=).
+            path: 'desenvolvimento',
+            title: 'Desenvolvimento · Administrador',
+            loadComponent: () => import('./desenvolvimento/admin-desenvolvimento').then((m) => m.AdminDesenvolvimento),
+          },
+          {
             // Modo Palco: as palestras na empresa, o telão ao vivo e o resumo anônimo da sala.
             path: 'palco',
             title: 'Palco · Administrador',
@@ -99,6 +105,11 @@ export const ROTAS_ADMIN: Routes = [
         path: 'sua-marca',
         title: 'Sua marca · Administrador',
         loadComponent: () => import('./sua-marca/sua-marca-pagina').then((m) => m.SuaMarcaPagina),
+      },
+      {
+        // Os conteúdos do Portal do Líder: a lista, o editor de cada conteúdo, os mentores e a home.
+        path: 'conteudos',
+        loadChildren: () => import('./conteudos/conteudos.routes').then((m) => m.ROTAS_CONTEUDOS),
       },
       {
         path: 'usuarios',

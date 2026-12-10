@@ -8,6 +8,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
+import br.com.diagnosticolider.compartilhado.Numeros;
 import br.com.diagnosticolider.diagnostico.TempoCargo;
 import br.com.diagnosticolider.relatorio.RelatorioEmpresaDados.Celula;
 import br.com.diagnosticolider.relatorio.RelatorioEmpresaDados.FaixaResumo;
@@ -85,7 +86,7 @@ final class AnaliseCargos {
 		int semCargo = linhas.size() - comCargo.size();
 		String notaSemCargo = semCargo == 0 ? null
 				: "%s feito%s antes da lista de cargos não %s nesta análise.".formatted(
-						semCargo == 1 ? "1 diagnóstico" : semCargo + " diagnósticos", semCargo == 1 ? "" : "s",
+						semCargo == 1 ? "1 diagnóstico" : Numeros.milhar(semCargo) + " diagnósticos", semCargo == 1 ? "" : "s",
 						semCargo == 1 ? "entra" : "entram");
 
 		return new PorCargo(grupos, maisTravado(grupos), dimensoes.stream().map(DimensaoInfo::nome).toList(),
@@ -176,7 +177,7 @@ final class AnaliseCargos {
 	}
 
 	private static String lideres(int n) {
-		return n == 1 ? "1 líder" : n + " líderes";
+		return n == 1 ? "1 líder" : Numeros.milhar(n) + " líderes";
 	}
 
 }

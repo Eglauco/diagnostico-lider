@@ -9,9 +9,18 @@ import { fotoDaEntrada, MarcaEmpresa } from '../compartilhado/tema-marca';
 type Aba = 'participacao' | 'resultado';
 type Situacao = 'RESPONDEU' | 'COMECOU' | 'ABRIU' | 'NAO_ABRIU';
 
-/** Um grupo ilustrativo na curva (não são dados de ninguém: a legenda avisa). */
-const PONTOS: PontoGrupo[] = [24, 33, 39, 44, 48, 52, 55, 57, 58, 61, 64, 71, 77, 83].map((indice) => ({
+/** Um grupo ilustrativo na curva (não são dados de ninguém: a legenda avisa): índice e quantos líderes. */
+const PONTOS: PontoGrupo[] = [
+  [25, 2],
+  [35, 4],
+  [45, 7],
+  [55, 11],
+  [65, 9],
+  [75, 6],
+  [85, 3],
+].map(([indice, quantidade]) => ({
   indice,
+  quantidade,
   cor: indice < 40 ? FAIXAS['TRAVADA'].cor : indice < 70 ? FAIXAS['PLATO'].cor : FAIXAS['ASCENSAO'].cor,
 }));
 
@@ -379,7 +388,7 @@ const CHEGADA_EM = 7600;
                 </div>
               </div>
               <app-curva class="-mx-2 mt-2 block" modo="grupo" [pontos]="pontos" [largura]="720" />
-              <p class="mt-1 text-center text-[11px] text-abeto-2">Cada ponto é um líder, sem identificação. Abre com 3 respostas.</p>
+              <p class="mt-1 text-center text-[11px] text-abeto-2">Cada bolinha soma os líderes do trecho, sem nomes. Abre com 3 respostas.</p>
             </div>
           </div>
         </div>
@@ -390,7 +399,7 @@ const CHEGADA_EM = 7600;
       </p>
     </div>
 
-    <ul class="mx-auto mt-8 grid w-full max-w-[640px] grid-cols-3 gap-6 border-t border-white/20 pt-6 text-[13.5px] leading-snug text-white/80[@media(max-height:54rem)]:hidden">
+    <ul class="mx-auto mt-8 grid w-full max-w-[640px] grid-cols-3 gap-6 border-t border-white/20 pt-6 text-[13.5px] leading-snug text-white/80 [@media(max-height:54rem)]:hidden">
       <li>
         <strong class="flex items-center gap-2 text-[14.5px] font-semibold text-white">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v4.5h-4.5" stroke-linecap="round" stroke-linejoin="round" /></svg>

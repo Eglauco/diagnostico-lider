@@ -22,6 +22,7 @@ import br.com.diagnosticolider.apresentador.ApresentadorService;
 import br.com.diagnosticolider.campanha.CodigoCampanha;
 import br.com.diagnosticolider.compartilhado.Datas;
 import br.com.diagnosticolider.compartilhado.NaoEncontradoException;
+import br.com.diagnosticolider.compartilhado.Numeros;
 import br.com.diagnosticolider.compartilhado.RegraNegocioException;
 import br.com.diagnosticolider.config.AppProperties;
 import br.com.diagnosticolider.diagnostico.CalculadoraResultado;
@@ -196,7 +197,7 @@ public class PalcoService {
 			rotulos.add(p.getDimensao() != null ? p.getDimensao().getNome() : "Pergunta " + (i + 1));
 		}
 		int pessoas = linhas.size();
-		String subtitulo = (pessoas == 1 ? "1 resposta" : pessoas + " respostas") + ". Exportado em "
+		String subtitulo = (pessoas == 1 ? "1 resposta" : Numeros.milhar(pessoas) + " respostas") + ". Exportado em "
 				+ DATA_HORA.format(agora().atZone(Datas.FUSO)).replace("h00", "h") + ".";
 		byte[] conteudo = planilha.gerar("Palco · " + palco.getTitulo() + " · " + palco.getEmpresa().getNome(),
 				subtitulo, rotulos, linhas);

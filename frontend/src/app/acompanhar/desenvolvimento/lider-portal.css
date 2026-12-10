@@ -1,0 +1,389 @@
+/*
+ * O painel de um líder, a peça principal da aba: o gestor abre e passa de um em um. No celular ocupa
+ * a tela inteira (quem é em cima, passar de líder embaixo, perto do polegar); do tablet em diante abre
+ * no meio da tela, grande; no computador se divide em duas colunas, cada uma com a sua rolagem: o
+ * resumo sempre à vista e o detalhe em abas.
+ */
+.folha.folha-lider {
+  --margem: 20px;
+  width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  margin: 0;
+  overflow: hidden;
+  border-radius: 0;
+  box-shadow: none;
+}
+.folha.folha-lider[open] {
+  animation: folha-subir 360ms var(--ease-mola);
+}
+@media (width >= 48rem) {
+  .folha.folha-lider {
+    --margem: 28px;
+    width: min(760px, calc(100vw - 48px));
+    height: calc(100dvh - 48px);
+    max-height: calc(100dvh - 48px);
+    margin: auto;
+    border-radius: 28px;
+    box-shadow: 0 40px 100px -40px rgb(15 43 38 / 0.65);
+  }
+  .folha.folha-lider[open] {
+    animation: lider-abrir 300ms var(--ease-mola);
+  }
+}
+@media (width >= 64rem) {
+  .folha.folha-lider {
+    --margem: 32px;
+    /* Até a largura do conteúdo das páginas (1.440 px menos as margens de 32 px). */
+    width: min(1376px, calc(100vw - 64px));
+    height: min(calc(100dvh - 48px), 980px);
+    max-height: none;
+    border-radius: 32px;
+  }
+}
+@keyframes lider-abrir {
+  from {
+    transform: translate3d(0, 16px, 0) scale(0.98);
+    opacity: 0;
+  }
+}
+
+.lider-quadro {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+}
+
+/* Em cima: quem é (no computador, com o passar de líder) e o fechar. */
+.lider-topo {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  padding: max(8px, env(safe-area-inset-top)) 6px 8px var(--margem);
+  border-bottom: 1px solid var(--color-linha);
+}
+.lider-quem {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+}
+.lider-avatar {
+  display: grid;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 14px;
+  font-size: 16px;
+  font-weight: 700;
+}
+.lider-nome {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+}
+.lider-cargo {
+  margin-top: 2px;
+  overflow: hidden;
+  color: var(--color-abeto-2);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.lider-setas {
+  display: none;
+}
+@media (width >= 64rem) {
+  .lider-topo {
+    gap: 16px;
+    padding: 20px 20px 20px var(--margem);
+  }
+  .lider-quem {
+    gap: 16px;
+  }
+  .lider-avatar {
+    width: 64px;
+    height: 64px;
+    border-radius: 20px;
+    font-size: 23px;
+  }
+  .lider-nome {
+    font-size: 34px;
+    line-height: 1.05;
+  }
+  .lider-cargo {
+    margin-top: 4px;
+    font-size: 15.5px;
+  }
+  .lider-setas {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 2px;
+    padding: 4px;
+    border-radius: 999px;
+    background: #fff;
+    box-shadow: inset 0 0 0 1px var(--color-linha);
+  }
+}
+.lider-seta {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  place-items: center;
+  border-radius: 999px;
+  color: var(--color-abeto);
+  transition: background-color 160ms;
+}
+.lider-seta:hover:not(:disabled) {
+  background: var(--color-nevoa);
+}
+.lider-seta:disabled {
+  opacity: 0.3;
+}
+.lider-posicao {
+  min-width: 64px;
+  padding: 0 6px;
+  color: var(--color-abeto-2);
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+}
+
+/* O corpo: uma rolagem só no celular e no tablet; duas colunas, cada uma com a sua, no computador. */
+.lider-corpo,
+.lider-resumo,
+.lider-detalhe {
+  overflow-anchor: none;
+  scrollbar-color: var(--color-linha) transparent;
+  scrollbar-width: thin;
+}
+.lider-corpo {
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 var(--margem) max(24px, env(safe-area-inset-bottom));
+}
+/* O respiro de cima fica no resumo: na rolagem, a barra das abas presa encosta no topo. */
+.lider-resumo {
+  margin-bottom: 20px;
+  padding-top: 16px;
+}
+@media (width >= 64rem) {
+  .lider-corpo {
+    display: grid;
+    grid-template-columns: clamp(340px, 32%, 440px) minmax(0, 1fr);
+    overflow: hidden;
+    padding: 0;
+  }
+  .lider-resumo {
+    margin: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 24px 24px 32px var(--margem);
+    border-right: 1px solid var(--color-linha);
+  }
+  .lider-detalhe {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0 var(--margem) 32px;
+  }
+}
+
+/* Passou de líder: o novo entra deslizando do lado de onde veio. */
+.lider-trocou {
+  animation: lider-chegar 280ms var(--ease-mola);
+}
+@keyframes lider-chegar {
+  from {
+    transform: translate3d(calc(var(--vindo, 0) * 18px), 0, 0);
+    opacity: 0.2;
+  }
+}
+
+/* Embaixo, no celular e no tablet: anterior, a posição e o próximo. */
+.lider-rodape {
+  display: grid;
+  flex: none;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px max(8px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--color-linha);
+  background: var(--color-nevoa);
+}
+@media (width >= 64rem) {
+  .lider-rodape {
+    display: none;
+  }
+}
+.lider-passar {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  padding: 0 18px 0 12px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--color-linha);
+  color: var(--color-abeto);
+  font-size: 15px;
+  font-weight: 600;
+  transition: box-shadow 160ms;
+}
+.lider-passar-fim {
+  justify-self: end;
+  padding: 0 12px 0 18px;
+}
+.lider-passar:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 1px var(--color-abeto-3);
+}
+.lider-passar:disabled {
+  opacity: 0.35;
+}
+
+/* As ações rápidas do resumo (ícone em cima, rótulo embaixo). */
+.acao-rapida {
+  display: flex;
+  min-height: 64px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 8px 4px;
+  border-radius: 16px;
+  background: var(--color-nevoa-2);
+  box-shadow: inset 0 0 0 1px var(--color-linha);
+  color: var(--color-abeto);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  transition: background-color 160ms, box-shadow 160ms;
+}
+.acao-rapida:hover,
+.acao-rapida[aria-expanded='true'] {
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--color-abeto-3);
+}
+
+/* As abas: presas no alto da rolagem; no celular a barra rola de lado. */
+/* --recuo: a folga de cada lado do nome da aba (e do traço da escolhida); a barra a desconta para o primeiro nome alinhar com a margem. */
+.abas-lider {
+  --recuo: 8px;
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  display: flex;
+  margin: 0 calc(-1 * var(--margem));
+  padding: 0 calc(var(--margem) - var(--recuo));
+  overflow-x: auto;
+  background: var(--color-nevoa);
+  box-shadow: 0 1px 0 var(--color-linha);
+  scrollbar-width: none;
+}
+.abas-lider::-webkit-scrollbar {
+  display: none;
+}
+.aba-lider {
+  position: relative;
+  min-height: 48px;
+  flex: none;
+  padding: 0 var(--recuo);
+  color: var(--color-abeto-2);
+  font-size: 14.5px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+@media (width >= 64rem) {
+  .abas-lider {
+    --recuo: 12px;
+    padding-top: 10px;
+  }
+  .aba-lider {
+    min-height: 52px;
+    font-size: 15.5px;
+  }
+}
+/* De 1.024 a 1.279 px, os nomes curtos, a letra menor e menos folga: as 7 abas cabem sem rolar de lado. */
+@media (64rem <= width < 80rem) {
+  .abas-lider {
+    --recuo: 9px;
+  }
+  .aba-lider {
+    font-size: 14px;
+  }
+}
+.aba-lider:hover,
+.aba-lider[aria-selected='true'] {
+  color: var(--color-abeto);
+}
+.aba-lider[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  right: var(--recuo);
+  bottom: 0;
+  left: var(--recuo);
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--color-acao);
+}
+.aba-lider:focus-visible {
+  border-radius: 12px;
+  outline: 2px solid var(--color-acao);
+  outline-offset: -5px;
+}
+
+/* O selo das abas que ainda são de exemplo. */
+.selo-exemplo {
+  width: fit-content;
+  max-width: 100%;
+  margin-top: 20px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: #fbf0dc;
+  color: #6b4300;
+  font-size: 13.5px;
+  line-height: 1.375;
+}
+.selo-exemplo strong {
+  margin-right: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #855300;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* A categoria do conteúdo, em cima do nome (Trilha, Palestra…). */
+.categoria-do-conteudo {
+  margin-bottom: 1px;
+  color: var(--color-abeto-2);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+  text-transform: uppercase;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .folha.folha-lider[open],
+  .lider-trocou {
+    animation: none;
+  }
+}

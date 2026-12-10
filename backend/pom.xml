@@ -18,6 +18,8 @@
 		<java.version>27</java.version>
 		<awssdk.version>2.59.7</awssdk.version>
 		<poi.version>6.0.0</poi.version>
+		<jsoup.version>1.24.1</jsoup.version>
+		<qrcodegen.version>1.8.0</qrcodegen.version>
 	</properties>
 
 	<dependencyManagement>
@@ -71,6 +73,19 @@
 			<groupId>org.apache.poi</groupId>
 			<artifactId>poi-ooxml</artifactId>
 			<version>${poi.version}</version>
+		</dependency>
+		<!-- O relatório do líder em PDF: limpa a página que o navegador manda (só texto, tabelas e
+		     estilo, sem script nem endereço externo) antes de abrir no Chrome. -->
+		<dependency>
+			<groupId>org.jsoup</groupId>
+			<artifactId>jsoup</artifactId>
+			<version>${jsoup.version}</version>
+		</dependency>
+		<!-- O QR Code do certificado em PDF (desenhado em SVG no servidor): leva à verificação pública. -->
+		<dependency>
+			<groupId>io.nayuki</groupId>
+			<artifactId>qrcodegen</artifactId>
+			<version>${qrcodegen.version}</version>
 		</dependency>
 		<!-- Logomarcas no bucket S3 do Railway. Cliente HTTP do próprio JDK: a imagem fica menor
 		     sem o Netty e o Apache HttpClient que o SDK traz por padrão. -->

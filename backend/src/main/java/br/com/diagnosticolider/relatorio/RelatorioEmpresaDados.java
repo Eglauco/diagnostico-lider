@@ -83,7 +83,8 @@ public record RelatorioEmpresaDados(String empresa, String emitidoEm, String per
 	public record Destaque(String codigo, String titulo, String texto) {
 	}
 
-	public record CurvaGrupo(CurvaCarreira.Desenho desenho, List<PontoLider> pontos, double raio, EtiquetaMedia media) {
+	/** A curva da capa: o desenho, uma bolinha por trecho do índice e a etiqueta da média. */
+	public record CurvaGrupo(CurvaCarreira.Desenho desenho, List<BolinhaNaCurva> bolinhas, EtiquetaMedia media) {
 	}
 
 	/**
@@ -93,7 +94,12 @@ public record RelatorioEmpresaDados(String empresa, String emitidoEm, String per
 	public record EtiquetaMedia(double x, double y, double linhaDe, double linhaAte) {
 	}
 
-	public record PontoLider(double x, double y, String faixa) {
+	/**
+	 * Uma bolinha da curva: os líderes de um trecho do índice (centro, raio e a faixa de quem é maioria
+	 * nele) e o número que diz quantos são (texto e centro).
+	 */
+	public record BolinhaNaCurva(double x, double y, double r, String faixa, String texto, double numeroX,
+			double numeroY) {
 	}
 
 	/** Uma barra do histograma de índices (ex.: 40–49). */

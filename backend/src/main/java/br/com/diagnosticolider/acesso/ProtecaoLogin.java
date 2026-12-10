@@ -12,10 +12,13 @@ import org.springframework.stereotype.Component;
 /**
  * Freia tentativas de adivinhar senha: depois de 5 erros no mesmo e-mail (ou 20 vindos do
  * mesmo endereço IP) em 15 minutos, o login fica bloqueado até a janela passar.
+ * A equipe também entra no Portal do Líder com a senha do painel, então os erros de lá contam no
+ * mesmo e-mail: as duas portas somam as tentativas. O IP do portal tem o freio do próprio portal
+ * (líderes na mesma rede, numa palestra, não travam o painel).
  * Em memória: com uma instância só (Railway), é suficiente.
  */
 @Component
-class ProtecaoLogin {
+public class ProtecaoLogin {
 
 	static final int LIMITE_POR_EMAIL = 5;
 
@@ -32,7 +35,7 @@ class ProtecaoLogin {
 
 	private final Clock clock;
 
-	ProtecaoLogin(Clock clock) {
+	public ProtecaoLogin(Clock clock) {
 		this.clock = clock;
 	}
 
@@ -43,17 +46,33 @@ class ProtecaoLogin {
 			.or(() -> restante("ip:" + ip, LIMITE_POR_IP, agora));
 	}
 
+	/** O bloqueio do e-mail, sem o do IP: é o que o Portal do Líder confere. */
+	public Optional<Duration> bloqueioDoEmail(String email) {
+		return restante("email:" + email, LIMITE_POR_EMAIL, clock.instant());
+	}
+
 	void falhou(String email, String ip) {
 		Instant agora = clock.instant();
 		registrar("email:" + email, agora);
 		registrar("ip:" + ip, agora);
+		limpar(agora);
+	}
+
+	/** Errou a senha no Portal do Líder: conta só no e-mail. */
+	public void falhouNoPortal(String email) {
+		Instant agora = clock.instant();
+		registrar("email:" + email, agora);
+		limpar(agora);
+	}
+
+	public void entrou(String email) {
+		falhas.remove("email:" + email);
+	}
+
+	private void limpar(Instant agora) {
 		if (falhas.size() > LIMPAR_ACIMA_DE) {
 			falhas.values().removeIf(f -> f.inicio().plus(JANELA).isBefore(agora));
 		}
-	}
-
-	void entrou(String email) {
-		falhas.remove("email:" + email);
 	}
 
 	private void registrar(String chave, Instant agora) {

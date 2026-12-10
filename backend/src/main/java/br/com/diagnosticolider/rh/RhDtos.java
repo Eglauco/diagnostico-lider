@@ -54,10 +54,11 @@ final class RhDtos {
 	record Sessao(GestorDto gestor) {
 	}
 
-	record GestorDto(String email, List<AcessoRhService.EmpresaDoGestor> empresas) {
+	/** equipe: é da equipe do painel e vê todas as empresas. */
+	record GestorDto(String email, List<AcessoRhService.EmpresaDoGestor> empresas, boolean equipe) {
 
 		static GestorDto de(AcessoRhService.Gestor g) {
-			return new GestorDto(g.email(), g.empresas());
+			return new GestorDto(g.email(), g.empresas(), g.equipe());
 		}
 
 	}
@@ -98,10 +99,10 @@ final class RhDtos {
 
 	}
 
-	/** Só números do grupo. pontos: um por líder, sem identificação, em ordem de índice. */
+	/** Só números do grupo. pontos: quantos líderes há em cada índice e faixa, sem identificação, em ordem de índice. */
 	record Dados(String situacao, String explicacao, String periodo, String questionario, String nota,
 			Participacao participacao, Indice indice, Referencia referencia, FaixaResumo faixaDaMedia,
-			List<FaixaResumo> faixas, List<Destaque> destaques, List<RelatorioEmpresaService.Lider> pontos,
+			List<FaixaResumo> faixas, List<Destaque> destaques, List<RelatorioEmpresaService.LideresNoIndice> pontos,
 			Limites limites, List<DimensaoResumo> dimensoes, PorCargo porCargo, List<PerguntaResumo> perguntas,
 			String notaVersoes) {
 
@@ -109,7 +110,8 @@ final class RhDtos {
 			return new Dados(d.situacao() == null ? null : d.situacao().rotulo(),
 					d.situacao() == null ? null : d.situacao().explicacao(), d.periodo(), d.questionario(),
 					d.notaAnonimato(), d.participacao(), d.indice(), d.referencia(), d.faixaDaMedia(), d.faixas(),
-					d.destaques().stream().map(Dados::semPagina).toList(), d.pontos(), d.limites(),
+					d.destaques().stream().map(Dados::semPagina).toList(),
+					RelatorioEmpresaService.LideresNoIndice.somar(d.pontos()), d.limites(),
 					d.paginasDimensoes().stream().flatMap(List::stream).toList(), d.porCargo(),
 					d.paginasPerguntas().stream().flatMap(List::stream).toList(), d.notaVersoes());
 		}

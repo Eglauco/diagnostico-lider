@@ -1,0 +1,62 @@
+/* O menu do PDF: na camada de cima da tela (popover), preso ao botão (menu-do-pdf.ts põe o lugar). */
+.menu-pdf {
+  position: fixed;
+  inset: auto;
+  display: none;
+  flex-direction: column;
+  box-sizing: border-box;
+  height: auto;
+  margin: 0;
+  padding: 6px;
+  overflow: visible;
+  border: 0;
+  border-radius: 18px;
+  background: #fff;
+  color: var(--color-abeto);
+  box-shadow:
+    0 0 0 1px rgb(15 43 38 / 0.08),
+    0 2px 6px rgb(15 43 38 / 0.08),
+    0 16px 36px -10px rgb(15 43 38 / 0.3);
+}
+.menu-pdf:popover-open {
+  display: flex;
+  animation: menu-pdf-abrir 170ms var(--ease-mola) both;
+}
+
+.menu-pdf-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 48px;
+  padding: 0 14px;
+  border-radius: 12px;
+  color: inherit;
+  font-size: 15.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-align: left;
+  transition: background-color 150ms;
+}
+.menu-pdf-item app-icone-dev {
+  color: var(--color-abeto-2);
+}
+.menu-pdf-item:hover,
+.menu-pdf-item:focus-visible {
+  background: var(--color-nevoa);
+}
+.menu-pdf-item:focus-visible {
+  outline-offset: -3px;
+}
+
+@keyframes menu-pdf-abrir {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-pdf:popover-open {
+    animation: none;
+  }
+}

@@ -1,6 +1,9 @@
-import { aulasDe, disponivel, titulo as tituloPorId, Titulo, TITULOS } from '../../portal/catalogo';
+import { numero } from '../../compartilhado/formatos';
+import { aulasDe, disponivel, Titulo, umVideoSo } from '../../portal/catalogo';
+import { tituloDeExemplo as tituloPorId, TITULOS_DE_EXEMPLO as TITULOS } from '../../portal/catalogo-exemplo';
 import { primeiroNome } from '../rh-api';
-import { aulaEm, entre, EvolucaoDoLider, numeroDe, soma, sorteio } from './dados-exemplo';
+import { aulaEm, CategoriaDoConteudo, entre, EvolucaoDoLider, numeroDe, soma, sorteio } from './dados-exemplo';
+import { decimal } from './situacoes';
 import {
   BLOCOS_DO_DIA,
   COMPETENCIAS,
@@ -23,6 +26,7 @@ import {
   trabalha,
 } from './dados-lider';
 import { ObrigatoriaSalva } from './escolhas-rh';
+import { usoDe } from './uso-real';
 
 /**
  * Os números do time em cada seção da aba Desenvolvimento, somados a partir de cada líder (assim o
@@ -74,7 +78,7 @@ export function emQuanto(dias: number): string {
   return `em ${Math.round(dias / 7)} semanas`;
 }
 
-// ---------------------------------------------------------------- trilhas obrigatórias e meta do mês
+// ---------------------------------------------------------------- conteúdos obrigatórios e meta do mês
 
 /** As obrigatórias de exemplo enquanto o gestor não mexe: uma no meio do prazo, outra começando. */
 export function obrigatoriasDeExemplo(): ObrigatoriaSalva[] {
@@ -151,8 +155,8 @@ export function pdiDoTime(linhas: LiderCompleto[]) {
   };
 }
 
-const TRILHAS_DISPONIVEIS = TITULOS.filter((t) => t.tipo === 'trilha' && disponivel(t)).sort((a, b) => b.popularidade - a.popularidade);
-const TITULOS_DISPONIVEIS = TITULOS.filter(disponivel).sort((a, b) => b.popularidade - a.popularidade);
+/** Os conteúdos de exemplo que dá para assistir: os de várias aulas primeiro (vão mais fundo), cada grupo do mais visto ao menos. */
+const CONTEUDOS_DISPONIVEIS = TITULOS.filter(disponivel).sort((a, b) => Number(umVideoSo(a)) - Number(umVideoSo(b)) || b.popularidade - a.popularidade);
 
 export interface CompetenciaDoTime {
   c: Competencia;
@@ -160,7 +164,7 @@ export interface CompetenciaDoTime {
   esperado: number;
   avaliados: number;
   abaixo: EvolucaoDoLider[];
-  /** O que fecha a lacuna: trilhas primeiro, depois palestras. */
+  /** O que fecha a lacuna: os conteúdos de várias aulas primeiro, depois os de um vídeo só. */
   titulos: Titulo[];
 }
 
@@ -176,7 +180,7 @@ export function competenciasDoTime(linhas: LiderCompleto[]): CompetenciaDoTime[]
       esperado: media(linhas.map((l) => l.x.competencias[0]?.esperado ?? 3)) ?? 3,
       avaliados: avaliados.length,
       abaixo: avaliados.filter((a) => a.nivel < a.esperado).map((a) => a.e),
-      titulos: [...TRILHAS_DISPONIVEIS, ...TITULOS_DISPONIVEIS.filter((t) => t.tipo === 'palestra')].filter((t) => trabalha(t, c)).slice(0, 4),
+      titulos: CONTEUDOS_DISPONIVEIS.filter((t) => trabalha(t, c)).slice(0, 4),
     };
   });
 }
@@ -253,7 +257,7 @@ export interface Regra {
   quando: string;
   canal: string;
   padrao: boolean;
-  /** A mensagem que sai (com o nome e a trilha de cada um). */
+  /** A mensagem que sai (com o nome e o conteúdo de cada um). */
   exemplo: string;
 }
 
@@ -264,12 +268,12 @@ export const REGRAS: Regra[] = [
     quando: 'Depois de 14 dias sem entrar no portal',
     canal: 'E-mail',
     padrao: true,
-    exemplo: 'Olá, Ana! A trilha "Feedback que move" está em 40%. Que tal 15 minutos esta semana para a próxima aula?',
+    exemplo: 'Olá, Ana! O conteúdo "Feedback que move" está em 40%. Que tal 15 minutos esta semana para a próxima aula?',
   },
   {
     id: 'prazo',
     titulo: 'Avisar do prazo',
-    quando: '3 dias antes do prazo de uma trilha obrigatória, para quem não concluiu',
+    quando: '3 dias antes do prazo de um conteúdo obrigatório, para quem não concluiu',
     canal: 'E-mail',
     padrao: true,
     exemplo: 'Olá, Ana! O prazo de "Feedback que move" é sexta. Você está em 60%: faltam 3 aulas.',
@@ -277,7 +281,7 @@ export const REGRAS: Regra[] = [
   {
     id: 'concluiu',
     titulo: 'Parabenizar quem concluiu',
-    quando: 'Quando um líder conclui uma trilha (sai em seu nome)',
+    quando: 'Quando um líder conclui um conteúdo (sai em seu nome)',
     canal: 'E-mail',
     padrao: true,
     exemplo: 'Parabéns, Ana! Você concluiu "Feedback que move". Conte comigo para colocar em prática.',
@@ -310,7 +314,7 @@ export function situacaoDasRegras(linhas: LiderCompleto[], obrigatorias: Obrigat
   const pararam = linhas.filter((l) => l.e.situacao === 'PAROU' && (l.e.ultimoAcessoHa ?? 0) >= 14 && (l.e.ultimoAcessoHa ?? 0) <= 44);
   // Quem ficou 2 semanas sem entrar no mês passado e voltou: o lembrete funcionou.
   const voltaram = linhas.filter((l) => l.e.situacao !== 'PAROU' && l.e.semanas.slice(6, 10).some((m, i, s) => m === 0 && s[i + 1] === 0) && l.e.semanas[11] > 0);
-  const concluiram = linhas.flatMap((l) => l.e.trilhas.filter((t) => t.concluidaHa !== null && t.concluidaHa <= 30).map((t) => ({ l, t })));
+  const concluiram = linhas.flatMap((l) => l.e.conteudos.filter((t) => t.concluidoHa !== null && t.concluidoHa <= 30).map((t) => ({ l, t })));
   const proximaObrigatoria = obrigatorias.filter((o) => o.o.prazoEm > 3).sort((a, b) => a.o.prazoEm - b.o.prazoEm)[0];
   const proximaMentoria = agenda.filter((a) => a.m.emDias > 1).sort((a, b) => a.m.emDias - b.m.emDias)[0];
   const ultimaMentoria = agenda.filter((a) => a.m.emDias < 0).sort((a, b) => b.m.emDias - a.m.emDias);
@@ -319,12 +323,12 @@ export function situacaoDasRegras(linhas: LiderCompleto[], obrigatorias: Obrigat
     parou: {
       disparos: pararam
         .map((l) => {
-          const t = l.e.trilhas.filter((x) => x.concluidaHa === null).sort((a, b) => a.ultimaHa - b.ultimaHa)[0];
+          const t = l.e.conteudos.filter((x) => x.concluidoHa === null).sort((a, b) => a.ultimaHa - b.ultimaHa)[0];
           return { quem: l.e.lider.nome, ha: (l.e.ultimoAcessoHa ?? 14) - 14, detalhe: t ? `Lembrete de ${t.titulo.nome}` : 'Lembrete para voltar ao portal' };
         })
         .sort((a, b) => a.ha - b.ha),
       resultado: voltaram.length
-        ? `${voltaram.length === 1 ? '1 líder voltou' : voltaram.length + ' líderes voltaram'} ao portal depois do lembrete`
+        ? `${voltaram.length === 1 ? '1 líder voltou' : numero(voltaram.length) + ' líderes voltaram'} ao portal depois do lembrete`
         : pararam.length
           ? 'Ninguém voltou só com o lembrete: vale uma mensagem sua'
           : null,
@@ -333,7 +337,7 @@ export function situacaoDasRegras(linhas: LiderCompleto[], obrigatorias: Obrigat
     prazo: {
       disparos: obrigatorias
         .filter((o) => o.o.prazoEm <= 3 && o.o.prazoEm > -30)
-        .map((o) => ({ quem: `${o.contagem.atrasado + o.contagem['em-dia'] + o.contagem['nao-comecou']} líderes`, ha: 3 - o.o.prazoEm, detalhe: o.o.titulo.nome })),
+        .map((o) => ({ quem: `${numero(o.contagem.atrasado + o.contagem['em-dia'] + o.contagem['nao-comecou'])} líderes`, ha: 3 - o.o.prazoEm, detalhe: o.o.titulo.nome })),
       resultado: null,
       proximo: proximaObrigatoria
         ? `${emQuanto(proximaObrigatoria.o.prazoEm - 3).replace(/^./, (c) => c.toUpperCase())}, para os ${
@@ -343,20 +347,20 @@ export function situacaoDasRegras(linhas: LiderCompleto[], obrigatorias: Obrigat
     },
     concluiu: {
       disparos: concluiram
-        .map(({ l, t }) => ({ quem: l.e.lider.nome, ha: t.concluidaHa ?? 0, detalhe: `Parabéns por ${t.titulo.nome}` }))
+        .map(({ l, t }) => ({ quem: l.e.lider.nome, ha: t.concluidoHa ?? 0, detalhe: `Parabéns por ${t.titulo.nome}` }))
         .sort((a, b) => a.ha - b.ha),
-      resultado: concluiram.length ? `${concluiram.length === 1 ? '1 parabéns enviado' : concluiram.length + ' parabéns enviados'} em seu nome` : null,
+      resultado: concluiram.length ? `${concluiram.length === 1 ? '1 parabéns enviado' : numero(concluiram.length) + ' parabéns enviados'} em seu nome` : null,
       proximo: null,
     },
     'sem-acesso': {
       disparos: [],
       resultado: null,
-      proximo: semAcesso.length ? `Se ligar, sai agora para ${semAcesso.length === 1 ? '1 líder' : semAcesso.length + ' líderes'} sem acesso` : null,
+      proximo: semAcesso.length ? `Se ligar, sai agora para ${semAcesso.length === 1 ? '1 líder' : numero(semAcesso.length) + ' líderes'} sem acesso` : null,
     },
     mentoria: {
-      disparos: ultimaMentoria.map((a) => ({ quem: `${a.inscritos.length} inscritos`, ha: -a.m.emDias + 1, detalhe: a.m.titulo })),
+      disparos: ultimaMentoria.map((a) => ({ quem: `${numero(a.inscritos.length)} inscritos`, ha: -a.m.emDias + 1, detalhe: a.m.titulo })),
       resultado: null,
-      proximo: proximaMentoria ? `${dataPorExtenso(proximaMentoria.m.emDias - 1, true)}, para os ${proximaMentoria.inscritos.length} inscritos` : null,
+      proximo: proximaMentoria ? `${dataPorExtenso(proximaMentoria.m.emDias - 1, true)}, para os ${numero(proximaMentoria.inscritos.length)} inscritos` : null,
     },
   };
 }
@@ -365,17 +369,17 @@ export function situacaoDasRegras(linhas: LiderCompleto[], obrigatorias: Obrigat
 
 export function avaliacoesDoTime(linhas: LiderCompleto[]) {
   const todas = linhas.flatMap((l) => l.x.avaliacoes.map((a) => ({ e: l.e, ...a })));
-  const porTrilha = new Map<string, { titulo: Titulo; notas: number[] }>();
+  const porConteudo = new Map<string, { titulo: Titulo; notas: number[] }>();
   for (const a of todas) {
-    const atual = porTrilha.get(a.titulo.id) ?? { titulo: a.titulo, notas: [] };
+    const atual = porConteudo.get(a.titulo.id) ?? { titulo: a.titulo, notas: [] };
     atual.notas.push(a.nota);
-    porTrilha.set(a.titulo.id, atual);
+    porConteudo.set(a.titulo.id, atual);
   }
   return {
     media: media(todas.map((a) => a.nota)),
     total: todas.length,
     aprovados: todas.filter((a) => a.nota >= 7).length,
-    porTrilha: [...porTrilha.values()]
+    porConteudo: [...porConteudo.values()]
       .map((t) => ({ titulo: t.titulo, media: media(t.notas) ?? 0, quantos: t.notas.length, abaixo: t.notas.filter((n) => n < 7).length }))
       .sort((a, b) => b.quantos - a.quantos || b.media - a.media),
     abaixo: todas.filter((a) => a.nota < 7).sort((a, b) => a.nota - b.nota),
@@ -403,8 +407,8 @@ export function pesquisaDoTime(linhas: LiderCompleto[], empresaId: number) {
   const historico = [anterior, atual];
   // Os meses antes: a equipe vinha um pouco abaixo (o portal entrou há uns meses).
   while (historico.length < 6) historico.unshift(umaCasa(historico[0] - (0.04 + r() * 0.1)));
-  // Quem concluiu trilha de pessoas ou comunicação contra os outros, na pergunta do feedback.
-  const fezPessoas = (l: LiderCompleto) => l.e.trilhas.some((t) => t.concluidaHa !== null && t.titulo.temas.some((x) => x === 'Gestão de pessoas' || x === 'Comunicação'));
+  // Quem concluiu conteúdo de pessoas ou comunicação contra os outros, na pergunta do feedback.
+  const fezPessoas = (l: LiderCompleto) => l.e.conteudos.some((t) => t.concluidoHa !== null && t.titulo.temas.some((x) => x === 'Gestão de pessoas' || x === 'Comunicação'));
   const com = linhas.filter(fezPessoas);
   const sem = linhas.filter((l) => !fezPessoas(l));
   return {
@@ -435,8 +439,6 @@ export interface LinhaDoBenchmark {
   top: number;
   formatar: (v: number) => string;
 }
-
-const decimal = (v: number) => v.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
 export function impactoDoTime(linhas: LiderCompleto[], empresaId: number) {
   const ativo = (l: LiderCompleto) => l.e.situacao === 'ACELERANDO' || l.e.situacao === 'EM_RITMO';
@@ -471,8 +473,8 @@ export function impactoDoTime(linhas: LiderCompleto[], empresaId: number) {
     },
     { rotulo: 'Horas por líder no mês', seu: soma(comAcesso.map((l) => l.e.minutosMes)) / base / 60, media: 1.6, top: 3.2, formatar: (v) => `${decimal(v)} h` },
     {
-      rotulo: 'Trilhas concluídas por líder',
-      seu: soma(comAcesso.map((l) => l.e.trilhas.filter((t) => t.concluidaHa !== null).length)) / base,
+      rotulo: 'Conteúdos concluídos por líder',
+      seu: soma(comAcesso.map((l) => l.e.conteudos.filter((t) => t.concluidoHa !== null).length)) / base,
       media: 0.8,
       top: 1.9,
       formatar: decimal,
@@ -485,32 +487,34 @@ export function impactoDoTime(linhas: LiderCompleto[], empresaId: number) {
 
 // ---------------------------------------------------------------- conteúdos: onde param e horários
 
-export interface TrilhaNoTime {
+export interface ConteudoNoTime {
   titulo: Titulo;
+  categoria: CategoriaDoConteudo;
   comecaram: number;
   concluiram: number;
   parados: number;
-  /** A aula em que mais gente parou (há 14 dias ou mais). */
+  /** A aula em que mais gente parou (há 14 dias ou mais); no conteúdo de um vídeo só, o rótulo vem vazio. */
   ondeParam: { rotulo: string; aula: string; quantos: number } | null;
   /** Quantos chegaram a cada aula. */
   porAula: number[];
   aulas: string[];
   maiorQueda: number | null;
-  nota: number;
+  /** De quem avaliou no portal, a parte que gostou ou amou (null: ninguém avaliou). */
+  gostaram: number | null;
   avaliacoes: number;
 }
 
-export function ondeParam(linhas: LiderCompleto[]): TrilhaNoTime[] {
-  const porTitulo = new Map<string, { titulo: Titulo; progressos: { p: number; ultimaHa: number; concluida: boolean }[] }>();
+export function ondeParam(linhas: LiderCompleto[]): ConteudoNoTime[] {
+  const porTitulo = new Map<string, { titulo: Titulo; categoria: CategoriaDoConteudo; progressos: { p: number; ultimaHa: number; concluida: boolean }[] }>();
   for (const l of linhas) {
-    for (const t of l.e.trilhas) {
-      const atual = porTitulo.get(t.titulo.id) ?? { titulo: t.titulo, progressos: [] };
-      atual.progressos.push({ p: t.progresso, ultimaHa: t.ultimaHa, concluida: t.concluidaHa !== null });
+    for (const t of l.e.conteudos) {
+      const atual = porTitulo.get(t.titulo.id) ?? { titulo: t.titulo, categoria: t.categoria, progressos: [] };
+      atual.progressos.push({ p: t.progresso, ultimaHa: t.ultimaHa, concluida: t.concluidoHa !== null });
       porTitulo.set(t.titulo.id, atual);
     }
   }
   return [...porTitulo.values()]
-    .map(({ titulo, progressos }) => {
+    .map(({ titulo, categoria, progressos }) => {
       const aulas = aulasDe(titulo);
       const n = Math.max(1, aulas.length);
       const alcance = progressos.map((x) => (x.concluida ? n : Math.min(n, Math.floor(x.p * n) + 1)));
@@ -525,10 +529,12 @@ export function ondeParam(linhas: LiderCompleto[]): TrilhaNoTime[] {
       }
       const [rotulo, quantos] = [...contagem.entries()].sort((a, b) => b[1] - a[1])[0] ?? ['', 0];
       const indice = parados.length ? Math.min(n - 1, Math.floor((parados.find((x) => aulaEm(titulo, x.p) === rotulo)?.p ?? 0) * n)) : 0;
-      const r = sorteio(numeroDe(titulo.id));
       const concluiram = progressos.filter((x) => x.concluida).length;
+      const notas = linhas.map((l) => usoDe(l.e)?.avaliacoes[titulo.id]).filter((a): a is string => !!a);
+      const gostaram = notas.filter((a) => a === 'gostei' || a === 'amei').length;
       return {
         titulo,
+        categoria,
         comecaram: progressos.length,
         concluiram,
         parados: parados.length,
@@ -536,36 +542,11 @@ export function ondeParam(linhas: LiderCompleto[]): TrilhaNoTime[] {
         porAula,
         aulas: aulas.map((a) => a.nome),
         maiorQueda,
-        nota: umaCasa(4.2 + r() * 0.7),
-        avaliacoes: concluiram + Math.floor((progressos.length - concluiram) / 2),
+        gostaram: notas.length ? gostaram / notas.length : null,
+        avaliacoes: notas.length,
       };
     })
     .sort((a, b) => b.comecaram - a.comecaram || b.concluiram - a.concluiram);
-}
-
-export function horariosDoTime(linhas: LiderCompleto[], semanas: number, empresaId: number) {
-  const r = sorteio(empresaId * 97 + semanas);
-  const minutos = soma(linhas.map((l) => soma(l.e.semanas.slice(12 - semanas))));
-  const pesos = DIAS_DA_SEMANA.map((_, d) =>
-    BLOCOS_DO_DIA.map((__, b) => PESO_DOS_DIAS[d] * PESO_DOS_BLOCOS[b] * (0.75 + r() * 0.5) + 0.5 * linhas.filter((l) => l.x.horario?.dia === d && l.x.horario.bloco === b).length),
-  );
-  const total = soma(pesos.flat()) || 1;
-  const celulas = pesos.map((linha) => linha.map((p) => Math.round((p / total) * minutos)));
-  let pico = { dia: 0, bloco: 0 };
-  celulas.forEach((linha, d) => linha.forEach((v, b) => v > celulas[pico.dia][pico.bloco] && (pico = { dia: d, bloco: b })));
-  const comHorario = linhas.filter((l) => l.x.horario);
-  const pesoCelular = soma(comHorario.map((l) => (l.x.horario?.celular ?? 0) * l.e.minutosTotal));
-  const pesoTotal = soma(comHorario.map((l) => l.e.minutosTotal)) || 1;
-  const celular = pesoCelular / pesoTotal;
-  return {
-    celulas,
-    maximo: Math.max(1, ...celulas.flat()),
-    minutos,
-    pico,
-    celular,
-    computador: 1 - celular,
-    sessao: entre(r, 9, 16),
-  };
 }
 
 // ---------------------------------------------------------------- o 1:1
@@ -579,15 +560,15 @@ export function pautaDoUmAUm(l: LiderCompleto): { titulo: string; itens: string[
   if (e.contaHa === null) estudou.push(`${nome} ainda não criou o acesso ao Portal do Líder.`);
   else {
     estudou.push(`${e.diasAtivos} ${e.diasAtivos === 1 ? 'dia' : 'dias'} no portal nos últimos 30 dias.`);
-    for (const t of e.trilhas.filter((t) => t.concluidaHa !== null && t.concluidaHa <= 30)) estudou.push(`Concluiu ${t.titulo.nome}.`);
-    for (const t of e.trilhas.filter((t) => t.concluidaHa === null && t.ultimaHa < 14)) estudou.push(`${t.titulo.nome}: ${Math.round(t.progresso * 100)}%, em ${t.aula}.`);
+    for (const t of e.conteudos.filter((t) => t.concluidoHa !== null && t.concluidoHa <= 30)) estudou.push(`Concluiu ${t.titulo.nome}.`);
+    for (const t of e.conteudos.filter((t) => t.concluidoHa === null && t.ultimaHa < 14)) estudou.push(`${t.titulo.nome}: ${Math.round(t.progresso * 100)}%${t.aula ? `, em ${t.aula}` : ''}.`);
   }
   blocos.push({ titulo: 'O que estudou', itens: estudou });
 
   const travou: string[] = [];
-  for (const t of e.trilhas.filter((t) => t.concluidaHa === null && t.ultimaHa >= 14)) travou.push(`${t.titulo.nome} parada há ${t.ultimaHa} dias, em ${t.aula}.`);
+  for (const t of e.conteudos.filter((t) => t.concluidoHa === null && t.ultimaHa >= 14)) travou.push(`Sem avançar em ${t.titulo.nome} há ${t.ultimaHa} dias${t.aula ? `, em ${t.aula}` : ''}.`);
   for (const a of x.avaliacoes.filter((a) => a.nota < 7)) travou.push(`Nota ${a.nota.toLocaleString('pt-BR')} na avaliação de ${a.titulo.nome}.`);
-  for (const o of x.obrigatorias.filter((o) => o.estado === 'atrasado')) travou.push(`Atrasado na obrigatória ${o.obrigatoria.titulo.nome} (${Math.round(o.progresso * 100)}%).`);
+  for (const o of x.obrigatorias.filter((o) => o.estado === 'atrasado')) travou.push(`Atrasado no conteúdo obrigatório ${o.obrigatoria.titulo.nome} (${Math.round(o.progresso * 100)}%).`);
   if (travou.length) blocos.push({ titulo: 'Onde travou', itens: travou });
 
   if (x.pdi) {

@@ -9,9 +9,9 @@
   @if (titulo(); as t) {
     <article class="pl-painel">
       <div class="pl-heroi">
-        <img [ngSrc]="t.foto + '?ar=16:9'" fill sizes="(min-width: 900px) 56vw, 100vw" alt="" class="pl-heroi-foto" [class.some]="tocando()" />
+        <img [ngSrc]="t.foto + '?ar=16:9'" [focoDe]="t.foto" fill sizes="(min-width: 900px) 56vw, 100vw" alt="" class="pl-heroi-foto" [class.some]="rodando()" />
         @if (tocando() && t.video; as video) {
-          <video class="pl-heroi-video" [src]="urlDoVideo(video)" autoplay muted loop playsinline [muted]="!comSom()" animate.enter="pl-video-entra"></video>
+          <app-portal-video [video]="video" [som]="comSom()" [repetir]="true" (comecou)="rodando.set(true)" />
         }
         <span class="pl-heroi-veu"></span>
 
@@ -43,7 +43,7 @@
                 [queryParams]="andamento()?.aulaId ? { aula: andamento()?.aulaId } : {}"
               >
                 <app-icone nome="play" [tamanho]="24" />
-                {{ andamento() ? 'Continuar' : 'Assistir' }}
+                {{ rotuloDoPlay() }}
               </a>
             }
             <button
@@ -86,9 +86,9 @@
             Nível {{ t.nivel }}: {{ niveis[t.nivel] }}
           </p>
           @if (t.selo === 'Em breve') {
-            <p class="pl-info-chamada">Estreia em {{ t.estreia }}</p>
+            <p class="pl-info-chamada">{{ t.estreia ? 'Estreia em ' + t.estreia : 'Estreia em breve' }}</p>
           } @else if (faixaIndicada()) {
-            <p class="pl-info-chamada">Pensada para quem está {{ faixaIndicada() }}</p>
+            <p class="pl-info-chamada">Pensado para quem está {{ faixaIndicada() }}</p>
           }
           @if (andamento(); as a) {
             @if (a.rotulo) {
@@ -100,18 +100,25 @@
           }
         </div>
         <div class="pl-info-lado">
-          <p><span class="pl-rotulo">{{ t.mentores.length > 1 ? 'Mentores' : 'Mentoria' }}: </span>{{ t.mentores.join(', ') }}</p>
+          <p>
+            <span class="pl-rotulo">{{ t.mentores.length > 1 ? 'Mentores' : 'Mentoria' }}: </span>
+            <!-- Cada nome leva à página do mentor (o sem cadastro no painel fica só com o nome, sem link). -->
+            @for (m of mentores(); track m.nome; let ultimo = $last) {
+              <a class="pl-link" [routerLink]="m.id ? rotaDoMentor(m) : null">{{ m.nome }}</a>{{ ultimo ? '' : ', ' }}
+            }
+          </p>
           <p>
             <span class="pl-rotulo">Temas: </span>
             @for (tema of t.temas; track tema; let ultimo = $last) {
               <a class="pl-link" routerLink="/portal-lider/temas" [queryParams]="{ tema }">{{ tema }}</a>{{ ultimo ? '' : ', ' }}
             }
           </p>
-          <p><span class="pl-rotulo">{{ t.tipo === 'trilha' ? 'Esta trilha é' : 'Esta palestra é' }}: </span>{{ t.clima.join(', ') }}</p>
+          <p><span class="pl-rotulo">Este conteúdo é: </span>{{ t.clima.join(', ') }}</p>
         </div>
       </div>
 
-      @if (t.modulos?.length) {
+      <!-- As aulas, módulo a módulo, só no conteúdo com mais de uma aula (o de um vídeo só toca direto). -->
+      @if (!umVideoSo(t)) {
         <section class="pl-secao pl-aulas" aria-labelledby="pl-janela-aulas">
           <div class="pl-aulas-topo">
             <h3 id="pl-janela-aulas">Aulas</h3>
@@ -126,7 +133,7 @@
                     @for (m of t.modulos; track m.numero) {
                       <li>
                         <button type="button" [class.escolhido]="m.numero === modulo()" [attr.aria-current]="m.numero === modulo()" (click)="escolherModulo(m.numero)">
-                          Módulo {{ m.numero }} <small>({{ m.aulas.length }} aulas)</small>
+                          Módulo {{ m.numero }} <small>({{ m.aulas.length === 1 ? '1 aula' : m.aulas.length + ' aulas' }})</small>
                         </button>
                       </li>
                     }
@@ -148,7 +155,7 @@
                   >
                     <span class="pl-aula-numero">{{ aula.numero }}</span>
                     <span class="pl-aula-capa">
-                      <img [ngSrc]="fotoDaAula(t, aula)" fill sizes="(min-width: 900px) 10vw, 30vw" alt="" />
+                      <img [ngSrc]="fotoDaAula(t, aula)" [focoDe]="t.foto" fill sizes="(min-width: 900px) 10vw, 30vw" alt="" />
                       <span class="pl-aula-play"><app-icone nome="play" [tamanho]="22" /></span>
                       @if (fracaoDaAula(t, aula); as fracao) {
                         <span class="pl-barra pl-aula-barra"><span [style.width.%]="fracao * 100"></span></span>
@@ -157,18 +164,138 @@
                     <span class="pl-aula-texto">
                       <span class="pl-aula-topo">
                         <b>{{ aula.nome }}</b>
-                        <span>{{ aula.minutos }}min</span>
+                        @if (aula.minutos) {
+                          <span>{{ aula.minutos }}min</span>
+                        }
                       </span>
                       <span class="pl-aula-resumo">{{ aula.resumo }}</span>
+                      @if (aula.materiais?.length; as quantos) {
+                        <span class="pl-aula-anexos"><app-icone nome="clipe" [tamanho]="15" /> {{ quantos === 1 ? '1 material de apoio' : quantos + ' materiais de apoio' }}</span>
+                      }
                     </span>
                   </a>
                 </li>
               }
             </ol>
+            @if (m.perguntas?.length; as perguntas) {
+              <div class="pl-prova">
+                <span class="pl-prova-icone"><app-icone nome="prova" [tamanho]="24" /></span>
+                <span class="pl-prova-texto">
+                  <b>Avaliação do módulo {{ m.numero }}</b>
+                  @if (estado.notaDaProva(t.id, m.numero); as nota) {
+                    <small>Sua nota na última vez: {{ nota }}.</small>
+                  } @else {
+                    <small>{{ perguntas === 1 ? '1 pergunta' : perguntas + ' perguntas' }} para fixar o que você viu.</small>
+                  }
+                </span>
+                <a class="pl-botao pl-botao-cinza pl-prova-botao" [routerLink]="['/portal-lider/avaliacao', t.id, m.numero]">
+                  {{ estado.provaDe(t.id, m.numero) ? 'Refazer' : 'Fazer a avaliação' }}
+                </a>
+              </div>
+            }
           }
         </section>
       }
 
+      <!-- O conteúdo de um vídeo só, sem a lista de aulas: a avaliação (se tiver) aparece sozinha. -->
+      @if (umVideoSo(t) && t.modulos?.[0]?.perguntas?.length; as perguntas) {
+        <section class="pl-secao" aria-label="Avaliação">
+          <div class="pl-prova">
+            <span class="pl-prova-icone"><app-icone nome="prova" [tamanho]="24" /></span>
+            <span class="pl-prova-texto">
+              <b>Avaliação</b>
+              @if (estado.notaDaProva(t.id, 1); as nota) {
+                <small>Sua nota na última vez: {{ nota }}.</small>
+              } @else {
+                <small>{{ perguntas === 1 ? '1 pergunta' : perguntas + ' perguntas' }} para fixar o que você viu.</small>
+              }
+            </span>
+            <a class="pl-botao pl-botao-cinza pl-prova-botao" [routerLink]="['/portal-lider/avaliacao', t.id, 1]">
+              {{ estado.provaDe(t.id, 1) ? 'Refazer' : 'Fazer a avaliação' }}
+            </a>
+          </div>
+        </section>
+      }
+
+      @if (t.missao) {
+        <section class="pl-secao" aria-labelledby="pl-janela-desafio">
+          <div class="pl-desafio" [class.feito]="!!estado.desafioFeito(t.id)">
+            <app-icone nome="curva" class="pl-desafio-icone" [tamanho]="30" [espessura]="2.4" />
+            <div class="pl-desafio-texto">
+              <h3 id="pl-janela-desafio">Desafio prático</h3>
+              <p>{{ t.missao }}</p>
+              <button type="button" class="pl-botao pl-desafio-botao" [attr.aria-pressed]="!!estado.desafioFeito(t.id)" (click)="estado.alternarDesafio(t.id)">
+                <app-icone [nome]="estado.desafioFeito(t.id) ? 'ok' : 'mais'" [tamanho]="20" />
+                @if (estado.desafioFeito(t.id); as quando) {
+                  Feito em {{ feitoEm(quando) }}
+                } @else {
+                  Marcar como feito
+                }
+              </button>
+            </div>
+          </div>
+        </section>
+      }
+
+      @if (materiais().length) {
+        <section class="pl-secao" aria-labelledby="pl-janela-materiais">
+          <h3 id="pl-janela-materiais">Materiais de apoio</h3>
+          <ul class="pl-materiais">
+            @for (item of materiais(); track item.material.url) {
+              <li>
+                <a
+                  class="pl-material"
+                  [href]="item.material.url"
+                  target="_blank"
+                  rel="noopener"
+                  [attr.aria-label]="'Abrir ' + item.material.nome + ' (' + formatoDo(item.material) + ', ' + tamanhoDoArquivo(item.material.bytes) + ')'"
+                >
+                  <span class="pl-material-formato" [attr.data-formato]="formatoDo(item.material)" aria-hidden="true">{{ sigla(item.material) }}</span>
+                  <span class="pl-material-texto">
+                    <b>{{ item.material.nome }}</b>
+                    <small>{{ item.aula ? item.aula + ' · ' : '' }}{{ tamanhoDoArquivo(item.material.bytes) }}</small>
+                  </span>
+                  <app-icone nome="baixar" [tamanho]="20" />
+                </a>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      @if (mentores().length) {
+        <section class="pl-secao" aria-labelledby="pl-janela-mentores">
+          <h3 id="pl-janela-mentores">Quem ensina</h3>
+          <ul class="pl-mentores">
+            @for (m of mentores(); track m.nome) {
+              <li>
+                <!-- A linha toda leva à página do mentor; sem cadastro no painel, fica sem link. -->
+                <a class="pl-mentor" [routerLink]="m.id ? rotaDoMentor(m) : null">
+                  <span class="pl-mentor-foto" aria-hidden="true">
+                    @if (m.foto) {
+                      <!-- Tamanho fixo (64 px): o srcset vai explícito, com as larguras que o painel guarda da foto. -->
+                      <img [ngSrc]="m.foto" [focoDe]="m.foto" fill ngSrcset="240w, 640w" sizes="64px" alt="" />
+                    } @else {
+                      {{ iniciais(m.nome) }}
+                    }
+                  </span>
+                  <span class="pl-mentor-texto">
+                    <b>{{ m.nome }}</b>
+                    @if (m.miniBio || m.especialidade; as sobre) {
+                      <small>{{ sobre }}</small>
+                    }
+                  </span>
+                  @if (m.id) {
+                    <app-icone nome="seta-direita" class="pl-mentor-seta" [tamanho]="20" [espessura]="2.4" />
+                  }
+                </a>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+
+      @if (semelhantes().length) {
       <section class="pl-secao" aria-labelledby="pl-janela-semelhantes">
         <h3 id="pl-janela-semelhantes">Títulos semelhantes</h3>
         <div class="pl-grade-semelhantes" [class.fechada]="!todosSemelhantes()">
@@ -221,12 +348,18 @@
           </div>
         }
       </section>
+      }
 
       <section class="pl-secao pl-sobre" aria-labelledby="pl-janela-sobre">
         <h3 id="pl-janela-sobre">Sobre <b>{{ t.nome }}</b></h3>
-        <p><span class="pl-rotulo">{{ t.mentores.length > 1 ? 'Mentores' : 'Mentoria' }}: </span>{{ t.mentores.join(', ') }}</p>
+        <p>
+          <span class="pl-rotulo">{{ t.mentores.length > 1 ? 'Mentores' : 'Mentoria' }}: </span>
+          @for (m of mentores(); track m.nome; let ultimo = $last) {
+            <a class="pl-link" [routerLink]="m.id ? rotaDoMentor(m) : null">{{ m.nome }}</a>{{ ultimo ? '' : ', ' }}
+          }
+        </p>
         <p><span class="pl-rotulo">Temas: </span>{{ t.temas.join(', ') }}</p>
-        <p><span class="pl-rotulo">{{ t.tipo === 'trilha' ? 'Esta trilha é' : 'Esta palestra é' }}: </span>{{ t.clima.join(', ') }}</p>
+        <p><span class="pl-rotulo">Este conteúdo é: </span>{{ t.clima.join(', ') }}</p>
         <p>
           <span class="pl-rotulo">Nível: </span><span class="pl-nivel">N{{ t.nivel }}</span>
           {{ niveis[t.nivel] }}

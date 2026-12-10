@@ -59,6 +59,8 @@
   /* A curva */
   .ap-figura { margin-top: calc(var(--u) * 3); padding-bottom: calc(var(--u) * 7); place-items: center; }
   .ap-curva-legenda { flex-direction: column; align-items: center; gap: 3px; }
+  /* Em pé, o trecho de cada faixa é estreito: a bolinha sobe e o nome aperta, para os nomes não se encostarem. */
+  .ap-curva-legenda-nome { flex-direction: column; gap: 5px; font-size: 0.9em; letter-spacing: 0.02em; }
   .ap-curva-legenda strong { font-size: 3em; }
 
   /* Faixas */

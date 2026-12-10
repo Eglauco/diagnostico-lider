@@ -17,6 +17,7 @@ import java.util.Optional;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -24,6 +25,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.thymeleaf.ITemplateEngine;
 import org.thymeleaf.context.Context;
 
+import br.com.diagnosticolider.acesso.Usuario;
+import br.com.diagnosticolider.acesso.UsuarioRepository;
 import br.com.diagnosticolider.campanha.LinksDaEmpresa;
 import br.com.diagnosticolider.compartilhado.Emails;
 import br.com.diagnosticolider.compartilhado.NaoEncontradoException;
@@ -43,6 +46,11 @@ import br.com.diagnosticolider.notificacao.EmailSender;
  * dígitos (chega por e-mail, com um botão que entra sem digitar) e o aparelho fica lembrado por 30
  * dias. O administrador também pode mandar um convite (só o botão, vale 7 dias). As empresas de
  * cada pessoa saem da lista de gestores a cada chamada: tirar o e-mail da lista tira o acesso na hora.
+ * <p>
+ * A equipe do painel (usuários ativos) vê todas as empresas, para conferir o que cada RH vê, mas só
+ * entra com o e-mail e a senha do painel (pela conta do Portal do Líder): não recebe código nem
+ * convite, porque o e-mail sozinho não pode abrir todas as empresas. As visitas dela não entram no
+ * histórico de acessos dos gestores.
  */
 @Service
 public class AcessoRhService {
@@ -67,6 +75,8 @@ public class AcessoRhService {
 
 	private static final SecureRandom ALEATORIO = new SecureRandom();
 
+	static final String EQUIPE_ENTRA_COM_A_SENHA = "Você é da equipe do painel: entre com o e-mail e a senha do painel.";
+
 	private final CodigoRhRepository codigos;
 
 	private final AcessoRhRepository acessos;
@@ -87,10 +97,13 @@ public class AcessoRhService {
 
 	private final LinksDaEmpresa links;
 
+	private final UsuarioRepository usuarios;
+
 	AcessoRhService(CodigoRhRepository codigos, AcessoRhRepository acessos, AtividadeRhRepository atividades,
 			EmpresaRepository empresas, ProtecaoRh protecao, Correio correio, ITemplateEngine templates, Clock clock,
-			AppProperties propriedades, LinksDaEmpresa links) {
+			AppProperties propriedades, LinksDaEmpresa links, UsuarioRepository usuarios) {
 		this.links = links;
+		this.usuarios = usuarios;
 		this.codigos = codigos;
 		this.acessos = acessos;
 		this.atividades = atividades;
@@ -102,8 +115,13 @@ public class AcessoRhService {
 		this.urlPublica = propriedades.urlPublica().replaceAll("/+$", "");
 	}
 
-	/** Quem está na página do RH e as empresas que ele acompanha. */
-	public record Gestor(Long acessoId, String email, List<EmpresaDoGestor> empresas, boolean renovado) {
+	/**
+	 * Quem está na página do RH e as empresas que ele acompanha. equipe: é da equipe do painel, entrou
+	 * com a senha do painel e vê todas as empresas. O que ela faz fica na auditoria com o e-mail dela,
+	 * como o que o RH faz; as visitas não entram no histórico de acessos dos gestores.
+	 */
+	public record Gestor(Long acessoId, String email, List<EmpresaDoGestor> empresas, boolean renovado,
+			boolean equipe) {
 
 		public boolean acompanha(Long empresaId) {
 			return empresas.stream().anyMatch(e -> e.id().equals(empresaId));
@@ -123,9 +141,10 @@ public class AcessoRhService {
 
 	/**
 	 * Manda o código, se o e-mail for de um gestor. Para quem não é, responde igual e não manda
-	 * nada: a tela não revela quem acompanha uma empresa. empresa: o código da página de onde a
-	 * pessoa pediu (/portal-gestor/{codigo}); se ela acompanha essa empresa, o e-mail vem com a marca
-	 * dela e o botão entra direto nela.
+	 * nada: a tela não revela quem acompanha uma empresa. A equipe do painel também não recebe código
+	 * (entra com a senha do painel). empresa: o código da página de onde a pessoa pediu
+	 * (/portal-gestor/{codigo}); se ela acompanha essa empresa, o e-mail vem com a marca dela e o
+	 * botão entra direto nela.
 	 */
 	@Transactional
 	public void pedirCodigo(String bruto, String ip, String empresa) {
@@ -145,6 +164,10 @@ public class AcessoRhService {
 		List<Empresa> dele = empresas.dosGestores(email);
 		if (dele.isEmpty()) {
 			log.info("Código do RH pedido para um e-mail que não é gestor de nenhuma empresa.");
+			return;
+		}
+		if (daEquipe(email)) {
+			log.info("Código do RH pedido pela equipe do painel: ela entra com a senha do painel.");
 			return;
 		}
 		Instant agora = clock.instant();
@@ -211,7 +234,11 @@ public class AcessoRhService {
 		return criarAcesso(c.getEmail(), aparelho, agora);
 	}
 
+	/** O código e o botão do e-mail: só para gestores, com as empresas da lista (a equipe entra com a senha). */
 	private Entrada criarAcesso(String email, String aparelho, Instant agora) {
+		if (daEquipe(email)) {
+			throw RegraNegocioException.comStatus(HttpStatus.FORBIDDEN, EQUIPE_ENTRA_COM_A_SENHA);
+		}
 		List<Empresa> dele = empresas.dosGestores(email);
 		if (dele.isEmpty()) {
 			throw RegraNegocioException.comStatus(HttpStatus.FORBIDDEN,
@@ -222,12 +249,15 @@ public class AcessoRhService {
 		for (Empresa e : dele) {
 			atividades.save(new AtividadeRh(e.getId(), email, AtividadeRh.Tipo.ENTROU, agora, acesso.getAparelho()));
 		}
-		return new Entrada(token, new Gestor(acesso.getId(), email, empresasDe(dele), true));
+		return new Entrada(token, new Gestor(acesso.getId(), email, empresasDe(dele), true, false));
 	}
 
 	// ------------------------------------------------------------------ sessão
 
-	/** O gestor do cookie, se o acesso ainda vale e ele ainda acompanha alguma empresa. */
+	/**
+	 * O gestor do cookie, se o acesso ainda vale e ele ainda acompanha alguma empresa. O acesso por
+	 * código de quem virou equipe do painel não vale: ela entra com a senha do painel (e então vê todas).
+	 */
 	@Transactional
 	public Optional<Gestor> gestor(String token) {
 		if (token == null || token.isBlank()) {
@@ -235,7 +265,7 @@ public class AcessoRhService {
 		}
 		Instant agora = clock.instant();
 		AcessoRh acesso = acessos.findByTokenHash(hash(token)).filter(a -> a.valido(agora)).orElse(null);
-		if (acesso == null) {
+		if (acesso == null || daEquipe(acesso.getEmail())) {
 			return Optional.empty();
 		}
 		List<Empresa> dele = empresas.dosGestores(acesso.getEmail());
@@ -243,7 +273,7 @@ public class AcessoRhService {
 			return Optional.empty();
 		}
 		boolean renovado = acesso.usar(agora, LEMBRAR, RENOVAR_A_CADA);
-		return Optional.of(new Gestor(acesso.getId(), acesso.getEmail(), empresasDe(dele), renovado));
+		return Optional.of(new Gestor(acesso.getId(), acesso.getEmail(), empresasDe(dele), renovado, false));
 	}
 
 	@Transactional
@@ -257,18 +287,27 @@ public class AcessoRhService {
 
 	/**
 	 * O gestor que está conectado ao Portal do Líder (a mesma conta, com senha): as empresas saem da
-	 * lista de gestores, como no código por e-mail. Vazio se o e-mail não acompanha nenhuma empresa.
+	 * lista de gestores, como no código por e-mail. A equipe do painel vê todas: no portal, ela só
+	 * entra com a senha do painel (PortalService). Vazio se o e-mail não acompanha nenhuma empresa.
 	 */
 	@Transactional(readOnly = true)
 	public Optional<Gestor> gestorDoPortal(String bruto) {
 		String email = normalizar(bruto);
-		List<Empresa> dele = empresas.dosGestores(email);
-		return dele.isEmpty() ? Optional.empty() : Optional.of(new Gestor(null, email, empresasDe(dele), false));
+		boolean equipe = daEquipe(email);
+		List<Empresa> lista = equipe ? empresas.findAll(Sort.by("nome")) : empresas.dosGestores(email);
+		return lista.isEmpty() ? Optional.empty()
+				: Optional.of(new Gestor(null, email, empresasDe(lista), false, equipe));
 	}
 
-	/** Entrou na página do RH com a senha do portal: fica no histórico de acessos como as outras entradas. */
+	/**
+	 * Entrou na página do RH com a senha do portal: fica no histórico de acessos como as outras
+	 * entradas. A equipe do painel não entra no histórico (ela confere, não acompanha).
+	 */
 	@Transactional
 	public void registrarEntrada(Gestor gestor, String aparelho) {
+		if (gestor.equipe()) {
+			return;
+		}
 		Instant agora = clock.instant();
 		for (EmpresaDoGestor e : gestor.empresas()) {
 			atividades.save(new AtividadeRh(e.id(), gestor.email(), AtividadeRh.Tipo.ENTROU, agora, recortar(aparelho)));
@@ -278,6 +317,9 @@ public class AcessoRhService {
 	/** Abriu a página de uma empresa (no máximo uma vez a cada 30 minutos) ou baixou um arquivo. */
 	@Transactional
 	public void registrar(Gestor gestor, Long empresaId, AtividadeRh.Tipo tipo, String aparelho) {
+		if (gestor.equipe()) {
+			return;
+		}
 		Instant agora = clock.instant();
 		if (tipo == AtividadeRh.Tipo.ABRIU && atividades.existsByEmpresaIdAndEmailAndTipoAndQuandoAfter(empresaId,
 				gestor.email(), tipo, agora.minus(ABRIU_A_CADA))) {
@@ -324,6 +366,10 @@ public class AcessoRhService {
 		if (empresa.getGestores().stream().map(AcessoRhService::normalizar).noneMatch(email::equals)) {
 			throw RegraNegocioException.comStatus(HttpStatus.BAD_REQUEST,
 					"Este e-mail não está na lista de gestores da empresa. Cadastre antes de mandar o acesso.");
+		}
+		if (daEquipe(email)) {
+			throw RegraNegocioException.conflito(
+					"Este e-mail é da equipe do painel: ele entra no Portal do Gestor com a senha do painel e já vê todas as empresas.");
 		}
 		if (!correio.ativo()) {
 			throw RegraNegocioException.conflito("O envio de e-mail está desligado neste servidor.");
@@ -376,6 +422,11 @@ public class AcessoRhService {
 
 	private Empresa empresa(Long id) {
 		return empresas.findById(id).orElseThrow(() -> new NaoEncontradoException("Empresa não encontrada."));
+	}
+
+	/** Da equipe do painel: um usuário ativo com este e-mail. */
+	private boolean daEquipe(String email) {
+		return usuarios.findByEmailIgnoreCase(email).filter(Usuario::isAtivo).isPresent();
 	}
 
 	private List<EmpresaDoGestor> empresasDe(List<Empresa> lista) {

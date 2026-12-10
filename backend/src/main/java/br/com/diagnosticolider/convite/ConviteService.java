@@ -29,6 +29,7 @@ import br.com.diagnosticolider.campanha.CampanhaService;
 import br.com.diagnosticolider.compartilhado.Datas;
 import br.com.diagnosticolider.compartilhado.NaoEncontradoException;
 import br.com.diagnosticolider.compartilhado.Emails;
+import br.com.diagnosticolider.compartilhado.Numeros;
 import br.com.diagnosticolider.compartilhado.RegraNegocioException;
 import br.com.diagnosticolider.compartilhado.Telefones;
 import br.com.diagnosticolider.config.AppProperties;
@@ -250,7 +251,7 @@ public class ConviteService {
 		}
 		if (!erros.isEmpty()) {
 			var erro = new RegraNegocioException(erros.size() == 1 ? "1 linha precisa de ajuste."
-					: "%d linhas precisam de ajuste.".formatted(erros.size()));
+					: "%s linhas precisam de ajuste.".formatted(Numeros.milhar(erros.size())));
 			erro.getBody().setProperty("linhas", erros);
 			throw erro;
 		}

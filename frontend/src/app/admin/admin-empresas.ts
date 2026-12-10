@@ -1,4 +1,4 @@
-import { NgTemplateOutlet } from '@angular/common';
+import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { Component, computed, signal } from '@angular/core';
 import { httpResource } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
@@ -16,7 +16,7 @@ const tempo = (iso: string | null | undefined) => (iso ? new Date(iso).getTime()
  */
 @Component({
   selector: 'app-admin-empresas',
-  imports: [NgTemplateOutlet, RouterLink],
+  imports: [DecimalPipe, NgTemplateOutlet, RouterLink],
   templateUrl: './admin-empresas.html',
   styleUrl: './admin.css',
   host: { class: 'block' },

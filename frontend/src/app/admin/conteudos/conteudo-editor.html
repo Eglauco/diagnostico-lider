@@ -1,0 +1,308 @@
+@if (erroAoCarregar(); as erro) {
+  <main class="mx-auto max-w-3xl px-4 pt-10 pb-24 sm:px-6">
+    <div class="bloco" role="alert">
+      <p class="text-[17px] font-semibold">{{ erro }}</p>
+      <a routerLink="/administrador/conteudos" class="botao-pequeno mt-4">Voltar aos conteúdos</a>
+    </div>
+  </main>
+} @else if (conteudo(); as c) {
+  @let d = dados();
+  @let e = estados[c.estado];
+  <main class="mx-auto max-w-pagina px-4 pt-6 pb-28 sm:px-6 lg:px-8 sm:pt-8">
+    <a routerLink="/administrador/conteudos" class="inline-flex min-h-12 lg:min-h-11 items-center gap-2 rounded-full pr-3 text-[15px] font-semibold text-abeto-2 hover:text-abeto">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke-linecap="round" stroke-linejoin="round" /></svg>
+      Todos os conteúdos
+    </a>
+    <header class="mt-2">
+      <p class="rotulo text-brasa-escura">{{ c.categoria.nome }}</p>
+      <h1 class="display mt-1 text-[34px] leading-[1.02] font-bold break-words sm:text-[46px]">{{ c.nome }}</h1>
+      <p class="mt-2 flex flex-wrap items-center gap-2 text-[14px] text-abeto-2">
+        <span class="estado" [style.background]="e.fundo" [style.color]="e.texto">{{ e.rotulo }}</span>
+        Atualizado {{ quando(c.atualizadoEm) }}{{ c.atualizadoPor ? ' por ' + c.atualizadoPor : '' }}
+      </p>
+    </header>
+
+    <!-- A partir de 1.280 px, os campos param em 56rem (896 px) e a publicação fica encostada à direita. -->
+    <div class="mt-6 grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_340px] lg:items-start xl:grid-cols-[minmax(0,56rem)_340px] xl:justify-between">
+      <!-- A publicação: no celular, primeiro; no computador, ao lado, parada enquanto a página rola. -->
+      <aside class="lg:sticky lg:top-24 lg:order-2">
+        <section class="bloco" aria-labelledby="titulo-publicacao">
+          <h2 id="titulo-publicacao" class="bloco-titulo">Publicação</h2>
+          <p class="ajuda mt-2">
+            @switch (c.estado) {
+              @case ('PUBLICADO') {
+                No ar desde {{ dataPorExtenso(c.publicadoEm) }}: os líderes já assistem.
+              }
+              @case ('EM_BREVE') {
+                No portal como "Em breve · {{ dataPorExtenso(c.estreia) }}", sem os vídeos. Publique no dia da estreia.
+              }
+              @default {
+                Rascunho: só aparece aqui no painel.
+              }
+            }
+          </p>
+
+          @if (c.pendencias.length && c.estado !== 'PUBLICADO') {
+            <div class="mt-4 rounded-2xl bg-[#FBF0DC] px-4 py-3">
+              <p class="text-[14px] font-semibold text-[#855300]">Para publicar, falta:</p>
+              <ul class="mt-1 space-y-0.5 text-[14px] text-[#6b4300]">
+                @for (p of c.pendencias; track p) {
+                  <li class="flex gap-2"><span aria-hidden="true">·</span>{{ p }}</li>
+                }
+              </ul>
+            </div>
+          }
+
+          <!-- A coluna nunca passa da largura do cartão (minmax(0, 1fr)), mesmo que algo dentro seja mais largo. -->
+          <div class="mt-4 grid grid-cols-[minmax(0,1fr)] gap-3">
+            @if (c.estado !== 'PUBLICADO') {
+              <button type="button" class="botao-primario w-full" [disabled]="publicando() || c.pendencias.length > 0" (click)="publicar('PUBLICADO')">
+                {{ publicando() ? 'Publicando…' : 'Publicar no portal' }}
+              </button>
+            }
+            @if (c.estado === 'RASCUNHO') {
+              <!-- A data e o botão um embaixo do outro: o campo de data não encolhe bem numa coluna estreita. -->
+              <div class="rounded-2xl bg-nevoa-2 p-4" role="group" aria-labelledby="titulo-em-breve">
+                <p id="titulo-em-breve" class="text-[15px] leading-snug font-semibold">Ou anuncie como "Em breve"</p>
+                <p id="ajuda-em-breve" class="mt-1 text-[13.5px] leading-snug text-abeto-2">O conteúdo aparece no portal com a data de estreia, ainda sem os vídeos.</p>
+                <label for="estreia" class="campo-rotulo mt-3">Data de estreia</label>
+                <input
+                  #campoEstreia
+                  id="estreia"
+                  type="date"
+                  class="campo min-h-12!"
+                  aria-describedby="ajuda-em-breve"
+                  [min]="amanha"
+                  [value]="estreia()"
+                  (input)="estreia.set(campoEstreia.value)"
+                />
+                <button type="button" class="botao-pequeno mt-2 w-full" [disabled]="publicando() || !estreia()" (click)="publicar('EM_BREVE')">Anunciar</button>
+              </div>
+            }
+            @if (c.estado !== 'RASCUNHO') {
+              <button type="button" class="botao-pequeno w-full" [disabled]="publicando()" (click)="publicar('RASCUNHO')">Tirar do portal</button>
+            }
+          </div>
+          @if (erroDaPublicacao(); as erro) {
+            <p class="erro-campo" role="alert">{{ erro }}</p>
+          }
+          <p class="mt-4 text-[13px] leading-snug text-abeto-2">
+            Endereço no portal: <span class="font-semibold break-all text-abeto">/portal-lider?t={{ c.slug }}</span>
+          </p>
+        </section>
+      </aside>
+
+      <div class="space-y-5 lg:order-1">
+        <app-conteudo-capa [conteudo]="c" (mudou)="mudou($event)" />
+
+        @if (d) {
+          <!-- Os dados: o que o portal mostra e o que ele usa para indicar o conteúdo a cada líder. -->
+          <section class="bloco" aria-labelledby="titulo-dados">
+            <h2 id="titulo-dados" class="bloco-titulo">O que o portal mostra</h2>
+
+            <div class="mt-5 grid gap-5">
+              <div>
+                <label for="nome" class="campo-rotulo">Nome</label>
+                <input #campoNome id="nome" class="campo" maxlength="120" [value]="d.nome" (input)="alterar({ nome: campoNome.value })" [attr.aria-invalid]="!!errosDosDados()['nome']" />
+                @if (errosDosDados()['nome']; as m) {
+                  <p class="erro-campo">{{ m }}</p>
+                }
+              </div>
+
+              <div>
+                <label for="categoria" class="campo-rotulo">Categoria</label>
+                <select
+                  #campoCategoria
+                  id="categoria"
+                  class="campo"
+                  (change)="alterar({ categoria: +campoCategoria.value })"
+                  [attr.aria-invalid]="!!errosDosDados()['categoria']"
+                  aria-describedby="categoria-ajuda"
+                >
+                  @for (k of opcoesDeCategoria(); track k.id) {
+                    <option [value]="k.id" [selected]="d.categoria === k.id">{{ k.nome }}</option>
+                  }
+                </select>
+                <p id="categoria-ajuda" class="ajuda mt-1.5">
+                  @if (categoriaEscolhida(); as k) {
+                    Aparece em {{ k.plural }} no portal. Quem conclui ganha {{ k.pontos === 1 ? '1 ponto' : numero(k.pontos) + ' pontos' }}.
+                  } @else {
+                    A página do portal em que o conteúdo aparece.
+                  }
+                </p>
+                @if (errosDosDados()['categoria']; as m) {
+                  <p class="erro-campo">{{ m }}</p>
+                }
+              </div>
+
+              <div>
+                <label for="slug" class="campo-rotulo">Endereço</label>
+                <div class="campo flex items-center gap-1 pr-2!" [class.opacity-60]="c.estado !== 'RASCUNHO'">
+                  <span class="shrink-0 text-[15px] text-abeto-3" aria-hidden="true">?t=</span>
+                  <input #campoSlug id="slug" class="min-w-0 flex-1 bg-transparent text-[16px]" maxlength="80" autocapitalize="off" spellcheck="false" [readonly]="c.estado !== 'RASCUNHO'" [value]="d.slug" (input)="alterar({ slug: campoSlug.value.toLowerCase() })" [attr.aria-invalid]="!!errosDosDados()['slug']" aria-describedby="slug-ajuda" />
+                </div>
+                <p id="slug-ajuda" class="ajuda mt-1.5">{{ c.estado === 'RASCUNHO' ? 'Letras minúsculas sem acento, números e hífen. Não muda depois de publicado.' : 'Não muda depois de publicado: os links já enviados parariam de abrir.' }}</p>
+                @if (errosDosDados()['slug']; as m) {
+                  <p class="erro-campo">{{ m }}</p>
+                }
+              </div>
+
+              <div>
+                <label for="resumo" class="campo-rotulo">Resumo</label>
+                <textarea #campoResumo id="resumo" class="area" rows="4" maxlength="600" [value]="d.resumo" (input)="alterar({ resumo: campoResumo.value })" aria-describedby="resumo-ajuda"></textarea>
+                <p id="resumo-ajuda" class="ajuda mt-1 flex justify-between gap-3">
+                  <span>O que o líder ganha com o conteúdo, em duas ou três frases.</span>
+                  <span class="shrink-0 tabular-nums">{{ d.resumo.length }}/600</span>
+                </p>
+              </div>
+
+              <fieldset>
+                <legend class="campo-rotulo">Para quem</legend>
+                <div class="flex flex-wrap gap-2">
+                  @for (n of [1, 2, 3]; track n) {
+                    <button type="button" class="pilula" [attr.aria-pressed]="d.nivel === n" (click)="alterar({ nivel: n })">
+                      {{ n === 1 ? 'Lidera há pouco' : n === 2 ? 'Já lidera um time' : 'Lidera líderes' }}
+                    </button>
+                  }
+                </div>
+              </fieldset>
+
+              <fieldset>
+                <legend class="campo-rotulo">Indicado pelo diagnóstico para quem está</legend>
+                <div class="flex flex-wrap gap-2">
+                  @for (f of faixasDoConteudo; track f.valor) {
+                    <button type="button" class="pilula" [attr.aria-pressed]="faixaMarcada(f.valor)" (click)="alternar('faixas', f.valor, 3)">{{ f.rotulo }}</button>
+                  }
+                </div>
+              </fieldset>
+
+              <fieldset>
+                <legend class="campo-rotulo">Temas <span class="font-normal text-abeto-2">(até 6: ligam o conteúdo às dimensões do diagnóstico)</span></legend>
+                @if (temasDoCatalogo().length) {
+                  <div class="flex flex-wrap gap-2">
+                    @for (t of temasDoCatalogo(); track t) {
+                      <button type="button" class="pilula" [attr.aria-pressed]="d.temas.includes(t)" (click)="alternar('temas', t, 6)">{{ t }}</button>
+                    }
+                  </div>
+                } @else if (temas.hasValue()) {
+                  <p class="ajuda">Nenhum tema criado ainda.</p>
+                }
+                <a routerLink="/administrador/conteudos/temas" class="mt-2 inline-flex min-h-12 items-center text-[14.5px] font-semibold underline decoration-linha underline-offset-4 hover:decoration-abeto">Criar e editar temas</a>
+              </fieldset>
+
+              <fieldset>
+                <legend class="campo-rotulo">Clima <span class="font-normal text-abeto-2">(até 4)</span></legend>
+                <div class="flex flex-wrap gap-2">
+                  @for (t of climas; track t) {
+                    <button type="button" class="pilula" [attr.aria-pressed]="d.clima.includes(t)" (click)="alternar('clima', t, 4)">{{ t }}</button>
+                  }
+                </div>
+              </fieldset>
+
+              <fieldset>
+                <legend class="campo-rotulo">Mentores <span class="font-normal text-abeto-2">(até 4)</span></legend>
+                @if (mentores.hasValue() && mentores.value().length) {
+                  <div class="flex flex-wrap gap-2">
+                    @for (m of mentores.value(); track m.id) {
+                      <button type="button" class="pilula" [attr.aria-pressed]="d.mentores.includes(m.id)" (click)="alternarMentor(m.id)">{{ m.nome }}</button>
+                    }
+                  </div>
+                } @else if (mentores.hasValue()) {
+                  <p class="ajuda">Nenhum mentor cadastrado ainda.</p>
+                }
+                <a routerLink="/administrador/conteudos/mentores" class="mt-2 inline-flex min-h-12 items-center text-[14.5px] font-semibold underline decoration-linha underline-offset-4 hover:decoration-abeto">Cadastrar e editar mentores</a>
+              </fieldset>
+
+              <div>
+                <label for="trailer" class="campo-rotulo">Trailer no Vimeo <span class="font-normal text-abeto-2">(opcional)</span></label>
+                <input #campoTrailer id="trailer" type="url" inputmode="url" class="campo" placeholder="https://vimeo.com/…" autocomplete="off" spellcheck="false" [value]="d.trailer ?? ''" (input)="alterar({ trailer: campoTrailer.value })" [attr.aria-invalid]="!!errosDosDados()['trailer']" aria-describedby="trailer-ajuda" />
+                <p id="trailer-ajuda" class="ajuda mt-1.5">
+                  Uns 30 segundos, que tocam sem som no destaque do topo e quando o líder para o mouse no cartão.
+                  @if (c.trailerExemplo && !d.trailer) {
+                    Por enquanto vale o vídeo de exemplo.
+                  }
+                </p>
+              </div>
+
+              <div>
+                <label for="missao" class="campo-rotulo">Desafio prático <span class="font-normal text-abeto-2">(opcional)</span></label>
+                <textarea #campoMissao id="missao" class="area" rows="3" maxlength="600" placeholder="Ex.: Dê um feedback com o modelo do conteúdo e conte como a pessoa reagiu." [value]="d.missao" (input)="alterar({ missao: campoMissao.value })" aria-describedby="missao-ajuda"></textarea>
+                <p id="missao-ajuda" class="ajuda mt-1">Uma missão para fazer com o time. Aparece nos detalhes do conteúdo e no fim da última aula; o líder conta como foi e o gestor valida.</p>
+              </div>
+
+              <details class="rounded-2xl bg-nevoa-2 px-4 py-1">
+                <summary class="flex min-h-12 cursor-pointer items-center text-[15px] font-semibold">Selos e ordem no portal</summary>
+                <div class="grid gap-5 pb-4">
+                  <fieldset>
+                    <legend class="campo-rotulo">Selo no cartão</legend>
+                    <div class="flex flex-wrap gap-2">
+                      <button type="button" class="pilula" [attr.aria-pressed]="d.selo === null" (click)="escolherSelo(null)">Nenhum</button>
+                      <button type="button" class="pilula" [attr.aria-pressed]="d.selo === 'NOVIDADE'" (click)="escolherSelo('NOVIDADE')">Novidade</button>
+                      <button type="button" class="pilula" [attr.aria-pressed]="d.selo === 'NOVO_MODULO'" (click)="escolherSelo('NOVO_MODULO')">Novo módulo</button>
+                    </div>
+                  </fieldset>
+                  <label class="flex min-h-12 items-center gap-3 text-[15px] font-semibold">
+                    <input type="checkbox" class="size-5 accent-[var(--color-abeto)]" [checked]="d.original" (change)="alterar({ original: $any($event.target).checked })" />
+                    Produção própria (o selo "Original" no destaque)
+                  </label>
+                  <fieldset>
+                    <legend class="campo-rotulo">Frases do destaque <span class="font-normal text-abeto-2">(até 2)</span></legend>
+                    <div class="grid gap-2 sm:grid-cols-2">
+                      @for (i of [0, 1]; track i) {
+                        <input #campoPremio class="campo" maxlength="40" [placeholder]="i === 0 ? 'Ex.: Mais assistida da semana' : 'Ex.: Indicada para o seu platô'" [value]="d.premios[i] ?? ''" (input)="alterarPremio(i, campoPremio.value)" [attr.aria-label]="'Frase ' + (i + 1) + ' do destaque'" />
+                      }
+                    </div>
+                  </fieldset>
+                  <div class="grid gap-5 sm:grid-cols-2">
+                    <label class="block">
+                      <span class="campo-rotulo">Ano</span>
+                      <input #campoAno type="number" inputmode="numeric" min="2000" max="2100" class="campo" [value]="d.ano" (input)="alterar({ ano: +campoAno.value })" />
+                    </label>
+                    <label class="block">
+                      <span class="campo-rotulo">Força no Top 10: {{ d.popularidade }}</span>
+                      <input #campoPop type="range" min="0" max="100" class="h-12 w-full accent-[var(--color-abeto)]" [value]="d.popularidade" (input)="alterar({ popularidade: +campoPop.value })" aria-describedby="pop-ajuda" />
+                      <span id="pop-ajuda" class="ajuda block">Vale até o portal medir quem assiste.</span>
+                    </label>
+                  </div>
+                </div>
+              </details>
+            </div>
+
+            @if (erroDosDados(); as erro) {
+              <p class="erro-campo" role="alert">{{ erro }}</p>
+            }
+            @if (dadosSujos()) {
+              <div class="barra-salvar" role="region" aria-label="Alterações não salvas">
+                <span>O que o portal mostra mudou: falta salvar.</span>
+                <span class="flex gap-1">
+                  <button type="button" class="descartar" (click)="descartarDados()">Desfazer</button>
+                  <button type="button" class="salvar" [disabled]="salvandoDados()" [attr.aria-busy]="salvandoDados()" (click)="salvarDados()">{{ salvandoDados() ? 'Salvando…' : 'Salvar' }}</button>
+                </span>
+              </div>
+            }
+          </section>
+        }
+
+        <app-conteudo-estrutura [conteudo]="c" (mudou)="mudou($event)" />
+
+        <section class="bloco" aria-labelledby="titulo-apagar">
+          <h2 id="titulo-apagar" class="bloco-titulo">Apagar o conteúdo</h2>
+          <p class="ajuda mt-1">Some do painel e do portal, com a capa e os materiais. Não dá para desfazer.</p>
+          @if (confirmarApagar()) {
+            <div class="mt-3 flex flex-wrap gap-2">
+              <button type="button" class="botao-retirar" [disabled]="apagando()" (click)="apagar()">{{ apagando() ? 'Apagando…' : 'Apagar de vez' }}</button>
+              <button type="button" class="botao-pequeno" (click)="confirmarApagar.set(false)">Cancelar</button>
+            </div>
+          } @else {
+            <button type="button" class="botao-pequeno perigo mt-3" (click)="confirmarApagar.set(true)">Apagar o conteúdo</button>
+          }
+        </section>
+      </div>
+    </div>
+  </main>
+} @else {
+  <div class="grid min-h-[60dvh] place-items-center" aria-busy="true">
+    <span class="size-8 animate-spin rounded-full border-[3px] border-linha border-t-abeto" aria-hidden="true"></span>
+    <span class="sr-only">Carregando o conteúdo…</span>
+  </div>
+}

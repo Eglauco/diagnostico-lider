@@ -11,31 +11,50 @@ import { PortalCapa } from '../capa/portal-capa';
 import {
   Aula,
   duracao,
+  formatoDo,
   fotoDaAula,
+  iniciais,
   indicadoPara,
+  Material,
+  Mentor,
   NIVEIS,
   NOME_DA_FAIXA,
-  semelhantes,
-  titulo,
+  rotaDoMentor,
+  rotuloDaAula,
+  umVideoSo,
+  tamanhoDoArquivo,
   Titulo,
-  urlDoVideo,
 } from '../catalogo';
+import { CatalogoDoPortal } from '../catalogo-do-portal';
 import { ContaPortal } from '../conta/conta-portal';
 import { Icone } from '../icone';
+import { FocoDaFoto } from '../imagens';
 import { andamentoDe } from '../previa/portal-previa';
 import { PortalEstado } from '../portal-estado';
 import { Sobreposicoes } from '../sobreposicoes';
+import { PortalVideo } from '../video/portal-video';
+
+/** Um material de apoio com a aula de onde ele vem (nos conteúdos com mais de uma aula). */
+interface MaterialDaAula {
+  material: Material;
+  aula: string;
+}
+
+const DATA_CURTA = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'long' });
+
+const SIGLAS: Record<string, string> = { PDF: 'PDF', Word: 'DOC', Excel: 'XLS', PowerPoint: 'PPT' };
 
 /**
  * A janela de detalhes de um título, aberta por ?t= em qualquer página do portal (o link pode ser
- * compartilhado, e o voltar do navegador fecha a janela). Por cima: o vídeo, o nome e os botões;
- * depois, as informações, as aulas por módulo, os títulos semelhantes e o "Sobre".
+ * compartilhado, e o voltar do navegador fecha a janela). Por cima: o trailer, o nome e os botões;
+ * depois, as informações, as aulas por módulo (com a avaliação de cada um), o desafio prático, os
+ * materiais de apoio, quem ensina, os títulos semelhantes e o "Sobre".
  */
 @Component({
   selector: 'app-janela-detalhes',
-  imports: [NgOptimizedImage, RouterLink, Icone, PortalAvaliacao, PortalCapa],
+  imports: [NgOptimizedImage, RouterLink, Icone, PortalAvaliacao, PortalCapa, FocoDaFoto, PortalVideo],
   templateUrl: './janela-detalhes.html',
-  styleUrls: ['../portal-base.css', './janela-detalhes.css', './janela-detalhes-listas.css'],
+  styleUrls: ['../portal-base.css', './janela-detalhes.css', './janela-detalhes-listas.css', './janela-detalhes-conteudo.css'],
 })
 export class JanelaDetalhes {
   private readonly router = inject(Router);
@@ -45,19 +64,32 @@ export class JanelaDetalhes {
   private readonly sobreposicoes = inject(Sobreposicoes);
   protected readonly estado = inject(PortalEstado);
   private readonly conta = inject(ContaPortal);
+  private readonly catalogo = inject(CatalogoDoPortal);
   private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogo');
 
   protected readonly manter = MANTER_ROLAGEM;
   protected readonly niveis = NIVEIS;
   protected readonly duracao = duracao;
+  protected readonly umVideoSo = umVideoSo;
   protected readonly fotoDaAula = fotoDaAula;
-  protected readonly urlDoVideo = urlDoVideo;
+  protected readonly formatoDo = formatoDo;
+  protected readonly tamanhoDoArquivo = tamanhoDoArquivo;
+  protected readonly rotaDoMentor = rotaDoMentor;
 
   private readonly id = toSignal(this.rota.queryParamMap.pipe(map((p) => p.get('t'))), { initialValue: null });
-  protected readonly titulo = computed(() => titulo(this.id()));
+  protected readonly titulo = computed(() => this.catalogo.titulo(this.id()));
   protected readonly andamento = computed(() => {
     const t = this.titulo();
     return t ? andamentoDe(t, this.estado) : null;
+  });
+  /**
+   * "Continuar" quando há onde retomar (também revendo um concluído); o concluído parado no fim
+   * recomeça da primeira aula ("Ver de novo": curto para caber com os três botões redondos em 360 px).
+   */
+  protected readonly rotuloDoPlay = computed(() => {
+    const t = this.titulo();
+    if (this.andamento()) return 'Continuar';
+    return t && this.estado.progressoDe(t.id)?.concluido ? 'Ver de novo' : 'Assistir';
   });
   /** A faixa do diagnóstico de quem assiste, quando o título foi pensado para ela ("Indicado para você"). */
   protected readonly faixaIndicada = computed(() => {
@@ -67,7 +99,27 @@ export class JanelaDetalhes {
   });
   protected readonly semelhantes = computed(() => {
     const t = this.titulo();
-    return t ? semelhantes(t) : [];
+    return t ? this.catalogo.semelhantes(t) : [];
+  });
+  /**
+   * Quem ensina, com a foto e a mini bio do painel; cada um leva à página dele. Os sem cadastro
+   * aparecem só com o nome, sem link (o id vazio).
+   */
+  protected readonly mentores = computed<Mentor[]>(() =>
+    (this.titulo()?.mentores ?? []).map((nome) => this.catalogo.mentor(nome) ?? { id: '', nome, miniBio: '', foto: null }),
+  );
+  /** Os materiais de apoio de todas as aulas, na ordem das aulas. */
+  protected readonly materiais = computed<MaterialDaAula[]>(() => {
+    const t = this.titulo();
+    if (!t) return [];
+    return (t.modulos ?? []).flatMap((m) =>
+      m.aulas.flatMap((aula) =>
+        (aula.materiais ?? []).map((material) => ({
+          material,
+          aula: umVideoSo(t) ? '' : `${rotuloDaAula(t, aula)} · ${aula.nome}`,
+        })),
+      ),
+    );
   });
 
   /** O módulo à mostra: o da aula em que a pessoa parou, ou o primeiro. */
@@ -80,7 +132,10 @@ export class JanelaDetalhes {
   protected readonly escolhendoModulo = signal(false);
   protected readonly todosSemelhantes = linkedSignal({ source: this.titulo, computation: () => false });
 
+  /** O trailer está montado (depois de um instante)… */
   protected readonly tocando = signal(false);
+  /** …e já começou: só então a foto some. */
+  protected readonly rodando = signal(false);
   protected readonly comSom = signal(false);
 
   /**
@@ -110,6 +165,7 @@ export class JanelaDetalhes {
       const dialogo = this.dialogo().nativeElement;
       untracked(() => {
         this.tocando.set(false);
+        this.rodando.set(false);
         this.escolhendoModulo.set(false);
         if (t && !dialogo.open) {
           dialogo.showModal();
@@ -175,6 +231,16 @@ export class JanelaDetalhes {
   protected escolherModulo(numero: number): void {
     this.modulo.set(numero);
     this.escolhendoModulo.set(false);
+  }
+
+  protected readonly iniciais = iniciais;
+
+  protected sigla(material: Material): string {
+    return SIGLAS[formatoDo(material)] ?? 'DOC';
+  }
+
+  protected feitoEm(quando: number): string {
+    return DATA_CURTA.format(quando);
   }
 
   protected fracaoDaAula(t: Titulo, aula: Aula): number | null {

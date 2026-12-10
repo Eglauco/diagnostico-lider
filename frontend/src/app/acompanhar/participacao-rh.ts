@@ -1,4 +1,4 @@
-import { NgTemplateOutlet } from '@angular/common';
+import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { HttpClient, httpResource } from '@angular/common/http';
 import {
   afterNextRender,
@@ -59,7 +59,7 @@ const COR_GRUPO: Record<SituacaoLider, string> = {
  */
 @Component({
   selector: 'app-participacao-rh',
-  imports: [EmailRh, GestaoLideresRh, LinhaDoTempoRh, NgTemplateOutlet],
+  imports: [DecimalPipe, EmailRh, GestaoLideresRh, LinhaDoTempoRh, NgTemplateOutlet],
   host: { class: 'block' },
   styleUrl: './acompanhar.css',
   template: `
@@ -81,7 +81,7 @@ const COR_GRUPO: Record<SituacaoLider, string> = {
           @if (p.total > 0) {
             <div class="surgir mt-5 flex items-end justify-between gap-4" style="--i: 1">
               <p class="display text-[76px] leading-[0.8] font-bold tabular-nums" [attr.aria-label]="p.responderam + ' de ' + p.total + ' líderes responderam'">
-                {{ p.responderam }}<span class="ml-1 text-[28px] font-semibold tracking-normal text-abeto-3">/{{ p.total }}</span>
+                {{ p.responderam | number }}<span class="ml-1 text-[28px] font-semibold tracking-normal text-abeto-3">/{{ p.total | number }}</span>
               </p>
               <p class="display pb-1 text-[34px] leading-none font-bold text-abeto-2 tabular-nums" aria-hidden="true">{{ percentual() }}%</p>
             </div>
@@ -94,7 +94,7 @@ const COR_GRUPO: Record<SituacaoLider, string> = {
 
             @if (p.peloLink > 0) {
               <p class="surgir mt-1.5 text-[14.5px] text-abeto-2" style="--i: 2">
-                {{ convidados() }} {{ convidados() === 1 ? 'convidado' : 'convidados' }} · {{ p.peloLink }} pelo link aberto da empresa
+                {{ convidados() | number }} {{ convidados() === 1 ? 'convidado' : 'convidados' }} · {{ p.peloLink | number }} pelo link aberto da empresa
               </p>
             }
 
@@ -112,7 +112,7 @@ const COR_GRUPO: Record<SituacaoLider, string> = {
                   <div class="flex items-center gap-2">
                     <i class="block size-2.5 shrink-0 rounded-full" [style.background]="parte.cor" aria-hidden="true"></i>
                     <dt class="text-abeto-2">{{ parte.rotulo }}</dt>
-                    <dd class="ml-auto font-bold tabular-nums">{{ parte.quantidade }}</dd>
+                    <dd class="ml-auto font-bold tabular-nums">{{ parte.quantidade | number }}</dd>
                   </div>
                 }
               </dl>
@@ -132,7 +132,7 @@ const COR_GRUPO: Record<SituacaoLider, string> = {
               <i class="ao-vivo" aria-hidden="true"></i>
               Ao vivo · atualizado {{ atualizado() }}
             </span>
-            <button type="button" class="-mr-2 inline-flex min-h-11 items-center gap-1.5 rounded-full px-3 font-semibold text-abeto hover:bg-nevoa-2" [attr.aria-busy]="atualizando()" (click)="atualizar.emit()">
+            <button type="button" class="-mr-2 inline-flex min-h-12 lg:min-h-11 items-center gap-1.5 rounded-full px-3 font-semibold text-abeto hover:bg-nevoa-2" [attr.aria-busy]="atualizando()" (click)="atualizar.emit()">
               <svg [class.animate-spin]="atualizando()" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v4.5h-4.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
               Atualizar
             </button>
@@ -172,17 +172,17 @@ const COR_GRUPO: Record<SituacaoLider, string> = {
         <section class="mt-10 lg:mt-0 lg:pt-4" aria-labelledby="titulo-lideres">
           <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
             <h2 id="titulo-lideres" class="display text-[26px] leading-tight font-bold lg:text-[30px]">
-              {{ faltam() === 0 ? 'Todos responderam' : faltam() === 1 ? 'Falta 1 líder' : 'Faltam ' + faltam() + ' líderes' }}
+              {{ faltam() === 0 ? 'Todos responderam' : faltam() === 1 ? 'Falta 1 líder' : 'Faltam ' + (faltam() | number) + ' líderes' }}
             </h2>
             <!-- Cobrar todos de uma vez: o mesmo modal do e-mail (pela plataforma ou pelo e-mail do RH). -->
             @if (faltam() > 1) {
               <button type="button" class="botao-secundario min-h-12 bg-white px-4 text-[15px]" aria-haspopup="dialog" (click)="lembrarTodos()">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15L6 16zM10 20.5a2 2 0 0 0 4 0" stroke-linecap="round" stroke-linejoin="round" /></svg>
-                Lembrar os {{ faltam() }} que faltam
+                Lembrar os {{ faltam() | number }} que faltam
               </button>
             }
           </div>
-          <p class="mt-1.5 text-[15px] leading-snug text-abeto-2">
+          <p class="mt-1.5 max-w-[68ch] text-[15px] leading-snug text-abeto-2">
             @if (faltam() > 0) {
               {{ computador() ? 'Clique no WhatsApp ou no e-mail' : 'Toque no WhatsApp' }} para cobrar com uma mensagem pronta e o link pessoal.
             }
@@ -197,7 +197,7 @@ const COR_GRUPO: Record<SituacaoLider, string> = {
                 <div class="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] sm:-mx-8 sm:px-8 lg:mx-0 lg:shrink-0 lg:overflow-visible lg:px-0 lg:pb-0" role="group" aria-label="Mostrar por origem">
                   @for (o of origens(); track o.valor) {
                     <button type="button" class="chip-rh" [attr.aria-pressed]="origem() === o.valor" (click)="origem.set(o.valor)">
-                      {{ o.texto }} <span class="tabular-nums opacity-70">{{ o.total }}</span>
+                      {{ o.texto }} <span class="tabular-nums opacity-70">{{ o.total | number }}</span>
                     </button>
                   }
                 </div>
@@ -228,7 +228,7 @@ const COR_GRUPO: Record<SituacaoLider, string> = {
                 <summary class="flex min-h-15 cursor-pointer list-none items-center gap-3">
                   <i class="block size-2.5 shrink-0 rounded-full" [style.background]="cor(g.codigo)" aria-hidden="true"></i>
                   <span class="flex-1 text-[16px] font-semibold">{{ g.titulo }}</span>
-                  <span class="text-[15px] font-semibold text-abeto-2 tabular-nums">{{ g.lideres.length }}</span>
+                  <span class="text-[15px] font-semibold text-abeto-2 tabular-nums">{{ g.lideres.length | number }}</span>
                   <svg class="seta shrink-0 text-abeto-3" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round" /></svg>
                 </summary>
                 <ul class="divide-y divide-linha/70 border-t border-linha/70">
@@ -247,10 +247,10 @@ const COR_GRUPO: Record<SituacaoLider, string> = {
                 <div class="flex items-center gap-3">
                   <i class="block size-2.5 shrink-0 rounded-full" [style.background]="cor(g.codigo)" aria-hidden="true"></i>
                   <h3 [id]="'grupo-' + g.codigo" class="flex-1 text-[16px] font-semibold">{{ g.titulo }}</h3>
-                  <span class="text-[15px] font-semibold text-abeto-2 tabular-nums">{{ g.lideres.length }}</span>
+                  <span class="text-[15px] font-semibold text-abeto-2 tabular-nums">{{ g.lideres.length | number }}</span>
                 </div>
                 @if (!busca()) {
-                  <p class="mt-1 pl-5.5 text-[14px] leading-snug text-abeto-2">{{ g.dica }}</p>
+                  <p class="mt-1 max-w-[72ch] pl-5.5 text-[14px] leading-snug text-abeto-2">{{ g.dica }}</p>
                 }
                 <ul class="mt-2 divide-y divide-linha/70">
                   @for (l of g.lideres; track l.id) {
@@ -295,7 +295,7 @@ const COR_GRUPO: Record<SituacaoLider, string> = {
               <summary class="flex min-h-13 cursor-pointer list-none items-center gap-3">
                 <svg class="shrink-0 text-abeto-3" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><circle cx="10" cy="8" r="3.5" /><path d="M3.5 19.5c.7-3.4 3.2-5.5 6.5-5.5 1.4 0 2.6.4 3.6 1M15.5 16.5h6" stroke-linecap="round" /></svg>
                 <span class="flex-1 text-[15px] font-semibold text-abeto-2">
-                  {{ retirados().length === 1 ? '1 líder retirado da avaliação' : retirados().length + ' líderes retirados da avaliação' }}
+                  {{ retirados().length === 1 ? '1 líder retirado da avaliação' : (retirados().length | number) + ' líderes retirados da avaliação' }}
                 </span>
                 <svg class="seta shrink-0 text-abeto-3" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round" /></svg>
               </summary>
@@ -307,11 +307,11 @@ const COR_GRUPO: Record<SituacaoLider, string> = {
                       <span class="block truncate text-[13.5px] text-abeto-2">{{ r.cargo || 'Sem cargo' }}</span>
                     </span>
                     @if (r.podeVoltar) {
-                      <button type="button" class="botao-secundario min-h-11 shrink-0 bg-white px-4 text-[14px]" [attr.aria-busy]="devolvendo() === r.id" [disabled]="devolvendo() !== null" (click)="devolver(r)">
+                      <button type="button" class="botao-secundario min-h-12 lg:min-h-11 shrink-0 bg-white px-4 text-[14px]" [attr.aria-busy]="devolvendo() === r.id" [disabled]="devolvendo() !== null" (click)="devolver(r)">
                         {{ devolvendo() === r.id ? 'Devolvendo…' : 'Devolver à lista' }}
                       </button>
                     } @else {
-                      <span class="max-w-40 shrink-0 text-right text-[13px] leading-snug text-abeto-3">Já tinha respondido: só quem administra devolve</span>
+                      <span class="max-w-40 shrink-0 text-right text-[13px] leading-snug text-abeto-2">Já tinha respondido: só quem administra devolve</span>
                     }
                   </li>
                 }
@@ -319,7 +319,7 @@ const COR_GRUPO: Record<SituacaoLider, string> = {
             </details>
           } @else if (p.inativos > 0) {
             <p class="mt-4 text-[13.5px] text-abeto-2">
-              {{ p.inativos === 1 ? '1 líder foi retirado da avaliação e não aparece aqui.' : p.inativos + ' líderes foram retirados da avaliação e não aparecem aqui.' }}
+              {{ p.inativos === 1 ? '1 líder foi retirado da avaliação e não aparece aqui.' : (p.inativos | number) + ' líderes foram retirados da avaliação e não aparecem aqui.' }}
             </p>
           }
         </section>
@@ -346,7 +346,7 @@ const COR_GRUPO: Record<SituacaoLider, string> = {
                 <span class="etiqueta-link">pelo link</span>
               }
             </span>
-            <span class="block truncate text-[14px]" [class]="l.cargo ? 'text-abeto-2' : 'text-abeto-3'" [title]="l.cargo ?? ''">{{ l.cargo || 'Sem cargo' }}</span>
+            <span class="block truncate text-[14px] text-abeto-2" [class.italic]="!l.cargo" [title]="l.cargo ?? ''">{{ l.cargo || 'Sem cargo' }}</span>
           </span>
           <span class="block text-[14px] leading-snug text-abeto-2">{{ situacao(l) }}</span>
         } @else {

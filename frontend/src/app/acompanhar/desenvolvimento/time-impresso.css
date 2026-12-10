@@ -1,0 +1,124 @@
+/* A lista de "Cada líder" em A4, depois de impresso-base.css (a mesma base dos outros relatórios). Na tela fica escondida (styles.css: .relatorio-impresso). */
+
+.cargo,
+.sub,
+.linha2,
+.nota {
+  color: #4a635c;
+}
+
+.numeros {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 16px;
+}
+.valor {
+  margin-top: 2px;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.valor.alerta {
+  color: #a52b40;
+}
+.detalhe {
+  margin-top: 2px;
+  color: #4a635c;
+  font-size: 10px;
+  line-height: 1.3;
+}
+
+/* A tabela: o nome fica com o espaço que sobra; as outras colunas, com a largura do que mostram. */
+.tabela td {
+  padding: 6px 8px;
+  border-bottom: 1px solid #d2ddd8;
+  text-align: left;
+  vertical-align: top;
+}
+.tabela th:first-child,
+.tabela td:first-child {
+  padding-left: 0;
+}
+.tabela th:last-child,
+.tabela td:last-child {
+  padding-right: 0;
+}
+.c-situacao {
+  width: 118px;
+}
+.c-semanas {
+  width: 92px;
+}
+.c-tempo {
+  width: 76px;
+}
+.c-plano {
+  width: 64px;
+}
+.c-risco {
+  width: 174px;
+}
+.exemplo {
+  display: block;
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.lider {
+  font-weight: 600;
+}
+.situacao {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.situacao .ponto {
+  flex: none;
+}
+
+/* As 12 semanas: colunas finas na cor da situação, sobre uma linha de base; a atual, ainda em andamento, mais forte. */
+.semanas {
+  display: flex;
+  width: 76px;
+  height: 22px;
+  align-items: flex-end;
+  gap: 2px;
+  margin-top: 1px;
+  border-bottom: 1px solid #d2ddd8;
+}
+.semana {
+  flex: 1 1 0;
+  border-radius: 1.5px 1.5px 0 0;
+  opacity: 0.38;
+}
+.semana:last-child {
+  opacity: 1;
+}
+
+/* O risco: o alto e o médio chamam a atenção; o baixo fica discreto. */
+.risco {
+  color: #4a635c;
+  font-weight: 600;
+}
+.risco[data-nivel='alto'] {
+  color: #a52b40;
+  font-weight: 700;
+}
+.risco[data-nivel='medio'] {
+  color: #855300;
+  font-weight: 700;
+}
+
+.nota {
+  margin-top: 10px;
+  font-size: 10.5px;
+}
+.como-ler p + p {
+  margin-top: 3px;
+}

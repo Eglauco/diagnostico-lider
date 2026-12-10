@@ -1,0 +1,83 @@
+/*
+ * O aviso da aba Desenvolvimento, no rodapé da tela: acima das abas do celular e do passar de líder
+ * (nas folhas do celular, no alto). Como popover, fica na camada de cima; o inset e a margem desfazem o
+ * "no meio da tela" do navegador.
+ */
+.aviso-rh {
+  position: fixed;
+  inset: auto auto calc(76px + env(safe-area-inset-bottom)) 50%;
+  display: flex;
+  width: min(100% - 32px, 30rem);
+  height: auto;
+  margin: 0;
+  overflow: visible;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 10px 10px 18px;
+  border: 0;
+  border-radius: 18px;
+  background: var(--color-abeto);
+  color: #fff;
+  font-size: 15px;
+  line-height: 1.35;
+  box-shadow: 0 22px 48px -20px rgb(15 43 38 / 0.7);
+  transform: translateX(-50%);
+  animation: aviso-subir 320ms var(--ease-mola) both;
+}
+/* Até subir para a camada de cima, não aparece (num navegador sem popover, a regra cai e ele aparece fixo). */
+.aviso-rh:not(:popover-open) {
+  display: none;
+}
+.aviso-acao {
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  color: #fff;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (width < 64rem) {
+  .aviso-acao {
+    min-height: 48px;
+  }
+}
+.aviso-acao:hover {
+  background: rgb(255 255 255 / 0.12);
+}
+@keyframes aviso-subir {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 16px);
+  }
+}
+@keyframes aviso-descer {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -16px);
+  }
+}
+/* No painel do líder no tablet (a 24 px da borda), acima do passar de líder. */
+@media (48rem <= width < 64rem) {
+  .aviso-painel {
+    bottom: calc(100px + env(safe-area-inset-bottom));
+  }
+}
+/* As folhas sobem do rodapé com os botões embaixo: o aviso vai para o alto da tela. */
+@media (width < 64rem) {
+  .aviso-folha {
+    inset: max(12px, env(safe-area-inset-top)) auto auto 50%;
+    animation-name: aviso-descer;
+  }
+}
+@media (width >= 64rem) {
+  .aviso-rh {
+    bottom: 28px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aviso-rh {
+    animation: none;
+  }
+}

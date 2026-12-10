@@ -4,8 +4,35 @@
   [class.com-reserva]="reservados() > 0"
   [style.--reservados]="reservados()"
   [attr.aria-labelledby]="idDoNome"
+  [attr.aria-describedby]="frase() && nomeVisivel() ? idDoNome + '-frase' : null"
 >
-  <h2 class="pl-fileira-nome" [class.pl-so-leitor]="!nomeVisivel()" [id]="idDoNome">{{ nome() }}</h2>
+  <h2 class="pl-fileira-nome" [class.pl-so-leitor]="!nomeVisivel()" [class.com-mentor]="!!mentor()" [id]="idDoNome">
+    <ng-template #conteudoDoNome>
+      @if (mentor(); as m) {
+        <span class="pl-fileira-mentor" aria-hidden="true">
+          @if (m.foto) {
+            <!-- Tamanho fixo: a menor largura que o painel guarda da foto (240 px) já sobra. -->
+            <img [ngSrc]="m.foto" [focoDe]="m.foto" fill ngSrcset="240w, 640w" sizes="40px" alt="" />
+          } @else {
+            {{ iniciais(m.nome) }}
+          }
+        </span>
+      }
+      {{ nome() }}
+    </ng-template>
+    @if (link(); as destino) {
+      <!-- O nome leva à página da fileira (a do mentor); o "Ver tudo" aparece com o mouse (no toque, só a seta). -->
+      <a class="pl-fileira-link" [routerLink]="destino">
+        <ng-container [ngTemplateOutlet]="conteudoDoNome" />
+        <span class="pl-ver-tudo" aria-hidden="true"><span class="pl-ver-tudo-texto">Ver tudo</span><app-icone nome="seta-direita" [tamanho]="18" [espessura]="2.8" /></span>
+      </a>
+    } @else {
+      <ng-container [ngTemplateOutlet]="conteudoDoNome" />
+    }
+  </h2>
+  @if (frase() && nomeVisivel()) {
+    <p class="pl-fileira-frase" [id]="idDoNome + '-frase'">{{ frase() }}</p>
+  }
   <div class="pl-janela">
     @if (moveu()) {
       <button type="button" class="pl-seta pl-seta-anterior" (click)="anterior()" [attr.aria-label]="'Ver títulos anteriores de ' + nome()">

@@ -58,15 +58,23 @@ public class UsuarioService {
 		}
 	}
 
-	public Usuario editar(Long id, EditarUsuario pedido) {
+	/**
+	 * E-mail novo para outra pessoa: as sessões abertas dela caem (no painel e no Portal do Líder,
+	 * onde a equipe é reconhecida pelo e-mail). Quem edita o próprio cadastro continua conectado.
+	 */
+	public Usuario editar(Long id, EditarUsuario pedido, Long idAtual) {
 		Usuario usuario = buscar(id);
 		String email = Usuario.normalizarEmail(pedido.email());
 		if (usuarios.existsByEmailIgnoreCaseAndIdNot(email, id)) {
 			throw RegraNegocioException.conflito("Já existe um usuário com esse e-mail.").noCampo("email");
 		}
 		String whatsapp = whatsapp(pedido.whatsapp());
+		boolean outroEmail = !email.equals(usuario.getEmail());
 		usuario.atualizar(pedido.nome(), email);
 		usuario.definirWhatsapp(whatsapp);
+		if (outroEmail && !id.equals(idAtual)) {
+			usuario.encerrarSessoes(clock.instant());
+		}
 		return usuario;
 	}
 
@@ -108,10 +116,10 @@ public class UsuarioService {
 			throw new RegraNegocioException("Você não pode desativar o seu próprio acesso.");
 		}
 		Usuario usuario = buscar(id);
-		if (ativo) {
-			usuario.reativar();
+		if (ativo && !usuario.isAtivo()) {
+			usuario.reativar(clock.instant());
 		}
-		else if (usuario.isAtivo()) {
+		else if (!ativo && usuario.isAtivo()) {
 			usuario.desativar(clock.instant());
 		}
 		return usuario;

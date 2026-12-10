@@ -179,6 +179,12 @@
   white-space: nowrap;
   transition: background-color 180ms, color 180ms, box-shadow 180ms;
 }
+/* No celular, 48 px de alvo de toque. */
+@media (width < 64rem) {
+  .chip-rh {
+    min-height: 48px;
+  }
+}
 .chip-rh[aria-pressed='true'] {
   background: var(--color-acao);
   box-shadow: none;
@@ -332,6 +338,11 @@ details.dobra[open] > summary .seta {
 }
 .aviso-rh .aviso-acao:hover {
   background: rgb(255 255 255 / 0.12);
+}
+@media (width < 64rem) {
+  .aviso-rh .aviso-acao {
+    min-height: 48px;
+  }
 }
 @keyframes aviso-subir {
   from {

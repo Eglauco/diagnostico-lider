@@ -1,3 +1,4 @@
+import { DecimalPipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, computed, DestroyRef, effect, inject, input, resource, signal, untracked } from '@angular/core';
 import { Title } from '@angular/platform-browser';
@@ -78,7 +79,7 @@ function confetes(): Confete[] {
  */
 @Component({
   selector: 'app-telao-pagina',
-  imports: [QrSvg],
+  imports: [DecimalPipe, QrSvg],
   templateUrl: './telao-pagina.html',
   styleUrls: ['./telao-base.css', './telao-cenas.css', './telao-curva.css', './telao-fecho.css', './telao-efeitos.css'],
   host: {

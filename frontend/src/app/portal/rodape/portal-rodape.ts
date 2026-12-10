@@ -1,13 +1,14 @@
-import { Component, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-const LINKS = [
-  { rotulo: 'Início', link: '/portal-lider' },
-  { rotulo: 'Trilhas', link: '/portal-lider/trilhas' },
-  { rotulo: 'Palestras', link: '/portal-lider/palestras' },
+import { CatalogoDoPortal } from '../catalogo-do-portal';
+
+/** Os atalhos depois das categorias (que vêm do painel, logo depois do Início). */
+const LINKS_FIXOS = [
   { rotulo: 'Em alta', link: '/portal-lider/em-alta' },
   { rotulo: 'Minha jornada', link: '/portal-lider/minha-jornada' },
   { rotulo: 'Navegar por tema', link: '/portal-lider/temas' },
+  { rotulo: 'Mentores', link: '/portal-lider/mentores' },
   { rotulo: 'Diagnóstico do Líder', link: '/' },
 ];
 
@@ -19,7 +20,7 @@ const LINKS = [
     <footer class="pl-rodape">
       <p class="pl-rodape-marca"><b>ALÊ</b> PRATES <span>Liderança &amp; Gestão</span></p>
       <ul class="pl-rodape-links">
-        @for (item of links; track item.link) {
+        @for (item of links(); track item.link) {
           <li><a [routerLink]="item.link">{{ item.rotulo }}</a></li>
         }
       </ul>
@@ -98,7 +99,13 @@ const LINKS = [
   `,
 })
 export class PortalRodape {
-  protected readonly links = LINKS;
+  private readonly catalogo = inject(CatalogoDoPortal);
+  /** Início, as categorias do menu (na ordem do painel) e os atalhos fixos. */
+  protected readonly links = computed(() => [
+    { rotulo: 'Início', link: '/portal-lider' },
+    ...this.catalogo.categoriasDoMenu().map((c) => ({ rotulo: c.plural, link: '/portal-lider/' + c.id })),
+    ...LINKS_FIXOS,
+  ]);
   protected readonly mostrarCodigo = signal(false);
   protected readonly codigo = `AP-${String(Math.floor(100_000 + Math.random() * 900_000))}`;
 }

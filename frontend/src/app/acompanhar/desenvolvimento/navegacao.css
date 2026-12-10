@@ -1,11 +1,12 @@
 /*
  * A barra das seções da aba Desenvolvimento: presa logo abaixo do cabeçalho do Portal do Gestor
  * (no celular, de ponta a ponta, rolando para o lado; no computador, com o filtro à direita).
+ * Quem usa a aba com outro cabeçalho (o painel do administrador) muda as variáveis --secoes-*.
  */
 .nav-secoes {
-  position: sticky;
+  position: var(--secoes-posicao, sticky);
   z-index: 20;
-  top: calc(max(12px, env(safe-area-inset-top)) + 60px);
+  top: var(--secoes-topo, calc(max(12px, env(safe-area-inset-top)) + 60px));
   margin: 0 -20px;
   background: color-mix(in srgb, var(--color-nevoa) 92%, transparent);
   box-shadow: 0 1px 0 var(--color-linha);
@@ -19,7 +20,8 @@
 }
 @media (width >= 64rem) {
   .nav-secoes {
-    top: 73px;
+    position: var(--secoes-posicao-lg, sticky);
+    top: var(--secoes-topo-lg, 73px);
     margin: 0;
   }
 }
@@ -121,6 +123,11 @@
   white-space: nowrap;
   transition: background-color 180ms, color 180ms;
 }
+@media (width < 64rem) {
+  .periodo {
+    min-height: 48px;
+  }
+}
 .periodo[aria-pressed='true'] {
   background: var(--color-acao);
   color: var(--color-sobre-acao);
@@ -152,10 +159,75 @@
 
 /* O começo da seção, abaixo da barra presa: daqui a página rola ao trocar de seção. */
 .topo-secao {
-  scroll-margin-top: 132px;
+  scroll-margin-top: var(--secoes-margem, 132px);
 }
 @media (width >= 64rem) {
   .topo-secao {
-    scroll-margin-top: 140px;
+    scroll-margin-top: var(--secoes-margem-lg, 140px);
+  }
+}
+
+/* O uso do portal chegando (ou o "Tentar de novo") e o selo das seções que ainda são de exemplo. */
+.estado-uso {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 56px 20px;
+  border-radius: 24px;
+  background: #fff;
+  text-align: center;
+  box-shadow: inset 0 0 0 1px var(--color-linha);
+}
+.girando {
+  width: 28px;
+  height: 28px;
+  border: 3px solid var(--color-linha);
+  border-top-color: var(--color-abeto);
+  border-radius: 999px;
+  animation: girar 800ms linear infinite;
+}
+@keyframes girar {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.tentar-uso {
+  min-height: 48px;
+  margin-top: 8px;
+  padding: 0 22px;
+  border-radius: 999px;
+  background: var(--color-acao);
+  color: var(--color-sobre-acao);
+  font-size: 15px;
+  font-weight: 600;
+}
+.tentar-uso:hover {
+  background: var(--color-acao-forte);
+}
+.selo-secao {
+  /* Do tamanho da frase, não da página toda. */
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: 20px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: #fbf0dc;
+  color: #6b4300;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.selo-secao strong {
+  margin-right: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #855300;
+  color: #fff;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+@media (prefers-reduced-motion: reduce) {
+  .girando {
+    animation-duration: 2.4s;
   }
 }

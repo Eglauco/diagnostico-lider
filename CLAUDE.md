@@ -11,6 +11,9 @@ Visão geral, estrutura, API e deploy: ver `README.md`. Regras do Angular: `fron
 - **Versões sempre as mais recentes** (Java, Spring Boot, Angular, libs), desde que rodem no
   Railway (deploy via Dockerfile: confira se a imagem base existe).
 - Textos da interface em português do Brasil, segunda pessoa ("você"), verbos claros.
+- Contagens de líderes, diagnósticos, respostas e pessoas com ponto de milhar ("10.000"): na tela,
+  o pipe `number` ou `numero()` de `frontend/src/app/compartilhado/formatos.ts`; no backend,
+  `Numeros.milhar()` e, nos templates, `#numbers.formatInteger(n, 1, 'POINT')`.
 
 ## Identidade visual
 
@@ -25,6 +28,10 @@ Visão geral, estrutura, API e deploy: ver `README.md`. Regras do Angular: `fron
   `frontend/src/app/compartilhado/entrada-telefone.ts` e `backend/.../compartilhado/Telefones.java`.
 - A regra do e-mail (o que falta: @, domínio, final `.com.br`) também: `frontend/src/app/compartilhado/email.ts`
   e `backend/.../compartilhado/Emails.java`.
+- As contas da semana da Minha jornada (meta, semanas no ritmo, marcos e o "1 h 20 min") também:
+  `frontend/src/app/portal/jornada/contas-da-jornada.ts` e `backend/.../portal/SemanasDoLider.java`
+  (com `tempo()` e `nomeDoMarco()` em `ProdutoresDeAvisos.java`), porque o sino e o e-mail "Sua semana"
+  saem do servidor e precisam dizer o mesmo que a tela.
 
 ## Rodando nesta máquina
 

@@ -40,7 +40,7 @@ final class DesvioEmailSender implements EmailSender {
 	}
 
 	static Mensagem desviar(Mensagem mensagem, String para) {
-		return new Mensagem(List.of(para), "[Teste → " + destino(mensagem.para()) + "] " + mensagem.assunto(),
+		return mensagem.com(List.of(para), "[Teste → " + destino(mensagem.para()) + "] " + mensagem.assunto(),
 				mensagem.html(), mensagem.anexos());
 	}
 

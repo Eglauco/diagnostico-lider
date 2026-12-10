@@ -1,3 +1,4 @@
+import { DecimalPipe } from '@angular/common';
 import { HttpClient, httpResource } from '@angular/common/http';
 import { Component, computed, DestroyRef, ElementRef, inject, linkedSignal, signal, viewChild } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
@@ -44,7 +45,7 @@ const ATUALIZAR = 10_000;
  */
 @Component({
   selector: 'app-admin-palco',
-  imports: [KitQr],
+  imports: [DecimalPipe, KitQr],
   styleUrl: '../admin.css',
   templateUrl: './admin-palco.html',
 })

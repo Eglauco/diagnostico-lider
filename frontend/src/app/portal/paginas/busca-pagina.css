@@ -1,0 +1,120 @@
+/* Os mentores que a busca encontrou, antes dos títulos: uma pílula com o rosto, o nome e a
+   especialidade, que leva à página do mentor. Na tela larga, as pílulas quebram linha; no celular,
+   formam uma fileira que corre de lado (a próxima aparece cortada na borda, convidando a deslizar). */
+.pl-busca-mentores {
+  margin: 4px 0 22px;
+}
+.pl-busca-titulo {
+  margin: 0 var(--pl-margem) 8px;
+  color: var(--pl-texto-2);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+/* O respiro de cima e de baixo guarda o contorno do foco (a fileira do celular corta o que passa dela). */
+.pl-busca-lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 0;
+  padding: 6px var(--pl-margem);
+  list-style: none;
+}
+.pl-busca-lista li {
+  min-width: 0;
+}
+.pl-busca-mentor {
+  display: flex;
+  width: 300px;
+  max-width: 100%;
+  min-height: 76px;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 18px 10px 10px;
+  border-radius: 999px;
+  background: var(--pl-superficie);
+  box-shadow: inset 0 0 0 1px var(--pl-linha);
+  color: #fff;
+  text-decoration: none;
+  transition:
+    background-color 180ms,
+    box-shadow 180ms;
+}
+.pl-busca-mentor:hover {
+  background: #24262a;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.3);
+}
+.pl-busca-mentor:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.pl-busca-foto {
+  position: relative;
+  display: grid;
+  width: 56px;
+  height: 56px;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #2a2c30;
+  color: var(--pl-texto-2);
+  font: 700 19px/1 var(--pl-fonte-titulo);
+  user-select: none;
+}
+.pl-busca-foto img {
+  object-fit: cover;
+}
+.pl-busca-texto {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+}
+.pl-busca-texto b,
+.pl-busca-texto small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pl-busca-texto b {
+  font-size: 16px;
+}
+.pl-busca-texto small {
+  color: var(--pl-texto-2);
+  font-size: 13.5px;
+}
+.pl-busca-seta {
+  flex: none;
+  color: var(--pl-texto-3);
+  transition:
+    color 180ms,
+    transform 240ms var(--pl-curva);
+}
+.pl-busca-mentor:hover .pl-busca-seta,
+.pl-busca-mentor:focus-visible .pl-busca-seta {
+  color: #fff;
+  transform: translateX(3px);
+}
+
+@media (max-width: 699px) {
+  .pl-busca-lista {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-padding-inline: var(--pl-margem);
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .pl-busca-lista::-webkit-scrollbar {
+    display: none;
+  }
+  .pl-busca-lista li {
+    flex: none;
+    scroll-snap-align: start;
+  }
+  .pl-busca-mentor {
+    width: min(280px, 78vw);
+  }
+}

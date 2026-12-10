@@ -30,6 +30,15 @@ const DESENHOS = {
   triangulo: { cheios: ['M7 10l5 5 5-5z'] },
   busca: { tracos: ['M10.5 4.5a6 6 0 1 0 0 12 6 6 0 0 0 0-12z', 'M15 15l5 5'] },
   sino: { tracos: ['M6.5 16.5v-5a5.5 5.5 0 0 1 11 0v5l1.5 2h-14z', 'M10 20.5a2 2 0 0 0 4 0'] },
+  /** Os três pontos das ações de um aviso e os controles das preferências. */
+  reticencias: {
+    cheios: [
+      'M7 12a1.7 1.7 0 1 1-3.4 0 1.7 1.7 0 0 1 3.4 0z',
+      'M13.7 12a1.7 1.7 0 1 1-3.4 0 1.7 1.7 0 0 1 3.4 0z',
+      'M20.4 12a1.7 1.7 0 1 1-3.4 0 1.7 1.7 0 0 1 3.4 0z',
+    ],
+  },
+  ajustes: { tracos: ['M4 7h9', 'M17 7h3', 'M15 5v4', 'M4 17h3', 'M11 17h9', 'M9 15v4'] },
   som: { cheios: [ALTO_FALANTE], tracos: ['M15.5 9.2a4 4 0 0 1 0 5.6', 'M18.2 6.6a7.6 7.6 0 0 1 0 10.8'] },
   mudo: { cheios: [ALTO_FALANTE], tracos: ['M16 9.5l5 5', 'M21 9.5l-5 5'] },
   'de-novo': { tracos: ['M5.5 12a6.5 6.5 0 1 0 2-4.7', 'M5.5 4.5v3.8h3.8'] },
@@ -52,6 +61,38 @@ const DESENHOS = {
   },
   cadeado: { tracos: ['M6 10.5h12v9.5H6z', 'M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5'] },
   envelope: { tracos: ['M3.5 6h17v12h-17z', 'M4 6.5l8 6.5 8-6.5'] },
+  baixar: { tracos: ['M12 4.5v10', 'M7.5 10.5l4.5 4.5 4.5-4.5', 'M5 19.5h14'] },
+  clipe: { tracos: ['M16.5 7.5l-7.3 7.3a1.7 1.7 0 0 0 2.4 2.4l7.3-7.3a3.4 3.4 0 0 0-4.8-4.8l-7.4 7.4a5.1 5.1 0 0 0 7.2 7.2l5.6-5.6'] },
+  /** A avaliação do módulo: duas perguntas feitas e uma por fazer. */
+  prova: { tracos: ['M4.5 6.8l1.6 1.6 2.6-2.8', 'M11.5 7.2h8', 'M4.5 12.4l1.6 1.6 2.6-2.8', 'M11.5 12.8h8', 'M5 18.4h3', 'M11.5 18.4h8'] },
+  /** Abre em outra aba. */
+  externo: { tracos: ['M14 4.5h5.5V10', 'M19.5 4.5l-8 8', 'M17.5 13.5v4.5a1.5 1.5 0 0 1-1.5 1.5H6a1.5 1.5 0 0 1-1.5-1.5V8A1.5 1.5 0 0 1 6 6.5h4.5'] },
+  /** Os links do perfil do mentor: site, LinkedIn e Instagram (desenhos simples, no traço do portal). */
+  globo: {
+    tracos: [
+      'M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17z',
+      'M3.5 12h17',
+      'M12 3.5c2.2 2.4 3.3 5.2 3.3 8.5s-1.1 6.1-3.3 8.5c-2.2-2.4-3.3-5.2-3.3-8.5s1.1-6.1 3.3-8.5z',
+    ],
+  },
+  linkedin: {
+    tracos: ['M6.2 3.8h11.6a2.4 2.4 0 0 1 2.4 2.4v11.6a2.4 2.4 0 0 1-2.4 2.4H6.2a2.4 2.4 0 0 1-2.4-2.4V6.2a2.4 2.4 0 0 1 2.4-2.4z', 'M8.2 10.6v5.9', 'M11.8 10.6v5.9', 'M11.8 13.2a2.2 2.2 0 0 1 4.4 0v3.3'],
+    cheios: ['M8.2 6.7a1.15 1.15 0 1 0 0 2.3 1.15 1.15 0 0 0 0-2.3z'],
+  },
+  instagram: {
+    tracos: ['M8 3.8h8A4.2 4.2 0 0 1 20.2 8v8a4.2 4.2 0 0 1-4.2 4.2H8A4.2 4.2 0 0 1 3.8 16V8A4.2 4.2 0 0 1 8 3.8z', 'M12 8.4a3.6 3.6 0 1 0 0 7.2 3.6 3.6 0 0 0 0-7.2z'],
+    cheios: ['M17.1 5.8a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2z'],
+  },
+  /** A Minha jornada: a agenda (o horário de estudo), o selo (o certificado) e o compartilhar. */
+  calendario: {
+    tracos: ['M6 5.5h12a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7.5a2 2 0 0 1 2-2z', 'M4 10h16', 'M8.5 3.5v4', 'M15.5 3.5v4', 'M9 14.5l2 2 4-4'],
+  },
+  selo: {
+    tracos: ['M12 3.5a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11z', 'M8.6 13.3l-1.6 7.2 5-2.6 5 2.6-1.6-7.2', 'M9.8 9l1.6 1.6 2.9-3'],
+  },
+  compartilhar: {
+    tracos: ['M12 14.5V4', 'M8 7.5l4-4 4 4', 'M7 10.5H6a1.5 1.5 0 0 0-1.5 1.5v6.5A1.5 1.5 0 0 0 6 20h12a1.5 1.5 0 0 0 1.5-1.5V12a1.5 1.5 0 0 0-1.5-1.5h-1'],
+  },
   /** A curva verde que sobe até o ponto, do símbolo da Alê Prates. */
   curva: {
     tracos: ['M3.5 16.5c2.6 0 3.7-2.4 5.7-4s4.3-1.5 6.3-2.5 2.7-2.5 3.7-3.5'],

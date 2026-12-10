@@ -1,0 +1,163 @@
+/*
+ * O relatório de um conteúdo na equipe em A4, depois de impresso-base.css e avaliacoes-impresso.css (a
+ * frase, os números, as notas e as situações vêm de lá). Na tela fica escondido (styles.css:
+ * .relatorio-impresso).
+ */
+
+/* A categoria em cima do nome do conteúdo. */
+.categoria {
+  margin-top: 16px;
+  color: #4a635c;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.categoria + .nome {
+  margin-top: 4px;
+}
+
+.numeros-tres {
+  grid-template-columns: repeat(3, 1fr);
+}
+/* "Aula 3": a aula onde mais param, menor que um número. */
+.valor-texto {
+  font-size: 16px;
+}
+
+.observacao {
+  margin-top: 6px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #edf2ef;
+  color: #4a635c;
+  font-size: 10.5px;
+  break-after: avoid;
+}
+
+/*
+ * O título e o texto de abertura de um bloco nunca ficam sozinhos no pé da página: o espaço invisível
+ * embaixo (que a margem negativa desfaz na tela) faz o par só caber onde também cabem o cabeçalho da
+ * tabela e a primeira linha. O break-after: avoid sozinho o Chrome nem sempre respeita.
+ */
+.cabeca {
+  break-inside: avoid;
+}
+.cabeca::after {
+  content: '';
+  display: block;
+  height: 90px;
+  margin-bottom: -90px;
+}
+
+/* Depois da tabela "Cada líder": quem não começou e quem está sem acesso, só os nomes. */
+.nomes-fora {
+  margin-top: 10px;
+  font-size: 11px;
+  line-height: 1.55;
+  break-inside: avoid;
+}
+.nomes-fora .situacao {
+  margin-right: 6px;
+}
+
+/* A aula da maior queda: a faixa vermelha do lado e o fundo claro. */
+.tabela tr.destaque td {
+  background: #fdf4f5;
+}
+.tabela tr.destaque td:first-child {
+  box-shadow: inset 3px 0 0 #c2364b;
+}
+.ruim {
+  color: #a52b40;
+}
+
+/* Os nomes de quem ficou abaixo e de quem não fez, colados na linha do módulo. */
+.tabela tr:has(+ .nomes-do-modulo) td {
+  border-bottom: 0;
+}
+.nomes-do-modulo td {
+  padding-top: 0;
+}
+.nomes-do-modulo .linha2 + .linha2 {
+  margin-top: 3px;
+}
+
+/* Pergunta a pergunta (só no painel do administrador): longa e com o gabarito, começa em página própria. */
+.secao-perguntas {
+  break-before: page;
+}
+.aviso-gabarito {
+  margin-top: 6px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #fbf0dc;
+  color: #855300;
+  font-size: 10.5px;
+  font-weight: 700;
+  break-after: avoid;
+}
+.modulo-perguntas {
+  margin-top: 14px;
+}
+.modulo-perguntas-titulo {
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  font-weight: 700;
+  break-after: avoid;
+}
+.perguntas {
+  margin-top: 4px;
+}
+.pergunta {
+  padding: 8px 0;
+  border-bottom: 1px solid #e3eae7;
+  break-inside: avoid;
+}
+.enunciado {
+  font-weight: 600;
+}
+.acerto {
+  display: block;
+  margin-top: 1px;
+  color: #17714a;
+  font-size: 10px;
+  font-weight: 700;
+}
+.acerto.ruim {
+  color: #a52b40;
+}
+.alternativas {
+  margin-top: 4px;
+}
+.alternativas li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 10.5px;
+}
+.alternativas li.certa {
+  background: #e2f2ea;
+  color: #17714a;
+  font-weight: 700;
+}
+.vezes {
+  flex: none;
+  color: #4a635c;
+  font-variant-numeric: tabular-nums;
+}
+.certa .vezes {
+  color: inherit;
+}
+.explicacao {
+  margin-top: 4px;
+  color: #4a635c;
+  font-size: 10px;
+}
+
+/* As semanas: quatro colunas curtas, sem esticar a página toda. */
+.tabela-semanas {
+  width: 62%;
+}

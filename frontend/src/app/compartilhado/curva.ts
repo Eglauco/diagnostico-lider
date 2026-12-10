@@ -1,19 +1,39 @@
-import { afterNextRender, Component, computed, DestroyRef, inject, input, signal } from '@angular/core';
+import { afterNextRender, Component, computed, DestroyRef, ElementRef, inject, input, signal } from '@angular/core';
 
-import { geometriaCurva, posicaoNaCurva } from './curva-carreira';
+import {
+  bolinhasNaCurva,
+  geometriaCurva,
+  medidasDasBolinhas,
+  posicaoNaCurva,
+  rotularBolinhas,
+  tamanhoDoNumero,
+  textoDaQuantidade,
+  textoDoTrecho,
+  trechoDoIndice,
+  TRECHOS,
+} from './curva-carreira';
 
 /**
  * hero: a curva se desenha e um ponto pulsa no platô, perguntando "e você?".
  * resultado: o ponto percorre a curva junto com o traço e para onde o líder está.
  * calculando: o ponto percorre a curva em loop enquanto o resultado é calculado.
- * grupo: vários líderes de uma vez (painel); índices iguais viram contas empilhadas.
+ * grupo: vários líderes de uma vez (painel, RH): uma bolinha por trecho do índice, em cima da
+ * curva, com a área proporcional à quantidade e o número ao lado. Vale para 5 ou 10 mil líderes.
  */
 export type ModoCurva = 'hero' | 'resultado' | 'calculando' | 'grupo';
 
 export interface PontoGrupo {
   indice: number;
   cor: string;
+  /** Quantos líderes têm esse índice e essa cor (sem ela, o ponto é um líder só). */
+  quantidade?: number;
 }
+
+/** O número ao lado da bolinha, em px na tela (o desenho pode estar maior ou menor que o viewBox). */
+const FONTE_DO_NUMERO = 12;
+
+/** A menor bolinha, em px na tela: no celular o desenho encolhe, mas ela continua fácil de ver. */
+const RAIO_MINIMO_NA_TELA = 4.5;
 
 let sequencia = 0;
 
@@ -74,18 +94,22 @@ const suavizar = (p: number) => (p < 0.5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 
         }
 
         @if (modo() === 'grupo' && concluido()) {
-          @for (c of contas(); track $index) {
+          <!-- O contorno branco separa a bolinha do traço que passa por ela, como uma conta num fio.
+               Ele fica por fora (paint-order), sem roubar a cor das bolinhas pequenas. -->
+          @for (b of grupo().bolinhas; track b.trecho) {
             <circle
               class="brotar"
-              [style.animation-delay.ms]="$index * 35"
-              [attr.cx]="c.x"
-              [attr.cy]="c.y"
-              r="6"
-              [attr.fill]="c.cor"
+              [style.animation-delay.ms]="b.atraso"
+              [attr.cx]="b.x"
+              [attr.cy]="b.y"
+              [attr.r]="b.r"
+              [attr.fill]="b.cor"
               stroke="#fff"
-              stroke-width="2.5"
+              stroke-width="3"
+              paint-order="stroke"
+              vector-effect="non-scaling-stroke"
             >
-              <title>Índice {{ c.indice }}</title>
+              <title>{{ b.titulo }}</title>
             </circle>
           }
         }
@@ -116,6 +140,21 @@ const suavizar = (p: number) => (p < 0.5 ? 4 * p ** 3 : 1 - (-2 * p + 2) ** 3 / 
           [style.top.%]="((g().base + 10) / g().altura) * 100"
           >{{ r.texto }}</span
         >
+      }
+
+      @if (modo() === 'grupo' && concluido()) {
+        @let gr = grupo();
+        @for (b of gr.bolinhas; track b.trecho) {
+          <span
+            class="aparecer absolute -translate-x-1/2 -translate-y-1/2 text-[12px] leading-none font-semibold whitespace-nowrap text-abeto tabular-nums"
+            aria-hidden="true"
+            [style.left.%]="(b.numero.x / g().largura) * 100"
+            [style.top.%]="(b.numero.y / g().altura) * 100"
+            [style.animation-delay.ms]="b.atraso + 220"
+            >{{ b.texto }}</span
+          >
+        }
+        <p class="sr-only">{{ gr.resumo }}</p>
       }
 
       @if (modo() === 'resultado' && concluido() && ponto(); as p) {
@@ -154,27 +193,66 @@ export class Curva {
   readonly cor = input('var(--color-abeto)');
   /** Texto do balão no modo resultado. */
   readonly rotulo = input('Você está aqui');
-  /** Líderes a posicionar no modo grupo. */
+  /** Líderes do modo grupo: um ponto por líder ou já somados (quantidade). */
   readonly pontos = input<PontoGrupo[]>([]);
   /**
    * Largura do desenho (a altura fica fixa). Numa coluna larga, um desenho mais largo deixa o traço
-   * e os pontos do tamanho do celular, em vez de crescer tudo junto.
+   * e as bolinhas do tamanho do celular, em vez de crescer tudo junto.
    */
   readonly largura = input(360);
 
   protected readonly id = `curva-${++sequencia}`;
   protected readonly g = computed(() => geometriaCurva(this.largura(), this.modo() === 'hero' ? 190 : 210));
 
-  /** Pontos do modo grupo: quem tem o mesmo índice fica empilhado acima da curva. */
-  protected readonly contas = computed(() => {
+  /** Largura do desenho na tela, em px: o número ao lado das bolinhas tem sempre o mesmo tamanho. */
+  private readonly larguraNaTela = signal(0);
+  private readonly escala = computed(() => (this.larguraNaTela() || this.largura()) / this.largura());
+
+  /**
+   * O modo grupo: os líderes somados por trecho do índice (cor de quem é maioria no trecho), uma
+   * bolinha proporcional por trecho e o número ao lado, sem esbarrar em nada (curva-carreira.ts).
+   */
+  protected readonly grupo = computed(() => {
     const g = this.g();
-    const repeticoes = new Map<number, number>();
-    return this.pontos().map((p) => {
-      const ordem = repeticoes.get(p.indice) ?? 0;
-      repeticoes.set(p.indice, ordem + 1);
-      const posicao = g.ponto(posicaoNaCurva(p.indice));
-      return { x: posicao.x, y: posicao.y - ordem * 13, cor: p.cor, indice: p.indice };
-    });
+    const quantidades = new Array<number>(TRECHOS).fill(0);
+    const cores = Array.from({ length: TRECHOS }, () => new Map<string, number>());
+    for (const p of this.pontos()) {
+      const trecho = trechoDoIndice(p.indice);
+      const quantidade = p.quantidade ?? 1;
+      quantidades[trecho] += quantidade;
+      cores[trecho].set(p.cor, (cores[trecho].get(p.cor) ?? 0) + quantidade);
+    }
+    const total = quantidades.reduce((soma, q) => soma + q, 0);
+    const escala = this.escala();
+    const medidas = medidasDasBolinhas(g);
+    const bolinhas = bolinhasNaCurva(quantidades, g, { ...medidas, minimo: Math.max(medidas.minimo, RAIO_MINIMO_NA_TELA / escala) });
+    const textos = bolinhas.map((b) => textoDaQuantidade(b.quantidade));
+    const numeros = rotularBolinhas(
+      bolinhas,
+      textos.map((t) => tamanhoDoNumero(t, FONTE_DO_NUMERO / escala)),
+      g,
+      { vao: 3 / escala, traco: 4.5 },
+    );
+    const lideres = (q: number) => `${textoDaQuantidade(q)} ${q === 1 ? 'líder' : 'líderes'}`;
+    return {
+      bolinhas: bolinhas.map((b, i) => ({
+        ...b,
+        cor: [...cores[b.trecho]].reduce((a, c) => (c[1] > a[1] ? c : a))[0],
+        texto: textos[i],
+        numero: numeros[i],
+        // Brotam da esquerda para a direita, logo depois do traço.
+        atraso: Math.round((b.x / g.largura) * 600),
+        titulo: `${lideres(b.quantidade)} com índice ${textoDoTrecho(b.trecho)} (${Math.round((100 * b.quantidade) / total)}%)`,
+      })),
+      // Para leitor de tela, na ordem do desenho: da subida (índice alto) para a queda.
+      resumo:
+        'Na curva, da subida para a queda: ' +
+        [...bolinhas]
+          .sort((a, b) => b.trecho - a.trecho)
+          .map((b) => `${lideres(b.quantidade)} com índice ${textoDoTrecho(b.trecho)}`)
+          .join('; ') +
+        '.',
+    };
   });
 
   /** Até onde (0–1) o traço já foi desenhado e onde está o ponto. */
@@ -190,7 +268,14 @@ export class Curva {
 
   constructor() {
     const destroyRef = inject(DestroyRef);
+    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     afterNextRender(() => {
+      if (this.modo() === 'grupo') {
+        const observador = new ResizeObserver(([e]) => this.larguraNaTela.set(e.contentRect.width));
+        observador.observe(host);
+        destroyRef.onDestroy(() => observador.disconnect());
+      }
+
       const semMovimento = matchMedia('(prefers-reduced-motion: reduce)').matches;
       let quadro = 0;
       const inicio = performance.now();

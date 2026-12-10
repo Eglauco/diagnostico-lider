@@ -1,18 +1,8 @@
 <section class="pl-destaque" [attr.aria-label]="'Em destaque: ' + titulo().nome">
   <div class="pl-midia">
-    <img [ngSrc]="titulo().foto + '?ar=16:9'" fill priority sizes="100vw" alt="" class="pl-foto" [class.some]="tocando()" />
+    <img [ngSrc]="titulo().foto + '?ar=16:9'" [focoDe]="titulo().foto" fill priority sizes="100vw" alt="" class="pl-foto" [class.some]="rodando()" />
     @if (tocando() && titulo().video; as video) {
-      <video
-        #video
-        class="pl-video"
-        [src]="urlDoVideo(video)"
-        autoplay
-        muted
-        playsinline
-        [muted]="!comSom()"
-        (ended)="acabou()"
-        animate.enter="pl-video-entra"
-      ></video>
+      <app-portal-video [video]="video" [som]="comSom()" [pausado]="sobreposicoes.janelaAberta()" (comecou)="rodando.set(true)" (acabou)="acabou()" />
     }
     <span class="pl-veu"></span>
   </div>
@@ -33,8 +23,11 @@
 
   <div class="pl-texto">
     <h1 class="pl-nome pl-destaque-nome">{{ titulo().nome }}</h1>
+    @if (frase()) {
+      <p class="pl-frase"><app-icone nome="curva" class="pl-frase-icone" [tamanho]="22" [espessura]="2.4" /> {{ frase() }}</p>
+    }
     <p class="pl-meta">
-      <span>{{ tipo() }}</span>
+      <span>{{ categoria() }}</span>
       <span>{{ titulo().temas[0] }}</span>
       <span>{{ titulo().ano }}</span>
       <span>{{ duracao() }}</span>

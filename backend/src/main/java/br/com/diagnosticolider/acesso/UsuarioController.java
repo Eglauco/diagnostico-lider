@@ -45,7 +45,7 @@ class UsuarioController {
 	@PutMapping("/{id}")
 	UsuarioItem editar(@AuthenticationPrincipal UsuarioLogado logado, @PathVariable Long id,
 			@RequestBody @Validated EditarUsuario pedido) {
-		return UsuarioItem.de(usuarios.editar(id, pedido), logado.getId());
+		return UsuarioItem.de(usuarios.editar(id, pedido, logado.getId()), logado.getId());
 	}
 
 	@PutMapping("/{id}/senha")

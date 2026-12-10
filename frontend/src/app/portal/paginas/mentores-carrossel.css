@@ -1,0 +1,146 @@
+/* O carrossel do topo da tela Mentores: o banner, os mentores empilhados nele e a troca entre eles.
+   O texto fica em mentores-carrossel-texto.css; os rostos e os botões, em mentores-carrossel-rostos.css. */
+:host {
+  position: relative;
+  display: block;
+  padding: 12px var(--pl-margem) 0;
+}
+
+/* O título da página só para os leitores de tela: na vista, o banner é só o mentor (o menu de cima já
+   mostra "Mentores" marcado). */
+.pl-carrossel-titulo {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  clip-path: inset(50%);
+}
+
+.pl-banner {
+  position: relative;
+  isolation: isolate;
+  height: clamp(480px, calc(100dvh - 300px), 720px);
+  overflow: hidden;
+  overflow: clip;
+  border-radius: 22px;
+  background: #000;
+}
+/* O dedo leva o banner para os lados; para cima e para baixo, a página rola como sempre. */
+.pl-palco {
+  position: absolute;
+  inset: 0;
+  touch-action: pan-y;
+}
+
+/* Um mentor por banner, todos no mesmo lugar: só o da vez aparece (e os dois da troca). */
+.pl-slide {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+  /* Corta sem virar área de rolagem (como a capa do mentor): o fundo ampliado passa da borda, e um
+     "rolar até" num link do slide o deslizava para cima (o hidden fica para navegador antigo). */
+  overflow: hidden;
+  overflow: clip;
+  visibility: hidden;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.pl-slide.ativo {
+  z-index: 2;
+  visibility: visible;
+}
+.pl-slide.pl-saindo {
+  z-index: 1;
+  visibility: visible;
+}
+/* O que entra vem por cima, com uma sombra na borda que avança sobre o que sai. */
+.pl-slide.pl-em-cena {
+  z-index: 3;
+  visibility: visible;
+  box-shadow: 0 0 64px 14px rgb(0 0 0 / 0.55);
+}
+
+/* O zoom lento do mentor da vez. Continua enquanto ele sai, para a imagem não dar um salto. */
+.pl-slide-midia {
+  transform-origin: 70% 40%;
+}
+.pl-slide.ativo .pl-slide-midia,
+.pl-slide.pl-saindo .pl-slide-midia {
+  animation: pl-zoom 12s linear both;
+}
+@keyframes pl-zoom {
+  to {
+    transform: scale(1.1);
+  }
+}
+.pausado .pl-slide.ativo .pl-slide-midia {
+  animation-play-state: paused;
+}
+
+/* O véu: escuro atrás do texto (à esquerda) e embaixo. Em cima fica limpo: lá só há a imagem. */
+.pl-veu {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(77deg, rgb(0 0 0 / 0.8) 0%, rgb(0 0 0 / 0.42) 38%, rgb(0 0 0 / 0) 64%),
+    linear-gradient(to top, rgb(0 0 0 / 0.72) 0%, rgb(0 0 0 / 0) 42%);
+}
+/* Na capa montada com a foto, mais leve: o fundo desfocado já é escuro. */
+.montada .pl-veu {
+  background:
+    linear-gradient(77deg, rgb(0 0 0 / 0.55) 0%, rgb(0 0 0 / 0.18) 40%, rgb(0 0 0 / 0) 60%),
+    linear-gradient(to top, rgb(0 0 0 / 0.66) 0%, rgb(0 0 0 / 0) 40%);
+}
+
+/* Escurece o que sai, junto com o deslizar (a força vem do arrasto ou da troca). */
+.pl-sombra {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  opacity: var(--sombra, 0);
+  pointer-events: none;
+  transition: opacity var(--dur, 0ms) var(--pl-curva);
+}
+
+/* O texto do mentor que chega sobe em cascata; o dos outros fica escondido até a vez deles. */
+.pl-slide:not(.ativo):not(.pl-saindo) .pl-anima {
+  opacity: 0;
+}
+.pl-slide.ativo .pl-anima {
+  animation: pl-sobe 720ms var(--pl-curva) both;
+  animation-delay: calc(220ms + var(--d, 0) * 70ms);
+}
+@keyframes pl-sobe {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+
+@media (max-width: 799px) {
+  :host {
+    padding-top: 8px;
+  }
+  .pl-banner {
+    height: clamp(460px, 76dvh, 600px);
+    border-radius: 16px;
+  }
+  .pl-veu,
+  .montada .pl-veu {
+    background: linear-gradient(to top, rgb(0 0 0 / 0.92) 0%, rgb(0 0 0 / 0.6) 40%, rgb(0 0 0 / 0) 68%);
+  }
+  .pl-slide-midia {
+    transform-origin: 50% 30%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pl-slide.ativo .pl-slide-midia,
+  .pl-slide.pl-saindo .pl-slide-midia,
+  .pl-slide.ativo .pl-anima {
+    animation: none;
+  }
+}

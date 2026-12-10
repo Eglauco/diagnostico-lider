@@ -14,7 +14,12 @@ export interface EmpresaAcompanhada {
   codigo: string | null;
 }
 
-/** Quem está conectado ao portal. faixa e dimensaoFraca vêm do diagnóstico mais recente (null para quem não fez). */
+/**
+ * Quem está conectado ao portal. faixa e dimensaoFraca (o nome e o código, que liga aos temas) vêm do
+ * diagnóstico mais recente (null para quem não fez). empresaDoLider: a empresa desse diagnóstico, que
+ * acompanha o uso do portal (o aviso de privacidade). indicados: os conteúdos que o gestor indicou (os
+ * endereços, o mais recente primeiro).
+ */
 export interface Pessoa {
   nome: string;
   email: string;
@@ -23,7 +28,10 @@ export interface Pessoa {
   faixa: Faixa | null;
   faixaTitulo: string | null;
   dimensaoFraca: string | null;
+  dimensaoFracaCodigo: string | null;
   empresas: EmpresaAcompanhada[];
+  empresaDoLider: string | null;
+  indicados: string[];
 }
 
 /** O convite do fim do diagnóstico: o e-mail e o nome já preenchidos, e se a conta já existe. */
@@ -54,6 +62,8 @@ export class ContaPortal {
   readonly pessoa = signal<Pessoa | null | undefined>(undefined);
   readonly primeiroNome = computed(() => this.pessoa()?.nome.split(' ')[0] ?? '');
   readonly gestor = computed(() => this.pessoa()?.papeis.includes('GESTOR') ?? false);
+  /** Da equipe do painel: no Portal do Gestor, vê todas as empresas. */
+  readonly equipe = computed(() => this.pessoa()?.papeis.includes('EQUIPE') ?? false);
 
   /** Quem está conectado. Pergunta ao servidor uma vez e depois usa o que já sabe (forcar: pergunta de novo). */
   carregar(forcar = false): Promise<Pessoa | null> {
@@ -115,7 +125,8 @@ export const contaEncerradaInterceptor: HttpInterceptorFn = (pedido, proximo) =>
   const router = inject(Router);
   return proximo(pedido).pipe(
     catchError((erro: unknown) => {
-      if (erro instanceof HttpErrorResponse && erro.status === 401 && pedido.url.startsWith(`${API}/estado`)) {
+      // A avaliação terminada fica guardada na aba: depois de entrar, a página dela pede a nota de novo.
+      if (erro instanceof HttpErrorResponse && erro.status === 401 && (pedido.url.startsWith(`${API}/estado`) || pedido.url.startsWith(`${API}/tentativas`))) {
         conta.pessoa.set(null);
         const url = router.url;
         if (url.startsWith('/portal-lider') && !TELAS_DE_ENTRADA.test(url)) {

@@ -2,6 +2,12 @@
   --pl-destaque: #2fcb6b;
   --pl-sobre-destaque: #07101f;
   --pl-fonte: var(--font-sans);
+  --pl-fonte-titulo: var(--font-display);
+  /* As bordas de dentro (o recorte da câmera e a barra do iPhone ficam fora dos controles). */
+  --pl-borda-topo: max(26px, env(safe-area-inset-top));
+  --pl-borda-direita: max(30px, env(safe-area-inset-right));
+  --pl-borda-baixo: max(22px, env(safe-area-inset-bottom));
+  --pl-borda-esquerda: max(30px, env(safe-area-inset-left));
 
   position: fixed;
   inset: 0;
@@ -17,12 +23,10 @@
   cursor: none;
 }
 
+/* Onde o player do Vimeo entra (o iframe ocupa tudo e o próprio Vimeo encaixa o vídeo). */
 .pl-tela {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
   background: #000;
 }
 
@@ -52,17 +56,28 @@
   }
 }
 
-.pl-legenda {
+.pl-carregando {
   position: absolute;
-  right: 10%;
-  bottom: 160px;
-  left: 10%;
-  margin: 0;
-  color: #fff;
-  font-size: clamp(18px, 2vw, 30px);
-  font-weight: 600;
-  text-align: center;
-  text-shadow: 0 0 6px #000, 0 2px 4px #000;
+  top: 50%;
+  left: 50%;
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  border: 4px solid rgba(255, 255, 255, 0.18);
+  border-top-color: var(--pl-destaque);
+  border-radius: 50%;
+  pointer-events: none;
+  animation: pl-gira 900ms linear infinite;
+}
+@keyframes pl-gira {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pl-carregando {
+    animation-duration: 2.4s;
+  }
 }
 
 .pl-camada {
@@ -80,14 +95,18 @@
 }
 .pl-camada.visivel .pl-topo,
 .pl-camada.visivel .pl-base,
+.pl-camada.visivel .pl-centro,
 .pl-camada.visivel .pl-painel-player {
   pointer-events: auto;
 }
 
 .pl-topo {
+  position: relative;
   display: flex;
+  align-items: center;
   justify-content: space-between;
-  padding: 26px 30px;
+  gap: 12px;
+  padding: var(--pl-borda-topo) var(--pl-borda-direita) 26px var(--pl-borda-esquerda);
   background: linear-gradient(to bottom, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0));
 }
 .pl-topo-direita {
@@ -102,15 +121,23 @@
   background: rgba(30, 31, 34, 0.92);
   font-size: 14px;
 }
+/* No computador, o nome fica embaixo e o som ao lado do play. */
+.pl-nome-no-topo,
+.pl-mudo-no-topo,
+.pl-centro {
+  display: none;
+}
 
 .pl-base {
-  padding: 0 24px 22px;
+  padding: 0 calc(var(--pl-borda-direita) - 6px) var(--pl-borda-baixo) calc(var(--pl-borda-esquerda) - 6px);
   background: linear-gradient(to top, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0));
 }
 
 .pl-botao-player {
+  position: relative;
   display: grid;
   place-items: center;
+  flex: none;
   width: 56px;
   height: 56px;
   padding: 0;
@@ -121,8 +148,13 @@
   cursor: pointer;
   transition: transform 150ms;
 }
-.pl-botao-player:hover {
-  transform: scale(1.2);
+@media (hover: hover) {
+  .pl-botao-player:hover {
+    transform: scale(1.2);
+  }
+}
+.pl-botao-player:active {
+  transform: scale(0.94);
 }
 .pl-botao-player:focus-visible,
 .pl-tempo:focus-visible {
@@ -130,72 +162,20 @@
   outline-offset: 2px;
 }
 
-.pl-linha-tempo {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  padding: 0 6px;
-}
-.pl-restante {
-  min-width: 52px;
-  font-size: 16px;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-
-/* A linha do tempo: o que já foi visto em verde, o que já carregou em cinza claro. */
-.pl-tempo {
-  flex: 1;
-  height: 22px;
-  margin: 0;
-  background: transparent;
-  cursor: pointer;
-  appearance: none;
-}
-.pl-tempo::-webkit-slider-runnable-track {
-  height: 5px;
-  border-radius: 3px;
-  background: linear-gradient(
-    to right,
-    var(--pl-destaque) var(--feito),
-    rgba(255, 255, 255, 0.45) var(--feito) var(--carregado),
-    rgba(255, 255, 255, 0.22) var(--carregado)
-  );
-  transition: height 150ms;
-}
-.pl-tempo:hover::-webkit-slider-runnable-track {
-  height: 8px;
-}
-.pl-tempo::-webkit-slider-thumb {
-  width: 18px;
+/* Quantos materiais a aula tem, no canto do clipe. */
+.pl-contador {
+  position: absolute;
+  top: 6px;
+  right: 4px;
+  display: grid;
+  place-items: center;
+  min-width: 18px;
   height: 18px;
-  margin-top: -6.5px;
-  border-radius: 50%;
+  padding: 0 4px;
+  border-radius: 9px;
   background: var(--pl-destaque);
-  appearance: none;
-  transform: scale(0.8);
-  transition: transform 150ms;
-}
-.pl-tempo:hover::-webkit-slider-thumb {
-  margin-top: -5px;
-  transform: scale(1.1);
-}
-.pl-tempo::-moz-range-track {
-  height: 5px;
-  border-radius: 3px;
-  background: rgba(255, 255, 255, 0.22);
-}
-.pl-tempo::-moz-range-progress {
-  height: 5px;
-  border-radius: 3px;
-  background: var(--pl-destaque);
-}
-.pl-tempo::-moz-range-thumb {
-  width: 16px;
-  height: 16px;
-  border: 0;
-  border-radius: 50%;
-  background: var(--pl-destaque);
+  color: var(--pl-sobre-destaque);
+  font: 700 11px/1 var(--pl-fonte);
 }
 
 .pl-controles {
@@ -210,10 +190,11 @@
   align-items: center;
   gap: 18px;
 }
-.pl-grupo:last-child {
+.pl-grupo-opcoes {
   justify-content: flex-end;
 }
 .pl-nome-no-player {
+  max-width: 40vw;
   margin: 0;
   overflow: hidden;
   font-size: 19px;
@@ -226,30 +207,146 @@
   font-weight: 700;
 }
 
+/* A mensagem do meio: o título que ainda não estreou ou o vídeo que não carregou. */
+.pl-aviso {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  width: min(440px, calc(100% - 32px));
+  padding: 28px 24px 24px;
+  border-radius: 14px;
+  background: rgba(30, 31, 34, 0.96);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+  text-align: center;
+  transform: translate(-50%, -50%);
+}
+.pl-aviso p {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 16px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.pl-aviso .pl-fim-botoes {
+  justify-content: center;
+}
+
 .pl-nao-achou {
   display: grid;
   place-content: center;
+  justify-items: center;
   gap: 16px;
   height: 100%;
+  padding: 24px;
   text-align: center;
 }
-.pl-nao-achou a {
-  color: var(--pl-destaque);
-  font-weight: 700;
+.pl-nao-achou p {
+  max-width: 30em;
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.5;
+}
+.pl-nao-achou a,
+.pl-nao-achou button {
+  display: inline-grid;
+  place-items: center;
+  min-height: 48px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  color: #0b0b0c;
+  font: 700 16px/1 var(--pl-fonte);
+  text-decoration: none;
+  cursor: pointer;
 }
 
+/*
+ * Celular (e janelas estreitas): o nome e o som sobem para o topo, o play e os 10 segundos vão
+ * para o meio da tela e embaixo ficam só a linha do tempo e as opções. Botões de 48px.
+ */
 @media (max-width: 799px) {
-  .pl-controles {
-    grid-template-columns: 1fr 1fr;
+  :host {
+    --pl-borda-topo: max(10px, env(safe-area-inset-top));
+    --pl-borda-direita: max(12px, env(safe-area-inset-right));
+    --pl-borda-baixo: max(10px, env(safe-area-inset-bottom));
+    --pl-borda-esquerda: max(12px, env(safe-area-inset-left));
   }
+  .pl-topo {
+    gap: 4px;
+    padding-bottom: 18px;
+  }
+  .pl-topo-direita {
+    gap: 0;
+  }
+  .pl-relatado {
+    position: absolute;
+    top: calc(100% - 8px);
+    right: var(--pl-borda-direita);
+  }
+  .pl-botao-player {
+    width: 48px;
+    height: 48px;
+  }
+  .pl-nome-no-topo {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    text-align: center;
+  }
+  .pl-nome-no-topo b,
+  .pl-nome-no-topo span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pl-nome-no-topo b {
+    font-size: 15px;
+  }
+  .pl-nome-no-topo span {
+    color: rgba(255, 255, 255, 0.75);
+    font-size: 13px;
+  }
+  .pl-mudo-no-topo {
+    display: grid;
+  }
+  .pl-centro {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: flex;
+    align-items: center;
+    gap: clamp(24px, 10vw, 56px);
+    transform: translate(-50%, -50%);
+  }
+  .pl-centro .pl-botao-player {
+    width: 60px;
+    height: 60px;
+    background: rgba(0, 0, 0, 0.32);
+  }
+  .pl-centro .pl-botao-grande {
+    width: 76px;
+    height: 76px;
+    background: rgba(0, 0, 0, 0.45);
+  }
+  .pl-grupo-tocar,
   .pl-nome-no-player {
     display: none;
   }
-  .pl-grupo {
+  .pl-controles {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 2px;
+  }
+  .pl-grupo-opcoes {
+    flex-wrap: wrap;
     gap: 4px;
   }
-  .pl-botao-player {
-    width: 46px;
-    height: 46px;
+  .pl-aceno {
+    display: none;
   }
 }

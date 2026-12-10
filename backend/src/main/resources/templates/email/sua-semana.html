@@ -1,0 +1,192 @@
+<!doctype html>
+<html lang="pt-BR" dir="ltr" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="x-apple-disable-message-reformatting">
+<meta name="color-scheme" content="light">
+<meta name="supported-color-schemes" content="light">
+<title th:text="${a.assunto}">Sua semana</title>
+</head>
+<!-- "Sua semana": o resumo da semana do Portal do Líder, toda segunda de manhã. Uma coluna (o celular
+     primeiro), estilos inline e tabelas (o que todo cliente de e-mail entende), sem fonte da web e sem
+     imagem. O verde dos números é o #177A42 (contraste AA com o branco); o marinho e o nome são os do e-mail
+     de acesso. Os dias da semana em bolinhas vêm depois de uma frase com os mesmos dias, para quem não vê
+     as cores ou usa leitor de tela. -->
+<body style="margin:0;padding:0;background:#EEF1F6;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0B2A55;-webkit-text-size-adjust:100%;">
+<div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all;" th:text="${a.preheader}">O resumo da sua semana.</div>
+<div role="article" aria-roledescription="e-mail" lang="pt-BR" th:attr="aria-label=${a.assunto}">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#EEF1F6;">
+  <tr>
+    <td align="center" style="padding:28px 12px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#FFFFFF;border-radius:20px;">
+
+        <!-- Só na prévia da página de preferências: por que o e-mail desta semana não sairia -->
+        <tr th:if="${a.aviso}">
+          <td style="padding:22px 28px 0;">
+            <p style="margin:0;padding:12px 14px;border-radius:12px;background:#FFF4D6;font-size:14px;line-height:1.5;color:#5C4100;" th:text="${a.aviso}">Este e-mail não sairia.</p>
+          </td>
+        </tr>
+
+        <!-- A marca -->
+        <tr>
+          <td style="padding:26px 28px 0;">
+            <p style="margin:0;font-size:22px;line-height:1;letter-spacing:0.01em;color:#0B2A55;"><b style="font-weight:800;">ALÊ</b> <span style="font-weight:300;">PRATES</span></p>
+            <p style="margin:8px 0 0;font-size:12px;line-height:1.4;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#177A42;">Portal do Líder</p>
+          </td>
+        </tr>
+
+        <!-- O número da semana -->
+        <tr>
+          <td style="padding:26px 28px 0;">
+            <p th:if="${not #strings.isEmpty(a.primeiroNome)}" style="margin:0 0 14px;font-size:15px;line-height:1.5;color:#4B5E7E;" th:text="|Olá, ${a.primeiroNome}.|">Olá, Clara.</p>
+            <p style="margin:0;font-size:12px;line-height:1.4;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#4B5E7E;" th:text="|Sua semana · ${a.periodo}|">Sua semana · 1 a 7 de dezembro</p>
+            <h1 style="margin:6px 0 0;font-size:30px;line-height:1.15;font-weight:800;letter-spacing:-0.02em;color:#0B2A55;" th:text="${a.titulo}">1 h 20 min de estudo</h1>
+            <p th:if="${a.subtitulo}" style="margin:8px 0 0;font-size:16px;line-height:1.5;color:#0B2A55;" th:text="${a.subtitulo}">Meta da semana cumprida: 30 min.</p>
+            <p th:if="${a.comparacao}" style="margin:6px 0 0;font-size:15px;line-height:1.5;font-weight:700;color:#177A42;" th:text="${a.comparacao}">Sua melhor semana até aqui.</p>
+          </td>
+        </tr>
+
+        <!-- A meta: a barra e o texto dela -->
+        <tr th:if="${a.estudo}">
+          <td style="padding:18px 28px 0;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#E3E9F2;border-radius:999px;">
+              <tr>
+                <td th:width="${a.porcentagem + '%'}" width="50%" style="height:10px;line-height:10px;font-size:1px;background:#177A42;border-radius:999px;">&nbsp;</td>
+                <td th:if="${a.porcentagem lt 100}" style="height:10px;line-height:10px;font-size:1px;">&nbsp;</td>
+              </tr>
+            </table>
+            <p style="margin:8px 0 0;font-size:13px;line-height:1.4;color:#4B5E7E;" th:text="${a.barra}">1 h 20 min de 30 min, meta cumprida</p>
+          </td>
+        </tr>
+
+        <!-- Os dias com estudo: a frase e as bolinhas -->
+        <tr th:if="${a.diasTexto}">
+          <td style="padding:18px 28px 0;">
+            <p style="margin:0;font-size:14px;line-height:1.5;color:#4B5E7E;" th:text="${a.diasTexto}">Você estudou em 3 dias: segunda, quarta e sábado.</p>
+            <table role="presentation" aria-hidden="true" cellpadding="0" cellspacing="0" style="margin-top:10px;">
+              <tr>
+                <td th:each="d : ${a.dias}" style="padding:0 6px 0 0;">
+                  <table role="presentation" cellpadding="0" cellspacing="0">
+                    <tr>
+                      <td align="center" valign="middle" width="32" height="32"
+                          th:style="${d.estudou} ? 'width:32px;height:32px;border-radius:16px;background:#177A42;color:#FFFFFF;font-size:12px;line-height:32px;font-weight:700;text-align:center;' : 'width:32px;height:32px;border-radius:16px;background:#EEF1F6;color:#4B5E7E;font-size:12px;line-height:32px;font-weight:700;text-align:center;'"
+                          th:text="${d.letra}">S</td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <!-- A constância (se a pessoa não escondeu a contagem) -->
+        <tr th:if="${a.constancia}">
+          <td style="padding:18px 28px 0;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F2F5FA;border-radius:14px;">
+              <tr>
+                <td style="padding:12px 16px;font-size:14px;line-height:1.5;color:#0B2A55;" th:text="${a.constancia}">6 semanas no ritmo. O próximo marco é 12 semanas.</td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <!-- O que a pessoa fez -->
+        <tr th:if="${not #lists.isEmpty(a.feitos)}">
+          <td style="padding:28px 28px 0;">
+            <h2 style="margin:0;font-size:13px;line-height:1.4;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#4B5E7E;">Na sua semana</h2>
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:8px;">
+              <tr th:each="f : ${a.feitos}">
+                <td style="padding:10px 0;border-top:1px solid #E3E9F2;font-size:15px;line-height:1.5;color:#0B2A55;">
+                  <a th:if="${f.link}" th:href="${f.link}" href="#" style="font-weight:700;color:#0B2A55;" th:text="${f.rotulo}">E mais 2</a><b th:unless="${f.link}" th:text="${f.rotulo}">Concluiu</b><span th:text="|: ${f.texto}|">: Feedback que funciona</span>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <!-- O que chegou para a pessoa no sino -->
+        <tr th:if="${not #lists.isEmpty(a.paraVoce)}">
+          <td style="padding:28px 28px 0;">
+            <h2 style="margin:0;font-size:13px;line-height:1.4;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#4B5E7E;">Para você</h2>
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:8px;">
+              <tr th:each="p : ${a.paraVoce}">
+                <td style="padding:12px 0;border-top:1px solid #E3E9F2;">
+                  <a th:href="${p.link}" href="#" style="font-size:16px;line-height:1.4;font-weight:700;color:#0B2A55;" th:text="${p.rotulo}">Sua empresa indicou para você</a>
+                  <p th:if="${not #strings.isEmpty(p.texto)}" style="margin:4px 0 0;font-size:14px;line-height:1.5;color:#4B5E7E;" th:text="${p.texto}">Comunicação assertiva · Curso</p>
+                </td>
+              </tr>
+            </table>
+            <p th:if="${a.maisNoSino}" style="margin:8px 0 0;font-size:14px;line-height:1.5;"><a th:href="${a.linkSino}" href="#" style="color:#0B2A55;" th:text="${a.maisNoSino}">E mais 2 avisos no seu sino</a></p>
+          </td>
+        </tr>
+
+        <!-- Um próximo passo só -->
+        <tr>
+          <td style="padding:28px 28px 0;">
+            <table role="presentation" cellpadding="0" cellspacing="0">
+              <tr>
+                <td style="border-radius:12px;background:#0B2A55;">
+                  <a th:href="${a.acao.link}" href="#" style="display:inline-block;padding:15px 24px;font-size:16px;line-height:1.2;font-weight:700;color:#FFFFFF;text-decoration:none;border-radius:12px;" th:text="${a.acao.texto}">Continuar de onde parou</a>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <!-- O horário de estudo da pessoa (ou a dica para escolher um) -->
+        <tr th:if="${a.horario != null or a.dica != null}">
+          <td style="padding:22px 28px 0;">
+            <p th:if="${a.horario}" style="margin:0;font-size:14px;line-height:1.5;color:#4B5E7E;" th:text="${a.horario}">Seu horário de estudo: terças e quintas, às 7h30, por 20 min.</p>
+            <p th:if="${a.horario == null}" style="margin:0;font-size:14px;line-height:1.5;color:#4B5E7E;"><span th:text="${a.dica}">Quem escolhe um horário fixo mantém o ritmo.</span> <a th:href="${a.linkJornada}" href="#" style="font-weight:700;color:#0B2A55;">Escolher meu horário</a></p>
+          </td>
+        </tr>
+
+        <!-- Quem não entra há 2 meses: ainda quer receber? (um toque na página confirma) -->
+        <tr th:if="${a.perguntar}">
+          <td style="padding:26px 28px 0;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F2F5FA;border-radius:16px;">
+              <tr>
+                <td style="padding:18px 18px 20px;">
+                  <p style="margin:0;font-size:16px;line-height:1.4;font-weight:700;color:#0B2A55;">Ainda quer receber este resumo?</p>
+                  <p style="margin:6px 0 0;font-size:14px;line-height:1.5;color:#4B5E7E;">Faz um tempo que você não entra no portal. Se preferir, o resumo pausa, e você volta a receber quando quiser.</p>
+                  <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:14px;">
+                    <tr>
+                      <td style="border-radius:12px;background:#0B2A55;">
+                        <a th:href="${a.linkContinuar}" href="#" style="display:inline-block;padding:14px 20px;font-size:15px;line-height:1.2;font-weight:700;color:#FFFFFF;text-decoration:none;border-radius:12px;">Sim, quero continuar</a>
+                      </td>
+                    </tr>
+                  </table>
+                  <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:10px;">
+                    <tr>
+                      <td style="border-radius:12px;border:2px solid #0B2A55;">
+                        <a th:href="${a.linkPausar}" href="#" style="display:inline-block;padding:12px 18px;font-size:15px;line-height:1.2;font-weight:700;color:#0B2A55;text-decoration:none;border-radius:12px;">Prefiro pausar</a>
+                      </td>
+                    </tr>
+                  </table>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <!-- Rodapé: o que a empresa vê, mudar e parar -->
+        <tr>
+          <td style="padding:30px 28px 28px;">
+            <p style="margin:0;padding-top:18px;border-top:1px solid #DCE3EE;font-size:13px;line-height:1.55;color:#5A6B88;">
+              Este resumo é só seu. Sua empresa acompanha o uso do portal (conteúdos, tempo de estudo e notas), mas não vê a sua meta, as suas pausas nem os seus avisos.
+            </p>
+            <p style="margin:10px 0 0;font-size:13px;line-height:1.55;color:#5A6B88;">
+              Você recebe este resumo às segundas porque usa o Portal do Líder.
+              <a th:href="${a.linkPreferencias}" href="#" style="color:#0B2A55;">Mudar avisos e e-mails</a> ·
+              <a th:href="${a.linkDescadastro}" href="#" style="color:#0B2A55;">Parar de receber</a>
+            </p>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+</div>
+</body>
+</html>

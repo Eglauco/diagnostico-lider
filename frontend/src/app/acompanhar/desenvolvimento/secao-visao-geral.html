@@ -1,6 +1,6 @@
 @let r = dados.resumo();
 @let p = dados.noPeriodo();
-<div class="grid gap-5 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-8 xl:grid-cols-[minmax(0,1fr)_400px]">
+<div class="grid gap-5 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_380px] lg:items-start lg:gap-8 xl:grid-cols-[minmax(0,1fr)_440px]">
   <!-- O copiloto: o resumo, as próximas ações e as perguntas prontas. -->
   <section class="copiloto surgir" aria-labelledby="titulo-copiloto">
     <div class="flex flex-wrap items-center justify-between gap-2">
@@ -8,7 +8,8 @@
       <p class="selo-copiloto">Exemplo, a partir dos números da aba</p>
     </div>
     <h2 id="titulo-copiloto" class="titulo-cartao mt-4">O mês do time em três frases</h2>
-    <div class="resumo-copiloto mt-3">
+    <!-- O resumo em linhas de leitura confortável (até 68 caracteres), mesmo na coluna larga. -->
+    <div class="resumo-copiloto mt-3 max-w-[68ch]">
       @for (frase of dados.resumoDoCopiloto(); track $index) {
         <p>{{ frase }}</p>
       }
@@ -22,12 +23,15 @@
           <div class="min-w-0 flex-1">
             <p class="text-[15.5px] leading-snug font-semibold">{{ a.titulo }}</p>
             <p class="texto-apoio mt-0.5">{{ a.porque }}</p>
-            <button type="button" class="botao-acao mt-3" (click)="dados.fazer(a.faz)">
-              {{ a.botao }}
-              @if (a.faz.tipo === 'secao') {
-                <app-icone-dev nome="seta" [tamanho]="16" [traco]="2.4" />
-              }
-            </button>
+            <!-- No painel do administrador, só os atalhos para as seções (as ações são do gestor). -->
+            @if (!dados.doPainel() || a.faz.tipo === 'secao') {
+              <button type="button" class="botao-acao mt-3" (click)="dados.fazer(a.faz)">
+                {{ a.botao }}
+                @if (a.faz.tipo === 'secao') {
+                  <app-icone-dev nome="seta" [tamanho]="16" [traco]="2.4" />
+                }
+              </button>
+            }
           </div>
         </li>
       }
@@ -70,12 +74,11 @@
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3.5 16.5c2.6 0 3.7-2.4 5.7-4s4.3-1.5 6.3-2.5 2.7-2.5 3.7-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round" /><circle cx="19.6" cy="6.4" r="2.1" fill="currentColor" /></svg>
         Portal do Líder
       </p>
-      <p class="selo-exemplo">Dados de exemplo</p>
     </div>
     <h2 id="titulo-time" class="sr-only">O time no Portal do Líder</h2>
 
     <p class="display numero-portal mt-5" [attr.aria-label]="p.ativos + ' de ' + p.comAcesso + ' líderes com acesso entraram no portal ' + periodoPorExtenso()">
-      {{ p.ativos }}<span>/{{ p.comAcesso }}</span>
+      {{ p.ativos | number }}<span>/{{ p.comAcesso | number }}</span>
     </p>
     <p class="mt-2 text-[16px] leading-snug font-semibold text-white">líderes com acesso entraram no portal {{ periodoPorExtenso() }}</p>
     @if (variacaoAtivos(); as v) {
@@ -87,15 +90,15 @@
         <dt>Horas em {{ dados.periodo() }} dias</dt>
         <dd>{{ horas(p.minutos) }}</dd>
         @if (variacaoHoras(); as v) {
-          <dd class="kpi-variacao" [class.chip-desce]="!v.subiu" [attr.aria-label]="v.texto + ', em relação ao período anterior'">{{ v.curto }}</dd>
+          <dd class="kpi-variacao" [class.chip-desce]="!v.subiu" [attr.aria-label]="(v.curto === 'igual' ? 'Igual' : v.curto) + ' em relação aos ' + dados.periodo() + ' dias anteriores'">{{ v.curto }}</dd>
         }
       </div>
       <div class="kpi-portal">
-        <dt>Trilhas concluídas</dt>
-        <dd>{{ p.concluidas }}</dd>
+        <dt>Conteúdos concluídos</dt>
+        <dd>{{ p.concluidas | number }}</dd>
       </div>
       <div class="kpi-portal">
-        <dt>Plano feito, em média</dt>
+        <dt>Plano feito, em média <span class="text-[10.5px] font-semibold tracking-[0.06em] text-white/60 uppercase">exemplo</span></dt>
         <dd>{{ porcentagem(r.planoMedio) }}</dd>
       </div>
     </dl>
@@ -106,7 +109,7 @@
         <li>
           <div class="flex items-baseline justify-between gap-3 text-[14px]">
             <span class="text-white/80">{{ etapa.rotulo }}</span>
-            <strong class="text-white tabular-nums">{{ etapa.valor }}</strong>
+            <strong class="text-white tabular-nums">{{ etapa.valor | number }}</strong>
           </div>
           <div class="trilho-portal" aria-hidden="true">
             <span [style.width.%]="r.responderam ? (etapa.valor / r.responderam) * 100 : 0"></span>
@@ -124,7 +127,15 @@
     @for (a of atalhos(); track a.secao; let i = $index) {
       <li class="surgir" [style.--i]="i + 2">
         <button type="button" class="cartao cartao-toque atalho" (click)="dados.irPara(a.secao)">
-          <span class="sobretitulo flex items-center justify-between gap-2">{{ a.nome }} <app-icone-dev nome="seta" [tamanho]="16" [traco]="2.4" /></span>
+          <span class="sobretitulo flex items-center justify-between gap-2">
+            <span>
+              {{ a.nome }}
+              @if (a.exemplo) {
+                <span class="ml-1 rounded-full bg-[#FBF0DC] px-1.5 py-0.5 text-[10.5px] text-[#855300]">exemplo</span>
+              }
+            </span>
+            <app-icone-dev nome="seta" [tamanho]="16" [traco]="2.4" />
+          </span>
           <span class="atalho-numero">{{ a.numero }}</span>
           <span class="atalho-texto">{{ a.texto }}</span>
           <span class="atalho-detalhe">{{ a.detalhe }}</span>

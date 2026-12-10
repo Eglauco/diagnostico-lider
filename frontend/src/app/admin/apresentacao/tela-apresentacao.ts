@@ -1,4 +1,4 @@
-import { NgTemplateOutlet } from '@angular/common';
+import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { Component, computed, input, ViewEncapsulation } from '@angular/core';
 
 import { geometriaCurva, posicaoNaCurva } from '../../compartilhado/curva-carreira';
@@ -24,7 +24,7 @@ const CURVA_ABERTURA = geometriaCurva(1600, 260);
  */
 @Component({
   selector: 'app-tela-apresentacao',
-  imports: [Contar, CurvaApresentacao, NgTemplateOutlet],
+  imports: [Contar, CurvaApresentacao, DecimalPipe, NgTemplateOutlet],
   encapsulation: ViewEncapsulation.None,
   // Em quatro arquivos (o limite de cada folha de estilo é 12 kB); a ordem importa: o celular sobrepõe.
   styleUrls: ['./tela-base.css', './tela-graficos.css', './tela-blocos.css', './tela-celular.css'],
@@ -182,11 +182,11 @@ const CURVA_ABERTURA = geometriaCurva(1600, 260);
               </svg>
             }
             <ul class="ap-legenda">
-              <li><i data-s="respondeu"></i>Responderam <b>{{ t.responderam }}</b></li>
+              <li><i data-s="respondeu"></i>Responderam <b>{{ t.responderam | number }}</b></li>
               @if (t.comecaram) {
-                <li><i data-s="comecou"></i>Começaram <b>{{ t.comecaram }}</b></li>
+                <li><i data-s="comecou"></i>Começaram <b>{{ t.comecaram | number }}</b></li>
               }
-              <li><i data-s="falta"></i>Ainda não <b>{{ t.total - t.responderam - t.comecaram }}</b></li>
+              <li><i data-s="falta"></i>Ainda não <b>{{ (t.total - t.responderam - t.comecaram) | number }}</b></li>
             </ul>
           </div>
         </div>
@@ -207,7 +207,7 @@ const CURVA_ABERTURA = geometriaCurva(1600, 260);
             <p class="ap-marcador ap-entra" style="--d: 3" [style.--cor]="faixa(t.faixa.codigo)?.cor"><i aria-hidden="true"></i>{{ t.faixa.titulo }}</p>
             @if (t.comparacao && t.referencia) {
               <p class="ap-sub ap-entra" style="--d: 4">
-                <strong>{{ t.comparacao }}</strong>, que é {{ t.referencia.media }} ({{ t.referencia.lideres }} líderes de todas as empresas)
+                <strong>{{ t.comparacao }}</strong>, que é {{ t.referencia.media }} ({{ t.referencia.lideres | number }} líderes de todas as empresas)
               </p>
             }
             <p class="ap-texto ap-suave ap-entra" style="--d: 4">Mediana {{ t.mediana }} · do menor ao maior, de {{ t.menor }} a {{ t.maior }}</p>
@@ -242,9 +242,9 @@ const CURVA_ABERTURA = geometriaCurva(1600, 260);
         <figure class="ap-figura">
           <app-curva-apresentacao [pontos]="t.pontos" [faixas]="t.faixas" [retrato]="retrato()" />
           <figcaption class="sr-only">
-            Cada ponto é um líder, sem identificação.
+            Cada bolinha mostra quantos líderes estão naquele trecho da curva, sem identificar ninguém.
             @for (f of t.faixas; track f.codigo) {
-              {{ f.rotulo }}: {{ f.quantidade }}.
+              {{ f.rotulo }}: {{ f.quantidade | number }}.
             }
           </figcaption>
         </figure>
@@ -266,7 +266,7 @@ const CURVA_ABERTURA = geometriaCurva(1600, 260);
               <p class="ap-faixa-nome"><i aria-hidden="true"></i>{{ f.titulo }}</p>
               <p class="ap-faixa-numeros">
                 <span class="ap-numero">{{ f.percentual }}<span class="ap-unidade">%</span></span>
-                <span class="ap-texto ap-suave">{{ f.quantidade }} {{ f.quantidade === 1 ? 'líder' : 'líderes' }} · índice de {{ f.minimo }} a {{ f.maximo }}</span>
+                <span class="ap-texto ap-suave">{{ f.quantidade | number }} {{ f.quantidade === 1 ? 'líder' : 'líderes' }} · índice de {{ f.minimo }} a {{ f.maximo }}</span>
               </p>
               @if (f.leitura) {
                 <p class="ap-texto ap-faixa-leitura">{{ f.leitura }}</p>
@@ -328,7 +328,7 @@ const CURVA_ABERTURA = geometriaCurva(1600, 260);
               <li class="ap-entra" [style.--d]="2 + $index" [class.ap-mais-travado]="g.maisTravado">
                 <div class="ap-degrau-nome">
                   <p>{{ g.nome }}</p>
-                  <span class="ap-pequeno ap-suave">{{ g.lideres }} {{ g.lideres === 1 ? 'líder' : 'líderes' }}{{ g.maisTravado ? ' · o mais travado' : '' }}</span>
+                  <span class="ap-pequeno ap-suave">{{ g.lideres | number }} {{ g.lideres === 1 ? 'líder' : 'líderes' }}{{ g.maisTravado ? ' · o mais travado' : '' }}</span>
                 </div>
                 <div class="ap-degrau-barra" aria-hidden="true">
                   @for (parte of g.faixas; track parte.codigo) {
@@ -351,7 +351,7 @@ const CURVA_ABERTURA = geometriaCurva(1600, 260);
                     @if (tp.oculto) {
                       <span class="ap-suave">menos de 3 líderes</span>
                     } @else {
-                      <span><b class="ap-numero">{{ tp.media }}</b> <span class="ap-suave">· {{ tp.lideres }} líderes</span></span>
+                      <span><b class="ap-numero">{{ tp.media }}</b> <span class="ap-suave">· {{ tp.lideres | number }} líderes</span></span>
                     }
                   </li>
                 }

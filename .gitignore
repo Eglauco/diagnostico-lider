@@ -2,6 +2,8 @@
 .env
 .env.*
 .claude/settings.local.json
+# As senhas das contas de teste do portal (scripts/dados-de-teste/popular.mjs)
+scripts/dados-de-teste/acesso-de-teste.txt
 
 # Build
 **/target/

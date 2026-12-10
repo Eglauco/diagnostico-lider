@@ -61,7 +61,7 @@ export const encerramentoPorExtenso = prazoPorExtenso;
               Encerra <strong class="font-semibold text-abeto">{{ porExtenso() }}</strong>{{ faltam() }}.
             </p>
           }
-          <button type="button" class="-my-1 min-h-11 shrink-0 rounded-full px-2 font-semibold text-abeto underline decoration-linha underline-offset-4 hover:decoration-abeto" (click)="limpar()">
+          <button type="button" class="-my-1 min-h-12 lg:min-h-11 shrink-0 rounded-full px-2 font-semibold text-abeto underline decoration-linha underline-offset-4 hover:decoration-abeto" (click)="limpar()">
             Tirar a data
           </button>
         </div>

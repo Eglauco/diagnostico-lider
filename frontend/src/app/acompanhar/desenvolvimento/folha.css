@@ -1,6 +1,7 @@
 /*
- * As folhas da aba Desenvolvimento (o painel do líder, a mensagem pronta, indicar trilha): sobem do
- * rodapé no celular e entram pela direita no computador, como a linha do tempo da Participação.
+ * As folhas da aba Desenvolvimento: sobem do rodapé no celular e, no computador, abrem no meio da tela
+ * (folha-centro: a mensagem pronta, indicar trilha, a pauta). O painel do líder usa a mesma base, com
+ * o tamanho dele em lider-portal.css: a tela inteira no celular, grande e no meio do tablet em diante.
  */
 .folha {
   width: 100%;
@@ -47,7 +48,7 @@
   .folha[open] {
     animation: folha-lado 380ms var(--ease-mola);
   }
-  /* A mensagem e o indicar abrem por cima do painel do líder: no meio da tela, menores. */
+  /* A mensagem, o indicar e a pauta abrem por cima do painel do líder: no meio da tela, menores. */
   .folha.folha-centro {
     width: min(560px, calc(100vw - 48px));
     height: auto;
@@ -109,72 +110,4 @@
   .folha::backdrop {
     animation: none;
   }
-}
-
-/* As ações rápidas do painel do líder (ícone em cima, rótulo embaixo) e as abas. */
-.acao-rapida {
-  display: flex;
-  min-height: 64px;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  padding: 8px 4px;
-  border-radius: 16px;
-  background: var(--color-nevoa-2);
-  box-shadow: inset 0 0 0 1px var(--color-linha);
-  color: var(--color-abeto);
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.15;
-  text-align: center;
-  transition: background-color 160ms, box-shadow 160ms;
-}
-.acao-rapida:hover {
-  background: #fff;
-  box-shadow: inset 0 0 0 1px var(--color-abeto-3);
-}
-.abas-lider {
-  position: sticky;
-  z-index: 2;
-  top: 0;
-  display: flex;
-  gap: 2px;
-  margin: 20px -20px 0;
-  padding: 0 14px;
-  background: var(--color-nevoa);
-  box-shadow: 0 1px 0 var(--color-linha);
-}
-@media (width >= 64rem) {
-  .abas-lider {
-    margin: 20px -28px 0;
-    padding: 0 22px;
-  }
-}
-.aba-lider {
-  position: relative;
-  min-height: 48px;
-  padding: 0 10px;
-  color: var(--color-abeto-2);
-  font-size: 14.5px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-.aba-lider[aria-selected='true'] {
-  color: var(--color-abeto);
-}
-.aba-lider[aria-selected='true']::after {
-  content: '';
-  position: absolute;
-  right: 10px;
-  bottom: 0;
-  left: 10px;
-  height: 3px;
-  border-radius: 3px 3px 0 0;
-  background: var(--color-acao);
-}
-.aba-lider:focus-visible {
-  border-radius: 12px;
-  outline: 2px solid var(--color-acao);
-  outline-offset: -5px;
 }

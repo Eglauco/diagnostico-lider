@@ -9,6 +9,11 @@
   font-size: 15px;
   font-weight: 600;
 }
+@media (width < 64rem) {
+  .campo-meta {
+    height: 48px;
+  }
+}
 .campo-meta:focus-visible {
   outline: 2px solid var(--color-acao);
   outline-offset: 2px;
@@ -144,6 +149,11 @@
   text-align: left;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+@media (width < 64rem) {
+  .matriz-lider {
+    min-height: 48px;
+  }
 }
 .matriz-lider:hover {
   text-decoration: underline;

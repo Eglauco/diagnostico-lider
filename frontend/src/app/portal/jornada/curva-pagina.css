@@ -1,0 +1,112 @@
+.onde {
+  container-type: inline-size;
+}
+/* Com o cartão largo, a fase vai ao lado da curva (a consulta é do cartão, não da tela). */
+@container (min-width: 44rem) {
+  .onde-corpo {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    align-items: center;
+    gap: 32px;
+  }
+}
+.fase {
+  margin: 10px 0 0;
+  font-size: 18px;
+}
+.fase strong {
+  font-family: var(--pl-fonte-titulo);
+  font-size: 30px;
+}
+.indice {
+  margin: 4px 0 0;
+  color: var(--pl-texto-2);
+  font-size: 15px;
+}
+.dimensoes {
+  display: grid;
+  gap: 18px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.dimensoes li {
+  display: grid;
+  gap: 6px;
+}
+.dim-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  font-size: 16px;
+}
+.etiqueta {
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #fff;
+  color: #0b0b0c;
+  font-size: 12px;
+  font-weight: 700;
+}
+.dim-valor {
+  margin-left: auto;
+  font-family: var(--pl-fonte-titulo);
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.dim-barra {
+  display: block;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+}
+.dim-barra span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: rgba(255, 255, 255, 0.72);
+}
+.foco .dim-barra span {
+  background: #fff;
+}
+.dim-texto {
+  color: var(--pl-texto-3);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.medidas {
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+/* Em grade: a fase e o índice ficam sempre na mesma linha, e a data longa quebra na coluna dela (a 375 px,
+   "2 de novembro de 2025" com "Ascensão" não cabe numa linha só). */
+.medidas li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--pl-linha);
+}
+.medida-data {
+  color: var(--pl-texto-2);
+  font-size: 14px;
+}
+.medida-faixa {
+  font-weight: 700;
+}
+.medida-indice {
+  min-width: 2.5em;
+  font-family: var(--pl-fonte-titulo);
+  font-size: 20px;
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.fim {
+  margin: 24px var(--pl-margem) 0;
+}

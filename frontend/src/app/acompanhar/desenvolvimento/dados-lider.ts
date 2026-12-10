@@ -1,11 +1,12 @@
-import { Titulo } from '../../portal/catalogo';
+import { numero } from '../../compartilhado/formatos';
+import { Categoria, Titulo } from '../../portal/catalogo';
 import { entre, EvolucaoDoLider, SituacaoNoPortal, soma, sorteio } from './dados-exemplo';
 import { CheckInSalvo, EscolhasDaEmpresa, Humor } from './escolhas-rh';
 
 /**
- * O resto do desenvolvimento de exemplo de cada líder: competências medidas nas avaliações das
- * trilhas, avaliações, desafio prático, PDI, pesquisa com a equipe, horário de estudo, mentorias ao
- * vivo, trilhas obrigatórias, pontos, medalhas e o risco de parar. Fixo por líder (cada parte com o
+ * O resto do desenvolvimento de exemplo de cada líder: competências medidas nas avaliações dos
+ * conteúdos, avaliações, desafio prático, PDI, pesquisa com a equipe, horário de estudo, mentorias ao
+ * vivo, conteúdos obrigatórios, pontos, medalhas e o risco de parar. Fixo por líder (cada parte com o
  * seu sorteio) e coerente com o uso do portal: quem acelera tira notas melhores e faz mais o PDI.
  * As escolhas do gestor (ações marcadas, check-ins, desafios validados) entram por cima.
  */
@@ -20,7 +21,7 @@ export interface Competencia {
   temas: string[];
 }
 
-/** As competências de liderança que as avaliações das trilhas medem (pelos temas do catálogo). */
+/** As competências de liderança que as avaliações dos conteúdos medem (pelos temas do catálogo). */
 export const COMPETENCIAS: Competencia[] = [
   { id: 'comunicacao', nome: 'Comunicação', temas: ['Comunicação'] },
   { id: 'pessoas', nome: 'Gestão de pessoas', temas: ['Gestão de pessoas'] },
@@ -69,19 +70,24 @@ export function nivelDosPontos(pontos: number) {
   return { atual, proximo, parte: proximo ? (pontos - atual.minimo) / (proximo.minimo - atual.minimo) : 1, faltam: proximo ? proximo.minimo - pontos : 0 };
 }
 
-/** Como os pontos são contados (o mesmo texto vai para os líderes). */
-export const REGRAS_DOS_PONTOS = [
-  { pontos: '1', por: 'minuto de aula ou palestra' },
-  { pontos: '30', por: 'palestra assistida até o fim' },
-  { pontos: '50', por: 'presença em mentoria ao vivo' },
-  { pontos: '100', por: 'desafio prático validado por você' },
-  { pontos: '200', por: 'trilha concluída' },
-];
+/**
+ * Como os pontos são contados (o mesmo texto vai para os líderes), do menor para o maior: os de
+ * concluir um conteúdo vêm da categoria dele (o painel define quanto vale cada uma).
+ */
+export function regrasDosPontos(categorias: readonly Categoria[]): { pontos: string; por: string }[] {
+  const regras = [
+    { pontos: 1, por: 'minuto de aula' },
+    { pontos: 50, por: 'presença em mentoria ao vivo' },
+    { pontos: 100, por: 'desafio prático validado por você' },
+    ...categorias.filter((c) => c.pontos > 0).map((c) => ({ pontos: c.pontos, por: `conteúdo concluído em ${c.plural}` })),
+  ];
+  return regras.sort((a, b) => a.pontos - b.pontos).map((r) => ({ pontos: numero(r.pontos), por: r.por }));
+}
 
 export type IdMedalha =
   | 'primeira-aula'
-  | 'primeira-trilha'
-  | 'tres-trilhas'
+  | 'primeiro-conteudo'
+  | 'tres-conteudos'
   | 'quatro-semanas'
   | 'oito-semanas'
   | 'maratona'
@@ -93,8 +99,8 @@ export type IdMedalha =
 /** As medalhas e o desenho de cada uma (traços de 24 × 24). */
 export const MEDALHAS: Record<IdMedalha, { nome: string; criterio: string; desenho: string }> = {
   'primeira-aula': { nome: 'Primeiro passo', criterio: 'Assistiu a primeira aula', desenho: 'M9.5 7.8v8.4l6.8-4.2z' },
-  'primeira-trilha': { nome: 'Trilha concluída', criterio: 'Concluiu a primeira trilha', desenho: 'M7.5 12.4l3 3 6-6.4' },
-  'tres-trilhas': { nome: 'Colecionador', criterio: 'Concluiu 3 trilhas', desenho: 'M5 9l7-3.5L19 9l-7 3.5zM5 12.5l7 3.5 7-3.5M5 16l7 3.5 7-3.5' },
+  'primeiro-conteudo': { nome: 'Conteúdo concluído', criterio: 'Concluiu o primeiro conteúdo', desenho: 'M7.5 12.4l3 3 6-6.4' },
+  'tres-conteudos': { nome: 'Colecionador', criterio: 'Concluiu 3 conteúdos', desenho: 'M5 9l7-3.5L19 9l-7 3.5zM5 12.5l7 3.5 7-3.5M5 16l7 3.5 7-3.5' },
   'quatro-semanas': { nome: 'Um mês de hábito', criterio: '4 semanas seguidas no portal', desenho: 'M12 4.5c.8 3 4.5 4.6 4.5 8.6a4.5 4.5 0 0 1-9 0c0-2.2 1.3-3.2 1.8-5 .7 1 1.3 1.6 2.2 1.8.2-2.3.5-3.6.5-5.4z' },
   'oito-semanas': { nome: 'Dois meses de hábito', criterio: '8 semanas seguidas no portal', desenho: 'M5.5 7h13v11.5h-13zM5.5 10.5h13M9 5v3.5M15 5v3.5M9 14l2 2 4-4' },
   maratona: { nome: 'Maratona', criterio: 'Mais de 2,5 horas numa semana', desenho: 'M12 9v4.2l2.6 1.6M9.5 4.5h5M12 20a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13z' },
@@ -128,7 +134,7 @@ export const MENTORIAS: Mentoria[] = [
   { id: 'm-plato', titulo: 'Como sair do platô em 2027', mentor: 'Alê Prates', resumo: 'Ao vivo, com perguntas: o que fazer nos primeiros 90 dias do ano para a carreira voltar a subir.', emDias: 3, hora: '19h', minutos: 60 },
   { id: 'm-conversas', titulo: 'Conversas difíceis: casos reais', mentor: 'Rafael Moura', resumo: 'Os líderes trazem as conversas que estão adiando e ensaiam o roteiro ali mesmo.', emDias: 10, hora: '12h30', minutos: 45 },
   { id: 'm-visibilidade', titulo: 'O que mostrar ao seu diretor', mentor: 'Beatriz Nogueira', resumo: 'Como transformar as entregas do time em uma conversa de carreira, sem parecer vaidade.', emDias: 17, hora: '19h', minutos: 60 },
-  { id: 'm-feedback', titulo: 'Feedback na prática: tire as suas dúvidas', mentor: 'Rafael Moura', resumo: 'Perguntas e respostas sobre a trilha Feedback que move.', emDias: -6, hora: '12h30', minutos: 45 },
+  { id: 'm-feedback', titulo: 'Feedback na prática: tire as suas dúvidas', mentor: 'Rafael Moura', resumo: 'Perguntas e respostas sobre o conteúdo Feedback que move.', emDias: -6, hora: '12h30', minutos: 45 },
   { id: 'm-agenda', titulo: 'A agenda de quem lidera', mentor: 'Diego Tavares', resumo: 'Como abrir duas horas por semana para o estratégico.', emDias: -20, hora: '19h', minutos: 50 },
   { id: 'm-curva', titulo: 'A curva da carreira, ao vivo', mentor: 'Alê Prates', resumo: 'A palestra mais vista do portal, com uma hora de perguntas no fim.', emDias: -34, hora: '19h', minutos: 75 },
 ];
@@ -150,7 +156,7 @@ export interface Desafio {
   comentario: string | null;
 }
 
-/** A missão de cada trilha (abre no meio dela) e relatos de exemplo, na voz do líder. */
+/** A missão de cada conteúdo (abre no meio dele) e relatos de exemplo, na voz do líder. */
 const MISSOES: Record<string, { missao: string; relatos: string[] }> = {
   'destrave-sua-carreira': {
     missao: 'Marque meia hora com o seu gestor, mostre onde você está na curva e o que quer para os próximos 12 meses.',
@@ -188,7 +194,7 @@ const MISSOES: Record<string, { missao: string; relatos: string[] }> = {
     ],
   },
   'feedback-que-move': {
-    missao: 'Dê um feedback com o modelo da trilha (situação, comportamento, impacto) e anote a reação.',
+    missao: 'Dê um feedback com o modelo do conteúdo (situação, comportamento, impacto) e anote a reação.',
     relatos: [
       'Dei um feedback para a Carla sobre as apresentações para clientes. Ela pediu outro depois da próxima e já mudou a abertura.',
       'Usei o modelo com um coordenador que interrompia o time. Ele agradeceu; na reunião seguinte, segurou as interrupções.',
@@ -226,10 +232,10 @@ const MISSOES: Record<string, { missao: string; relatos: string[] }> = {
 
 // ---------------------------------------------------------------- PDI
 
-export type TipoDeAcao = 'pratica' | 'troca' | 'curso';
+export type TipoDeAcao = 'pratica' | 'troca' | 'conteudo';
 
 /** O 70-20-10: aprender fazendo, com os outros e estudando. */
-export const TIPOS_DE_ACAO: Record<TipoDeAcao, string> = { pratica: 'Prática', troca: 'Troca', curso: 'Estudo' };
+export const TIPOS_DE_ACAO: Record<TipoDeAcao, string> = { pratica: 'Prática', troca: 'Troca', conteudo: 'Estudo' };
 
 export interface AcaoDoPdi {
   id: string;
@@ -239,8 +245,8 @@ export interface AcaoDoPdi {
   prazoEm: number;
   feita: boolean;
   feitaHa: number | null;
-  /** A ação de estudo acompanha a trilha no portal. */
-  trilha: { titulo: string; progresso: number } | null;
+  /** A ação de estudo acompanha o conteúdo no portal. */
+  conteudo: { titulo: string; progresso: number } | null;
 }
 
 export interface MetaDoPdi {
@@ -285,10 +291,10 @@ export const OBJETIVOS: { objetivo: string; metas: { texto: string; competencia:
     objetivo: 'Dar feedback com mais frequência e clareza',
     metas: [
       {
-        texto: 'Um feedback por semana, com o modelo da trilha',
+        texto: 'Um feedback por semana, com o modelo do conteúdo',
         competencia: 'comunicacao',
         acoes: [
-          ['Concluir a trilha Feedback que move', 'curso', 'feedback-que-move'],
+          ['Concluir o conteúdo Feedback que move', 'conteudo', 'feedback-que-move'],
           ['Dar 4 feedbacks registrados no mês', 'pratica'],
           ['Pedir ao seu gestor um retorno sobre como você dá feedback', 'troca'],
         ],
@@ -297,7 +303,7 @@ export const OBJETIVOS: { objetivo: string; metas: { texto: string; competencia:
         texto: 'Parar de adiar as conversas difíceis',
         competencia: 'pessoas',
         acoes: [
-          ['Assistir Conversas difíceis até o módulo 2', 'curso', 'conversas-dificeis'],
+          ['Assistir Conversas difíceis até o módulo 2', 'conteudo', 'conversas-dificeis'],
           ['Fazer a conversa que está adiada há mais tempo', 'pratica'],
         ],
       },
@@ -310,7 +316,7 @@ export const OBJETIVOS: { objetivo: string; metas: { texto: string; competencia:
         texto: 'Mostrar as entregas do time todo mês',
         competencia: 'influencia',
         acoes: [
-          ['Concluir a trilha Visibilidade sem vaidade', 'curso', 'visibilidade-sem-vaidade'],
+          ['Concluir o conteúdo Visibilidade sem vaidade', 'conteudo', 'visibilidade-sem-vaidade'],
           ['Mandar o resumo do mês do time para a diretoria', 'pratica'],
           ['Pedir a um diretor 30 minutos de mentoria', 'troca'],
         ],
@@ -320,7 +326,7 @@ export const OBJETIVOS: { objetivo: string; metas: { texto: string; competencia:
         competencia: 'carreira',
         acoes: [
           ['Levar o seu ponto na curva para o 1:1', 'pratica'],
-          ['Assistir A curva da carreira', 'curso'],
+          ['Assistir A curva da carreira', 'conteudo'],
         ],
       },
     ],
@@ -332,7 +338,7 @@ export const OBJETIVOS: { objetivo: string; metas: { texto: string; competencia:
         texto: 'Passar duas responsabilidades para o time',
         competencia: 'pessoas',
         acoes: [
-          ['Concluir a trilha O líder que forma líderes', 'curso', 'lider-que-forma-lideres'],
+          ['Concluir o conteúdo O líder que forma líderes', 'conteudo', 'lider-que-forma-lideres'],
           ['Passar a reunião semanal de indicadores para alguém do time', 'pratica'],
           ['Combinar com o RH um plano de sucessão', 'troca'],
         ],
@@ -342,7 +348,7 @@ export const OBJETIVOS: { objetivo: string; metas: { texto: string; competencia:
         competencia: 'prioridades',
         acoes: [
           ['Listar o que só você pode fazer e delegar o resto', 'pratica'],
-          ['Assistir A agenda do líder até o módulo 1', 'curso', 'agenda-de-lider'],
+          ['Assistir A agenda do líder até o módulo 1', 'conteudo', 'agenda-de-lider'],
         ],
       },
     ],
@@ -354,7 +360,7 @@ export const OBJETIVOS: { objetivo: string; metas: { texto: string; competencia:
         texto: 'Duas horas por semana sem reunião',
         competencia: 'prioridades',
         acoes: [
-          ['Concluir a trilha A agenda do líder', 'curso', 'agenda-de-lider'],
+          ['Concluir o conteúdo A agenda do líder', 'conteudo', 'agenda-de-lider'],
           ['Bloquear e proteger as terças de manhã por um mês', 'pratica'],
         ],
       },
@@ -364,7 +370,7 @@ export const OBJETIVOS: { objetivo: string; metas: { texto: string; competencia:
         acoes: [
           ['Montar o plano da área para 2027', 'pratica'],
           ['Revisar o plano com um par de outra área', 'troca'],
-          ['Assistir Fora do platô até o módulo 2', 'curso', 'fora-do-plato'],
+          ['Assistir Fora do platô até o módulo 2', 'conteudo', 'fora-do-plato'],
         ],
       },
     ],
@@ -376,7 +382,7 @@ export const OBJETIVOS: { objetivo: string; metas: { texto: string; competencia:
         texto: '1:1 a cada 15 dias com cada pessoa',
         competencia: 'pessoas',
         acoes: [
-          ['Concluir a trilha Liderar a distância', 'curso', 'liderar-a-distancia'],
+          ['Concluir o conteúdo Liderar a distância', 'conteudo', 'liderar-a-distancia'],
           ['Fazer a primeira rodada de 1:1 com todo o time', 'pratica'],
         ],
       },
@@ -397,7 +403,7 @@ export const OBJETIVOS: { objetivo: string; metas: { texto: string; competencia:
         texto: 'Influenciar decisões fora da sua área',
         competencia: 'influencia',
         acoes: [
-          ['Concluir a trilha Influência sem cargo', 'curso', 'influencia-sem-cargo'],
+          ['Concluir o conteúdo Influência sem cargo', 'conteudo', 'influencia-sem-cargo'],
           ['Conduzir um projeto com duas outras áreas', 'pratica'],
         ],
       },
@@ -405,7 +411,7 @@ export const OBJETIVOS: { objetivo: string; metas: { texto: string; competencia:
         texto: 'Um plano de carreira combinado',
         competencia: 'carreira',
         acoes: [
-          ['Concluir a trilha Destrave a sua carreira', 'curso', 'destrave-sua-carreira'],
+          ['Concluir o conteúdo Destrave a sua carreira', 'conteudo', 'destrave-sua-carreira'],
           ['Combinar com o seu gestor o próximo passo e o prazo', 'troca'],
           ['Escolher um mentor fora da sua área', 'troca'],
         ],
@@ -544,13 +550,13 @@ export function montarPdi(e: EvolucaoDoLider, objetivo: number, comecouHa: numbe
       const sorte = r();
       const atraso = entre(r, 0, 5);
       const id = `${e.lider.id}-${objetivo}-${mi}-${ai}`;
-      const t = tituloId ? e.trilhas.find((x) => x.titulo.id === tituloId) : undefined;
+      const t = tituloId ? e.conteudos.find((x) => x.titulo.id === tituloId) : undefined;
       const sorteada = novo ? false : prazoEm < 0 ? sorte < chanceFeita : sorte < (e.situacao === 'ACELERANDO' ? 0.3 : 0.1);
-      const base = tituloId ? t?.concluidaHa != null : sorteada;
+      const base = tituloId ? t?.concluidoHa != null : sorteada;
       const marcada = escolhas.acoes?.[id];
       const feita = marcada ?? base;
-      const feitaHa = !feita ? null : marcada !== undefined ? 0 : t?.concluidaHa != null ? t.concluidaHa : Math.max(0, -prazoEm + atraso);
-      return { id, texto, tipo, prazoEm, feita, feitaHa, trilha: tituloId && t ? { titulo: t.titulo.nome, progresso: t.progresso } : null };
+      const feitaHa = !feita ? null : marcada !== undefined ? 0 : t?.concluidoHa != null ? t.concluidoHa : Math.max(0, -prazoEm + atraso);
+      return { id, texto, tipo, prazoEm, feita, feitaHa, conteudo: tituloId && t ? { titulo: t.titulo.nome, progresso: t.progresso } : null };
     }),
   }));
 
@@ -593,35 +599,35 @@ export function extrasDoLider(empresaId: number, e: EvolucaoDoLider, obrigatoria
   const s = e.situacao;
   const comConta = e.contaHa !== null;
 
-  // Avaliações das trilhas: no fim de cada módulo e uma final ao concluir.
+  // Avaliações dos conteúdos: no fim de cada módulo e uma final ao concluir.
   const ra = sorteio(base + 11);
   const notaBase = porSituacao(s, { ACELERANDO: 8.6, EM_RITMO: 8, DESACELEROU: 7.3, PAROU: 6.8, SEM_CONTA: 7 });
-  const avaliacoes = e.trilhas
+  const avaliacoes = e.conteudos
     .filter((t) => t.progresso >= 0.2)
     .map((t) => {
       const sorte = ra();
       const dez = ra() < 0.3;
-      const nota = s === 'ACELERANDO' && t.concluidaHa !== null && dez ? 10 : umaCasa(limitar(notaBase + sorte * 2.6 - 1.4, 4, 10));
-      return { titulo: t.titulo, nota, ha: t.ultimaHa, final: t.concluidaHa !== null };
+      const nota = s === 'ACELERANDO' && t.concluidoHa !== null && dez ? 10 : umaCasa(limitar(notaBase + sorte * 2.6 - 1.4, 4, 10));
+      return { titulo: t.titulo, nota, ha: t.ultimaHa, final: t.concluidoHa !== null };
     });
 
-  // Competências: só as que alguma trilha avaliou (a partir de um quarto da trilha).
+  // Competências: só as que algum conteúdo avaliou (a partir de um quarto do conteúdo).
   const rc = sorteio(base + 23);
   const esperado = esperadoDoCargo(e.lider.cargo);
   const nivelBase = porSituacao(s, { ACELERANDO: 3.1, EM_RITMO: 2.7, DESACELEROU: 2.4, PAROU: 2.2, SEM_CONTA: 2.2 });
   const competencias = COMPETENCIAS.map((c) => {
     const sorteado = nivelBase + rc() * 2 - 0.8;
-    const trilhas = e.trilhas.filter((t) => t.progresso >= 0.25 && trabalha(t.titulo, c));
-    if (!trilhas.length) return { id: c.id, nivel: null, esperado };
-    const bonus = trilhas.some((t) => t.concluidaHa !== null) ? 0.8 : 0;
+    const avaliaram = e.conteudos.filter((t) => t.progresso >= 0.25 && trabalha(t.titulo, c));
+    if (!avaliaram.length) return { id: c.id, nivel: null, esperado };
+    const bonus = avaliaram.some((t) => t.concluidoHa !== null) ? 0.8 : 0;
     return { id: c.id, nivel: Math.round(limitar(sorteado + bonus, 1, 5)), esperado };
   });
 
-  // Desafio prático: a missão da trilha mais adiantada (a partir da metade).
+  // Desafio prático: a missão do conteúdo mais adiantado (a partir da metade).
   const rd = sorteio(base + 37);
-  const candidata = e.trilhas
+  const candidata = e.conteudos
     .filter((t) => MISSOES[t.titulo.id] && t.progresso >= 0.5)
-    .sort((a, b) => b.progresso - a.progresso || (a.concluidaHa ?? 999) - (b.concluidaHa ?? 999))[0];
+    .sort((a, b) => b.progresso - a.progresso || (a.concluidoHa ?? 999) - (b.concluidoHa ?? 999))[0];
   let desafio: Desafio | null = null;
   if (candidata) {
     const m = MISSOES[candidata.titulo.id];
@@ -632,14 +638,14 @@ export function extrasDoLider(empresaId: number, e: EvolucaoDoLider, obrigatoria
     let estado: EstadoDoDesafio = 'sem-relato';
     let enviadoHa: number | null = null;
     let validadoHa: number | null = null;
-    if (candidata.concluidaHa !== null) {
-      if (candidata.concluidaHa <= 14 ? p < 0.55 : p < 0.1) {
+    if (candidata.concluidoHa !== null) {
+      if (candidata.concluidoHa <= 14 ? p < 0.55 : p < 0.1) {
         estado = 'aguardando';
-        enviadoHa = Math.max(0, candidata.concluidaHa - folga);
+        enviadoHa = Math.max(0, candidata.concluidoHa - folga);
       } else if (p < 0.85) {
         estado = 'validado';
-        enviadoHa = candidata.concluidaHa;
-        validadoHa = Math.max(0, candidata.concluidaHa - 2 - folga);
+        enviadoHa = candidata.concluidoHa;
+        validadoHa = Math.max(0, candidata.concluidoHa - 2 - folga);
       }
     } else if (p < 0.18) {
       estado = 'aguardando';
@@ -671,7 +677,7 @@ export function extrasDoLider(empresaId: number, e: EvolucaoDoLider, obrigatoria
   const rq = sorteio(base + 71);
   const tamanho = entre(rq, 4, 12);
   const respostas = Math.round(tamanho * (0.5 + rq() * 0.45));
-  const concluidas = e.trilhas.filter((t) => t.concluidaHa !== null).length;
+  const concluidas = e.conteudos.filter((t) => t.concluidoHa !== null).length;
   const media = umaCasa(
     limitar(3.4 + porSituacao(s, { ACELERANDO: 0.5, EM_RITMO: 0.3, DESACELEROU: 0.1, PAROU: 0, SEM_CONTA: -0.1 }) + rq() * 0.8 - 0.4 + 0.12 * concluidas, 2.2, 4.9),
   );
@@ -699,16 +705,16 @@ export function extrasDoLider(empresaId: number, e: EvolucaoDoLider, obrigatoria
     return { id: m.id, inscrito: presente, presente, gravacao: podia && !presente && p2 < 0.35 };
   });
 
-  // Trilhas obrigatórias: em dia se o andamento acompanha o tempo que já passou até o prazo.
+  // Conteúdos obrigatórios: em dia se o andamento acompanha o tempo que já passou até o prazo.
   const obrigatoriasDoLider = obrigatorias
     .filter((o) => valeParaOLider(o, e))
     .map((o): ObrigatoriaDoLider => {
-      const t = e.trilhas.find((x) => x.titulo.id === o.titulo.id);
+      const t = e.conteudos.find((x) => x.titulo.id === o.titulo.id);
       const progresso = t?.progresso ?? 0;
       const passou = o.desdeHa / Math.max(1, o.desdeHa + o.prazoEm);
       // Sem acesso ao portal, não dá para começar: conta como "não começou" (o convite resolve).
       const estado: EstadoNaObrigatoria =
-        t?.concluidaHa != null
+        t?.concluidoHa != null
           ? 'concluida'
           : e.contaHa === null
             ? 'nao-comecou'
@@ -726,8 +732,9 @@ export function extrasDoLider(empresaId: number, e: EvolucaoDoLider, obrigatoria
 
   // Pontos: os minutos (1 por minuto, contados por semana) e os eventos.
   const eventos: EventoDePontos[] = [
-    ...e.trilhas.filter((t) => t.concluidaHa !== null).map((t) => ({ rotulo: `Concluiu ${t.titulo.nome}`, pontos: 200, ha: t.concluidaHa! })),
-    ...e.palestras.map((p) => ({ rotulo: `Assistiu ${p.titulo.nome}`, pontos: 30, ha: p.ha })),
+    ...e.conteudos
+      .filter((t) => t.concluidoHa !== null && t.categoria.pontos > 0)
+      .map((t) => ({ rotulo: `Concluiu ${t.titulo.nome}`, pontos: t.categoria.pontos, ha: t.concluidoHa! })),
     ...(desafio?.estado === 'validado' ? [{ rotulo: 'Desafio prático validado', pontos: 100, ha: desafio.validadoHa ?? 0 }] : []),
     ...mentorias.filter((m) => m.presente).map((m) => ({ rotulo: `Mentoria ao vivo: ${mentoria(m.id).titulo}`, pontos: 50, ha: -mentoria(m.id).emDias })),
   ];
@@ -736,10 +743,10 @@ export function extrasDoLider(empresaId: number, e: EvolucaoDoLider, obrigatoria
   // Medalhas, da mais recente para a mais antiga.
   const rmed = sorteio(base + 101);
   const medalhas: { id: IdMedalha; ha: number }[] = [];
-  const feitas = e.trilhas.filter((t) => t.concluidaHa !== null).sort((a, b) => b.concluidaHa! - a.concluidaHa!);
+  const feitas = e.conteudos.filter((t) => t.concluidoHa !== null).sort((a, b) => b.concluidoHa! - a.concluidoHa!);
   if (comConta && e.minutosTotal > 0) medalhas.push({ id: 'primeira-aula', ha: Math.max(0, (e.contaHa ?? 0) - 2) });
-  if (feitas.length >= 1) medalhas.push({ id: 'primeira-trilha', ha: feitas[0].concluidaHa! });
-  if (feitas.length >= 3) medalhas.push({ id: 'tres-trilhas', ha: feitas[2].concluidaHa! });
+  if (feitas.length >= 1) medalhas.push({ id: 'primeiro-conteudo', ha: feitas[0].concluidoHa! });
+  if (feitas.length >= 3) medalhas.push({ id: 'tres-conteudos', ha: feitas[2].concluidoHa! });
   if (e.sequencia >= 4) medalhas.push({ id: 'quatro-semanas', ha: (e.sequencia - 4) * 7 + 1 });
   if (e.sequencia >= 8) medalhas.push({ id: 'oito-semanas', ha: (e.sequencia - 8) * 7 + 1 });
   const maratona = e.semanas.findIndex((m) => m >= 150);
@@ -764,10 +771,10 @@ export function extrasDoLider(empresaId: number, e: EvolucaoDoLider, obrigatoria
     let seguidas = 0;
     for (let i = 10; i >= 0 && e.semanas[i] > 0; i--) seguidas++;
     if (e.semanas[11] === 0 && seguidas >= 3) sinais.push({ peso: 15, texto: `Quebrou uma sequência de ${seguidas} semanas` });
-    const parada = e.trilhas.find((t) => t.concluidaHa === null && t.ultimaHa >= 10);
-    if (parada) sinais.push({ peso: 15, texto: `${parada.titulo.nome} parada há ${parada.ultimaHa} dias` });
+    const parada = e.conteudos.find((t) => t.concluidoHa === null && t.ultimaHa >= 10);
+    if (parada) sinais.push({ peso: 15, texto: `Sem avançar em ${parada.titulo.nome} há ${parada.ultimaHa} dias` });
     const atrasada = obrigatoriasDoLider.find((o) => o.estado === 'atrasado');
-    if (atrasada) sinais.push({ peso: 15, texto: `Atrasado na obrigatória ${atrasada.obrigatoria.titulo.nome}` });
+    if (atrasada) sinais.push({ peso: 15, texto: `Atrasado no conteúdo obrigatório ${atrasada.obrigatoria.titulo.nome}` });
     if (pdi?.atrasadas) sinais.push({ peso: Math.min(2, pdi.atrasadas) * 10, texto: pdi.atrasadas === 1 ? '1 ação do PDI atrasada' : `${pdi.atrasadas} ações do PDI atrasadas` });
     const valor = Math.min(100, soma(sinais.map((x) => x.peso)) + (s === 'DESACELEROU' ? 10 : 0));
     risco = {

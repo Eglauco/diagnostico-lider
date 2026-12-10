@@ -49,9 +49,15 @@ public class PaginaDoLink {
 
 	/** As tags Open Graph e do X/Twitter. Sem imagem quando o link não existe. */
 	public static String tags(String endereco, String titulo, String descricao, String empresa, String imagem) {
+		return tags(endereco, titulo, descricao, empresa, imagem, "Diagnóstico do Líder");
+	}
+
+	/** As mesmas tags, com outro nome de site (o certificado é do Portal do Líder). */
+	public static String tags(String endereco, String titulo, String descricao, String empresa, String imagem,
+			String site) {
 		var sb = new StringBuilder("\n");
 		meta(sb, "name", "description", descricao);
-		meta(sb, "property", "og:site_name", "Diagnóstico do Líder");
+		meta(sb, "property", "og:site_name", site);
 		meta(sb, "property", "og:locale", "pt_BR");
 		meta(sb, "property", "og:type", "website");
 		meta(sb, "property", "og:url", endereco);

@@ -1,0 +1,148 @@
+/*
+ * O "Pergunta a pergunta" das avaliações em A4 (só no painel do administrador), depois de impresso-base.css
+ * e avaliacoes-impresso.css. Os sinais de certo e errado são desenhados aqui: o PDF do servidor não leva SVG
+ * e nem toda máquina tem uma fonte com ✓ e ✗.
+ */
+/* Seção longa e com o gabarito: começa em página própria, sem deixar o título sozinho no pé da anterior. */
+.secao-respostas {
+  break-before: page;
+}
+.aviso-gabarito {
+  margin-top: 6px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #fbf0dc;
+  color: #855300;
+  font-size: 10.5px;
+  font-weight: 700;
+  break-after: avoid;
+}
+.modulo-respostas {
+  margin-top: 14px;
+}
+.modulo-respostas-titulo {
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  font-weight: 700;
+  break-after: avoid;
+}
+.modulo-respostas-titulo span {
+  margin-left: 6px;
+  color: #4a635c;
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 600;
+}
+.respostas .tentativa {
+  width: 54px;
+  text-align: center;
+}
+.enunciado {
+  font-weight: 600;
+}
+.enunciado.saiu {
+  color: #4a635c;
+  font-style: italic;
+  font-weight: 500;
+}
+
+/* A certa (verde) e as que marcou e errou (vermelho), com a letra do portal. */
+.alternativa {
+  display: flex;
+  gap: 6px;
+  margin-top: 3px;
+  font-size: 10.5px;
+}
+.alternativa[data-tom='certa'] {
+  --forte: #17714a;
+}
+.alternativa[data-tom='errada'] {
+  --forte: #a52b40;
+}
+.letra {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  border-radius: 4px;
+  background: var(--forte);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 15px;
+  text-align: center;
+}
+.info {
+  color: var(--forte);
+  font-weight: 700;
+}
+
+/* Em cada tentativa: o sinal e a letra que marcou, com o tempo embaixo. */
+.marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 6px 1px 4px;
+  border-radius: 999px;
+  background: var(--fundo);
+  color: var(--texto);
+  font-weight: 700;
+}
+.marca[data-marca='certa'] {
+  --fundo: #e2f2ea;
+  --texto: #17714a;
+}
+.marca[data-marca='errada'] {
+  --fundo: #fdedef;
+  --texto: #a52b40;
+}
+.marca[data-marca='branco'] {
+  --fundo: #edf2ef;
+  --texto: #4a635c;
+}
+.icone {
+  position: relative;
+  width: 10px;
+  height: 10px;
+}
+.icone::before,
+.icone::after {
+  position: absolute;
+  background: currentColor;
+}
+.marca[data-marca='certa'] .icone::before {
+  top: 0;
+  left: 3px;
+  width: 4px;
+  height: 8px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  background: none;
+  content: '';
+  transform: rotate(45deg);
+}
+.marca[data-marca='errada'] .icone::before,
+.marca[data-marca='errada'] .icone::after {
+  top: 4px;
+  left: 0;
+  width: 10px;
+  height: 2px;
+  content: '';
+  transform: rotate(45deg);
+}
+.marca[data-marca='errada'] .icone::after {
+  transform: rotate(-45deg);
+}
+.marca[data-marca='branco'] .icone::before {
+  top: 4px;
+  left: 1px;
+  width: 8px;
+  height: 2px;
+  content: '';
+}
+.segundos {
+  display: block;
+  margin-top: 2px;
+  color: #4a635c;
+  font-size: 9.5px;
+  white-space: nowrap;
+}

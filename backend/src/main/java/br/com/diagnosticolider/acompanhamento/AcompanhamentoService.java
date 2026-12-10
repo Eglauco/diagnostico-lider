@@ -27,6 +27,7 @@ import br.com.diagnosticolider.acesso.QuemEsta;
 import br.com.diagnosticolider.campanha.LinksDaEmpresa;
 import br.com.diagnosticolider.compartilhado.Datas;
 import br.com.diagnosticolider.compartilhado.NaoEncontradoException;
+import br.com.diagnosticolider.compartilhado.Numeros;
 import br.com.diagnosticolider.compartilhado.RegraNegocioException;
 import br.com.diagnosticolider.config.AppProperties;
 import br.com.diagnosticolider.convite.ConviteEmail;
@@ -375,13 +376,17 @@ public class AcompanhamentoService {
 		int novos = anterior == null ? -1 : Math.max(0, r.responderam() - anterior);
 		String novidade = novos < 0 ? null
 				: novos == 0 ? "Nenhuma resposta nova desde o último relatório."
-						: novos == 1 ? "+1 resposta desde o último relatório." : "+" + novos + " respostas desde o último relatório.";
-		String curta = novos < 0 ? r.percentual() + "%" : novos == 0 ? "nenhuma resposta nova" : "+" + novos + " desde o último";
-		String titulo = "%d de %d %s".formatted(r.responderam(), r.total(), r.total() == 1 ? "líder respondeu" : "líderes responderam");
+						: novos == 1 ? "+1 resposta desde o último relatório."
+								: "+" + Numeros.milhar(novos) + " respostas desde o último relatório.";
+		String curta = novos < 0 ? r.percentual() + "%"
+				: novos == 0 ? "nenhuma resposta nova" : "+" + Numeros.milhar(novos) + " desde o último";
+		String respostas = Numeros.milhar(r.responderam()) + " de " + Numeros.milhar(r.total());
+		String titulo = respostas + (r.total() == 1 ? " líder respondeu" : " líderes responderam");
 		int faltam = r.faltam();
 		String subtitulo = faltam == 1 ? "Falta 1 líder. A lista de quem falta, com o link pessoal de cada um, está no PDF."
-				: "Faltam %d líderes. A lista de quem falta, com o link pessoal de cada um, está no PDF.".formatted(faltam);
-		return new Textos("%s: %d de %d líderes responderam (%s)".formatted(empresa, r.responderam(), r.total(), curta),
+				: "Faltam %s líderes. A lista de quem falta, com o link pessoal de cada um, está no PDF."
+					.formatted(Numeros.milhar(faltam));
+		return new Textos("%s: %s líderes responderam (%s)".formatted(empresa, respostas, curta),
 				"Acompanhamento da participação · " + DIA.format(agora.atZone(Datas.FUSO)), titulo, subtitulo, novidade,
 				prazo(encerraEm, agora));
 	}
@@ -390,14 +395,15 @@ public class AcompanhamentoService {
 			Instant agora) {
 		String rotulo = "Resultado final · " + DIA.format(agora.atZone(Datas.FUSO));
 		if (r.todosResponderam() && !encerrada) {
-			String titulo = r.total() == 1 ? "O líder convidado respondeu" : "Todos os %d líderes responderam".formatted(r.total());
+			String titulo = r.total() == 1 ? "O líder convidado respondeu"
+					: "Todos os %s líderes responderam".formatted(Numeros.milhar(r.total()));
 			return new Textos("%s: todos os líderes responderam. Veja o resultado".formatted(empresa), rotulo, titulo,
 					"A participação está completa. Em anexo, o resultado da " + empresa + ".", null,
 					encerraEm == null ? null : "Todos responderam antes do prazo (" + Datas.porExtenso(encerraEm, agora) + ").");
 		}
 		String titulo = r.total() == 0 ? "A avaliação terminou"
-				: "A avaliação terminou: %d de %d %s".formatted(r.responderam(), r.total(),
-						r.total() == 1 ? "líder respondeu" : "líderes responderam");
+				: "A avaliação terminou: %s de %s %s".formatted(Numeros.milhar(r.responderam()),
+						Numeros.milhar(r.total()), r.total() == 1 ? "líder respondeu" : "líderes responderam");
 		return new Textos("%s: avaliação encerrada. Veja o resultado".formatted(empresa), rotulo, titulo,
 				"Em anexo, o resultado final da " + empresa + ".", null,
 				encerraEm == null ? null : "O prazo terminou em " + Datas.porExtenso(encerraEm, agora) + ".");
@@ -434,10 +440,10 @@ public class AcompanhamentoService {
 			int tentados = resultado.enviados() + resultado.falhas();
 			if (tentados > 0) {
 				String detalhe = chamada + (resultado.falhas() == 0 ? "."
-						: ". %d não %s: %s".formatted(resultado.falhas(), resultado.falhas() == 1 ? "saiu" : "saíram",
-								resultado.motivo()));
+						: ". %s não %s: %s".formatted(Numeros.milhar(resultado.falhas()),
+								resultado.falhas() == 1 ? "saiu" : "saíram", resultado.motivo()));
 				envios.save(new EnvioAcompanhamento(empresaId, Tipo.LEMBRETE, false, agora,
-						resultado.enviados() == 1 ? "1 líder" : resultado.enviados() + " líderes", null, null,
+						resultado.enviados() == 1 ? "1 líder" : Numeros.milhar(resultado.enviados()) + " líderes", null, null,
 						resultado.enviados() > 0, detalhe));
 			}
 		});

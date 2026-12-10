@@ -1,5 +1,7 @@
+import { DecimalPipe } from '@angular/common';
 import { Component, computed, DestroyRef, DOCUMENT, inject, signal } from '@angular/core';
 
+import { numero } from '../../compartilhado/formatos';
 import { Secao } from './copiloto';
 import { DadosDaAba } from './dados-da-aba';
 import { dataPorExtenso } from './dados-time';
@@ -12,7 +14,7 @@ import { horas, porcentagem, SITUACOES, variacao } from './situacoes';
  */
 @Component({
   selector: 'app-secao-visao-geral',
-  imports: [IconeDev],
+  imports: [DecimalPipe, IconeDev],
   host: { class: 'block' },
   templateUrl: './secao-visao-geral.html',
   styleUrls: ['./secoes.css', './desenvolvimento-rh.css', './visao-geral.css'],
@@ -34,7 +36,7 @@ export class SecaoVisaoGeral {
     if (p.ativosAntes === null) return null;
     const v = p.ativos - p.ativosAntes;
     const antes = this.dados.periodo() === 7 ? 'à semana anterior' : 'aos 30 dias anteriores';
-    return v === 0 ? null : { texto: `${v > 0 ? '+' : '−'}${Math.abs(v)} em relação ${antes}`, desceu: v < 0 };
+    return v === 0 ? null : { texto: `${v > 0 ? '+' : '−'}${numero(Math.abs(v))} em relação ${antes}`, desceu: v < 0 };
   });
   protected readonly variacaoHoras = computed(() => {
     const p = this.dados.noPeriodo();
@@ -45,17 +47,17 @@ export class SecaoVisaoGeral {
     return [
       { rotulo: 'Responderam o diagnóstico', valor: r.responderam },
       { rotulo: 'Criaram o acesso ao portal', valor: r.comConta },
-      { rotulo: 'Estiveram no portal no mês', valor: r.ativosMes },
-      { rotulo: 'Concluíram ao menos uma trilha', valor: r.concluiramTrilha },
-      { rotulo: 'Refizeram o diagnóstico', valor: r.refizeram },
+      { rotulo: 'Assistiram a alguma aula', valor: r.assistiram },
+      { rotulo: 'Concluíram ao menos um conteúdo', valor: r.concluiramConteudo },
+      { rotulo: 'Refizeram o diagnóstico (exemplo)', valor: r.refizeram },
     ];
   });
 
   /** Um atalho para cada seção, com o número que mais importa nela agora. */
-  protected readonly atalhos = computed<{ secao: Secao; nome: string; numero: string; texto: string; detalhe: string }[]>(() => {
-    const trilhas = this.dados.trilhas();
-    const comecaram = trilhas.reduce((t, x) => t + x.comecaram, 0);
-    const concluiram = trilhas.reduce((t, x) => t + x.concluiram, 0);
+  protected readonly atalhos = computed<{ secao: Secao; nome: string; numero: string; texto: string; detalhe: string; exemplo?: boolean }[]>(() => {
+    const conteudos = this.dados.conteudos();
+    const comecaram = conteudos.reduce((t, x) => t + x.comecaram, 0);
+    const concluiram = conteudos.reduce((t, x) => t + x.concluiram, 0);
     const meta = this.dados.meta();
     const pdi = this.dados.pdi();
     const proxima = this.dados.agenda().filter((a) => a.m.emDias >= 0).sort((a, b) => a.m.emDias - b.m.emDias)[0];
@@ -67,29 +69,36 @@ export class SecaoVisaoGeral {
         secao: 'conteudos',
         nome: 'Conteúdos',
         numero: comecaram ? porcentagem(concluiram / comecaram) : '—',
-        texto: 'das trilhas começadas já foram concluídas',
-        detalhe: trilhas[0] ? `${trilhas[0].titulo.nome} é a mais feita` : 'Nenhuma trilha começada',
+        texto: 'dos conteúdos começados já foram concluídos',
+        detalhe: conteudos[0] ? `O mais feito: ${conteudos[0].titulo.nome}` : 'Nenhum conteúdo começado',
       },
       {
         secao: 'metas',
         nome: 'Metas e PDI',
-        numero: `${meta.bateram}/${meta.total}`,
+        exemplo: true,
+        numero: `${numero(meta.bateram)}/${numero(meta.total)}`,
         texto: `bateram a meta de ${horas(this.dados.metaMinutos())} no mês`,
-        detalhe: pdi.atrasadas === 1 ? '1 ação de PDI atrasada' : `${pdi.atrasadas} ações de PDI atrasadas`,
+        detalhe: pdi.atrasadas === 1 ? '1 ação de PDI atrasada' : `${numero(pdi.atrasadas)} ações de PDI atrasadas`,
       },
       {
         secao: 'engajamento',
         nome: 'Engajamento',
-        numero: proxima ? String(proxima.inscritos.length) : '—',
+        exemplo: true,
+        numero: proxima ? numero(proxima.inscritos.length) : '—',
         texto: proxima ? `inscritos na mentoria de ${dataPorExtenso(proxima.m.emDias)}` : 'sem mentoria marcada',
         detalhe: primeiro ? `${primeiro.e.lider.nome.split(' ')[0]} lidera o ranking` : 'Ranking vazio',
       },
       {
         secao: 'impacto',
         nome: 'Impacto',
+        exemplo: true,
         numero: avaliacoes.media === null ? '—' : avaliacoes.media.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
-        texto: 'de nota média nas avaliações das trilhas',
-        detalhe: aguardando === 1 ? '1 desafio para você validar' : `${aguardando} desafios para você validar`,
+        texto: 'de nota média nas avaliações dos conteúdos',
+        detalhe: this.dados.doPainel()
+          ? `${aguardando === 1 ? '1 desafio' : `${numero(aguardando)} desafios`} à espera do gestor`
+          : aguardando === 1
+            ? '1 desafio para você validar'
+            : `${numero(aguardando)} desafios para você validar`,
       },
     ];
   });

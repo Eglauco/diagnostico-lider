@@ -1,42 +1,51 @@
 import { NgOptimizedImage } from '@angular/common';
-import { Component, computed, effect, ElementRef, inject, input, signal, viewChild } from '@angular/core';
+import { Component, computed, effect, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { MANTER_ROLAGEM } from '../../compartilhado/rolagem';
 import { semMovimento } from '../../compartilhado/util';
-import { duracao, indicadoPara, NOME_DA_FAIXA, nomeDoTipo, Titulo, urlDoVideo } from '../catalogo';
+import { duracao, indicadoPara, NOME_DA_FAIXA, Titulo } from '../catalogo';
+import { CatalogoDoPortal } from '../catalogo-do-portal';
 import { ContaPortal } from '../conta/conta-portal';
 import { Icone } from '../icone';
+import { FocoDaFoto } from '../imagens';
 import { Sobreposicoes } from '../sobreposicoes';
+import { PortalVideo } from '../video/portal-video';
 
 /** Quanto tempo a foto fica sozinha antes de o vídeo entrar. */
 const ESPERA_DO_VIDEO = 2500;
 
 /**
- * O destaque do topo da página: a foto, que dá lugar ao vídeo sem som depois de alguns segundos, o
- * nome grande, um resumo e os dois botões. O vídeo pausa enquanto a janela de detalhes está aberta.
+ * O destaque do topo da página: a foto, que dá lugar ao trailer sem som depois de alguns segundos, o
+ * nome grande, a frase do painel (na home), um resumo e os dois botões. O trailer pausa enquanto a
+ * janela de detalhes está aberta.
  */
 @Component({
   selector: 'app-portal-destaque',
-  imports: [NgOptimizedImage, RouterLink, Icone],
+  imports: [NgOptimizedImage, RouterLink, Icone, FocoDaFoto, PortalVideo],
   templateUrl: './portal-destaque.html',
   styleUrls: ['../portal-base.css', './portal-destaque.css'],
 })
 export class PortalDestaque {
   readonly titulo = input.required<Titulo>();
+  /** A frase do painel, sobre o nome (só na home). */
+  readonly frase = input('');
 
-  private readonly sobreposicoes = inject(Sobreposicoes);
+  protected readonly sobreposicoes = inject(Sobreposicoes);
   private readonly conta = inject(ContaPortal);
-  private readonly video = viewChild<ElementRef<HTMLVideoElement>>('video');
+  private readonly catalogo = inject(CatalogoDoPortal);
   protected readonly manter = MANTER_ROLAGEM;
 
+  /** O trailer está montado (depois da espera)… */
   protected readonly tocando = signal(false);
+  /** …e já começou: só então a foto some. */
+  protected readonly rodando = signal(false);
   protected readonly terminou = signal(false);
   protected readonly comSom = signal(false);
 
   protected readonly duracao = computed(() => duracao(this.titulo()));
-  protected readonly tipo = computed(() => nomeDoTipo(this.titulo()));
-  protected readonly urlDoVideo = urlDoVideo;
+  /** O nome de um conteúdo da categoria ("Trilha"). */
+  protected readonly categoria = computed(() => this.catalogo.nomeDaCategoria(this.titulo()));
   protected readonly selos = computed(() => {
     const t = this.titulo();
     const faixa = this.conta.pessoa()?.faixa ?? null;
@@ -52,17 +61,11 @@ export class PortalDestaque {
     effect((aoLimpar) => {
       const t = this.titulo();
       this.tocando.set(false);
+      this.rodando.set(false);
       this.terminou.set(false);
       if (!t.video || semMovimento()) return;
       const espera = setTimeout(() => this.tocando.set(true), ESPERA_DO_VIDEO);
       aoLimpar(() => clearTimeout(espera));
-    });
-    // Com a janela de detalhes aberta, o destaque fica parado (e calado).
-    effect(() => {
-      const elemento = this.video()?.nativeElement;
-      if (!elemento) return;
-      if (this.sobreposicoes.janelaAberta()) elemento.pause();
-      else if (!this.terminou()) void elemento.play().catch(() => undefined);
     });
   }
 
@@ -77,6 +80,7 @@ export class PortalDestaque {
 
   protected acabou(): void {
     this.tocando.set(false);
+    this.rodando.set(false);
     this.terminou.set(true);
   }
 }

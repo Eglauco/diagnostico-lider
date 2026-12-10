@@ -1,4 +1,4 @@
-<main class="mx-auto max-w-6xl px-4 pt-8 pb-20 sm:px-6 sm:pt-10">
+<main class="mx-auto max-w-pagina px-4 pt-8 pb-20 sm:px-6 lg:px-8 sm:pt-10">
   <div class="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
     <div>
       <p class="rotulo text-brasa-escura">Carteira</p>
@@ -14,9 +14,9 @@
   </div>
 
   @if (empresas.error()) {
-    <div class="cartao mt-8 p-6" role="alert">
+    <div class="cartao mt-8 max-w-xl p-6" role="alert">
       <p class="font-semibold">Não foi possível carregar as empresas.</p>
-      <p class="mt-1 text-[15px] text-abeto-2">Confira se o backend está rodando e tente de novo.</p>
+      <p class="mt-1 text-[15px] text-abeto-2">Confira sua conexão e tente de novo.</p>
       <button type="button" class="botao-secundario mt-4" (click)="empresas.reload()">Tentar de novo</button>
     </div>
   } @else if (empresas.hasValue()) {
@@ -27,29 +27,29 @@
         <div class="cartao kpi">
           <dt>Avaliações abertas</dt>
           <dd>{{ t.abertas }}</dd>
-          <p>de {{ t.empresas }} {{ t.empresas === 1 ? 'empresa' : 'empresas' }}</p>
+          <p>de {{ t.empresas | number }} {{ t.empresas === 1 ? 'empresa' : 'empresas' }}</p>
         </div>
         <div class="cartao kpi">
           <dt>Líderes</dt>
-          <dd>{{ t.lideres }}</dd>
+          <dd>{{ t.lideres | number }}</dd>
           <p>em todas as empresas</p>
         </div>
         <div class="cartao kpi">
           <dt>Responderam</dt>
-          <dd>{{ t.responderam }}</dd>
+          <dd>{{ t.responderam | number }}</dd>
           <p>{{ t.percentual }}% dos líderes</p>
         </div>
         <div class="cartao kpi">
           <dt>Índice médio</dt>
           <dd>{{ t.indice ?? '—' }}@if (t.indice !== null) {<small class="ml-0.5 text-[16px] font-medium text-abeto-3">/100</small>}</dd>
-          <p>{{ t.concluidos ? 'de ' + t.concluidos + ' concluídos' : 'ninguém concluiu ainda' }}</p>
+          <p>{{ t.concluidos ? 'de ' + (t.concluidos | number) + ' concluídos' : 'ninguém concluiu ainda' }}</p>
         </div>
       </dl>
 
       @if (abertas().length) {
         <section class="mt-10" aria-labelledby="titulo-abertas">
           <h2 id="titulo-abertas" class="secao-carteira">Avaliações abertas <span class="contagem">{{ abertas().length }}</span></h2>
-          <ul class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <ul class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             @for (e of abertas(); track e.id) {
               <li class="cartao cartao-empresa relative flex flex-col p-5"><ng-container [ngTemplateOutlet]="cartaoEmpresa" [ngTemplateOutletContext]="{ $implicit: e }" /></li>
             }
@@ -59,7 +59,7 @@
       @if (encerradas().length) {
         <section class="mt-10" aria-labelledby="titulo-encerradas">
           <h2 id="titulo-encerradas" class="secao-carteira">Encerradas <span class="contagem">{{ encerradas().length }}</span></h2>
-          <ul class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <ul class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             @for (e of encerradas(); track e.id) {
               <li class="cartao cartao-empresa relative flex flex-col p-5"><ng-container [ngTemplateOutlet]="cartaoEmpresa" [ngTemplateOutletContext]="{ $implicit: e }" /></li>
             }
@@ -80,8 +80,8 @@
       </div>
     }
   } @else {
-    <div class="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-hidden="true">
-      @for (i of [1, 2, 3]; track i) {
+    <div class="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4" aria-hidden="true">
+      @for (i of [1, 2, 3, 4]; track i) {
         <div class="cartao h-52 animate-pulse"></div>
       }
     </div>
@@ -91,8 +91,8 @@
 <div class="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-[max(24px,env(safe-area-inset-bottom))]" aria-live="assertive">
   @if (erro(); as mensagem) {
     <div class="aparecer pointer-events-auto flex max-w-md items-start gap-3 rounded-2xl bg-abeto px-4 py-3.5 text-[15px] text-white shadow-2xl" role="alert">
-      <p class="flex-1 break-all">{{ mensagem }}</p>
-      <button type="button" class="-my-1 -mr-1 grid size-8 shrink-0 place-items-center rounded-full hover:bg-white/10" aria-label="Fechar aviso" (click)="erro.set(null)">
+      <p class="flex-1 wrap-anywhere">{{ mensagem }}</p>
+      <button type="button" class="relative -my-1 -mr-1 grid size-8 shrink-0 place-items-center rounded-full before:absolute before:-inset-2 hover:bg-white/10" aria-label="Fechar aviso" (click)="erro.set(null)">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round" /></svg>
       </button>
     </div>
@@ -135,7 +135,7 @@
   @if (e.lideres) {
     <div class="mt-5">
       <div class="flex items-baseline justify-between gap-3 text-[14px]">
-        <span><strong class="font-semibold tabular-nums">{{ e.lideresConcluiram }} de {{ e.lideres }}</strong><span class="text-abeto-2"> {{ e.lideres === 1 ? 'respondeu' : 'responderam' }}</span></span>
+        <span><strong class="font-semibold tabular-nums">{{ e.lideresConcluiram | number }} de {{ e.lideres | number }}</strong><span class="text-abeto-2"> {{ e.lideres === 1 ? 'respondeu' : 'responderam' }}</span></span>
         <span class="font-semibold text-abeto-2 tabular-nums">{{ progresso(e) }}%</span>
       </div>
       <div class="mt-2 h-2 overflow-hidden rounded-full bg-nevoa" aria-hidden="true">

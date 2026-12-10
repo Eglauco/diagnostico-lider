@@ -37,6 +37,18 @@ export const routes: Routes = [
     title: 'Telão · Palestra ao vivo',
     loadComponent: () => import('./palco/telao/telao-pagina').then((m) => m.TelaoPagina),
   },
+  // A verificação pública de um certificado do Portal do Líder (o endereço do QR Code do PDF) e,
+  // sem o código, a página para digitar o código impresso.
+  {
+    path: 'certificado',
+    title: 'Confira um certificado · Portal do Líder',
+    loadComponent: () => import('./certificado/certificado-pagina').then((m) => m.CertificadoPagina),
+  },
+  {
+    path: 'certificado/:codigo',
+    title: 'Certificado · Portal do Líder',
+    loadComponent: () => import('./certificado/certificado-pagina').then((m) => m.CertificadoPagina),
+  },
   // Portal do Gestor (a página do RH): os gestores da empresa acompanham a avaliação, com o e-mail e
   // a senha da conta, a mesma do Portal do Líder.
   {

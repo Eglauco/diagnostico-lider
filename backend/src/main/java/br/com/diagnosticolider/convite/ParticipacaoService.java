@@ -23,6 +23,7 @@ import br.com.diagnosticolider.notificacao.EmailEnviadoRepository;
 import br.com.diagnosticolider.campanha.CodigoCampanha;
 import br.com.diagnosticolider.compartilhado.Datas;
 import br.com.diagnosticolider.compartilhado.NaoEncontradoException;
+import br.com.diagnosticolider.compartilhado.Numeros;
 import br.com.diagnosticolider.convite.RelatorioParticipacao.Bloco;
 import br.com.diagnosticolider.convite.RelatorioParticipacao.Grupo;
 import br.com.diagnosticolider.convite.RelatorioParticipacao.Lider;
@@ -173,6 +174,22 @@ public class ParticipacaoService {
 				conta.getOrDefault(SituacaoParticipacao.NAO_ABRIU, 0L).intValue(), convidados, pendentes, devolvidos);
 	}
 
+	/**
+	 * Quem respondeu, para a ficha do líder no painel (aba Desenvolvimento): o id é o mesmo da
+	 * participação ao vivo, e o e-mail é o de quem respondeu (o que vale no Portal do Líder; o do
+	 * convite pode ser outro).
+	 */
+	public record Respondeu(Long id, String email, br.com.diagnosticolider.diagnostico.Diagnostico diagnostico) {
+	}
+
+	@Transactional(readOnly = true)
+	public List<Respondeu> responderam(Long empresaId) {
+		return convites.daEmpresa(empresaId).stream()
+			.filter(c -> c.status() == StatusConvite.CONCLUIDO)
+			.map(c -> new Respondeu(c.getId(), c.getDiagnostico().getRespondente().getEmail(), c.getDiagnostico()))
+			.toList();
+	}
+
 	/** A participação para a tela do RH: os grupos do PDF, com as datas de verdade. */
 	@Transactional(readOnly = true)
 	public ParticipacaoAoVivo aoVivo(Long empresaId) {
@@ -292,17 +309,21 @@ public class ParticipacaoService {
 			subtitulo = "Importe a planilha ou adicione os líderes no painel.";
 		}
 		else if (encerrada) {
-			titulo = "%d de %d %s".formatted(responderam, total, total == 1 ? "líder respondeu" : "líderes responderam");
-			subtitulo = faltam == 0 ? "Participação completa." : faltam + (faltam == 1 ? " não respondeu." : " não responderam.");
+			titulo = "%s de %s %s".formatted(Numeros.milhar(responderam), Numeros.milhar(total),
+					total == 1 ? "líder respondeu" : "líderes responderam");
+			subtitulo = faltam == 0 ? "Participação completa."
+					: Numeros.milhar(faltam) + (faltam == 1 ? " não respondeu." : " não responderam.");
 		}
 		else if (faltam == 0) {
-			titulo = total == 1 ? "O líder convidado respondeu" : "Todos os %d líderes responderam".formatted(total);
+			titulo = total == 1 ? "O líder convidado respondeu"
+					: "Todos os %s líderes responderam".formatted(Numeros.milhar(total));
 			subtitulo = "Participação completa: ninguém para cobrar.";
 		}
 		else {
-			titulo = faltam == 1 ? "1 líder ainda não respondeu" : "%d líderes ainda não responderam".formatted(faltam);
-			subtitulo = "%d de %d já %s (%d%%).".formatted(responderam, total, responderam == 1 ? "respondeu" : "responderam",
-					pct(responderam, total));
+			titulo = faltam == 1 ? "1 líder ainda não respondeu"
+					: "%s líderes ainda não responderam".formatted(Numeros.milhar(faltam));
+			subtitulo = "%s de %s já %s (%d%%).".formatted(Numeros.milhar(responderam), Numeros.milhar(total),
+					responderam == 1 ? "respondeu" : "responderam", pct(responderam, total));
 		}
 
 		List<Grupo> grupos = new ArrayList<>();

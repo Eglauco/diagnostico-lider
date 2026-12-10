@@ -2,9 +2,16 @@ package br.com.diagnosticolider.portal;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 
 /** O que trafega na API do Portal do Líder (/api/portal). */
 final class PortalDtos {
@@ -18,12 +25,15 @@ final class PortalDtos {
 
 	/**
 	 * papeis: LIDER (concluiu o diagnóstico), GESTOR (acompanha alguma empresa), EQUIPE (painel).
-	 * faixa e dimensaoFraca: do diagnóstico mais recente (null para quem não fez).
+	 * faixa e dimensaoFraca (o nome e o código, que liga aos temas): do diagnóstico mais recente (null
+	 * para quem não fez). empresaDoLider: a empresa desse diagnóstico, que acompanha o uso do portal
+	 * (o aviso da conta). indicados: os conteúdos que o gestor indicou (slugs, o mais recente primeiro).
 	 */
 	record PessoaDto(String nome, String email, String inicial, List<String> papeis, String faixa, String faixaTitulo,
-			String dimensaoFraca, List<PortalService.EmpresaAcompanhada> empresas) {
+			String dimensaoFraca, String dimensaoFracaCodigo, List<PortalService.EmpresaAcompanhada> empresas,
+			String empresaDoLider, List<String> indicados) {
 
-		static PessoaDto de(PortalService.Pessoa p) {
+		static PessoaDto de(PortalService.Pessoa p, List<String> indicados) {
 			List<String> papeis = new ArrayList<>();
 			if (p.lider()) {
 				papeis.add("LIDER");
@@ -36,9 +46,33 @@ final class PortalDtos {
 			}
 			String inicial = p.nome().isBlank() ? "?" : p.nome().substring(0, 1).toUpperCase(java.util.Locale.ROOT);
 			return new PessoaDto(p.nome(), p.email(), inicial, papeis, p.faixa(), p.faixaTitulo(), p.dimensaoFraca(),
-					p.empresas());
+					p.dimensaoFracaCodigo(), p.empresas(), p.empresaDoLider(), List.copyOf(indicados));
 		}
 
+	}
+
+	/**
+	 * Um aviso do portal: com conteúdo, os segundos assistidos desde o último aviso, na aula que tocava
+	 * ("a" + id; o portal de antes não mandava); sem conteúdo (e zero), só que a pessoa está no portal.
+	 * aparelho: CELULAR ou COMPUTADOR (sem ele, computador).
+	 */
+	record Uso(@Size(max = 120) @Pattern(regexp = "[a-z0-9]+(-[a-z0-9]+)*") String conteudo,
+			@Size(max = 60) @Pattern(regexp = "[a-z0-9]+(-[a-z0-9]+)*") String aula, @Min(0) @Max(600) int segundos,
+			UsoNoPortal.Aparelho aparelho) {
+	}
+
+	/**
+	 * Uma avaliação de módulo terminada: a chave que o portal gerou para ela (reenviar não duplica), o
+	 * conteúdo e o número do módulo, o tempo do começo ao fim (segundos), o aparelho e as respostas.
+	 */
+	record TentativaEnviada(@NotNull UUID chave, @NotBlank @Size(max = 120) @Pattern(regexp = "[a-z0-9]+(-[a-z0-9]+)*") String conteudo,
+			@Min(1) @Max(999) int modulo, @Min(0) @Max(86_400) int duracao, UsoNoPortal.Aparelho aparelho,
+			@NotEmpty @Size(max = 60) List<@Valid @NotNull RespostaEnviada> respostas) {
+	}
+
+	/** Uma resposta: a pergunta ("p" + id), a alternativa marcada ("q" + id) e os segundos até confirmar. */
+	record RespostaEnviada(@NotBlank @Size(max = 24) String pergunta, @Size(max = 24) String alternativa,
+			@Min(0) @Max(86_400) int segundos) {
 	}
 
 	record PedirCodigo(@NotBlank String email, @NotNull FinalidadeCodigo finalidade) {

@@ -1,7 +1,7 @@
-<main class="mx-auto max-w-6xl px-4 pt-6 pb-20 sm:px-6">
+<main class="mx-auto max-w-pagina px-4 pt-6 pb-20 sm:px-6 lg:px-8">
   <button
     type="button"
-    class="-ml-2 inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full px-2 text-[15px] font-semibold text-abeto-2 transition-colors hover:text-abeto"
+    class="-ml-2 inline-flex min-h-12 lg:min-h-11 max-w-full items-center gap-1.5 rounded-full px-2 text-[15px] font-semibold text-abeto-2 transition-colors hover:text-abeto"
     (click)="voltar()"
   >
     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
@@ -30,7 +30,7 @@
               <rect x="3" y="5" width="18" height="14" rx="3" /><path d="M4 7l8 6 8-6" stroke-linejoin="round" />
             </svg>
             <a [href]="'mailto:' + d.lider.email" class="truncate font-medium underline decoration-linha underline-offset-4 hover:decoration-abeto">{{ d.lider.email }}</a>
-            <button type="button" class="rounded-md px-1.5 text-[13px] font-semibold text-abeto-2 hover:text-abeto" (click)="copiar(d.lider.email, 'email')">
+            <button type="button" class="relative rounded-md px-1.5 text-[13px] font-semibold text-abeto-2 before:absolute before:-inset-x-1 before:-inset-y-3.5 hover:text-abeto" (click)="copiar(d.lider.email, 'email')">
               {{ copiado() === 'email' ? 'Copiado' : 'Copiar' }}
             </button>
           </li>
@@ -88,7 +88,7 @@
 
     <!-- Inativar: tira o diagnóstico de todos os cálculos (painel, relatório da empresa, média geral). -->
     @if (d.substituidoPor) {
-      <div class="aparecer mt-6 flex flex-col gap-3 rounded-2xl bg-nevoa-2 px-4 py-3.5 ring-1 ring-linha sm:flex-row sm:items-center sm:justify-between" role="status">
+      <div class="aparecer mt-6 flex max-w-3xl flex-col gap-3 rounded-2xl bg-nevoa-2 px-4 py-3.5 ring-1 ring-linha sm:flex-row sm:items-center sm:justify-between" role="status">
         <p class="text-[15px] text-abeto-2">
           <strong class="font-semibold text-abeto">{{ primeiroNome() }} respondeu de novo{{ d.inativadoEm ? ' (' + quando(d.inativadoEm).toLowerCase() + ')' : '' }}.</strong>
           Vale a resposta mais recente: esta fica guardada, mas fora de todos os cálculos.
@@ -96,7 +96,7 @@
         <a class="botao-secundario shrink-0" [routerLink]="['/administrador/diagnosticos', d.substituidoPor]">Ver a resposta que vale</a>
       </div>
     } @else if (d.inativadoEm) {
-      <div class="aparecer mt-6 flex flex-col gap-3 rounded-2xl bg-nevoa-2 px-4 py-3.5 ring-1 ring-linha sm:flex-row sm:items-center sm:justify-between" role="status">
+      <div class="aparecer mt-6 flex max-w-3xl flex-col gap-3 rounded-2xl bg-nevoa-2 px-4 py-3.5 ring-1 ring-linha sm:flex-row sm:items-center sm:justify-between" role="status">
         <p class="text-[15px] text-abeto-2">
           <strong class="font-semibold text-abeto">Inativo desde {{ quando(d.inativadoEm).toLowerCase() }}.</strong>
           Fica guardado, mas fora de todos os cálculos: painel, relatório da empresa e média geral.
@@ -104,7 +104,7 @@
         <button type="button" class="botao-secundario shrink-0" [attr.aria-busy]="mudandoAtivo()" [disabled]="mudandoAtivo()" (click)="mudarAtivo(d, 'reativar')">Reativar</button>
       </div>
     } @else if (confirmandoInativacao()) {
-      <div class="aparecer mt-6 rounded-2xl bg-white px-4 py-3.5 ring-1 ring-linha">
+      <div class="aparecer mt-6 max-w-3xl rounded-2xl bg-white px-4 py-3.5 ring-1 ring-linha">
         <p class="text-[15px]">
           O diagnóstico de {{ primeiroNome() }} sai de todos os cálculos (painel, relatório da empresa e média geral) e, se veio de um convite, o link pessoal fecha. Nada é apagado, e dá para reativar.
         </p>
@@ -114,7 +114,7 @@
         </div>
       </div>
     } @else {
-      <button type="button" class="mt-4 inline-flex min-h-11 items-center gap-2 text-[15px] font-semibold text-abeto-2 hover:text-travada" (click)="confirmandoInativacao.set(true)">
+      <button type="button" class="mt-4 inline-flex min-h-12 lg:min-h-11 items-center gap-2 text-[15px] font-semibold text-abeto-2 hover:text-travada" (click)="confirmandoInativacao.set(true)">
         <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M8 12h8" stroke-linecap="round" /></svg>
         Inativar (tirar dos cálculos)
       </button>
@@ -139,7 +139,7 @@
             </div>
 
             <div class="mt-6 rounded-2xl bg-nevoa-2 px-1 pt-12 sm:px-3">
-              <app-curva modo="resultado" [indice]="r.pontuacao" [cor]="estilo()?.cor ?? '#0F2B26'" [rotulo]="primeiroNome()" />
+              <app-curva modo="resultado" [indice]="r.pontuacao" [cor]="estilo()?.cor ?? '#0F2B26'" [rotulo]="primeiroNome()" [largura]="larguraDaCurva()" />
             </div>
 
             <h3 class="rotulo mt-7 text-abeto-2">Por dimensão</h3>
@@ -281,7 +281,7 @@
               <dt class="text-[13px] font-semibold text-abeto-2">Link usado</dt>
               <dd class="mt-0.5 flex flex-wrap items-center gap-x-2">
                 <span class="font-medium">{{ d.origem.campanhaNome }}</span>
-                <button type="button" class="text-[13px] font-semibold text-abeto-2 underline decoration-linha underline-offset-4 hover:text-abeto" (click)="copiar(linkDaCampanha(d.origem.campanha), 'link')">
+                <button type="button" class="relative text-[13px] font-semibold text-abeto-2 underline decoration-linha underline-offset-4 before:absolute before:-inset-x-1 before:-inset-y-3.5 hover:text-abeto" (click)="copiar(linkDaCampanha(d.origem.campanha), 'link')">
                   {{ copiado() === 'link' ? 'Link copiado' : 'Copiar link' }}
                 </button>
               </dd>
@@ -315,7 +315,7 @@
               <dt class="text-[13px] font-semibold text-abeto-2">Identificador</dt>
               <dd class="mt-1 flex items-center gap-2">
                 <code class="min-w-0 truncate rounded-lg bg-nevoa-2 px-2 py-1 text-[12px]">{{ d.id }}</code>
-                <button type="button" class="shrink-0 text-[13px] font-semibold text-abeto-2 hover:text-abeto" (click)="copiar(d.id, 'id')">
+                <button type="button" class="relative shrink-0 text-[13px] font-semibold text-abeto-2 before:absolute before:-inset-x-1 before:-inset-y-3.5 hover:text-abeto" (click)="copiar(d.id, 'id')">
                   {{ copiado() === 'id' ? 'Copiado' : 'Copiar' }}
                 </button>
               </dd>
@@ -337,7 +337,7 @@
   @if (erro(); as mensagem) {
     <div class="aparecer pointer-events-auto flex max-w-md items-start gap-3 rounded-2xl bg-abeto px-4 py-3.5 text-[15px] text-white shadow-2xl" role="alert">
       <p class="flex-1">{{ mensagem }}</p>
-      <button type="button" class="-my-1 -mr-1 grid size-8 shrink-0 place-items-center rounded-full hover:bg-white/10" aria-label="Fechar aviso" (click)="erro.set(null)">
+      <button type="button" class="relative -my-1 -mr-1 grid size-8 shrink-0 place-items-center rounded-full before:absolute before:-inset-2 hover:bg-white/10" aria-label="Fechar aviso" (click)="erro.set(null)">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round" /></svg>
       </button>
     </div>

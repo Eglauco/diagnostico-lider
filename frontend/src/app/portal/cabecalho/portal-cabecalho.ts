@@ -1,21 +1,29 @@
-import { NgOptimizedImage } from '@angular/common';
-import { afterNextRender, Component, ElementRef, inject, Injector, signal, viewChild } from '@angular/core';
+import { DOCUMENT, NgOptimizedImage } from '@angular/common';
+import { afterNextRender, Component, computed, DestroyRef, ElementRef, inject, Injector, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter } from 'rxjs';
 
 import { MANTER_ROLAGEM } from '../../compartilhado/rolagem';
-import { AVISOS, titulo } from '../catalogo';
+import { AvisosDoPortal } from '../avisos/avisos-do-portal';
+import { PainelDeAvisos } from '../avisos/painel-de-avisos';
+import { CatalogoDoPortal } from '../catalogo-do-portal';
 import { ContaPortal } from '../conta/conta-portal';
 import { Icone } from '../icone';
 
-const MENU = [
-  { rotulo: 'Início', link: '/portal-lider', exato: true },
-  { rotulo: 'Trilhas', link: '/portal-lider/trilhas', exato: false },
-  { rotulo: 'Palestras', link: '/portal-lider/palestras', exato: false },
+interface ItemDoMenu {
+  rotulo: string;
+  link: string;
+  exato: boolean;
+}
+
+/** O começo do menu; as categorias do painel entram logo depois, na ordem de lá. */
+const INICIO: ItemDoMenu = { rotulo: 'Início', link: '/portal-lider', exato: true };
+const MENU_FIXO: ItemDoMenu[] = [
   { rotulo: 'Em alta', link: '/portal-lider/em-alta', exato: false },
   { rotulo: 'Minha jornada', link: '/portal-lider/minha-jornada', exato: false },
   { rotulo: 'Navegar por tema', link: '/portal-lider/temas', exato: false },
+  { rotulo: 'Mentores', link: '/portal-lider/mentores', exato: false },
 ];
 
 type Menu = 'navegar' | 'avisos' | 'perfil';
@@ -26,35 +34,54 @@ type Menu = 'navegar' | 'avisos' | 'perfil';
  */
 @Component({
   selector: 'app-portal-cabecalho',
-  imports: [NgOptimizedImage, RouterLink, RouterLinkActive, Icone],
+  imports: [NgOptimizedImage, RouterLink, RouterLinkActive, Icone, PainelDeAvisos],
   templateUrl: './portal-cabecalho.html',
   styleUrl: './portal-cabecalho.css',
   host: {
     '[class.rolou]': 'rolou()',
+    '[class.menu-longo]': 'menu().length > 7',
+    '[class.menu-muito-longo]': 'menu().length > 9',
     '(window:scroll)': 'aoRolar()',
     '(document:click)': 'cliqueFora($event)',
-    '(document:keydown.escape)': 'aberto.set(null)',
+    '(document:keydown.escape)': 'fecharComEsc()',
   },
 })
 export class PortalCabecalho {
   private readonly router = inject(Router);
+  private readonly documento = inject(DOCUMENT);
   private readonly injector = inject(Injector);
   private readonly campo = viewChild.required<ElementRef<HTMLInputElement>>('campo');
 
-  protected readonly menu = MENU;
   protected readonly conta = inject(ContaPortal);
-  protected readonly avisos = AVISOS.map((a) => ({ ...a, foto: titulo(a.titulo)?.foto ?? '' }));
-  protected readonly manter = MANTER_ROLAGEM;
+  private readonly catalogo = inject(CatalogoDoPortal);
+  /** Início, as categorias (as marcadas para o menu, com conteúdo à mostra) e os atalhos fixos. */
+  protected readonly menu = computed<ItemDoMenu[]>(() => [
+    INICIO,
+    ...this.catalogo.categoriasDoMenu().map((c) => ({ rotulo: c.plural, link: `/portal-lider/${c.id}`, exato: false })),
+    ...MENU_FIXO,
+  ]);
+  /** O sino, lido do servidor: o número conta só os avisos para você que chegaram desde a última vez. */
+  protected readonly avisos = inject(AvisosDoPortal);
+  protected readonly contador = computed(() => {
+    const n = this.avisos.contagem().novos;
+    return n > 99 ? '99+' : n ? String(n) : '';
+  });
+  /** O número entra no nome do botão (o selo fica escondido do leitor de tela): "Avisos, 3 novos". */
+  protected readonly rotuloDoSino = computed(() => {
+    const n = this.avisos.contagem().novos;
+    if (!n) return 'Avisos';
+    return `Avisos, ${n > 99 ? 'mais de 99' : n} ${n === 1 ? 'novo' : 'novos'}`;
+  });
 
   protected readonly rolou = signal(false);
   protected readonly aberto = signal<Menu | null>(null);
-  protected readonly avisosVistos = signal(false);
   protected readonly buscando = signal(false);
   protected readonly termo = signal('');
   /** A página de onde a busca saiu, para voltar a ela quando o campo ficar vazio. */
   private origem: string | null = null;
 
   constructor() {
+    inject(DestroyRef).onDestroy(this.avisos.ligar());
     this.router.events
       .pipe(
         filter((e) => e instanceof NavigationEnd),
@@ -78,7 +105,14 @@ export class PortalCabecalho {
 
   protected alternar(qual: Menu): void {
     this.aberto.update((atual) => (atual === qual ? null : qual));
-    if (qual === 'avisos') this.avisosVistos.set(true);
+  }
+
+  /** Esc fecha o menu aberto; se o foco estava dentro dele, volta para o botão que o abriu. */
+  protected fecharComEsc(): void {
+    if (!this.aberto()) return;
+    const menu = this.documento.activeElement?.closest('[data-menu]');
+    this.aberto.set(null);
+    menu?.querySelector<HTMLElement>('button[aria-expanded]')?.focus();
   }
 
   protected cliqueFora(evento: MouseEvent): void {

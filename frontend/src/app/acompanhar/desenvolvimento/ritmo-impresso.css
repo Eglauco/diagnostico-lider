@@ -1,0 +1,368 @@
+/* O ritmo de estudo em A4, depois de impresso-base.css (a mesma base do relatório de Conteúdos). Na tela fica escondido (styles.css: .relatorio-impresso). */
+
+.cargo,
+.sub,
+.linha2 {
+  color: #4a635c;
+}
+
+[data-tom='bom'] {
+  --texto: #17714a;
+  --tom: #1f8a5b;
+}
+[data-tom='ruim'] {
+  --texto: #a52b40;
+  --tom: #c2364b;
+}
+[data-tom='neutro'] {
+  --texto: #4a635c;
+  --tom: #7d918b;
+}
+
+/* O período do relatório: o tempo grande e, ao lado, as comparações. */
+.periodo {
+  margin-top: 18px;
+  padding: 14px 16px 15px;
+  border-radius: 14px;
+  background: #f5f8f6;
+  box-shadow: inset 0 0 0 1px #d2ddd8;
+  break-inside: avoid;
+}
+.periodo-tipo {
+  color: #4a635c;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.periodo-nome {
+  margin-top: 2px;
+  font-family: var(--font-display);
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+.destaque {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-top: 10px;
+}
+.total {
+  font-family: var(--font-display);
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.destaque-texto {
+  display: grid;
+  gap: 3px;
+  padding-left: 16px;
+  border-left: 1px solid #d2ddd8;
+}
+.comparacao {
+  color: var(--texto);
+  font-weight: 600;
+}
+.comparacao::before {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--tom);
+  content: '';
+  vertical-align: 1px;
+}
+
+.numeros {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 14px;
+}
+.valor {
+  margin-top: 2px;
+  font-family: var(--font-display);
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.detalhe {
+  margin-top: 2px;
+  color: #4a635c;
+  font-size: 10px;
+  line-height: 1.3;
+}
+.concluidos {
+  margin-top: 8px;
+  font-size: 11px;
+}
+
+/* A série: colunas finas, ponta arredondada, base reta; a do relatório cheia, a de hoje listrada. */
+.barras {
+  display: flex;
+  height: 132px;
+  align-items: flex-end;
+  gap: 6px;
+  margin-top: 10px;
+  border-bottom: 1px solid #d2ddd8;
+}
+.coluna {
+  display: flex;
+  height: 100%;
+  min-width: 0;
+  flex: 1 1 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+}
+.barra {
+  width: 100%;
+  max-width: 30px;
+  border-radius: 4px 4px 0 0;
+  background: #0f2b26;
+  opacity: 0.26;
+}
+.escolhida .barra {
+  opacity: 1;
+}
+.parcial .barra {
+  background: repeating-linear-gradient(135deg, #0f2b26 0 3px, #6f827c 3px 6px);
+}
+.rotulo-barra {
+  margin-bottom: 3px;
+  color: #4a635c;
+  font-size: 9px;
+  font-weight: 600;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.escolhida .rotulo-barra {
+  color: #0f2b26;
+  font-weight: 700;
+}
+.eixo-barras {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+  color: #4a635c;
+  font-size: 9.5px;
+}
+.eixo-barras span {
+  min-width: 0;
+  flex: 1 1 0;
+  overflow: hidden;
+  text-align: center;
+  white-space: nowrap;
+}
+.eixo-barras .escolhido {
+  color: #0f2b26;
+  font-weight: 700;
+}
+
+/* O dia a dia: cada dia pinta pela faixa fixa de minutos (no mais escuro, o texto vai em branco). */
+.semana {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  margin-top: 10px;
+}
+.semana-dia {
+  display: grid;
+  gap: 4px;
+}
+.semana-nome {
+  color: #4a635c;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.folhinha {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  margin-top: 10px;
+}
+.cabeca {
+  padding-bottom: 1px;
+  color: #4a635c;
+  font-size: 9.5px;
+  font-weight: 700;
+  text-align: center;
+}
+.dia {
+  display: flex;
+  min-height: 36px;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 4px 6px;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px rgb(15 43 38 / 0.08);
+  font-variant-numeric: tabular-nums;
+  break-inside: avoid;
+}
+.dia b {
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.dia small {
+  font-size: 8.5px;
+  font-weight: 600;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+.dia.grande {
+  min-height: 58px;
+  padding: 7px 8px;
+}
+.dia.grande b {
+  font-size: 15px;
+}
+.dia.grande small {
+  font-size: 10px;
+}
+.dia.escuro {
+  color: #fff;
+}
+.dia.fora {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px #e3eae6;
+  color: #a6b4af;
+}
+.dia.hoje {
+  box-shadow: inset 0 0 0 2px #0f2b26;
+}
+
+.meses {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 12px 14px;
+  margin-top: 10px;
+}
+.mes {
+  break-inside: avoid;
+}
+.mes.fora {
+  opacity: 0.45;
+}
+.mes-topo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px;
+  margin-bottom: 4px;
+  font-size: 9.5px;
+}
+.mes-topo b {
+  font-weight: 700;
+}
+.mes-topo span {
+  color: #4a635c;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.mini {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+.mini span {
+  aspect-ratio: 1;
+  border-radius: 2px;
+  box-shadow: inset 0 0 0 0.5px rgb(15 43 38 / 0.1);
+}
+.mini .vazio {
+  box-shadow: none;
+}
+.mini .fora {
+  box-shadow: inset 0 0 0 0.5px rgb(15 43 38 / 0.06);
+}
+
+.legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 8px;
+  color: #4a635c;
+  font-size: 9.5px;
+}
+.item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.item i {
+  display: inline-block;
+  width: 14px;
+  height: 10px;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px rgb(15 43 38 / 0.1);
+}
+
+/* Os horários: um verde só, do claro ao escuro, com os minutos dentro. */
+.calor {
+  width: 100%;
+  margin-top: 10px;
+  border-collapse: separate;
+  border-spacing: 3px;
+  font-size: 9.5px;
+}
+.calor th {
+  padding-right: 6px;
+  color: #4a635c;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+.calor thead th {
+  padding: 0 0 2px;
+  text-align: center;
+}
+.calor tbody td {
+  height: 21px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px rgb(15 43 38 / 0.07);
+  font-size: 9px;
+  font-weight: 600;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.calor tbody td.escuro {
+  color: #fff;
+}
+
+.tabela td {
+  padding: 6px 8px;
+  border-bottom: 1px solid #d2ddd8;
+  text-align: left;
+  vertical-align: top;
+}
+.tabela .linha-escolhida td {
+  background: #edf2ef;
+}
+
+.constancia {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  margin-top: 6px;
+}
+.constancia b {
+  margin-right: 3px;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.como-ler li + li {
+  margin-top: 2px;
+}

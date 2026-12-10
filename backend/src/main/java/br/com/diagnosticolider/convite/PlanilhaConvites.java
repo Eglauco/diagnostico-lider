@@ -40,6 +40,7 @@ import org.apache.poi.xssf.usermodel.XSSFSheet;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.stereotype.Component;
 
+import br.com.diagnosticolider.compartilhado.Numeros;
 import br.com.diagnosticolider.compartilhado.RegraNegocioException;
 
 /**
@@ -240,7 +241,7 @@ class PlanilhaConvites {
 			throw new RegraNegocioException("A planilha não tem nenhum líder. Preencha a partir da linha 3 e envie de novo.");
 		}
 		if (linhas.size() > MAXIMO_LINHAS) {
-			throw new RegraNegocioException("Use até %d líderes por planilha.".formatted(MAXIMO_LINHAS));
+			throw new RegraNegocioException("Use até %s líderes por planilha.".formatted(Numeros.milhar(MAXIMO_LINHAS)));
 		}
 		return linhas;
 	}

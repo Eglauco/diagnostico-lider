@@ -1,0 +1,343 @@
+/*
+ * O fim da aula: o cartão da próxima aula (no canto, com a contagem) e, no fim do módulo ou do
+ * título, o cartão do meio (a avaliação do módulo, ou a conclusão com o desafio prático).
+ */
+.pl-fim {
+  position: absolute;
+  right: 36px;
+  bottom: calc(var(--pl-borda-baixo) + 118px);
+  animation: pl-fim-entra 300ms ease both;
+}
+@keyframes pl-fim-entra {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+.pl-fim-cartao {
+  display: grid;
+  gap: 8px;
+  width: min(380px, calc(100vw - 72px));
+  padding: 20px 22px;
+  border-radius: 12px;
+  background: rgba(30, 31, 34, 0.96);
+}
+.pl-fim-cartao small,
+.pl-fim-dialogo small {
+  color: var(--pl-destaque);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.pl-fim-cartao b {
+  font-size: 18px;
+}
+.pl-fim-resumo {
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.pl-fim-botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 6px;
+}
+.pl-fim-principal,
+.pl-fim-secundario {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 8px;
+  font: 700 15px/1.2 var(--pl-fonte);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.pl-fim-principal {
+  background: #fff;
+  color: #0b0b0c;
+}
+.pl-fim-principal:hover {
+  background: rgba(255, 255, 255, 0.85);
+}
+.pl-fim-secundario {
+  background: rgba(128, 130, 138, 0.42);
+  color: #fff;
+}
+.pl-fim-secundario:hover {
+  background: rgba(128, 130, 138, 0.62);
+}
+.pl-fim-principal:focus-visible,
+.pl-fim-secundario:focus-visible,
+.pl-fim-fechar:focus-visible,
+.pl-fim-marcar:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+/* O cartão do meio, sobre o vídeo escurecido (rola se a tela for baixa, como o celular deitado). */
+.pl-fim-fundo {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  overflow-y: auto;
+  padding: var(--pl-borda-topo) var(--pl-borda-direita) var(--pl-borda-baixo) var(--pl-borda-esquerda);
+  background: rgba(0, 0, 0, 0.72);
+  animation: pl-fim-aparece 300ms ease both;
+}
+@keyframes pl-fim-aparece {
+  from {
+    opacity: 0;
+  }
+}
+.pl-fim-dialogo {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  width: min(500px, 100%);
+  margin: auto;
+  padding: 30px 28px 26px;
+  border-radius: 18px;
+  background: #1e1f22;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+  animation: pl-fim-entra 360ms cubic-bezier(0.25, 0.8, 0.25, 1) both;
+}
+.pl-fim-dialogo h2 {
+  margin: 0;
+  padding-right: 32px;
+  font-family: var(--pl-fonte-titulo);
+  font-size: clamp(24px, 3vw, 32px);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.pl-fim-dialogo > p {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 16px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.pl-fim-fechar {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: rgba(255, 255, 255, 0.75);
+  cursor: pointer;
+}
+.pl-fim-fechar:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+.pl-fim-selo {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: 4px;
+  border-radius: 14px;
+  background: rgba(47, 203, 107, 0.16);
+  color: var(--pl-destaque);
+}
+
+/* A conclusão: a curva da carreira se desenha e o desafio prático fica em destaque. */
+.pl-fim-conclusao {
+  justify-items: center;
+  text-align: center;
+}
+.pl-fim-conclusao h2 {
+  padding: 0 24px;
+}
+.pl-fim-conclusao .pl-fim-botoes {
+  justify-content: center;
+}
+.pl-fim-curva {
+  width: 88px;
+  height: auto;
+  margin-bottom: 4px;
+  overflow: visible;
+}
+.pl-fim-traco {
+  fill: none;
+  stroke: var(--pl-destaque);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: pl-fim-desenha 1400ms cubic-bezier(0.65, 0, 0.35, 1) 250ms forwards;
+}
+.pl-fim-ponto {
+  fill: var(--pl-destaque);
+  opacity: 0;
+  transform-origin: 19.6px 6.4px;
+  animation: pl-fim-ponto 500ms cubic-bezier(0.34, 1.56, 0.64, 1) 1550ms forwards;
+}
+@keyframes pl-fim-desenha {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes pl-fim-ponto {
+  from {
+    opacity: 0;
+    transform: scale(0.2);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.pl-fim-desafio {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  margin-top: 6px;
+  padding: 16px 18px;
+  border: 1px solid rgba(47, 203, 107, 0.35);
+  border-radius: 12px;
+  background: rgba(47, 203, 107, 0.08);
+  text-align: left;
+}
+.pl-fim-desafio h3 {
+  margin: 0;
+  color: var(--pl-destaque);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.pl-fim-desafio p {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.pl-fim-marcar {
+  display: inline-flex;
+  justify-self: start;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 18px;
+  border: 1.5px solid rgba(255, 255, 255, 0.5);
+  border-radius: 999px;
+  background: none;
+  color: #fff;
+  font: 600 15px/1 var(--pl-fonte);
+  cursor: pointer;
+}
+.pl-fim-marcar:hover {
+  border-color: #fff;
+}
+.pl-fim-desafio.feito .pl-fim-marcar {
+  border-color: var(--pl-destaque);
+  background: var(--pl-destaque);
+  color: var(--pl-sobre-destaque);
+}
+
+/* O certificado na conclusão: pronto, um pedaço do papel branco da marca (o friso marinho e a tinta
+   marinho); faltando a avaliação, no escuro, com o que falta. */
+.pl-fim-certificado {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
+  margin-top: 6px;
+  padding: 14px 16px 14px 20px;
+  overflow: clip;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: inset 5px 0 0 #0b2a55;
+  color: #0b2a55;
+  text-align: left;
+  animation: pl-fim-entra 360ms cubic-bezier(0.25, 0.8, 0.25, 1) both;
+}
+.pl-fim-certificado app-icone {
+  margin-top: 1px;
+  color: #1f8a4c;
+}
+.pl-fim-certificado p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.pl-fim-certificado strong {
+  font-weight: 700;
+}
+.pl-fim-certificado.pendente {
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.88);
+}
+.pl-fim-certificado.pendente {
+  box-shadow: inset 5px 0 0 rgba(255, 255, 255, 0.24);
+}
+.pl-fim-certificado.pendente app-icone {
+  color: var(--pl-destaque);
+}
+.pl-fim-certificado.pendente strong {
+  color: #fff;
+}
+.pl-fim-erro {
+  margin: 0;
+  color: #ffb3ab;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.pl-fim-principal:disabled {
+  cursor: progress;
+  opacity: 0.8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pl-fim-certificado {
+    animation: none;
+  }
+  .pl-fim,
+  .pl-fim-fundo,
+  .pl-fim-dialogo {
+    animation: none;
+  }
+  .pl-fim-traco {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+  .pl-fim-ponto {
+    animation: none;
+    opacity: 1;
+  }
+}
+
+@media (max-width: 799px) {
+  .pl-fim {
+    right: var(--pl-borda-direita);
+    left: var(--pl-borda-esquerda);
+    bottom: calc(var(--pl-borda-baixo) + 100px);
+  }
+  .pl-fim-cartao {
+    width: auto;
+  }
+  .pl-fim-dialogo {
+    padding: 26px 20px 20px;
+  }
+  .pl-fim-botoes > * {
+    flex: 1 1 auto;
+  }
+}

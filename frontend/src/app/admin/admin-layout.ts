@@ -9,7 +9,7 @@ import { DialogoMinhaSenha } from './acesso/dialogo-minha-senha';
 import { MenuConta } from './acesso/menu-conta';
 import { SessaoPainel } from './acesso/sessao';
 
-type Secao = 'empresas' | 'geral' | 'marca' | 'usuarios' | null;
+type Secao = 'empresas' | 'geral' | 'marca' | 'usuarios' | null | 'conteudos';
 
 @Component({
   selector: 'app-admin-layout',
@@ -17,37 +17,59 @@ type Secao = 'empresas' | 'geral' | 'marca' | 'usuarios' | null;
   host: { class: 'block min-h-dvh' },
   styles: `
     .aba {
+      position: relative;
       align-items: center;
       min-height: 36px;
-      padding: 0 14px;
+      padding: 0 10px;
       border-radius: 999px;
       color: var(--color-abeto-2);
       font-size: 14px;
       font-weight: 600;
+      white-space: nowrap;
       transition: background-color 180ms, color 180ms;
+    }
+    /* O desenho tem 36 px de altura; o toque pega 48 px (o respiro do menu em volta). */
+    .aba::before {
+      content: '';
+      position: absolute;
+      inset: -6px -1px;
     }
     .aba:hover { color: var(--color-abeto); }
     .aba[aria-current='page'] { background: var(--color-abeto); color: #fff; }
+    /* Celular bem estreito (abaixo de 360 px): um pouco mais justo para as três seções caberem. */
+    @media (width < 22.5rem) {
+      .aba { padding: 0 8px; font-size: 13px; }
+    }
+    @media (width >= 40rem) {
+      .aba { padding: 0 14px; }
+    }
   `,
   template: `
     <header class="sticky top-0 z-30 border-b border-linha/80 bg-nevoa/85 backdrop-blur-md">
-      <div class="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-6">
-        <a routerLink="/administrador/empresas" class="flex shrink-0 items-center gap-3 rounded-xl" aria-label="Painel do administrador, início (empresas)">
+      <!-- No computador, três colunas: o menu fica no centro da página, não só entre a marca e a conta. -->
+      <div class="mx-auto flex h-16 max-w-pagina items-center justify-between gap-2 px-4 sm:px-6 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:px-8">
+        <a routerLink="/administrador/empresas" class="flex shrink-0 items-center gap-3 rounded-xl lg:justify-self-start" aria-label="Painel do administrador, início (empresas)">
           <app-marca [compacta]="true" />
-          <span class="hidden rounded-full bg-abeto px-2.5 py-1 text-[11px] font-semibold tracking-[0.08em] text-white uppercase md:inline">Admin</span>
+          <span class="hidden rounded-full bg-abeto px-2.5 py-1 text-[11px] font-semibold tracking-[0.08em] text-white uppercase lg:inline">Admin</span>
         </a>
 
-        <nav class="flex items-center gap-0.5 rounded-full bg-white/70 p-1 ring-1 ring-linha" aria-label="Seções do painel">
+        <!--
+          O menu cabe em qualquer largura: no celular, Empresas, Geral e Conteúdos (Sua marca e Usuários
+          ficam no menu da conta); do tablet pequeno em diante, as cinco seções; o nome da marca entra
+          a partir de 768 px, e o selo Admin e o "Diagnóstico Geral" por extenso, no computador. Se
+          ainda faltar espaço (letra maior, por exemplo), o menu rola de lado em vez de empurrar a página.
+        -->
+        <nav class="flex min-w-0 items-center gap-0.5 overflow-x-auto rounded-full bg-white/70 p-1.5 ring-1 ring-linha [scrollbar-width:none]" aria-label="Seções do painel">
           <a routerLink="/administrador/empresas" class="aba inline-flex" [attr.aria-current]="secao() === 'empresas' ? 'page' : null">Empresas</a>
-          <!-- No celular, "Geral" para caber ao lado da marca e da conta. -->
           <a routerLink="/administrador/geral" class="aba inline-flex" aria-label="Diagnóstico Geral" [attr.aria-current]="secao() === 'geral' ? 'page' : null">
-            <span class="sm:hidden">Geral</span><span class="hidden sm:inline">Diagnóstico Geral</span>
+            <span class="lg:hidden">Geral</span><span class="hidden lg:inline">Diagnóstico Geral</span>
           </a>
-          <a routerLink="/administrador/sua-marca" class="aba hidden md:inline-flex" [attr.aria-current]="secao() === 'marca' ? 'page' : null">Sua marca</a>
+          <a routerLink="/administrador/conteudos" class="aba inline-flex" [attr.aria-current]="secao() === 'conteudos' ? 'page' : null">Conteúdos</a>
+          <a routerLink="/administrador/sua-marca" class="aba hidden sm:inline-flex" [attr.aria-current]="secao() === 'marca' ? 'page' : null">Sua marca</a>
           <a routerLink="/administrador/usuarios" class="aba hidden sm:inline-flex" [attr.aria-current]="secao() === 'usuarios' ? 'page' : null">Usuários</a>
         </nav>
 
-        <app-menu-conta (trocarSenha)="dialogoSenha().abrir()" />
+        <app-menu-conta class="shrink-0 lg:justify-self-end" (trocarSenha)="dialogoSenha().abrir()" />
       </div>
     </header>
     <router-outlet />
@@ -72,6 +94,7 @@ export class AdminLayout {
     if (url.startsWith('/administrador/geral')) return 'geral';
     if (url.startsWith('/administrador/usuarios')) return 'usuarios';
     if (url.startsWith('/administrador/sua-marca')) return 'marca';
+    if (url.startsWith('/administrador/conteudos')) return 'conteudos';
     // O diagnóstico de um líder pode ser de uma empresa ou do link geral: nenhuma aba acesa.
     if (url.startsWith('/administrador/diagnosticos')) return null;
     return 'empresas';

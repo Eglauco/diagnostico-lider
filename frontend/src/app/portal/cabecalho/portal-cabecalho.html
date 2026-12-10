@@ -5,7 +5,7 @@
 
   <nav class="pl-menu" aria-label="Principal">
     <ul>
-      @for (item of menu; track item.link) {
+      @for (item of menu(); track item.link) {
         <li>
           <a
             [routerLink]="item.link"
@@ -26,7 +26,7 @@
     </button>
     @if (aberto() === 'navegar') {
       <ul class="pl-painel pl-painel-navegar" animate.enter="pl-painel-entra">
-        @for (item of menu; track item.link) {
+        @for (item of menu(); track item.link) {
           <li>
             <a [routerLink]="item.link" routerLinkActive="ativo" [routerLinkActiveOptions]="{ exact: item.exato }">{{ item.rotulo }}</a>
           </li>
@@ -44,7 +44,7 @@
         #campo
         type="search"
         class="pl-busca-campo"
-        placeholder="Trilhas, aulas, mentores e temas"
+        placeholder="Conteúdos, aulas, mentores e temas"
         aria-label="Buscar no portal"
         enterkeyhint="search"
         autocomplete="off"
@@ -62,34 +62,39 @@
     </div>
 
     <div class="pl-avisos" data-menu>
-      <button
-        type="button"
-        class="pl-icone-botao"
-        (click)="alternar('avisos')"
-        [attr.aria-expanded]="aberto() === 'avisos'"
-        [attr.aria-label]="avisosVistos() ? 'Notificações' : 'Notificações: ' + avisos.length + ' novas'"
+      <!-- No celular, o sino abre a página de avisos (o voltar do aparelho fecha); no computador, o painel. -->
+      <a
+        class="pl-icone-botao pl-sino-link"
+        routerLink="/portal-lider/avisos"
+        routerLinkActive
+        [routerLinkActiveOptions]="{ exact: true }"
+        ariaCurrentWhenActive="page"
+        [attr.aria-label]="rotuloDoSino()"
       >
         <app-icone nome="sino" [tamanho]="24" />
-        @if (!avisosVistos()) {
-          <span class="pl-contador" aria-hidden="true">{{ avisos.length }}</span>
+        @if (contador(); as n) {
+          <span class="pl-contador" aria-hidden="true">{{ n }}</span>
+        }
+      </a>
+      <button
+        type="button"
+        class="pl-icone-botao pl-sino-botao"
+        (click)="alternar('avisos')"
+        [attr.aria-expanded]="aberto() === 'avisos'"
+        [attr.aria-label]="rotuloDoSino()"
+      >
+        <app-icone nome="sino" [tamanho]="24" />
+        @if (contador(); as n) {
+          <span class="pl-contador" aria-hidden="true">{{ n }}</span>
         }
       </button>
       @if (aberto() === 'avisos') {
-        <div class="pl-painel pl-painel-avisos" animate.enter="pl-painel-entra">
-          <ul>
-            @for (aviso of avisos; track aviso.titulo) {
-              <li>
-                <a class="pl-aviso" [routerLink]="[]" [queryParams]="{ t: aviso.titulo }" queryParamsHandling="merge" [state]="manter">
-                  <span class="pl-aviso-foto"><img [ngSrc]="aviso.foto + '?ar=16:9'" fill sizes="(min-width: 600px) 8vw, 30vw" alt="" /></span>
-                  <span class="pl-aviso-texto">
-                    {{ aviso.texto }}
-                    <small>{{ aviso.quando }}</small>
-                  </span>
-                </a>
-              </li>
-            }
-          </ul>
-        </div>
+        <app-painel-de-avisos
+          class="pl-painel pl-painel-avisos"
+          role="region"
+          aria-labelledby="painel-avisos-titulo"
+          animate.enter="pl-painel-entra"
+        />
       }
     </div>
 
@@ -113,14 +118,26 @@
               <small>{{ conta.pessoa()?.email }}</small>
             </span>
           </p>
+          @if (conta.pessoa()?.empresaDoLider; as empresa) {
+            <p class="pl-perfil-privacidade">
+              {{ empresa }} acompanha o que você assiste aqui, por quanto tempo e as notas das avaliações. O resultado individual
+              do seu diagnóstico, não.
+            </p>
+          }
           <ul>
             <li><a routerLink="/portal-lider/minha-jornada">Minha jornada</a></li>
             <li><a routerLink="/portal-lider/minha-jornada" fragment="minha-lista">Minha lista</a></li>
             <li><a routerLink="/portal-lider/temas">Navegar por tema</a></li>
-            <!-- Conta única: o gestor vai para o painel da empresa já conectado. -->
-            @for (empresa of conta.pessoa()?.empresas ?? []; track empresa.codigo) {
-              @if (empresa.codigo) {
-                <li><a [routerLink]="['/portal-gestor', empresa.codigo]">Portal do Gestor · {{ empresa.nome }}</a></li>
+            <li><a routerLink="/portal-lider/mentores">Mentores</a></li>
+            <li><a routerLink="/portal-lider/avisos/preferencias">Avisos e e-mails</a></li>
+            <!-- Conta única: o gestor vai para o painel da empresa já conectado; a equipe do painel escolhe entre todas. -->
+            @if (conta.equipe()) {
+              <li><a routerLink="/portal-gestor">Portal do Gestor · todas as empresas</a></li>
+            } @else {
+              @for (empresa of conta.pessoa()?.empresas ?? []; track empresa.codigo) {
+                @if (empresa.codigo) {
+                  <li><a [routerLink]="['/portal-gestor', empresa.codigo]">Portal do Gestor · {{ empresa.nome }}</a></li>
+                }
               }
             }
           </ul>

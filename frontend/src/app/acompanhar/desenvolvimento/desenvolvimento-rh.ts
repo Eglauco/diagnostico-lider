@@ -1,10 +1,10 @@
-import { NgTemplateOutlet } from '@angular/common';
+import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { afterNextRender, Component, computed, DOCUMENT, effect, ElementRef, inject, Injector, input, output, untracked, viewChild } from '@angular/core';
 
 import { preconectar } from '../../portal/imagens';
 import { PainelRh, ResultadoRh } from '../rh-api';
 import { Secao, SECOES } from './copiloto';
-import { DadosDaAba, Periodo } from './dados-da-aba';
+import { DadosDaAba, FichaDoPainel, ModoDaAba, Periodo } from './dados-da-aba';
 import { EscolhasRh } from './escolhas-rh';
 import { FolhasRh } from './folhas-rh';
 import { SecaoConteudos } from './secao-conteudos';
@@ -17,12 +17,19 @@ import { SecaoVisaoGeral } from './secao-visao-geral';
 /**
  * A aba Desenvolvimento do Portal do Gestor: como os líderes estão se desenvolvendo no Portal do
  * Líder, em seis seções (visão geral, líderes, conteúdos, metas e PDI, engajamento e impacto) com
- * um filtro de período e cargo que vale para todas. A seção fica no endereço (?secao=) e o painel de
- * um líder também (?lider=). Os números são de exemplo até o portal medir as aulas.
+ * um filtro de período e cargo que vale para todas. A seção fica no endereço (?secao=), e o painel de
+ * um líder (?lider=) e o de um conteúdo (?conteudo=) também. O uso do portal é de verdade (o que o
+ * player mede); metas e PDI, engajamento e impacto ainda são de exemplo e levam o selo.
  */
+const EXEMPLO_NAS_SECOES: Partial<Record<Secao, string>> = {
+  metas: 'O PDI e os conteúdos obrigatórios ainda são de exemplo. A meta do mês já conta o tempo de verdade no portal.',
+  engajamento: 'Pontos, níveis, medalhas, ranking e mentorias ainda são de exemplo.',
+  impacto: 'Avaliações, desafios, pesquisa com a equipe e o novo diagnóstico ainda são de exemplo.',
+};
+
 @Component({
   selector: 'app-desenvolvimento-rh',
-  imports: [NgTemplateOutlet, FolhasRh, SecaoVisaoGeral, SecaoLideres, SecaoConteudos, SecaoMetas, SecaoEngajamento, SecaoImpacto],
+  imports: [DecimalPipe, NgTemplateOutlet, FolhasRh, SecaoVisaoGeral, SecaoLideres, SecaoConteudos, SecaoMetas, SecaoEngajamento, SecaoImpacto],
   providers: [DadosDaAba],
   host: { class: 'block' },
   templateUrl: './desenvolvimento-rh.html',
@@ -34,12 +41,20 @@ export class DesenvolvimentoRh {
   readonly empresaId = input.required<number>();
   /** ?lider=: o painel de um líder aberto (o "voltar" do navegador fecha). */
   readonly liderAberto = input<number | null>(null);
+  /** ?conteudo=: o painel de um conteúdo aberto (o "voltar" do navegador fecha). */
+  readonly conteudoAberto = input<string | null>(null);
   /** ?secao=: a seção aberta (sem nada, a visão geral). */
   readonly secao = input<string | undefined>();
+  /** O painel do administrador abre a aba só para olhar, com a ficha dele no topo de cada líder. */
+  readonly modo = input<ModoDaAba>('gestor');
+  readonly fichaDoLider = input<FichaDoPainel | null>(null);
 
   readonly abrirLider = output<number>();
   readonly trocarLider = output<number>();
   readonly fecharLider = output<void>();
+  readonly abrirConteudo = output<string>();
+  readonly trocarConteudo = output<string>();
+  readonly fecharConteudo = output<void>();
   readonly verParticipacao = output<void>();
   readonly trocarSecao = output<Secao>();
 
@@ -51,26 +66,39 @@ export class DesenvolvimentoRh {
   protected readonly secoes = SECOES;
   protected readonly periodos: Periodo[] = [7, 30, 90];
   protected readonly secaoAtual = computed<Secao>(() => SECOES.find((s) => s.id === this.secao())?.id ?? 'visao');
-  /** O que espera o gestor em cada seção (por enquanto, os desafios para validar). */
-  protected readonly pendentes = computed<Partial<Record<Secao, number>>>(() => ({ impacto: this.dados.desafios().aguardando.length }));
+  /** O que espera o gestor em cada seção (por enquanto, os desafios para validar). No painel, nada espera. */
+  protected readonly pendentes = computed<Partial<Record<Secao, number>>>(() =>
+    this.dados.doPainel() ? {} : { impacto: this.dados.desafios().aguardando.length },
+  );
+
+  /** As seções que ainda não medem: o selo diz o que é de exemplo nelas. */
+  protected readonly exemploDaSecao = computed(() => EXEMPLO_NAS_SECOES[this.secaoAtual()] ?? null);
 
   private destino: { secao: Secao; ancora?: string } | null = null;
 
   constructor() {
     preconectar(this.documento);
     const escolhas = inject(EscolhasRh);
-    this.dados.ligar({ painel: this.painel, resultado: this.resultado, empresaId: this.empresaId });
+    this.dados.ligar({
+      painel: this.painel,
+      resultado: this.resultado,
+      empresaId: this.empresaId,
+      modo: this.modo,
+      fichaDoLider: this.fichaDoLider,
+    });
     this.dados.aoAbrirLider = (id) => this.abrirLider.emit(id);
+    this.dados.aoAbrirConteudo = (id) => this.abrirConteudo.emit(id);
     this.dados.aoIrPara = (secao, ancora) => this.irPara(secao, ancora);
 
     effect(() => {
       const id = this.empresaId();
       untracked(() => {
-        this.dados.indicacoes.usar(id);
         escolhas.usar(id);
+        void this.dados.carregarUso();
       });
     });
     effect(() => this.dados.liderAberto.set(this.liderAberto()));
+    effect(() => this.dados.conteudoAberto.set(this.conteudoAberto()));
 
     // Trocou de seção: depois de desenhar a nova, rola até o começo dela (ou até o bloco pedido).
     effect(() => {

@@ -25,11 +25,11 @@ spring:
       enabled: true
   thymeleaf:
     cache: ${THYMELEAF_CACHE:true}
-  # Upload da logomarca (o painel já reduz a imagem antes de enviar).
+  # Uploads do painel: a logomarca e as fotos chegam já reduzidas; os materiais de apoio dos conteúdos têm até 20 MB.
   servlet:
     multipart:
-      max-file-size: 3MB
-      max-request-size: 3MB
+      max-file-size: 21MB
+      max-request-size: 22MB
 
 server:
   port: ${PORT:8080}
@@ -89,6 +89,28 @@ app:
     segredo: ${S3_SECRET_ACCESS_KEY:}
     estilo-caminho: ${S3_PATH_STYLE:false}
     pasta-local: ${ARMAZENAMENTO_PASTA:.arquivos}
+  # Quem emite os certificados do Portal do Líder. O CNPJ sai só se preenchido. Sem o nome da
+  # assinatura, o certificado sai sem a linha dela (a autenticidade vem do código e do QR Code).
+  # linkedin-organizacao: o id (número) da página no LinkedIn, para o "Adicionar ao perfil".
+  certificado:
+    emissor: ${CERTIFICADO_EMISSOR:Alê Prates}
+    cnpj: ${CERTIFICADO_CNPJ:}
+    assinatura: ${CERTIFICADO_ASSINATURA:}
+    cargo: ${CERTIFICADO_CARGO:}
+    linkedin-organizacao: ${CERTIFICADO_LINKEDIN_ORGANIZACAO:}
+  # Os avisos do Portal do Líder. O resumo semanal por e-mail ("Sua semana") só sai com
+  # RESUMO_SEMANAL_ATIVO=true (no Railway). Localmente fica desligado: o e-mail de desenvolvimento sai
+  # de verdade (desviado). Começa no dia e na hora de Brasília e sai em lotes, com uma pausa entre os e-mails.
+  avisos:
+    resumo-semanal:
+      ativo: ${RESUMO_SEMANAL_ATIVO:false}
+      dia: ${RESUMO_SEMANAL_DIA:MONDAY}
+      hora: ${RESUMO_SEMANAL_HORA:7}
+      lote: ${RESUMO_SEMANAL_LOTE:100}
+      pausa: ${RESUMO_SEMANAL_PAUSA:600ms}
+      # Quantos resumos por dia, no máximo (0: sem teto). No plano gratuito do Resend (100 e-mails por dia),
+      # um teto deixa cota para o código de acesso e os PDFs; o resto sai no dia seguinte.
+      teto: ${RESUMO_SEMANAL_TETO:0}
   # Primeiro usuário do painel: criado na subida só se a tabela de usuários estiver vazia.
   acesso-inicial:
     nome: ${ADMIN_NOME:Administrador}

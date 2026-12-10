@@ -21,6 +21,8 @@ export function rotaDaEmpresa(e: EmpresaDoGestor): (string | number)[] {
 export interface GestorRh {
   email: string;
   empresas: EmpresaDoGestor[];
+  /** É da equipe do painel: vê todas as empresas. */
+  equipe: boolean;
 }
 
 export type SituacaoLider = 'COMECOU' | 'ABRIU' | 'NAO_ABRIU' | 'RESPONDEU';
@@ -172,8 +174,8 @@ export interface DadosRh {
   faixaDaMedia: FaixaRh;
   faixas: FaixaRh[];
   destaques: { codigo: string; titulo: string; texto: string }[];
-  /** Um por líder, sem identificação, em ordem de índice. */
-  pontos: { indice: number; faixa: string }[];
+  /** Quantos líderes concluíram com cada índice e faixa (somados, sem identificação), em ordem de índice. */
+  pontos: { indice: number; faixa: string; quantidade: number }[];
   limites: { alerta: number; forte: number };
   dimensoes: DimensaoRh[];
   porCargo: PorCargoRh | null;

@@ -1,24 +1,28 @@
 import { IMAGE_LOADER, NgOptimizedImage, NgTemplateOutlet } from '@angular/common';
-import { afterNextRender, Component, computed, ElementRef, input, output, signal, viewChild } from '@angular/core';
+import { afterNextRender, Component, computed, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
 
-import { buscar, disponivel, duracao, nomeDoTipo, Titulo, TITULOS } from '../../portal/catalogo';
+import { numero } from '../../compartilhado/formatos';
+import { buscar, disponivel, duracao, nomeDaCategoria, Titulo } from '../../portal/catalogo';
 import { carregarImagem } from '../../portal/imagens';
 import { primeiroNome } from '../rh-api';
+import { AvisoDaAba } from './aviso-da-aba';
 import { FocoDaIndicacao } from './copiloto';
-import { dimensaoDe, EvolucaoDoLider } from './dados-exemplo';
+import { DadosDaAba } from './dados-da-aba';
+import { EvolucaoDoLider } from './dados-exemplo';
 import { Indicacao } from './mensagens-portal';
-import { haQuanto } from './situacoes';
+import { haQuanto, porcentagem } from './situacoes';
+import { usoDe } from './uso-real';
 
 const porPopularidade = (lista: Titulo[]) => [...lista].sort((a, b) => b.popularidade - a.popularidade);
 
 /**
- * Indicar uma trilha ou palestra do Portal do Líder a um líder (ou a vários). Abre com as sugestões
- * para a dimensão mais frágil do grupo; com um líder só, marca o que ele já concluiu, o que está
+ * Indicar um conteúdo do Portal do Líder a um líder (ou a vários). Abre com as sugestões para a
+ * dimensão mais frágil do grupo e, depois, os conteúdos de cada categoria; com um líder só, marca o que ele já concluiu, o que está
  * fazendo e o que já foi indicado. Depois de indicar, a página oferece a mensagem pronta.
  */
 @Component({
   selector: 'app-indicar-rh',
-  imports: [NgOptimizedImage, NgTemplateOutlet],
+  imports: [AvisoDaAba, NgOptimizedImage, NgTemplateOutlet],
   providers: [{ provide: IMAGE_LOADER, useValue: carregarImagem }],
   styleUrls: ['../acompanhar.css', './folha.css'],
   template: `
@@ -35,7 +39,7 @@ const porPopularidade = (lista: Titulo[]) => [...lista].sort((a, b) => b.popular
         </div>
 
         <div class="px-5 pt-3 lg:px-7">
-          <label for="indicar-busca" class="sr-only">Buscar trilha ou palestra</label>
+          <label for="indicar-busca" class="sr-only">Buscar conteúdo</label>
           <div class="relative">
             <svg class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-abeto-3" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" stroke-linecap="round" /></svg>
             <input
@@ -62,33 +66,30 @@ const porPopularidade = (lista: Titulo[]) => [...lista].sort((a, b) => b.popular
               }
             </ul>
           } @else {
-            <section class="mt-3" aria-labelledby="indicar-sugestoes">
-              <h3 id="indicar-sugestoes" class="text-[15px] font-semibold">{{ foco()?.rotulo ?? 'Para ' + dimensao() + ', o ponto mais frágil do grupo' }}</h3>
-              <ul class="mt-1">
-                @for (t of sugeridos(); track t.id) {
-                  <ng-container [ngTemplateOutlet]="item" [ngTemplateOutletContext]="{ $implicit: t }" />
-                }
-              </ul>
-            </section>
-            <section class="mt-5" aria-labelledby="indicar-trilhas">
-              <h3 id="indicar-trilhas" class="secao-titulo">Trilhas</h3>
-              <ul class="mt-1">
-                @for (t of trilhas(); track t.id) {
-                  <ng-container [ngTemplateOutlet]="item" [ngTemplateOutletContext]="{ $implicit: t }" />
-                }
-              </ul>
-            </section>
-            <section class="mt-5" aria-labelledby="indicar-palestras">
-              <h3 id="indicar-palestras" class="secao-titulo">Palestras</h3>
-              <ul class="mt-1">
-                @for (t of palestras(); track t.id) {
-                  <ng-container [ngTemplateOutlet]="item" [ngTemplateOutletContext]="{ $implicit: t }" />
-                }
-              </ul>
-            </section>
+            @if (sugeridos().length) {
+              <section class="mt-3" aria-labelledby="indicar-sugestoes">
+                <h3 id="indicar-sugestoes" class="text-[15px] font-semibold">{{ rotuloDasSugestoes() }}</h3>
+                <ul class="mt-1">
+                  @for (t of sugeridos(); track t.id) {
+                    <ng-container [ngTemplateOutlet]="item" [ngTemplateOutletContext]="{ $implicit: t }" />
+                  }
+                </ul>
+              </section>
+            }
+            @for (g of grupos(); track g.id) {
+              <section class="mt-5" [attr.aria-labelledby]="'indicar-categoria-' + g.id">
+                <h3 [id]="'indicar-categoria-' + g.id" class="secao-titulo">{{ g.titulo }}</h3>
+                <ul class="mt-1">
+                  @for (t of g.titulos; track t.id) {
+                    <ng-container [ngTemplateOutlet]="item" [ngTemplateOutletContext]="{ $implicit: t }" />
+                  }
+                </ul>
+              </section>
+            }
           }
         </div>
       </div>
+      <app-aviso-da-aba />
     </dialog>
 
     <ng-template #item let-t>
@@ -97,17 +98,17 @@ const porPopularidade = (lista: Titulo[]) => [...lista].sort((a, b) => b.popular
         <img [ngSrc]="t.foto + '?ar=16:9'" width="96" height="54" alt="" class="block shrink-0 rounded-xl bg-abeto/10 object-cover" />
         <span class="min-w-0 flex-1">
           <span class="block text-[15.5px] leading-snug font-semibold">{{ t.nome }}</span>
-          <span class="block text-[13px] text-abeto-2">{{ nomeDoTipo(t) }} · {{ duracao(t) }}{{ estado ? ' · ' + estado : '' }}</span>
+          <span class="block text-[13px] text-abeto-2">{{ categoriaDe(t) }} · {{ duracao(t) }}{{ estado ? ' · ' + estado : '' }}</span>
         </span>
         <button
           type="button"
-          class="inline-flex min-h-11 shrink-0 items-center rounded-full px-4 text-[14.5px] font-semibold transition"
+          class="inline-flex min-h-12 lg:min-h-11 shrink-0 items-center rounded-full px-4 text-[14.5px] font-semibold transition"
           [class]="concluiu(t) ? 'text-abeto-3' : 'bg-acao text-sobre-acao hover:bg-acao-forte'"
           [disabled]="concluiu(t)"
-          [attr.aria-label]="'Indicar ' + t.nome"
+          [attr.aria-label]="(concluiu(t) ? 'Já concluiu: ' : 'Indicar ') + t.nome"
           (click)="indicou.emit(t)"
         >
-          {{ concluiu(t) ? 'Concluída' : 'Indicar' }}
+          {{ concluiu(t) ? 'Concluído' : 'Indicar' }}
         </button>
       </li>
     </ng-template>
@@ -117,7 +118,7 @@ export class IndicarRh {
   readonly lideres = input.required<EvolucaoDoLider[]>();
   /** A dimensão mais frágil do grupo (as sugestões do topo). */
   readonly dimensao = input.required<string>();
-  /** Um foco no lugar da dimensão do grupo (as trilhas que fecham uma lacuna de competência). */
+  /** Um foco no lugar da dimensão do grupo (os conteúdos que fecham uma lacuna de competência). */
   readonly foco = input<FocoDaIndicacao | null>(null);
   /** O que já foi indicado ao líder (com um líder só). */
   readonly indicacoes = input<Indicacao[]>([]);
@@ -126,20 +127,40 @@ export class IndicarRh {
 
   private readonly folha = viewChild.required<ElementRef<HTMLDialogElement>>('folha');
   protected readonly busca = signal('');
-  protected readonly nomeDoTipo = nomeDoTipo;
   protected readonly duracao = duracao;
 
   protected readonly titulo = computed(() => {
     const lideres = this.lideres();
-    return lideres.length === 1 ? `Indicar para ${primeiroNome(lideres[0].lider.nome)}` : `Indicar para ${lideres.length} líderes`;
+    return lideres.length === 1 ? `Indicar para ${primeiroNome(lideres[0].lider.nome)}` : `Indicar para ${numero(lideres.length)} líderes`;
   });
-  private readonly todos = TITULOS.filter(disponivel);
-  protected readonly sugeridos = computed(
-    () => this.foco()?.titulos.slice(0, 4) ?? porPopularidade(this.todos.filter((t) => dimensaoDe(t) === this.dimensao())).slice(0, 4),
+  /** Os títulos do portal de verdade (o servidor só aceita indicar o que está publicado lá). */
+  private readonly dados = inject(DadosDaAba);
+  private readonly todos = computed(() => this.dados.titulosDoPortal());
+  /** Os do foco (a lacuna de competência) que estão no portal; sem eles, vale a dimensão mais frágil. */
+  private readonly doFoco = computed(() => {
+    const doPortal = new Set(this.todos().map((t) => t.id));
+    return (this.foco()?.titulos ?? []).filter((t) => doPortal.has(t.id));
+  });
+  protected readonly rotuloDasSugestoes = computed(() =>
+    this.doFoco().length && this.foco() ? this.foco()!.rotulo : `Para ${this.dimensao()}, o ponto mais frágil do grupo`,
   );
-  protected readonly trilhas = computed(() => porPopularidade(this.todos.filter((t) => t.tipo === 'trilha')));
-  protected readonly palestras = computed(() => porPopularidade(this.todos.filter((t) => t.tipo === 'palestra')));
-  protected readonly encontrados = computed(() => buscar(this.busca()).filter(disponivel));
+  protected readonly sugeridos = computed(() => {
+    const doFoco = this.doFoco();
+    if (doFoco.length) return doFoco.slice(0, 4);
+    return porPopularidade(this.todos().filter((t) => this.dados.dimensaoDoTitulo(t) === this.dimensao())).slice(0, 4);
+  });
+  /** Os conteúdos de cada categoria, na ordem do painel (os de uma categoria que não veio ficam no fim, em "Outros conteúdos"). */
+  protected readonly grupos = computed(() => {
+    const categorias = this.dados.categorias();
+    const todos = this.todos();
+    const grupos = categorias
+      .map((c) => ({ id: c.id, titulo: c.plural, titulos: porPopularidade(todos.filter((t) => t.categoria === c.id)) }))
+      .filter((g) => g.titulos.length);
+    const semCategoria = todos.filter((t) => !categorias.some((c) => c.id === t.categoria));
+    if (semCategoria.length) grupos.push({ id: '-outros', titulo: grupos.length ? 'Outros conteúdos' : 'Conteúdos', titulos: porPopularidade(semCategoria) });
+    return grupos;
+  });
+  protected readonly encontrados = computed(() => buscar(this.busca(), this.todos()).filter(disponivel));
 
   constructor() {
     afterNextRender(() => this.folha().nativeElement.showModal());
@@ -149,16 +170,20 @@ export class IndicarRh {
   protected estadoDe(t: Titulo): string | null {
     const lideres = this.lideres();
     if (lideres.length !== 1) return null;
-    const trilha = lideres[0].trilhas.find((x) => x.titulo.id === t.id);
-    if (trilha) return trilha.concluidaHa !== null ? 'concluída' : `em andamento, ${Math.round(trilha.progresso * 100)}%`;
-    if (lideres[0].palestras.some((p) => p.titulo.id === t.id)) return 'já assistiu';
+    const feito = usoDe(lideres[0])?.comecados[t.id];
+    if (feito?.concluido) return 'concluído';
+    if (feito) return `em andamento, ${porcentagem(feito.parte)}`;
     const indicacao = this.indicacoes().find((i) => i.tituloId === t.id);
-    return indicacao ? `indicada ${haQuanto(Math.floor((Date.now() - indicacao.quando) / 86_400_000))}` : null;
+    return indicacao ? `indicado ${haQuanto(Math.floor((Date.now() - indicacao.quando) / 86_400_000))}` : null;
+  }
+
+  protected categoriaDe(t: Titulo): string {
+    return nomeDaCategoria(t, this.dados.categorias());
   }
 
   protected concluiu(t: Titulo): boolean {
     const lideres = this.lideres();
-    return lideres.length === 1 && lideres[0].trilhas.some((x) => x.titulo.id === t.id && x.concluidaHa !== null);
+    return lideres.length === 1 && !!usoDe(lideres[0])?.comecados[t.id]?.concluido;
   }
 
   protected cliqueFora(evento: MouseEvent): void {

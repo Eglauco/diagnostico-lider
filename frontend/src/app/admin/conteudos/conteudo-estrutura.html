@@ -1,0 +1,215 @@
+<section class="bloco" aria-labelledby="titulo-estrutura">
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div class="min-w-0">
+      <h2 id="titulo-estrutura" class="bloco-titulo">Módulos e aulas</h2>
+      <p class="ajuda mt-1">
+        Cole o link do vídeo no Vimeo: a duração e a imagem vêm sozinhas. No fim de cada módulo, uma avaliação curta (opcional). Com uma aula só, o
+        portal toca o vídeo direto, sem a lista de aulas.
+      </p>
+    </div>
+    <p class="text-[14px] font-semibold text-abeto-2">{{ modulos().length === 1 ? '1 módulo' : modulos().length + ' módulos' }} · {{ total() }}</p>
+  </div>
+
+  <ol class="mt-5 space-y-4">
+    @for (m of modulos(); track m.chave; let mi = $index; let primeiro = $first; let ultimo = $last) {
+      <li class="modulo">
+        <div class="flex items-center gap-2">
+          <span class="numero-modulo" aria-hidden="true">{{ mi + 1 }}</span>
+          <label class="sr-only" [for]="'modulo-' + m.chave">Nome do módulo {{ mi + 1 }}</label>
+          <input #campoModulo [id]="'modulo-' + m.chave" class="campo-compacto min-w-0 flex-1 font-semibold" maxlength="120" [value]="m.nome" (input)="nomearModulo(mi, campoModulo.value)" [attr.aria-invalid]="!m.nome.trim()" />
+          <button type="button" class="botao-icone" [disabled]="primeiro" (click)="moverModulo(mi, -1)" [attr.aria-label]="'Subir o módulo ' + (mi + 1)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 15l6-6 6 6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </button>
+          <button type="button" class="botao-icone" [disabled]="ultimo" (click)="moverModulo(mi, 1)" [attr.aria-label]="'Descer o módulo ' + (mi + 1)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </button>
+          <button type="button" class="botao-icone perigo" [disabled]="modulos().length === 1" (click)="removerModulo(mi)" [attr.aria-label]="'Tirar o módulo ' + (mi + 1)">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </button>
+        </div>
+
+        <ol class="mt-3 space-y-2.5">
+          @for (a of m.aulas; track a.chave; let ai = $index; let aPrimeira = $first; let aUltima = $last) {
+            @let erroDaAula = errosDaAula()[a.chave];
+            <li class="aula">
+              <div class="flex items-center gap-2">
+                <span class="numero-aula">Aula {{ ai + 1 }}</span>
+                <label class="sr-only" [for]="'aula-' + a.chave">Nome da aula {{ ai + 1 }} do módulo {{ mi + 1 }}</label>
+                <input #campoAula [id]="'aula-' + a.chave" class="campo-compacto min-w-0 flex-1" maxlength="120" placeholder="Nome da aula" [value]="a.nome" (input)="alterarAula(mi, ai, { nome: campoAula.value })" [attr.aria-invalid]="!a.nome.trim()" />
+              </div>
+
+              <!-- O vídeo: o link, a busca no Vimeo, a duração e a imagem. -->
+              <div class="mt-2.5 flex flex-wrap items-center gap-2">
+                <label class="sr-only" [for]="'vimeo-' + a.chave">Link do vídeo no Vimeo</label>
+                <input
+                  #campoVimeo
+                  [id]="'vimeo-' + a.chave"
+                  type="url"
+                  inputmode="url"
+                  autocomplete="off"
+                  spellcheck="false"
+                  class="campo-compacto min-w-[220px] flex-1"
+                  placeholder="https://vimeo.com/…"
+                  [value]="a.vimeo ?? ''"
+                  (input)="mudarLink(mi, ai, campoVimeo.value)"
+                  (change)="buscarNoVimeo(mi, ai)"
+                  [attr.aria-describedby]="erroDaAula ? 'erro-' + a.chave : null"
+                />
+                <button type="button" class="botao-pequeno" [disabled]="!a.vimeo || buscando()[a.chave]" (click)="buscarNoVimeo(mi, ai)">
+                  {{ buscando()[a.chave] ? 'Buscando…' : 'Buscar no Vimeo' }}
+                </button>
+              </div>
+              <div class="mt-2 flex flex-wrap items-center gap-3">
+                @if (a.miniatura) {
+                  <img [src]="a.miniatura" alt="" class="miniatura" loading="lazy" />
+                }
+                @if (a.vimeo && a.segundos) {
+                  <span class="duracao">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                    {{ duracaoDoVideo(a.segundos) }}
+                  </span>
+                } @else if (a.vimeo) {
+                  <label class="flex items-center gap-2 text-[13.5px] font-semibold">
+                    Duração
+                    <input #campoDuracao class="campo-compacto w-28" inputmode="numeric" placeholder="12:30" (change)="alterarDuracao(mi, ai, campoDuracao.value)" />
+                  </label>
+                } @else {
+                  <span class="duracao sem-video">Sem vídeo ainda</span>
+                }
+              </div>
+              @if (erroDaAula) {
+                <p [id]="'erro-' + a.chave" class="erro-campo" role="alert">{{ erroDaAula }}</p>
+              }
+
+              <label class="sr-only" [for]="'resumo-' + a.chave">Resumo da aula</label>
+              <textarea #campoResumo [id]="'resumo-' + a.chave" class="area mt-2.5 min-h-[64px]!" rows="2" maxlength="400" placeholder="Resumo (opcional): o que o líder leva desta aula" [value]="a.resumo" (input)="alterarAula(mi, ai, { resumo: campoResumo.value })"></textarea>
+
+              <!-- Materiais de apoio: vão na hora, numa aula já salva. -->
+              <div class="mt-3">
+                @if (a.materiais.length) {
+                  <ul class="space-y-1.5">
+                    @for (mat of a.materiais; track mat.id) {
+                      <li class="material">
+                        <span class="rounded-md bg-white px-1.5 py-0.5 text-[11.5px] font-bold text-abeto-2">{{ tipoDo(mat) }}</span>
+                        <a [href]="mat.url" target="_blank" rel="noopener" class="-my-3.5 min-w-0 flex-1 truncate py-3.5 font-semibold underline decoration-linha underline-offset-4">{{ mat.nome }}</a>
+                        <span class="shrink-0 text-[12.5px] text-abeto-2">{{ tamanhoDo(mat) }}</span>
+                        <button type="button" class="botao-icone perigo" (click)="apagarMaterial(a, mat)" [attr.aria-label]="'Apagar o material ' + mat.nome">
+                          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round" /></svg>
+                        </button>
+                      </li>
+                    }
+                  </ul>
+                }
+                @if (a.id === null || sujo()) {
+                  <p class="mt-1.5 text-[13px] text-abeto-2">Salve os módulos e aulas para anexar materiais a esta aula.</p>
+                } @else {
+                  <label class="botao-pequeno mt-1.5 cursor-pointer" [class.opacity-50]="enviandoMaterial() === a.chave">
+                    <input type="file" class="sr-only" accept=".pdf,.docx,.xlsx,.pptx" [disabled]="enviandoMaterial() === a.chave" (change)="enviarMaterial(a, $event)" />
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M16.5 7.5l-7 7a2.1 2.1 0 0 0 3 3l7.4-7.4a4.2 4.2 0 0 0-6-6L6.6 11.5a6.3 6.3 0 0 0 9 9L20 16" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                    {{ enviandoMaterial() === a.chave ? 'Enviando…' : 'Anexar material' }}
+                  </label>
+                  <p class="mt-1 text-[12.5px] text-abeto-2">PDF, Word, Excel ou PowerPoint, até 20 MB.</p>
+                }
+              </div>
+
+              <div class="mt-3 flex flex-wrap items-center gap-1 border-t border-linha/70 pt-2">
+                <button type="button" class="botao-icone" [disabled]="aPrimeira" (click)="moverAula(mi, ai, -1)" [attr.aria-label]="'Subir a aula ' + (ai + 1)">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 15l6-6 6 6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                </button>
+                <button type="button" class="botao-icone" [disabled]="aUltima" (click)="moverAula(mi, ai, 1)" [attr.aria-label]="'Descer a aula ' + (ai + 1)">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                </button>
+                @if (modulos().length > 1) {
+                  <label class="sr-only" [for]="'mover-' + a.chave">Mudar a aula de módulo</label>
+                  <select #campoMover [id]="'mover-' + a.chave" class="h-12 rounded-full bg-white pr-8 pl-3 text-[14px] font-semibold ring-1 ring-linha lg:h-11" (change)="mudarDeModulo(mi, ai, campoMover)">
+                    <option value="">Mover para…</option>
+                    @for (outro of modulos(); track outro.chave; let oi = $index) {
+                      @if (oi !== mi) {
+                        <option [value]="oi">Módulo {{ oi + 1 }}: {{ outro.nome }}</option>
+                      }
+                    }
+                  </select>
+                }
+                <button type="button" class="botao-icone perigo ml-auto" (click)="removerAula(mi, ai)" [attr.aria-label]="'Tirar a aula ' + (ai + 1)">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                </button>
+              </div>
+            </li>
+          }
+        </ol>
+
+        <button type="button" class="adicionar mt-3" (click)="adicionarAula(mi)">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke-linecap="round" /></svg>
+          Adicionar aula
+        </button>
+
+        <!-- A avaliação do fim do módulo. -->
+        <details class="avaliacao mt-3 rounded-2xl bg-white px-3 ring-1 ring-linha/80" [open]="m.perguntas.length > 0 && !m.perguntas[0].id">
+          <summary>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M9 4.5h6v3H9zM7.5 6H6v14h12V6h-1.5M9 13.2l2 2 4-4.2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            Avaliação do módulo
+            <span class="text-[13.5px] font-normal text-abeto-2">· {{ m.perguntas.length === 0 ? 'sem perguntas' : m.perguntas.length === 1 ? '1 pergunta' : m.perguntas.length + ' perguntas' }}</span>
+            <svg class="seta ml-auto" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </summary>
+          <div class="space-y-3 pb-3">
+            @for (p of m.perguntas; track p.chave; let pi = $index) {
+              <div class="pergunta">
+                <div class="flex items-start gap-2">
+                  <label class="sr-only" [for]="'pergunta-' + p.chave">Pergunta {{ pi + 1 }}</label>
+                  <textarea #campoPergunta [id]="'pergunta-' + p.chave" class="area min-h-[64px]! flex-1" rows="2" maxlength="400" [placeholder]="'Pergunta ' + (pi + 1)" [value]="p.enunciado" (input)="alterarPergunta(mi, pi, { enunciado: campoPergunta.value })"></textarea>
+                  <button type="button" class="botao-icone perigo" (click)="removerPergunta(mi, pi)" [attr.aria-label]="'Tirar a pergunta ' + (pi + 1)">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M5 7h14M10 7V4.5h4V7M7 7l1 13h8l1-13" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                  </button>
+                </div>
+                <fieldset class="mt-2">
+                  <legend class="text-[13px] font-semibold text-abeto-2">Alternativas (marque a certa)</legend>
+                  <ul class="mt-1.5 space-y-1.5">
+                    @for (alt of p.alternativas; track alt.chave; let qi = $index) {
+                      <li class="alternativa">
+                        <input type="radio" [name]="'certa-' + p.chave" [checked]="alt.correta" (change)="marcarCerta(mi, pi, qi)" [attr.aria-label]="'Alternativa ' + (qi + 1) + ' é a certa'" />
+                        <label class="sr-only" [for]="'alt-' + alt.chave">Alternativa {{ qi + 1 }}</label>
+                        <input #campoAlt [id]="'alt-' + alt.chave" class="campo-compacto min-w-0 flex-1" maxlength="240" [placeholder]="'Alternativa ' + (qi + 1)" [value]="alt.texto" (input)="alterarAlternativa(mi, pi, qi, campoAlt.value)" />
+                        <button type="button" class="botao-icone" [disabled]="p.alternativas.length <= 2" (click)="removerAlternativa(mi, pi, qi)" [attr.aria-label]="'Tirar a alternativa ' + (qi + 1)">
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round" /></svg>
+                        </button>
+                      </li>
+                    }
+                  </ul>
+                  @if (p.alternativas.length < 5) {
+                    <button type="button" class="botao-pequeno mt-2" (click)="adicionarAlternativa(mi, pi)">Mais uma alternativa</button>
+                  }
+                </fieldset>
+                <label class="sr-only" [for]="'explicacao-' + p.chave">Explicação</label>
+                <textarea #campoExplicacao [id]="'explicacao-' + p.chave" class="area mt-2 min-h-[56px]!" rows="2" maxlength="600" placeholder="Por que esta é a resposta certa (opcional, só a equipe vê: o líder recebe só a nota)" [value]="p.explicacao" (input)="alterarPergunta(mi, pi, { explicacao: campoExplicacao.value })"></textarea>
+              </div>
+            }
+            @if (m.perguntas.length < 10) {
+              <button type="button" class="adicionar" (click)="adicionarPergunta(mi)">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke-linecap="round" /></svg>
+                Adicionar pergunta
+              </button>
+            }
+          </div>
+        </details>
+      </li>
+    }
+  </ol>
+
+  <button type="button" class="adicionar mt-4" (click)="adicionarModulo()">
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke-linecap="round" /></svg>
+    Adicionar módulo
+  </button>
+
+  @if (erro(); as e) {
+    <p class="erro-campo" role="alert">{{ e }}</p>
+  }
+  @if (sujo()) {
+    <div class="barra-salvar" role="region" aria-label="Alterações não salvas">
+      <span>Os módulos e aulas mudaram: falta salvar.</span>
+      <span class="flex gap-1">
+        <button type="button" class="descartar" (click)="descartar()">Desfazer</button>
+        <button type="button" class="salvar" [disabled]="salvando()" [attr.aria-busy]="salvando()" (click)="salvar()">{{ salvando() ? 'Salvando…' : 'Salvar' }}</button>
+      </span>
+    </div>
+  }
+</section>

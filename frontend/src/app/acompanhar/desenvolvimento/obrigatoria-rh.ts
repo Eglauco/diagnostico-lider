@@ -1,19 +1,21 @@
 import { IMAGE_LOADER, NgOptimizedImage } from '@angular/common';
 import { afterNextRender, Component, computed, ElementRef, inject, output, signal, viewChild } from '@angular/core';
 
-import { disponivel, duracao, TITULOS } from '../../portal/catalogo';
+import { disponivel, duracao, nomeDaCategoria, Titulo, umVideoSo } from '../../portal/catalogo';
+import { CATEGORIAS_DE_EXEMPLO, TITULOS_DE_EXEMPLO as TITULOS } from '../../portal/catalogo-exemplo';
 import { carregarImagem } from '../../portal/imagens';
+import { AvisoDaAba } from './aviso-da-aba';
 import { DadosDaAba } from './dados-da-aba';
 import { isoEm } from './dados-time';
 import { IconeDev } from './icone-dev';
 
 /**
- * Tornar uma trilha obrigatória: qual trilha, até quando e para quem (todos ou um cargo). Quem já
+ * Tornar um conteúdo obrigatório: qual conteúdo, até quando e para quem (todos ou um cargo). Quem já
  * começou continua de onde parou; o lembrete de prazo sai sozinho 3 dias antes (se a regra estiver ligada).
  */
 @Component({
   selector: 'app-obrigatoria-rh',
-  imports: [IconeDev, NgOptimizedImage],
+  imports: [AvisoDaAba, IconeDev, NgOptimizedImage],
   providers: [{ provide: IMAGE_LOADER, useValue: carregarImagem }],
   styleUrls: ['./folha.css', './secoes.css'],
   styles: `
@@ -56,8 +58,8 @@ import { IconeDev } from './icone-dev';
       <form class="flex max-h-[inherit] flex-col" (submit)="$event.preventDefault(); salvar()">
         <div class="flex items-start justify-between gap-3 px-5 pt-4 lg:px-7 lg:pt-6">
           <div class="min-w-0 pt-2">
-            <p class="sobretitulo">Trilha obrigatória</p>
-            <h2 id="obrigatoria-titulo" class="display mt-1 text-[26px] leading-tight font-bold">Escolha a trilha e o prazo</h2>
+            <p class="sobretitulo">Conteúdo obrigatório</p>
+            <h2 id="obrigatoria-titulo" class="display mt-1 text-[26px] leading-tight font-bold">Escolha o conteúdo e o prazo</h2>
           </div>
           <button type="button" class="folha-fechar -mr-2 shrink-0" (click)="folha.close()" aria-label="Fechar">
             <app-icone-dev nome="fechar" [tamanho]="20" [traco]="2.4" />
@@ -65,21 +67,21 @@ import { IconeDev } from './icone-dev';
         </div>
         <div class="min-h-0 flex-1 overflow-y-auto px-5 pb-[max(24px,env(safe-area-inset-bottom))] lg:px-7 lg:pb-7">
           <fieldset class="mt-2">
-            <legend class="sobretitulo">Trilha</legend>
+            <legend class="sobretitulo">Conteúdo</legend>
             <ul class="mt-2 space-y-2">
-              @for (t of trilhas(); track t.id) {
+              @for (t of conteudos(); track t.id) {
                 <li>
                   <label class="opcao-trilha">
-                    <input type="radio" name="trilha" class="size-5 shrink-0 accent-[var(--color-abeto)]" [value]="t.id" [checked]="escolhida() === t.id" (change)="escolhida.set(t.id)" />
+                    <input type="radio" name="conteudo" class="size-5 shrink-0 accent-[var(--color-abeto)]" [value]="t.id" [checked]="escolhida() === t.id" (change)="escolhida.set(t.id)" />
                     <img [ngSrc]="t.foto + '?ar=16:9'" width="72" height="41" alt="" class="block shrink-0 rounded-lg bg-abeto/10 object-cover" />
                     <span class="min-w-0">
                       <span class="block text-[15px] leading-snug font-semibold">{{ t.nome }}</span>
-                      <span class="block text-[13px] text-abeto-2">{{ duracao(t) }} · {{ t.mentores.join(', ') }}</span>
+                      <span class="block text-[13px] text-abeto-2">{{ categoriaDe(t) }} · {{ duracao(t) }} · {{ t.mentores.join(', ') }}</span>
                     </span>
                   </label>
                 </li>
               } @empty {
-                <li class="texto-apoio">Todas as trilhas do portal já são obrigatórias.</li>
+                <li class="texto-apoio">Todos os conteúdos do portal já são obrigatórios.</li>
               }
             </ul>
           </fieldset>
@@ -102,9 +104,10 @@ import { IconeDev } from './icone-dev';
             }
           </div>
           <p class="texto-apoio mt-4">Quem já começou continua de onde parou. 3 dias antes do prazo, sai um lembrete para quem não concluiu.</p>
-          <button type="submit" class="botao-primario mt-5 min-h-12 w-full" [disabled]="!escolhida() || !prazo()">Tornar obrigatória</button>
+          <button type="submit" class="botao-primario mt-5 min-h-12 w-full" [disabled]="!escolhida() || !prazo()">Tornar obrigatório</button>
         </div>
       </form>
+      <app-aviso-da-aba />
     </dialog>
   `,
 })
@@ -119,10 +122,15 @@ export class ObrigatoriaRh {
   protected readonly escolhida = signal<string | null>(null);
   protected readonly prazo = signal(isoEm(30));
   protected readonly cargo = signal('');
-  protected readonly trilhas = computed(() => {
+  /** Os conteúdos que ainda não são obrigatórios: os de várias aulas primeiro, cada grupo do mais visto ao menos. */
+  protected readonly conteudos = computed(() => {
     const ja = new Set(this.dados.obrigatorias().map((o) => o.titulo.id));
-    return TITULOS.filter((t) => t.tipo === 'trilha' && disponivel(t) && !ja.has(t.id)).sort((a, b) => b.popularidade - a.popularidade);
+    return TITULOS.filter((t) => disponivel(t) && !ja.has(t.id)).sort((a, b) => Number(umVideoSo(a)) - Number(umVideoSo(b)) || b.popularidade - a.popularidade);
   });
+
+  protected categoriaDe(t: Titulo): string {
+    return nomeDaCategoria(t, CATEGORIAS_DE_EXEMPLO);
+  }
 
   constructor() {
     afterNextRender(() => this.folha().nativeElement.showModal());

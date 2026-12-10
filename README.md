@@ -11,7 +11,7 @@ posiciona o líder na **curva da carreira** (subida, platô, queda).
 | Backend   | Java 27 · Spring Boot 4.2 (Web MVC, Data JPA, Validation, Thymeleaf, Actuator)    |
 | Banco     | PostgreSQL 18 · Flyway                                                            |
 | Frontend  | Angular 22 (zoneless, signals, Signal Forms, `@Service`) · Tailwind CSS 4.3       |
-| PDF       | HTML (Thymeleaf) → Chromium: Gotenberg 9 em produção, Chrome local em dev         |
+| PDF       | HTML (Thymeleaf, ou a página do navegador limpa pelo jsoup) → Chromium: Gotenberg 9 em produção, Chrome local em dev |
 | E-mail    | Resend (API HTTP) em produção, log em dev                                         |
 | Arquivos  | Railway Bucket (S3, AWS SDK v2) para as logomarcas; disco local em dev            |
 | Deploy    | Railway, via `Dockerfile` (uma imagem com o Angular embutido no Spring Boot)      |
@@ -23,13 +23,15 @@ backend/   Spring Boot (pacote por funcionalidade)
   campanha/      links de diagnóstico (geral ou vinculado a uma empresa)
   questionario/  questionário versionado: dimensões, perguntas, opções e faixas de resultado
   diagnostico/   respostas, cálculo do índice (0–100) e API pública
-  relatorio/     PDF (template Thymeleaf + Chromium) e a geometria da curva
+  relatorio/     PDF (template Thymeleaf + Chromium), o PDF de uma página do navegador (HtmlSeguro,
+                 PdfDaPagina) e a geometria da curva
   notificacao/   envio do PDF por e-mail após a conclusão (assíncrono)
   acompanhamento/ relatórios automáticos ao gestor e lembretes aos líderes (agendador de 5 em 5 min)
                  e o resultado da empresa em "fotos" anônimas (ResultadoDaEmpresa, RegraDaFoto)
   rh/            Portal do Gestor (/portal-gestor): a API (em /api/acompanhar) e a entrada com a conta
   portal/        contas do Portal do Líder (a mesma do Portal do Gestor): código no e-mail, senha,
-                 sessão e o que a pessoa faz no portal (lista, avaliações, onde parou)
+                 sessão, o que a pessoa faz no portal (lista, avaliações, onde parou), o uso medido e
+                 as tentativas das avaliações dos módulos (corrigidas aqui, com o gabarito)
   empresa/       empresa, paleta de cores, logomarca e cargos
   apresentador/  a marca de quem apresenta o resultado para a diretoria (nome e logo)
   palco/         Modo Palco: o questionário relâmpago e anônimo da palestra, o telão ao vivo e o resumo da sala
@@ -143,13 +145,67 @@ cabeçalho (marca, prazo, progresso, copiar o link) fica parado e as abas trocam
 | Visão geral | `/empresas/:id` | Link, mensagem de convite, QR Code (só o código, PNG/SVG, e o cartão 1080 × 1350, gerados no navegador com `lean-qr`) e resumos que levam às outras abas |
 | Diagnóstico | `/empresas/:id/diagnostico` | Indicadores (o índice comparado à média geral), a curva, faixas, filtro por cargo, o relatório consolidado e a lista de respostas com a origem de cada líder (planilha, cadastro manual, link) |
 | Líderes | `/empresas/:id/lideres` | O cadastro de líderes, convites, participação e o acompanhamento do gestor (`/convites` redireciona para cá) |
+| Resultado | `/empresas/:id/resultado` | O resultado do grupo com as ações e a apresentação para a diretoria |
+| Desenvolvimento | `/empresas/:id/desenvolvimento` | A aba do gestor só para olhar e, em cada líder, a ficha com contato, diagnóstico e Portal do Líder |
+| Palco | `/empresas/:id/palco` | As palestras na empresa (Modo Palco) |
 | Marca e cargos | `/empresas/:id/editar` | Nome, logo, cores, cargos, encerramento e gestores |
 
 O **Diagnóstico Geral** (`/administrador/geral`) mostra só quem respondeu pelo link geral, sem
 empresa. A busca de lá avisa quando a pessoa aparece numa empresa ("também aparece em: Empresa X")
 e leva à aba Diagnóstico dela já filtrada. Um link antigo da lista com `?campanha=` de empresa
 vai para essa aba. Nas duas listas: busca (atalho `/`), situação e faixa na URL, exportação em
-PDF e Excel e o detalhe de cada diagnóstico (o "voltar" leva à lista de onde ele é).
+PDF e Excel e o detalhe de cada diagnóstico (o "voltar" leva à lista de onde ele é). Na tabela de
+respostas, o cabeçalho das colunas fica preso embaixo do cabeçalho do painel (e das abas da empresa)
+ao rolar.
+
+### Largura das páginas no computador
+
+O painel do administrador e o Portal do Gestor usam até **1.440 px** no computador: o token
+`--container-pagina: 90rem` (`styles.css`) vira a classe `max-w-pagina`, com as margens por dentro
+(`mx-auto max-w-pagina px-4 sm:px-6 lg:px-8`; no Portal do Gestor, `max-w-3xl px-5 sm:px-8 lg:max-w-pagina`,
+estreito no celular e no tablet). Os painéis que abrem por cima (cada líder, cada conteúdo) vão até
+1.376 px, a largura do conteúdo. O que aproveita a largura:
+
+- **Visão geral da empresa:** a partir de 1.280 px, os cartões em duas colunas e o QR Code numa terceira.
+  As colunas são `columns-2`: cada uma empilha por conta própria (um cartão baixo não deixa buraco ao
+  lado do vizinho) e a ordem de leitura continua a do HTML. O QR Code só gruda no alto quando a tela
+  tem pelo menos 52rem de altura (num notebook de 768 px, os botões do kit ficariam fora da tela).
+- **Empresas:** quatro por linha a partir de 1.280 px.
+- **Curva do grupo e do líder:** no computador ela é desenhada com 640 de largura (`[largura]` do
+  `app-curva`), em vez de crescer junto com a coluna: fica com uns 250 px de altura, e o cartão ao lado
+  (faixas, índice) tem a mesma altura. No celular continua com 360.
+- **Cada líder (Desenvolvimento):** a partir de 1.280 px, a coluna Cargo; a busca e a ordem ficam na
+  mesma linha dos filtros quando cabem.
+- **Desenvolvimento, a partir de 1.280 px:** os conteúdos, os obrigatórios, a nota por conteúdo do
+  Impacto e as competências do líder em duas colunas; relatos, lembretes automáticos e conquistas em
+  três; o PDI e 1:1 com dois líderes por linha (na mesma ordem, da esquerda para a direita). A matriz
+  "Cada líder, cada competência" vira duas tabelas lado a lado a partir de 1.408 px (antes disso, cada
+  metade ficaria mais estreita que os 620 px da tabela e rolaria de lado). A escada do Impacto é
+  desenhada com 1.320 de largura; a linha da pesquisa com a equipe mede o cartão (`ResizeObserver`) e
+  só é desenhada depois disso, com o texto dos meses no tamanho certo.
+- **Painel de cada líder:** de 1.024 a 1.279 px, as abas usam o nome curto ("Ficha", "Ritmo"), letra de
+  14 px e menos folga (`--recuo`, a mesma do traço da aba escolhida), para as 7 caberem sem rolar.
+- **Líderes da avaliação:** no computador, a lista tem a linha de títulos das colunas (Líder, Cargo,
+  Última atividade, Situação).
+- **Conteúdos:** quatro cartões por linha a partir de 1.280 px; temas também em quatro. No editor, o
+  formulário vai até 56rem e a coluna da capa fica ao lado, com 340 px.
+- **Usuários:** a lista numa coluna de até 56rem, com as ações de cada pessoa na mesma linha, à direita.
+- **Formulários com prévia** (nova empresa, marca e cargos): o formulário vai até 48rem e a prévia
+  fica ao lado, com 340 px.
+- **Textos longos** (avisos, textos de apoio, o resumo do copiloto) têm largura máxima (até 72
+  caracteres por linha), para não virarem uma linha de 1.300 px.
+
+### Toque, textos e erros (painel e Portal do Gestor)
+
+- **Alvos de toque de 48 px no celular:** nos templates, `min-h-12 lg:min-h-11`; nas folhas de estilo,
+  `@media (width < 64rem) { min-height: 48px }` depois da regra do próprio componente (antes dela,
+  perde). Onde o desenho é pequeno de propósito (fechar um aviso, o interruptor, Copiar, os links de
+  prazo, as abas de Conteúdos), a área de toque cresce com um `::before` invisível.
+- **Verbos para os dois aparelhos:** "Escolha", "Abra" e "Clique ou toque" em vez de "Toque".
+- **Erro com saída:** o resultado (gestor e painel), a vitrine do portal, a lista de diagnósticos e o
+  acompanhamento do gestor mostram "Tentar de novo", que recarrega só o que falhou.
+- **Pílulas de escolha dos editores de conteúdo:** classe `.pilula`, para não herdarem o estilo da
+  `.opcao` global do questionário.
 
 ### Login e usuários do painel
 
@@ -176,9 +232,9 @@ todo usuário acessa tudo, inclusive a gestão de usuários em `/administrador/u
 | PUT    | `/api/auth/senha`                         | Troca a própria senha (`{ senhaAtual, novaSenha }`)     |
 | GET    | `/api/admin/usuarios`                     | Usuários do painel                                      |
 | POST   | `/api/admin/usuarios`                     | Cria (`{ nome, email, senha, whatsapp }`)               |
-| PUT    | `/api/admin/usuarios/{id}`                | Edita nome, e-mail e WhatsApp                           |
+| PUT    | `/api/admin/usuarios/{id}`                | Edita nome, e-mail e WhatsApp (e-mail novo de outra pessoa derruba as sessões dela) |
 | PUT    | `/api/admin/usuarios/{id}/senha`          | Define nova senha (derruba as sessões da pessoa)        |
-| PUT    | `/api/admin/usuarios/{id}/situacao`       | Desativa ou reativa (`{ ativo }`)                       |
+| PUT    | `/api/admin/usuarios/{id}/situacao`       | Desativa ou reativa (`{ ativo }`); os dois começam credenciais novas (as sessões abertas antes caem) |
 
 ### API do painel
 
@@ -224,6 +280,11 @@ todo usuário acessa tudo, inclusive a gestão de usuários em `/administrador/u
 | GET    | `/api/admin/empresas/{id}/acesso-rh/convite-previa`   | Esse e-mail em HTML                                      |
 | GET    | `/api/admin/empresas/{id}/resultado`                  | O resultado do grupo (o do gestor, com as ações)         |
 | GET    | `/api/admin/empresas/{id}/painel-rh`                  | O topo da página do RH: marca, prazo e participação      |
+| GET    | `/api/admin/empresas/{id}/desenvolvimento`            | A ficha de cada líder que respondeu: diagnóstico e Portal do Líder (só o painel) |
+| GET    | `/api/admin/empresas/{id}/desenvolvimento/uso`        | O uso do Portal do Líder da aba (o mesmo do gestor)      |
+| POST   | `/api/admin/empresas/{id}/desenvolvimento/relatorio.pdf` | O relatório de um líder em PDF (o mesmo do gestor)    |
+| GET    | `/api/admin/empresas/{id}/desenvolvimento/lideres/{lider}/avaliacoes` | As tentativas das avaliações dos módulos com as respostas, pergunta a pergunta e com o gabarito (só o painel; o gestor recebe só as notas) |
+| GET    | `/api/admin/empresas/{id}/desenvolvimento/conteudos/{conteudo}` | Um conteúdo na equipe, para o painel do conteúdo: o mesmo do gestor e, só aqui, as respostas da 1ª tentativa de cada módulo, com as perguntas como os líderes viram |
 | GET    | `/api/admin/apresentador`                             | A marca de quem apresenta (nome e logo)                  |
 | PUT    | `/api/admin/apresentador`                             | Muda o nome e o site (`{ nome, site }`)                  |
 | PUT    | `/api/admin/apresentador/logo`                        | Envia a logo (PNG já preparado pelo painel)              |
@@ -361,6 +422,40 @@ plano fica para a reunião com a diretoria (ver "Apresentação para a diretoria
 - Template: `templates/relatorio/empresa.html` (páginas A4 de tamanho fixo; perguntas e dimensões
   são paginadas no `RelatorioEmpresaService`).
 
+#### O grupo na curva
+
+Em todo lugar que mostra vários líderes na curva (painel, página e resultado do RH, aba Desenvolvimento,
+apresentação para a diretoria e os PDFs), o índice é dividido em **10 trechos** (de 0 a 9, de 10 a 19, … e de
+90 a 100) e cada trecho vira **uma bolinha em cima do traço**, no meio do trecho, com a **área proporcional à
+quantidade de líderes** e o **número ao lado**. Funciona igual com 5 ou com 10 mil líderes: são no máximo 10
+bolinhas. Antes, cada líder era um ponto; com milhares, a curva virava mancha e o painel cortava em 400.
+
+- **Dados somados:** o painel (`AdminDtos.PontoCurva`) e o RH (`RelatorioEmpresaService.LideresNoIndice`)
+  mandam quantos líderes há em cada índice e faixa, em ordem de índice (no máximo 101 × 3 linhas), sem
+  corte e sem identificar ninguém. A tela soma por trecho; a cor da bolinha é a da faixa de quem é maioria
+  no trecho (com as faixas de hoje, de 10 em 10, cada trecho tem uma faixa só).
+- **Tamanho:** a maior bolinha fica com o maior raio que couber sem encostar nas vizinhas, até um teto que é
+  o mesmo para 5 ou 5 mil líderes (um grupo pequeno não ganha bolinhas gigantes); nenhuma fica menor que o
+  mínimo, para continuar visível (o número diz quantos são). Tudo é proporcional à distância entre dois
+  trechos vizinhos (`medidasDasBolinhas`). Na tela, o mínimo é também de 4,5 px de raio, medido no desenho
+  como ele aparece (no celular o desenho encolhe). O anel em volta de cada bolinha, da cor do fundo, é
+  desenhado por fora (`paint-order: stroke`) na tela, na apresentação e nos PDFs, para não comer a cor das
+  pequenas.
+- **O número:** colado na bolinha, do lado de fora da curva; se esbarrar em outro número, numa bolinha, no
+  traço ou na borda, vai para o lado de dentro e depois um pouco mais longe. Com números largos (milhares),
+  eles se alternam em cima e embaixo do traço. Na tela ele tem sempre 12 px (o componente mede a largura do
+  desenho na tela); na apresentação e no PDF, cresce junto com o desenho. Formato brasileiro: "1.250".
+- **Código duplo, como a curva:** `bolinhasNaCurva` e `rotularBolinhas` em
+  `frontend/src/app/compartilhado/curva-carreira.ts`, e `CurvaCarreira.bolinhas` e `CurvaCarreira.rotular` no
+  backend. Mude os dois juntos. No PDF, a etiqueta da média fica embaixo das bolinhas e os números desviam
+  dela e da linha dela. `CurvaCapaTest` cobre o PDF de 1 a 120 mil líderes: bolinhas proporcionais, sem
+  encostar e dentro do desenho; números colados na própria bolinha, sem cobrir nada.
+- **Na tela:** as bolinhas brotam da esquerda para a direita depois do traço e o número aparece em seguida.
+  Passando o mouse, aparece "12 líderes com índice de 40 a 49 (23%)". Para leitor de tela, um texto conta
+  quantos líderes há em cada trecho, da subida para a queda.
+- **Modo Palco:** o telão da palestra continua com um ponto por pessoa (ver "Modo Palco"), porque a
+  coreografia depende disso.
+
 ### Encerramento da avaliação
 
 No cadastro da empresa, "Encerramento da avaliação" (data e hora, com atalhos de 7, 15 e 30 dias)
@@ -485,6 +580,13 @@ resto (os e-mails já enviados continuam valendo); a API ficou em `/api/acompanh
   - A tela é a mesma lógica do portal (`portal/conta/fluxo-de-acesso.ts`), no visual do painel.
   - Tirar o e-mail da lista de gestores tira o acesso ao painel na hora (a conta continua no portal só
     se a pessoa tiver outro motivo para ter acesso).
+- **A equipe do painel vê todas as empresas** (os usuários ativos de Usuários), para conferir o que
+  cada RH vê. Ela entra com o e-mail e a senha do painel, pela conta do Portal do Líder, e
+  `/portal-gestor` lista todas (com busca a partir de 8, sem acento nem caixa); no portal, o menu do
+  perfil mostra "Portal do Gestor · todas as empresas". Ela não entra pelo código nem pelo botão do
+  e-mail, porque o e-mail sozinho não pode abrir todas as empresas: o código não sai, o "Mandar acesso"
+  responde 409, o botão responde 403 e um acesso antigo por código deixa de valer. As visitas dela não
+  entram no último acesso dos gestores; o que ela faz fica na auditoria como `RH · {e-mail}`, como o RH.
 - **No painel**, o cartão "Relatórios para o gestor" mostra cada gestor com o último acesso e o
   "Mandar acesso" (botão que entra direto, vale 7 dias, uma vez, sem senha). O token do botão vai depois
   do `#` (`/portal-gestor/entrar?empresa={codigo}#…`): não passa pelo servidor nem por quem pré-visualiza
@@ -539,10 +641,10 @@ resto (os e-mails já enviados continuam valendo); a API ficou em `/api/acompanh
 | Método | Caminho                                          | O que faz                                               |
 |--------|--------------------------------------------------|---------------------------------------------------------|
 | GET    | `/api/acompanhar/sessao`                         | Quem está neste aparelho (`{ gestor }`, também pela conta do portal) e o cookie CSRF |
-| POST   | `/api/acompanhar/entrar-com-senha`               | `{ email, senha }`: entra com a conta e já entra no portal; 403 para quem não acompanha empresa |
-| POST   | `/api/acompanhar/codigo`                         | Entrada antiga por código (a tela não usa mais); 204 sempre |
+| POST   | `/api/acompanhar/entrar-com-senha`               | `{ email, senha }`: entra com a conta e já entra no portal; 403 para quem não acompanha empresa (a equipe do painel usa a senha do painel e vê todas) |
+| POST   | `/api/acompanhar/codigo`                         | Entrada antiga por código (a tela não usa mais); 204 sempre (para a equipe do painel, não manda nada) |
 | GET    | `/api/acompanhar/marca/{codigo}`                 | Marca da empresa para a tela de entrada (pública)       |
-| POST   | `/api/acompanhar/entrar`                         | `{ link }` (o "Mandar acesso" do painel) ou o código antigo |
+| POST   | `/api/acompanhar/entrar`                         | `{ link }` (o "Mandar acesso" do painel) ou o código antigo; 403 para a equipe do painel |
 | POST   | `/api/acompanhar/sair`                           | Sai deste aparelho, no painel e no portal               |
 | GET    | `/api/acompanhar/empresas/{id}`                  | Marca, prazo e participação ao vivo                     |
 | POST   | `/api/acompanhar/empresas/{id}/visita`           | A página abriu (último acesso no painel)                |
@@ -564,56 +666,378 @@ resto (os e-mails já enviados continuam valendo); a API ficou em `/api/acompanh
 | GET    | `/api/acompanhar/empresas/{id}/resultado`        | A foto do resultado (AGUARDANDO, PARCIAL ou FINAL)      |
 | GET    | `/api/acompanhar/empresas/{id}/resultado.pdf`    | O consolidado da foto em PDF                            |
 | GET    | `/api/acompanhar/empresas/{id}/participacao.pdf` | Participação em PDF (também `.xlsx`)                    |
+| GET    | `/api/acompanhar/empresas/{id}/desenvolvimento`  | O uso do Portal do Líder de cada líder que respondeu (91 dias) e as indicações |
+| GET    | `/api/acompanhar/empresas/{id}/desenvolvimento/lideres/{lider}/historico` | O tempo de um líder dia a dia, do acesso até hoje (o ritmo de estudo) |
+| GET    | `/api/acompanhar/empresas/{id}/desenvolvimento/lideres/{lider}/avaliacoes` | As tentativas das avaliações dos módulos de um líder (`{ hoje, tentativas }`: só as notas) |
+| GET    | `/api/acompanhar/empresas/{id}/desenvolvimento/conteudos/{conteudo}` | Um conteúdo na equipe, para o painel do conteúdo: quando cada líder começou, a última vez, o tempo no total e em cada aula e as notas (`respostas` e `perguntas` nulos: só o painel vê) |
+| POST   | `/api/acompanhar/empresas/{id}/desenvolvimento/relatorio.pdf` | O PDF de um líder: o relatório, o ritmo ou as avaliações (`{ titulo, rodape, html, css }`: a página que o navegador montou) |
+| POST   | `/api/acompanhar/empresas/{id}/indicacoes`       | Indica um conteúdo (`{ lideres, conteudo }`; 204)             |
+| DELETE | `/api/acompanhar/empresas/{id}/indicacoes/{lider}/{conteudo}` | Tira a indicação (204)                        |
 
 ### Desenvolvimento dos líderes (aba do Portal do Gestor)
 
 A terceira aba do Portal do Gestor (`?aba=desenvolvimento`) mostra como os líderes da empresa se
-desenvolvem no Portal do Líder. Por enquanto os números são de exemplo, porque o portal ainda não mede as
-aulas: cada líder real da empresa ganha um uso inventado, fixo e coerente, com o selo "Dados de exemplo".
-Quando o portal medir, os mesmos tipos vêm do servidor. A aba e o catálogo do portal só carregam quando
-ela abre (`@defer`). Pasta `acompanhar/desenvolvimento/`:
+desenvolvem no Portal do Líder. **O uso do portal é de verdade** (o que o player mede, ver **O uso de
+verdade**, abaixo). Ainda são de exemplo, sempre com o selo "Exemplo": Metas e PDI, Engajamento, Impacto,
+o plano indicado pelo diagnóstico, o novo diagnóstico, as abas PDI, Competências e Conquistas do líder e
+o copiloto (escrito por regras a partir dos números da aba). A aba e o catálogo do portal só carregam
+quando ela abre (`@defer`). Pasta `acompanhar/desenvolvimento/`:
 
-- `dados-exemplo.ts` (o uso de cada líder), `dados-lider.ts` (competências, avaliações, desafio, PDI,
-  pesquisa, horários, mentorias, obrigatórias, pontos, medalhas e risco), `dados-time.ts` (as somas do
-  time e as datas, sempre em volta de hoje) e `copiloto.ts` (o resumo, as próximas ações e as perguntas).
-- `dados-da-aba.ts`: o estado compartilhado da aba (filtro, seções, folhas abertas, escolhas do gestor).
-- `escolhas-rh.ts`: o que o gestor escolhe enquanto é exemplo (regras dos lembretes, meta, obrigatórias,
+- `uso-real.ts`: a evolução de cada líder a partir do uso do servidor (minutos por dia, as 12 semanas, a
+  situação, as trilhas e palestras, o horário, o risco de parar) e as contas de Conteúdos.
+- `dados-exemplo.ts` (os tipos e as somas do time; o sorteio fixo por líder só preenche o plano e o novo
+  diagnóstico), `dados-lider.ts` (competências, avaliações, desafio, PDI, pesquisa, mentorias,
+  obrigatórias, pontos e medalhas, de exemplo), `dados-time.ts` (as somas do time e as datas, sempre em
+  volta de hoje) e `copiloto.ts` (o resumo, as próximas ações e as perguntas).
+- `dados-da-aba.ts`: o estado compartilhado da aba (o uso lido do servidor, filtro, seções, folhas abertas,
+  escolhas do gestor). `mensagens-portal.ts`: as mensagens prontas e as indicações (`IndicacoesRh`).
+- `escolhas-rh.ts`: o que o gestor escolhe nas partes de exemplo (regras dos lembretes, meta, obrigatórias,
   ações do PDI, check-ins, desafios validados), guardado neste aparelho por empresa.
 
 Seis seções (`?secao=`), numa barra presa embaixo do cabeçalho, com um filtro de período (7, 30 ou 90
 dias) e de cargo que vale para todas:
 
 - **Visão geral:** o copiloto (o mês em três frases, as próximas ações da mais urgente, cada uma com o
-  botão, e perguntas prontas), a janela escura do portal (quem entrou no período, horas, trilhas e o funil
-  do diagnóstico à evolução) e um atalho com o número de cada seção.
-- **Líderes:** cada líder com a situação, as 12 semanas, o tempo no período, o plano e um sinal só quando há
-  o que fazer (pode parar, prazo atrasado, desafio para validar, PDI atrasado). Filtros, busca, ordem,
-  planilha e PDF. O painel do líder (`?lider=`) tem as ações (lembrar, parabenizar, convidar, indicar, a
-  pauta do 1:1 e o PDF) e quatro abas: **Uso**, **PDI** (marcar ações, registrar o check-in, validar o
-  desafio, as obrigatórias), **Competências** (nível contra o esperado, avaliações, pesquisa com a equipe) e
-  **Conquistas** (nível, pontos, ranking, medalhas, mentorias).
-- **Conteúdos:** onde os líderes param em cada trilha (conclusão, quantos chegaram a cada aula, a aula com a
-  maior queda e a nota dos líderes), os mais assistidos, o que o time assistiu por dimensão, os líderes por
-  semana e os horários de estudo (dia × horário, celular × computador).
-- **Metas e PDI:** a meta de estudo do mês (o gestor escolhe), as trilhas obrigatórias com prazo (atrasados
+  botão, e perguntas prontas), a janela escura do portal (quem entrou no período, horas com a variação,
+  conteúdos concluídos e o funil: responderam, criaram o acesso, assistiram a alguma aula, concluíram um
+  conteúdo e, de exemplo, refizeram o diagnóstico) e um atalho com o número de cada seção.
+- **Líderes:** cada líder com a situação, as 12 semanas, o tempo no período, o plano (exemplo) e o sinal
+  "Pode parar" quando o risco é alto. Filtros (precisam de atenção = parou ou desacelerou; podem parar =
+  risco alto; sem acesso; em ritmo; acelerando), busca, ordem, planilha e PDF (com Imprimir, Abrir e
+  Baixar; ver **O PDF da lista de líderes**). O painel do líder
+  (`?lider=`) tem as ações (lembrar, parabenizar, convidar, indicar, a pauta do 1:1 e o relatório em PDF) e
+  seis abas, cada uma com o seu assunto: **Conteúdos** (de verdade: no topo, o relatório do líder em PDF
+  e em Excel, ver **O relatório do líder**; horas, dias no portal, semanas seguidas, os conteúdos em
+  andamento e os concluídos, de qualquer categoria (o concluído que ele voltou a ver continua concluído,
+  com a data da primeira vez e "Reviu há…"), quando costuma estudar e os indicados pelo gestor com o
+  andamento), **Avaliações** (de verdade: as notas das avaliações dos módulos, tentativa a tentativa, com
+  PDF e Excel; no painel do administrador, também as respostas; ver **As avaliações dos módulos**), **Ritmo de estudo** ("Ritmo" no celular; de verdade:
+  o tempo de vídeo por semana, mês, semestre e ano, dia a dia e por horário, com PDF e Excel, ver
+  **O ritmo de estudo**),
+  **PDI** (marcar ações, registrar o check-in, validar o desafio, as obrigatórias), **Competências** (nível
+  contra o esperado, avaliações, pesquisa com a equipe) e **Conquistas** (nível, pontos, ranking, medalhas,
+  mentorias). No painel do administrador, a **Ficha do painel** vem antes delas (ver **Desenvolvimento
+  no painel**).
+- **Conteúdos** (de verdade): onde os líderes param em cada conteúdo (começaram, concluíram, quantos
+  pararam e em qual aula, com 14 dias ou mais sem aula, e a parte que gostou, pelas curtidas do portal), os
+  mais assistidos, o que o time assistiu por dimensão, os líderes por semana, os horários de estudo (dia ×
+  horário) e onde assistem (celular × computador, a duração média da visita). Cada cartão (e cada um dos
+  mais assistidos) abre o **painel do conteúdo** (`?conteudo=`, ver **O painel do conteúdo**).
+- **Metas e PDI** (exemplo): a meta de estudo do mês (o gestor escolhe), as trilhas obrigatórias com prazo (atrasados
   primeiro; adicionar e tirar, para todos ou um cargo), o PDI de cada líder (90 dias, 70-20-10, check-ins a
   cada 2 semanas, a pauta do 1:1 a um toque) e o mapa de competências (média do time contra o esperado, as
   maiores lacunas com a trilha que fecha e a matriz líder × competência).
-- **Engajamento:** o ranking do período (só o gestor vê; para os líderes, se ligar, só os vizinhos), níveis e
+- **Engajamento** (exemplo): o ranking do período (só o gestor vê; para os líderes, se ligar, só os vizinhos), níveis e
   medalhas, as mentorias ao vivo (próxima, agenda, presença e gravação) e os lembretes automáticos (cada regra
   liga e desliga; a prévia do resumo semanal do gestor). Nada sai daqui enquanto é demonstração.
-- **Impacto:** a escada do aprendizado ao resultado, desenhada sobre a subida da curva da carreira:
+- **Impacto** (exemplo): a escada do aprendizado ao resultado, desenhada sobre a subida da curva da carreira:
   aprenderam (avaliações), aplicaram (desafios práticos com a validação do gestor), a equipe sentiu (pesquisa
   mensal anônima, média de um líder só com 3 respostas), a carreira andou (novo diagnóstico, só do grupo,
   abre com 3 que refizeram) e o negócio sentiu (saída das equipes e a comparação com outras empresas).
 
-- **Privacidade:** o gestor vê o uso de cada líder; o diagnóstico, só do grupo. O plano indicado pelo
+- **Privacidade:** o gestor vê o uso de cada líder, com as notas das avaliações dos módulos (só as notas:
+  as respostas, pergunta a pergunta e com o gabarito, só o painel do administrador vê); o diagnóstico, só do
+  grupo. O plano indicado pelo
   diagnóstico aparece só em porcentagem e o novo diagnóstico, só o fato de ter refeito. As competências vêm
-  das avaliações das trilhas, não do diagnóstico. A tela de criar acesso do portal avisa o líder disso.
+  das avaliações das trilhas, não do diagnóstico. A tela de criar acesso do portal avisa o líder disso, e o
+  portal mostra uma vez o aviso "{empresa} acompanha o seu uso do portal" (a mesma frase fica no menu do
+  perfil).
 - **Ações:** mensagens prontas pelo WhatsApp ou pelo e-mail do gestor (lembrar, parabenizar, convidar,
-  indicar, prazo, mentoria e a pauta do 1:1; vários de uma vez vão em cópia oculta); indicar trilha (neste
-  aparelho, por enquanto); planilha (CSV para o Excel, com risco, pontos, PDI e avaliações) e resumo em PDF
-  (pela impressão), do time e de cada líder. Cada escolha mostra um aviso com "Desfazer".
+  indicar, prazo, mentoria e a pauta do 1:1; vários de uma vez vão em cópia oculta); indicar e tirar a
+  indicação de uma trilha (no servidor: o líder vê no topo do portal); a planilha do time (CSV para o
+  Excel; as colunas de exemplo dizem "(exemplo)") e o resumo do time em PDF (pela impressão); cada líder
+  tem o seu relatório (abaixo). Cada escolha mostra um aviso com "Desfazer". Com uma folha aberta (o painel
+  do líder, a pauta, a mensagem...), o aviso aparece dentro da de cima (`aviso-da-aba.ts`, como popover),
+  porque a folha deixa a página por baixo e sem toque; nas folhas que sobem do rodapé no celular, ele fica
+  no alto da tela, para não cobrir os botões.
+
+#### O uso de verdade
+
+- **Medição:** o Portal do Líder manda o tempo realmente assistido e as visitas (ver **O uso é medido**, em
+  Portal do Líder). `portal/UsoNoPortal` grava o tempo por hora, conteúdo, aula e aparelho (`portal_uso`; no
+  máximo 120 s por aviso e 3.600 s por hora) e as visitas (`portal_visita`: 30 min sem sinal começam outra).
+  Tabelas da `V27`. A aula entrou na `V30`: o tempo gravado antes fica com a aula vazia e conta só no
+  conteúdo.
+- **A aba:** `GET /api/acompanhar/empresas/{id}/desenvolvimento` (`rh/UsoDosLideres`; no painel,
+  `GET /api/admin/empresas/{id}/desenvolvimento/uso`) traz cada líder que respondeu o diagnóstico (o id é
+  o do convite), a conta do portal pelo e-mail do diagnóstico, os minutos de cada um dos últimos 91 dias,
+  as horas por dia, hora e aparelho, os dias com acesso, onde parou em cada conteúdo, as curtidas e as
+  indicações. Período, cargo, situação e horários são contas do front.
+- **Situação:** **sem acesso** (sem conta no portal); **parou** (21 dias ou mais sem assistir, ou nunca
+  assistiu); **desacelerou** (as 2 últimas semanas abaixo da metade do ritmo das 6 anteriores);
+  **acelerando** (30% ou mais acima desse ritmo, com pelo menos 1 h nas 2 semanas); **em ritmo** (o resto).
+- **Risco de parar** (`riscoPeloUso`), só de quem tem acesso e não parou: dias sem entrar (7 ou mais),
+  queda do tempo no mês (25% ou mais), sequência de semanas quebrada e trilha parada (10 dias ou mais).
+  Alto a partir de 60 pontos ("Pode parar"), médio a partir de 30 (só na ficha).
+- **Indicações:** `POST /api/acompanhar/empresas/{id}/indicacoes` (`{ lideres, conteudo }`) e
+  `DELETE .../indicacoes/{lider}/{conteudo}` (`portal/IndicacoesDoPortal`, tabela `portal_indicacao`). Ficam
+  no e-mail do líder, então a indicação espera ele criar a conta; quem indicou fica gravado.
+
+#### O relatório do líder
+
+- **Onde:** no topo da aba Conteúdos do painel do líder ("PDF" e "Baixar Excel", no painel do
+  administrador e no Portal do Gestor) e na ação "Relatório PDF" (só do gestor). Só o uso de verdade: nada
+  do diagnóstico do líder nem do que é exemplo. Os dados são os que a aba já tem: o Excel e a impressão
+  saem do navegador; o PDF de abrir e de baixar, do servidor, com a página que o navegador montou.
+- **Os dados:** `acompanhar/desenvolvimento/relatorio-do-lider.ts` (`montarRelatorio`) monta uma vez o que
+  os dois formatos mostram: situação, risco de parar com os motivos, os números (último acesso, 30 dias
+  contra os 30 anteriores, dias com acesso, semanas seguidas, conteúdos concluídos e quando mais assiste),
+  **o que fazer agora** (até 5 passos, cada um com a prioridade: Agir já, Esta semana, Quando puder ou
+  Reconhecer), cada conteúdo e os conteúdos indicados. Cada aba tem o seu relatório: as semanas, o dia a
+  dia e os horários ficam no **ritmo de estudo**; as notas, nas **avaliações dos módulos** (abaixo).
+- **PDF:** um botão só, que abre um menu com **Imprimir**, **Abrir** e **Baixar** (`menu-do-pdf.ts`: o
+  botão leva a diretiva `appAbreMenuDoPdf`; o menu é um popover na camada de cima, por cima do painel,
+  embaixo do botão ou, sem espaço, em cima; setas, Esc e toque fora). O mesmo relatório
+  (`relatorio-impresso.ts`, A4, com a base `impresso-base.css` que o PDF do ritmo também usa) nos três,
+  com o líder, a empresa e "Página X de Y" no rodapé de cada folha:
+  - **Imprimir:** a impressão do navegador (`impressao-do-relatorio.ts`). O relatório entra no fim da
+    página e só ele imprime (`html.imprimindo-relatorio` em `styles.css`); o nome sugerido do arquivo é
+    "Relatório - {nome} - {data}". No computador a página volta ao normal quando a impressão fecha; no
+    celular, onde a impressão não segura a página, o relatório fica escondido até a próxima impressão ou
+    até fechar o painel.
+  - **Abrir** (numa aba nova) e **Baixar** (`relatorio-{nome}-{data}.pdf`): o PDF de verdade, gerado no
+    servidor. O navegador desenha o relatório fora da tela e manda o HTML, o CSS do componente e as cores
+    do tema (`POST .../desenvolvimento/relatorio.pdf`, do gestor ou do painel). O servidor limpa tudo com o
+    jsoup (`relatorio/HtmlSeguro`: só tags de texto e de tabela, sem link, imagem nem script; CSS sem
+    `url(`, `@import` nem `@font-face`), põe as fontes, o papel A4 e o rodapé (`relatorio/PdfDaPagina`) e
+    gera pelo motor dos outros PDFs (Chrome em dev, Gotenberg em produção).
+  - Ao abrir o menu, o PDF já começa a ser gerado, para Abrir e Baixar saírem na hora. Fica guardado
+    enquanto o relatório não muda (pelo conteúdo, então as atualizações automáticas do Portal do Gestor
+    não o descartam) e por até 5 minutos, para o "gerado às" continuar certo. Abrir com o PDF ainda
+    gerando abre a aba na hora, com "Gerando o relatório…", e o PDF entra quando chega; se o navegador
+    bloquear a aba, o PDF baixa, com um aviso.
+- **Excel:** `planilha-do-lider.ts`, gravada sem biblioteca por `compartilhado/xlsx.ts` (zip sem compressão,
+  estilos, cabeçalho fixo, filtros, fórmulas com o valor já calculado e escala de cor). Abas: **Resumo**
+  (com "Como ler"), **Conteúdos** e **Indicações** (quando há). Sem acesso ao portal, só o Resumo. O
+  arquivo: `relatorio-{nome}-{data}.xlsx`.
+
+#### O ritmo de estudo
+
+- **Onde:** a aba **Ritmo de estudo** do painel do líder, no Portal do Gestor e no painel. Só o uso de
+  verdade, do dia em que o líder criou o acesso até hoje (no máximo 3 anos).
+- **Os dados:** `GET .../desenvolvimento/lideres/{lider}/historico` (`/api/acompanhar/empresas/{id}` do
+  gestor, `/api/admin/empresas/{id}` do painel; `rh/UsoDosLideres.historico`, até 1.096 dias): os segundos
+  por dia, hora, aparelho e conteúdo, e as visitas. Só carrega quando a aba abre.
+  `historico-do-lider.ts` monta os períodos (semanas de 7 dias que terminam hoje; mês, semestre e ano do
+  calendário, no horário de Brasília) e `ritmo-do-lider.ts`, o que a aba mostra.
+- **A tela:** Semana, Mês, Semestre e Ano, com setas para andar no tempo (trocar o jeito mantém a data);
+  o total do período com a comparação com o anterior (o de hoje, até o mesmo ponto do anterior) e, nos
+  períodos inteiros dos últimos 91 dias com 5 líderes ou mais, a posição na empresa (mediana e quartis,
+  sem ranking); os números (dias com acesso, semanas seguidas ou com vídeo, média, visitas, celular e
+  conteúdos concluídos); as barras dos últimos 12 períodos (6 semestres, 4 anos), com o de hoje listrado;
+  o dia a dia (a semana, o mês em calendário ou os meses pequenos do semestre e do ano, que abrem o mês
+  ao toque), em faixas fixas de minutos, com o detalhe do dia ao tocar; o mapa de calor dia da semana ×
+  faixa de horário; o que assistiu no período; a constância (semanas seguidas, o recorde e os últimos 3
+  meses contra o ano) e o "Como ler" (os números servem para combinar a rotina, não para avaliar).
+- **PDF:** o período da tela (`ritmo-impresso.ts`, A4), pelo mesmo menu e pelo mesmo caminho do relatório
+  do líder (imprimir no navegador; abrir e baixar gerados no servidor), com a tabela dos mesmos períodos
+  das barras, do mais recente para o mais antigo. O arquivo: `ritmo-{nome}-{período}.pdf` (`2026-08`,
+  `2026-2o-semestre`, `semana-…`).
+- **Excel:** o histórico inteiro (`planilha-do-ritmo.ts`): **Resumo** (quem é, agora e desde o começo,
+  "Como ler"), **Semanas**, **Meses**, **Semestres**, **Anos**, **Dia a dia**, **Horários** e
+  **Por conteúdo**. Os números dos períodos são fórmulas (`SUMIFS`/`COUNTIFS`) sobre a aba Dia a dia, com
+  os minutos de cada dia inteiros (um dia com vídeo vale ao menos 1 min): os totais batem entre as abas, e
+  os horários e os conteúdos repartem o mesmo total. A comparação com o anterior é a da tela. O arquivo:
+  `ritmo-{nome}-{data}.xlsx`.
+
+#### As avaliações dos módulos
+
+- **Onde:** a aba **Avaliações** do painel do líder, no Portal do Gestor e no painel. O servidor corrige
+  cada tentativa e guarda as respostas. No Portal do Gestor, só as notas; o líder vê só a nota no fim, sem
+  saber quais acertou ou errou. Só o painel do administrador (o dono da plataforma) vê também as respostas
+  de cada tentativa, pergunta a pergunta e com o gabarito, na tela, no PDF e no Excel.
+- **Os dados:** ao terminar a avaliação de um módulo, o portal manda as respostas
+  (`POST /api/portal/tentativas`, ver **Avaliação do módulo** no Portal do Líder). `portal/TentativasNoPortal`
+  corrige com o gabarito do conteúdo e grava a tentativa em `portal_tentativa` (`V29`): acertos e total,
+  começo e fim (o tempo conta até 2 h por tentativa e 30 min por pergunta), o aparelho e as respostas,
+  com a chave que o portal gera (mandar de novo, se a rede cair, não duplica). Cada resposta guarda o
+  retrato da pergunta na hora (o enunciado, as alternativas com a certa e a explicação): se o conteúdo
+  mudar depois, o painel mostra o que o líder viu. Tentativas gravadas antes desse retrato ganham o texto de
+  hoje na leitura, sem mudar a correção da época. Refazer é outra tentativa; nenhuma é apagada (só com a
+  conta). A aba pede `GET .../desenvolvimento/lideres/{lider}/avaliacoes` quando abre: o do gestor
+  (`/api/acompanhar/empresas/{id}`, `rh/UsoDosLideres.avaliacoes`) traz todas as tentativas, numeradas
+  módulo a módulo, só com a nota, o tempo e o aparelho (um teste garante que nenhuma resposta sai por
+  ali); o do painel (`/api/admin/empresas/{id}`, `rh/UsoDosLideres.avaliacoesNoDetalhe`) traz também as
+  `respostas` de cada tentativa (o enunciado, as alternativas, a marcada, a certa, os segundos e a
+  explicação). `avaliacoes-do-lider.ts` (`montarAvaliacoes`) monta o que a tela, o PDF e o Excel mostram.
+- **A nota:** de 0 a 10, com uma casa (acertos × 10 ÷ perguntas), e passa com 7,0. Em cada módulo, a
+  **1ª tentativa** (o que o líder sabia ao terminar as aulas) ao lado da **melhor** (se passou), com a
+  última e o número de tentativas. Situação: passou de primeira, passou depois de refazer, abaixo de 7,0
+  ou não fez (assistiu às aulas do módulo, pelo ponto em que parou, e não fez a avaliação).
+- **A tela:** o PDF e o Excel no topo; a frase do resumo e os números (média na 1ª tentativa e na melhor,
+  passou de primeira, avaliações feitas com os módulos assistidos sem fazer, tentativas com o tempo médio
+  e o celular); os **pontos de atenção**; e, conteúdo a conteúdo (a atividade mais recente antes), cada
+  módulo com a 1ª e a melhor nota, a trilha das tentativas e, ao tocar, cada tentativa com a data, o tempo
+  e o aparelho. Datas de outro ano levam o ano.
+- **Pergunta a pergunta** (só no painel do administrador, `perguntas-do-modulo.ts`): em cada módulo, o
+  resumo ("errou a 2 e a 5", "na última, acertou todas") e cada pergunta com a marca de cada tentativa
+  (acertou, errou, não respondeu); ao tocar, as alternativas com a letra do portal, a certa em verde, a
+  marcada errada em vermelho e em qual tentativa marcou, o tempo até responder e a explicação. A ordem e
+  os textos vêm da tentativa mais recente; pergunta que saiu do conteúdo vai para o fim.
+- **Pontos de atenção:** convites para conversar, nunca um rótulo (nota de avaliação mede o que ficou do
+  conteúdo, não a competência). No máximo um por módulo, o mais importante, agrupados por tipo, nesta
+  ordem: abaixo de 7,0 e sem refazer há 7 dias ou mais; 3 tentativas ou mais e ainda abaixo; assistiu às
+  aulas e não fez a avaliação; precisou de 3 tentativas ou mais para passar; e respondeu rápido demais na
+  1ª tentativa (menos de 5 s por pergunta). Cada tipo traz uma vez a sugestão "Para a conversa" e os
+  módulos, os mais recentes antes; na tela, 3 por tipo e "Ver os outros".
+- **PDF:** `avaliacoes-impresso.ts` (A4), pelo mesmo menu e pelo mesmo caminho do relatório do líder
+  (imprimir no navegador; abrir e baixar gerados no servidor): o resumo, os pontos de atenção, módulo a
+  módulo, todas as tentativas e o "Como ler". No painel do administrador, o título diz "com as respostas"
+  e entra a seção **Pergunta a pergunta**, em página própria e com o aviso do gabarito: por módulo, cada
+  pergunta com a certa e as marcadas erradas, e a letra de cada tentativa com o tempo. Os sinais de certo e
+  errado são desenhados em CSS (`respostas-impresso.css`), porque o PDF do servidor não leva SVG. O
+  arquivo: `avaliacoes-{nome}-{data}.pdf`.
+- **Excel:** `planilha-das-avaliacoes.ts`: **Resumo** (quem é, os números ligados às outras abas e o
+  "Como ler"), **Pontos de atenção**, **Por módulo** (a 1ª nota, a melhor e a última, as tentativas, em
+  qual passou e as datas) e **Tentativas** (todas, com a nota e o "Passou" em fórmula sobre os acertos, o
+  tempo, os segundos por pergunta e o aparelho). No painel do administrador, o aviso do gabarito no Resumo
+  e a aba **Respostas**: uma linha por resposta (conteúdo, módulo, tentativa, data e hora, a pergunta, a
+  letra e o texto da marcada e da certa, se acertou, os segundos e a explicação). O arquivo:
+  `avaliacoes-{nome}-{data}.xlsx`.
+
+#### O PDF da lista de líderes
+
+- **Onde:** o botão **PDF** ao lado de **Planilha** na seção **Líderes** ("Cada líder"), no Portal do
+  Gestor e no painel. Abre o mesmo menu dos relatórios de cada líder (**Imprimir**, **Abrir** e
+  **Baixar**, `menu-do-pdf.ts`), com "Gerando…" e "Baixado" no botão. Os dois botões têm 48 px.
+- **O que sai:** a lista que está na tela (`relatorio-do-time.ts`): o período, o cargo, o filtro, a busca e
+  a ordem viram selos no topo; os números são só de quem está na lista (quantos, quantos entraram no
+  período, o tempo assistido e quantos podem parar); e cada líder numa linha, com o cargo, a situação e o
+  último acesso, as 12 semanas desenhadas em CSS (na escala do próprio líder, a atual mais forte), o tempo
+  no período, o plano (exemplo) e o risco de parar com o motivo principal (o baixo fica discreto; quem
+  parou ou não tem acesso fica sem risco). No fim, quantos ainda não responderam o diagnóstico e o
+  "Como ler".
+- **Como sai:** o componente A4 `time-impresso.ts` (`impresso-base.css` + `time-impresso.css`), pelo mesmo
+  caminho dos outros relatórios (`impressao-do-relatorio.ts` e `pdf-do-relatorio.ts`; Abrir e Baixar pelo
+  `POST .../desenvolvimento/relatorio.pdf` do gestor ou do painel). O arquivo:
+  `lideres-{empresa}-{data}.pdf`. A antiga impressão do navegador só com a tabela (`html.imprimindo`)
+  saiu.
+
+#### O painel do conteúdo
+
+- **Onde:** na seção **Conteúdos**, cada cartão de "Onde os líderes param" e cada um dos mais assistidos
+  abre o painel do conteúdo, no Portal do Gestor e no painel do administrador (`conteudo-portal-rh.ts`, um
+  `<dialog>` como o painel do líder). O endereço leva `?conteudo={conteúdo}`: abrir empilha no histórico
+  (o voltar do navegador fecha) e passar de conteúdo troca sem empilhar. As setas da tela e ← → do
+  teclado passam ao anterior e ao próximo, na ordem dos cartões ("3 de 12"); Esc fecha. No celular ocupa a
+  tela inteira; do tablet em diante abre no meio, grande; no computador (a partir de 1024 px) se divide em
+  dois, com o resumo sempre à vista à esquerda e as abas à direita. Tudo respeita o cargo escolhido na aba.
+- **O resumo:** a frase do conteúdo (quantos concluíram, onde param e quanto gostaram); a barra de quem
+  concluiu, está em andamento, parou ou não começou (tocar num estado abre a aba Líderes só com eles; quem
+  não tem acesso ao portal fica fora da barra, num link embaixo); as ações e os números.
+- **Os estados:** **parou** (começou, não concluiu e não avança há 14 dias ou mais, `PAROU_HA`), **em
+  andamento**, **concluiu** (todas as aulas; rever não tira a conclusão), **não começou** e **sem acesso ao
+  portal**.
+- **As abas:**
+  - **Visão geral:** o relatório em PDF e Excel, a comparação com os outros conteúdos que o time começou
+    (concluíram e gostaram, em pontos), as 12 semanas (quantos começaram e concluíram) e quando e onde
+    assistem (dia × horário e aparelho, com o período de 7, 30 ou 90 dias da aba).
+  - **Aula a aula** ("Aulas" no celular; **Onde param** no conteúdo de um vídeo só): até que aula os líderes
+    chegam, quem parou em cada uma e em que ponto do vídeo, o tempo em cada aula e quem reviu (o tempo na
+    aula passou da duração em 15%, e em pelo menos 30 s). O tempo por aula vem da `V30` em diante.
+  - **Líderes:** um por linha, quem precisa de atenção primeiro (os que pararam, há mais tempo primeiro;
+    em andamento; concluíram; não começaram; sem acesso), com filtro por estado, busca e ordem. Tocar abre o
+    painel do líder por cima, e as setas dele andam pela lista de onde ele saiu.
+  - **Avaliações** (só quando o conteúdo tem): as faixas da melhor nota e cada módulo com a 1ª e a melhor
+    nota. No painel do administrador, também cada pergunta pela 1ª tentativa de cada líder (quantos
+    acertaram e as alternativas, com a certa), com o aviso do gabarito.
+- **Ações** (só o gestor; o painel do administrador só olha): a mais urgente primeiro, cada uma com a
+  mensagem pronta pelo WhatsApp ou pelo e-mail: lembrar quem parou, indicar aos que não começaram (grava a
+  indicação, como o Indicar da aba), parabenizar quem concluiu e convidar quem não tem acesso ao portal. A
+  aba Líderes filtrada tem a ação da lista.
+- **Os dados:** a aba já tem o andamento de cada líder, as curtidas, as indicações e o tempo dos últimos 91
+  dias. Quando o painel abre, `GET .../desenvolvimento/conteudos/{conteudo}` (`rh/UsoDosLideres.doConteudo`)
+  traz, de cada líder que respondeu, quando começou e a última vez, o tempo no total e em cada aula desde
+  sempre (`portal/UsoNoPortal.noConteudo`) e as tentativas das avaliações, só com a nota. A rota do painel
+  (`/api/admin/empresas/{id}`) traz também as respostas da 1ª tentativa de cada módulo e as perguntas como
+  os líderes viram; a do gestor (`/api/acompanhar/empresas/{id}`) manda `respostas` e `perguntas` nulos. A
+  resposta fica guardada por 2 minutos. `conteudo-na-equipe.ts` (`painelDoConteudo`) junta tudo, e as
+  mesmas contas servem a tela, o PDF e o Excel.
+- **PDF:** o botão do relatório (e a ação "Relatório PDF" do gestor) abre o menu dos outros relatórios
+  (**Imprimir**, **Abrir** e **Baixar**; Abrir e Baixar gerados no servidor pelo
+  `POST .../desenvolvimento/relatorio.pdf`). `relatorio-do-conteudo.ts` (`montarRelatorioDoConteudo`) e
+  `conteudo-impresso.ts` (A4): os números, aula a aula (ou o vídeo), quem parou, cada líder (na tabela, só
+  quem começou; quem não começou ou não tem acesso vem só pelo nome, no fim), as avaliações dos módulos, a
+  seção **Pergunta a pergunta · 1ª tentativa** (só no painel, com o aviso do gabarito), semana a semana e o
+  "Como ler" (que muda no conteúdo de um vídeo só e sem avaliação). O título de cada seção nunca fica
+  sozinho no pé da folha: `.cabeca` em `conteudo-impresso.css` reserva o espaço do cabeçalho da tabela e da
+  primeira linha. O arquivo: `conteudo-{nome}-{data}.pdf`.
+- **Excel:** `planilha-do-conteudo.ts`: **Resumo** (o conteúdo, a frase, os números ligados à aba Líderes
+  e o "Como ler"), **Aula a aula** (**O vídeo** no conteúdo de um vídeo só), **Líderes**, **Avaliações**
+  (quando há), **Perguntas** (só no painel, com o aviso do gabarito no Resumo) e **Semanas**. O arquivo:
+  `conteudo-{nome}-{data}.xlsx`.
+- **Fora, por decisão:** o comentário opcional ao avaliar o conteúdo no portal e a comparação com o portal
+  inteiro (todas as empresas juntas). O prazo nas indicações (o líder vê a data e o painel mostra quem está
+  atrasado) fica para outra entrega.
+
+#### Dados de teste (só no banco local)
+
+`scripts/dados-de-teste/popular.mjs` cria a empresa **Vale Norte Logística (teste)**
+(`/portal-gestor/valenorte`) com 60 líderes fictícios (`@valenorte.example`, sem WhatsApp de verdade):
+52 responderam, cada um com o diagnóstico, a conta no portal (com senha inutilizável) e 13 semanas de uso
+que terminam ontem (aula a aula, com a aula mais revista de cada conteúdo, como o player grava desde a
+`V30`, e com as tentativas das avaliações dos módulos que terminaram, em `portal_tentativa`:
+quem fica abaixo de 7,0 costuma refazer, e os apressados respondem em segundos), cobrindo todas as situações,
+e 8 ainda não responderam. Cinco veteranos já usavam o portal há mais de um ano (o primeiro, há mais de
+dois), com férias em janeiro e julho e meses mais fortes e mais fracos, para o ritmo de estudo ter mês,
+semestre e ano: de preferência Helena Bittencourt, Raquel Siqueira, Bruno Cavalcanti, Mariana Esteves e
+Gustavo Rezende, quando o sorteio do perfil deixa (o script lista os da vez). Quem vê o catálogo inteiro
+revê um concluído, que continua concluído (com a data da primeira vez) e guarda o ponto da revisão, como no
+portal. O script fica fora das
+migrações; rodar de novo apaga a empresa de teste e cria tudo com as datas de hoje (e ids novos).
+
+```bash
+node scripts/dados-de-teste/popular.mjs --seu-email voce@exemplo.com   # cria (ou recria)
+node scripts/dados-de-teste/popular.mjs --limpar                       # só apaga
+node scripts/dados-de-teste/popular.mjs --sql                          # mostra o SQL, sem rodar
+```
+
+Com `--seu-email`, você entra como um dos líderes: o diagnóstico copia as suas respostas e o gestor deixa
+duas indicações para você. Assista no seu Portal do Líder e o uso aparece na aba (o script não mexe na sua
+conta). A empresa não tem gestor nem prazo, então nenhum e-mail sai para ela. Para ver a aba, entre no
+Portal do Gestor com o e-mail e a senha do painel (a equipe vê todas as empresas) ou abra a empresa no
+painel.
+
+Para ver a **Minha jornada** cheia, o script cria também a **Clara Vasconcelos**, a líder de demonstração
+(além dos 60, com um sorteio à parte: os outros líderes saem iguais com ou sem ela). Ela está no portal há
+mais de um ano. Tem meta da semana (15 min e, depois de três meses, 30 min), férias em dezembro e julho e
+uma semana de folga há seis semanas, todas em pausa, e uma semana abaixo da meta no gráfico das últimas
+12. Tem também horário agendado (segundas e quartas, às 7h30), dois conteúdos em andamento e a Minha
+lista. Nas avaliações, refez algumas, tem um módulo abaixo de 7,0 e uma avaliação por fazer. Dos
+certificados, a maioria já foi emitida, dois estão prontos para abrir e dois esperam a avaliação. São três
+diagnósticos (Travada, Platô e Ascensão, com a Visibilidade de foco), os dois primeiros pelo link aberto.
+O gestor fez quatro indicações. A **Priscila Moraes** (a primeira que chegou há pouco ao portal) mostra os
+primeiros passos. As duas entram com senha em `/portal-lider/entrar`. O e-mail e a senha ficam em
+`scripts/dados-de-teste/acesso-de-teste.txt`, fora do git; o script troca as senhas a cada rodada e apaga
+o arquivo com `--limpar`.
+
+### Desenvolvimento no painel (a ficha de cada líder)
+
+A aba **Desenvolvimento** da empresa (`/administrador/empresas/{id}/desenvolvimento`, com `?secao=` e
+`?lider=` como no Portal do Gestor) é a mesma aba do gestor, só para olhar: `DesenvolvimentoRh` com
+`modo="painel"` esconde as ações do gestor (copiloto, lembretes, validar, PDI, indicar, regras) e troca o
+"você" por "o gestor". O uso é o de verdade (`GET /api/admin/empresas/{id}/desenvolvimento/uso`, a mesma
+resposta do gestor) e a página avisa que o que é de exemplo tem o selo. Na aba Avaliações de cada líder,
+o painel recebe também as respostas, pergunta a pergunta (ver **As avaliações dos módulos**).
+Na barra das seções, o celular
+deixa a barra rolar com a página (já há o cabeçalho e as abas da empresa presos) e o computador prende
+embaixo das abas (variáveis `--secoes-*` em `navegacao.css` e `secoes.css`; o gestor fica como era).
+
+No painel de cada líder vem, antes de "Como o gestor vê", a **Ficha do painel** (`admin/desenvolvimento/`),
+com dados de verdade, para acompanhar o líder e para a SDR ligar oferecendo o portal quando a empresa não
+compra: WhatsApp, ligar e e-mail; o diagnóstico individual (faixa, pontuação, dimensões, a mais fraca e o
+link para o diagnóstico completo); e o Portal do Líder (conta desde, último acesso, cada conteúdo com a parte
+feita e onde parou, desafio, Minha lista e do que gostou; as notas ficam na aba Avaliações). O gestor nunca vê.
+
+- `GET /api/admin/empresas/{id}/desenvolvimento` (`rh/FichasDosLideres`) junta os líderes que responderam
+  (`ParticipacaoService.responderam`, o mesmo id do líder na aba), a conta ativa do portal pelo e-mail do
+  diagnóstico com o estado guardado (`portal/AtividadeNoPortal`) e os nomes dos conteúdos e aulas
+  (`CatalogoService.mapa()`). A parte feita conta as aulas antes da atual mais o pedaço visto dela; 100%
+  só com o conteúdo concluído, que continua 100% quando o líder revê. A data é a da conclusão
+  (`concluidoEm`; nos registros de antes, o `quando`) e, se ele voltou depois, vem também a "Última
+  atividade".
+- **LGPD:** a ficha avisa que o líder só autorizou o uso dos dados para gerar e enviar o diagnóstico. Antes
+  da SDR ligar oferecendo, é preciso um consentimento para ofertas.
 
 ### Apresentação para a diretoria (painel)
 
@@ -747,12 +1171,26 @@ digita nome, e-mail ou WhatsApp, e o palco não cria líderes, contatos nem even
 ### Portal do Líder
 
 A plataforma de desenvolvimento para quem fez o diagnóstico, com as trilhas e palestras da Alê Prates e
-de mentores, no formato de streaming, em `/portal-lider`. O catálogo ainda é de exemplo
-(`portal/catalogo.ts`, mentores fictícios menos a Alê Prates), todo liberado. O desktop veio primeiro;
-o celular é a próxima etapa (as telas de entrada já nasceram para o celular).
+de mentores, no formato de streaming, em `/portal-lider`. Os conteúdos vêm do painel (ver **Conteúdos do
+portal**, logo abaixo): o portal lê os publicados e os "em breve" em `GET /api/portal/catalogo`, todos
+liberados. O catálogo de exemplo (`portal/catalogo-exemplo.ts`, mentores fictícios menos a Alê Prates)
+só serve para entrar no painel como rascunho. O desktop veio primeiro; o celular é a próxima etapa (as
+telas de entrada, o player e a avaliação já nasceram para o celular).
 
 - **Quem tem acesso:** o e-mail de quem concluiu um diagnóstico, dos gestores das empresas (a lista que
   recebe os relatórios) e da equipe do painel. É a mesma conta do Portal do Gestor (conta única).
+- **A equipe do painel** (os usuários ativos de Usuários) entra com o e-mail e a senha do painel, sem
+  criar acesso: a conta do portal nasce no primeiro acesso, com o nome do painel e uma senha aleatória
+  que não vale para nada. Para ela vale só a senha do painel (uma conta do portal criada antes passa a
+  usar a do painel). Trocar a senha no painel, desativar ou reativar a pessoa, ou trocar o e-mail dela
+  (feito por outra pessoa), derruba os aparelhos dela no portal (`usuario.credenciais_em` depois do
+  início da sessão): uma sessão aberta com a senha do próprio portal nunca passa a valer como equipe. Ela não recebe código: pedir um (criar
+  o acesso ou esqueci a senha) manda o e-mail `acesso-portal-equipe`, que explica o caminho (a tela
+  responde igual a todos, para não revelar quem é da equipe), e o cadastro e a troca de senha com
+  código respondem 409. Os erros de senha no portal contam no mesmo e-mail do freio do painel
+  (`ProtecaoLogin`: 5 por e-mail, somando as duas portas); o IP do portal tem o freio do próprio
+  portal, para líderes na mesma rede não travarem o painel. A conferência é uma só, do mesmo custo,
+  para quem é e para quem não é da equipe. O menu da conta do painel tem "Abrir o Portal do Líder".
 - **Contas** (`portal/`, tabelas `portal_conta`, `portal_codigo`, `portal_acesso` e `portal_estado`):
   - **Criar acesso** (`/portal-lider/criar-acesso`): nome, e-mail e senha (8 caracteres ou mais),
     confirmados com um código de 6 números no e-mail (vale 10 minutos, 5 tentativas, uma vez; o hash
@@ -774,22 +1212,113 @@ o celular é a próxima etapa (as telas de entrada já nasceram para o celular).
   parou e lembretes acompanham a pessoa no celular e no computador.
 - **Personalizado pelo diagnóstico:** a faixa e a dimensão mais fraca do diagnóstico mais recente montam
   o destaque e as fileiras ("Indicados para quem está no platô", "Porque o seu diagnóstico mostrou:
-  Direção") e o "Indicado para você" dos títulos. Quem não fez o diagnóstico (o gestor, a equipe) vê
-  primeiro "Para quem lidera líderes".
+  Direção") e o "Indicado para você" dos títulos. A fileira da dimensão junta os conteúdos dos temas que o
+  painel ligou a ela (aba Temas), pelo código da dimensão (`dimensaoFracaCodigo`), que não muda quando o
+  nome muda. Sem nenhum tema ligado à dimensão, a fileira não aparece. Quem não fez o diagnóstico (o
+  gestor, a equipe) vê primeiro "Para quem lidera líderes".
+- **Indicados pelo seu gestor:** os conteúdos que o gestor indicou (aba Desenvolvimento) abrem o Início,
+  antes de qualquer fileira, sem os que a pessoa já concluiu (o campo `indicados` da pessoa na sessão).
+- **O uso é medido** para a aba Desenvolvimento da empresa (`portal/uso-do-portal.ts`): só o tempo com o
+  vídeo tocando (entre dois sinais do Vimeo conta no máximo 5 s; pular para a frente não conta), enviado em
+  `POST /api/portal/uso` a cada 30 s assistidos, ao pausar, trocar de aula, sair do player e esconder a
+  página (`keepalive`), com o conteúdo, a aula e o aparelho (celular: tela de toque com o lado menor abaixo de 600 px;
+  o tablet conta como computador). Abrir o portal e mudar de página mantêm a visita (no máximo um aviso a
+  cada 5 min). Quem fez o diagnóstico por uma empresa vê uma vez o aviso "{empresa} acompanha o seu uso do
+  portal" (o que assiste, por quanto tempo e as notas das avaliações; o resultado individual, não), que some com o "Entendi"
+  (guardado na conta), e a mesma frase fica no menu do perfil.
 - **Convites:** o fim do resultado (`/resultado/{id}`) tem a chamada "Continue no Portal do Líder"
   (`/portal-lider/criar-acesso?diagnostico={id}`, com o nome e o e-mail já preenchidos; quem já tem conta
   vê "Entrar no portal"), e o e-mail do diagnóstico traz o mesmo convite.
-- **Páginas:** Início, Trilhas, Palestras (com seletor de temas), Em alta, Minha jornada, Navegar por
-  tema (filtros na URL: `?tema=`, `?tipo=`, `?ordem=`), a busca (`/busca?q=`, os resultados aparecem
-  enquanto a pessoa digita) e o player (`/assistir/{id}?aula=`).
+- **Páginas:** Início, uma por categoria (`/portal-lider/{slug}`: Trilhas, Palestras…, com seletor de temas), Em alta, Minha jornada
+  (ver **Minha jornada**, logo abaixo), Navegar por
+  tema (filtros na URL: `?tema=`, `?categoria=`, `?ordem=`), Mentores (`/mentores` e
+  `/mentores/{id}-{nome}`), a busca (`/busca?q=`, os resultados aparecem enquanto a pessoa digita; os
+  mentores, pelo nome ou pela especialidade, vêm antes dos títulos), o player (`/assistir/{id}?aula=`) e
+  a avaliação do módulo (`/avaliacao/{id}/{módulo}`).
+- **Mentores** (`portal/paginas/mentores-pagina.ts`; só aparecem os que ensinam em algum conteúdo à mostra):
+  - no topo, o carrossel (`mentores-carrossel.ts`): todos os mentores, na ordem do painel, um por vez
+    num banner grande. O título "Mentores" fica só para os leitores de tela (o menu de cima já mostra a
+    aba marcada): na vista, o banner é só o mentor, com o alto limpo para a imagem. A imagem é a capa
+    enviada no painel; sem ela, a capa montada com a foto; sem foto, as iniciais (`portal/mentor-midia`,
+    a mesma da página do mentor), com um zoom lento;
+  - no banner, numa pilha só, embaixo e à esquerda, longe do rosto (`mentores-carrossel-texto.css`):
+    "Mentoria · N conteúdos", o nome, a especialidade, a frase (até 2 linhas), os conteúdos dele (no
+    computador) e um botão só, o "Conhecer mais" (branco, abre a página do mentor; no celular, na largura
+    toda). Um toque no banner, fora do botão e dos conteúdos, também abre a página do mentor;
+  - no computador (a partir de 1100 px), "Conteúdos com {nome}": até 3 conteúdos dele entre a frase e o botão
+    (`mentores-carrossel-conteudos.css`). O vão nasce com a altura natural deles e é o único que encolhe
+    quando a coluna do texto aperta: primeiro o respiro de cima, depois os cartões (de 184 até 128 px,
+    pelo container query do vão), e eles saem quando nem isso cabe; os conteúdos continuam a um toque no
+    "Conhecer mais". Nas telas baixas (até 880 px de altura, como os notebooks), o nome segue também a
+    altura e os respiros encolhem: mesmo com o perfil completo (especialidade e frase), os conteúdos cabem
+    junto. O cartão é o das fileiras (`PortalCartao`): o mouse parado abre a prévia (com o Assistir), o
+    clique abre os detalhes, e o nome do conteúdo diminui pela variável `--pl-capa-nome-tamanho` do
+    `PortalCapa`;
+  - troca a cada 7 s: o anel verde enche em volta do rosto da vez, e os rostos embaixo escolhem o
+    mentor (no teclado, setas, Home e End, como abas). Tem pausa e setas; no celular, o dedo arrasta o
+    banner para os lados. Para de trocar com o mouse em cima, o foco do teclado dentro, o dedo no
+    banner, a janela de detalhes ou a prévia aberta, a aba escondida ou o banner fora da tela; com
+    "menos movimento" no aparelho, começa parado e sem zoom;
+  - cada visita começa no mentor seguinte ao da anterior (`localStorage`), e o voltar do navegador
+    reabre no que estava no topo (`sessionStorage`);
+  - embaixo, "Todos os mentores": um cartão em pé por mentor, na ordem do painel, com a foto (sem ela,
+    as iniciais), o nome, a especialidade e quantos conteúdos ele tem.
+- **Página do mentor** (`portal/paginas/mentor-pagina.ts`, `/mentores/{id}-{nome}`; vale o id, e um
+  endereço com o nome antigo vira o de agora):
+  - a capa de ponta a ponta (`portal/mentor-midia`, a mesma do carrossel da tela Mentores): a enviada
+    no painel; sem ela, uma montada com a foto (a própria foto desfocada ao fundo e a foto nítida à
+    direita, em cima no celular); sem foto, o fundo desenhado com as iniciais;
+  - os trailers dos conteúdos dele passam na capa (`mentor-trailers.ts` e `.css`): o rosto abre a página
+    e, depois de 2,5 s, os trailers entram sem som, um por vez (o do conteúdo principal primeiro: o que a
+    pessoa começou; senão, o mais visto), com o rosto de volta entre um e outro e no fim. No canto de
+    cima ficam a pausa (no fim, "Ver os trailers de novo") e o som. Param com a janela de detalhes ou a
+    prévia de um conteúdo aberta, com a capa fora da tela e com a aba escondida. No celular passa só o do
+    conteúdo principal (poupa o plano de dados); com "menos movimento" no aparelho, nenhum;
+  - o botão de assistir só existe com um trailer na tela, e é o do conteúdo dele: "Assistir" (ou
+    "Continuar", no conteúdo que a pessoa começou) em cima e o nome do conteúdo embaixo. Com o rosto (antes
+    do primeiro trailer, entre um e outro, no fim, sem conteúdo com trailer ou com "menos movimento"), a
+    capa fica só com o "Sobre {nome}". A vaga do botão abre e fecha devagar (na largura; no celular, na
+    altura), e o "Sobre" desliza junto em vez de pular. Com o mouse ou o foco do teclado em cima, o
+    botão não troca nem some, para o clique ir ao conteúdo que a pessoa leu. Os nomes dos conteúdos ficam
+    todos na mesma célula, então a largura do botão é a do maior; no celular, o nome comprido quebra em
+    duas linhas;
+  - a capa corta com `overflow: clip` (e não só `hidden`): assim, um "rolar até" num botão não desliza
+    o fundo ampliado. O mesmo vale para o carrossel da tela Mentores;
+  - o nome, a especialidade e a frase (com as aspas verdes) e o "Sobre {nome}", que rola até a bio;
+  - os conteúdos com ele, uma grade por categoria, na ordem do painel (os mais vistos antes, os em breve no fim);
+  - o "Sobre": a bio completa (sem ela, a mini bio), em parágrafos, e os links (LinkedIn, Instagram e
+    site, em outra aba).
+- **Mentor clicável:** o nome da fileira "Com {nome}" (com o "Ver tudo" que aparece com o mouse; no
+  toque, só a seta), o "Quem ensina" e a linha "Mentoria" da janela de detalhes levam à página do
+  mentor. Um nome sem cadastro no painel fica sem link.
 - **Destaque:** a foto e, depois de 2,5 s, o vídeo sem som (pausa com a janela de detalhes aberta).
 - **Fileiras:** andam de página em página pelas setas (de 2 a 7 cartões por página, conforme a
   largura). Há fileiras de Top 10 (o número grande ao lado do cartaz) e de Continuar assistindo (com o
   progresso), e as fileiras pessoais usam a faixa e a dimensão mais fraca do diagnóstico ("Indicados
   para quem está no platô", "Porque o seu diagnóstico mostrou: Visibilidade").
+- **Rever um concluído:** continua concluído (em Concluídos, com o certificado e os 100% do
+  painel), e o ponto da revisão fica guardado à parte: o título volta a Continuar assistindo, com
+  "revendo", até a pessoa chegar ao fim da última aula. No progresso (`portal/portal-estado.ts`), o
+  `concluido` nunca sai, o `concluidoEm` é a primeira vez (nos registros de antes, vale o `quando`) e o
+  `quando` passa a ser a última vez que assistiu (`revendo()` diz se o concluído está no meio).
+- **Fileiras personalizadas** (montadas no painel): os conteúdos escolhidos, na ordem de lá, para todos os
+  líderes. O `{nome}` no título vira o primeiro nome de quem vê ("Ana, comece por aqui"); sem nome, o
+  marcador sai com a vírgula ("Comece por aqui") ou vira "você" no meio da frase (`comNome`, em
+  `portal/catalogo.ts`). A frase aparece embaixo do nome, e a numerada usa o desenho do Top 10 (até 10;
+  o leitor de tela ouve "1º", não "1º lugar"). Sem nenhum conteúdo publicado ou em breve, a fileira some.
+- **Fileira de um mentor** (`MENTOR:{id}`, escolhida no painel): "Com {nome}", com os conteúdos em que ele
+  ensina (os mais vistos primeiro) e a foto redonda dele antes do nome (40 px; 32 no celular). Sem foto,
+  as iniciais (`iniciais`, em `portal/catalogo.ts`, as mesmas do "Quem ensina" dos detalhes). O rosto
+  fica fora do que o leitor de tela ouve. "Conteúdos originais" (`ORIGINAIS`) é outra coisa: os conteúdos
+  marcados como Original, ensine quem ensinar.
+- **Fileira de um tema** (`TEMA:{nome}`, escolhida no painel): os conteúdos do tema, os mais vistos
+  primeiro, com o título que o tema tem na home ("Carreira: as próximas cadeiras") ou, sem título, o
+  nome do tema.
 - **Coleção em destaque** (`portal/colecao`, dados em `COLECOES`): uma faixa no meio do Início.
-  - **Fundo:** desenhado para o portal, com ondas de luz na paleta da marca e a curva verde subindo até o
-    ponto; passa um pouco das bordas e some nelas.
+  - **Fundo:** a imagem que o painel enviou para a coleção, no ponto de foco escolhido, com um véu na cor
+    da página por cima (escuro atrás do nome e da descrição, para o branco ficar legível em qualquer
+    foto, e leve atrás dos cartões). Sem imagem, o fundo desenhado para o portal, com ondas de luz na
+    paleta da marca e a curva verde subindo até o ponto. Os dois passam um pouco das bordas e somem nelas.
   - **Painel à esquerda:** o nome desenhado, o selo, a descrição e o "Ver tudo". Ocupa duas vagas de
     cartão.
   - **Cartões à direita:** têm o tamanho das outras fileiras e somem na borda do painel ao deslizar.
@@ -798,19 +1327,41 @@ o celular é a próxima etapa (as telas de entrada já nasceram para o celular).
 - **Prévia:** com o mouse parado 420 ms num cartão, ele cresce 1,5 vez por cima, com o vídeo sem som,
   Assistir, Minha lista, a avaliação (não é para mim, gostei, amei) e a seta dos detalhes.
 - **Janela de detalhes** (`?t={id}` em qualquer página, o link pode ser compartilhado):
-  - o vídeo e o Assistir/Continuar;
+  - o vídeo e o Assistir, o Continuar (também na revisão) ou, no concluído, o Ver de novo (recomeça da
+    primeira aula);
   - o nível (N1 a N3);
-  - as aulas por módulo, com o progresso de cada uma;
+  - as aulas por módulo, com o progresso de cada uma e a avaliação do módulo (a última nota e o
+    Refazer);
+  - o desafio prático (marcar como feito), os materiais de apoio e quem ensina (cada um leva à página
+    do mentor);
   - os títulos semelhantes;
   - o "Sobre".
 
   Fecha no X, no Esc, no clique fora ou no voltar do navegador, sem mexer na rolagem da página.
-- **Player:**
-  - os controles somem com o mouse parado e voltam ao mexer;
-  - tem linha do tempo, volume, aulas, legendas, velocidade, próxima aula (com contagem no fim) e tela
-    cheia;
-  - atalhos: espaço/K, ← →, ↑ ↓, M e F;
-  - guarda onde parou a cada 5 s.
+- **Player** (`portal/player`): o vídeo toca no player do Vimeo embutido, sem a barra dele, com os
+  controles do portal por cima.
+  - Os controles somem com o vídeo rodando e voltam ao mexer o mouse; no celular, um toque mostra ou
+    esconde, e o play e os 10 s ficam no meio da tela, ao alcance do polegar.
+  - Tem linha do tempo, volume, aulas da trilha, materiais de apoio (abrem em outra aba e pausam o
+    vídeo), legendas, velocidade e tela cheia. Atalhos: espaço/K, ← →, ↑ ↓, M e F.
+  - Guarda onde a pessoa parou a cada 15 s, ao pausar e ao sair, e volta ao mesmo ponto.
+  - No fim da aula, um destes:
+    - a próxima aula, com contagem de 8 s (Ficar aqui ou Esc cancela);
+    - no fim do módulo, o convite para a avaliação;
+    - no fim do título, a conclusão com o desafio prático.
+  - Se o vídeo não carrega, o aviso diz o motivo (vídeo fora do domínio, não encontrado, com senha ou
+    sem conexão) e o Tentar de novo volta ao mesmo ponto; se o Vimeo se recupera sozinho, o aviso sai.
+- **Avaliação do módulo** (`portal/prova`):
+  - uma pergunta por vez, sem dizer se acertou (dá para voltar e trocar a resposta);
+  - no fim, só a nota, que o servidor dá (`POST /api/portal/tentativas`: o portal não recebe o gabarito
+    nem a explicação). As respostas certas não aparecem em momento nenhum, para a avaliação continuar
+    valendo para os colegas. Até a nota chegar, a tentativa fica guardada na aba do navegador
+    (`tentativas-do-portal.ts`): se a rede cair ou a sessão vencer, vai de novo com a mesma chave;
+  - a última nota fica na conta (nos detalhes do conteúdo e no player), com o Refazer e o caminho para o
+    próximo módulo; o gestor vê a nota de cada tentativa na aba Avaliações do painel do líder, e só o
+    painel do administrador vê também as respostas;
+  - no último módulo, o desafio prático aparece no resultado;
+  - no celular, o botão fica no pé da tela, perto do polegar.
 - **Identidade:** a experiência segue o padrão dos serviços de streaming, com a marca da Alê Prates:
   - o logo de uma cor, branco no escuro;
   - Bricolage condensada nos nomes, Instrument Sans no texto e o verde ascensão como destaque;
@@ -825,15 +1376,338 @@ o celular é a próxima etapa (as telas de entrada já nasceram para o celular).
 
 | Método | Caminho                          | O que faz                                                          |
 |--------|----------------------------------|--------------------------------------------------------------------|
-| GET    | `/api/portal/sessao`             | Quem está conectado (`{ pessoa }`: papéis, faixa, dimensão mais fraca, empresas) e o cookie CSRF |
-| POST   | `/api/portal/codigo`             | Manda o código (`{ email, finalidade: CADASTRO \| SENHA }`); 204, 409 se a conta já existe |
-| POST   | `/api/portal/cadastro`           | `{ email, codigo, senha, nome }`: cria a conta e já entra          |
-| POST   | `/api/portal/entrar`             | `{ email, senha }`                                                 |
-| POST   | `/api/portal/senha`              | `{ email, codigo, senha }`: troca a senha e entra                  |
+| GET    | `/api/portal/sessao`             | Quem está conectado (`{ pessoa }`: papéis, faixa, dimensão mais fraca com o nome e o código, empresas, a empresa que acompanha o uso e os conteúdos indicados pelo gestor) e o cookie CSRF |
+| POST   | `/api/portal/codigo`             | Manda o código (`{ email, finalidade: CADASTRO \| SENHA }`); 204, 409 se a conta já existe; para a equipe do painel, o e-mail que explica que ela entra com a senha do painel |
+| POST   | `/api/portal/cadastro`           | `{ email, codigo, senha, nome }`: cria a conta e já entra (409 para a equipe do painel) |
+| POST   | `/api/portal/entrar`             | `{ email, senha }` (a equipe do painel usa a senha do painel; a conta nasce no primeiro acesso) |
+| POST   | `/api/portal/senha`              | `{ email, codigo, senha }`: troca a senha e entra (409 para a equipe do painel: troca no painel) |
 | POST   | `/api/portal/sair`               | Sai deste aparelho                                                 |
 | GET    | `/api/portal/estado`             | Minha lista, avaliações, onde parou e lembretes (`{ dados }`)      |
 | PUT    | `/api/portal/estado`             | Guarda o mesmo (até 60 mil caracteres)                             |
-| GET    | `/api/portal/convite/{diagnostico}` | O nome e o e-mail do diagnóstico concluído e se já tem conta    |
+| POST   | `/api/portal/uso`                | O tempo assistido e a visita (`{ conteudo, aula, segundos, aparelho }`; sem conteúdo, só a visita); 204 |
+| POST   | `/api/portal/tentativas`         | Corrige a avaliação de um módulo (`{ chave, conteudo, modulo, duracao, aparelho, respostas }`) e devolve `{ acertos, total, numero }` |
+| GET    | `/api/portal/convite/{diagnostico}` | O nome e o e-mail do diagnóstico concluído e se já tem conta (a equipe do painel já tem) |
+| GET    | `/api/portal/catalogo`           | Os conteúdos publicados e em breve, as coleções, a home (com as fileiras personalizadas), as imagens, os mentores (`{ id, nome, miniBio, especialidade, bio, frase, linkedin, instagram, site, foto, capa }`, na ordem do painel; o id liga a fileira `MENTOR:id` e a página `/mentores/{id}-{nome}`; só os que ensinam em algum conteúdo à mostra) e os temas (`{ nome, nomeNaHome, dimensao }`) (com conta) |
+| GET    | `/api/public/conteudos/arquivos/**` | Capas, fundos das coleções, fotos e materiais quando o bucket não entrega direto (disco local em dev) |
+| GET    | `/api/portal/jornada`            | A Minha jornada de quem está conectado (ver abaixo); não recebe id |
+
+#### Minha jornada
+
+`/portal-lider/minha-jornada` (`portal/jornada/`): tudo o que a pessoa fez no portal, para ela ver o mesmo
+que a empresa vê (e um pouco mais). No celular, uma coluna de cartões-resumo, cada um com o "Ver…" da página
+de detalhe; no computador, os cartões lado a lado. Os chips filtram só as coleções.
+
+- **Os dados** vêm de `GET /api/portal/jornada` (`JornadaDoLider`): o uso da própria pessoa (as horas e as
+  visitas dos últimos 1.096 dias, no formato do histórico do painel de cada líder), as notas das avaliações
+  (só as notas), o diagnóstico mais recente com as dimensões e os de antes, as indicações do gestor com a
+  data e as empresas que acompanham o uso. Só da conta conectada: a rota não recebe id. As contas ficam
+  puras em `contas-da-jornada.ts` (o tempo de estudo é o das aulas somado ao das avaliações).
+- **Primeiros passos** (`primeiros-passos.ts`): o roteiro de quem chegou agora (o diagnóstico já conta como
+  feito), da primeira aula ao horário fixo na agenda. Some quando a pessoa fecha ou depois de tudo feito.
+- **Sua semana** (`sua-semana.ts`) e o **próximo passo** (`proximo-passo.ts`): a meta da semana com os dias,
+  e um passo só, grande, com a capa: continuar o que começou, a avaliação que falta (ou a de nota abaixo de
+  7,0), o indicado pelo gestor, um conteúdo do foco do diagnóstico ou uma sugestão. Os dois de depois vêm
+  numa lista curta.
+- **Seu ritmo** (`/minha-jornada/ritmo`):
+  - a meta da semana é de 15, 30 ou 60 minutos (30 enquanto a pessoa não escolhe), e cada troca vale da
+    semana dela em diante;
+  - as últimas 12 semanas com a linha da meta: verde na semana cumprida, neutra na que ficou abaixo (nunca
+    vermelha), listrada na pausa;
+  - as "semanas no ritmo", com os marcos de 1 mês, 3 meses, 6 meses, 1 ano e 2 anos. A semana que falta só
+    não soma: a contagem nunca zera, não há sequência diária e nada é vendido para "recuperar" nada. A
+    pessoa pode esconder a contagem;
+  - a pausa declarada (férias, licença), em que as semanas não contam;
+  - o horário de estudo e o mapa de quando a pessoa estuda (dias da semana × blocos do dia, os mesmos do
+    mapa que a empresa vê).
+
+  A meta, as pausas, a contagem escondida e o horário ficam no estado da conta (`jornada`, em
+  `portal_estado`), e só a pessoa vê.
+- **Agendar meu horário** (`agendar-dialogo.ts`, `agenda.ts`): os dias, a hora e a duração viram um evento
+  semanal com aviso 10 minutos antes, no arquivo `.ics` (iPhone, Outlook e as outras) ou no link do Google
+  Agenda. Só o horário vai para a conta.
+- **Sua curva** (`/minha-jornada/curva`): a fase e o índice do diagnóstico mais recente, as dimensões com o
+  foco de agora, os conteúdos desse foco, a evolução entre os diagnósticos e como o resultado é calculado.
+- **Suas avaliações** (`/minha-jornada/avaliacoes`): as notas módulo a módulo (da 1ª tentativa à melhor), o
+  que vale rever (abaixo de 7,0) e o que falta fazer. Só a nota: o gabarito fica no servidor.
+- **Seus conteúdos** (`seus-conteudos.ts`): as coleções num lugar só, pelos filtros (Em andamento, Indicados,
+  Minha lista, Concluídos, Curtidos), numa grade.
+- **Quem vê isto** (`quem-ve.ts`): em cada cartão e numa seção própria, a verdade do que cada um recebe: o
+  que fica só com a pessoa (a meta, o horário, o resultado do diagnóstico), o que a empresa acompanha (o uso,
+  as notas, quais conteúdos deram certificado) e o que a equipe da plataforma vê (também as respostas das
+  avaliações).
+- **Sem ranking** e sem comparação com os colegas.
+
+#### Certificados
+
+- **A regra** (`RegraDoCertificado`): todo conteúdo concluído dá certificado, de qualquer categoria, quando a
+  melhor tentativa de cada módulo com avaliação tem nota 7,0 ou mais (a mesma nota do portal). O conteúdo
+  sem avaliação pede só as aulas. A carga horária é a soma da duração dos vídeos.
+- **A emissão** (`CertificadosDoPortal`, tabela `portal_certificado` da `V31`): o certificado nasce na primeira
+  vez que a pessoa o abre, como uma foto do momento (o nome, o conteúdo, a categoria, os mentores, a carga e
+  a data da conclusão), com um código de 12 letras e números (sem vogais, 0 e 1, para não confundir), um
+  por conta e conteúdo; abrir de novo devolve o mesmo. A conclusão é a do estado da conta (`concluidoEm`):
+  antes de perguntar, o front grava o que está pendente (`PortalEstado.salvarAgora()`).
+- **O nome:** o da conta, que a pessoa corrige em Seus certificados (de 2 a 120 letras). A correção fica na
+  conta (`portal_conta.nome_no_certificado`, também da `V31`) e vale para todos, os já abertos e os
+  próximos.
+- **Onde aparece:**
+  - o cartão "Seus certificados" da Minha jornada: os mais recentes como papel (um no celular, dois no
+    tablet, três no computador) e o que falta para o próximo;
+  - a página `/portal-lider/minha-jornada/certificados`: o nome nos certificados, todos os ganhos, os que
+    faltam pouco (com o botão da avaliação) e como o certificado funciona;
+  - o fim do player (o certificado pronto ou o que falta) e o resultado da avaliação que fecha o conteúdo.
+- **A verificação pública** (`certificado/`, sem login):
+  - `/certificado/{código}`: o selo "Certificado verificado" com o código no topo, o certificado como
+    papel e quem emitiu e quando. Nunca mostra o e-mail;
+  - para a dona (a sessão do portal no aparelho é dela), também "Adicionar ao LinkedIn" (o formulário de
+    certificação do perfil, já preenchido), "Compartilhar o link" (a folha do sistema no celular; sem
+    ela, copia o link) e o PDF;
+  - o código vale com ou sem traços, em maiúsculas ou minúsculas. Sem código (`/certificado`) ou com um
+    que não existe, a página mostra o campo para digitar o código impresso. No "não encontramos", o campo
+    já vem com o código, para corrigir só a letra errada.
+- **O PDF** (`templates/relatorio/certificado.html`, A4 deitado): a marca, o nome, a curva, o conteúdo, a
+  categoria, a carga, a mentoria, a data, a aprovação, o QR Code com o endereço e o código, e o emissor. O
+  QR é um SVG gerado no servidor (`QrDoCertificado`, com `io.nayuki:qrcodegen`). A assinatura e o CNPJ só
+  saem quando configurados.
+- **A prévia do link** (`/certificado/{código}` servido pelo backend, `PaginaDoLink`): "Certificado:
+  {conteúdo}" e "{nome} concluiu {conteúdo} no Portal do Líder em {data}" no WhatsApp e no LinkedIn.
+- **O gestor** vê, na ficha de cada líder (aba Conteúdos), "· certificado" nos concluídos que deram
+  certificado e quantos são (`certificados` em `UsoDoLider`). Só isso: o PDF e o link ficam com o líder.
+- **Freio** (`ProtecaoCertificados`): 300 consultas e 40 PDFs por IP a cada 10 minutos; depois, 429.
+- **Configuração** (`app.certificado`, ver **Deploy no Railway**): o emissor (padrão "Alê Prates"), o CNPJ,
+  a assinatura com o cargo e o id da página da empresa no LinkedIn.
+
+| Método | Caminho                                              | O que faz |
+|--------|------------------------------------------------------|-----------|
+| GET    | `/api/portal/certificados`                           | O nome nos certificados, os ganhos (com o código dos já abertos) e os que faltam pouco (`{ nome, certificados, pendentes }`) |
+| POST   | `/api/portal/certificados/{conteudo}`                | Emite o certificado do conteúdo (ou devolve o já emitido); 409 com o que falta |
+| PUT    | `/api/portal/certificados/nome`                      | `{ nome }`: corrige o nome em todos os certificados, os de agora e os próximos |
+| GET    | `/api/public/certificados/{codigo}`                  | A verificação: o que o certificado diz, o emissor e se quem abriu é a dona (`seu`); 404 se não existe |
+| GET    | `/api/public/certificados/{codigo}/certificado.pdf`  | O PDF (`?visualizar=true` abre na aba, sem baixar) |
+| GET    | `/api/public/certificados/{codigo}/certificado.html` | O mesmo certificado em HTML, para conferir o desenho |
+| GET    | `/certificado` e `/certificado/{codigo}`              | A página do Angular com a prévia do link (404 em dev, onde o `ng serve` serve a página) |
+
+#### Avisos e o resumo semanal ("Sua semana")
+
+O sino do cabeçalho é pessoal: só a própria pessoa vê o que chega para ela (a empresa não vê os avisos, a
+meta nem as pausas). Os avisos são montados no servidor (`ProdutoresDeAvisos`), guardados em `portal_aviso`
+e conferidos de novo a cada 5 minutos por conta, ou logo depois de algo mudar (progresso, avaliação,
+certificado). Um produtor com problema não derruba os outros nem dá os avisos dele por resolvidos.
+
+- **No computador**, o sino abre um painel (não modal) com os 8 mais recentes, o filtro "Não lidos",
+  "Marcar todos como lidos" e os links para a página e as preferências. **No celular**, o sino é um link
+  para `/portal-lider/avisos`, com os grupos Hoje, Ontem, Esta semana e Antes (30 por página).
+- **O número do sino** conta só os avisos para você que chegaram desde a última vez que a pessoa abriu a
+  lista (as novidades do portal não contam) e zera quando ela abre. Visto (o número) e lido (a bolinha) são
+  coisas diferentes: o aviso continua não lido até ser aberto ou marcado.
+- **Cada aviso sai sozinho quando deixa de valer** (a tabela abaixo). Os removidos e os vencidos somem do
+  sino e são apagados 90 dias depois (faxina às 3h20).
+- **Ações** (os três pontos, alvo de 48 px): marcar como lido ou não lido, lembrar amanhã ou na segunda (só
+  o que é para a pessoa fazer), lembrar a estreia e remover, com "Desfazer" por 8 segundos (o tempo para
+  enquanto o foco ou o mouse estão na mensagem).
+- **Acessibilidade**: o botão diz "Avisos, 3 novos" e o número desenhado fica escondido do leitor de tela;
+  a chegada de avisos não é anunciada, só o resultado do que a pessoa fez (região `status`); depois de cada
+  ação o foco vai para um lugar que faz sentido; Esc fecha o painel e devolve o foco ao sino; com movimento
+  reduzido, nada anima.
+- **Várias abas**: o portal pergunta o número a cada 2 minutos com a aba à vista (e ao voltar para ela) e
+  avisa as outras abas pelo `BroadcastChannel`.
+- **Preferências** (`/portal-lider/avisos/preferencias`, também no menu do perfil em "Avisos e e-mails"):
+  liga e desliga o resumo semanal, mostra quando chega o próximo, "Ver como chega" (a prévia do e-mail numa
+  moldura isolada, sem enviar nada) e as categorias do sino. As essenciais aparecem sempre.
+
+| Tipo          | Quando chega | Categoria | Quando sai |
+|---------------|--------------|-----------|------------|
+| `CERTIFICADO` | o certificado ficou pronto e a pessoa ainda não abriu | Essenciais | abriu: fica lido |
+| `INDICACAO`   | a empresa indicou um conteúdo (até 60 dias) | Essenciais | começou: fica lido |
+| `ESTREIA`     | estreou o que a pessoa pediu para lembrar | Essenciais | começou: fica lido |
+| `REVISAO`     | revisão sugerida: 2 dias depois da última tentativa de um módulo com nota abaixo de 8,0 | Revisões | uma tentativa nova no módulo |
+| `SEMANA`      | segunda às 7h: a semana que acabou, como no e-mail (as semanas no ritmo contam até o domingo) | Seu ritmo | a da semana seguinte toma o lugar |
+| `MARCO`       | 4, 12, 26, 52 e 104 semanas no ritmo (com a contagem à mostra) | Seu ritmo | 30 dias |
+| `MEDIR`       | 3 meses depois do diagnóstico: medir a curva de novo | Seu ritmo | 90 dias |
+| `NOVIDADE`    | os 5 conteúdos mais novos (30 dias) que a pessoa não começou nem guardou; o texto diz "Indicado para o seu diagnóstico" quando combina com a faixa dela | Novidades | começou, guardou ou saiu dos 5 |
+| `NOVO_MODULO` | módulo novo num conteúdo que a pessoa começou ou guardou | Novidades | o selo "Novo módulo" saiu |
+| `EM_BREVE`    | o que estreia em breve, com "Lembrar-me da estreia" | Novidades | estreou |
+| `CHECK_IN`    | reservado para os check-ins do PDI, que ainda não existe | Seu ritmo | |
+
+Duas escolhas provisórias: a **revisão sugerida** é uma só, até a revisão espaçada existir; e o
+**check-in** da semana é o próprio `SEMANA`, até o PDI trazer o `CHECK_IN`.
+
+**O e-mail "Sua semana"** (`ResumoSemanal`, `templates/email/sua-semana.html`, cerca de 13 KB):
+
+- Sai às segundas a partir das 7h de Brasília (`RESUMO_SEMANAL_DIA`, `RESUMO_SEMANAL_HORA`). Segunda de
+  feriado nacional passa para o dia útil seguinte (`DiaDoResumo`: os feriados fixos, Carnaval, Sexta-feira
+  Santa e Corpus Christi). A janela vai até o fim do dia seguinte, e no segundo dia só a partir da mesma
+  hora. Sai em lotes de 100 a cada 10 minutos, com 600 ms entre um e-mail e outro.
+- Fala da semana anterior e compara a pessoa só com ela mesma: tempo de estudo e meta, os dias, as semanas
+  no ritmo, o que concluiu e avaliou (sem nota), até 3 avisos não lidos e um único próximo passo.
+- **Não leva nota nem nada que revele o diagnóstico** (a caixa corporativa é da empresa). O rodapé diz o que
+  a empresa vê e o que não vê.
+- **Não sai** em semana sem estudo e sem novidade, durante a pausa, com o resumo desligado, para conta
+  inativa nem para endereço que devolveu ou marcou spam (`portal_resumo_semanal` guarda o motivo). Depois de
+  4 semanas sem entrar no portal, fica mensal; com 8, pergunta "Ainda quer receber?"
+  (`/portal-lider/descadastro?t=…&continuar=1`); com 12, para. A primeira semana e a volta da pausa têm
+  texto próprio.
+- **Descadastro**: o link "Parar de receber" leva a `/portal-lider/descadastro?t=…`, que só mostra o estado
+  (abrir o link nunca muda nada, porque os filtros das empresas abrem links); quem para é o botão (POST). Os
+  cabeçalhos `List-Unsubscribe` e `List-Unsubscribe-Post: List-Unsubscribe=One-Click` (RFC 8058) dão o botão
+  de descadastro do Gmail e do Yahoo, e o `List-Id` agrupa o resumo. Devolução ou spam (webhook da Resend)
+  desliga o resumo da conta.
+- **Proteção da cota**: se a Resend recusa por um motivo que vale para todos (a cota acabou, a chave caiu),
+  a rodada para, a tentativa não conta e o envio espera 1 hora. Com `RESUMO_SEMANAL_TETO`, saem no máximo
+  tantos resumos por dia, e o resto sai no dia seguinte.
+- Cada envio leva uma chave de idempotência (conta e semana) e uma reserva no banco: duas instâncias não
+  mandam o mesmo resumo.
+
+**Antes de ligar em produção** (`RESUMO_SEMANAL_ATIVO=true` só no Railway):
+
+1. **A cota da Resend.** No plano gratuito (100 e-mails por dia), o resumo come a cota do código de acesso
+   e dos PDFs. Assine um plano pago ou use `RESUMO_SEMANAL_TETO` (por exemplo, 60).
+2. **Um remetente só para o resumo.** A lista de supressão da Resend vale para a conta inteira: uma marcação
+   de spam no resumo pode bloquear o código de acesso da mesma pessoa. O mais seguro é mandar o resumo por
+   um subdomínio próprio (ou uma conta separada da Resend), com o DMARC do domínio indo de `p=none` para
+   `quarantine` depois de algumas semanas no Google Postmaster Tools.
+3. **Texto jurídico.** As frases sobre o que a empresa vê precisam passar pelo jurídico (LGPD).
+4. **Medir de verdade.** Um grupo de comparação que não recebe o resumo por algumas semanas mostra se ele
+   aumenta o estudo.
+
+Ainda não existe: fuso de cada líder (tudo em Brasília), descadastro respondendo "SAIR" e notificação push
+ou WhatsApp.
+
+| Método | Caminho                                         | O que faz |
+|--------|-------------------------------------------------|-----------|
+| GET    | `/api/portal/avisos?pagina=0&naoLidos=false`    | Uma página do sino com a contagem (`{ contagem, avisos, mais }`) |
+| GET    | `/api/portal/avisos/contagem`                   | `{ novos, naoLidos }` |
+| POST   | `/api/portal/avisos/vistos`                     | Abriu a lista: zera o número |
+| POST   | `/api/portal/avisos/{id}/lido`                  | `{ lido }`: marca como lido ou não lido |
+| POST   | `/api/portal/avisos/lidos`                      | Marca todos como lidos |
+| POST   | `/api/portal/avisos/{id}/remover` e `/restaurar` | Tira do sino e desfaz |
+| POST   | `/api/portal/avisos/{id}/adiar`                 | `{ para: AMANHA \| SEGUNDA }` |
+| GET    | `/api/portal/avisos/preferencias`               | O resumo ligado, o próximo envio e as categorias desligadas |
+| PUT    | `/api/portal/avisos/preferencias`               | `{ resumoSemanal, sinoSem }` |
+| GET    | `/api/portal/avisos/resumo-semanal`             | A prévia do e-mail da própria pessoa (HTML; nada é enviado) |
+| GET    | `/api/public/avisos/descadastro?t=…`            | O estado (e-mail mascarado e se recebe); 404 com link que não vale |
+| POST   | `/api/public/avisos/descadastro?t=…`            | Para de receber (também o um clique dos provedores) |
+| POST   | `/api/public/avisos/descadastro/desfazer?t=…` e `/continuar?t=…` | Volta a receber; "Sim, quero continuar" |
+
+### Conteúdos do portal (painel)
+
+Os administradores montam os conteúdos do Portal do Líder no painel, em **Conteúdos**
+(`/administrador/conteudos`). Backend no pacote `conteudos/` (migrações `V21__conteudos_do_portal.sql`,
+`V22__fundo_da_colecao.sql`, `V23__ordem_das_colecoes.sql`, `V24__fileiras_personalizadas.sql`,
+`V25__temas_do_portal.sql` e `V26__perfil_e_capa_do_mentor.sql`), front
+em `admin/conteudos/`. Nas listas ordenadas (conteúdos da coleção e da fileira personalizada), a chave é a
+posição e o par lista + conteúdo é único só no fim da transação: trocar dois conteúdos de lugar não esbarra
+na regra no meio do caminho.
+
+- **Começo:** com a lista vazia, "Trazer o catálogo de exemplo" cria os 23 conteúdos de exemplo como
+  rascunho, com módulos, aulas, mentores e a coleção "Rota da Ascensão". Nada aparece para os líderes
+  antes de publicar.
+- **Editor do conteúdo** (`/administrador/conteudos/{id}`):
+  - **dados:**
+    - nome e endereço (`/assistir/{endereço}`, que não muda depois de publicado), resumo e ano;
+    - para quem (o nível N1 a N3: lidera há pouco, já lidera um time ou lidera líderes), temas (até 6,
+      os da aba Temas), clima, faixas do diagnóstico, prêmios, selo, Original e popularidade;
+    - até 4 mentores, o trailer e o desafio prático (a missão da trilha);
+  - **capa:** o navegador prepara os JPEGs em 640, 1280 e 1920 px, e a pessoa marca o ponto de foco;
+  - **módulos e aulas:** o link do Vimeo de cada aula. O painel busca o título, a duração e a miniatura
+    no oEmbed do Vimeo e aceita o link da página, o do player ou o código de incorporação inteiro;
+  - **materiais de apoio** por aula: PDF, Word, Excel ou PowerPoint até 20 MB (o tipo é conferido pelo
+    conteúdo do arquivo, não só pela extensão);
+  - **avaliação** por módulo: perguntas de 2 a 5 alternativas, uma certa, e a explicação (opcional, só a
+    equipe vê: o líder recebe só a nota).
+- **Publicação:**
+  - Rascunho: só o painel vê.
+  - Em breve: aparece no portal com a data de estreia (depois de hoje), sem assistir.
+  - Publicado: aparece para assistir.
+
+  O painel diz o que falta. Para anunciar como Em breve, o resumo, a capa e a estreia; para publicar, o
+  resumo, a capa, o vídeo de cada aula e aulas em todos os módulos.
+- **Mentores** (`/administrador/conteudos/mentores`):
+  - a lista na ordem da página Mentores do portal, mudada pelas setas (a lista muda na hora e a ordem
+    vai ao servidor um pouco depois do último toque; o foco segue o mentor). Mentor novo entra no fim;
+  - nome, especialidade (até 80), mini bio (400, a de "Quem ensina") e foto (240 e 640 px);
+  - a página no portal: a frase em destaque (200, sem as aspas, que o portal põe), a bio completa (2000,
+    parágrafos separados por linha em branco) e os links (`LinksDoMentor`): o LinkedIn vira
+    `https://www.linkedin.com/…` sem o resto do endereço depois do `?`, o Instagram aceita o `@perfil` e
+    vira `https://www.instagram.com/{perfil}/` (o de um post é recusado), e o site ganha o `https://`;
+  - a capa da página (`admin/conteudos/mentor-capa.ts`): uma foto deitada de pelo menos 1280 × 720, que o
+    navegador prepara em 640, 1280 e 1920 px, com o ponto de foco e as prévias no computador e no
+    celular (sem ela, as prévias mostram a capa montada com a foto). Salva na hora; apagar o mentor
+    apaga a capa. É também a imagem do mentor no carrossel da tela Mentores.
+- **Temas** (`/administrador/conteudos/temas`, `TemaAdminService`, tabela `conteudo_tema`):
+  - cada tema tem o nome (até 40 caracteres, sem repetir, nem com outras maiúsculas), a dimensão do
+    diagnóstico que ele trabalha (ou nenhuma) e, se quiser, o título da fileira dele na home;
+  - a tela agrupa os temas por dimensão, na ordem do questionário, com os sem dimensão no fim, e avisa
+    quando uma dimensão fica sem tema (quem foi pior nela fica sem a fileira do diagnóstico);
+  - renomear troca o nome nos conteúdos e na fileira da home; apagar tira o tema dos conteúdos e a fileira da
+    home, depois de confirmar;
+  - os conteúdos, o catálogo de exemplo e a home só guardam temas que existem, escritos como no painel. A
+    migração criou os 8 temas que eram fixos no código, com as mesmas dimensões e títulos.
+- **Home do portal** (`/administrador/conteudos/home`):
+  - o conteúdo em destaque no topo (ou, sem escolha, o publicado mais popular) e a frase dele;
+  - a ordem das fileiras (uma fileira sem conteúdos para o líder não aparece): as prontas (automáticas,
+    mentores, coleções e temas, em grupos no "Adicionar uma fileira pronta") e as personalizadas. Tocar
+    numa personalizada ou numa coleção abre para editar. A de um mentor diz quantos conteúdos publicados ele
+    tem, e apagar o mentor tira a fileira dele da home. A de um tema diz o título com que aparece e
+    quantos conteúdos publicados tem. No celular, os botões de subir, descer e tirar
+    ficam numa segunda linha;
+  - as fileiras personalizadas ("Criar fileira personalizada", `admin/conteudos/fileira-dialogo.ts`):
+    - o nome, com o botão "Inserir o nome do líder", que põe `{nome}` onde está o cursor;
+    - a frase embaixo do nome (opcional);
+    - o estilo: cartões (até 30 conteúdos) ou numerada, como o Top 10 (até 10);
+    - os conteúdos na ordem, com busca (sem acento) e a prévia de como o líder vê, com uma líder chamada Ana.
+
+    A janela não salva sozinha: a fileira volta para a lista e vai ao servidor com o "Salvar" da home.
+    Tirar uma fileira já salva da lista pede confirmação, e ela é apagada ao salvar. Apagar um conteúdo
+    tira ele das coleções e das fileiras sem deixar buraco na ordem;
+  - as coleções, cada uma com a imagem de fundo da faixa, se quiserem (`admin/conteudos/colecao-fundo.ts`):
+    uma foto deitada de pelo menos 1280 × 720 (o ideal é 1920 × 1080), que o navegador prepara em 640,
+    1280 e 1920 px, com o ponto de foco e as prévias da faixa no computador e no celular. Ela é salva na
+    hora (a coleção precisa existir: uma coleção nova fica com a janela aberta depois de salvar). Tirar a
+    imagem volta ao fundo desenhado; apagar a coleção apaga a imagem.
+- **Arquivos:** capas, fundos, fotos e materiais vão para onde vão as logomarcas: o bucket, na pasta do
+  ambiente (`producao`, `desenvolvimento`), ou o disco, em dev sem as credenciais do bucket. A versão
+  vai no nome, então um endereço nunca muda de conteúdo. O navegador baixa direto do bucket por um
+  endereço assinado (vale 7 dias e vem novo a cada leitura do catálogo); sem bucket, os arquivos
+  passam por `/api/public/conteudos/arquivos/…`.
+- **Vídeo que não incorpora:** o oEmbed do Vimeo responde 200 mesmo assim, só com o player (sem
+  título nem duração) ou com `domain_status_code` 403. O painel recusa o link com o aviso de
+  liberar o domínio do portal (`VimeoService.montar`).
+- **Vimeo** (conta ainda a contratar). Em cada vídeo:
+  - privacidade: esconder do Vimeo (ou não listado) e incorporar só nos domínios do portal, o de
+    produção e `localhost:4200` para testar;
+  - a tela do fim em branco, porque o portal mostra a próxima aula.
+
+  Esconder a barra do Vimeo (`controls=0`) e mudar a velocidade dependem do plano: confira no plano
+  contratado. Sem a velocidade, o botão some do player.
+
+| Método | Caminho | O que faz |
+|--------|---------|-----------|
+| GET    | `/api/admin/conteudos` | A lista, com quantas aulas estão sem vídeo |
+| POST   | `/api/admin/conteudos` | Cria (`{ categoria, nome }`, com o id da categoria), como rascunho |
+| GET    | `/api/admin/conteudos/{id}` | O conteúdo inteiro, com o que falta para publicar |
+| PUT    | `/api/admin/conteudos/{id}` | Os dados |
+| DELETE | `/api/admin/conteudos/{id}` | Apaga o conteúdo e os arquivos dele |
+| PUT    | `/api/admin/conteudos/{id}/estrutura` | Módulos, aulas e perguntas, de uma vez |
+| PUT    | `/api/admin/conteudos/{id}/publicacao` | `{ estado: RASCUNHO \| EM_BREVE \| PUBLICADO, estreia }` |
+| PUT    | `/api/admin/conteudos/{id}/capa` | A capa (multipart: `tamanho640`, `tamanho1280`, `tamanho1920`, `focoX`, `focoY`) |
+| PUT    | `/api/admin/conteudos/{id}/capa/foco` | Só o ponto de foco (`{ x, y }`) |
+| DELETE | `/api/admin/conteudos/{id}/capa` | Tira a capa (fora do rascunho, só se a capa de exemplo fica no lugar) |
+| POST   | `/api/admin/conteudos/{id}/aulas/{aulaId}/materiais` | Envia um material (multipart: `arquivo`) |
+| PUT    | `/api/admin/conteudos/{id}/materiais/{materialId}` | Renomeia (`{ nome }`) |
+| DELETE | `/api/admin/conteudos/{id}/materiais/{materialId}` | Apaga |
+| GET    | `/api/admin/vimeo?link=` | O que o Vimeo diz do vídeo: título, duração e miniatura |
+| POST   | `/api/admin/conteudos/importar-exemplo` | Grava como rascunho o catálogo de exemplo que o painel envia (`{ conteudos, colecoes }`) |
+| GET, POST, PUT, DELETE | `/api/admin/mentores`, `/api/admin/mentores/{id}` | Os mentores, na ordem da página Mentores (`{ nome, miniBio, especialidade, bio, frase, linkedin, instagram, site }`; um link que não dá para entender dá 422 com o motivo) |
+| PUT    | `/api/admin/mentores/ordem` | A ordem da página Mentores (`{ ids }`; os que ficam de fora vão para o fim, na ordem de antes) |
+| PUT, DELETE | `/api/admin/mentores/{id}/foto` | A foto (multipart: `tamanho240`, `tamanho640`, `focoX`, `focoY`) |
+| PUT, DELETE | `/api/admin/mentores/{id}/capa` | A capa da página do mentor (multipart: `tamanho640`, `tamanho1280`, `tamanho1920`, `focoX`, `focoY`) |
+| PUT    | `/api/admin/mentores/{id}/capa/foco` | Só o ponto de foco da capa (`{ x, y }`) |
+| GET, POST, PUT, DELETE | `/api/admin/colecoes`, `/api/admin/colecoes/{id}` | As coleções |
+| PUT, DELETE | `/api/admin/colecoes/{id}/fundo` | A imagem de fundo da faixa (multipart: `tamanho640`, `tamanho1280`, `tamanho1920`, `focoX`, `focoY`) |
+| PUT    | `/api/admin/colecoes/{id}/fundo/foco` | Só o ponto de foco do fundo (`{ x, y }`) |
+| GET, POST, PUT, DELETE | `/api/admin/temas`, `/api/admin/temas/{id}` | Os temas (`{ nome, nomeNaHome, dimensao }`; o GET traz também quantos conteúdos usam cada um e as dimensões do diagnóstico). Nome repetido dá 409; renomear troca o nome nos conteúdos e na home; apagar tira dos dois |
+| GET, PUT | `/api/admin/vitrine` | A home do portal: destaque, frase, fileiras (`TOP10`, `COLECAO:slug`, `TEMA:nome`, `MENTOR:id`, `FILEIRA:id`…; um tema ou mentor que não existe dá 422) e as personalizadas (`personalizadas`: `{ chave, nome, frase, numerada, conteudos }`; a chave é o id, ou `nova-N` para criar, com `FILEIRA:nova-N` na lista). As que saem da lista são apagadas |
 
 ### Auditoria (linha do tempo do líder)
 
@@ -909,6 +1783,14 @@ Variáveis do serviço **app**:
 | `ADMIN_NOME`       | nome exibido (opcional, padrão "Administrador") |
 | `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_REGION` | referências ao bucket (`${{logomarcas.ENDPOINT}}`, `${{logomarcas.BUCKET}}`, `${{logomarcas.ACCESS_KEY_ID}}`, `${{logomarcas.SECRET_ACCESS_KEY}}`, `${{logomarcas.REGION}}`) |
 | `ARMAZENAMENTO_PREFIXO` | `producao` (pasta do ambiente dentro do bucket) |
+| `CERTIFICADO_EMISSOR` | quem emite os certificados do Portal do Líder (padrão `Alê Prates`) |
+| `CERTIFICADO_CNPJ` | CNPJ do emissor (opcional; sem ele, o certificado não mostra CNPJ) |
+| `CERTIFICADO_ASSINATURA`, `CERTIFICADO_CARGO` | nome e cargo de quem assina (opcionais; sem o nome, o certificado sai sem a linha da assinatura) |
+| `CERTIFICADO_LINKEDIN_ORGANIZACAO` | id (o número) da página da empresa no LinkedIn (opcional; sem ele, o "Adicionar ao LinkedIn" leva só o nome do emissor) |
+| `RESUMO_SEMANAL_ATIVO` | `true` liga o e-mail semanal "Sua semana" (padrão `false`; localmente, fica desligado) |
+| `RESUMO_SEMANAL_DIA`, `RESUMO_SEMANAL_HORA` | quando começa a sair, no horário de Brasília (padrão `MONDAY` e `7`) |
+| `RESUMO_SEMANAL_LOTE`, `RESUMO_SEMANAL_PAUSA` | e-mails por rodada de 10 minutos e a pausa entre eles (padrão `100` e `600ms`) |
+| `RESUMO_SEMANAL_TETO` | resumos por dia, no máximo (padrão `0`, sem teto); no plano gratuito da Resend, use um teto para sobrar cota |
 
 O Railway só libera SMTP no plano Pro, por isso o e-mail usa a API HTTP da Resend.
 

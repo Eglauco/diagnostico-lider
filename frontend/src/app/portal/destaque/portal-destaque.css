@@ -26,21 +26,6 @@
 .pl-foto.some {
   opacity: 0;
 }
-.pl-video {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.pl-video-entra {
-  animation: pl-surge 900ms ease both;
-}
-@keyframes pl-surge {
-  from {
-    opacity: 0;
-  }
-}
 .pl-veu {
   position: absolute;
   inset: 0;
@@ -84,20 +69,42 @@
   margin-bottom: 22px;
   font-size: clamp(54px, 7.4vw, 128px);
 }
+/* A frase do painel ("O conteúdo mais visto pelos líderes no platô"), com a curva da marca. */
+.pl-frase {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.25;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.45);
+}
+.pl-frase-icone {
+  flex: none;
+  color: var(--pl-destaque);
+}
+/*
+ * Cada item leva o ponto antes dele; a linha começa 24px à esquerda e o recorte esconde o ponto de
+ * quem abre a linha (na primeira e quando quebra), sem ponto sobrando no começo.
+ */
 .pl-meta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 6px 0;
-  margin: 0 0 14px;
+  margin: 0 0 14px -24px;
+  clip-path: inset(-8px -8px -8px 24px);
   font-size: 17px;
   font-weight: 600;
 }
-.pl-meta > * + *::before {
+.pl-meta > *::before {
   content: '•';
-  margin: 0 9px;
+  display: inline-block;
+  width: 24px;
   color: rgba(255, 255, 255, 0.55);
   font-weight: 400;
+  text-align: center;
 }
 .pl-resumo {
   display: -webkit-box;
@@ -159,6 +166,9 @@
   .pl-meta,
   .pl-resumo {
     font-size: 15px;
+  }
+  .pl-frase {
+    font-size: 16px;
   }
   .pl-original {
     top: 18px;

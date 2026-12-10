@@ -23,7 +23,6 @@ import br.com.diagnosticolider.admin.AdminDtos.EncontradoEmEmpresa;
 import br.com.diagnosticolider.admin.AdminDtos.ItemLista;
 import br.com.diagnosticolider.admin.AdminDtos.Pagina;
 import br.com.diagnosticolider.admin.AdminDtos.Painel;
-import br.com.diagnosticolider.admin.AdminDtos.PontoCurva;
 import br.com.diagnosticolider.admin.AdminDtos.Referencia;
 import br.com.diagnosticolider.campanha.Campanha;
 import br.com.diagnosticolider.campanha.CampanhaRepository;
@@ -47,9 +46,6 @@ import jakarta.persistence.criteria.Predicate;
 public class AdminService {
 
 	private static final int TAMANHO_MAXIMO = 100;
-
-	/** Pontos exibidos na curva do painel; acima disso a curva vira mancha. */
-	private static final int MAXIMO_PONTOS_CURVA = 400;
 
 	private final DiagnosticoRepository diagnosticos;
 
@@ -93,7 +89,6 @@ public class AdminService {
 				: diagnosticos.resumoDaCampanhaNoCargo(campanha, filtroCargo.id());
 
 		Resumo resumo = Resumo.de(linhas);
-		List<PontoCurva> pontos = resumo.pontos();
 
 		Map<String, Long> totais = diagnosticos.contagemPorCampanha()
 			.stream()
@@ -106,7 +101,7 @@ public class AdminService {
 			.toList();
 
 		return new Painel(resumo.total(), resumo.concluidos(), resumo.emAndamento(), resumo.indiceMedio(),
-				resumo.porFaixa(), pontos.subList(0, Math.min(pontos.size(), MAXIMO_PONTOS_CURVA)), resumoCampanhas,
+				resumo.porFaixa(), resumo.pontos(), resumoCampanhas,
 				cargosDoLink(campanha), referencia(campanha));
 	}
 

@@ -1,0 +1,779 @@
+@let p = painel();
+@let t = titulo();
+<dialog #folha class="folha folha-lider folha-conteudo" [attr.aria-labelledby]="'conteudo-titulo-' + t.id" (close)="fechar.emit()" (click)="cliqueFora($event)">
+  <div class="lider-quadro">
+    <!-- Em cima, sempre à vista: o conteúdo. No computador, também o passar de conteúdo. -->
+    <header class="lider-topo">
+      @for (x of [t]; track x.id) {
+        <div class="lider-quem" [class.lider-trocou]="vindo() !== 0" [style.--vindo]="vindo()">
+          <img [ngSrc]="x.foto + '?ar=16:9'" width="112" height="63" alt="" class="conteudo-capa" />
+          <div class="min-w-0">
+            <p class="categoria-do-conteudo">{{ p.categoria.nome }}</p>
+            <h2 [id]="'conteudo-titulo-' + x.id" class="lider-nome display">{{ x.nome }}</h2>
+            <p class="lider-cargo">{{ sobre() }}</p>
+          </div>
+        </div>
+      }
+      @if (temAnterior() || temProximo()) {
+        <div class="lider-setas" role="group" aria-label="Passar de conteúdo">
+          <button type="button" class="lider-seta" [disabled]="!temAnterior()" (click)="passar(-1)" aria-label="Conteúdo anterior" title="Conteúdo anterior (←)">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </button>
+          <span class="lider-posicao">{{ posicao() }}</span>
+          <button type="button" class="lider-seta" [disabled]="!temProximo()" (click)="passar(1)" aria-label="Próximo conteúdo" title="Próximo conteúdo (→)">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M9 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          </button>
+        </div>
+      }
+      <button type="button" class="folha-fechar shrink-0" (click)="folha.close()" aria-label="Fechar">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round" /></svg>
+      </button>
+    </header>
+    <!-- Ao passar de conteúdo, o leitor de tela ouve qual abriu; o PDF e a planilha confirmam no botão. -->
+    <p class="sr-only" aria-live="polite" aria-atomic="true">{{ anuncio() }}</p>
+    <p class="sr-only" aria-live="polite">{{ anuncioDoArquivo() }}</p>
+
+    <!-- Um bloco por conteúdo: ao passar, tudo começa do topo. -->
+    @for (x of [t]; track x.id) {
+      <div class="lider-corpo" [class.lider-trocou]="vindo() !== 0" [style.--vindo]="vindo()">
+        <!-- O resumo: a frase, a barra de quem concluiu, está fazendo, parou e não começou, as ações; no computador, os números. -->
+        <div class="lider-resumo">
+          <div class="rounded-[20px] bg-white p-4 ring-1 ring-linha/70 lg:p-5">
+            @if (dados.cargo(); as c) {
+              <p class="nota-do-cargo">
+                Só {{ c }}
+                <button type="button" (click)="dados.cargo.set(null)">Ver todos os cargos</button>
+              </p>
+            }
+            <p class="text-[15px] leading-snug lg:text-[16px]">{{ p.frase }}</p>
+
+            @if (p.comAcesso) {
+              <div class="estados-barra mt-4" role="img" [attr.aria-label]="descricaoDaBarra()">
+                @for (b of barra(); track b.estado) {
+                  @if (b.quantos) {
+                    <span [style.flex-grow]="b.quantos" [style.background]="estados[b.estado].cor"></span>
+                  }
+                }
+              </div>
+              <div class="estados mt-3">
+                @for (b of barra(); track b.estado) {
+                  <button type="button" class="estado" [disabled]="!b.quantos" (click)="verEstado(b.estado)">
+                    <i [style.background]="estados[b.estado].cor" aria-hidden="true"></i>
+                    <strong>{{ numero(b.quantos) }}</strong>
+                    <span>{{ b.quantos === 1 ? estados[b.estado].rotulo : estados[b.estado].plural }}</span>
+                  </button>
+                }
+              </div>
+            }
+            @if (p.contagem.semAcesso) {
+              <button type="button" class="sem-acesso" (click)="verEstado('semAcesso')">
+                {{ p.contagem.semAcesso === 1 ? '1 líder ainda não criou' : numero(p.contagem.semAcesso) + ' líderes ainda não criaram' }} o acesso ao portal
+              </button>
+            }
+
+            <!-- As ações são do gestor: no painel do administrador fica só o relatório, na visão geral. -->
+            @if (!dados.doPainel()) {
+              @if (acoes().length) {
+                @let principal = acoes()[0];
+                <button type="button" class="botao-primario mt-4 min-h-12 w-full text-[15.5px]" (click)="fazer(principal)">{{ principal.rotulo }}</button>
+              }
+              <div class="acoes-rapidas mt-2">
+                @for (a of acoes().slice(1, 3); track a.tipo) {
+                  <button type="button" class="acao-rapida" (click)="fazer(a)">
+                    <app-icone-dev [nome]="a.icone" [tamanho]="19" />
+                    {{ a.curto }}
+                  </button>
+                }
+                <button type="button" class="acao-rapida" [appAbreMenuDoPdf]="menuDaAcao">
+                  <ng-container [ngTemplateOutlet]="iconeDoPdf" [ngTemplateOutletContext]="{ $implicit: 19 }" />
+                  {{ pdf.estado() === 'gerando' ? 'Gerando…' : pdf.estado() === 'baixado' ? 'Baixado' : 'Relatório PDF' }}
+                </button>
+                <app-menu-do-pdf #menuDaAcao [rotulo]="'PDF de ' + t.nome" (abriu)="pdf.preparar()" (escolheu)="pdf.escolher($event)" />
+              </div>
+            }
+          </div>
+
+          @if (largo()) {
+            <ng-container [ngTemplateOutlet]="numeros" />
+          }
+        </div>
+
+        <!-- O detalhe, em abas. -->
+        <div class="lider-detalhe">
+          <div #antesDasAbas></div>
+          <div class="abas-lider" role="tablist" [attr.aria-label]="'Sobre ' + t.nome" (keydown)="teclaNasAbas($event)">
+            @for (a of abas(); track a.id) {
+              <button
+                type="button"
+                role="tab"
+                class="aba-lider"
+                [id]="'aba-conteudo-' + a.id"
+                [attr.aria-selected]="aba() === a.id"
+                [attr.aria-controls]="'painel-conteudo-' + a.id"
+                [attr.tabindex]="aba() === a.id ? 0 : -1"
+                (click)="escolherAba(a.id)"
+              >
+                @if (a.curto === a.nome) {
+                  {{ a.nome }}
+                } @else {
+                  <span class="xl:hidden">{{ a.curto }}</span><span class="hidden xl:inline">{{ a.nome }}</span>
+                }
+              </button>
+            }
+          </div>
+
+          <div role="tabpanel" class="pb-2" [id]="'painel-conteudo-' + aba()" [attr.aria-labelledby]="'aba-conteudo-' + aba()">
+            @switch (aba()) {
+              <!-- ============================================================ aula a aula -->
+              @case ('aulas') {
+                @if (!p.umVideo) {
+                  <section class="mt-5" aria-labelledby="conteudo-funil">
+                    <h3 id="conteudo-funil" class="secao-titulo">Até onde chegam</h3>
+                    @if (p.comecaram) {
+                      <div class="mt-3 rounded-[20px] bg-white px-4 pt-7 pb-3 ring-1 ring-linha/70">
+                        <app-grafico-semanas
+                          [valores]="chegaram()"
+                          [rotulos]="rotulosDasAulas()"
+                          [destaque]="p.maiorQueda?.indice ?? null"
+                          [formatar]="formatarLideres"
+                          [detalhe]="detalheDaAula"
+                          [altura]="largo() ? 120 : 100"
+                          [descricao]="'Líderes que chegaram a cada aula de ' + t.nome"
+                        />
+                      </div>
+                      @if (p.maiorQueda; as q) {
+                        <p class="texto-apoio mt-2">
+                          A maior queda é {{ naAula(q.rotulo) }}, “{{ q.nome }}”: de {{ numero(p.aulas[q.indice - 1].chegaram) }} para {{ numero(q.chegaram) }} líderes.
+                        </p>
+                      }
+                    } @else {
+                      <p class="vazio mt-3">Ninguém começou este conteúdo ainda.</p>
+                    }
+                  </section>
+                }
+
+                @if (servidorPronto() && (!p.comTempoPorAula || p.semAula)) {
+                  <p class="nota-tempo mt-4">
+                    <app-icone-dev class="mt-0.5 shrink-0" nome="play" [tamanho]="16" />
+                    <span>
+                      @if (!p.comTempoPorAula) {
+                        O tempo de cada aula aparece a partir de agora: o portal passou a guardar em que aula está cada minuto assistido.
+                      } @else {
+                        O portal passou a guardar o tempo de cada aula há pouco: {{ duracao(p.semAula) }} assistidos antes disso contam só no total do conteúdo.
+                      }
+                    </span>
+                  </p>
+                }
+
+                @if (p.umVideo) {
+                  <!-- Um vídeo só: quem está nele, quem parou e em que ponto, o tempo e quem reviu. -->
+                  @let a = p.aulas[0];
+                  @if (a) {
+                    <section class="mt-5" aria-labelledby="conteudo-video">
+                      <h3 id="conteudo-video" class="secao-titulo">O vídeo</h3>
+                      <div class="aula mt-3">
+                        <p class="text-[15px] leading-snug font-semibold">{{ a.nome }}</p>
+                        <p class="text-[13px] text-abeto-2">{{ duracao(a.duracao) }}</p>
+                        <p class="aula-fatos">
+                          <span class="fato">{{ p.contagem.concluiu === 1 ? '1 viu até o fim' : numero(p.contagem.concluiu) + ' viram até o fim' }}</span>
+                          @if (a.agora) {
+                            <span class="fato">{{ a.agora === 1 ? '1 está no meio' : numero(a.agora) + ' estão no meio' }}</span>
+                          }
+                          @if (a.segundos !== null) {
+                            <span class="fato">{{ duracao(a.segundos) }} assistidos</span>
+                          }
+                          @if (a.reviram) {
+                            <span class="fato">{{ a.reviram === 1 ? '1 reviu' : numero(a.reviram) + ' reviram' }}</span>
+                          }
+                        </p>
+                        <ng-container [ngTemplateOutlet]="paradosDaAula" [ngTemplateOutletContext]="{ $implicit: a }" />
+                        @if (!a.parados.length) {
+                          <p class="mt-3 text-[13.5px] text-abeto-2">Ninguém parou no meio do vídeo há 14 dias ou mais.</p>
+                        }
+                      </div>
+                    </section>
+                  }
+                } @else {
+                  @for (m of p.modulos; track m.numero) {
+                    <section class="mt-6" [attr.aria-labelledby]="'conteudo-modulo-' + m.numero">
+                      <h3 [id]="'conteudo-modulo-' + m.numero" class="secao-titulo">{{ p.variosModulos ? 'Módulo ' + m.numero + ' · ' + m.nome : 'As aulas' }}</h3>
+                      <ol class="aulas mt-3">
+                        @for (a of m.aulas; track a.id) {
+                          <li class="aula" [class.aula-queda]="a === p.maiorQueda">
+                            <div class="flex items-start gap-3">
+                              <span class="aula-numero" aria-hidden="true">{{ a.indice + 1 }}</span>
+                              <div class="min-w-0 flex-1">
+                                <p class="text-[15px] leading-snug font-semibold">{{ a.nome }}</p>
+                                <p class="mt-0.5 text-[13px] text-abeto-2">{{ a.rotulo }} · {{ duracao(a.duracao) }}</p>
+                              </div>
+                              <p class="shrink-0 text-right">
+                                <strong class="block text-[18px] leading-tight tabular-nums">{{ numero(a.chegaram) }}</strong>
+                                <span class="block text-[12px] text-abeto-2">{{ a.chegaram === 1 ? 'chegou' : 'chegaram' }}</span>
+                              </p>
+                            </div>
+                            <div class="trilho mt-2.5" aria-hidden="true"><span [style.width.%]="p.comecaram ? (a.chegaram / p.comecaram) * 100 : 0"></span></div>
+                            @if (a.queda || a.agora || a.segundos !== null || a.reviram) {
+                              <p class="aula-fatos">
+                                @if (a.queda) {
+                                  <span class="fato fato-ruim">
+                                    <app-icone-dev nome="desceu" [tamanho]="13" [traco]="2.4" />
+                                    {{ a.queda === 1 ? '1 a menos' : numero(a.queda) + ' a menos' }}{{ a === p.maiorQueda ? ': a maior queda' : '' }}
+                                  </span>
+                                }
+                                @if (a.agora) {
+                                  <span class="fato">{{ a.agora === 1 ? '1 está nela agora' : numero(a.agora) + ' estão nela agora' }}</span>
+                                }
+                                @if (a.segundos !== null) {
+                                  <span class="fato">{{ duracao(a.segundos) }} assistidos</span>
+                                }
+                                @if (a.reviram) {
+                                  <span class="fato">{{ a.reviram === 1 ? '1 reviu' : numero(a.reviram) + ' reviram' }}</span>
+                                }
+                              </p>
+                            }
+                            <ng-container [ngTemplateOutlet]="paradosDaAula" [ngTemplateOutletContext]="{ $implicit: a }" />
+                          </li>
+                        }
+                      </ol>
+                      @if (m.avaliacao; as av) {
+                        <button type="button" class="ir-avaliacao mt-2" (click)="escolherAba('avaliacoes')">
+                          <span>
+                            <span class="block">Avaliação do módulo</span>
+                            <span class="block text-[13px] font-normal text-abeto-2">
+                              @if (servidorPronto()) {
+                                {{ av.fizeram === 1 ? '1 fez' : numero(av.fizeram) + ' fizeram' }}{{ av.mediaPrimeira !== null ? ' · média ' + nota(av.mediaPrimeira) + ' na 1ª tentativa' : '' }}
+                              } @else {
+                                Carregando as notas…
+                              }
+                            </span>
+                          </span>
+                          <app-icone-dev class="shrink-0 text-abeto-2" nome="seta" [tamanho]="18" />
+                        </button>
+                      }
+                    </section>
+                  }
+                }
+              }
+
+              <!-- ============================================================ os líderes -->
+              @case ('lideres') {
+                <div class="chips-rolam mt-5" role="group" aria-label="Mostrar">
+                  @for (c of chips(); track c.valor) {
+                    <button type="button" class="chip-rh" [attr.aria-pressed]="filtroAtual() === c.valor" (click)="filtro.set(c.valor)">
+                      {{ c.texto }} <span class="contagem">{{ numero(c.total) }}</span>
+                    </button>
+                  }
+                </div>
+                <div class="mt-3 flex flex-wrap gap-2">
+                  @if (p.lideres.length > 8) {
+                    <label for="busca-no-conteudo" class="sr-only">Buscar líder</label>
+                    <input
+                      #campoBusca
+                      id="busca-no-conteudo"
+                      type="search"
+                      enterkeyhint="search"
+                      autocomplete="off"
+                      placeholder="Buscar líder"
+                      class="campo min-w-0 flex-[1_1_12rem]"
+                      [value]="busca()"
+                      (input)="busca.set(campoBusca.value)"
+                    />
+                  }
+                  <label for="ordem-no-conteudo" class="sr-only">Ordenar a lista</label>
+                  <select #campoOrdem id="ordem-no-conteudo" class="campo campo-ordem" (change)="mudarOrdem(campoOrdem.value)">
+                    @for (o of ordensQueValem(); track o[0]) {
+                      <option [value]="o[0]" [selected]="ordem() === o[0]">{{ o[1] }}</option>
+                    }
+                  </select>
+                </div>
+                @if (acaoDaLista(); as a) {
+                  <button type="button" class="botao-acao mt-3 w-full min-h-12 lg:w-auto" (click)="fazer(a)">
+                    <app-icone-dev [nome]="a.icone" [tamanho]="18" />
+                    {{ a.rotulo }}
+                  </button>
+                }
+
+                @if (lista().length) {
+                  <ul class="lista-lideres mt-3">
+                    @for (l of lista(); track l.e.lider.id) {
+                      @let est = estiloDe(l);
+                      <li>
+                        <button type="button" class="linha-lider" (click)="abrirDaLista(l)">
+                          <span class="avatar" [style.background]="est.fundo" [style.color]="est.texto" aria-hidden="true">{{ iniciais(l.e.lider.nome) }}</span>
+                          <span class="min-w-0 flex-1">
+                            <span class="flex items-start justify-between gap-2">
+                              <span class="min-w-0">
+                                <span class="block truncate text-[15px] leading-snug font-semibold">{{ l.e.lider.nome }}</span>
+                                <span class="block truncate text-[12.5px] text-abeto-2">{{ l.e.lider.cargo ?? 'Sem cargo' }}</span>
+                              </span>
+                              <span class="pilula mt-0.5" [style.background]="est.fundo" [style.color]="est.texto">{{ est.rotulo }}</span>
+                            </span>
+                            @if (l.estado === 'parou' || l.estado === 'andamento' || l.estado === 'concluiu') {
+                              <span class="mt-2 flex items-center gap-2">
+                                <span class="trilho trilho-fino flex-1" aria-hidden="true"><span [style.width.%]="l.progresso * 100" [style.background]="est.cor"></span></span>
+                                <span class="text-[12.5px] font-semibold tabular-nums">{{ porcentagem(l.progresso) }}</span>
+                              </span>
+                            }
+                            <span class="mt-1 block text-[13px] leading-snug text-abeto-2">{{ ondeEsta(l) }}</span>
+                            @if (l.segundos || l.curtida || l.notas || (l.indicadoHa !== null && l.estado !== 'naoComecou')) {
+                              <span class="fatos-lider mt-2">
+                                @if (l.segundos) {
+                                  <span class="fato"><app-icone-dev nome="play" [tamanho]="13" [traco]="2.2" />{{ duracao(l.segundos) }}</span>
+                                }
+                                @if (l.curtida; as c) {
+                                  <span class="fato" [class.fato-ruim]="c === 'nao'"><app-icone-dev nome="polegar" [tamanho]="13" [traco]="2.2" />{{ curtidas[c] }}</span>
+                                }
+                                @if (l.notas; as n) {
+                                  <span class="fato" [class.fato-ruim]="n.melhor < aprovacao">
+                                    <app-icone-dev nome="estrela" [tamanho]="13" [traco]="2.2" />Nota {{ nota(n.melhor) }}{{ n.primeira !== n.melhor ? ' (1ª: ' + nota(n.primeira) + ')' : '' }}
+                                  </span>
+                                }
+                                @if (l.indicadoHa !== null && l.estado !== 'naoComecou') {
+                                  <span class="fato"><app-icone-dev nome="indicar" [tamanho]="13" [traco]="2.2" />Indicado {{ haQuanto(l.indicadoHa) }}</span>
+                                }
+                              </span>
+                            }
+                          </span>
+                          <app-icone-dev class="mt-3 shrink-0 text-abeto-3" nome="seta" [tamanho]="18" />
+                        </button>
+                      </li>
+                    }
+                  </ul>
+                  <p class="mt-2 text-[12.5px] text-abeto-2">Escolha um líder para abrir o painel dele.</p>
+                } @else {
+                  <p class="vazio mt-3">{{ busca().trim() ? 'Nenhum líder com esse nome.' : 'Ninguém aqui.' }}</p>
+                }
+              }
+
+              <!-- ============================================================ as avaliações -->
+              @case ('avaliacoes') {
+                <p class="texto-apoio mt-5">
+                  {{
+                    dados.doPainel()
+                      ? 'As notas de cada módulo e, pergunta a pergunta, o que cada um marcou na 1ª tentativa (o que já sabia antes de refazer).'
+                      : 'As notas de cada módulo: a 1ª tentativa mostra o que o líder já sabia; a melhor, se passou. As respostas ficam com o líder.'
+                  }}
+                </p>
+                @if (dados.doPainel()) {
+                  <p class="aviso-gabarito mt-3">
+                    <app-icone-dev class="mt-0.5 shrink-0" nome="cadeado" [tamanho]="16" />
+                    <span>{{ avisoDoGabarito }}</span>
+                  </p>
+                }
+                @if (doServidor.error()) {
+                  <div class="vazio mt-3 text-center">
+                    <p>Não deu para carregar as avaliações agora. Confira a conexão e tente de novo.</p>
+                    <button type="button" class="botao-arquivo mx-auto mt-3 px-5" (click)="doServidor.reload()">Tentar de novo</button>
+                  </div>
+                } @else if (!servidorPronto()) {
+                  <div class="carregando mt-3" role="status">
+                    <span class="girando" aria-hidden="true"></span>
+                    Carregando as avaliações…
+                  </div>
+                } @else {
+                  @for (av of p.avaliacoes; track av.modulo) {
+                    <section class="modulo-avaliacao mt-4" [attr.aria-labelledby]="'avaliacao-modulo-' + av.modulo">
+                      <h3 [id]="'avaliacao-modulo-' + av.modulo" class="text-[16.5px] leading-snug font-bold">{{ p.variosModulos ? 'Módulo ' + av.modulo + ' · ' + av.nome : av.nome }}</h3>
+                      <p class="mt-0.5 text-[13px] text-abeto-2">{{ av.perguntas === 1 ? '1 pergunta' : av.perguntas + ' perguntas' }} · passa com {{ nota(aprovacao) }}</p>
+                      <dl class="numeros-conteudo numeros-quatro mt-3">
+                        <div class="numero">
+                          <dt>Fizeram</dt>
+                          <dd class="valor">{{ numero(av.fizeram) }} <span>de {{ numero(av.viram) }}</span></dd>
+                          <dd class="detalhe">dos que terminaram as aulas</dd>
+                        </div>
+                        <div class="numero">
+                          <dt>Média na 1ª tentativa</dt>
+                          <dd class="valor" [class.baixa]="(av.mediaPrimeira ?? 10) < aprovacao">{{ nota(av.mediaPrimeira) }}</dd>
+                          <dd class="detalhe">na melhor, {{ nota(av.mediaMelhor) }}</dd>
+                        </div>
+                        <div class="numero">
+                          <dt>Passaram de primeira</dt>
+                          <dd class="valor">{{ numero(av.passaramDePrimeira) }} <span>de {{ numero(av.fizeram) }}</span></dd>
+                          <dd class="detalhe">{{ av.passaramDepois ? (av.passaramDepois === 1 ? '1 passou' : numero(av.passaramDepois) + ' passaram') + ' refazendo' : 'sem contar quem refez' }}</dd>
+                        </div>
+                        <div class="numero">
+                          <dt>Tentativas por líder</dt>
+                          <dd class="valor">{{ av.tentativasPorLider !== null ? decimal(av.tentativasPorLider) : '—' }}</dd>
+                          <dd class="detalhe">em média, de quem fez</dd>
+                        </div>
+                      </dl>
+
+                      @if (av.fizeram) {
+                        <div class="mt-4">
+                          <p class="text-[13.5px] font-semibold">A melhor nota de cada um</p>
+                          <div class="faixas-barra mt-2" role="img" [attr.aria-label]="descricaoDasFaixas(av.faixas)">
+                            @for (f of faixas; track f.rotulo; let i = $index) {
+                              @if (av.faixas[i]) {
+                                <span [style.flex-grow]="av.faixas[i]" [style.background]="f.cor"></span>
+                              }
+                            }
+                          </div>
+                          <p class="faixas-legenda">
+                            @for (f of faixas; track f.rotulo; let i = $index) {
+                              <span><i [style.background]="f.cor" aria-hidden="true"></i>{{ f.rotulo }}: {{ numero(av.faixas[i]) }}</span>
+                            }
+                          </p>
+                        </div>
+                      }
+
+                      @if (av.abaixo.length) {
+                        <div class="mt-4">
+                          <p class="text-[13.5px] font-semibold text-[#A52B40]">Abaixo de {{ nota(aprovacao) }} mesmo na melhor tentativa</p>
+                          <div class="nomes">
+                            @for (e of av.abaixo; track e.lider.id) {
+                              <button type="button" class="nome-lider" (click)="abrirLider(e, 'avaliacoes', av.abaixo)">{{ e.lider.nome }}</button>
+                            }
+                          </div>
+                        </div>
+                      }
+                      @if (av.faltam.length) {
+                        <div class="mt-4">
+                          <p class="text-[13.5px] font-semibold">Terminaram as aulas e não fizeram a avaliação</p>
+                          <div class="nomes">
+                            @for (e of av.faltam; track e.lider.id) {
+                              <button type="button" class="nome-lider" (click)="abrirLider(e, 'avaliacoes', av.faltam)">{{ e.lider.nome }}</button>
+                            }
+                          </div>
+                          @if (!dados.doPainel()) {
+                            <button type="button" class="botao-leve mt-2" (click)="lembrar(av.faltam)">
+                              {{ av.faltam.length === 1 ? 'Lembrar ' + primeiro(av.faltam[0]) : 'Lembrar os ' + numero(av.faltam.length) }}
+                            </button>
+                          }
+                        </div>
+                      }
+
+                      <!-- Só no painel do administrador: cada pergunta pela 1ª tentativa de cada líder. -->
+                      @if (av.detalhe; as perguntas) {
+                        <div class="mt-5">
+                          <p class="secao-titulo">Pergunta a pergunta · 1ª tentativa</p>
+                          @if (perguntas.length) {
+                            <ol class="perguntas mt-2">
+                              @for (q of perguntas; track q.id) {
+                                <li>
+                                  <details class="pergunta">
+                                    <summary>
+                                      <span class="aula-numero" aria-hidden="true">{{ q.numero }}</span>
+                                      <span class="min-w-0 flex-1">
+                                        <span class="block text-[14.5px] leading-snug font-semibold">{{ q.enunciado }}</span>
+                                        <span class="mt-2 flex items-center gap-2">
+                                          <span class="trilho trilho-fino flex-1" aria-hidden="true">
+                                            <span [style.width.%]="q.responderam ? (q.acertaram / q.responderam) * 100 : 0" [style.background]="corDoAcerto(q.responderam ? q.acertaram / q.responderam : 0)"></span>
+                                          </span>
+                                          <span class="shrink-0 text-[12.5px] font-semibold tabular-nums">
+                                            {{ q.responderam ? porcentagem(q.acertaram / q.responderam) + ' acertaram' : 'ninguém respondeu' }}
+                                          </span>
+                                        </span>
+                                        @if (q.erro; as er) {
+                                          <span class="mt-1 block text-[13px] leading-snug text-abeto-2">
+                                            Erro mais comum: {{ er.letra }}) {{ er.texto }} · {{ er.vezes === 1 ? '1 marcou' : numero(er.vezes) + ' marcaram' }}
+                                          </span>
+                                        }
+                                      </span>
+                                      <app-icone-dev class="seta-pergunta mt-1 shrink-0 text-abeto-3" nome="baixo" [tamanho]="18" [traco]="2.4" />
+                                    </summary>
+                                    <div class="pergunta-dentro">
+                                      <ul class="grid gap-1.5">
+                                        @for (alt of q.alternativas; track alt.letra) {
+                                          <li class="alternativa" [class.alternativa-certa]="alt.certa">
+                                            <span class="min-w-0">
+                                              <strong>{{ alt.letra }})</strong> {{ alt.texto }}
+                                              @if (alt.certa) {
+                                                <span class="certa"><app-icone-dev nome="check" [tamanho]="13" [traco]="2.8" />certa</span>
+                                              }
+                                            </span>
+                                            <span class="shrink-0 tabular-nums text-abeto-2">{{ alt.vezes === 1 ? '1 marcou' : numero(alt.vezes) + ' marcaram' }}</span>
+                                          </li>
+                                        }
+                                      </ul>
+                                      <p class="mt-2 text-[12.5px] text-abeto-2">
+                                        {{ q.responderam === 1 ? '1 respondeu' : numero(q.responderam) + ' responderam' }} na 1ª tentativa{{ q.emBranco ? ' · ' + numero(q.emBranco) + ' em branco' : ''
+                                        }}{{ q.segundos !== null ? ' · ' + duracao(q.segundos) + ' para responder, em média' : '' }}
+                                      </p>
+                                      @if (q.explicacao) {
+                                        <p class="mt-2 text-[13px] leading-snug"><strong>Por quê:</strong> {{ q.explicacao }}</p>
+                                      }
+                                    </div>
+                                  </details>
+                                </li>
+                              }
+                            </ol>
+                          } @else {
+                            <p class="mt-2 text-[13.5px] text-abeto-2">Aparece quando alguém fizer a avaliação.</p>
+                          }
+                        </div>
+                      }
+                    </section>
+                  }
+                }
+              }
+
+              <!-- ============================================================ a visão geral -->
+              @default {
+                <!-- O relatório do conteúdo: o PDF num menu (imprimir, abrir, baixar) e a planilha baixa direto. -->
+                <section class="mt-5 rounded-[20px] bg-white p-4 ring-1 ring-linha/70 lg:flex lg:items-center lg:gap-5 lg:px-5" aria-labelledby="conteudo-relatorio">
+                  <div class="min-w-0 lg:flex-1">
+                    <h3 id="conteudo-relatorio" class="text-[15.5px] leading-snug font-bold">Relatório do conteúdo</h3>
+                    <p class="mt-0.5 text-[13.5px] leading-snug text-abeto-2">{{ sobreORelatorio() }}</p>
+                  </div>
+                  <div class="mt-3 grid grid-cols-1 gap-2 min-[360px]:grid-cols-2 lg:mt-0 lg:flex lg:shrink-0">
+                    <button type="button" class="botao-arquivo lg:min-w-28" [appAbreMenuDoPdf]="menuDoCartao">
+                      <ng-container [ngTemplateOutlet]="iconeDoPdf" [ngTemplateOutletContext]="{ $implicit: 18 }" />
+                      @switch (pdf.estado()) {
+                        @case ('gerando') {
+                          Gerando…
+                        }
+                        @case ('baixado') {
+                          Baixado
+                        }
+                        @default {
+                          PDF
+                          <app-icone-dev nome="baixo" [tamanho]="16" [traco]="2.4" />
+                        }
+                      }
+                    </button>
+                    <app-menu-do-pdf #menuDoCartao [rotulo]="'PDF de ' + t.nome" (abriu)="pdf.preparar()" (escolheu)="pdf.escolher($event)" />
+                    <button type="button" class="botao-arquivo" (click)="baixarPlanilha()">
+                      @if (baixou()) {
+                        <app-icone-dev nome="check" [tamanho]="18" [traco]="2.6" />
+                        Baixado
+                      } @else {
+                        <app-icone-dev nome="planilha" [tamanho]="18" />
+                        Baixar Excel
+                      }
+                    </button>
+                  </div>
+                </section>
+
+                <!-- No celular e no tablet, os números abrem a aba (no computador ficam no resumo). -->
+                @if (!largo()) {
+                  <ng-container [ngTemplateOutlet]="numeros" />
+                }
+
+                @if (comparacao().length) {
+                  <section class="mt-6" aria-labelledby="conteudo-comparacao">
+                    <h3 id="conteudo-comparacao" class="secao-titulo">Perto dos outros conteúdos do time</h3>
+                    <div class="mt-3 rounded-[20px] bg-white p-4 ring-1 ring-linha/70 lg:px-5">
+                      @for (c of comparacao(); track c.rotulo) {
+                        <div class="comparacao">
+                          <p class="flex items-baseline justify-between gap-3 text-[14.5px]">
+                            <span class="font-semibold">{{ c.rotulo }} <span class="font-normal text-abeto-2">{{ c.texto }}</span></span>
+                            <span class="shrink-0 text-[13px] font-semibold" [class]="c.aqui >= c.time ? 'text-[#17714A]' : 'text-[#A52B40]'">{{ diferenca(c.aqui, c.time) }}</span>
+                          </p>
+                          <div class="comparar">
+                            <span>Este conteúdo</span>
+                            <span class="trilho" aria-hidden="true"><span [style.width.%]="c.aqui * 100"></span></span>
+                            <strong>{{ porcentagem(c.aqui) }}</strong>
+                            <span>Os outros</span>
+                            <span class="trilho" aria-hidden="true"><span class="parte-dos-outros" [style.width.%]="c.time * 100"></span></span>
+                            <strong>{{ porcentagem(c.time) }}</strong>
+                          </div>
+                        </div>
+                      }
+                    </div>
+                  </section>
+                }
+
+                <section class="mt-6" aria-labelledby="conteudo-semanas">
+                  <h3 id="conteudo-semanas" class="secao-titulo">Tempo assistido por semana</h3>
+                  <div class="mt-3 rounded-[20px] bg-white px-4 pt-6 pb-3 ring-1 ring-linha/70">
+                    <app-grafico-semanas
+                      [valores]="p.semanas.minutos"
+                      [formatar]="formatarMinutos"
+                      [detalhe]="detalheDaSemana"
+                      [altura]="largo() ? 120 : 96"
+                      descricao="Tempo assistido neste conteúdo por semana, nas últimas 12 semanas"
+                    />
+                  </div>
+                  <p class="mt-2 text-[13px] leading-snug text-abeto-2">{{ resumoDasSemanas() }}</p>
+                </section>
+
+                <section class="mt-6" aria-labelledby="conteudo-horarios">
+                  <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                    <h3 id="conteudo-horarios" class="secao-titulo">Quando e onde assistem</h3>
+                    <div class="periodos-mini" role="group" aria-label="Período">
+                      @for (d of periodos; track d) {
+                        <button type="button" [attr.aria-pressed]="dados.periodo() === d" (click)="dados.periodo.set(d)">{{ d }} dias</button>
+                      }
+                    </div>
+                  </div>
+                  <div class="mt-3 rounded-[20px] bg-white p-4 ring-1 ring-linha/70 lg:p-5">
+                    @if (p.horarios.minutos) {
+                      @let h = p.horarios;
+                      <p class="text-[15px] leading-snug font-semibold">{{ pico() ? 'Mais ' + pico() : 'Ao longo da semana' }}</p>
+                      <p class="mt-0.5 text-[13px] text-abeto-2">{{ horas(h.minutos) }} assistidas por {{ p.lideresNoPeriodo === 1 ? '1 líder' : numero(p.lideresNoPeriodo) + ' líderes' }} nos últimos {{ dados.periodo() }} dias</p>
+                      <div class="mapa-horas mt-4 max-w-xl">
+                        <table>
+                          <caption class="sr-only">Tempo assistido neste conteúdo por dia da semana e horário, nos últimos {{ dados.periodo() }} dias</caption>
+                          <thead>
+                            <tr>
+                              <td></td>
+                              @for (b of blocos; track b; let i = $index) {
+                                <th scope="col">{{ blocoCurto(i) }}</th>
+                              }
+                            </tr>
+                          </thead>
+                          <tbody>
+                            @for (linha of h.celulas; track $index; let d = $index) {
+                              <tr>
+                                <th scope="row">{{ dias[d].slice(0, 3) }}</th>
+                                @for (v of linha; track $index; let b = $index) {
+                                  <td>
+                                    <span
+                                      class="celula-hora"
+                                      tabindex="0"
+                                      [class.celula-pico]="h.pico && h.pico.dia === d && h.pico.bloco === b"
+                                      [style.background]="corDa(v)"
+                                      (pointerenter)="celulaAtiva.set({ dia: d, bloco: b })"
+                                      (pointerleave)="celulaAtiva.set(null)"
+                                      (focus)="celulaAtiva.set({ dia: d, bloco: b })"
+                                      (blur)="celulaAtiva.set(null)"
+                                    >
+                                      <span class="sr-only">{{ dias[d] }}, {{ blocos[b] }}: {{ horas(v) }}</span>
+                                      @let ativa = celulaAtiva();
+                                      @if (ativa && ativa.dia === d && ativa.bloco === b) {
+                                        <span class="dica-hora" aria-hidden="true"><strong>{{ horas(v) }}</strong>{{ dias[d] }}, {{ blocos[b] }}</span>
+                                      }
+                                    </span>
+                                  </td>
+                                }
+                              </tr>
+                            }
+                          </tbody>
+                        </table>
+                        <p class="mt-3 flex items-center gap-2 text-[12.5px] text-abeto-2" aria-hidden="true">Menos <span class="escala-hora"></span> Mais</p>
+                      </div>
+                      <div class="aparelhos mt-4" role="img" [attr.aria-label]="'No celular ' + porcentagem(h.celular) + ', no computador ' + porcentagem(1 - h.celular)">
+                        @if (h.celular > 0) {
+                          <span [style.flex-grow]="h.celular" class="bg-abeto"><app-icone-dev nome="celular" [tamanho]="15" /> {{ porcentagem(h.celular) }}</span>
+                        }
+                        @if (h.celular < 1) {
+                          <span [style.flex-grow]="1 - h.celular" class="bg-abeto-3"><app-icone-dev nome="computador" [tamanho]="15" /> {{ porcentagem(1 - h.celular) }}</span>
+                        }
+                      </div>
+                      <p class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-abeto-2">
+                        <span class="inline-flex items-center gap-1.5"><i class="block size-2.5 rounded-sm bg-abeto" aria-hidden="true"></i>Celular</span>
+                        <span class="inline-flex items-center gap-1.5"><i class="block size-2.5 rounded-sm bg-abeto-3" aria-hidden="true"></i>Computador</span>
+                      </p>
+                    } @else {
+                      <p class="text-[14.5px] leading-snug text-abeto-2">Ninguém assistiu a este conteúdo nos últimos {{ dados.periodo() }} dias.</p>
+                    }
+                  </div>
+                </section>
+              }
+            }
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- No celular e no tablet, passar de conteúdo fica embaixo, perto do polegar. -->
+    @if (temAnterior() || temProximo()) {
+      <nav class="lider-rodape" aria-label="Passar de conteúdo">
+        <button type="button" class="lider-passar" [disabled]="!temAnterior()" (click)="passar(-1)" aria-label="Conteúdo anterior">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M15 5l-7 7 7 7" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          Anterior
+        </button>
+        <span class="lider-posicao">{{ posicao() }}</span>
+        <button type="button" class="lider-passar lider-passar-fim" [disabled]="!temProximo()" (click)="passar(1)" aria-label="Próximo conteúdo">
+          Próximo
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M9 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" /></svg>
+        </button>
+      </nav>
+    }
+  </div>
+  <app-aviso-da-aba onde="painel" />
+</dialog>
+
+<!-- Os números: no resumo (computador) ou no começo da visão geral (celular e tablet). -->
+<ng-template #numeros>
+  <section class="mt-5 lg:mt-6" aria-labelledby="conteudo-numeros">
+    <h3 id="conteudo-numeros" class="secao-titulo">Em números</h3>
+    <dl class="numeros-conteudo mt-3">
+      <div class="numero">
+        <dt>Concluíram</dt>
+        <dd class="valor">{{ numero(p.contagem.concluiu) }} <span>de {{ numero(p.comecaram) }}</span></dd>
+        <dd class="detalhe">{{ p.taxa !== null ? porcentagem(p.taxa) + ' dos que começaram' : 'Ninguém começou ainda' }}</dd>
+      </div>
+      <div class="numero">
+        <dt>{{ p.umVideo ? 'Pararam no meio' : 'Onde mais param' }}</dt>
+        @if (p.ondeParam; as a) {
+          <dd class="valor" [class.valor-texto]="!p.umVideo">{{ p.umVideo ? numero(a.parados.length) : a.rotulo }}</dd>
+          <dd class="detalhe">{{ p.umVideo ? 'há 14 dias ou mais' : (a.parados.length === 1 ? '1 parou' : numero(a.parados.length) + ' pararam') + ': ' + a.nome }}</dd>
+        } @else {
+          <dd class="valor">—</dd>
+          <dd class="detalhe">Ninguém parado há 14 dias ou mais</dd>
+        }
+      </div>
+      <div class="numero">
+        <dt>Gostaram</dt>
+        @if (p.curtidas.parte !== null) {
+          <dd class="valor">{{ porcentagem(p.curtidas.parte) }}</dd>
+          <dd class="detalhe">{{ textoDasCurtidas() }}</dd>
+        } @else {
+          <dd class="valor">—</dd>
+          <dd class="detalhe">Ninguém avaliou ainda</dd>
+        }
+      </div>
+      <div class="numero">
+        <dt>Tempo assistido</dt>
+        <dd class="valor">{{ horas(p.minutosNoPeriodo) }}</dd>
+        <dd class="detalhe">{{ p.lideresNoPeriodo === 1 ? '1 líder' : numero(p.lideresNoPeriodo) + ' líderes' }} · {{ dados.periodo() }} dias</dd>
+      </div>
+      <div class="numero">
+        <dt>Tempo até concluir</dt>
+        @if (p.diasParaConcluir !== null) {
+          <dd class="valor">{{ numero(p.diasParaConcluir) }} <span>{{ p.diasParaConcluir === 1 ? 'dia' : 'dias' }}</span></dd>
+          <dd class="detalhe">metade conclui em até isso, do 1º play ao fim</dd>
+        } @else {
+          <dd class="valor">—</dd>
+          <dd class="detalhe">{{ servidorPronto() ? 'Aparece com a primeira conclusão' : 'Carregando…' }}</dd>
+        }
+      </div>
+      <div class="numero">
+        <dt>{{ dados.doPainel() ? 'Indicados pelo gestor' : 'Indicados por você' }}</dt>
+        <dd class="valor">{{ numero(p.indicacoes.total) }}</dd>
+        <dd class="detalhe">{{ p.indicacoes.total ? textoDasIndicacoes() : 'Nenhuma indicação deste conteúdo' }}</dd>
+      </div>
+    </dl>
+  </section>
+</ng-template>
+
+<!-- Quem parou numa aula (há 14 dias ou mais), com o ponto do vídeo; tocar abre o painel do líder. -->
+<ng-template #paradosDaAula let-a>
+  @if (a.parados.length) {
+    <div class="parados">
+      <p class="text-[13px] font-semibold text-[#A52B40]">{{ a.parados.length === 1 ? 'Parou aqui' : numero(a.parados.length) + ' pararam aqui' }}</p>
+      <ul class="mt-1">
+        @for (x of a.parados; track x.e.lider.id) {
+          <li>
+            <button type="button" class="parado" (click)="abrirLider(x.e, 'conteudos', paradosDe(a))">
+              <span class="min-w-0 flex-1">
+                <span class="parado-nome block truncate font-semibold">{{ x.e.lider.nome }}</span>
+                <span class="block text-[13px] text-abeto-2">{{ ondeParou(x) }}</span>
+              </span>
+              <app-icone-dev class="shrink-0 text-abeto-3" nome="seta" [tamanho]="16" />
+            </button>
+          </li>
+        }
+      </ul>
+      @if (!dados.doPainel()) {
+        <button type="button" class="botao-leve mt-2" (click)="lembrar(paradosDe(a))">{{ rotuloDosParados(a) }}</button>
+      }
+    </div>
+  }
+</ng-template>
+
+<!-- O ícone do botão do PDF: girando enquanto o servidor gera, o check logo depois de baixar. -->
+<ng-template #iconeDoPdf let-tamanho>
+  @switch (pdf.estado()) {
+    @case ('gerando') {
+      <span class="inline-block shrink-0 animate-spin rounded-full border-2 border-linha border-t-abeto" [style.width.px]="tamanho - 2" [style.height.px]="tamanho - 2" aria-hidden="true"></span>
+    }
+    @case ('baixado') {
+      <app-icone-dev nome="check" [tamanho]="tamanho" [traco]="2.6" />
+    }
+    @default {
+      <app-icone-dev nome="documento" [tamanho]="tamanho" />
+    }
+  }
+</ng-template>

@@ -34,7 +34,7 @@ export type MudancaLogo = { tipo: 'nova'; logo: LogoPreparada } | { tipo: 'remov
 
       @if (preparada(); as p) {
         @if (p.opaca) {
-          <label class="mt-3 flex min-h-11 cursor-pointer items-center gap-3 text-[14px]">
+          <label class="mt-3 flex min-h-12 lg:min-h-11 cursor-pointer items-center gap-3 text-[14px]">
             <input type="checkbox" class="size-5 accent-[var(--color-abeto)]" [checked]="p.semFundo" (change)="alternarFundo($event)" />
             Remover o fundo branco da imagem
           </label>
@@ -48,7 +48,7 @@ export type MudancaLogo = { tipo: 'nova'; logo: LogoPreparada } | { tipo: 'remov
               }
             </span>
             <span class="sr-only">{{ p.cores.join(' e ') }}</span>
-            <button type="button" class="ml-auto min-h-10 rounded-full px-3 text-[14px] font-semibold text-abeto underline decoration-linha underline-offset-4 hover:decoration-abeto" (click)="usarCores.emit(p.cores)">
+            <button type="button" class="ml-auto min-h-12 rounded-full px-3 lg:min-h-10 text-[14px] font-semibold text-abeto underline decoration-linha underline-offset-4 hover:decoration-abeto" (click)="usarCores.emit(p.cores)">
               Usar estas cores
             </button>
           </div>

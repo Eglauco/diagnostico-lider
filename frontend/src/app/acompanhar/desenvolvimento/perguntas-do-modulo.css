@@ -1,0 +1,200 @@
+/* Pergunta a pergunta, dentro do cartão de um módulo da aba Avaliações (só no painel do administrador). */
+:host {
+  display: block;
+  padding-bottom: 8px;
+}
+
+/* Cada pergunta: o número, o enunciado (duas linhas fechado) e, embaixo, o que fez em cada tentativa. */
+.pergunta {
+  border-top: 1px solid rgb(210 221 216 / 0.5);
+}
+.pergunta summary {
+  display: grid;
+  min-height: 48px;
+  grid-template-columns: 24px minmax(0, 1fr) 12px;
+  align-items: start;
+  gap: 10px;
+  padding: 10px 0;
+  cursor: pointer;
+  list-style: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.pergunta summary::-webkit-details-marker {
+  display: none;
+}
+/* A seta, como a do "Ver as tentativas". */
+.pergunta summary::after {
+  width: 8px;
+  height: 8px;
+  margin-top: 6px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  content: '';
+  transform: rotate(45deg);
+  transition: transform 160ms;
+}
+.pergunta[open] summary::after {
+  margin-top: 10px;
+  transform: rotate(-135deg);
+}
+.pergunta summary:focus-visible {
+  border-radius: 8px;
+  outline: 2px solid var(--color-acao);
+  outline-offset: 2px;
+}
+.numero {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--color-nevoa-2);
+  color: var(--color-abeto-2);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.enunciado {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.pergunta[open] .enunciado {
+  display: block;
+}
+.enunciado.saiu {
+  color: var(--color-abeto-2);
+  font-style: italic;
+  font-weight: 500;
+}
+
+/* As marcas: verde acertou, vermelho errou, névoa em branco; o ícone e o texto dizem o mesmo que a cor. */
+.marcas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.marca {
+  display: inline-flex;
+  min-height: 24px;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 9px 2px 4px;
+  border-radius: 999px;
+  background: var(--fundo);
+  color: var(--texto);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.marca[data-marca='certa'] {
+  --fundo: #e2f2ea;
+  --texto: #17714a;
+}
+.marca[data-marca='errada'] {
+  --fundo: #fdedef;
+  --texto: #a52b40;
+}
+.marca[data-marca='branco'] {
+  --fundo: var(--color-nevoa-2);
+  --texto: var(--color-abeto-2);
+}
+.marca[data-marca='fora'] {
+  --fundo: transparent;
+  --texto: var(--color-abeto-2);
+  box-shadow: inset 0 0 0 1px rgb(210 221 216);
+}
+.marca-tentativa {
+  padding-left: 4px;
+  font-weight: 600;
+}
+.marca-icone {
+  display: grid;
+  width: 18px;
+  height: 18px;
+  place-items: center;
+}
+.marca[data-marca='branco'] .marca-icone::before {
+  width: 8px;
+  height: 2px;
+  border-radius: 1px;
+  background: currentColor;
+  content: '';
+}
+
+/* Aberta: as alternativas como o líder viu (a certa em verde; a que marcou e errou, em vermelho). */
+.detalhe {
+  padding: 0 0 12px 34px;
+}
+.alternativas {
+  display: grid;
+  gap: 4px;
+}
+.alternativa {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  padding: 8px 10px 8px 8px;
+  border-radius: 12px;
+  color: var(--color-abeto-2);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.alternativa[data-tom] {
+  background: var(--fundo);
+  color: var(--color-abeto);
+}
+.alternativa[data-tom='certa'] {
+  --fundo: #e2f2ea;
+  --forte: #17714a;
+}
+.alternativa[data-tom='errada'] {
+  --fundo: #fdedef;
+  --forte: #a52b40;
+}
+.letra {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px rgb(210 221 216);
+  color: var(--color-abeto-2);
+  font-size: 12px;
+  font-weight: 700;
+}
+.alternativa[data-tom] .letra {
+  background: var(--forte);
+  box-shadow: none;
+  color: #fff;
+}
+.alternativa-info {
+  display: block;
+  margin-top: 2px;
+  color: var(--forte);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.nota {
+  margin-top: 8px;
+  color: var(--color-abeto-2);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.nota strong {
+  color: var(--color-abeto);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pergunta summary::after {
+    transition: none;
+  }
+}

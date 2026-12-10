@@ -1,4 +1,4 @@
-<main class="mx-auto max-w-6xl px-4 pb-20 sm:px-6" [class]="geral() ? 'pt-8 sm:pt-10' : 'pt-6'">
+<main class="mx-auto max-w-pagina px-4 pb-20 sm:px-6 lg:px-8" [class]="geral() ? 'pt-8 sm:pt-10' : 'pt-6'">
   @if (geral()) {
     <header class="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
       <div class="min-w-0">
@@ -29,9 +29,9 @@
   }
 
   @if (painel.error() && !dadosPainel()) {
-    <div class="cartao mt-8 p-6" role="alert">
+    <div class="cartao mt-8 max-w-xl p-6" role="alert">
       <p class="font-semibold">Não foi possível carregar o diagnóstico.</p>
-      <p class="mt-1 text-[15px] text-abeto-2">Confira se o backend está rodando e tente de novo.</p>
+      <p class="mt-1 text-[15px] text-abeto-2">Confira sua conexão e tente de novo.</p>
       <button type="button" class="botao-secundario mt-4" (click)="painel.reload(); lista.reload()">Tentar de novo</button>
     </div>
   }
@@ -47,7 +47,7 @@
           </button>
           @for (c of p.cargos; track c.valor) {
             <button type="button" class="chip" [attr.aria-pressed]="cargo() === c.valor" (click)="filtrar({ cargo: c.valor, pagina: null })">
-              {{ c.nome }} <span class="contagem">{{ c.total }}</span>
+              {{ c.nome }} <span class="contagem">{{ c.total | number }}</span>
             </button>
           }
         </div>
@@ -58,17 +58,17 @@
     <dl class="grid grid-cols-2 gap-3 lg:grid-cols-4" [class]="geral() ? 'mt-8' : p.cargos.length ? 'mt-4' : ''">
       <div class="cartao kpi">
         <dt>Diagnósticos</dt>
-        <dd>{{ p.total }}</dd>
+        <dd>{{ p.total | number }}</dd>
         <p>iniciados {{ cargoSelecionado() ? 'neste cargo' : geral() ? 'pelo link geral' : 'nesta empresa' }}</p>
       </div>
       <div class="cartao kpi">
         <dt>Concluídos</dt>
-        <dd>{{ p.concluidos }}</dd>
+        <dd>{{ p.concluidos | number }}</dd>
         <p>{{ taxaConclusao() }}% de conclusão</p>
       </div>
       <div class="cartao kpi">
         <dt>Em andamento</dt>
-        <dd>{{ p.emAndamento }}</dd>
+        <dd>{{ p.emAndamento | number }}</dd>
         <p>pararam antes do fim</p>
       </div>
       <div class="cartao kpi">
@@ -83,13 +83,13 @@
       <figure class="cartao p-5 sm:p-6">
         <figcaption class="flex items-baseline justify-between gap-3">
           <span class="text-[17px] font-semibold">Onde estão os líderes</span>
-          <span class="text-[13px] text-abeto-2">{{ p.concluidos }} {{ p.concluidos === 1 ? 'concluído' : 'concluídos' }}</span>
+          <span class="text-[13px] text-abeto-2">{{ p.concluidos | number }} {{ p.concluidos === 1 ? 'concluído' : 'concluídos' }}</span>
         </figcaption>
         @if (pontos().length) {
-          <app-curva class="mt-4" modo="grupo" [pontos]="pontos()" />
+          <app-curva class="mt-4" modo="grupo" [pontos]="pontos()" [largura]="larguraDaCurva()" />
           <p class="sr-only">
             @for (d of distribuicao(); track d.codigo) {
-              {{ d.rotulo }}: {{ d.quantidade }}.
+              {{ d.rotulo }}: {{ d.quantidade | number }}.
             }
           </p>
         } @else {
@@ -111,7 +111,7 @@
             <li>
               <button
                 type="button"
-                class="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl px-2 text-left transition-colors hover:bg-nevoa-2"
+                class="flex min-h-12 lg:min-h-11 w-full items-center justify-between gap-3 rounded-xl px-2 text-left transition-colors hover:bg-nevoa-2"
                 [attr.aria-pressed]="faixa() === d.codigo"
                 [class.bg-nevoa-2]="faixa() === d.codigo"
                 (click)="filtrar({ faixa: faixa() === d.codigo ? null : d.codigo, pagina: null })"
@@ -119,12 +119,12 @@
                 <span class="flex items-center gap-2.5 text-[15px] font-semibold">
                   <i class="block size-2.5 rounded-full" [style.background]="d.cor"></i>{{ d.rotulo }}
                 </span>
-                <span class="text-[14px] text-abeto-2 tabular-nums"><strong class="text-abeto">{{ d.quantidade }}</strong> · {{ d.percentual }}%</span>
+                <span class="text-[14px] text-abeto-2 tabular-nums"><strong class="text-abeto">{{ d.quantidade | number }}</strong> · {{ d.percentual }}%</span>
               </button>
             </li>
           }
         </ul>
-        <p class="mt-3 text-[13px] text-abeto-2">Toque numa faixa para filtrar a lista.</p>
+        <p class="mt-3 text-[13px] text-abeto-2">Escolha uma faixa para filtrar a lista.</p>
       </section>
     </div>
 
@@ -157,7 +157,7 @@
                 Baixar relatório (PDF)
               }
             </button>
-            <a [href]="urlRelatorio() + '?visualizar=true'" target="_blank" rel="noopener" class="inline-flex min-h-11 items-center justify-center gap-1.5 px-3 text-[15px] font-semibold text-abeto-2 hover:text-abeto">
+            <a [href]="urlRelatorio() + '?visualizar=true'" target="_blank" rel="noopener" class="inline-flex min-h-12 lg:min-h-11 items-center justify-center gap-1.5 px-3 text-[15px] font-semibold text-abeto-2 hover:text-abeto">
               Abrir em nova aba <span aria-hidden="true">↗</span>
             </a>
           </div>
@@ -180,6 +180,11 @@
         <div class="cartao h-28 animate-pulse"></div>
       }
     </div>
+    <!-- A linha da curva e das faixas também: a lista não pula quando o painel chega. -->
+    <div class="mt-3 grid gap-3 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]" aria-hidden="true">
+      <div class="cartao h-80 animate-pulse"></div>
+      <div class="cartao hidden h-80 animate-pulse lg:block"></div>
+    </div>
   }
 
   <!-- Lista -->
@@ -189,7 +194,7 @@
       <h2 id="titulo-lista" class="display scroll-mt-36 text-[30px] leading-none font-bold">Respostas</h2>
       @if (intervalo(); as i) {
         <p class="text-[14px] text-abeto-2" aria-live="polite">
-          Mostrando {{ i.inicio }}–{{ i.fim }} de {{ i.total }}
+          Mostrando {{ i.inicio | number }}–{{ i.fim | number }} de {{ i.total | number }}
         </p>
       }
     </div>
@@ -265,7 +270,7 @@
     @if (temFiltros()) {
       <div class="aparecer mt-3 flex flex-wrap items-center gap-2 text-[14px] text-abeto-2">
         <span>Filtros: {{ descricaoFiltros() }}</span>
-        <button type="button" class="font-semibold text-abeto underline decoration-linha underline-offset-4 hover:decoration-abeto" (click)="limparFiltros()">Limpar filtros</button>
+        <button type="button" class="inline-flex min-h-12 items-center font-semibold text-abeto underline decoration-linha underline-offset-4 hover:decoration-abeto lg:min-h-11" (click)="limparFiltros()">Limpar filtros</button>
       </div>
     }
 
@@ -279,7 +284,7 @@
         <div class="flex flex-wrap gap-2">
           @for (x of encontrados(); track x.empresaId) {
             <a class="chip bg-nevoa-2" [routerLink]="['/administrador/empresas', x.empresaId, 'diagnostico']" [queryParams]="{ busca: busca() }">
-              {{ x.empresa }} <span class="contagem">{{ x.total }}</span>
+              {{ x.empresa }} <span class="contagem">{{ x.total | number }}</span>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M9 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" /></svg>
             </a>
           }
@@ -287,12 +292,13 @@
       </div>
     }
 
-    <div class="cartao mt-4 overflow-hidden transition-opacity" [class.opacity-60]="lista.isLoading()" [attr.aria-busy]="lista.isLoading()">
+    <!-- overflow-clip (não hidden): recorta os cantos sem virar área de rolagem, e o cabeçalho da tabela gruda na tela. -->
+    <div class="cartao mt-4 overflow-clip transition-opacity" [class.opacity-60]="lista.isLoading()" [attr.aria-busy]="lista.isLoading()">
       @if (dadosLista(); as l) {
         @if (l.itens.length) {
-          <!-- Desktop: tabela -->
+          <!-- Desktop: tabela. O cabeçalho das colunas fica preso embaixo do cabeçalho do painel (64 px) e, na empresa, das abas (mais 53 px). -->
           <table class="hidden w-full text-left md:table">
-            <thead>
+            <thead class="sticky z-10 bg-white shadow-[0_1px_0_var(--color-linha)]" [style.top.px]="geral() ? 64 : 117">
               <tr class="text-[12px] tracking-[0.1em] text-abeto-2 uppercase">
                 <th scope="col" class="px-5 pt-5 pb-3 font-semibold">Líder</th>
                 @if (geral()) {
@@ -402,7 +408,10 @@
           </div>
         }
       } @else if (lista.error()) {
-        <p class="px-6 py-10 text-center text-[15px] text-abeto-2" role="alert">Não foi possível carregar a lista.</p>
+        <div class="px-6 py-10 text-center" role="alert">
+          <p class="text-[15px] text-abeto-2">Não foi possível carregar a lista.</p>
+          <button type="button" class="botao-secundario mt-4" (click)="lista.reload()">Tentar de novo</button>
+        </div>
       } @else {
         <div class="space-y-px" aria-hidden="true">
           @for (i of [1, 2, 3, 4, 5]; track i) {
@@ -418,7 +427,7 @@
           <button type="button" class="botao-secundario" [disabled]="paginaAtual() <= 1" (click)="filtrar({ pagina: paginaAtual() - 1 })">
             <span aria-hidden="true">←</span> Anteriores
           </button>
-          <span class="text-[14px] text-abeto-2">Página {{ paginaAtual() }} de {{ l.totalPaginas }}</span>
+          <span class="text-[14px] text-abeto-2">Página {{ paginaAtual() | number }} de {{ l.totalPaginas | number }}</span>
           <button type="button" class="botao-secundario" [disabled]="paginaAtual() >= l.totalPaginas" (click)="filtrar({ pagina: paginaAtual() + 1 })">
             Próximas <span aria-hidden="true">→</span>
           </button>
@@ -432,7 +441,7 @@
   @if (erro(); as mensagem) {
     <div class="aparecer pointer-events-auto flex max-w-md items-start gap-3 rounded-2xl bg-abeto px-4 py-3.5 text-[15px] text-white shadow-2xl" role="alert">
       <p class="flex-1">{{ mensagem }}</p>
-      <button type="button" class="-my-1 -mr-1 grid size-8 shrink-0 place-items-center rounded-full hover:bg-white/10" aria-label="Fechar aviso" (click)="erro.set(null)">
+      <button type="button" class="relative -my-1 -mr-1 grid size-8 shrink-0 place-items-center rounded-full before:absolute before:-inset-2 hover:bg-white/10" aria-label="Fechar aviso" (click)="erro.set(null)">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round" /></svg>
       </button>
     </div>

@@ -1,0 +1,102 @@
+/* A pergunta: a contagem, o enunciado, as alternativas (o rádio de verdade por baixo da letra) e o aviso. */
+.pa-contagem {
+  margin: 0 0 10px;
+  color: var(--pl-texto-3);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.pa-enunciado {
+  margin: 0;
+  font-family: var(--pl-fonte-titulo);
+  font-size: clamp(22px, 5.4vw, 32px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  text-wrap: pretty;
+  outline: none;
+}
+
+.pa-alternativas {
+  display: grid;
+  gap: 10px;
+  margin-top: 22px;
+}
+.pa-alternativa {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 60px;
+  padding: 12px 16px 12px 14px;
+  border: 1.5px solid var(--pl-linha);
+  border-radius: 14px;
+  background: var(--pl-superficie);
+  cursor: pointer;
+  transition:
+    border-color 150ms,
+    background-color 150ms;
+}
+@media (hover: hover) {
+  .pa-alternativa:hover {
+    border-color: rgba(255, 255, 255, 0.45);
+  }
+}
+.pa-alternativa:has(.pa-radio:focus-visible) {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.pa-alternativa.escolhida {
+  border-color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+}
+/* O rádio de verdade fica invisível (é ele que o teclado e o leitor de tela usam); a letra é o desenho. */
+.pa-radio {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.pa-letra {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  border-radius: 50%;
+  font-size: 14px;
+  font-weight: 700;
+  transition:
+    background-color 150ms,
+    border-color 150ms,
+    color 150ms;
+}
+.escolhida .pa-letra {
+  border-color: #fff;
+  background: #fff;
+  color: #0b0b0c;
+}
+.pa-texto {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+  line-height: 1.4;
+}
+/* Na primeira pergunta: o que vem no fim (só a nota). */
+.pa-aviso {
+  display: flex;
+  gap: 10px;
+  margin: 20px 0 0;
+  color: var(--pl-texto-2);
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+.pa-aviso app-icone {
+  flex: none;
+  margin-top: 2px;
+}

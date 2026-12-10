@@ -94,8 +94,18 @@ public class Usuario {
 		this.credenciaisEm = precisao(agora);
 	}
 
-	public void reativar() {
+	/**
+	 * Volta a ter acesso, com credenciais novas: uma sessão do Portal do Líder aberta enquanto estava
+	 * desativado (com a senha do portal, não a do painel) não passa a valer como da equipe.
+	 */
+	public void reativar(Instant agora) {
 		this.ativo = true;
+		this.credenciaisEm = precisao(agora);
+	}
+
+	/** As sessões abertas caem: as do painel e as do Portal do Líder como equipe. */
+	public void encerrarSessoes(Instant agora) {
+		this.credenciaisEm = precisao(agora);
 	}
 
 	public void registrarAcesso(Instant agora) {

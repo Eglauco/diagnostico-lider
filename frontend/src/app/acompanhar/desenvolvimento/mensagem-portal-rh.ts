@@ -2,6 +2,7 @@ import { afterNextRender, Component, computed, DestroyRef, DOCUMENT, ElementRef,
 
 import { enderecoDoEmail, ProgramaEmail } from '../mensagens-rh';
 import { numeroWhatsapp } from '../rh-api';
+import { AvisoDaAba } from './aviso-da-aba';
 import { EvolucaoDoLider } from './dados-exemplo';
 import { mensagemDoPortal, PedidoDeMensagem, tituloDoPedido } from './mensagens-portal';
 
@@ -14,10 +15,11 @@ const PROGRAMAS: { programa: ProgramaEmail; rotulo: string }[] = [
 /**
  * A mensagem pronta da aba Desenvolvimento (lembrar, parabenizar, convidar, avisar da indicação):
  * sai do WhatsApp ou do e-mail do próprio gestor, com o texto editável. Para vários líderes, o
- * e-mail vai em cópia oculta (sem nome) e o WhatsApp, um a um, com o nome e a trilha de cada um.
+ * e-mail vai em cópia oculta (sem nome) e o WhatsApp, um a um, com o nome e o conteúdo de cada um.
  */
 @Component({
   selector: 'app-mensagem-portal-rh',
+  imports: [AvisoDaAba],
   styleUrls: ['../acompanhar.css', './folha.css'],
   template: `
     <dialog #folha class="folha folha-centro" aria-labelledby="mensagem-titulo" (close)="fechar.emit()" (click)="cliqueFora($event)">
@@ -72,7 +74,7 @@ const PROGRAMAS: { programa: ProgramaEmail; rotulo: string }[] = [
 
           @if (varios()) {
             <p class="secao-titulo mt-7">Pelo WhatsApp, um a um</p>
-            <p class="mt-1 text-[14px] text-abeto-2">Cada um recebe com o próprio nome{{ pedido().tipo === 'lembrar' ? ' e a trilha em que parou' : '' }}.</p>
+            <p class="mt-1 text-[14px] text-abeto-2">Cada um recebe com o próprio nome{{ pedido().tipo === 'lembrar' ? ' e o conteúdo em que parou' : '' }}.</p>
             <ul class="mt-2 divide-y divide-linha/70 rounded-[20px] bg-white px-4 ring-1 ring-linha/70">
               @for (e of pedido().lideres; track e.lider.id) {
                 <li class="flex min-h-15 items-center gap-3 py-2">
@@ -95,6 +97,7 @@ const PROGRAMAS: { programa: ProgramaEmail; rotulo: string }[] = [
           }
         </div>
       </div>
+      <app-aviso-da-aba />
     </dialog>
   `,
 })

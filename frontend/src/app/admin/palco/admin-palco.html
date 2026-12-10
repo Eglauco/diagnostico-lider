@@ -1,4 +1,4 @@
-<main class="mx-auto max-w-6xl px-4 pt-6 pb-20 sm:px-6">
+<main class="mx-auto max-w-pagina px-4 pt-6 pb-20 sm:px-6 lg:px-8">
   <header class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
     <div class="min-w-0">
       <h2 class="display text-[30px] leading-[1.05] font-bold sm:text-[36px]">Palco</h2>
@@ -22,7 +22,7 @@
       [attr.role]="a.tipo === 'erro' ? 'alert' : 'status'"
     >
       <p class="flex-1 break-words">{{ a.texto }}</p>
-      <button type="button" class="-my-1 -mr-1 grid size-9 shrink-0 place-items-center rounded-full hover:bg-black/5" aria-label="Fechar aviso" (click)="aviso.set(null)">
+      <button type="button" class="relative -my-1 -mr-1 grid size-9 shrink-0 place-items-center rounded-full before:absolute before:-inset-1.5 hover:bg-black/5" aria-label="Fechar aviso" (click)="aviso.set(null)">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round" /></svg>
       </button>
     </div>
@@ -67,7 +67,7 @@
               <span class="size-2 rounded-full bg-ascensao" aria-hidden="true"></span>
             }
             {{ item.titulo }}
-            <span class="contagem">{{ item.respostas }}</span>
+            <span class="contagem">{{ item.respostas | number }}</span>
           </button>
         }
       </div>
@@ -101,7 +101,8 @@
           </div>
         </div>
 
-        <div class="mt-5 grid gap-4 lg:grid-cols-[1.15fr_1fr]">
+        <!-- A partir de 1.280 px, o kit do QR Code numa coluna de 360 px (a mesma da visão geral da empresa). -->
+        <div class="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] xl:grid-cols-[minmax(0,1fr)_360px]">
           <!-- O telão: abre em qualquer computador, só com o link. -->
           <section class="cartao overflow-hidden" aria-labelledby="telao-titulo">
             <div class="bg-[color-mix(in_oklab,var(--color-abeto)_50%,#060808)] px-5 pt-5 pb-6 text-white sm:px-6">
@@ -174,7 +175,7 @@
           <dl class="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-3">
             <div class="rounded-2xl bg-nevoa-2 px-4 py-3 ring-1 ring-linha/70">
               <dt class="text-[13px] font-semibold text-abeto-2">Respostas</dt>
-              <dd class="display mt-1 text-[32px] leading-none font-bold tabular-nums">{{ p.respostas }}</dd>
+              <dd class="display mt-1 text-[32px] leading-none font-bold tabular-nums">{{ p.respostas | number }}</dd>
             </div>
             <div class="rounded-2xl bg-nevoa-2 px-4 py-3 ring-1 ring-linha/70">
               <dt class="text-[13px] font-semibold text-abeto-2">Índice da sala</dt>
@@ -186,7 +187,7 @@
                 @for (f of faixas(); track f.codigo) {
                   <span class="inline-flex items-center gap-1.5" [style.color]="f.estilo.texto">
                     <i class="block size-2 rounded-full" [style.background]="f.estilo.cor" aria-hidden="true"></i>
-                    {{ f.quantidade }} {{ f.estilo.rotulo }}
+                    {{ f.quantidade | number }} {{ f.estilo.rotulo }}
                   </span>
                 }
               </dd>
@@ -249,15 +250,15 @@
       </h2>
       <p id="confirmar-texto" class="mt-2 text-[15px] text-abeto-2">
         @if (c.acao === 'zerar') {
-          As {{ c.palco.respostas }} respostas somem do telão e do resumo. O QR Code e o link do telão continuam os mesmos.
+          As {{ c.palco.respostas | number }} respostas somem do telão e do resumo. O QR Code e o link do telão continuam os mesmos.
           Não dá para desfazer.
         } @else {
-          O palco, as {{ c.palco.respostas }} respostas, o QR Code e o link do telão deixam de existir. Não dá para desfazer.
+          O palco, as {{ c.palco.respostas | number }} respostas, o QR Code e o link do telão deixam de existir. Não dá para desfazer.
         }
       </p>
       <div class="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <button type="button" class="botao-secundario" (click)="fecharConfirmacao()">Cancelar</button>
-        <button type="button" class="botao-primario" style="background: var(--color-travada)" [attr.aria-busy]="trabalhando()" [disabled]="trabalhando()" (click)="confirmou()">
+        <button type="button" class="botao-primario bg-travada hover:bg-[#9F2A3D]" [attr.aria-busy]="trabalhando()" [disabled]="trabalhando()" (click)="confirmou()">
           {{ c.acao === 'zerar' ? 'Zerar as respostas' : 'Excluir o palco' }}
         </button>
       </div>

@@ -63,7 +63,7 @@
                         style="display:inline-block;width:10px;height:10px;border-radius:999px;background:#1F8A5B;margin-right:8px;"></span><span th:text="${p.rotulo}">Responderam</span>
                 </td>
                 <td align="right" style="padding:4px 0;font-size:15px;line-height:1.4;font-weight:700;white-space:nowrap;">
-                  <span th:text="${p.quantidade}">12</span>
+                  <span th:text="${#numbers.formatInteger(p.quantidade, 1, 'POINT')}">12</span>
                   <span th:style="|font-weight:400;color:${t.tinta3};|" style="font-weight:400;color:#7D918B;" th:text="|(${p.percentual}%)|">(40%)</span>
                 </td>
               </tr>
@@ -99,7 +99,7 @@
               <tr>
                 <td style="padding:18px 20px;">
                   <p th:style="|margin:0;font-size:13px;line-height:1.4;color:${t.tinta2};|" style="margin:0;font-size:13px;color:#4A635C;"
-                     th:text="|Índice médio do grupo · ${g.consolidado.lideres} ${g.consolidado.lideres == 1 ? 'líder' : 'líderes'}|">Índice médio do grupo</p>
+                     th:text="|Índice médio do grupo · ${#numbers.formatInteger(g.consolidado.lideres, 1, 'POINT')} ${g.consolidado.lideres == 1 ? 'líder' : 'líderes'}|">Índice médio do grupo</p>
                   <p style="margin:4px 0 0;font-size:34px;line-height:1.1;font-weight:700;letter-spacing:-0.02em;">
                     <span th:text="${g.consolidado.indiceMedio}">62</span><span th:style="|font-size:15px;font-weight:400;color:${t.tinta3};|" style="font-size:15px;font-weight:400;color:#7D918B;">/100</span>
                   </p>

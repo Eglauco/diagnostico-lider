@@ -1,4 +1,5 @@
-import { Component, computed, input, signal } from '@angular/core';
+import { DecimalPipe } from '@angular/common';
+import { Component, computed, input, output, signal } from '@angular/core';
 
 import { problemaDe } from '../api/diagnostico-api';
 import { Curva, PontoGrupo } from '../compartilhado/curva';
@@ -23,12 +24,15 @@ const minuscula = (texto: string) => texto.charAt(0).toLowerCase() + texto.slice
  */
 @Component({
   selector: 'app-resultado-rh',
-  imports: [Curva],
+  imports: [Curva, DecimalPipe],
   host: { class: 'block' },
   styleUrl: './acompanhar.css',
   template: `
     @if (erro(); as e) {
-      <p class="mt-8 rounded-2xl bg-[#FDEDEF] px-4 py-4 text-[15px] text-travada" role="alert">{{ e }}</p>
+      <div class="mt-8 lg:mx-auto lg:max-w-2xl" role="alert">
+        <p class="rounded-2xl bg-[#FDEDEF] px-4 py-4 text-[15px] text-travada">{{ e }}</p>
+        <button type="button" class="botao-secundario mt-4" (click)="tentar.emit()">Tentar de novo</button>
+      </div>
     } @else if (carregando() || !resultado()) {
       <div class="grid min-h-[50dvh] place-items-center" aria-busy="true">
         <span class="size-8 animate-spin rounded-full border-[3px] border-linha border-t-abeto" aria-hidden="true"></span>
@@ -73,7 +77,7 @@ const minuscula = (texto: string) => texto.charAt(0).toLowerCase() + texto.slice
               {{ r.estado === 'FINAL' ? 'Resultado final' : 'Resultado parcial' }}
             </span>
             <span class="text-[14px] text-abeto-2">
-              {{ r.respostas }} {{ r.respostas === 1 ? 'resposta' : 'respostas' }} · atualizado {{ minuscula(quando(r.atualizadoEm)) }}
+              {{ r.respostas | number }} {{ r.respostas === 1 ? 'resposta' : 'respostas' }} · atualizado {{ minuscula(quando(r.atualizadoEm)) }}
             </span>
             @if (computador() && pdfNoTopo()) {
               <!-- No computador, o PDF fica à mão no topo (e de novo no fim). -->
@@ -112,7 +116,7 @@ const minuscula = (texto: string) => texto.charAt(0).toLowerCase() + texto.slice
               </div>
             </details>
           } @else if (d.nota) {
-            <p class="mt-4 flex items-start gap-3 rounded-2xl bg-white/70 px-4 py-3.5 text-[14.5px] leading-snug text-abeto-2 ring-1 ring-linha/70">
+            <p class="mt-4 flex items-start gap-3 rounded-2xl bg-white/70 px-4 py-3.5 text-[14.5px] leading-snug text-abeto-2 ring-1 ring-linha/70 lg:w-fit lg:max-w-3xl">
               <svg class="mt-0.5 shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8v.01" stroke-linecap="round" /></svg>
               {{ d.nota }}
             </p>
@@ -126,7 +130,7 @@ const minuscula = (texto: string) => texto.charAt(0).toLowerCase() + texto.slice
             <h2 id="titulo-indice" class="secao-titulo">Índice médio do grupo</h2>
             <div class="mt-2 flex items-end justify-between gap-4 lg:mt-5 lg:flex-col lg:items-start lg:gap-5">
               <p class="display text-[84px] leading-[0.8] font-bold tabular-nums lg:text-[104px]" [attr.aria-label]="d.indice.media + ' de 100'">
-                {{ d.indice.media }}<span class="ml-0.5 text-[22px] font-medium tracking-normal text-abeto-3 lg:text-[26px]">/100</span>
+                {{ d.indice.media }}<span class="ml-0.5 text-[22px] font-medium tracking-normal text-abeto-2 lg:text-[26px]">/100</span>
               </p>
               <span class="mb-1 inline-flex min-h-9 items-center gap-2 rounded-full px-3.5 text-[14px] font-bold"
                     [style.background]="faixa(d.faixaDaMedia.codigo)?.suave" [style.color]="faixa(d.faixaDaMedia.codigo)?.texto">
@@ -137,16 +141,16 @@ const minuscula = (texto: string) => texto.charAt(0).toLowerCase() + texto.slice
             <p class="mt-4 text-[15px] leading-snug text-abeto-2 lg:mt-auto lg:border-t lg:border-linha/70 lg:pt-5">
               Mediana {{ d.indice.mediana }} · do menor ao maior, de {{ d.indice.menor }} a {{ d.indice.maior }}.
               @if (d.referencia; as ref) {
-                <br /><strong class="font-semibold text-abeto">{{ comparacao(d.indice.media, ref.media) }}</strong> da média geral, que é {{ ref.media }} ({{ ref.lideres }} líderes de todas as empresas).
+                <br /><strong class="font-semibold text-abeto">{{ comparacao(d.indice.media, ref.media) }}</strong> da média geral, que é {{ ref.media }} ({{ ref.lideres | number }} líderes de todas as empresas).
               }
             </p>
           </section>
 
-          <!-- A curva: cada ponto é um líder, sem nome. -->
+          <!-- A curva: uma bolinha por trecho do índice, com quantos líderes estão nele, sem nomes. -->
           <figure class="surgir cartao-rh mt-6 px-2 pt-10 pb-3 lg:mt-0 lg:flex lg:flex-col lg:justify-end lg:px-4 lg:pt-12" style="--i: 2">
-            <app-curva modo="grupo" [pontos]="pontos()" [largura]="computador() ? 500 : 360" />
+            <app-curva modo="grupo" [pontos]="pontos()" [largura]="computador() ? 640 : 360" />
             <figcaption class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-3 pt-2 text-[13px] text-abeto-2">
-              <span>Cada ponto é um líder, sem identificação.</span>
+              <span>Cada bolinha mostra quantos líderes estão naquele trecho, sem identificar ninguém.</span>
               <span class="flex gap-3">
                 @for (f of ordem; track f) {
                   <span class="inline-flex items-center gap-1.5"><i class="block size-2 rounded-full" [style.background]="faixa(f)?.cor" aria-hidden="true"></i>{{ faixa(f)?.rotulo }}</span>
@@ -175,7 +179,7 @@ const minuscula = (texto: string) => texto.charAt(0).toLowerCase() + texto.slice
                   <span class="display text-[26px] leading-none font-bold tabular-nums">{{ f.percentual }}%</span>
                 </div>
                 <p class="mt-1 pl-6 text-[13.5px] text-abeto-2">
-                  {{ f.quantidade }} {{ f.quantidade === 1 ? 'líder' : 'líderes' }} · índice de {{ f.minimo }} a {{ f.maximo }}
+                  {{ f.quantidade | number }} {{ f.quantidade === 1 ? 'líder' : 'líderes' }} · índice de {{ f.minimo }} a {{ f.maximo }}
                 </p>
                 @if (f.leitura) {
                   <p class="mt-2 pl-6 text-[14.5px] leading-snug text-abeto-2">{{ f.leitura }}</p>
@@ -260,7 +264,7 @@ const minuscula = (texto: string) => texto.charAt(0).toLowerCase() + texto.slice
                       <div class="flex items-start justify-between gap-3">
                         <div class="min-w-0">
                           <p class="text-[16px] font-semibold">{{ g.nome }}</p>
-                          <p class="text-[13.5px] text-abeto-2">{{ g.lideres }} {{ g.lideres === 1 ? 'líder' : 'líderes' }}{{ pc.maisTravado?.nome === g.nome ? ' · o mais travado' : '' }}</p>
+                          <p class="text-[13.5px] text-abeto-2">{{ g.lideres | number }} {{ g.lideres === 1 ? 'líder' : 'líderes' }}{{ pc.maisTravado?.nome === g.nome ? ' · o mais travado' : '' }}</p>
                         </div>
                         <p class="display shrink-0 text-[30px] leading-none font-bold tabular-nums">{{ g.media }}</p>
                       </div>
@@ -285,7 +289,7 @@ const minuscula = (texto: string) => texto.charAt(0).toLowerCase() + texto.slice
                           @if (t.oculto) {
                             <span class="text-right text-[13px] text-abeto-2">Menos de 3 líderes: sem números</span>
                           } @else {
-                            <span class="text-right text-[14px]"><strong class="font-bold tabular-nums">{{ t.media }}</strong> <span class="text-abeto-2">· {{ t.lideres }} líderes</span></span>
+                            <span class="text-right text-[14px]"><strong class="font-bold tabular-nums">{{ t.media }}</strong> <span class="text-abeto-2">· {{ t.lideres | number }} líderes</span></span>
                           }
                         </li>
                       }
@@ -361,7 +365,7 @@ const minuscula = (texto: string) => texto.charAt(0).toLowerCase() + texto.slice
                     <summary class="flex min-h-15 cursor-pointer list-none items-center gap-3">
                       <i class="block size-3 shrink-0 rounded-full" [style.background]="faixa(f.codigo)?.cor" aria-hidden="true"></i>
                       <span class="flex-1 text-[16px] font-semibold">{{ f.titulo }}</span>
-                      <span class="text-[14px] text-abeto-2 tabular-nums">{{ f.quantidade }}</span>
+                      <span class="text-[14px] text-abeto-2 tabular-nums">{{ f.quantidade | number }}</span>
                       <svg class="seta shrink-0 text-abeto-3" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round" /></svg>
                     </summary>
                     <ol class="space-y-2.5 border-t border-linha/70 pt-3.5 pb-4">
@@ -395,7 +399,7 @@ const minuscula = (texto: string) => texto.charAt(0).toLowerCase() + texto.slice
               <p class="aparecer mt-3 text-[15px] font-medium text-travada lg:mt-0 lg:mb-2" role="alert">{{ erroArquivo() }}</p>
             }
             <p class="mt-4 text-[13.5px] leading-snug text-abeto-2 lg:mt-0">
-              Base: {{ r.respostas }} diagnósticos concluídos {{ d.periodo }}. {{ d.questionario }}.
+              Base: {{ r.respostas | number }} diagnósticos concluídos {{ d.periodo }}. {{ d.questionario }}.
               @if (d.notaVersoes) {
                 {{ d.notaVersoes }}
               }
@@ -410,6 +414,8 @@ export class ResultadoRhComponente {
   readonly resultado = input<ResultadoRh | undefined>();
   readonly carregando = input(false);
   readonly erro = input<string | null>(null);
+  /** "Tentar de novo" no aviso de erro: quem usa o componente carrega o resultado outra vez. */
+  readonly tentar = output<void>();
   readonly empresaId = input.required<number>();
   readonly empresa = input('');
   readonly encerraEm = input<string | null>(null);
@@ -431,7 +437,7 @@ export class ResultadoRhComponente {
   protected readonly baixouDe = signal<'topo' | 'fim'>('fim');
 
   protected readonly pontos = computed<PontoGrupo[]>(() =>
-    (this.resultado()?.dados?.pontos ?? []).map((p) => ({ indice: p.indice, cor: estiloFaixa(p.faixa)?.cor ?? FAIXAS['PLATO'].cor })),
+    (this.resultado()?.dados?.pontos ?? []).map((p) => ({ indice: p.indice, quantidade: p.quantidade, cor: estiloFaixa(p.faixa)?.cor ?? FAIXAS['PLATO'].cor })),
   );
 
   protected readonly temAcoes = computed(() => (this.resultado()?.dados?.faixas ?? []).some((f) => f.acoes.length > 0));

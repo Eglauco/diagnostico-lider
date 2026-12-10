@@ -140,7 +140,7 @@
         </div>
         <div class="partes">
           <div th:each="parte : ${r.placar.partes}" th:class="|parte c-${parte.codigo}|">
-            <strong class="display"><th:block th:text="${parte.quantidade}">7</th:block><small th:text="|${parte.percentual}%|">58%</small></strong>
+            <strong class="display"><th:block th:text="${#numbers.formatInteger(parte.quantidade, 1, 'POINT')}">7</th:block><small th:text="|${parte.percentual}%|">58%</small></strong>
             <span th:text="${parte.rotulo}">Responderam</span>
           </div>
         </div>
@@ -152,7 +152,7 @@
         <h2>
           <i></i>
           <span th:text="${b.grupo.titulo}">Ainda não abriram o link</span>
-          <span class="qtd" th:text="${b.grupo.quantidade}">3</span>
+          <span class="qtd" th:text="${#numbers.formatInteger(b.grupo.quantidade, 1, 'POINT')}">3</span>
           <em th:if="${b.continuacao}">continuação</em>
         </h2>
         <p th:text="${b.grupo.dica}">Mande a cada um o link pessoal dele.</p>
@@ -174,7 +174,7 @@
   </div>
 
   <footer class="rodape">
-    <span>Só a participação: as respostas e o resultado de cada líder não são compartilhados com a empresa.<th:block th:if="${r.inativos > 0 and p.numero == #lists.size(r.paginas)}" th:text="| ${r.inativos} inativo${r.inativos == 1 ? '' : 's'} fora da lista.|"></th:block></span>
+    <span>Só a participação: as respostas e o resultado de cada líder não são compartilhados com a empresa.<th:block th:if="${r.inativos > 0 and p.numero == #lists.size(r.paginas)}" th:text="| ${#numbers.formatInteger(r.inativos, 1, 'POINT')} inativo${r.inativos == 1 ? '' : 's'} fora da lista.|"></th:block></span>
     <span th:text="|${p.numero} de ${#lists.size(r.paginas)}|">1 de 2</span>
   </footer>
 </section>

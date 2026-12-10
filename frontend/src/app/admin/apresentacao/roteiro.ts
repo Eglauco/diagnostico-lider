@@ -1,6 +1,6 @@
 import { FaixaRh, GrupoCargoRh, PainelRh, ParteFaixa, ResultadoRh } from '../../acompanhar/rh-api';
 import { FAIXAS, ORDEM_FAIXAS } from '../../compartilhado/faixas';
-import { prazoPorExtenso, whatsappLegivel } from '../../compartilhado/formatos';
+import { numero, prazoPorExtenso, whatsappLegivel } from '../../compartilhado/formatos';
 import { ModoLogo } from '../../compartilhado/logo-no-escuro';
 import { fotoDaEntrada, FundoEmpresa, LogoEmpresa, MarcaEmpresa } from '../../compartilhado/tema-marca';
 
@@ -133,7 +133,7 @@ export type Tela = BaseTela &
         referencia: { media: number; lideres: number } | null;
         comparacao: string | null;
       }
-    | { tipo: 'curva'; pontos: { indice: number; faixa: string }[]; faixas: FaixaTela[]; subtitulo: string | null }
+    | { tipo: 'curva'; pontos: { indice: number; faixa: string; quantidade: number }[]; faixas: FaixaTela[]; subtitulo: string | null }
     | { tipo: 'faixas'; faixas: FaixaTela[] }
     | {
         tipo: 'dimensoes';
@@ -299,7 +299,7 @@ export function montarRoteiro(
   const retrato: TelaSolta[] = [];
   const fatos: string[] = [];
   if (p.comecaram > 0) {
-    fatos.push(`${p.comecaram} ${plural(p.comecaram, 'começou e ainda não terminou', 'começaram e ainda não terminaram')}`);
+    fatos.push(`${numero(p.comecaram)} ${plural(p.comecaram, 'começou e ainda não terminou', 'começaram e ainda não terminaram')}`);
   }
   fatos.push(`Tempo mediano de resposta: ${d.participacao.tempoMediano}`);
   if (painel.encerraEm) {
@@ -319,19 +319,19 @@ export function montarRoteiro(
     tipo: 'participacao',
     id: 'participacao',
     rotulo: 'Participação',
-    titulo: p.responderam === total && total > 1 ? `Todos os ${total} líderes responderam` : `${p.responderam} de ${total} líderes responderam`,
+    titulo: p.responderam === total && total > 1 ? `Todos os ${numero(total)} líderes responderam` : `${numero(p.responderam)} de ${numero(total)} líderes responderam`,
     responderam: p.responderam,
     total,
     comecaram: p.comecaram,
     percentual,
     pontos,
     fatos,
-    nota: baseMenor ? `O resultado a seguir usa ${resultado.respostas} respostas: ele muda de 3 em 3, para proteger o anonimato.` : null,
+    nota: baseMenor ? `O resultado a seguir usa ${numero(resultado.respostas)} respostas: ele muda de 3 em 3, para proteger o anonimato.` : null,
     notas: [
-      `${p.responderam} de ${total} líderes responderam (${percentual}%).`,
-      ...(p.comecaram > 0 ? [`${p.comecaram} ${plural(p.comecaram, 'começou e parou', 'começaram e pararam')} no meio: um lembrete costuma trazer de volta.`] : []),
+      `${numero(p.responderam)} de ${numero(total)} líderes responderam (${percentual}%).`,
+      ...(p.comecaram > 0 ? [`${numero(p.comecaram)} ${plural(p.comecaram, 'começou e parou', 'começaram e pararam')} no meio: um lembrete costuma trazer de volta.`] : []),
       ...(baseMenor
-        ? [`O resultado usa ${resultado.respostas} respostas, não ${painel.concluidos}: ele só muda quando chegam 3 novas, para ninguém deduzir a resposta de quem acabou de terminar.`]
+        ? [`O resultado usa ${numero(resultado.respostas)} respostas, não ${numero(painel.concluidos)}: ele só muda quando chegam 3 novas, para ninguém deduzir a resposta de quem acabou de terminar.`]
         : []),
     ],
   });
@@ -354,7 +354,7 @@ export function montarRoteiro(
       'O índice vai de 0 a 100. Quanto mais alto, mais perto da subida da curva; quanto mais baixo, mais perto da queda.',
       `A média é ${d.indice.media} e a mediana, ${d.indice.mediana}: metade do grupo fica abaixo de ${d.indice.mediana} e metade acima. O menor índice foi ${d.indice.menor} e o maior, ${d.indice.maior}.`,
       ...(d.referencia
-        ? [`A média de todos os ${d.referencia.lideres} líderes que já fizeram o diagnóstico é ${d.referencia.media}: ${d.referencia.comparacao}.`]
+        ? [`A média de todos os ${numero(d.referencia.lideres)} líderes que já fizeram o diagnóstico é ${d.referencia.media}: ${d.referencia.comparacao}.`]
         : []),
     ],
   });
@@ -365,7 +365,7 @@ export function montarRoteiro(
   const tituloCurva = tituloDaDistribuicao(faixas);
   const contagem = faixas
     .filter((f) => f.quantidade > 0)
-    .map((f) => `${f.quantidade} ${NA_FAIXA[f.codigo] ?? minuscula(f.titulo)}`);
+    .map((f) => `${numero(f.quantidade)} ${NA_FAIXA[f.codigo] ?? minuscula(f.titulo)}`);
   curva.push({
     tipo: 'curva',
     id: 'curva',
@@ -375,10 +375,10 @@ export function montarRoteiro(
     faixas,
     subtitulo:
       travada && travada.quantidade > 0 && !tituloCurva.includes('travada')
-        ? `${travada.quantidade} ${plural(travada.quantidade, 'líder está', 'líderes estão')} com a carreira travada (${travada.percentual}%)`
+        ? `${numero(travada.quantidade)} ${plural(travada.quantidade, 'líder está', 'líderes estão')} com a carreira travada (${travada.percentual}%)`
         : null,
     notas: [
-      'Cada ponto é um líder, sem nome, na ordem do índice: ninguém é identificado.',
+      'Cada bolinha reúne os líderes de um trecho do índice: quanto maior, mais líderes, e o número diz quantos. Ninguém é identificado.',
       `${maiuscula(juntar(contagem))}.`,
       'A curva sobe, estabiliza no platô e, se nada muda, começa a cair. O índice alto fica na subida; o baixo, depois do platô.',
     ],
@@ -390,7 +390,7 @@ export function montarRoteiro(
       rotulo: 'Como o grupo se distribui',
       titulo: 'O que cada faixa quer dizer',
       faixas,
-      notas: faixas.filter((f) => f.quantidade > 0 && f.leitura).map((f) => `${f.titulo} (${f.quantidade}): ${f.leitura}`),
+      notas: faixas.filter((f) => f.quantidade > 0 && f.leitura).map((f) => `${f.titulo} (${numero(f.quantidade)}): ${f.leitura}`),
     });
   }
 
@@ -468,7 +468,7 @@ export function montarRoteiro(
       tipo: 'acoes',
       id: `acoes-${f.codigo.toLowerCase()}`,
       rotulo: 'O que a empresa pode fazer',
-      titulo: f.quantidade === 1 ? `Para o líder ${onde}` : `Para os ${f.quantidade} líderes ${onde}`,
+      titulo: f.quantidade === 1 ? `Para o líder ${onde}` : `Para os ${numero(f.quantidade)} líderes ${onde}`,
       faixa: f,
       acoes: original.acoes.slice(0, 3),
       notas: [
@@ -490,7 +490,7 @@ export function montarRoteiro(
     {
       titulo: 'A curva da carreira',
       frase: 'Onde cada líder está, sem nomes, e o que isso quer dizer.',
-      nota: 'Agora a curva: cada ponto é um líder, sem nome. É a imagem que a diretoria vai lembrar.',
+      nota: 'Agora a curva: cada bolinha mostra quantos líderes estão naquele trecho, sem nomes. É a imagem que a diretoria vai lembrar.',
       telas: curva,
     },
     {
@@ -516,7 +516,7 @@ export function montarRoteiro(
     id: 'abertura',
     rotulo: 'Diagnóstico do Líder · Confidencial',
     titulo: 'A carreira dos seus líderes',
-    subtitulo: `${resultado.respostas} ${plural(resultado.respostas, 'resposta', 'respostas')}, ${d.periodo}`,
+    subtitulo: `${numero(resultado.respostas)} ${plural(resultado.respostas, 'resposta', 'respostas')}, ${d.periodo}`,
     foto,
     indiceGrupo: d.indice.media,
     notas: [
@@ -561,14 +561,14 @@ export function montarRoteiro(
           valor: travada.percentual,
           sufixo: '%',
           rotulo: 'com a carreira travada',
-          detalhe: `${travada.quantidade} ${plural(travada.quantidade, 'líder', 'líderes')}`,
+          detalhe: `${numero(travada.quantidade)} ${plural(travada.quantidade, 'líder', 'líderes')}`,
           cor: FAIXAS['TRAVADA'].cor,
         }
       : {
           valor: asc?.percentual ?? 0,
           sufixo: '%',
           rotulo: 'em ascensão',
-          detalhe: `${asc?.quantidade ?? 0} ${plural(asc?.quantidade ?? 0, 'líder', 'líderes')}`,
+          detalhe: `${numero(asc?.quantidade ?? 0)} ${plural(asc?.quantidade ?? 0, 'líder', 'líderes')}`,
           cor: FAIXAS['ASCENSAO'].cor,
         };
   telas.push({
@@ -577,13 +577,13 @@ export function montarRoteiro(
     rotulo: 'Em resumo',
     titulo: 'O que fica desta conversa',
     numeros: [
-      { valor: percentual, sufixo: '%', rotulo: 'de participação', detalhe: `${p.responderam} de ${total} líderes`, cor: null },
+      { valor: percentual, sufixo: '%', rotulo: 'de participação', detalhe: `${numero(p.responderam)} de ${numero(total)} líderes`, cor: null },
       { valor: d.indice.media, sufixo: '/100', rotulo: 'índice médio', detalhe: faixaDaMedia.titulo, cor: FAIXAS[faixaDaMedia.codigo]?.cor ?? null },
       terceiro,
     ],
     rodape: final
-      ? `Resultado final, com ${resultado.respostas} respostas ${d.periodo}.`
-      : `Resultado parcial, com ${resultado.respostas} respostas: ele muda a cada 3 respostas novas.`,
+      ? `Resultado final, com ${numero(resultado.respostas)} respostas ${d.periodo}.`
+      : `Resultado parcial, com ${numero(resultado.respostas)} respostas: ele muda a cada 3 respostas novas.`,
     foto,
     notas: [
       'Retome os três números e abra para perguntas.',

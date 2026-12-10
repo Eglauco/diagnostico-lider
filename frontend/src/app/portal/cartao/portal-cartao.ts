@@ -3,7 +3,8 @@ import { RouterLink } from '@angular/router';
 
 import { MANTER_ROLAGEM } from '../../compartilhado/rolagem';
 import { PortalCapa } from '../capa/portal-capa';
-import { duracao, nomeDoTipo, Titulo, TOP_10 } from '../catalogo';
+import { duracao, Titulo } from '../catalogo';
+import { CatalogoDoPortal } from '../catalogo-do-portal';
 import { PortalEstado } from '../portal-estado';
 import { Sobreposicoes, Variante } from '../sobreposicoes';
 
@@ -49,17 +50,22 @@ export class PortalCartao {
 
   protected readonly sobreposicoes = inject(Sobreposicoes);
   private readonly estado = inject(PortalEstado);
+  private readonly catalogo = inject(CatalogoDoPortal);
   protected readonly manter = MANTER_ROLAGEM;
 
   protected readonly progresso = computed(() =>
     this.variante() === 'continuar' ? this.estado.fracao(this.titulo().id) : null,
   );
-  protected readonly top = computed(() => this.variante() !== 'continuar' && TOP_10.has(this.titulo().id));
+  protected readonly top = computed(() => this.variante() !== 'continuar' && this.catalogo.top10().has(this.titulo().id));
   protected readonly rotulo = computed(() => {
     const t = this.titulo();
-    const partes = [t.nome, nomeDoTipo(t), duracao(t)];
+    // Primeiro o que está escrito na capa (nome, Top 10, selo), na mesma ordem: quem usa comando de
+    // voz diz o que vê (WCAG 2.5.3); depois a categoria e a duração.
+    const partes = [t.nome];
+    if (this.top()) partes.push('Top 10');
     if (t.selo) partes.push(t.selo);
-    if (this.progresso() !== null) partes.push('em andamento');
+    partes.push(this.catalogo.nomeDaCategoria(t), duracao(t));
+    if (this.progresso() !== null) partes.push(this.estado.progressoDe(t.id)?.concluido ? 'revendo' : 'em andamento');
     return partes.join(', ');
   });
 }

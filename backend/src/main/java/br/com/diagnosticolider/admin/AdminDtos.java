@@ -36,8 +36,11 @@ public final class AdminDtos {
 	public record CargoFiltro(String valor, String nome, long total) {
 	}
 
-	/** Um líder concluído, para posicionar na curva da carreira do painel. */
-	public record PontoCurva(int indice, String faixa) {
+	/**
+	 * Quantos líderes concluíram com um índice e uma faixa: a curva do painel soma por trecho e desenha
+	 * uma bolinha proporcional, seja de 5 ou de 10 mil líderes.
+	 */
+	public record PontoCurva(int indice, String faixa, long quantidade) {
 	}
 
 	public record CampanhaResumo(String codigo, String nome, String empresa, Long empresaId, long total) {

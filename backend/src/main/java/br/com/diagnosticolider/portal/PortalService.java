@@ -26,6 +26,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.thymeleaf.ITemplateEngine;
 import org.thymeleaf.context.Context;
 
+import br.com.diagnosticolider.acesso.ProtecaoLogin;
 import br.com.diagnosticolider.acesso.Usuario;
 import br.com.diagnosticolider.acesso.UsuarioRepository;
 import br.com.diagnosticolider.campanha.LinksDaEmpresa;
@@ -47,9 +48,12 @@ import br.com.diagnosticolider.notificacao.EmailSender;
  * O Portal do Líder: uma conta por e-mail, com senha. Tem acesso quem concluiu o diagnóstico com
  * aquele e-mail, quem está na lista de gestores de alguma empresa e a equipe do painel. O primeiro
  * acesso e o "esqueci a senha" pedem um código de 6 dígitos no e-mail, então só quem recebe e-mail
- * naquele endereço cria ou retoma a conta. O aparelho fica conectado por 30 dias desde o último uso.
- * Os papéis (líder, gestor, equipe) e o que vem do diagnóstico (faixa, dimensão mais fraca) saem a
- * cada chamada: tirar alguém da lista de gestores tira o papel na hora.
+ * naquele endereço cria ou retoma a conta. A equipe do painel não cria acesso nem troca a senha
+ * aqui: entra com o e-mail e a senha do painel (a conta do portal nasce no primeiro acesso), e
+ * trocar a senha no painel (ou desativar a pessoa) tira os aparelhos dela do portal também.
+ * O aparelho fica conectado por 30 dias desde o último uso. Os papéis (líder, gestor, equipe) e o
+ * que vem do diagnóstico (faixa, dimensão mais fraca) saem a cada chamada: tirar alguém da lista de
+ * gestores tira o papel na hora.
  */
 @Service
 public class PortalService {
@@ -71,13 +75,24 @@ public class PortalService {
 
 	static final int ESTADO_MAXIMO = 60_000;
 
+	static final String EQUIPE_ENTRA_COM_O_PAINEL = "Você é da equipe do painel, então já tem acesso: "
+			+ "entre com o e-mail e a senha do painel.";
+
+	static final String EQUIPE_TROCA_NO_PAINEL = "Você é da equipe do painel: a sua senha aqui é a mesma de lá. "
+			+ "Para trocá-la, entre no painel e use \"Trocar minha senha\".";
+
 	private static final Locale PT_BR = Locale.forLanguageTag("pt-BR");
 
 	private static final SecureRandom ALEATORIO = new SecureRandom();
 
-	/** Quem está no portal neste aparelho. */
+	/**
+	 * Quem está no portal neste aparelho. dimensaoFraca: o nome da dimensão em que a pessoa foi pior;
+	 * dimensaoFracaCodigo, o código dela (liga aos temas). empresaDoLider: a empresa do diagnóstico mais
+	 * recente (nula: fez o diagnóstico por conta própria), cujo gestor acompanha o uso do portal.
+	 */
 	public record Pessoa(Long contaId, String email, String nome, boolean lider, boolean gestor, boolean equipe,
-			String faixa, String faixaTitulo, String dimensaoFraca, List<EmpresaAcompanhada> empresas, boolean renovado) {
+			String faixa, String faixaTitulo, String dimensaoFraca, String dimensaoFracaCodigo, List<EmpresaAcompanhada> empresas,
+			String empresaDoLider, boolean renovado) {
 	}
 
 	/** Uma empresa que o gestor acompanha (codigo: o da página do RH, /portal-gestor/{codigo}). */
@@ -110,6 +125,9 @@ public class PortalService {
 
 	private final ProtecaoPortal protecao;
 
+	/** O freio do login do painel: a equipe entra aqui com a mesma senha, então os erros somam. */
+	private final ProtecaoLogin protecaoDoPainel;
+
 	private final PasswordEncoder senhas;
 
 	private final Correio correio;
@@ -125,8 +143,8 @@ public class PortalService {
 
 	PortalService(ContaPortalRepository contas, CodigoPortalRepository codigos, AcessoPortalRepository acessos,
 			EstadoPortalRepository estados, DiagnosticoRepository diagnosticos, EmpresaRepository empresas,
-			UsuarioRepository usuarios, LinksDaEmpresa links, ProtecaoPortal protecao, PasswordEncoder senhas,
-			Correio correio, ITemplateEngine templates, Clock clock, AppProperties propriedades) {
+			UsuarioRepository usuarios, LinksDaEmpresa links, ProtecaoPortal protecao, ProtecaoLogin protecaoDoPainel,
+			PasswordEncoder senhas, Correio correio, ITemplateEngine templates, Clock clock, AppProperties propriedades) {
 		this.contas = contas;
 		this.codigos = codigos;
 		this.acessos = acessos;
@@ -136,6 +154,7 @@ public class PortalService {
 		this.usuarios = usuarios;
 		this.links = links;
 		this.protecao = protecao;
+		this.protecaoDoPainel = protecaoDoPainel;
 		this.senhas = senhas;
 		this.correio = correio;
 		this.templates = templates;
@@ -147,9 +166,11 @@ public class PortalService {
 	// ------------------------------------------------------------------ código por e-mail
 
 	/**
-	 * Manda o código de 6 dígitos. No cadastro, só se o e-mail tem acesso (diagnóstico concluído,
-	 * gestor ou equipe); para quem não tem, responde igual e não manda nada. Quem já tem conta é
-	 * avisado (para entrar com a senha). No "esqueci a senha", só se a conta existe, sem revelar.
+	 * Manda o código de 6 dígitos. No cadastro, só se o e-mail tem acesso (diagnóstico concluído ou
+	 * gestor); para quem não tem, responde igual e não manda nada. Quem já tem conta é avisado (para
+	 * entrar com a senha). No "esqueci a senha", só se a conta existe, sem revelar. A equipe do painel
+	 * não precisa de código: recebe um e-mail que explica que entra com a senha do painel e a troca
+	 * por lá. A tela responde igual, então não revela quem é da equipe.
 	 */
 	@Transactional
 	public void pedirCodigo(String bruto, FinalidadeCodigo finalidade, String ip) {
@@ -170,6 +191,11 @@ public class PortalService {
 					"Você já tem uma conta com este e-mail. Entre com a sua senha ou use \"Esqueci a senha\".");
 		}
 		protecao.pediu(email, ip);
+		Usuario daEquipe = daEquipe(email).orElse(null);
+		if (daEquipe != null) {
+			avisarEquipe(daEquipe, finalidade);
+			return;
+		}
 		boolean pode = finalidade == FinalidadeCodigo.CADASTRO ? temAcesso(email) : temConta;
 		if (!pode) {
 			log.info("Código do portal ({}) pedido para um e-mail sem acesso.", finalidade);
@@ -180,7 +206,17 @@ public class PortalService {
 		codigos.save(new CodigoPortal(email, finalidade, hash(codigo), agora, agora.plus(VALIDADE_CODIGO)));
 		var modelo = new CodigoPortalEmail(codigo, finalidade == FinalidadeCodigo.CADASTRO, "10 minutos",
 				urlPublica + "/portal-lider");
-		enviar(email, codigo + " é o seu código do Portal do Líder", modelo);
+		enviar(email, codigo + " é o seu código do Portal do Líder", "email/acesso-portal", modelo);
+	}
+
+	/** No lugar do código, a equipe recebe o caminho: entrar com a senha do painel e trocá-la por lá. */
+	private void avisarEquipe(Usuario usuario, FinalidadeCodigo finalidade) {
+		log.info("Código do portal ({}) pedido pela equipe do painel: foi o aviso de entrar com a senha do painel.",
+				finalidade);
+		String nome = usuario.getNome() == null ? "" : usuario.getNome().strip();
+		var modelo = new AvisoEquipeEmail(nome.isEmpty() ? null : nome.split("\\s+")[0],
+				finalidade == FinalidadeCodigo.CADASTRO, urlPublica + "/portal-lider", urlPublica + "/administrador");
+		enviar(usuario.getEmail(), "Entre no Portal do Líder com a senha do painel", "email/acesso-portal-equipe", modelo);
 	}
 
 	// ------------------------------------------------------------------ criar, entrar, trocar a senha
@@ -200,6 +236,9 @@ public class PortalService {
 			throw RegraNegocioException.conflito(
 					"Você já tem uma conta com este e-mail. Entre com a sua senha.");
 		}
+		if (daEquipe(email).isPresent()) {
+			throw RegraNegocioException.conflito(EQUIPE_ENTRA_COM_O_PAINEL);
+		}
 		if (!temAcesso(email)) {
 			throw RegraNegocioException.comStatus(HttpStatus.FORBIDDEN, "Este e-mail não tem acesso ao Portal do Líder.");
 		}
@@ -209,21 +248,40 @@ public class PortalService {
 		return criarAcesso(conta, aparelho, agora);
 	}
 
+	/**
+	 * Entra com o e-mail e a senha. A equipe do painel usa a senha do painel, e a conta do portal
+	 * nasce no primeiro acesso, com o nome de lá; os outros usam a senha do portal. É sempre uma
+	 * conferência só, do mesmo custo: a resposta não revela quem é da equipe nem quem tem conta. Os
+	 * erros também contam no freio do painel (pelo e-mail): as duas portas somam as tentativas.
+	 */
 	@Transactional(noRollbackFor = RegraNegocioException.class)
 	public Entrada entrar(String bruto, String senha, String ip, String aparelho) {
 		String email = normalizar(bruto);
-		protecao.bloqueioDeTentativa(email, ip).ifPresent(espera -> {
-			throw bloqueado(espera, "Muitas tentativas de entrar.");
-		});
-		ContaPortal conta = contas.findByEmail(email).filter(ContaPortal::isAtiva).orElse(null);
-		String digitada = senha == null ? "" : senha;
-		boolean confere = senhas.matches(digitada, conta == null ? hashDeMentira : conta.getSenhaHash());
-		if (conta == null || !confere) {
+		protecao.bloqueioDeTentativa(email, ip)
+			.or(() -> protecaoDoPainel.bloqueioDoEmail(email))
+			.ifPresent(espera -> {
+				throw bloqueado(espera, "Muitas tentativas de entrar.");
+			});
+		Usuario daEquipe = daEquipe(email).orElse(null);
+		ContaPortal conta = contas.findByEmail(email).orElse(null);
+		boolean contaAtiva = conta != null && conta.isAtiva();
+		String hash = daEquipe != null ? daEquipe.getSenhaHash() : contaAtiva ? conta.getSenhaHash() : hashDeMentira;
+		boolean confere = senhas.matches(senha == null ? "" : senha, hash);
+		// A equipe entra mesmo sem conta (ela nasce agora), mas ninguém entra numa conta desativada.
+		boolean podeEntrar = conta == null ? daEquipe != null : contaAtiva;
+		if (!confere || !podeEntrar) {
 			protecao.errou(email, ip);
+			protecaoDoPainel.falhouNoPortal(email);
 			throw naoEntrou("E-mail ou senha incorretos. Confira os dois ou use \"Esqueci a senha\".");
 		}
 		protecao.acertou(email);
-		return criarAcesso(conta, aparelho, clock.instant());
+		protecaoDoPainel.entrou(email);
+		Instant agora = clock.instant();
+		if (conta == null) {
+			// A senha da conta não vale para a equipe (vale a do painel): fica uma aleatória, que ninguém sabe.
+			conta = contas.save(new ContaPortal(email, nomeDaConta(daEquipe), senhas.encode(tokenAleatorio()), agora));
+		}
+		return criarAcesso(conta, aparelho, agora);
 	}
 
 	/** Esqueci a senha: o código do e-mail e a senha nova. Os outros aparelhos saem; este fica conectado. */
@@ -232,6 +290,9 @@ public class PortalService {
 		String email = normalizar(bruto);
 		validarSenha(senha);
 		CodigoPortal c = conferirCodigo(email, FinalidadeCodigo.SENHA, codigoDigitado, ip);
+		if (daEquipe(email).isPresent()) {
+			throw RegraNegocioException.conflito(EQUIPE_TROCA_NO_PAINEL);
+		}
 		ContaPortal conta = contas.findByEmail(email)
 			.filter(ContaPortal::isAtiva)
 			.orElseThrow(() -> naoEntrou("Este código venceu ou já foi usado. Peça um novo."));
@@ -272,7 +333,10 @@ public class PortalService {
 
 	// ------------------------------------------------------------------ sessão
 
-	/** Quem está neste aparelho, se o acesso ainda vale (não venceu, não saiu, não trocou a senha depois). */
+	/**
+	 * Quem está neste aparelho, se o acesso ainda vale (não venceu, não saiu, não trocou a senha
+	 * depois). Para a equipe, a senha é a do painel: trocá-la lá, ou desativar a pessoa, também vale.
+	 */
 	@Transactional
 	public Optional<Pessoa> pessoa(String token) {
 		if (token == null || token.isBlank()) {
@@ -287,11 +351,15 @@ public class PortalService {
 		if (conta == null || conta.getCredenciaisEm().isAfter(acesso.getCriadoEm())) {
 			return Optional.empty();
 		}
+		Usuario doPainel = usuarios.findByEmailIgnoreCase(conta.getEmail()).orElse(null);
+		if (doPainel != null && doPainel.getCredenciaisEm().isAfter(acesso.getCriadoEm())) {
+			return Optional.empty();
+		}
 		boolean renovado = acesso.usar(agora, LEMBRAR, RENOVAR_A_CADA);
 		if (renovado) {
 			conta.acessou(agora);
 		}
-		return Optional.of(pessoaDe(conta, renovado));
+		return Optional.of(pessoaDe(conta, doPainel != null && doPainel.isAtivo(), renovado));
 	}
 
 	@Transactional
@@ -320,25 +388,50 @@ public class PortalService {
 
 	// ------------------------------------------------------------------ convite do fim do diagnóstico
 
-	/** O e-mail e o nome do diagnóstico concluído (o id é a chave do resultado), e se já tem conta. */
+	/**
+	 * O e-mail e o nome do diagnóstico concluído (o id é a chave do resultado), e se já tem conta (a
+	 * equipe do painel já tem: entra com a senha de lá).
+	 */
 	@Transactional(readOnly = true)
 	public Convite convite(UUID diagnosticoId) {
 		Diagnostico d = diagnosticos.findById(diagnosticoId)
 			.filter(x -> x.getStatus() == StatusDiagnostico.CONCLUIDO)
 			.orElseThrow(() -> new NaoEncontradoException("Diagnóstico não encontrado."));
 		String email = normalizar(d.getRespondente().getEmail());
-		return new Convite(email, d.getRespondente().getNome(), contas.existsByEmail(email));
+		boolean temConta = contas.existsByEmail(email) || daEquipe(email).isPresent();
+		return new Convite(email, d.getRespondente().getNome(), temConta);
 	}
 
 	// ------------------------------------------------------------------ apoio
 
+	/** Quem cria a conta com o código. A equipe do painel não cria: entra com a senha de lá. */
 	private boolean temAcesso(String email) {
-		return diagnosticos.concluiuComEmail(email) || !empresas.dosGestores(email).isEmpty()
-				|| usuarios.findByEmailIgnoreCase(email).filter(Usuario::isAtivo).isPresent();
+		return diagnosticos.concluiuComEmail(email) || !empresas.dosGestores(email).isEmpty();
+	}
+
+	/** Quem está ativo no painel (o e-mail já vem normalizado, como o do painel). */
+	private Optional<Usuario> daEquipe(String email) {
+		return usuarios.findByEmailIgnoreCase(email).filter(Usuario::isAtivo);
+	}
+
+	/** O nome da conta que nasce no primeiro acesso da equipe: o do painel. */
+	private static String nomeDaConta(Usuario usuario) {
+		String nome = usuario.getNome() == null ? "" : usuario.getNome().strip().replaceAll("\\s+", " ");
+		return nome.isEmpty() ? "Equipe do painel" : nome;
+	}
+
+	private Pessoa pessoaDe(ContaPortal conta, boolean renovado) {
+		return pessoaDe(conta, daEquipe(conta.getEmail()).isPresent(), renovado);
+	}
+
+	/** A pessoa de uma conta, para o que roda sem ninguém conectado (o resumo semanal por e-mail). */
+	@Transactional(readOnly = true)
+	public Pessoa pessoaDaConta(ContaPortal conta) {
+		return pessoaDe(conta, false);
 	}
 
 	/** Os papéis e o que vem do diagnóstico mais recente (o que não foi trocado por outra resposta). */
-	private Pessoa pessoaDe(ContaPortal conta, boolean renovado) {
+	private Pessoa pessoaDe(ContaPortal conta, boolean equipe, boolean renovado) {
 		String email = conta.getEmail();
 		List<Diagnostico> feitos = diagnosticos.concluidosDoEmail(email);
 		Diagnostico ultimo = feitos.stream()
@@ -348,14 +441,18 @@ public class PortalService {
 		String faixa = null;
 		String faixaTitulo = null;
 		String dimensaoFraca = null;
+		String dimensaoFracaCodigo = null;
 		if (ultimo != null && ultimo.getFaixa() != null) {
 			faixa = ultimo.getFaixa().getCodigo();
 			faixaTitulo = ultimo.getFaixa().getTitulo();
-			dimensaoFraca = ultimo.dimensoesOrdenadas()
+			DiagnosticoDimensao fraca = ultimo.dimensoesOrdenadas()
 				.stream()
 				.min(Comparator.comparingInt(DiagnosticoDimensao::getPontuacao))
-				.map(d -> d.getDimensao().getNome())
 				.orElse(null);
+			if (fraca != null) {
+				dimensaoFraca = fraca.getDimensao().getNome();
+				dimensaoFracaCodigo = fraca.getDimensao().getCodigo();
+			}
 		}
 		List<Empresa> acompanha = empresas.dosGestores(email);
 		Map<Long, String> codigosDosLinks = acompanha.isEmpty() ? Map.of()
@@ -363,9 +460,9 @@ public class PortalService {
 		List<EmpresaAcompanhada> lista = acompanha.stream()
 			.map(e -> new EmpresaAcompanhada(e.getNome(), codigosDosLinks.get(e.getId())))
 			.toList();
-		boolean equipe = usuarios.findByEmailIgnoreCase(email).filter(Usuario::isAtivo).isPresent();
+		String empresaDoLider = ultimo == null || ultimo.getEmpresa() == null ? null : ultimo.getEmpresa().getNome();
 		return new Pessoa(conta.getId(), email, conta.getNome(), !feitos.isEmpty(), !lista.isEmpty(), equipe, faixa,
-				faixaTitulo, dimensaoFraca, lista, renovado);
+				faixaTitulo, dimensaoFraca, dimensaoFracaCodigo, lista, empresaDoLider, renovado);
 	}
 
 	private static void validarSenha(String senha) {
@@ -379,10 +476,10 @@ public class PortalService {
 		}
 	}
 
-	private void enviar(String email, String assunto, CodigoPortalEmail modelo) {
+	private void enviar(String email, String assunto, String modeloHtml, Record modelo) {
 		var contexto = new Context(PT_BR);
 		contexto.setVariable("a", modelo);
-		String html = templates.process("email/acesso-portal", contexto);
+		String html = templates.process(modeloHtml, contexto);
 		try {
 			correio.enviar(new EmailSender.Mensagem(email, assunto, html, List.of()),
 					new Correio.Origem(EmailEnviado.Tipo.ACESSO_PORTAL, null, null, null));

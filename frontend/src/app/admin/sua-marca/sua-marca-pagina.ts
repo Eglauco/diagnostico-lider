@@ -29,7 +29,7 @@ type CampoContato = 'site';
   imports: [CampoLogo, FormField, RouterLink, TelaApresentacao],
   styleUrl: '../admin.css',
   template: `
-    <main class="mx-auto max-w-6xl px-4 pt-8 pb-24 sm:px-6 sm:pt-10">
+    <main class="mx-auto max-w-pagina px-4 pt-8 pb-24 sm:px-6 lg:px-8 sm:pt-10">
       <div class="max-w-2xl">
         <p class="rotulo text-brasa-escura">Dona do diagnóstico</p>
         <h1 class="display mt-2 text-[40px] leading-none font-bold sm:text-[52px]">Sua marca</h1>

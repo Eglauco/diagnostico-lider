@@ -1,5 +1,5 @@
 import { ViewportScroller } from '@angular/common';
-import { inject } from '@angular/core';
+import { DOCUMENT, inject } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, Scroll } from '@angular/router';
 import { filter } from 'rxjs';
@@ -14,11 +14,13 @@ export const MANTER_ROLAGEM = { manterRolagem: true } as const;
 /**
  * A rolagem entre navegações (no lugar do scrollPositionRestoration do roteador, que não tem
  * exceção): tela nova abre no topo, inclusive cada pergunta do questionário; voltar e avançar
- * devolvem a posição de antes; navegação com MANTER_ROLAGEM não rola. Chame uma vez, no App.
+ * devolvem a posição de antes; navegação com MANTER_ROLAGEM não rola; com âncora (#id), desce até
+ * ela. Chame uma vez, no App.
  */
 export function cuidarDaRolagem() {
   const router = inject(Router);
   const rolagem = inject(ViewportScroller);
+  const documento = inject(DOCUMENT);
   // Só esta função decide: sem isso o navegador também restaura a posição no voltar, por conta própria.
   rolagem.setHistoryScrollRestoration('manual');
   router.events
@@ -36,6 +38,10 @@ export function cuidarDaRolagem() {
       }
       const estado = history.state as { manterRolagem?: boolean } | null;
       if (estado?.manterRolagem) return;
-      rolagem.scrollToPosition([0, 0]);
+      // Com âncora (ex.: #minha-lista), desce até ela (respeitando o scroll-margin-top, que o
+      // ViewportScroller ignora); a tela que ainda carrega dados desce de novo quando eles chegam.
+      const alvo = e.anchor ? documento.getElementById(e.anchor) : null;
+      if (alvo) alvo.scrollIntoView({ block: 'start' });
+      else rolagem.scrollToPosition([0, 0]);
     });
 }

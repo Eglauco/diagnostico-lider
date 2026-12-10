@@ -1,0 +1,141 @@
+/* O que os cartões da Minha jornada dividem: a superfície, o sobretítulo, o título, os botões, o
+   "Ver tudo" e a linha de quem vê. Os alvos de toque têm 48 px. */
+:host {
+  display: block;
+}
+/* Na grade da jornada, os cartões de uma linha têm a mesma altura (o fundo vai até embaixo). */
+.j-cartao {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100%;
+  padding: 20px;
+  border-radius: 20px;
+  background: var(--pl-superficie);
+}
+@media (min-width: 64rem) {
+  .j-cartao {
+    padding: 24px 26px;
+  }
+}
+.j-sobre {
+  margin: 0;
+  color: var(--pl-texto-3);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.j-titulo {
+  margin: 6px 0 0;
+  font-family: var(--pl-fonte-titulo);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.18;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.j-texto {
+  margin: 10px 0 0;
+  color: var(--pl-texto-2);
+  font-size: 15px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.j-acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 16px;
+}
+.j-botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 999px;
+  font: 700 16px/1.1 var(--pl-fonte);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 150ms;
+}
+.j-botao-verde {
+  background: var(--pl-destaque);
+  color: var(--pl-sobre-destaque);
+}
+.j-botao-verde:hover {
+  background: #4bdb82;
+}
+.j-botao-cinza {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+.j-botao-cinza:hover {
+  background: rgba(255, 255, 255, 0.17);
+}
+.j-cartao > .j-link,
+.j-cartao > .j-acoes {
+  align-self: flex-start;
+}
+.j-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 48px;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.j-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+/* A linha de quem vê fica no pé do cartão (alinhada entre os cartões da mesma linha), com a régua 16 px
+   acima do texto e pelo menos 16 px de respiro em cima. */
+.j-quem {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: auto 0 0;
+  padding-top: 31px;
+  color: var(--pl-texto-3);
+  font-size: 13px;
+  line-height: 1.45;
+}
+/* A régua como borda de um pseudoelemento (e não fundo em gradiente): o AXE mede o contraste do texto. */
+.j-quem::before {
+  content: '';
+  position: absolute;
+  top: 16px;
+  right: 0;
+  left: 0;
+  border-top: 1px solid var(--pl-linha);
+}
+.j-quem app-icone {
+  margin-top: 1px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+summary:focus-visible,
+td:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}

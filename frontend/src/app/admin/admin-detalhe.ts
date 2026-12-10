@@ -8,6 +8,7 @@ import { Curva } from '../compartilhado/curva';
 import { baixarArquivo } from '../compartilhado/download';
 import { estiloFaixa } from '../compartilhado/faixas';
 import { dataCompleta, duracao, linkWhatsapp, quando, whatsappLegivel } from '../compartilhado/formatos';
+import { telaDeComputador } from '../compartilhado/util';
 import { API_ADMIN, Detalhe } from './admin-modelos';
 import { SeloStatus } from './selos';
 
@@ -22,6 +23,9 @@ export class AdminDetalhe {
   private readonly location = inject(Location);
   private readonly router = inject(Router);
   private readonly http = inject(HttpClient);
+  private readonly computador = telaDeComputador();
+  /** No computador, a curva é desenhada mais larga: na coluna de quase 800 px ela não cresce até 450 px de altura. */
+  protected readonly larguraDaCurva = computed(() => (this.computador() ? 640 : 360));
 
   readonly id = input.required<string>();
 

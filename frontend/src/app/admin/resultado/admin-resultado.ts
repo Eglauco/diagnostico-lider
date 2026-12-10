@@ -1,3 +1,4 @@
+import { DecimalPipe } from '@angular/common';
 import { Component, computed, DestroyRef, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
@@ -22,7 +23,7 @@ import { dadosDaApresentacao } from './dados-apresentacao';
  */
 @Component({
   selector: 'app-admin-resultado',
-  imports: [ApresentacaoDiretoria, ResultadoRhComponente, RouterLink, TelaApresentacao],
+  imports: [ApresentacaoDiretoria, DecimalPipe, ResultadoRhComponente, RouterLink, TelaApresentacao],
   styleUrl: '../admin.css',
   styles: `
     .botao-marca {
@@ -44,7 +45,7 @@ import { dadosDaApresentacao } from './dados-apresentacao';
   `,
   host: { '(document:visibilitychange)': 'voltouParaAba()' },
   template: `
-    <main class="mx-auto max-w-6xl px-4 pt-6 pb-20 sm:px-6">
+    <main class="mx-auto max-w-pagina px-4 pt-6 pb-20 sm:px-6 lg:px-8">
       @let rt = roteiroAtual();
       @let r = resultado();
       @let a = apresentador();
@@ -89,11 +90,11 @@ import { dadosDaApresentacao } from './dados-apresentacao';
               @if (rt.final) {
                 <p class="mt-4 inline-flex min-h-8 items-center gap-1.5 self-start rounded-full bg-ascensao-suave px-3 text-[13.5px] font-bold text-[#17714A]">
                   <i class="block size-2 rounded-full bg-current" aria-hidden="true"></i>
-                  Resultado final · {{ rt.respostas }} respostas
+                  Resultado final · {{ rt.respostas | number }} respostas
                 </p>
               } @else {
                 <p class="mt-4 rounded-2xl bg-plato-suave px-4 py-3 text-[14.5px] leading-snug text-[#855300]">
-                  <strong class="font-semibold">Resultado parcial, com {{ rt.respostas }} respostas.</strong>
+                  <strong class="font-semibold">Resultado parcial, com {{ rt.respostas | number }} respostas.</strong>
                   {{ prazo() ? 'A avaliação vai até ' + prazo() + '.' : '' }}
                   O resultado final traz também a tela dos cargos: se der, marque a reunião para depois do fim.
                 </p>
@@ -166,6 +167,7 @@ import { dadosDaApresentacao } from './dados-apresentacao';
         [resultado]="r ?? undefined"
         [carregando]="dados.resultado.isLoading() && !r"
         [erro]="erro()"
+        (tentar)="dados.resultado.reload()"
         [empresaId]="empresaIdNumero()"
         [empresa]="nome()"
         [encerraEm]="painel()?.encerraEm ?? null"
@@ -213,7 +215,7 @@ export class AdminResultado {
   });
   protected readonly erro = computed(() => {
     const e = this.dados.resultado.error();
-    return e ? (problemaDe(e).detail ?? 'Não foi possível carregar o resultado. Recarregue a página.') : null;
+    return e ? (problemaDe(e).detail ?? 'Não foi possível carregar o resultado.') : null;
   });
   protected readonly arquivoPdf = computed(() => `${API_ADMIN}/empresas/${this.atual.id()}/relatorio.pdf`);
 

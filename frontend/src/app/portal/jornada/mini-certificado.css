@@ -1,0 +1,136 @@
+/* O certificado em miniatura: o papel branco (na proporção da folha A4 deitada) com o friso marinho, a
+   tinta marinho e a curva verde. O tamanho das letras e da curva segue a largura do papel (cqi). */
+:host {
+  --marinho: #0b2a55;
+  --marinho-2: #3d5474;
+  --verde: #2fcb6b;
+  display: block;
+  container-type: inline-size;
+}
+.papel {
+  --margem: clamp(18px, 7cqi, 26px);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  aspect-ratio: 297 / 210;
+  overflow: clip;
+  padding: clamp(16px, 6cqi, 22px) var(--margem) 6px calc(var(--margem) + 4px);
+  border-radius: 14px;
+  background: #fff;
+  /* O friso marinho como sombra interna (e não pseudoelemento): o AXE mede o contraste do texto. */
+  box-shadow: inset 5px 0 0 var(--marinho);
+  color: var(--marinho);
+  transition:
+    transform 180ms ease,
+    box-shadow 180ms ease;
+}
+.sobre {
+  margin: 0;
+  color: var(--marinho-2);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.4;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+}
+.nome {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 6px 0 12px;
+  font-family: var(--font-display);
+  font-size: clamp(20px, 7.4cqi, 27px);
+  font-weight: 700;
+  font-stretch: 76%;
+  line-height: 1.04;
+  letter-spacing: -0.005em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+/* A curva fica no pé do papel, com a data e a ação: o espaço que sobra vai para cima dela. */
+.curva {
+  position: relative;
+  flex: none;
+  height: clamp(26px, 11cqi, 44px);
+  margin: auto 0 0 calc(-1 * var(--margem) - 4px);
+}
+.curva svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.curva path {
+  fill: none;
+  stroke: var(--verde);
+  stroke-width: 4px;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.curva i {
+  position: absolute;
+  width: 11px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--verde);
+  transform: translate(-50%, -50%);
+}
+.quando {
+  margin: 10px 0 0;
+  color: var(--marinho-2);
+  font-size: 13px;
+  line-height: 1.35;
+}
+/* A ação cobre o papel inteiro (o ::after), mas o texto fica embaixo, à esquerda. */
+.abrir {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 4px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--marinho);
+  font: 700 15px/1.1 var(--pl-fonte, var(--font-sans));
+  text-decoration: none;
+  cursor: pointer;
+}
+.abrir::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+.abrir:disabled {
+  cursor: progress;
+}
+.abrir:focus-visible {
+  outline: none;
+}
+.papel:has(.abrir:focus-visible) {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+.papel:has(.abrir:hover) .abrir {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .papel:has(.abrir:hover:not(:disabled)) {
+    transform: translateY(-3px);
+    box-shadow:
+      inset 5px 0 0 var(--marinho),
+      0 16px 30px -14px rgb(0 0 0 / 70%);
+  }
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -36,6 +36,10 @@ class EstadoPortal {
 		this.atualizadoEm = agora;
 	}
 
+	Long getContaId() {
+		return contaId;
+	}
+
 	String getDados() {
 		return dados;
 	}

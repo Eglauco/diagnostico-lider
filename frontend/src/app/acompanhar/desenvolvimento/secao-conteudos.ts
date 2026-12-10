@@ -1,22 +1,23 @@
-import { IMAGE_LOADER, NgOptimizedImage } from '@angular/common';
+import { DecimalPipe, IMAGE_LOADER, NgOptimizedImage, NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 
+import { numero } from '../../compartilhado/formatos';
 import { carregarImagem } from '../../portal/imagens';
 import { DadosDaAba } from './dados-da-aba';
+import { naAula } from './conteudo-na-equipe';
 import { BLOCOS_DO_DIA, DIAS_DA_SEMANA } from './dados-lider';
-import { TrilhaNoTime } from './dados-time';
 import { GraficoSemanas } from './grafico-semanas';
 import { IconeDev } from './icone-dev';
 import { horas, porcentagem } from './situacoes';
 
 /**
- * Conteúdos: onde os líderes param em cada trilha (conclusão, a aula com mais abandono e a nota que
- * deram), o que o time mais assiste, a atividade por semana e quando o time estuda (dia, horário e
- * aparelho), para marcar mentorias e lembretes na hora certa.
+ * Conteúdos: onde os líderes param em cada conteúdo (conclusão, a aula com mais abandono e a nota que
+ * deram; tocar abre o painel do conteúdo, ConteudoPortalRh), o que o time mais assiste, a atividade por
+ * semana e quando o time estuda (dia, horário e aparelho), para marcar mentorias e lembretes na hora certa.
  */
 @Component({
   selector: 'app-secao-conteudos',
-  imports: [GraficoSemanas, IconeDev, NgOptimizedImage],
+  imports: [DecimalPipe, GraficoSemanas, IconeDev, NgOptimizedImage, NgTemplateOutlet],
   providers: [{ provide: IMAGE_LOADER, useValue: carregarImagem }],
   host: { class: 'block' },
   templateUrl: './secao-conteudos.html',
@@ -26,11 +27,12 @@ export class SecaoConteudos {
   protected readonly dados = inject(DadosDaAba);
 
   protected readonly horas = horas;
+  protected readonly naAula = naAula;
   protected readonly porcentagem = porcentagem;
   protected readonly dias = DIAS_DA_SEMANA;
   protected readonly blocos = BLOCOS_DO_DIA;
 
-  protected readonly formatarLideres = (v: number) => (v === 1 ? '1 líder' : `${v} líderes`);
+  protected readonly formatarLideres = (v: number) => (v === 1 ? '1 líder' : `${numero(v)} líderes`);
   protected readonly ativosPorSemana = computed(() => this.dados.resumo().semanas.map((s) => s.ativos));
   protected readonly detalheDaSemana = (i: number) => `${horas(this.dados.resumo().semanas[i]?.minutos ?? 0)} assistidas`;
   protected readonly maisAssistido = computed(() => Math.max(1, ...this.dados.resumo().maisAssistidos.map((m) => m.lideres)));
@@ -41,22 +43,6 @@ export class SecaoConteudos {
     const [de, ate] = BLOCOS_DO_DIA[bloco].split('–');
     return `${dia >= 5 ? 'no' : 'na'} ${DIAS_DA_SEMANA[dia].toLocaleLowerCase('pt-BR')}, das ${de} às ${ate}`;
   });
-
-  protected rotulosDe(t: TrilhaNoTime): string[] {
-    return t.aulas.map((_, i) => `Aula ${i + 1}`);
-  }
-
-  protected detalheDaAula(t: TrilhaNoTime): (i: number) => string {
-    return (i) => t.aulas[i] ?? '';
-  }
-
-  /** Quem parou nesta trilha (há 14 dias ou mais, sem concluir): os que vale lembrar. */
-  protected paradosEm(t: TrilhaNoTime) {
-    return this.dados
-      .linhas()
-      .filter((l) => l.e.trilhas.some((x) => x.titulo.id === t.titulo.id && x.concluidaHa === null && x.ultimaHa >= 14))
-      .map((l) => l.e);
-  }
 
   /** A cor da célula: um tom só, do claro (pouco) ao escuro (muito). */
   protected corDa(v: number): string {

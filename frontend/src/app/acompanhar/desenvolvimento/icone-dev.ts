@@ -11,6 +11,7 @@ const CAMINHOS: Record<string, string> = {
   convite: 'M3.5 6h17v12h-17zM4.5 7l7.5 6 7.5-6',
   indicar: 'M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17zM12 16.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zM12 12.4v-.8',
   mentoria: 'M3.5 7h11v10h-11zM14.5 10.5l6-3.5v10l-6-3.5',
+  play: 'M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17zM10.3 8.9v6.2l5-3.1z',
   brilho: 'M11 4l1.8 5.2L18 11l-5.2 1.8L11 18l-1.8-5.2L4 11l5.2-1.8zM18.5 3.5v3M17 5h3',
   seta: 'M5 12h14m-6-6 6 6-6 6',
   baixo: 'M6 9l6 6 6-6',
@@ -19,6 +20,7 @@ const CAMINHOS: Record<string, string> = {
   mais: 'M12 5v14M5 12h14',
   calendario: 'M4.5 6h15v14h-15zM4.5 10h15M9 4v4M15 4v4',
   estrela: 'M12 4.8l2.2 4.5 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5L4.8 10l5-.7z',
+  polegar: 'M7.5 10.5v9.5H4v-9.5zM7.5 10.5l3.7-6.8a1.9 1.9 0 0 1 3.5 1.3l-.9 4h4.9a1.8 1.8 0 0 1 1.8 2.2l-1.6 6.9a2.3 2.3 0 0 1-2.2 1.9H7.5',
   sino: 'M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5h-14zM10 20.5h4',
   cadeado: 'M5.5 11h13v9h-13zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',
   copiar: 'M8.5 8.5h11v11h-11zM5 15.5V4.5h11',
@@ -31,6 +33,10 @@ const CAMINHOS: Record<string, string> = {
   aviao: 'M20.5 3.5 3.5 10.5l6.5 2.5 2.5 6.5z',
   olho: 'M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
   documento: 'M6.5 3.5h7.5l4 4v13H6.5zM14 3.5v4h4M9.5 12.5h5.5M9.5 16h5.5',
+  impressora: 'M7 9V3.5h10V9M7 17.5H4.5V9h15v8.5H17M7 14h10v6.5H7z',
+  abrir: 'M13.5 4.5h6v6M19.5 4.5 11 13M17.5 13.5v6h-13v-13h6',
+  baixar: 'M12 4v11M7 10.5l5 5 5-5M5 19.5h14',
+  planilha: 'M4.5 4.5h15v15h-15zM4.5 9.5h15M4.5 14.5h15M10 9.5v10',
 };
 
 @Component({

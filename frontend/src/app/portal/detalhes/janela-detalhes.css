@@ -50,21 +50,6 @@
 .pl-heroi-foto.some {
   opacity: 0;
 }
-.pl-heroi-video {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.pl-video-entra {
-  animation: pl-surge 800ms ease both;
-}
-@keyframes pl-surge {
-  from {
-    opacity: 0;
-  }
-}
 .pl-heroi-veu {
   position: absolute;
   inset: 0;
@@ -176,12 +161,19 @@
   font-size: 14px;
   line-height: 1.45;
 }
+/* Os temas e os mentores levam às páginas deles (um mentor sem cadastro no painel fica sem link). */
 .pl-link {
   color: #fff;
   text-decoration: none;
 }
-.pl-link:hover {
+.pl-link[href]:hover {
   text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pl-link[href]:focus-visible {
+  border-radius: 3px;
+  outline: 2px solid #fff;
+  outline-offset: 2px;
 }
 
 @media (max-width: 699px) {

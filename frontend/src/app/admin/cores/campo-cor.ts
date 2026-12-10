@@ -42,7 +42,7 @@ import { normalizarHex } from './cores';
         (blur)="ajustar()"
       />
       @if (valor()) {
-        <button type="button" class="grid size-10 shrink-0 place-items-center rounded-full text-abeto-2 hover:bg-nevoa hover:text-abeto" [attr.aria-label]="'Remover a ' + rotulo().toLowerCase()" (click)="limpar()">
+        <button type="button" class="relative grid size-10 shrink-0 place-items-center rounded-full text-abeto-2 before:absolute before:-inset-1 hover:bg-nevoa hover:text-abeto" [attr.aria-label]="'Remover a ' + rotulo().toLowerCase()" (click)="limpar()">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round" /></svg>
         </button>
       }

@@ -14,19 +14,9 @@
       animate.leave="pl-previa-sai"
     >
       <div class="pl-previa-midia">
-        <img [ngSrc]="aberta.titulo.foto + '?ar=16:9'" fill sizes="(min-width: 1400px) 30vw, 50vw" alt="" />
+        <img [ngSrc]="aberta.titulo.foto + '?ar=16:9'" [focoDe]="aberta.titulo.foto" fill sizes="(min-width: 1400px) 30vw, 50vw" alt="" />
         @if (aberta.titulo.video && comMovimento) {
-          <video
-            class="pl-previa-video"
-            [class.pronto]="videoPronto()"
-            [src]="urlDoVideo(aberta.titulo.video)"
-            autoplay
-            muted
-            loop
-            playsinline
-            [muted]="!comSom()"
-            (playing)="videoPronto.set(true)"
-          ></video>
+          <app-portal-video [video]="aberta.titulo.video" [som]="comSom()" [repetir]="true" />
         }
         <span class="pl-previa-veu"></span>
         <span class="pl-nome pl-previa-nome">{{ aberta.titulo.nome }}</span>
@@ -94,9 +84,9 @@
             @if (indicado(aberta.titulo)) {
               <span class="pl-verde">Indicado para você</span>
             }
-            <span>{{ nomeDoTipo(aberta.titulo) }}</span>
+            <span>{{ nomeDaCategoria(aberta.titulo) }}</span>
             <span class="pl-nivel" [attr.aria-label]="'Nível ' + aberta.titulo.nivel">N{{ aberta.titulo.nivel }}</span>
-            <span>{{ aberta.titulo.selo === 'Em breve' ? 'Estreia em ' + aberta.titulo.estreia : duracao(aberta.titulo) }}</span>
+            <span>{{ aberta.titulo.selo === 'Em breve' ? (aberta.titulo.estreia ? 'Estreia em ' + aberta.titulo.estreia : 'Em breve') : duracao(aberta.titulo) }}</span>
             <span class="pl-etiqueta">Certificado</span>
           </p>
           <p class="pl-previa-clima">

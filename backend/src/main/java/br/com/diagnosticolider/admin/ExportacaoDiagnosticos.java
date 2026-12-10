@@ -21,6 +21,7 @@ import br.com.diagnosticolider.campanha.Campanha;
 import br.com.diagnosticolider.campanha.CampanhaRepository;
 import br.com.diagnosticolider.campanha.CodigoCampanha;
 import br.com.diagnosticolider.compartilhado.Datas;
+import br.com.diagnosticolider.compartilhado.Numeros;
 import br.com.diagnosticolider.compartilhado.RegraNegocioException;
 import br.com.diagnosticolider.compartilhado.Telefones;
 import br.com.diagnosticolider.diagnostico.Diagnostico;
@@ -121,7 +122,7 @@ public class ExportacaoDiagnosticos {
 		List<Registro> registros = registros(f);
 		if (registros.size() > MAXIMO_PDF) {
 			throw new RegraNegocioException("O PDF vai até %s diagnósticos, e esta lista tem %s. Filtre mais a lista ou baixe em Excel."
-				.formatted(milhar(MAXIMO_PDF), milhar(registros.size())));
+				.formatted(Numeros.milhar(MAXIMO_PDF), Numeros.milhar(registros.size())));
 		}
 
 		List<Registro> concluidos = registros.stream().filter(r -> r.concluido() && r.indice() != null).toList();
@@ -244,7 +245,7 @@ public class ExportacaoDiagnosticos {
 		if (total == 0) {
 			return "Nenhum diagnóstico" + qual;
 		}
-		return milhar(total) + (total == 1 ? " diagnóstico" : " diagnósticos") + qual;
+		return Numeros.milhar(total) + (total == 1 ? " diagnóstico" : " diagnósticos") + qual;
 	}
 
 	/** Os demais filtros da tela, em texto (a situação já está no título). Null sem filtros. */
@@ -270,10 +271,6 @@ public class ExportacaoDiagnosticos {
 	private String nomeArquivo(Filtros f, Instant agora) {
 		String recorte = vazio(f.campanha()) ? "todos" : CodigoCampanha.normalizar(escopo(f.campanha()));
 		return "diagnosticos-" + recorte + "-" + DATA_ARQUIVO.format(agora.atZone(Datas.FUSO));
-	}
-
-	private static String milhar(int numero) {
-		return String.format(PT_BR, "%,d", numero);
 	}
 
 	private static int pct(int parte, int total) {

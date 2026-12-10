@@ -71,7 +71,7 @@ class LogoEmbutida {
 		}
 		List<Anexo> anexos = new ArrayList<>(embutidas);
 		anexos.addAll(mensagem.anexos());
-		return new Mensagem(mensagem.para(), mensagem.assunto(), html, anexos);
+		return mensagem.com(mensagem.para(), mensagem.assunto(), html, anexos);
 	}
 
 	private Anexo ler(Long empresaId, int versao, String cid) {

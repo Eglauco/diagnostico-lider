@@ -1,6 +1,8 @@
-import { IMAGE_LOADER, NgOptimizedImage } from '@angular/common';
+import { DecimalPipe, IMAGE_LOADER, NgOptimizedImage } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
 
+import { numero } from '../../compartilhado/formatos';
+import { telaQueCombina } from '../../compartilhado/util';
 import { carregarImagem } from '../../portal/imagens';
 import { primeiroNome } from '../rh-api';
 import { DadosDaAba } from './dados-da-aba';
@@ -27,13 +29,13 @@ export function textoDoCheckin(dias: number): string {
 export const COR_DO_NIVEL = ['', 'color-mix(in oklab, var(--color-abeto) 12%, #fff)', 'color-mix(in oklab, var(--color-abeto) 28%, #fff)', 'color-mix(in oklab, var(--color-abeto) 62%, #fff)', 'color-mix(in oklab, var(--color-abeto) 78%, #fff)', 'color-mix(in oklab, var(--color-abeto) 94%, #fff)'];
 
 /**
- * Metas e PDI: a meta de estudo do mês, as trilhas obrigatórias com prazo (atrasados primeiro), o PDI
+ * Metas e PDI: a meta de estudo do mês, os conteúdos obrigatórios com prazo (atrasados primeiro), o PDI
  * de cada líder com a pauta do 1:1 a um toque e o mapa de competências (medido nas avaliações das
- * trilhas, contra o esperado para o cargo), com as trilhas que fecham cada lacuna.
+ * conteúdos, contra o esperado para o cargo), com os conteúdos que fecham cada lacuna.
  */
 @Component({
   selector: 'app-secao-metas',
-  imports: [IconeDev, NgOptimizedImage],
+  imports: [DecimalPipe, IconeDev, NgOptimizedImage],
   providers: [{ provide: IMAGE_LOADER, useValue: carregarImagem }],
   host: { class: 'block' },
   templateUrl: './secao-metas.html',
@@ -62,6 +64,18 @@ export class SecaoMetas {
 
   protected readonly abaixoDaMeta = computed(() => this.dados.meta().abaixo.map((l) => l.e));
 
+  /**
+   * A partir de 1.408 px, a matriz vira duas tabelas lado a lado, cada uma com metade dos líderes (na mesma
+   * ordem). Antes disso, cada metade ficaria mais estreita que a tabela (620 px) e rolaria para o lado.
+   */
+  private readonly largo = telaQueCombina('(min-width: 88rem)');
+  protected readonly partesDaMatriz = computed(() => {
+    const linhas = this.dados.linhas();
+    if (!this.largo() || linhas.length < 16) return [linhas];
+    const metade = Math.ceil(linhas.length / 2);
+    return [linhas.slice(0, metade), linhas.slice(metade)];
+  });
+
   protected parteDaMeta(minutos: number): number {
     return Math.min(100, (minutos / this.dados.metaMinutos()) * 100);
   }
@@ -86,7 +100,7 @@ export class SecaoMetas {
   protected textoDaBarra(o: ObrigatoriaDoTime): string {
     return this.ordemDosEstados
       .filter((e) => o.contagem[e])
-      .map((e) => `${this.estados[e].rotulo}: ${o.contagem[e]}`)
+      .map((e) => `${this.estados[e].rotulo}: ${numero(o.contagem[e])}`)
       .join(', ');
   }
 

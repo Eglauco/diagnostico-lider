@@ -2,7 +2,7 @@ import { Service, signal } from '@angular/core';
 
 import { armazenamento } from '../../compartilhado/util';
 
-/** Uma trilha que a empresa pede, com prazo (datas em AAAA-MM-DD; cargo null: para todos). */
+/** Um conteúdo que a empresa pede, com prazo (datas em AAAA-MM-DD; cargo null: para todos). */
 export interface ObrigatoriaSalva {
   tituloId: string;
   desde: string;
@@ -27,8 +27,8 @@ export interface DecisaoDoDesafio {
 }
 
 /**
- * O que o gestor escolheu na aba Desenvolvimento enquanto os números são de exemplo: regras dos
- * lembretes, meta do mês, trilhas obrigatórias, ações do PDI marcadas, check-ins, desafios validados.
+ * O que o gestor escolheu nas partes de exemplo da aba Desenvolvimento: regras dos
+ * lembretes, meta do mês, conteúdos obrigatórios, ações do PDI marcadas, check-ins, desafios validados.
  * Fica neste aparelho, por empresa, até o portal guardar de verdade (o formato já é o da API).
  */
 export interface EscolhasDaEmpresa {

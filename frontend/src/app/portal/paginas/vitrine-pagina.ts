@@ -1,64 +1,95 @@
-import { Component, computed, input, signal } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import { emAlta, encher, TEMAS, titulo, Tipo, TITULOS } from '../catalogo';
+import { ehNovidade, emAlta, maisNovos, noMeioDaFrase, temasDe, Titulo } from '../catalogo';
+import { CatalogoDoPortal } from '../catalogo-do-portal';
 import { PortalDestaque } from '../destaque/portal-destaque';
 import { PortalFileira } from '../fileira/portal-fileira';
 import { Icone } from '../icone';
 import { Fileira } from './inicio-pagina';
+import { PortalACaminho } from './portal-a-caminho';
 
-const DESTAQUE: Record<Tipo, string> = { trilha: 'visibilidade-sem-vaidade', palestra: 'a-curva-da-carreira' };
+const maisVistos = (a: Titulo, b: Titulo) => b.popularidade - a.popularidade;
 
-/** Trilhas ou Palestras (vem do data da rota): o título com o seletor de temas, o destaque e as fileiras. */
+/**
+ * A página de uma categoria (/portal-lider/{id}, do cadastro do painel): o nome, a descrição, o
+ * seletor de temas, o destaque (o da home, se for desta categoria; senão o mais visto) e as
+ * fileiras: o Top 10, as novidades, uma por tema e as que vão estrear. Um endereço que não é de
+ * nenhuma categoria mostra que a página não existe.
+ */
 @Component({
   selector: 'app-vitrine-pagina',
-  imports: [RouterLink, PortalDestaque, PortalFileira, Icone],
+  imports: [RouterLink, PortalDestaque, PortalFileira, Icone, PortalACaminho],
   template: `
-    <div class="pl-topo-pagina">
-      <h1>{{ nome() }}</h1>
-      <div class="pl-escolha">
-        <button type="button" class="pl-escolha-botao" (click)="escolhendo.set(!escolhendo())" [attr.aria-expanded]="escolhendo()">
-          Temas <app-icone nome="triangulo" [tamanho]="16" />
-        </button>
-        @if (escolhendo()) {
-          <ul class="pl-escolha-lista">
-            @for (tema of temas; track tema) {
-              <li><a routerLink="/portal-lider/temas" [queryParams]="{ tema, tipo: tipo() }">{{ tema }}</a></li>
+    @if (info(); as c) {
+      <div class="pl-topo-pagina">
+        <h1>{{ c.plural }}</h1>
+        @if (temas().length) {
+          <div class="pl-escolha">
+            <button type="button" class="pl-escolha-botao" (click)="escolhendo.set(!escolhendo())" [attr.aria-expanded]="escolhendo()">
+              Temas <app-icone nome="triangulo" [tamanho]="16" />
+            </button>
+            @if (escolhendo()) {
+              <ul class="pl-escolha-lista">
+                @for (tema of temas(); track tema) {
+                  <li><a routerLink="/portal-lider/temas" [queryParams]="{ tema, categoria: c.id }">{{ tema }}</a></li>
+                }
+              </ul>
             }
-          </ul>
+          </div>
+        }
+        @if (c.descricao) {
+          <p class="pl-topo-descricao">{{ c.descricao }}</p>
         }
       </div>
-    </div>
-    <app-portal-destaque [titulo]="destaque()" />
-    <div class="pl-fileiras">
-      @for (fileira of fileiras(); track fileira.nome) {
-        <app-portal-fileira [nome]="fileira.nome" [itens]="fileira.itens" [variante]="fileira.variante ?? 'padrao'" />
+      @if (destaque(); as d) {
+        <app-portal-destaque [titulo]="d" />
+      } @else {
+        <app-portal-a-caminho [titulo]="c.plural + ' a caminho'" texto="O primeiro conteúdo aparece aqui assim que estrear, e o sino lá em cima avisa." />
       }
-    </div>
+      <div class="pl-fileiras">
+        @for (fileira of fileiras(); track fileira.nome) {
+          <app-portal-fileira [nome]="fileira.nome" [itens]="fileira.itens" [variante]="fileira.variante ?? 'padrao'" />
+        }
+      </div>
+    } @else {
+      <app-portal-a-caminho titulo="Esta página não existe" texto="O endereço pode ter mudado. Os conteúdos estão no início e no menu, lá em cima." />
+      <p class="pl-voltar-ao-inicio"><a routerLink="/portal-lider">Ir para o início</a></p>
+    }
   `,
   styleUrl: './paginas.css',
   host: { '(document:keydown.escape)': 'escolhendo.set(false)' },
 })
 export class VitrinePagina {
-  readonly tipo = input.required<Tipo>();
+  /** O id da categoria, do endereço (/portal-lider/trilhas). */
+  readonly categoria = input.required<string>();
 
-  protected readonly temas = TEMAS;
+  private readonly catalogo = inject(CatalogoDoPortal);
   protected readonly escolhendo = signal(false);
-  protected readonly nome = computed(() => (this.tipo() === 'trilha' ? 'Trilhas' : 'Palestras'));
-  protected readonly destaque = computed(() => titulo(DESTAQUE[this.tipo()])!);
+  protected readonly info = computed(() => this.catalogo.categoria(this.categoria()));
+  private readonly daCategoria = computed(() => this.catalogo.titulos().filter((t) => t.categoria === this.categoria()));
+  protected readonly temas = computed(() => temasDe(this.daCategoria()));
+
+  protected readonly destaque = computed(() => {
+    const daHome = this.catalogo.destaque();
+    return daHome?.categoria === this.categoria() ? daHome : (emAlta(this.daCategoria(), 1)[0] ?? null);
+  });
 
   protected readonly fileiras = computed<Fileira[]>(() => {
-    const tipo = this.tipo();
-    const doTipo = TITULOS.filter((t) => t.tipo === tipo);
-    const plural = this.nome().toLowerCase();
+    const c = this.info();
+    if (!c) return [];
+    const daCategoria = this.daCategoria();
+    const disponiveis = daCategoria.filter((t) => t.selo !== 'Em breve');
     const fileiras: Fileira[] = [
-      { nome: `Top 10 ${plural} da semana`, itens: emAlta(doTipo), variante: 'top10' },
-      { nome: tipo === 'trilha' ? 'Novas trilhas' : 'Novas palestras', itens: encher(doTipo.filter((t) => t.ano === 2026), tipo) },
+      { nome: `Top 10 ${noMeioDaFrase(c.plural)} da semana`, itens: emAlta(disponiveis), variante: 'top10' },
+      { nome: `Novidades em ${c.plural}`, itens: disponiveis.filter((t) => ehNovidade(t)).sort(maisNovos) },
     ];
-    for (const tema of TEMAS) {
-      const doTema = doTipo.filter((t) => t.temas.includes(tema));
-      if (doTema.length >= 2) fileiras.push({ nome: `${this.nome()} de ${tema.toLowerCase()}`, itens: encher(doTema, tema) });
+    // Uma fileira por tema, a partir de dois títulos (com um só, repetiria o mesmo cartão em várias).
+    for (const tema of this.temas()) {
+      const doTema = disponiveis.filter((t) => t.temas.includes(tema)).sort(maisVistos);
+      if (doTema.length >= 2) fileiras.push({ nome: `${c.plural} de ${tema.toLowerCase()}`, itens: doTema });
     }
-    return fileiras;
+    fileiras.push({ nome: 'Em breve', itens: daCategoria.filter((t) => t.selo === 'Em breve') });
+    return fileiras.filter((f) => f.itens.length);
   });
 }

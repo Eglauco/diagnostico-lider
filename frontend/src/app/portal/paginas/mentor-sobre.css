@@ -1,0 +1,124 @@
+/* A página de um mentor, depois dos conteúdos: o "Sobre" (a bio e os links) e o endereço que não existe. */
+
+/* ---------------------------------------------------------------- o "Sobre" */
+.pl-sobre-mentor {
+  margin: 64px var(--pl-margem) 0;
+  padding-top: 36px;
+  border-top: 1px solid var(--pl-linha);
+  scroll-margin-top: 92px;
+  outline: none;
+}
+.pl-sobre-mentor h2 {
+  margin: 0 0 20px;
+  font-size: clamp(24px, 2.2vw, 32px);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.pl-sobre-corpo {
+  display: grid;
+  gap: 32px 72px;
+}
+@media (min-width: 1000px) {
+  .pl-sobre-corpo.com-links {
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);
+    align-items: start;
+  }
+}
+.pl-bio {
+  max-width: 66ch;
+}
+.pl-bio p {
+  margin: 0 0 1.05em;
+  color: var(--pl-texto-2);
+  font-size: 17px;
+  line-height: 1.65;
+  white-space: pre-line;
+}
+/* O primeiro parágrafo abre o texto, maior e mais claro. */
+.pl-bio p:first-child {
+  color: #fff;
+  font-size: clamp(19px, 1.5vw, 22px);
+  line-height: 1.5;
+}
+.pl-acompanhe h3 {
+  margin: 0 0 12px;
+  color: var(--pl-texto-3);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.pl-links {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pl-link-externo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 54px;
+  padding: 0 16px;
+  border-radius: 12px;
+  background: var(--pl-superficie);
+  box-shadow: inset 0 0 0 1px var(--pl-linha);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background-color 150ms,
+    box-shadow 150ms;
+}
+.pl-link-externo:hover {
+  background: #24262a;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.3);
+}
+.pl-link-rotulo {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pl-link-fora {
+  margin-left: auto;
+  color: var(--pl-texto-3);
+}
+
+/* ---------------------------------------------------------------- endereço que não existe */
+.pl-mentor-sumiu {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  margin: 0 var(--pl-margem);
+  padding: clamp(96px, 18vh, 180px) 0 48px;
+  text-align: center;
+}
+.pl-mentor-sumiu h1 {
+  margin: 6px 0 0;
+  font-size: clamp(26px, 2.6vw, 34px);
+  font-weight: 700;
+}
+.pl-mentor-sumiu p {
+  max-width: 30em;
+  margin: 0 0 8px;
+  color: var(--pl-texto-2);
+  font-size: 17px;
+  line-height: 1.5;
+}
+.pl-mentor-sumiu .pl-botao {
+  height: 48px;
+}
+
+/* ---------------------------------------------------------------- celular */
+@media (max-width: 799px) {
+  .pl-sobre-mentor {
+    margin-top: 48px;
+    padding-top: 28px;
+  }
+  .pl-bio p {
+    font-size: 16px;
+  }
+}

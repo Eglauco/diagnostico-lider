@@ -1,5 +1,7 @@
+import { DecimalPipe } from '@angular/common';
 import { afterNextRender, Component, computed, ElementRef, inject, output, viewChild } from '@angular/core';
 
+import { AvisoDaAba } from './aviso-da-aba';
 import { DadosDaAba } from './dados-da-aba';
 import { dataPorExtenso } from './dados-time';
 import { nomes } from './exportar';
@@ -12,7 +14,7 @@ import { horas } from './situacoes';
  */
 @Component({
   selector: 'app-resumo-semanal-rh',
-  imports: [IconeDev],
+  imports: [AvisoDaAba, DecimalPipe, IconeDev],
   styleUrls: ['./folha.css', './secoes.css'],
   styles: `
     .email {
@@ -83,9 +85,9 @@ import { horas } from './situacoes';
             <div class="px-4 py-4">
               <p class="display text-[19px] leading-snug font-bold">{{ dados.painel().empresa.nome }}: a semana no Portal do Líder</p>
               <div class="email-numeros mt-3">
-                <div><strong>{{ r.ativos }}/{{ r.comAcesso }}</strong><span>líderes entraram</span></div>
+                <div><strong>{{ r.ativos | number }}/{{ r.comAcesso | number }}</strong><span>líderes entraram</span></div>
                 <div><strong>{{ horas(r.minutos) }}</strong><span>assistidas</span></div>
-                <div><strong>{{ r.concluidas }}</strong><span>trilhas concluídas</span></div>
+                <div><strong>{{ r.concluidas | number }}</strong><span>{{ r.concluidas === 1 ? 'conteúdo concluído' : 'conteúdos concluídos' }}</span></div>
               </div>
               @if (r.atencao.length) {
                 <h3 class="mt-4 text-[14.5px] font-semibold">Pede a sua atenção</h3>
@@ -110,9 +112,10 @@ import { horas } from './situacoes';
               <p class="mt-5"><span class="email-botao">Abrir o Portal do Gestor</span></p>
             </div>
           </article>
-          <p class="texto-apoio mt-4">Por enquanto é só a prévia: o envio começa quando o portal medir as aulas de verdade.</p>
+          <p class="texto-apoio mt-4">Por enquanto é só a prévia: o resumo ainda não é enviado por e-mail.</p>
         </div>
       </div>
+      <app-aviso-da-aba />
     </dialog>
   `,
 })
@@ -148,9 +151,9 @@ export class ResumoSemanalRh {
       ativos: comAcesso.filter((e) => e.semanas[11] > 0).length,
       comAcesso: comAcesso.length,
       minutos: comAcesso.reduce((t, e) => t + e.semanas[11], 0),
-      concluidas: comAcesso.reduce((t, e) => t + e.trilhas.filter((x) => x.concluidaHa !== null && x.concluidaHa < 7).length, 0),
+      concluidas: comAcesso.reduce((t, e) => t + e.conteudos.filter((x) => x.concluidoHa !== null && x.concluidoHa < 7).length, 0),
       atencao,
-      conquistas: concluiram.length ? `${nomes(concluiram)} ${concluiram.length === 1 ? 'concluiu uma trilha' : 'concluíram trilhas'} esta semana.` : '',
+      conquistas: concluiram.length ? `${nomes(concluiram)} ${concluiram.length === 1 ? 'concluiu um conteúdo' : 'concluíram conteúdos'} esta semana.` : '',
       vem,
     };
   });

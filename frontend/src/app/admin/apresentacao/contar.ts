@@ -1,5 +1,6 @@
 import { DestroyRef, Directive, effect, ElementRef, inject, input } from '@angular/core';
 
+import { numero } from '../../compartilhado/formatos';
 import { semMovimento } from '../../compartilhado/util';
 
 const desacelerar = (p: number) => 1 - (1 - p) ** 3;
@@ -30,7 +31,7 @@ export class Contar {
       const duracao = this.apContarDuracao();
       this.parar();
       if (!ativo || semMovimento() || valor === 0) {
-        this.el.textContent = String(valor);
+        this.el.textContent = numero(valor);
         return;
       }
       this.el.textContent = '0';
@@ -38,7 +39,7 @@ export class Contar {
         const inicio = performance.now();
         const passo = (agora: number) => {
           const p = Math.min(1, (agora - inicio) / duracao);
-          this.el.textContent = String(Math.round(desacelerar(p) * valor));
+          this.el.textContent = numero(Math.round(desacelerar(p) * valor));
           if (p < 1) this.quadro = requestAnimationFrame(passo);
         };
         this.quadro = requestAnimationFrame(passo);

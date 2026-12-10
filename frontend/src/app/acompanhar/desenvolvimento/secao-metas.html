@@ -1,18 +1,22 @@
 @let m = dados.meta();
 @let pdi = dados.pdi();
-<div class="grid gap-6 grid-cols-[minmax(0,1fr)] lg:grid-cols-[400px_minmax(0,1fr)] lg:items-start lg:gap-8">
+<div class="grid gap-6 grid-cols-[minmax(0,1fr)] lg:grid-cols-[400px_minmax(0,1fr)] lg:items-start lg:gap-8 xl:grid-cols-[440px_minmax(0,1fr)]">
   <!-- A meta de estudo do mês: quanto cada líder deveria estudar e quem ficou abaixo. -->
   <article class="cartao p-5 surgir lg:p-6" aria-labelledby="titulo-meta">
     <p class="sobretitulo">Meta de estudo · últimos 30 dias</p>
-    <h2 id="titulo-meta" class="titulo-cartao mt-1">{{ m.bateram }} de {{ m.total }} líderes bateram a meta</h2>
-    <div class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
-      <label for="meta-minutos" class="text-[14.5px] text-abeto-2">Meta por líder</label>
-      <select #campoMeta id="meta-minutos" class="campo-meta" [value]="dados.metaMinutos()" (change)="mudarMeta(campoMeta.value)">
-        @for (v of metas; track v) {
-          <option [value]="v" [selected]="v === dados.metaMinutos()">{{ horas(v) }} por mês</option>
-        }
-      </select>
-    </div>
+    <h2 id="titulo-meta" class="titulo-cartao mt-1">{{ m.bateram | number }} de {{ m.total | number }} líderes bateram a meta</h2>
+    @if (dados.doPainel()) {
+      <p class="mt-4 text-[14.5px] text-abeto-2">Meta por líder: <strong class="font-semibold text-abeto">{{ horas(dados.metaMinutos()) }} por mês</strong></p>
+    } @else {
+      <div class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+        <label for="meta-minutos" class="text-[14.5px] text-abeto-2">Meta por líder</label>
+        <select #campoMeta id="meta-minutos" class="campo-meta" [value]="dados.metaMinutos()" (change)="mudarMeta(campoMeta.value)">
+          @for (v of metas; track v) {
+            <option [value]="v" [selected]="v === dados.metaMinutos()">{{ horas(v) }} por mês</option>
+          }
+        </select>
+      </div>
+    }
     <div class="trilho mt-4" role="progressbar" [attr.aria-valuenow]="m.total ? round((m.bateram / m.total) * 100) : 0" aria-valuemin="0" aria-valuemax="100" aria-label="Líderes que bateram a meta">
       <span [style.width.%]="m.total ? (m.bateram / m.total) * 100 : 0" style="background: var(--color-ascensao)"></span>
     </div>
@@ -34,24 +38,29 @@
       @if (m.abaixo.length > 5) {
         <p class="mt-1 text-[13.5px] text-abeto-2">E mais {{ m.abaixo.length - 5 }}.</p>
       }
-      <button type="button" class="botao-acao mt-3" (click)="dados.escrever('lembrar', abaixoDaMeta())">
-        {{ m.abaixo.length === 1 ? 'Lembrar' : 'Lembrar os ' + m.abaixo.length }}
-      </button>
+      @if (!dados.doPainel()) {
+        <button type="button" class="botao-acao mt-3" (click)="dados.escrever('lembrar', abaixoDaMeta())">
+          {{ m.abaixo.length === 1 ? 'Lembrar' : 'Lembrar os ' + (m.abaixo.length | number) }}
+        </button>
+      }
     }
   </article>
 
-  <!-- As trilhas obrigatórias: o prazo, quem está em dia e quem atrasou (primeiro). -->
+  <!-- Os conteúdos obrigatórios: o prazo, quem está em dia e quem atrasou (primeiro). -->
   <section aria-labelledby="titulo-obrigatorias">
     <div class="flex flex-wrap items-end justify-between gap-3">
       <div class="min-w-0">
-        <h2 id="titulo-obrigatorias" class="titulo-secao">Trilhas obrigatórias</h2>
+        <h2 id="titulo-obrigatorias" class="titulo-secao">Conteúdos obrigatórios</h2>
         <p class="texto-apoio mt-1">O que a empresa pede a todos (ou a um cargo), com prazo.</p>
       </div>
-      <button type="button" class="botao-leve min-h-12" (click)="dados.novaObrigatoria.set(true)">
-        <app-icone-dev nome="mais" [tamanho]="17" [traco]="2.4" /> Adicionar
-      </button>
+      @if (!dados.doPainel()) {
+        <button type="button" class="botao-leve min-h-12" (click)="dados.novaObrigatoria.set(true)">
+          <app-icone-dev nome="mais" [tamanho]="17" [traco]="2.4" /> Adicionar
+        </button>
+      }
     </div>
-    <ul class="mt-4 space-y-3">
+    <!-- A partir de 1.280 px, dois conteúdos obrigatórios por linha. -->
+    <ul class="mt-4 space-y-3 xl:grid xl:grid-cols-2 xl:gap-3 xl:space-y-0">
       @for (o of dados.obrigatoriasDoTime(); track o.o.titulo.id; let i = $index) {
         @let atrasados = atrasadosEm(o);
         <li class="cartao p-4 surgir lg:p-5" [style.--i]="i + 1">
@@ -64,22 +73,24 @@
                 · {{ o.o.cargo ?? 'todos os líderes' }}
               </p>
             </div>
-            <button type="button" class="botao-icone -mt-1 -mr-1" [attr.aria-label]="'Deixar ' + o.o.titulo.nome + ' de ser obrigatória'" (click)="dados.removerObrigatoria(o.o.titulo.id)">
-              <app-icone-dev nome="lixo" [tamanho]="18" />
-            </button>
+            @if (!dados.doPainel()) {
+              <button type="button" class="botao-icone -mt-1 -mr-1" [attr.aria-label]="'Tirar ' + o.o.titulo.nome + ' dos conteúdos obrigatórios'" (click)="dados.removerObrigatoria(o.o.titulo.id)">
+                <app-icone-dev nome="lixo" [tamanho]="18" />
+              </button>
+            }
           </div>
 
           @if (o.lideres.length) {
             <div class="estados-barra mt-4" role="img" [attr.aria-label]="textoDaBarra(o)">
               @for (estado of ordemDosEstados; track estado) {
                 @if (o.contagem[estado]) {
-                  <span [style.flex-grow]="o.contagem[estado]" [style.background]="estados[estado].cor">{{ o.contagem[estado] }}</span>
+                  <span [style.flex-grow]="o.contagem[estado]" [style.background]="estados[estado].cor">{{ o.contagem[estado] | number }}</span>
                 }
               }
             </div>
             <ul class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-abeto-2">
               @for (estado of ordemDosEstados; track estado) {
-                <li class="inline-flex items-center gap-1.5"><i class="block size-2.5 rounded-sm" [style.background]="estados[estado].cor" aria-hidden="true"></i>{{ estados[estado].rotulo }} {{ o.contagem[estado] }}</li>
+                <li class="inline-flex items-center gap-1.5"><i class="block size-2.5 rounded-sm" [style.background]="estados[estado].cor" aria-hidden="true"></i>{{ estados[estado].rotulo }} {{ o.contagem[estado] | number }}</li>
               }
             </ul>
           } @else {
@@ -99,15 +110,19 @@
                 }
               }
             </ul>
-            <button type="button" class="botao-acao mt-2" (click)="lembrarPrazo(o)">
-              {{ atrasados.length === 1 ? 'Lembrar do prazo' : 'Lembrar os ' + atrasados.length + ' atrasados' }}
-            </button>
+            @if (!dados.doPainel()) {
+              <button type="button" class="botao-acao mt-2" (click)="lembrarPrazo(o)">
+                {{ atrasados.length === 1 ? 'Lembrar do prazo' : 'Lembrar os ' + (atrasados.length | number) + ' atrasados' }}
+              </button>
+            }
           }
         </li>
       } @empty {
-        <li class="cartao px-5 py-8 text-center">
-          <p class="text-[15px] text-abeto-2">Nenhuma trilha obrigatória por enquanto.</p>
-          <button type="button" class="botao-acao mt-3" (click)="dados.novaObrigatoria.set(true)">Escolher uma trilha</button>
+        <li class="cartao px-5 py-8 text-center xl:col-span-2">
+          <p class="text-[15px] text-abeto-2">Nenhum conteúdo obrigatório por enquanto.</p>
+          @if (!dados.doPainel()) {
+            <button type="button" class="botao-acao mt-3" (click)="dados.novaObrigatoria.set(true)">Escolher um conteúdo</button>
+          }
         </li>
       }
     </ul>
@@ -117,11 +132,11 @@
 <!-- O PDI de cada líder: 90 dias no modelo 70-20-10, com a pauta do 1:1 pronta. -->
 <section id="pdi" class="ancora mt-12" aria-labelledby="titulo-pdi">
   <h2 id="titulo-pdi" class="titulo-secao">PDI e 1:1</h2>
-  <p class="texto-apoio mt-1 max-w-2xl">O plano de 90 dias de cada líder: 70% prática, 20% troca com outras pessoas e 10% estudo. A pauta do 1:1 sai pronta, com o que estudou, onde travou e o PDI.</p>
+  <p class="texto-apoio mt-1">O plano de 90 dias de cada líder: 70% prática, 20% troca com outras pessoas e 10% estudo. A pauta do 1:1 sai pronta, com o que estudou, onde travou e o PDI.</p>
   <dl class="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-4 lg:gap-3">
     <div class="numero-pdi">
       <dt>Com PDI</dt>
-      <dd>{{ pdi.com }}<span>/{{ pdi.total }}</span></dd>
+      <dd>{{ pdi.com | number }}<span>/{{ pdi.total | number }}</span></dd>
     </div>
     <div class="numero-pdi">
       <dt>Ações feitas</dt>
@@ -141,11 +156,12 @@
     </div>
   </dl>
 
-  <ul class="cartao mt-4 divide-y divide-linha/70 overflow-hidden">
+  <!-- A partir de 1.280 px, dois líderes por linha (na mesma ordem, da esquerda para a direita): metade da rolagem. -->
+  <ul class="cartao mt-4 divide-y divide-linha/70 overflow-hidden xl:grid xl:grid-cols-2 xl:divide-y-0">
     @for (l of pdi.linhas; track l.e.lider.id) {
       @let p = l.x.pdi;
       @let estado = estadosDoPdi[p?.estado ?? 'sem'];
-      <li class="flex items-center">
+      <li class="flex items-center xl:border-linha/70 xl:odd:border-r xl:[&:nth-child(n+3)]:border-t">
         <button type="button" class="linha-toque min-w-0 flex-1" (click)="dados.abrirLider(l.e.lider.id, 'pdi')">
           <span class="avatar" [style.background]="situacoes[l.e.situacao].fundo" [style.color]="situacoes[l.e.situacao].texto" aria-hidden="true">{{ iniciais(l.e.lider.nome) }}</span>
           <span class="min-w-0 flex-1">
@@ -157,7 +173,7 @@
               <span class="mt-0.5 line-clamp-1 block text-[13.5px] text-abeto-2">{{ p.objetivo }}</span>
               <span class="trilho trilho-fino mt-2 block max-w-56" aria-hidden="true"><span [style.width.%]="(p.feitas / p.total) * 100"></span></span>
               <span class="mt-1 block text-[12.5px] text-abeto-2 tabular-nums">
-                {{ p.feitas }} de {{ p.total }} ações ·
+                {{ p.feitas | number }} de {{ p.total | number }} ações ·
                 <span [class.texto-alerta]="p.proximoCheckinEm < 0" [class.font-semibold]="p.proximoCheckinEm < 0">{{ textoDoCheckin(p.proximoCheckinEm) }}</span>
               </span>
             } @else {
@@ -165,18 +181,20 @@
             }
           </span>
         </button>
-        <button type="button" class="botao-icone mr-2 shrink-0 lg:mr-3" [attr.aria-label]="'Pauta do 1:1 com ' + l.e.lider.nome" title="Pauta do 1:1" (click)="dados.abrirPauta(l.e.lider.id)">
-          <app-icone-dev nome="pauta" [tamanho]="19" />
-        </button>
+        @if (!dados.doPainel()) {
+          <button type="button" class="botao-icone mr-2 shrink-0 lg:mr-3" [attr.aria-label]="'Pauta do 1:1 com ' + l.e.lider.nome" title="Pauta do 1:1" (click)="dados.abrirPauta(l.e.lider.id)">
+            <app-icone-dev nome="pauta" [tamanho]="19" />
+          </button>
+        }
       </li>
     }
   </ul>
 </section>
 
-<!-- O mapa de competências: medido nas avaliações das trilhas, contra o esperado para o cargo. -->
+<!-- O mapa de competências: medido nas avaliações dos conteúdos, contra o esperado para o cargo. -->
 <section id="competencias" class="ancora mt-12" aria-labelledby="titulo-competencias">
   <h2 id="titulo-competencias" class="titulo-secao">Mapa de competências</h2>
-  <p class="texto-apoio mt-1 max-w-2xl">Medido nas avaliações das trilhas (não no diagnóstico), de 1 a 5, contra o nível esperado para o cargo. Só aparece o que alguma trilha já avaliou.</p>
+  <p class="texto-apoio mt-1">Medido nas avaliações dos conteúdos (não no diagnóstico), de 1 a 5, contra o nível esperado para o cargo. Só aparece o que algum conteúdo já avaliou.</p>
 
   <div class="mt-4 grid gap-4 grid-cols-[minmax(0,1fr)] lg:grid-cols-2 lg:gap-6">
     <article class="cartao p-5 lg:p-6" aria-labelledby="titulo-time-competencias">
@@ -196,7 +214,7 @@
               <span class="regua-esperado" [style.left.%]="(c.esperado / 5) * 100"></span>
             </div>
             <p class="mt-1 text-[12.5px] text-abeto-2">
-              {{ c.avaliados === 1 ? '1 líder avaliado' : c.avaliados + ' líderes avaliados' }}{{ c.abaixo.length ? ' · ' + c.abaixo.length + ' abaixo do esperado' : '' }}
+              {{ c.avaliados === 1 ? '1 líder avaliado' : (c.avaliados | number) + ' líderes avaliados' }}{{ c.abaixo.length ? ' · ' + (c.abaixo.length | number) + ' abaixo do esperado' : '' }}
             </p>
           </li>
         }
@@ -213,10 +231,12 @@
         @for (c of dados.lacunas().slice(0, 3); track c.c.id) {
           <li class="lacuna">
             <p class="text-[15px] font-semibold">{{ c.c.nome }}</p>
-            <p class="texto-apoio mt-0.5">{{ c.abaixo.length === 1 ? primeiroNome(c.abaixo[0].lider.nome) + ' está abaixo' : c.abaixo.length + ' líderes abaixo do esperado' }}{{ c.titulos[0] ? '. Fecha com ' + c.titulos[0].nome + '.' : '.' }}</p>
-            <button type="button" class="botao-acao mt-3" (click)="dados.indicar(c.abaixo, { rotulo: 'Para ' + c.c.nome + ', a lacuna de quem está abaixo', titulos: c.titulos })">
-              {{ c.abaixo.length === 1 ? 'Indicar para ' + primeiroNome(c.abaixo[0].lider.nome) : 'Indicar para os ' + c.abaixo.length }}
-            </button>
+            <p class="texto-apoio mt-0.5">{{ c.abaixo.length === 1 ? primeiroNome(c.abaixo[0].lider.nome) + ' está abaixo' : (c.abaixo.length | number) + ' líderes abaixo do esperado' }}{{ c.titulos[0] ? '. Fecha com ' + c.titulos[0].nome + '.' : '.' }}</p>
+            @if (!dados.doPainel()) {
+              <button type="button" class="botao-acao mt-3" (click)="dados.indicar(c.abaixo, { rotulo: 'Para ' + c.c.nome + ', a lacuna de quem está abaixo', titulos: c.titulos })">
+                {{ c.abaixo.length === 1 ? 'Indicar para ' + primeiroNome(c.abaixo[0].lider.nome) : 'Indicar para os ' + (c.abaixo.length | number) }}
+              </button>
+            }
           </li>
         } @empty {
           <li class="texto-apoio">Ninguém abaixo do esperado nas competências avaliadas.</li>
@@ -228,42 +248,47 @@
   <article class="cartao mt-4 p-5 lg:p-6" aria-labelledby="titulo-matriz">
     <h3 id="titulo-matriz" class="titulo-cartao">Cada líder, cada competência</h3>
     <p class="texto-apoio mt-1 lg:hidden">Arraste para o lado para ver todas.</p>
-    <div class="matriz-rolagem mt-4" tabindex="0" role="region" aria-labelledby="titulo-matriz">
-      <table class="matriz">
-        <thead>
-          <tr>
-            <th scope="col" class="matriz-nome">Líder</th>
-            @for (c of competencias; track c.id) {
-              <th scope="col">{{ c.nome }}</th>
-            }
-          </tr>
-        </thead>
-        <tbody>
-          @for (l of dados.linhas(); track l.e.lider.id) {
-            <tr>
-              <th scope="row" class="matriz-nome">
-                <button type="button" class="matriz-lider" (click)="dados.abrirLider(l.e.lider.id, 'competencias')">{{ l.e.lider.nome }}</button>
-              </th>
-              @for (c of competencias; track c.id) {
-                @let k = nivelDe(l.x.competencias, c.id);
-                <td>
-                  @if (k && k.nivel !== null) {
-                    <span class="nivel" [class.nivel-escuro]="k.nivel >= 3" [style.background]="corDoNivel[k.nivel]">
-                      {{ k.nivel }}
-                      @if (k.nivel < k.esperado) {
-                        <i class="nivel-abaixo" aria-hidden="true"></i>
-                        <span class="sr-only">, abaixo do esperado ({{ k.esperado }})</span>
+    @let partes = partesDaMatriz();
+    <div class="mt-4 grid grid-cols-[minmax(0,1fr)] gap-x-8 gap-y-4" [class.xl:grid-cols-2]="partes.length > 1">
+      @for (parte of partes; track $index; let i = $index) {
+        <div class="matriz-rolagem" tabindex="0" role="region" [attr.aria-labelledby]="partes.length > 1 ? null : 'titulo-matriz'" [attr.aria-label]="partes.length > 1 ? 'Cada líder, cada competência (' + (i + 1) + ' de ' + partes.length + ')' : null">
+          <table class="matriz">
+            <thead>
+              <tr>
+                <th scope="col" class="matriz-nome">Líder</th>
+                @for (c of competencias; track c.id) {
+                  <th scope="col">{{ c.nome }}</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (l of parte; track l.e.lider.id) {
+                <tr>
+                  <th scope="row" class="matriz-nome">
+                    <button type="button" class="matriz-lider" (click)="dados.abrirLider(l.e.lider.id, 'competencias')">{{ l.e.lider.nome }}</button>
+                  </th>
+                  @for (c of competencias; track c.id) {
+                    @let k = nivelDe(l.x.competencias, c.id);
+                    <td>
+                      @if (k && k.nivel !== null) {
+                        <span class="nivel" [class.nivel-escuro]="k.nivel >= 3" [style.background]="corDoNivel[k.nivel]">
+                          {{ k.nivel }}
+                          @if (k.nivel < k.esperado) {
+                            <i class="nivel-abaixo" aria-hidden="true"></i>
+                            <span class="sr-only">, abaixo do esperado ({{ k.esperado }})</span>
+                          }
+                        </span>
+                      } @else {
+                        <span class="nivel nivel-vazio"><span aria-hidden="true">—</span><span class="sr-only">sem avaliação</span></span>
                       }
-                    </span>
-                  } @else {
-                    <span class="nivel nivel-vazio"><span aria-hidden="true">—</span><span class="sr-only">sem avaliação</span></span>
+                    </td>
                   }
-                </td>
+                </tr>
               }
-            </tr>
-          }
-        </tbody>
-      </table>
+            </tbody>
+          </table>
+        </div>
+      }
     </div>
     <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-[12.5px] text-abeto-2">
       <span class="inline-flex items-center gap-1">

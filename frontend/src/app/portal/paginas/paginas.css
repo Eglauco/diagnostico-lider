@@ -17,6 +17,38 @@
   font-weight: 700;
   letter-spacing: -0.01em;
 }
+/* A descrição da categoria (aba Categorias do painel), na linha de baixo do nome. */
+.pl-topo-descricao {
+  flex-basis: 100%;
+  max-width: 44em;
+  margin: -6px 0 0;
+  color: var(--pl-texto-2);
+  font-size: clamp(15px, 1.2vw, 17px);
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+
+/* O caminho de volta embaixo do aviso de página que não existe. */
+.pl-voltar-ao-inicio {
+  display: flex;
+  justify-content: center;
+  margin: 20px var(--pl-margem) 0;
+}
+.pl-voltar-ao-inicio a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 26px;
+  border-radius: 999px;
+  background: #fff;
+  color: #0b0c0d;
+  font-weight: 700;
+  text-decoration: none;
+}
+.pl-voltar-ao-inicio a:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
 
 /* A página de uma coleção em destaque (o "Ver tudo" da faixa): o selo em cima do nome. */
 .pl-topo-colecao {
@@ -46,6 +78,15 @@
 
 .pl-escolha {
   position: relative;
+}
+/* O botão tem 36 px; o toque pega 48 px (a borda invisível do ::before). */
+.pl-escolha-botao {
+  position: relative;
+}
+.pl-escolha-botao::before {
+  content: '';
+  position: absolute;
+  inset: -6px -2px;
 }
 .pl-escolha-botao,
 .pl-filtros select {
@@ -107,6 +148,12 @@
 .pl-filtros select {
   appearance: auto;
   border-radius: 6px;
+}
+/* No toque, os filtros ficam com 48 px de altura. */
+@media (pointer: coarse) {
+  .pl-filtros select {
+    height: 48px;
+  }
 }
 
 .pl-vazio {

@@ -154,6 +154,16 @@
   line-height: 1.45;
 }
 
+.pl-aula-anexos {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  color: var(--pl-texto-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+
 .pl-grade-semelhantes {
   position: relative;
   display: grid;

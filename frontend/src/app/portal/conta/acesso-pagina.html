@@ -233,6 +233,7 @@
           <p>Primeira vez aqui? <a routerLink="/portal-lider/criar-acesso" [queryParams]="parametros()">Crie o seu acesso</a>.</p>
           <p class="pa-miudo">
             O portal é liberado para quem fez o Diagnóstico do Líder e para quem acompanha a avaliação da empresa, com o mesmo e-mail.
+            A equipe do painel entra com o e-mail e a senha do painel.
           </p>
         </div>
       } @else {
@@ -248,11 +249,17 @@
             {{ modo() === 'criar' ? 'Já tem acesso?' : 'Lembrou a senha?' }}
             <a routerLink="/portal-lider/entrar" [queryParams]="parametros()">Entrar</a>.
           </p>
+          <!-- A equipe do painel não cria acesso nem troca a senha aqui: usa a do painel. -->
+          @if (modo() === 'senha') {
+            <p class="pa-miudo">É da equipe do painel? A sua senha aqui é a mesma do painel: troque por lá, em “Trocar minha senha”.</p>
+          } @else if (!convite()) {
+            <p class="pa-miudo">É da equipe do painel? Você não precisa criar o acesso: entre com o e-mail e a senha do painel.</p>
+          }
           @if (modo() === 'criar') {
             <!-- Transparência: a empresa que acompanha a avaliação vê o uso do portal, nunca o resultado. -->
             <p class="pa-miudo">
-              Se a sua empresa acompanha a avaliação, ela vê o seu uso do portal: trilhas, progresso e horas. O resultado do seu
-              diagnóstico continua só seu.
+              Se a sua empresa acompanha a avaliação, ela vê o seu uso do portal: conteúdos, progresso, horas e as notas das
+              avaliações dos módulos. O resultado do seu diagnóstico continua só seu.
             </p>
           }
         </div>

@@ -1,0 +1,186 @@
+/* Embaixo do banner: os rostos (escolhem o mentor e mostram o tempo), a pausa e as setas. */
+.pl-controles {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+.pl-rostos {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 4px;
+  min-width: 0;
+  margin: -4px; /* o contorno do foco cabe sem cortar */
+  padding: 4px;
+}
+
+.pl-rosto {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 56px;
+  height: 56px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.pl-rosto-foto {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: linear-gradient(155deg, #2fcb6b -12%, #0b2a55 58%, #07101f 100%);
+  opacity: 0.5;
+  filter: grayscale(0.7);
+  transform: scale(0.88);
+  transition:
+    opacity 260ms,
+    filter 260ms,
+    transform 420ms var(--pl-curva);
+}
+.pl-rosto-foto img {
+  object-fit: cover;
+}
+.pl-rosto-iniciais {
+  color: #fff;
+  font: 800 16px / 1 var(--pl-fonte-titulo);
+  font-stretch: 75%;
+}
+.pl-rosto:hover .pl-rosto-foto,
+.pl-rosto:focus-visible .pl-rosto-foto {
+  opacity: 0.92;
+  filter: none;
+}
+.pl-rosto.ativo .pl-rosto-foto {
+  opacity: 1;
+  filter: none;
+  transform: none;
+}
+
+/* O anel do tempo: enche em volta do rosto da vez e, cheio, chama o próximo. */
+.pl-anel {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+.pl-anel circle {
+  fill: none;
+  stroke-width: 3;
+}
+.pl-anel-trilho {
+  stroke: rgb(255 255 255 / 0.2);
+}
+.pl-anel-tempo {
+  stroke: var(--pl-destaque);
+  stroke-linecap: round;
+  stroke-dasharray: 176;
+  stroke-dashoffset: 176;
+  animation: pl-tempo var(--tempo) linear forwards;
+}
+@keyframes pl-tempo {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.pausado .pl-anel-tempo {
+  animation-play-state: paused;
+}
+
+/* O nome de quem é, no mouse ou no foco (no toque, o nome já está no banner). */
+.pl-rosto::after {
+  content: attr(data-nome);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  z-index: 5;
+  padding: 7px 11px;
+  border-radius: 8px;
+  background: rgb(24 25 28 / 0.96);
+  box-shadow: 0 6px 18px rgb(0 0 0 / 0.45);
+  color: #fff;
+  font: 600 13px / 1 var(--pl-fonte);
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate(-50%, 4px);
+  transition:
+    opacity 160ms,
+    transform 160ms;
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .pl-rosto:hover::after {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+.pl-rosto:focus-visible::after {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.pl-controle {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid rgb(255 255 255 / 0.3);
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.05);
+  color: #fff;
+  cursor: pointer;
+  transition:
+    background-color 150ms,
+    border-color 150ms,
+    transform 150ms;
+}
+.pl-controle:hover {
+  border-color: #fff;
+  background: rgb(255 255 255 / 0.12);
+}
+.pl-controle:active {
+  transform: scale(0.94);
+}
+
+/* No celular, os rostos rolam de lado numa linha só, e as setas saem (o dedo arrasta o banner). */
+@media (max-width: 799px) {
+  .pl-controles {
+    gap: 6px;
+    margin-top: 10px;
+  }
+  .pl-rostos {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+  .pl-rostos::-webkit-scrollbar {
+    display: none;
+  }
+  .pl-rosto {
+    width: 52px;
+    height: 52px;
+  }
+  .pl-rosto-foto {
+    width: 42px;
+    height: 42px;
+  }
+}
+@media (max-width: 599px) {
+  .pl-seta {
+    display: none;
+  }
+}

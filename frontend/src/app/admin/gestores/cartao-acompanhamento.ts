@@ -1,3 +1,4 @@
+import { DecimalPipe } from '@angular/common';
 import { Component, computed, ElementRef, inject, input, signal, viewChild } from '@angular/core';
 import { HttpClient, httpResource } from '@angular/common/http';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
@@ -31,7 +32,7 @@ const TITULO_ITEM: Record<ItemAcompanhamento['tipo'], string> = {
  */
 @Component({
   selector: 'app-cartao-acompanhamento',
-  imports: [RouterLink],
+  imports: [DecimalPipe, RouterLink],
   host: { class: 'block' },
   styleUrl: '../admin.css',
   template: `
@@ -47,7 +48,7 @@ const TITULO_ITEM: Record<ItemAcompanhamento['tipo'], string> = {
               <h2 id="titulo-acompanhamento" class="text-[17px] leading-snug font-semibold">Relatórios para o gestor</h2>
               <span class="inline-flex min-h-7 items-center rounded-full px-2.5 text-[13px] font-semibold" [class]="selo().classe">{{ selo().texto }}</span>
             </div>
-            <p class="mt-1 text-[14px] text-abeto-2">
+            <p class="mt-1 max-w-3xl text-[14px] text-abeto-2">
               <strong class="font-semibold text-abeto">{{ p.titulo }}.</strong> {{ p.explicacao }}
             </p>
             @if (p.gestores.length) {
@@ -96,12 +97,12 @@ const TITULO_ITEM: Record<ItemAcompanhamento['tipo'], string> = {
           @let a = acessos.value();
           <div class="mt-5 border-t border-linha pt-4">
             <h3 class="text-[15px] font-semibold">Acompanhamento ao vivo</h3>
-            <p class="mt-1 text-[14px] text-abeto-2">
+            <p class="mt-1 max-w-3xl text-[14px] text-abeto-2">
               Os gestores também veem a participação e o resultado do grupo, sem nenhuma resposta individual, na página desta empresa:
               <span class="font-semibold break-all text-abeto">{{ semProtocolo(a.pagina) }}</span>. O endereço abre direto nela, mesmo para quem
               acompanha mais de uma. Entram com o próprio e-mail: o código chega na hora, sem senha.
             </p>
-            <ul class="mt-3 space-y-2">
+            <ul class="mt-3 max-w-4xl space-y-2">
               @for (g of a.gestores; track g.email) {
                 <li class="flex flex-col gap-2 rounded-2xl bg-nevoa-2 px-4 py-3 sm:flex-row sm:items-center">
                   <div class="min-w-0 flex-1">
@@ -117,7 +118,7 @@ const TITULO_ITEM: Record<ItemAcompanhamento['tipo'], string> = {
                       }
                     </p>
                   </div>
-                  <button type="button" class="botao-secundario min-h-11 shrink-0 px-4 text-[14px]" [attr.aria-busy]="mandando() === g.email" [disabled]="!!mandando()" (click)="mandarAcesso(g.email)">
+                  <button type="button" class="botao-secundario min-h-12 lg:min-h-11 shrink-0 px-4 text-[14px]" [attr.aria-busy]="mandando() === g.email" [disabled]="!!mandando()" (click)="mandarAcesso(g.email)">
                     @if (mandando() === g.email) {
                       <span class="size-4 animate-spin rounded-full border-2 border-linha border-t-abeto" aria-hidden="true"></span>
                       Mandando…
@@ -129,15 +130,15 @@ const TITULO_ITEM: Record<ItemAcompanhamento['tipo'], string> = {
               }
             </ul>
             <div class="mt-2 flex flex-wrap gap-x-4">
-              <button type="button" class="inline-flex min-h-11 items-center gap-2 text-[15px] font-semibold text-abeto hover:underline" (click)="verEmail('acesso')">
+              <button type="button" class="inline-flex min-h-12 lg:min-h-11 items-center gap-2 text-[15px] font-semibold text-abeto hover:underline" (click)="verEmail('acesso')">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z" /><circle cx="12" cy="12" r="2.8" /></svg>
                 Ver o e-mail de acesso
               </button>
-              <button type="button" class="inline-flex min-h-11 items-center gap-2 text-[15px] font-semibold text-abeto hover:underline" (click)="copiarPagina(a.pagina)">
+              <button type="button" class="inline-flex min-h-12 lg:min-h-11 items-center gap-2 text-[15px] font-semibold text-abeto hover:underline" (click)="copiarPagina(a.pagina)">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2.5" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" /></svg>
                 {{ paginaCopiada() ? 'Endereço copiado' : 'Copiar o endereço' }}
               </button>
-              <a [href]="a.pagina" target="_blank" rel="noopener" class="inline-flex min-h-11 items-center gap-1.5 text-[15px] font-semibold text-abeto hover:underline">
+              <a [href]="a.pagina" target="_blank" rel="noopener" class="inline-flex min-h-12 lg:min-h-11 items-center gap-1.5 text-[15px] font-semibold text-abeto hover:underline">
                 Abrir a página <span aria-hidden="true">↗</span><span class="sr-only">(abre em nova aba)</span>
               </a>
             </div>
@@ -147,8 +148,8 @@ const TITULO_ITEM: Record<ItemAcompanhamento['tipo'], string> = {
         @if (p.lembretes; as l) {
           <div class="mt-5 border-t border-linha pt-4">
             <h3 class="text-[15px] font-semibold">Lembretes aos líderes que faltam</h3>
-            <p class="mt-1 text-[14px] text-abeto-2">Saem sozinhos, com o link pessoal de cada um, para quem recebeu o convite e ainda não respondeu.</p>
-            <dl class="mt-3 grid gap-2 text-[14px] sm:grid-cols-2">
+            <p class="mt-1 max-w-3xl text-[14px] text-abeto-2">Saem sozinhos, com o link pessoal de cada um, para quem recebeu o convite e ainda não respondeu.</p>
+            <dl class="mt-3 grid max-w-4xl gap-2 text-[14px] sm:grid-cols-2">
               <div class="rounded-2xl bg-nevoa-2 px-4 py-3">
                 <dt class="font-semibold">3 dias antes do prazo</dt>
                 <dd class="mt-0.5 text-abeto-2">{{ l.tresDias }}</dd>
@@ -158,7 +159,7 @@ const TITULO_ITEM: Record<ItemAcompanhamento['tipo'], string> = {
                 <dd class="mt-0.5 text-abeto-2">{{ l.umDia }}</dd>
               </div>
             </dl>
-            <button type="button" class="mt-2 inline-flex min-h-11 items-center gap-2 text-[15px] font-semibold text-abeto hover:underline" (click)="verEmail('lembrete')">
+            <button type="button" class="mt-2 inline-flex min-h-12 lg:min-h-11 items-center gap-2 text-[15px] font-semibold text-abeto hover:underline" (click)="verEmail('lembrete')">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z" /><circle cx="12" cy="12" r="2.8" /></svg>
               Ver o lembrete
             </button>
@@ -187,7 +188,7 @@ const TITULO_ITEM: Record<ItemAcompanhamento['tipo'], string> = {
                     </p>
                     <p class="break-words text-abeto-2">{{ quando(item.quando) }} · {{ item.para }}</p>
                     @if (item.total !== null && item.responderam !== null) {
-                      <p class="text-abeto-2">{{ item.responderam }} de {{ item.total }} já tinham respondido</p>
+                      <p class="text-abeto-2">{{ item.responderam | number }} de {{ item.total | number }} já tinham respondido</p>
                     }
                     @if (!item.enviado) {
                       <p class="font-medium text-travada">Não saiu: {{ item.detalhe }}</p>
@@ -205,7 +206,10 @@ const TITULO_ITEM: Record<ItemAcompanhamento['tipo'], string> = {
           </details>
         }
       } @else if (painel.error()) {
-        <p class="text-[15px] text-abeto-2" role="alert">Não foi possível carregar os relatórios para o gestor.</p>
+        <div role="alert">
+          <p class="text-[15px] text-abeto-2">Não foi possível carregar os relatórios para o gestor.</p>
+          <button type="button" class="botao-secundario mt-3" (click)="painel.reload()">Tentar de novo</button>
+        </div>
       } @else {
         <div class="h-28 animate-pulse rounded-2xl bg-nevoa-2" aria-hidden="true"></div>
       }
@@ -216,7 +220,7 @@ const TITULO_ITEM: Record<ItemAcompanhamento['tipo'], string> = {
         <header class="flex items-start justify-between gap-4 border-b border-linha px-5 pt-5 pb-4 sm:px-7">
           <div>
             <h2 id="gestor-email-titulo" class="display text-[24px] leading-tight font-bold">{{ previa() === 'lembrete' ? 'Lembrete ao líder' : previa() === 'acesso' ? 'Acesso ao acompanhamento' : 'E-mail para o gestor' }}</h2>
-            <p class="mt-1 text-[14px] text-abeto-2">
+            <p class="mt-1 max-w-3xl text-[14px] text-abeto-2">
               {{ previa() === 'lembrete' ? 'Como chega para quem ainda não respondeu, com o link pessoal dele.' : previa() === 'acesso' ? 'O botão entra direto na página da empresa (vale 7 dias, uma vez).' : 'Como sairia agora. Os anexos (PDF e Excel) vão junto.' }}
             </p>
           </div>

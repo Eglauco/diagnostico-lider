@@ -33,6 +33,10 @@
 
   --ease-mola: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-saida: cubic-bezier(0.4, 0, 1, 1);
+
+  /* A largura das páginas do painel do administrador e do Portal do Gestor no computador: 1.440 px,
+     com as margens dos lados por dentro (max-w-pagina px-4 sm:px-6 lg:px-8). */
+  --container-pagina: 90rem;
 }
 
 @layer base {
@@ -312,27 +316,24 @@ html.portal-janela {
   overflow: hidden;
 }
 
-/* "Resumo em PDF" do Portal do Gestor: na impressão, só o relatório aparece (a página e os painéis
-   abertos por cima somem); na tela, o relatório nunca aparece. */
-.so-impressao {
+/* O relatório de um líder (PDF pela impressão, ver impressao-do-relatorio.ts): fica solto no fim da
+   página, nunca aparece na tela e, na impressão, é a única coisa na folha (com várias páginas). */
+.relatorio-impresso {
   display: none;
 }
 @media print {
-  html.imprimindo body * {
-    visibility: hidden !important;
+  html.imprimindo-relatorio,
+  html.imprimindo-relatorio body {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    background: #fff !important;
   }
-  html.imprimindo dialog {
+  html.imprimindo-relatorio body > :not(.relatorio-impresso),
+  html.imprimindo-relatorio dialog {
     display: none !important;
   }
-  html.imprimindo .so-impressao {
-    position: absolute;
-    top: 0;
-    left: 0;
+  html.imprimindo-relatorio .relatorio-impresso {
     display: block;
-    width: 100%;
-  }
-  html.imprimindo .so-impressao,
-  html.imprimindo .so-impressao * {
-    visibility: visible !important;
   }
 }

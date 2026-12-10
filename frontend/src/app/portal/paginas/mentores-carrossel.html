@@ -1,0 +1,128 @@
+<!-- O título da página fica só para os leitores de tela: o banner abre direto no mentor. -->
+<h1 class="pl-carrossel-titulo">Mentores</h1>
+
+<section
+  class="pl-carrossel"
+  [class.pausado]="!rodando()"
+  aria-roledescription="carrossel"
+  aria-label="Mentores em destaque"
+  (mouseenter)="entrouMouse()"
+  (mouseleave)="saiuMouse()"
+  (focusin)="focou($event)"
+  (focusout)="desfocou($event)"
+>
+  <div class="pl-banner">
+    <div #palco class="pl-palco" [attr.aria-live]="rodando() ? 'off' : 'polite'">
+      @for (d of destaques(); track d.m.id; let i = $index) {
+        <div
+          class="pl-slide"
+          [class.ativo]="i === atual()"
+          [class.montada]="!d.m.capa"
+          [id]="'pl-destaque-' + d.m.id"
+          [attr.role]="total() > 1 ? 'tabpanel' : 'group'"
+          aria-roledescription="slide"
+          [attr.aria-label]="i + 1 + ' de ' + total() + ': ' + d.m.nome"
+          [inert]="i !== atual()"
+          (click)="abrir(d.m, $event)"
+        >
+          @if (montados().has(i)) {
+            <app-mentor-midia class="pl-slide-midia" [mentor]="d.m" [prioridade]="i === inicio" />
+          }
+          <span class="pl-veu" aria-hidden="true"></span>
+
+          <!-- De cima para baixo: quem é (selo, nome, especialidade e frase), os conteúdos dele e o botão. -->
+          <div class="pl-slide-texto">
+            <p class="pl-anima pl-selo" style="--d: 0">
+              <app-icone nome="curva" [tamanho]="18" [espessura]="2.4" />
+              Mentoria · {{ d.contagem }}
+            </p>
+            <h2 class="pl-anima pl-nome pl-slide-nome" style="--d: 1">{{ d.m.nome }}</h2>
+            @if (d.m.especialidade) {
+              <p class="pl-anima pl-especialidade" style="--d: 2">{{ d.m.especialidade }}</p>
+            }
+            @if (d.m.frase) {
+              <blockquote class="pl-anima pl-frase" style="--d: 3">
+                <p>{{ d.m.frase }}</p>
+              </blockquote>
+            }
+            <!-- Os conteúdos, entre o nome e o botão (no computador): encolhem quando falta altura e saem se não cabem. -->
+            @if (d.minis.length) {
+              <div class="pl-minis-vao">
+                <div class="pl-anima pl-minis" style="--d: 4">
+                  <p class="pl-minis-titulo" [id]="'pl-minis-' + d.m.id">Conteúdos com {{ d.primeiro }}</p>
+                  <ul class="pl-minis-lista" [attr.aria-labelledby]="'pl-minis-' + d.m.id">
+                    @for (t of d.minis; track t.id) {
+                      <li><app-portal-cartao [titulo]="t" tamanhos="(min-width: 1600px) 10vw, 14vw" /></li>
+                    }
+                  </ul>
+                </div>
+              </div>
+            }
+            <div class="pl-anima pl-botoes" style="--d: 5">
+              <a
+                class="pl-botao pl-botao-claro pl-conhecer"
+                [routerLink]="rota(d.m)"
+                [attr.aria-label]="'Conhecer mais sobre ' + d.m.nome"
+              >
+                Conhecer mais
+                <app-icone nome="seta-direita" [tamanho]="22" [espessura]="2.4" />
+              </a>
+            </div>
+          </div>
+          <span class="pl-sombra" aria-hidden="true"></span>
+        </div>
+      }
+    </div>
+  </div>
+
+  @if (total() > 1) {
+    <div class="pl-controles">
+      <div #rostos class="pl-rostos" role="tablist" aria-label="Escolha o mentor do destaque" (keydown)="teclaNosRostos($event)">
+        @for (d of destaques(); track d.m.id; let i = $index) {
+          <button
+            type="button"
+            role="tab"
+            class="pl-rosto"
+            [class.ativo]="i === atual()"
+            [attr.aria-selected]="i === atual()"
+            [attr.aria-controls]="'pl-destaque-' + d.m.id"
+            [tabIndex]="i === atual() ? 0 : -1"
+            [attr.aria-label]="d.m.nome"
+            [attr.data-nome]="d.m.nome"
+            (click)="escolher(i)"
+            (pointerenter)="preparar(i)"
+            (focus)="preparar(i)"
+          >
+            <span class="pl-rosto-foto">
+              @if (d.m.foto) {
+                <img [ngSrc]="d.m.foto" [focoDe]="d.m.foto" fill ngSrcset="240w" sizes="56px" alt="" />
+              } @else {
+                <span class="pl-rosto-iniciais">{{ d.letras }}</span>
+              }
+            </span>
+            @if (i === atual()) {
+              <svg class="pl-anel" viewBox="0 0 60 60" aria-hidden="true">
+                <circle class="pl-anel-trilho" cx="30" cy="30" r="28" />
+                <circle class="pl-anel-tempo" cx="30" cy="30" r="28" (animationend)="tempoAcabou($event)" />
+              </svg>
+            }
+          </button>
+        }
+      </div>
+      <button
+        type="button"
+        class="pl-controle"
+        [attr.aria-label]="pausadoPelaPessoa() ? 'Voltar a passar os mentores' : 'Pausar os mentores'"
+        (click)="alternarPausa()"
+      >
+        <app-icone [nome]="pausadoPelaPessoa() ? 'play' : 'pausa'" [tamanho]="20" />
+      </button>
+      <button type="button" class="pl-controle pl-seta" aria-label="Mentor anterior" (click)="anterior()">
+        <app-icone nome="seta-esquerda" [tamanho]="22" [espessura]="2.4" />
+      </button>
+      <button type="button" class="pl-controle pl-seta" aria-label="Próximo mentor" (click)="proximo()">
+        <app-icone nome="seta-direita" [tamanho]="22" [espessura]="2.4" />
+      </button>
+    </div>
+  }
+</section>

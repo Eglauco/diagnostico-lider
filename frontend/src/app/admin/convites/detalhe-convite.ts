@@ -76,7 +76,7 @@ const TOM_ENVIO = {
               <p class="mt-1 text-[13px] text-abeto-2">O líder recebe este link por e-mail. Copie só para ajudar quem não achou o convite.</p>
               <div class="mt-2 flex items-center gap-2 rounded-2xl bg-nevoa-2 py-1.5 pr-1.5 pl-4 ring-1 ring-linha/70">
                 <p class="min-w-0 flex-1 truncate text-[15px] font-semibold select-all">{{ convite().link }}</p>
-                <button type="button" class="botao-secundario min-h-11 shrink-0 px-4 text-[14px]" (click)="copiar()">{{ copiado() ? 'Copiado' : 'Copiar' }}</button>
+                <button type="button" class="botao-secundario min-h-12 lg:min-h-11 shrink-0 px-4 text-[14px]" (click)="copiar()">{{ copiado() ? 'Copiado' : 'Copiar' }}</button>
               </div>
               @if (podeEnviar()) {
                 @let situacao = situacaoEnvio();
@@ -102,7 +102,7 @@ const TOM_ENVIO = {
             <div class="flex items-center justify-between gap-3">
               <h3 id="convite-dados" class="text-[15px] font-semibold">Dados</h3>
               @if (!editando() && !inativo()) {
-                <button type="button" class="inline-flex min-h-11 items-center text-[15px] font-semibold text-abeto hover:underline" (click)="editar()">Editar</button>
+                <button type="button" class="inline-flex min-h-12 lg:min-h-11 items-center text-[15px] font-semibold text-abeto hover:underline" (click)="editar()">Editar</button>
               }
             </div>
             @if (editando(); as e) {
@@ -206,11 +206,11 @@ const TOM_ENVIO = {
             </div>
           } @else {
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <button type="button" class="inline-flex min-h-11 items-center text-[15px] font-semibold text-travada hover:underline" (click)="confirmandoInativacao.set(true)">
+              <button type="button" class="inline-flex min-h-12 lg:min-h-11 items-center text-[15px] font-semibold text-travada hover:underline" (click)="confirmandoInativacao.set(true)">
                 Inativar líder
               </button>
               @if (convite().diagnosticoId; as diagnostico) {
-                <a [routerLink]="['/administrador/diagnosticos', diagnostico]" class="inline-flex min-h-11 items-center gap-1 text-[15px] font-semibold text-abeto hover:underline">
+                <a [routerLink]="['/administrador/diagnosticos', diagnostico]" class="inline-flex min-h-12 lg:min-h-11 items-center gap-1 text-[15px] font-semibold text-abeto hover:underline">
                   Ver o diagnóstico <span aria-hidden="true">→</span>
                 </a>
               }

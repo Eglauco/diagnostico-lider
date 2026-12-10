@@ -1,0 +1,126 @@
+/* As páginas de detalhe da Minha jornada (ritmo, avaliações e curva): o caminho de volta, o topo, a
+   grade de cartões (duas colunas no computador) e a linha de quem vê. */
+:host {
+  display: block;
+  padding-top: 4px;
+}
+.voltar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  margin: 0 var(--pl-margem);
+  padding-right: 10px;
+  color: var(--pl-texto-2);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.voltar:hover {
+  color: #fff;
+}
+.cabeca {
+  padding: 0 var(--pl-margem) 20px;
+}
+.cabeca h1 {
+  margin: 0;
+  font-size: clamp(28px, 2.6vw, 38px);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.cabeca p {
+  max-width: 44em;
+  margin: 8px 0 0;
+  color: var(--pl-texto-2);
+  font-size: 16px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.grade {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: 0 var(--pl-margem);
+}
+@media (min-width: 64rem) {
+  .grade {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+  .largo {
+    grid-column: 1 / -1;
+  }
+}
+.secao {
+  margin-top: 40px;
+}
+.secao-titulo {
+  margin: 0 var(--pl-margem) 6px;
+  font-size: 20px;
+  font-weight: 700;
+}
+.secao-texto {
+  max-width: 44em;
+  margin: 0 var(--pl-margem) 16px;
+  color: var(--pl-texto-2);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.quem {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 52em;
+  margin: 28px var(--pl-margem) 0;
+  color: var(--pl-texto-3);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.quem app-icone {
+  margin-top: 1px;
+}
+.esqueleto {
+  height: 260px;
+  border-radius: 20px;
+  background: var(--pl-superficie);
+}
+.falha {
+  margin: 0 var(--pl-margem);
+  padding: 24px 20px;
+  border-radius: 20px;
+  background: var(--pl-superficie);
+}
+.falha p {
+  margin: 0 0 16px;
+}
+/* Um número grande com o rótulo embaixo (as avaliações). */
+.numeros {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0 var(--pl-margem);
+}
+.numeros div {
+  padding: 16px 14px;
+  border-radius: 16px;
+  background: var(--pl-superficie);
+}
+.numeros dt {
+  color: var(--pl-texto-2);
+  font-size: 13px;
+  line-height: 1.3;
+}
+.numeros dd {
+  order: -1;
+  margin: 0 0 4px;
+  font-family: var(--pl-fonte-titulo);
+  font-size: clamp(26px, 3vw, 36px);
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.numeros div {
+  display: flex;
+  flex-direction: column;
+}

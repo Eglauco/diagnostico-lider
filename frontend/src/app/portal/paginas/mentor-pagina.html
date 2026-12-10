@@ -1,0 +1,143 @@
+@if (m(); as m) {
+  <section #capa class="pl-capa" [class.montada]="!m.capa" aria-labelledby="pl-mentor-nome">
+    <div class="pl-capa-midia" aria-hidden="true">
+      <app-mentor-midia [mentor]="m" prioridade />
+      <!-- O trailer da vez, por cima do rosto e por baixo do véu (o texto continua legível). -->
+      @if (trailers.video(); as video) {
+        <div class="pl-trailer" [class.saindo]="trailers.fase() === 'saindo'">
+          <app-portal-video
+            [video]="video"
+            [som]="trailers.comSom()"
+            [pausado]="trailers.pausado()"
+            (comecou)="trailers.comecou()"
+            (acabou)="trailers.acabou()"
+          />
+          <span class="pl-trailer-veu" [class.visivel]="trailers.rodando()"></span>
+        </div>
+      }
+      <span class="pl-veu"></span>
+    </div>
+
+    <a class="pl-voltar" routerLink="/portal-lider/mentores">
+      <app-icone nome="seta-esquerda" [tamanho]="20" [espessura]="2.6" />
+      Mentores
+    </a>
+
+    @if (trailers.conteudos().length) {
+      <div class="pl-trailer-controles">
+        <button
+          type="button"
+          class="pl-circulo pl-trailer-botao"
+          [attr.aria-label]="trailers.botao().rotulo"
+          (click)="trailers.alternarPausa()"
+        >
+          <app-icone [nome]="trailers.botao().icone" [tamanho]="18" />
+        </button>
+        <button
+          type="button"
+          class="pl-circulo pl-trailer-botao"
+          [attr.aria-label]="trailers.comSom() ? 'Desativar o som dos trailers' : 'Ativar o som dos trailers'"
+          (click)="trailers.alternarSom()"
+        >
+          <app-icone [nome]="trailers.comSom() ? 'som' : 'mudo'" [tamanho]="18" />
+        </button>
+      </div>
+    }
+
+    <div class="pl-capa-texto">
+      <p class="pl-capa-selo"><app-icone nome="curva" [tamanho]="18" [espessura]="2.4" />Mentoria · {{ contagem() }}</p>
+      <h1 class="pl-nome pl-capa-nome" id="pl-mentor-nome">{{ m.nome }}</h1>
+      @if (m.especialidade) {
+        <p class="pl-capa-especialidade">{{ m.especialidade }}</p>
+      }
+      @if (m.frase) {
+        <blockquote class="pl-capa-frase">
+          <p>{{ m.frase }}</p>
+        </blockquote>
+      }
+      <div class="pl-botoes">
+        <!-- Assistir o conteúdo do trailer que passa na capa: o botão só existe com o trailer (com o rosto,
+             a vaga fecha e o "Sobre" desliza para o lugar dele). -->
+        @if (trailers.conteudos().length) {
+          <div class="pl-vaga" [class.aberta]="!!conteudoDoBotao()" [inert]="!conteudoDoBotao()">
+            <div class="pl-vaga-dentro">
+              @if (conteudoMostrado(); as t) {
+                <a
+                  class="pl-botao pl-botao-claro pl-botao-conteudo"
+                  [routerLink]="['/portal-lider/assistir', t.id]"
+                  [attr.aria-label]="verbo() + ' ' + t.nome"
+                  (pointerenter)="mouseNoBotao.set(true)"
+                  (pointerleave)="mouseNoBotao.set(false)"
+                  (focus)="focoNoBotao.set(true)"
+                  (blur)="focoNoBotao.set(false)"
+                >
+                  <app-icone nome="play" [tamanho]="26" />
+                  <span class="pl-botao-textos">
+                    <span class="pl-botao-verbo">{{ verbo() }}</span>
+                    <span class="pl-botao-nomes">
+                      @for (c of nomesDoBotao(); track c.id) {
+                        <span class="pl-botao-nome" [class.atual]="c.id === t.id">{{ c.nome }}</span>
+                      }
+                    </span>
+                  </span>
+                </a>
+              }
+            </div>
+          </div>
+        }
+        @if (temSobre()) {
+          <button type="button" class="pl-botao pl-botao-cinza" (click)="irParaSobre()">
+            <app-icone nome="info" [tamanho]="24" />
+            Sobre {{ primeiro() }}
+          </button>
+        }
+      </div>
+    </div>
+  </section>
+
+  @for (grupo of grupos(); track grupo.id) {
+    <section class="pl-mentor-grupo" [attr.aria-labelledby]="'pl-mentor-' + grupo.id">
+      <h2 class="pl-secao-titulo" [id]="'pl-mentor-' + grupo.id">{{ grupo.titulo }}</h2>
+      <app-portal-grade [itens]="grupo.itens" />
+    </section>
+  }
+
+  @if (temSobre()) {
+    <section #sobre class="pl-sobre-mentor" aria-labelledby="pl-sobre-titulo" tabindex="-1">
+      <h2 id="pl-sobre-titulo">Sobre {{ primeiro() }}</h2>
+      <div class="pl-sobre-corpo" [class.com-links]="links().length && paragrafos().length">
+        @if (paragrafos().length) {
+          <div class="pl-bio">
+            @for (p of paragrafos(); track $index) {
+              <p>{{ p }}</p>
+            }
+          </div>
+        }
+        @if (links().length) {
+          <div class="pl-acompanhe">
+            <h3 id="pl-acompanhe-titulo">Acompanhe {{ primeiro() }}</h3>
+            <ul class="pl-links" aria-labelledby="pl-acompanhe-titulo">
+              @for (l of links(); track l.url) {
+                <li>
+                  <a class="pl-link-externo" [href]="l.url" target="_blank" rel="noopener noreferrer">
+                    <app-icone [nome]="l.icone" [tamanho]="22" />
+                    <span class="pl-link-rotulo">{{ l.rotulo }}</span>
+                    <span class="sr-only">(abre em outra aba)</span>
+                    <app-icone nome="externo" [tamanho]="18" class="pl-link-fora" />
+                  </a>
+                </li>
+              }
+            </ul>
+          </div>
+        }
+      </div>
+    </section>
+  }
+} @else {
+  <div class="pl-mentor-sumiu" role="status">
+    <span class="pl-vazio-icone" aria-hidden="true"><app-icone nome="curva" [tamanho]="30" [espessura]="2.4" /></span>
+    <h1>Não encontramos este mentor</h1>
+    <p>O endereço pode estar incompleto, ou os conteúdos dele saíram do portal. Veja quem ensina hoje.</p>
+    <a class="pl-botao pl-botao-claro" routerLink="/portal-lider/mentores">Ver os mentores</a>
+  </div>
+}

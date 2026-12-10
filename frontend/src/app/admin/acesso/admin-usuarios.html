@@ -1,10 +1,13 @@
-<main class="mx-auto max-w-4xl px-4 pt-8 pb-24 sm:px-6 sm:pt-10">
+<main class="mx-auto max-w-pagina px-4 pt-8 pb-24 sm:px-6 lg:px-8 sm:pt-10">
+  <!-- Uma coluna de até 896 px: as ações de cada usuário ficam perto do nome, mesmo na tela larga. -->
+  <div class="max-w-4xl">
   <div class="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
     <div>
       <p class="rotulo text-brasa-escura">Acesso ao painel</p>
       <h1 class="display mt-2 text-[40px] leading-none font-bold sm:text-[52px]">Usuários</h1>
       <p class="mt-3 max-w-xl text-[16px] text-abeto-2">
         Quem pode entrar no painel. Por enquanto, todo usuário acessa tudo: diagnósticos, empresas, relatórios e usuários.
+        Com o mesmo e-mail e a mesma senha, cada um também entra no Portal do Líder.
       </p>
     </div>
     <button type="button" class="botao-primario w-full shrink-0 sm:w-auto" (click)="abrir('novo')">
@@ -24,9 +27,10 @@
     </p>
     <ul class="cartao mt-3 divide-y divide-linha">
       @for (u of usuarios.value(); track u.id) {
-        <li class="flex items-start gap-4 p-4 sm:p-5">
+        <!-- No computador, as ações ficam na mesma linha, à direita; no celular, embaixo do nome. -->
+        <li class="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 p-4 sm:p-5 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:items-center">
           <span class="avatar size-11 text-[15px]" [class.avatar-inativo]="!u.ativo" aria-hidden="true">{{ iniciais(u.nome) }}</span>
-          <div class="min-w-0 flex-1">
+          <div class="min-w-0">
             <p class="flex flex-wrap items-center gap-x-2 gap-y-1">
               <span class="text-[16px] font-semibold break-words" [class.text-abeto-2]="!u.ativo">{{ u.nome }}</span>
               @if (u.voce) {
@@ -42,8 +46,9 @@
               <span aria-hidden="true"> · </span>
               <span>Cadastrado {{ quando(u.criadoEm).toLowerCase() }}</span>
             </p>
+          </div>
 
-            <div class="mt-3 flex flex-wrap gap-2">
+          <div class="col-start-2 mt-3 flex flex-wrap gap-2 lg:col-start-3 lg:mt-0 lg:justify-end">
               <button type="button" class="chip" (click)="abrir('editar', u)" [attr.aria-label]="'Editar ' + u.nome">Editar</button>
               @if (u.voce) {
                 <button type="button" class="chip" (click)="trocarMinhaSenha()">Trocar minha senha</button>
@@ -55,12 +60,11 @@
                   <button type="button" class="chip" (click)="mudarSituacao(u, true)" [attr.aria-label]="'Reativar o acesso de ' + u.nome">Reativar</button>
                 }
               }
-            </div>
           </div>
         </li>
       }
     </ul>
-    <p class="mt-4 text-[13px] leading-relaxed text-abeto-2">
+    <p class="mt-4 max-w-3xl text-[13px] leading-relaxed text-abeto-2">
       Desativar não apaga ninguém: a pessoa deixa de entrar na hora, e você pode reativar quando quiser.
       As senhas ficam guardadas com criptografia: nem o painel consegue vê-las depois de salvas.
     </p>
@@ -71,6 +75,7 @@
       }
     </div>
   }
+  </div>
 </main>
 
 <!-- Novo usuário, editar e nova senha -->
@@ -118,7 +123,10 @@
             <p class="mt-1.5 text-[14px] text-abeto-2">
               @switch (modo()) {
                 @case ('novo') { A pessoa entra com este e-mail e a senha abaixo. }
-                @case ('editar') { O e-mail é o que a pessoa usa para entrar. }
+                @case ('editar') {
+                  O e-mail é o que a pessoa usa para entrar.
+                  @if (!alvo()?.voce) { Se você trocar o e-mail e a pessoa estiver logada, a sessão dela será encerrada. }
+                }
                 @case ('senha') { Se a pessoa estiver logada, a sessão dela será encerrada. }
               }
             </p>
@@ -156,7 +164,7 @@
             <div>
               <div class="mb-2 flex items-center justify-between gap-3">
                 <label for="usuario-senha" class="campo-rotulo mb-0!">Senha</label>
-                <button type="button" class="inline-flex min-h-9 items-center gap-1.5 rounded-full px-2 text-[14px] font-semibold text-abeto-2 hover:bg-nevoa hover:text-abeto" (click)="novaSenhaGerada()">
+                <button type="button" class="inline-flex min-h-12 items-center gap-1.5 rounded-full px-2 text-[14px] font-semibold text-abeto-2 hover:bg-nevoa hover:text-abeto lg:min-h-9" (click)="novaSenhaGerada()">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4" stroke-linecap="round" stroke-linejoin="round" /></svg>
                   Gerar outra
                 </button>
@@ -194,7 +202,7 @@
     <div class="aparecer pointer-events-auto flex max-w-md items-center gap-3 rounded-2xl bg-abeto py-2.5 pr-2.5 pl-4 text-[15px] text-white shadow-2xl" role="status">
       <p class="flex-1">{{ a.mensagem }}</p>
       @if (a.desfazer) {
-        <button type="button" class="min-h-10 shrink-0 rounded-xl px-3 font-semibold text-[#FFB29F] hover:bg-white/10" (click)="desfazer()">Desfazer</button>
+        <button type="button" class="min-h-12 shrink-0 rounded-xl px-3 font-semibold text-[#FFB29F] hover:bg-white/10 lg:min-h-10" (click)="desfazer()">Desfazer</button>
       }
     </div>
   }

@@ -1,4 +1,4 @@
-<main class="mx-auto max-w-6xl px-4 pt-6 pb-20 sm:px-6">
+<main class="mx-auto max-w-pagina px-4 pt-6 pb-20 sm:px-6 lg:px-8">
   @if (empresa.error()) {
     <div class="cartao mt-6 p-8 text-center" role="alert">
       <p class="text-[18px] font-semibold">Não encontramos esta empresa.</p>
@@ -20,16 +20,17 @@
       }
 
       @if (e.link; as l) {
-        <!-- No celular: link, QR Code, convite, respostas. No computador: duas colunas. -->
-        <div class="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start">
-          <div class="contents lg:flex lg:flex-col lg:gap-4">
-            <section class="cartao order-1 p-5 sm:p-6" aria-labelledby="titulo-link">
+        <!-- No celular: link, convites, QR Code, mensagem, diagnóstico, página do RH e cargos. No computador: os cartões numa coluna e o QR Code na outra; a partir de 1.280 px, os cartões em duas colunas e o QR Code numa terceira, mais estreita. -->
+        <div class="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_360px]">
+          <!-- A partir de 1.280 px, os cartões em duas colunas de texto (columns): cada coluna empilha por conta própria, sem buraco ao lado de um cartão baixo, e a ordem de leitura continua a do HTML. -->
+          <div class="contents lg:flex lg:flex-col lg:gap-4 xl:col-span-2 xl:block xl:columns-2">
+            <section class="cartao @container order-1 p-5 sm:p-6 xl:mb-4 xl:break-inside-avoid" aria-labelledby="titulo-link">
               <h2 id="titulo-link" class="text-[17px] font-semibold">Link para os líderes</h2>
               <p class="mt-1 text-[14px] text-abeto-2">Quem abrir este link responde já vinculado a {{ e.nome }}.</p>
               <p class="mt-4 rounded-2xl bg-nevoa-2 px-4 py-3.5 text-[17px] leading-snug font-semibold break-all ring-1 ring-linha/70 select-all">
                 {{ l.url }}
               </p>
-              <div class="mt-3 grid gap-2 sm:grid-cols-2">
+              <div class="mt-3 grid gap-2 @md:grid-cols-2">
                 <button type="button" class="botao-primario" (click)="copiar(l.url, 'link')">
                   @if (copiado() === 'link') {
                     <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
@@ -43,15 +44,15 @@
                   Enviar no WhatsApp<span class="sr-only"> (abre o WhatsApp com o convite)</span>
                 </a>
               </div>
-              <a [href]="l.url" target="_blank" rel="noopener" class="mt-3 inline-flex min-h-11 items-center gap-1.5 text-[15px] font-semibold text-abeto-2 hover:text-abeto">
+              <a [href]="l.url" target="_blank" rel="noopener" class="mt-3 inline-flex min-h-12 lg:min-h-11 items-center gap-1.5 text-[15px] font-semibold text-abeto-2 hover:text-abeto">
                 Abrir como o líder vê <span aria-hidden="true">↗</span><span class="sr-only">(abre em nova aba)</span>
               </a>
             </section>
 
-            <section class="cartao order-1 p-5 sm:p-6" aria-labelledby="titulo-convites">
+            <section class="cartao order-1 p-5 sm:p-6 xl:mb-4 xl:break-inside-avoid" aria-labelledby="titulo-convites">
               <div class="flex items-center justify-between gap-3">
                 <h2 id="titulo-convites" class="text-[17px] font-semibold">Líderes da avaliação</h2>
-                <a [routerLink]="['lideres']" class="inline-flex min-h-11 items-center gap-1 text-[15px] font-semibold text-abeto hover:underline">
+                <a [routerLink]="['lideres']" class="inline-flex min-h-12 lg:min-h-11 items-center gap-1 text-[15px] font-semibold text-abeto hover:underline">
                   Abrir <span aria-hidden="true">→</span>
                 </a>
               </div>
@@ -59,12 +60,12 @@
                 @let r = convites.value().resumo;
                 <p class="mt-1 text-[14px] text-abeto-2">Todos num lugar só: quem você convidou, com o link pessoal, e quem começou pelo link aberto da empresa.</p>
                 <dl class="mt-4 grid grid-cols-3 gap-2 text-center">
-                  <div class="rounded-2xl bg-nevoa-2 px-2 py-3"><dt class="text-[12px] font-semibold text-abeto-2">Líderes</dt><dd class="display mt-1 text-[28px] leading-none font-bold tabular-nums">{{ r.total }}</dd></div>
-                  <div class="rounded-2xl bg-nevoa-2 px-2 py-3"><dt class="text-[12px] font-semibold text-abeto-2">Convidados</dt><dd class="display mt-1 text-[28px] leading-none font-bold tabular-nums">{{ r.convidados }}</dd></div>
-                  <div class="rounded-2xl bg-nevoa-2 px-2 py-3"><dt class="text-[12px] font-semibold text-abeto-2">Pelo link</dt><dd class="display mt-1 text-[28px] leading-none font-bold tabular-nums">{{ r.peloLink }}</dd></div>
+                  <div class="rounded-2xl bg-nevoa-2 px-2 py-3"><dt class="text-[12px] font-semibold text-abeto-2">Líderes</dt><dd class="display mt-1 text-[28px] leading-none font-bold tabular-nums">{{ r.total | number }}</dd></div>
+                  <div class="rounded-2xl bg-nevoa-2 px-2 py-3"><dt class="text-[12px] font-semibold text-abeto-2">Convidados</dt><dd class="display mt-1 text-[28px] leading-none font-bold tabular-nums">{{ r.convidados | number }}</dd></div>
+                  <div class="rounded-2xl bg-nevoa-2 px-2 py-3"><dt class="text-[12px] font-semibold text-abeto-2">Pelo link</dt><dd class="display mt-1 text-[28px] leading-none font-bold tabular-nums">{{ r.peloLink | number }}</dd></div>
                 </dl>
                 <p class="mt-3 text-[14px] text-abeto-2">
-                  <strong class="font-semibold text-abeto tabular-nums">{{ r.concluiram + r.peloLinkConcluiram }} de {{ r.total }}</strong> já concluíram.
+                  <strong class="font-semibold text-abeto tabular-nums">{{ (r.concluiram + r.peloLinkConcluiram) | number }} de {{ r.total | number }}</strong> já concluíram.
                 </p>
               } @else {
                 <p class="mt-1 text-[14px] text-abeto-2">Importe a planilha do RH: cada líder recebe um link só dele, já com os dados preenchidos, e você acompanha quem abriu e quem concluiu.</p>
@@ -73,7 +74,7 @@
               }
             </section>
 
-            <section class="cartao order-3 p-5 sm:p-6" aria-labelledby="titulo-convite">
+            <section class="cartao order-3 p-5 sm:p-6 xl:mb-4 xl:break-inside-avoid" aria-labelledby="titulo-convite">
               <h2 id="titulo-convite" class="text-[17px] font-semibold">Mensagem de convite</h2>
               <p class="mt-1 text-[14px] text-abeto-2">Envie para o RH repassar aos líderes, junto com o QR Code.</p>
               <p class="mt-4 rounded-2xl bg-nevoa-2 p-4 text-[15px] leading-relaxed whitespace-pre-line">{{ convite() }}</p>
@@ -82,10 +83,10 @@
               </button>
             </section>
 
-            <section class="cartao order-4 p-5 sm:p-6" aria-labelledby="titulo-respostas">
+            <section class="cartao order-4 p-5 sm:p-6 xl:mb-4 xl:break-inside-avoid" aria-labelledby="titulo-respostas">
               <div class="flex items-center justify-between gap-3">
                 <h2 id="titulo-respostas" class="text-[17px] font-semibold">Diagnóstico da empresa</h2>
-                <a [routerLink]="['diagnostico']" class="inline-flex min-h-11 items-center gap-1 text-[15px] font-semibold text-abeto hover:underline">
+                <a [routerLink]="['diagnostico']" class="inline-flex min-h-12 lg:min-h-11 items-center gap-1 text-[15px] font-semibold text-abeto hover:underline">
                   Abrir <span aria-hidden="true">→</span>
                 </a>
               </div>
@@ -93,11 +94,11 @@
                 <dl class="mt-4 grid grid-cols-3 gap-3">
                   <div>
                     <dt class="text-[13px] font-semibold text-abeto-2">Diagnósticos</dt>
-                    <dd class="display mt-1 text-[34px] leading-none font-bold tabular-nums">{{ e.indicadores.total }}</dd>
+                    <dd class="display mt-1 text-[34px] leading-none font-bold tabular-nums">{{ e.indicadores.total | number }}</dd>
                   </div>
                   <div>
                     <dt class="text-[13px] font-semibold text-abeto-2">Concluídos</dt>
-                    <dd class="display mt-1 text-[34px] leading-none font-bold tabular-nums">{{ e.indicadores.concluidos }}</dd>
+                    <dd class="display mt-1 text-[34px] leading-none font-bold tabular-nums">{{ e.indicadores.concluidos | number }}</dd>
                   </div>
                   <div>
                     <dt class="text-[13px] font-semibold text-abeto-2">Índice médio</dt>
@@ -114,7 +115,7 @@
                     @for (d of distribuicao(); track d.codigo) {
                       <li class="flex items-center gap-2">
                         <i class="block size-2.5 rounded-full" [style.background]="d.cor"></i>{{ d.rotulo }}
-                        <strong class="tabular-nums">{{ d.quantidade }}</strong>
+                        <strong class="tabular-nums">{{ d.quantidade | number }}</strong>
                       </li>
                     }
                   </ul>
@@ -130,10 +131,10 @@
               }
             </section>
 
-            <section class="cartao order-4 p-5 sm:p-6" aria-labelledby="titulo-pagina-rh">
+            <section class="cartao order-4 p-5 sm:p-6 xl:mb-4 xl:break-inside-avoid" aria-labelledby="titulo-pagina-rh">
               <div class="flex items-center justify-between gap-3">
                 <h2 id="titulo-pagina-rh" class="text-[17px] font-semibold">Página do RH</h2>
-                <a [routerLink]="['lideres']" class="inline-flex min-h-11 items-center gap-1 text-[15px] font-semibold text-abeto hover:underline">
+                <a [routerLink]="['lideres']" class="inline-flex min-h-12 lg:min-h-11 items-center gap-1 text-[15px] font-semibold text-abeto hover:underline">
                   Gestores <span aria-hidden="true">→</span>
                 </a>
               </div>
@@ -161,10 +162,10 @@
               </p>
             </section>
 
-            <section class="cartao order-5 p-5 sm:p-6" aria-labelledby="titulo-cargos">
+            <section class="cartao order-5 p-5 sm:p-6 xl:mb-4 xl:break-inside-avoid" aria-labelledby="titulo-cargos">
               <div class="flex items-center justify-between gap-3">
                 <h2 id="titulo-cargos" class="text-[17px] font-semibold">Cargos dos líderes</h2>
-                <a [routerLink]="['editar']" fragment="cargos-secao" class="inline-flex min-h-11 items-center gap-1 text-[15px] font-semibold text-abeto hover:underline">
+                <a [routerLink]="['editar']" fragment="cargos-secao" class="inline-flex min-h-12 lg:min-h-11 items-center gap-1 text-[15px] font-semibold text-abeto hover:underline">
                   {{ e.cargos.length ? 'Editar' : 'Cadastrar' }} <span aria-hidden="true">→</span>
                 </a>
               </div>
@@ -179,10 +180,10 @@
                         <a
                           [routerLink]="['diagnostico']"
                           [queryParams]="{ cargo: c.id }"
-                          class="inline-flex min-h-11 shrink-0 items-center gap-1 text-[14px] font-semibold text-abeto-2 tabular-nums hover:text-abeto"
+                          class="inline-flex min-h-12 lg:min-h-11 shrink-0 items-center gap-1 text-[14px] font-semibold text-abeto-2 tabular-nums hover:text-abeto"
                           [attr.aria-label]="'Ver os ' + c.diagnosticos + ' diagnósticos de ' + c.nome"
                         >
-                          {{ c.diagnosticos }} {{ c.diagnosticos === 1 ? 'líder' : 'líderes' }} <span aria-hidden="true">→</span>
+                          {{ c.diagnosticos | number }} {{ c.diagnosticos === 1 ? 'líder' : 'líderes' }} <span aria-hidden="true">→</span>
                         </a>
                       } @else {
                         <span class="shrink-0 text-[14px] text-abeto-3">nenhum ainda</span>
@@ -199,7 +200,8 @@
           </div>
 
           <!-- Abaixo do cabeçalho do painel e das abas, que também grudam no topo. -->
-          <div class="order-2 lg:sticky lg:top-36">
+          <!-- Só gruda quando cabe: numa tela baixa (notebook de 768 px), os botões do kit ficariam fora da tela. -->
+          <div class="order-2 lg:top-36 lg:[@media(min-height:52rem)]:sticky">
             <app-kit-qr [url]="l.url" [codigo]="l.codigo" [empresa]="e.nome" [tema]="e.tema" [logo]="e.logo" />
           </div>
         </div>
@@ -228,9 +230,10 @@
     }
   } @else {
     <div aria-hidden="true">
-      <div class="grid gap-4 lg:grid-cols-2">
+      <div class="grid gap-4 lg:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_360px]">
         <div class="cartao h-72 animate-pulse"></div>
         <div class="cartao h-96 animate-pulse"></div>
+        <div class="cartao hidden h-[36rem] animate-pulse xl:block"></div>
       </div>
     </div>
   }
@@ -240,7 +243,7 @@
   @if (erro(); as mensagem) {
     <div class="aparecer pointer-events-auto flex max-w-md items-start gap-3 rounded-2xl bg-abeto px-4 py-3.5 text-[15px] text-white shadow-2xl" role="alert">
       <p class="flex-1">{{ mensagem }}</p>
-      <button type="button" class="-my-1 -mr-1 grid size-8 shrink-0 place-items-center rounded-full hover:bg-white/10" aria-label="Fechar aviso" (click)="erro.set(null)">
+      <button type="button" class="relative -my-1 -mr-1 grid size-8 shrink-0 place-items-center rounded-full before:absolute before:-inset-2 hover:bg-white/10" aria-label="Fechar aviso" (click)="erro.set(null)">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round" /></svg>
       </button>
     </div>

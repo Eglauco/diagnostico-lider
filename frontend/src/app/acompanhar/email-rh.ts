@@ -1,10 +1,11 @@
+import { DecimalPipe } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { afterNextRender, Component, computed, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { firstValueFrom } from 'rxjs';
 
 import { problemaDe } from '../api/diagnostico-api';
-import { quando } from '../compartilhado/formatos';
+import { numero, quando } from '../compartilhado/formatos';
 import { telaDeComputador } from '../compartilhado/util';
 import { assuntoDoLider, EmailPronto, enderecoDoEmail, mensagemDoLider, mensagemParaTodos, ProgramaEmail } from './mensagens-rh';
 import { API_RH, GestaoRh, LiderRh, primeiroNome } from './rh-api';
@@ -31,6 +32,7 @@ const minuscula = (texto: string) => texto.charAt(0).toLowerCase() + texto.slice
  */
 @Component({
   selector: 'app-email-rh',
+  imports: [DecimalPipe],
   styleUrl: './acompanhar.css',
   styles: `
     .dialogo-email {
@@ -190,7 +192,7 @@ const minuscula = (texto: string) => texto.charAt(0).toLowerCase() + texto.slice
                   <p class="mt-2 text-[13px] text-abeto-2">{{ u }}</p>
                 }
 
-                <button type="button" class="mt-2 inline-flex min-h-11 items-center gap-1.5 self-start text-[14px] font-semibold text-abeto underline decoration-linha underline-offset-4 hover:decoration-abeto" [attr.aria-busy]="carregandoPrevia()" [attr.aria-expanded]="!!previa()" aria-controls="previa-do-email" (click)="alternarPrevia()">
+                <button type="button" class="mt-2 inline-flex min-h-12 lg:min-h-11 items-center gap-1.5 self-start text-[14px] font-semibold text-abeto underline decoration-linha underline-offset-4 hover:decoration-abeto" [attr.aria-busy]="carregandoPrevia()" [attr.aria-expanded]="!!previa()" aria-controls="previa-do-email" (click)="alternarPrevia()">
                   {{ carregandoPrevia() ? 'Abrindo o e-mail…' : previa() ? 'Esconder o e-mail' : 'Ver o e-mail' }}
                 </button>
 
@@ -206,7 +208,7 @@ const minuscula = (texto: string) => texto.charAt(0).toLowerCase() + texto.slice
                         <span class="size-4 animate-spin rounded-full border-2 border-white/30 border-t-white" aria-hidden="true"></span>
                         Enviando…
                       } @else {
-                        {{ alvo().tipo === 'um' ? 'Enviar pela plataforma' : 'Enviar para ' + paraPlataforma().length }}
+                        {{ alvo().tipo === 'um' ? 'Enviar pela plataforma' : paraPlataforma().length === 1 ? 'Enviar para 1 líder' : 'Enviar para ' + (paraPlataforma().length | number) + ' líderes' }}
                       }
                     </button>
                   }
@@ -231,7 +233,7 @@ const minuscula = (texto: string) => texto.charAt(0).toLowerCase() + texto.slice
                   @if (alvo().tipo === 'um') {
                     Sai do seu e-mail de trabalho, como uma mensagem sua, com o link pessoal de {{ primeiro() }}. Costuma ser mais aberto, porque vem de alguém conhecido.
                   } @else {
-                    Um e-mail seu, com os {{ ocultos().length }} líderes em cópia oculta (ninguém vê o endereço dos outros). Cada um acha o link pessoal no e-mail do convite.
+                    Um e-mail seu, com os {{ ocultos().length | number }} líderes em cópia oculta (ninguém vê o endereço dos outros). Cada um acha o link pessoal no e-mail do convite.
                   }
                 </p>
 
@@ -248,11 +250,11 @@ const minuscula = (texto: string) => texto.charAt(0).toLowerCase() + texto.slice
                   }
                 </div>
                 <div class="mt-2 flex flex-wrap gap-x-4">
-                  <button type="button" class="inline-flex min-h-11 items-center gap-1.5 text-[14px] font-semibold text-abeto underline decoration-linha underline-offset-4 hover:decoration-abeto" (click)="copiar()">
+                  <button type="button" class="inline-flex min-h-12 lg:min-h-11 items-center gap-1.5 text-[14px] font-semibold text-abeto underline decoration-linha underline-offset-4 hover:decoration-abeto" (click)="copiar()">
                     Copiar a mensagem
                   </button>
                   @if (alvo().tipo === 'todos') {
-                    <button type="button" class="inline-flex min-h-11 items-center gap-1.5 text-[14px] font-semibold text-abeto underline decoration-linha underline-offset-4 hover:decoration-abeto" (click)="copiarEnderecos()">
+                    <button type="button" class="inline-flex min-h-12 lg:min-h-11 items-center gap-1.5 text-[14px] font-semibold text-abeto underline decoration-linha underline-offset-4 hover:decoration-abeto" (click)="copiarEnderecos()">
                       {{ copiouEnderecos() ? 'E-mails copiados' : 'Copiar os e-mails' }}
                     </button>
                   }
@@ -320,7 +322,7 @@ export class EmailRh {
 
   protected readonly titulo = computed(() => {
     const a = this.alvo();
-    return a.tipo === 'um' ? `Para ${a.lider.nome}` : `Lembrar ${a.lideres.length === 1 ? 'o líder que falta' : `os ${a.lideres.length} líderes que faltam`}`;
+    return a.tipo === 'um' ? `Para ${a.lider.nome}` : `Lembrar ${a.lideres.length === 1 ? 'o líder que falta' : `os ${numero(a.lideres.length)} líderes que faltam`}`;
   });
   protected readonly subtitulo = computed(() => {
     const a = this.alvo();
@@ -328,8 +330,8 @@ export class EmailRh {
     const comecaram = a.lideres.filter((l) => l.situacao === 'COMECOU').length;
     const outros = a.lideres.length - comecaram;
     const partes = [
-      comecaram ? `${comecaram} ${comecaram === 1 ? 'começou e não terminou' : 'começaram e não terminaram'}` : '',
-      outros ? `${outros} ainda não ${outros === 1 ? 'começou' : 'começaram'}` : '',
+      comecaram ? `${numero(comecaram)} ${comecaram === 1 ? 'começou e não terminou' : 'começaram e não terminaram'}` : '',
+      outros ? `${numero(outros)} ainda não ${outros === 1 ? 'começou' : 'começaram'}` : '',
     ].filter(Boolean);
     return `${partes.join(' · ')}.`;
   });
@@ -351,9 +353,9 @@ export class EmailRh {
     const convites = livres.length - lembretes;
     const fora = a.lideres.length - livres.length;
     const itens: { texto: string; cor: string; fora: boolean }[] = [];
-    if (lembretes) itens.push({ texto: `${lembretes} ${lembretes === 1 ? 'recebe' : 'recebem'} o lembrete para continuar de onde parou.`, cor: lembrete, fora: false });
-    if (convites) itens.push({ texto: `${convites} ${convites === 1 ? 'recebe' : 'recebem'} o convite com o link pessoal.`, cor: convite, fora: false });
-    if (fora) itens.push({ texto: `${fora} ${fora === 1 ? 'fica' : 'ficam'} de fora: o e-mail voltou ou foi para o spam.`, cor: 'var(--color-travada)', fora: true });
+    if (lembretes) itens.push({ texto: `${numero(lembretes)} ${lembretes === 1 ? 'recebe' : 'recebem'} o lembrete para continuar de onde parou.`, cor: lembrete, fora: false });
+    if (convites) itens.push({ texto: `${numero(convites)} ${convites === 1 ? 'recebe' : 'recebem'} o convite com o link pessoal.`, cor: convite, fora: false });
+    if (fora) itens.push({ texto: `${numero(fora)} ${fora === 1 ? 'fica' : 'ficam'} de fora: o e-mail voltou ou foi para o spam.`, cor: 'var(--color-travada)', fora: true });
     return itens;
   });
 
@@ -459,12 +461,12 @@ export class EmailRh {
       } else {
         const r = await firstValueFrom(this.http.post<{ convites: number; lembretes: number; deFora: number }>(`${base}/lembrar`, null));
         const partes = [
-          r.lembretes ? `${r.lembretes} ${r.lembretes === 1 ? 'lembrete' : 'lembretes'}` : '',
-          r.convites ? `${r.convites} ${r.convites === 1 ? 'convite' : 'convites'}` : '',
+          r.lembretes ? `${numero(r.lembretes)} ${r.lembretes === 1 ? 'lembrete' : 'lembretes'}` : '',
+          r.convites ? `${numero(r.convites)} ${r.convites === 1 ? 'convite' : 'convites'}` : '',
         ].filter(Boolean);
         this.feito.set({
           titulo: `Saindo: ${partes.join(' e ')}`,
-          texto: `Em alguns minutos a entrega aparece na linha do tempo de cada um.${r.deFora ? ` ${r.deFora} ${r.deFora === 1 ? 'ficou' : 'ficaram'} de fora porque o e-mail voltou ou foi para o spam: mande pelo WhatsApp.` : ''}`,
+          texto: `Em alguns minutos a entrega aparece na linha do tempo de cada um.${r.deFora ? ` ${numero(r.deFora)} ${r.deFora === 1 ? 'ficou' : 'ficaram'} de fora porque o e-mail voltou ou foi para o spam: mande pelo WhatsApp.` : ''}`,
         });
         // O envio em lote é em segundo plano: a lista se atualiza de novo logo depois.
         setTimeout(() => this.mudou.emit(), 5000);

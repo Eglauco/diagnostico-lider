@@ -1,8 +1,10 @@
 package br.com.diagnosticolider.admin;
 
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 
 import br.com.diagnosticolider.admin.AdminDtos.PontoCurva;
 import br.com.diagnosticolider.diagnostico.LinhaResumo;
@@ -15,13 +17,25 @@ record Resumo(long total, long concluidos, long emAndamento, Integer indiceMedio
 	private static final List<String> FAIXAS = List.of("TRAVADA", "PLATO", "ASCENSAO");
 
 	static Resumo de(List<LinhaResumo> linhas) {
-		List<PontoCurva> pontos = linhas.stream()
+		List<LinhaResumo> comIndice = linhas.stream()
 			.filter(l -> l.status() == StatusDiagnostico.CONCLUIDO && l.pontuacao() != null)
-			.map(l -> new PontoCurva(l.pontuacao(), l.faixa()))
+			.toList();
+		// Somados por índice e faixa, em ordem de índice: no máximo 101 × 3 linhas, com 5 ou 10 mil líderes.
+		Map<Integer, Map<String, Long>> porIndice = new TreeMap<>();
+		for (LinhaResumo l : comIndice) {
+			porIndice.computeIfAbsent(l.pontuacao(), i -> new TreeMap<>(Comparator.nullsFirst(Comparator.naturalOrder())))
+				.merge(l.faixa(), 1L, Long::sum);
+		}
+		List<PontoCurva> pontos = porIndice.entrySet()
+			.stream()
+			.flatMap(i -> i.getValue()
+				.entrySet()
+				.stream()
+				.map(f -> new PontoCurva(i.getKey(), f.getKey(), f.getValue())))
 			.toList();
 		long concluidos = linhas.stream().filter(l -> l.status() == StatusDiagnostico.CONCLUIDO).count();
-		Integer media = pontos.isEmpty() ? null
-				: (int) Math.round(pontos.stream().mapToInt(PontoCurva::indice).average().orElse(0));
+		Integer media = comIndice.isEmpty() ? null
+				: (int) Math.round(comIndice.stream().mapToInt(LinhaResumo::pontuacao).average().orElse(0));
 
 		Map<String, Long> porFaixa = new LinkedHashMap<>();
 		FAIXAS.forEach(f -> porFaixa.put(f, 0L));

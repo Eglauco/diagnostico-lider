@@ -106,7 +106,15 @@
   stroke-dashoffset: 0;
   filter: drop-shadow(0 0 8px color-mix(in oklab, var(--ap-acento) 50%, transparent));
 }
-.ap-curva-ponto { stroke: var(--ap-fundo); stroke-width: 3; transform-box: fill-box; transform-origin: center; }
+.ap-curva-ponto { stroke: var(--ap-fundo); stroke-width: 3; paint-order: stroke; transform-box: fill-box; transform-origin: center; }
+/* Quantos líderes há na bolinha: o tamanho da fonte vem do desenho (cresce junto com o palco). */
+.ap-curva-numero {
+  fill: var(--ap-tinta);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
 .ap-curva-legenda {
   position: absolute;
   display: flex;
@@ -140,6 +148,7 @@
 .ap-tela[data-pos='agora'] .ap-curva-banda { animation: aparecer 1000ms ease both; animation-delay: calc(1400ms + var(--i) * 200ms); }
 .ap-tela[data-pos='agora'] .ap-curva-divisa { animation: aparecer 800ms ease 1600ms both; }
 .ap-tela[data-pos='agora'] .ap-curva-ponto { animation: ap-cair 900ms var(--ap-calmo) both; animation-delay: calc(1900ms + var(--i) * var(--passo, 90ms)); }
+.ap-tela[data-pos='agora'] .ap-curva-numero { animation: aparecer 600ms ease both; animation-delay: calc(2500ms + var(--i) * var(--passo, 90ms)); }
 .ap-tela[data-pos='agora'] .ap-curva-legenda { animation: ap-legenda 900ms var(--ap-calmo) both; animation-delay: calc(1700ms + var(--i) * 200ms); }
 
 /* ---------------------------------------------------------------------

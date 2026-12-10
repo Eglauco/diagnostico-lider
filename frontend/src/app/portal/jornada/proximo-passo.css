@@ -1,0 +1,86 @@
+.passo {
+  container-type: inline-size;
+}
+.principal {
+  display: grid;
+  gap: 16px;
+  margin-top: 14px;
+}
+/* Com espaço (o cartão largo, não a tela), a capa vai ao lado do texto. */
+@container (min-width: 25rem) {
+  .principal {
+    grid-template-columns: minmax(0, 45fr) minmax(0, 55fr);
+    align-items: center;
+    gap: 24px;
+  }
+}
+.capa {
+  display: block;
+  border-radius: 12px;
+}
+.tipo {
+  margin: 0;
+  color: var(--pl-destaque);
+  font-size: 13px;
+  font-weight: 700;
+}
+.texto .j-titulo {
+  margin-top: 4px;
+  font-size: 24px;
+}
+.linha {
+  margin: 6px 0 0;
+  color: var(--pl-texto-2);
+  font-size: 15px;
+}
+.depois-titulo {
+  margin: 22px 0 4px;
+  color: var(--pl-texto-3);
+  font-size: 13px;
+  font-weight: 700;
+}
+.depois {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.depois li + li {
+  border-top: 1px solid var(--pl-linha);
+}
+.depois a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  padding: 8px 0;
+  color: #fff;
+  text-decoration: none;
+}
+.depois a:hover .mini-nome {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.mini {
+  flex: none;
+  width: 88px;
+  overflow: hidden;
+  border-radius: 8px;
+}
+.mini-texto {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.mini-nome {
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.depois app-icone {
+  color: var(--pl-texto-3);
+}

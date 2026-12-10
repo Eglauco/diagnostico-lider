@@ -1,3 +1,4 @@
+import { DecimalPipe } from '@angular/common';
 import { afterNextRender, Component, computed, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
@@ -34,6 +35,7 @@ interface Avaliada {
  */
 @Component({
   selector: 'app-revisao-importacao',
+  imports: [DecimalPipe],
   styleUrl: '../admin.css',
   template: `
     <dialog #dialogo class="dialogo dialogo-largo" aria-labelledby="revisao-titulo" (close)="fechou.emit()">
@@ -42,7 +44,7 @@ interface Avaliada {
           <div class="min-w-0">
             <h2 id="revisao-titulo" class="display text-[26px] leading-tight font-bold sm:text-[30px]">Revise os líderes</h2>
             <p class="mt-1 truncate text-[14px] text-abeto-2">
-              {{ importacao().arquivo }} · {{ linhas().length }} {{ linhas().length === 1 ? 'linha' : 'linhas' }}
+              {{ importacao().arquivo }} · {{ linhas().length | number }} {{ linhas().length === 1 ? 'linha' : 'linhas' }}
             </p>
           </div>
           <button type="button" class="-mt-1 -mr-2 grid size-11 shrink-0 place-items-center rounded-full text-abeto-2 hover:bg-nevoa hover:text-abeto" aria-label="Fechar sem convidar" (click)="fechar()">
@@ -52,26 +54,26 @@ interface Avaliada {
 
         <div class="flex gap-2 overflow-x-auto px-5 py-3 [scrollbar-width:none] sm:px-7" role="group" aria-label="Mostrar">
           <button type="button" class="chip" [attr.aria-pressed]="filtro() === 'todas'" (click)="mostrar('todas')">
-            Todas <span class="contagem">{{ linhas().length }}</span>
+            Todas <span class="contagem">{{ linhas().length | number }}</span>
           </button>
           <button type="button" class="chip" [attr.aria-pressed]="filtro() === 'ajustar'" (click)="mostrar('ajustar')">
-            Para ajustar <span class="contagem">{{ comErro().length }}</span>
+            Para ajustar <span class="contagem">{{ comErro().length | number }}</span>
           </button>
           @if (fora().length) {
             <button type="button" class="chip" [attr.aria-pressed]="filtro() === 'fora'" (click)="mostrar('fora')">
-              Ficam de fora <span class="contagem">{{ fora().length }}</span>
+              Ficam de fora <span class="contagem">{{ fora().length | number }}</span>
             </button>
           }
         </div>
 
-        <ol class="min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-5 pb-4 sm:px-7">
+        <ol class="relative min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain px-5 pb-4 sm:px-7">
           @for (a of visiveis(); track a.linha.chave) {
             @let l = a.linha;
             @if (a.removida) {
               <!-- Fica no lugar: a lista não pula, e dá para voltar atrás. -->
               <li class="flex items-center justify-between gap-3 rounded-2xl border border-dashed border-linha px-4 py-1.5 text-[14px] text-abeto-2">
                 <span class="min-w-0 truncate">{{ l.nome || 'Linha ' + l.linha }} saiu da lista.</span>
-                <button type="button" class="inline-flex min-h-11 shrink-0 items-center rounded-full px-3 font-semibold text-abeto hover:bg-nevoa-2" (click)="desfazer(l.chave)">
+                <button type="button" class="inline-flex min-h-12 lg:min-h-11 shrink-0 items-center rounded-full px-3 font-semibold text-abeto hover:bg-nevoa-2" (click)="desfazer(l.chave)">
                   Desfazer
                 </button>
               </li>
@@ -168,7 +170,7 @@ interface Avaliada {
         <footer class="border-t border-linha px-5 pt-4 pb-[max(16px,env(safe-area-inset-bottom))] sm:px-7 sm:pb-6">
           <p class="text-[14px] text-abeto-2" aria-live="polite">
             @if (comErro().length) {
-              <span class="font-medium text-travada">{{ comErro().length === 1 ? '1 linha com problema fica' : comErro().length + ' linhas com problema ficam' }} de fora até ser{{ comErro().length === 1 ? '' : 'em' }} corrigida{{ comErro().length === 1 ? '' : 's' }}.</span>
+              <span class="font-medium text-travada">{{ comErro().length === 1 ? '1 linha com problema fica' : (comErro().length | number) + ' linhas com problema ficam' }} de fora até ser{{ comErro().length === 1 ? '' : 'em' }} corrigida{{ comErro().length === 1 ? '' : 's' }}.</span>
             } @else if (prontas().length) {
               Tudo certo. Os convites ficam prontos para envio por e-mail.
             }
@@ -181,7 +183,7 @@ interface Avaliada {
                 <span class="size-5 animate-spin rounded-full border-2 border-white/30 border-t-white" aria-hidden="true"></span>
                 Criando os convites…
               } @else {
-                Convidar {{ prontas().length }} {{ prontas().length === 1 ? 'líder' : 'líderes' }}
+                Convidar {{ prontas().length | number }} {{ prontas().length === 1 ? 'líder' : 'líderes' }}
               }
             </button>
           </div>

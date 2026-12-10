@@ -48,7 +48,7 @@
   <div class="flex min-h-dvh w-full flex-col">
     <!-- Cabeçalho: a marca da empresa e a conta. No computador, as abas ficam no meio, como no painel do administrador. -->
     <header class="sticky top-0 z-30 bg-nevoa/90 backdrop-blur-md lg:border-b lg:border-linha/80">
-      <div class="mx-auto flex min-h-12 w-full max-w-3xl items-center justify-between gap-3 px-5 pt-[max(12px,env(safe-area-inset-top))] pb-3 sm:px-8 lg:h-[72px] lg:max-w-6xl lg:px-6 lg:py-0">
+      <div class="mx-auto flex min-h-12 w-full max-w-3xl items-center justify-between gap-3 px-5 pt-[max(12px,env(safe-area-inset-top))] pb-3 sm:px-8 lg:h-[72px] lg:max-w-pagina lg:py-0">
         <app-marca-empresa class="min-w-0 lg:flex-1" [empresa]="p.empresa" />
 
         <nav class="hidden shrink-0 lg:block" aria-label="Seções">
@@ -70,7 +70,6 @@
               type="button"
               class="grid size-12 place-items-center rounded-full"
               [attr.aria-expanded]="menuAberto()"
-              aria-haspopup="true"
               aria-controls="menu-conta"
               [attr.aria-label]="'Sua conta: ' + (sessao.gestor()?.email ?? '')"
               (click)="menuAberto.set(!menuAberto())"
@@ -98,7 +97,7 @@
       </div>
     </header>
 
-    <main class="mx-auto w-full max-w-3xl flex-1 px-5 pb-10 sm:px-8 lg:max-w-6xl lg:px-6 lg:pt-4" [attr.aria-busy]="atualizando()">
+    <main class="mx-auto w-full max-w-3xl flex-1 px-5 pb-10 sm:px-8 lg:max-w-pagina lg:pt-4" [attr.aria-busy]="atualizando()">
       <!-- A foto da empresa no topo (quando o administrador enviou uma). -->
       @if (p.empresa.capa || p.empresa.fundo) {
         <app-capa-empresa-rh class="mt-2 mb-2 lg:mt-1 lg:mb-4" [empresa]="p.empresa" />
@@ -123,7 +122,8 @@
           <app-resultado-rh
             [resultado]="resultado.value()"
             [carregando]="resultado.isLoading() && !resultado.hasValue()"
-            [erro]="resultado.error() ? 'Não deu para carregar o resultado agora. Tente de novo em instantes.' : null"
+            [erro]="resultado.error() ? 'Não deu para carregar o resultado agora.' : null"
+            (tentar)="resultado.reload()"
             [empresaId]="empresaId()"
             [empresa]="p.empresa.nome"
             [encerraEm]="p.encerraEm"
@@ -138,9 +138,13 @@
               [resultado]="resultado.value()"
               [empresaId]="empresaId()"
               [liderAberto]="liderId()"
+              [conteudoAberto]="conteudoAberto()"
               (abrirLider)="abrirLider($event)"
               (trocarLider)="trocarLider($event)"
               (fecharLider)="fecharLider()"
+              (abrirConteudo)="abrirConteudo($event)"
+              (trocarConteudo)="trocarConteudo($event)"
+              (fecharConteudo)="fecharConteudo()"
               (verParticipacao)="trocarAba('participacao')"
               [secao]="secao()"
               (trocarSecao)="trocarSecao($event)"

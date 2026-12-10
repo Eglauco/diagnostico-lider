@@ -75,13 +75,17 @@ export class PainelRhPagina {
   readonly lider = input<string>();
   /** ?secao=: a seção da aba Desenvolvimento. */
   readonly secao = input<string>();
+  /** ?conteudo=: o painel de um conteúdo aberto na aba Desenvolvimento (o "voltar" do navegador fecha). */
+  readonly conteudo = input<string>();
 
   protected readonly liderId = computed(() => {
     const id = Number(this.lider());
     return Number.isInteger(id) && id > 0 ? id : null;
   });
+  protected readonly conteudoAberto = computed(() => this.conteudo()?.trim() || null);
   /** Abriu o painel por aqui (e não por um endereço colado): fechar volta no histórico. */
   private abriuAqui = false;
+  private abriuConteudoAqui = false;
 
   protected readonly abaAtual = computed<Aba>(() => {
     const aba = this.aba();
@@ -195,6 +199,8 @@ export class PainelRhPagina {
       const nomeDaSecao = aba === 'desenvolvimento' ? NOME_DA_SECAO[this.secao() ?? ''] : undefined;
       const secao = nomeDaSecao ? `${nomeDaSecao} · ${NOME_DA_ABA[aba]}` : NOME_DA_ABA[aba];
       // Com o painel de um líder aberto (linha do tempo ou desenvolvimento), o nome dele vem na frente.
+      // Abrir ou fechar um conteúdo também navega: lê o endereço dele para repor o título depois.
+      this.conteudoAberto();
       const id = this.liderId();
       const lider = id ? this.painel.value()?.participacao.grupos.flatMap((g) => g.lideres).find((l) => l.id === id) : undefined;
       if (nome && estado === 'ok') this.titulo.setTitle(lider ? `${lider.nome} · ${secao} · ${nome}` : `${secao} · ${nome}`);
@@ -248,11 +254,30 @@ export class PainelRhPagina {
     void this.router.navigate([], { queryParams: { lider: id }, queryParamsHandling: 'merge', state: MANTER_ROLAGEM });
   }
 
-  /** Troca a seção da aba Desenvolvimento (e fecha o painel de um líder, se estiver aberto). */
+  protected abrirConteudo(id: string) {
+    this.abriuConteudoAqui = true;
+    void this.router.navigate([], { queryParams: { conteudo: id }, queryParamsHandling: 'merge', state: MANTER_ROLAGEM });
+  }
+
+  protected trocarConteudo(id: string) {
+    void this.router.navigate([], { queryParams: { conteudo: id }, queryParamsHandling: 'merge', replaceUrl: true, state: MANTER_ROLAGEM });
+  }
+
+  protected fecharConteudo() {
+    if (this.abriuConteudoAqui) {
+      this.abriuConteudoAqui = false;
+      history.back();
+      return;
+    }
+    void this.router.navigate([], { queryParams: { conteudo: null }, queryParamsHandling: 'merge', replaceUrl: true, state: MANTER_ROLAGEM });
+  }
+
+  /** Troca a seção da aba Desenvolvimento (e fecha o painel de um líder ou de um conteúdo, se estiver aberto). */
   protected trocarSecao(secao: string) {
     this.abriuAqui = false;
+    this.abriuConteudoAqui = false;
     void this.router.navigate([], {
-      queryParams: { secao: secao === 'visao' ? null : secao, lider: null },
+      queryParams: { secao: secao === 'visao' ? null : secao, lider: null, conteudo: null },
       queryParamsHandling: 'merge',
       replaceUrl: true,
       state: MANTER_ROLAGEM,

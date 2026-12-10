@@ -1,8 +1,9 @@
+import { DecimalPipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 
 import { primeiroNome } from '../rh-api';
 import { DadosDaAba } from './dados-da-aba';
-import { MEDALHAS, NIVEIS_DO_PORTAL, nivelDosPontos, REGRAS_DOS_PONTOS } from './dados-lider';
+import { MEDALHAS, NIVEIS_DO_PORTAL, nivelDosPontos, regrasDosPontos } from './dados-lider';
 import { dataPorExtenso, emQuanto, REGRAS } from './dados-time';
 import { IconeDev } from './icone-dev';
 import { haQuanto, iniciais, SITUACOES } from './situacoes';
@@ -14,7 +15,7 @@ import { haQuanto, iniciais, SITUACOES } from './situacoes';
  */
 @Component({
   selector: 'app-secao-engajamento',
-  imports: [IconeDev],
+  imports: [DecimalPipe, IconeDev],
   host: { class: 'block' },
   templateUrl: './secao-engajamento.html',
   styleUrls: ['./secoes.css', './engajamento.css'],
@@ -30,7 +31,11 @@ export class SecaoEngajamento {
   protected readonly nivelDosPontos = nivelDosPontos;
   protected readonly situacoes = SITUACOES;
   protected readonly medalhas = MEDALHAS;
-  protected readonly regrasDosPontos = REGRAS_DOS_PONTOS;
+  /** Os pontos de concluir vêm de cada categoria do portal. No painel, quem valida o desafio é o gestor (e não quem está lendo). */
+  protected readonly regrasDosPontos = computed(() => {
+    const regras = regrasDosPontos(this.dados.categorias());
+    return this.dados.doPainel() ? regras.map((r) => ({ ...r, por: r.por.replace('por você', 'pelo gestor') })) : regras;
+  });
   protected readonly niveisDoPortal = NIVEIS_DO_PORTAL;
   protected readonly regras = REGRAS;
 
@@ -67,6 +72,10 @@ export class SecaoEngajamento {
 
   protected numero(v: number): string {
     return v.toLocaleString('pt-BR');
+  }
+
+  protected plural(n: number, um: string, varios: string): string {
+    return `${this.numero(n)} ${n === 1 ? um : varios}`;
   }
 
   /** "qui", "4", "dez": o bloco da data da mentoria. */

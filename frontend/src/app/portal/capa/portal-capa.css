@@ -35,7 +35,8 @@
   left: 12px;
   display: -webkit-box;
   overflow: hidden;
-  font-size: clamp(17px, 1.5vw, 27px);
+  /* Quem mostra o cartão menor que numa fileira (o carrossel dos mentores) diminui o nome por aqui. */
+  font-size: var(--pl-capa-nome-tamanho, clamp(17px, 1.5vw, 27px));
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;

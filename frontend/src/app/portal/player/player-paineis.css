@@ -1,4 +1,4 @@
-/* Os painéis do player (volume, aulas, legendas, velocidade, próxima aula) e o cartão do fim. */
+/* Os painéis do player (volume, aulas, materiais, legendas, velocidade e a próxima aula). */
 .pl-volume {
   position: relative;
 }
@@ -47,12 +47,13 @@
   border-radius: 8px;
   background: rgba(38, 40, 44, 0.97);
 }
-.pl-proxima:hover .pl-proxima-cartao {
-  display: grid;
-  gap: 6px;
+@media (hover: hover) {
+  .pl-proxima:hover .pl-proxima-cartao {
+    display: grid;
+    gap: 6px;
+  }
 }
-.pl-proxima-cartao small,
-.pl-fim-cartao small {
+.pl-proxima-cartao small {
   color: var(--pl-destaque);
   font-size: 12px;
   font-weight: 700;
@@ -68,9 +69,10 @@
 .pl-painel-player {
   position: absolute;
   right: 28px;
-  bottom: 118px;
-  max-height: calc(100% - 200px);
+  bottom: calc(var(--pl-borda-baixo) + 96px);
+  max-height: calc(100% - 210px);
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 18px 22px;
   border-radius: 10px;
   background: rgba(38, 40, 44, 0.97);
@@ -91,20 +93,30 @@
 .pl-painel-player .escolhido {
   color: #fff;
 }
-
-.pl-painel-aulas {
-  width: min(520px, calc(100% - 56px));
-}
-.pl-painel-aulas ul {
+.pl-painel-player ul {
   margin: 0 0 16px;
   padding: 0;
   list-style: none;
 }
+.pl-painel-player ul:last-child {
+  margin-bottom: 0;
+}
+.pl-painel-player a:focus-visible,
+.pl-painel-player button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+}
+
+/* As aulas do conteúdo, módulo a módulo, com a avaliação no fim de cada um. */
+.pl-painel-aulas {
+  width: min(520px, calc(100% - 56px));
+}
 .pl-painel-aulas a {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 12px;
-  padding: 10px 12px;
+  min-height: 48px;
+  padding: 8px 12px;
   border-radius: 6px;
   color: rgba(255, 255, 255, 0.8);
   font-size: 15px;
@@ -118,26 +130,102 @@
 .pl-painel-aulas a.atual {
   box-shadow: inset 3px 0 0 var(--pl-destaque);
 }
+.pl-painel-num {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  color: rgba(255, 255, 255, 0.6);
+  font-variant-numeric: tabular-nums;
+}
+.pl-painel-nome {
+  flex: 1;
+  min-width: 0;
+}
 .pl-painel-aulas small {
-  margin-left: auto;
+  flex: none;
   color: rgba(255, 255, 255, 0.55);
 }
+.pl-painel-prova .pl-painel-num {
+  color: var(--pl-destaque);
+}
+.pl-painel-prova .pl-painel-nome {
+  font-weight: 600;
+}
 
+/* Os materiais de apoio da aula: o formato, o nome, o tamanho e o baixar. */
+.pl-painel-materiais {
+  width: min(440px, calc(100% - 56px));
+}
+.pl-material {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 56px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: #fff;
+  text-decoration: none;
+}
+.pl-material:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+.pl-sigla {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+  background: #4b4f57;
+  color: #fff;
+  font: 800 11px/1 var(--pl-fonte);
+  letter-spacing: 0.04em;
+}
+.pl-sigla[data-formato='PDF'] {
+  background: #b4233c;
+}
+.pl-sigla[data-formato='Word'] {
+  background: #2b5797;
+}
+.pl-sigla[data-formato='Excel'] {
+  background: #1e7145;
+}
+.pl-sigla[data-formato='PowerPoint'] {
+  background: #c1501f;
+}
+.pl-material-texto {
+  display: grid;
+  flex: 1;
+  gap: 3px;
+  min-width: 0;
+}
+.pl-material-texto b {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.pl-material-texto small {
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 13px;
+}
+
+/* As legendas que o vídeo tem no Vimeo (o check marca a escolhida). */
 .pl-painel-legendas {
   display: grid;
-  grid-template-columns: repeat(2, minmax(170px, 1fr));
-  gap: 28px;
+  min-width: 240px;
 }
-.pl-painel-legendas p,
 .pl-painel-legendas button {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  min-height: 48px;
   margin: 0;
-  padding: 8px 0;
+  padding: 0 4px;
+  text-align: left;
 }
-.pl-painel-legendas button:not(.escolhido) {
-  padding-left: 26px;
+.pl-painel-legendas button:not(.escolhido) app-icone {
+  visibility: hidden;
 }
 
 .pl-painel-velocidade {
@@ -152,72 +240,48 @@
 .pl-velocidades button {
   display: grid;
   justify-items: center;
+  align-content: start;
   gap: 10px;
+  min-height: 56px;
+  padding: 4px 2px;
 }
 .pl-bolinha {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+}
+.pl-bolinha::before {
+  content: '';
   width: 14px;
   height: 14px;
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.4);
 }
-.pl-velocidades .escolhido .pl-bolinha {
+.pl-velocidades .escolhido .pl-bolinha::before {
   width: 22px;
   height: 22px;
+  box-sizing: border-box;
   border: 4px solid #fff;
   background: var(--pl-destaque);
 }
 
-.pl-fim {
-  position: absolute;
-  right: 36px;
-  bottom: 140px;
-  animation: pl-fim-entra 300ms ease both;
-}
-@keyframes pl-fim-entra {
-  from {
-    opacity: 0;
-    transform: translateY(12px);
+/* No celular, os painéis viram uma folha acima da barra, de ponta a ponta. */
+@media (max-width: 799px) {
+  .pl-painel-player,
+  .pl-painel-aulas,
+  .pl-painel-materiais,
+  .pl-painel-velocidade {
+    right: var(--pl-borda-direita);
+    left: var(--pl-borda-esquerda);
+    bottom: calc(var(--pl-borda-baixo) + 96px);
+    width: auto;
+    max-height: calc(100% - var(--pl-borda-baixo) - 170px);
+    padding: 16px;
   }
-}
-.pl-fim-cartao {
-  display: grid;
-  gap: 8px;
-  width: min(380px, calc(100vw - 72px));
-  padding: 20px 22px;
-  border-radius: 12px;
-  background: rgba(30, 31, 34, 0.96);
-}
-.pl-fim-cartao b {
-  font-size: 18px;
-}
-.pl-fim-cartao span {
-  color: rgba(255, 255, 255, 0.75);
-  font-size: 14px;
-  line-height: 1.45;
-}
-.pl-fim-botoes {
-  display: flex;
-  gap: 10px;
-  margin-top: 6px;
-}
-.pl-fim-principal,
-.pl-fim-secundario {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 42px;
-  padding: 0 18px;
-  border: 0;
-  border-radius: 6px;
-  font: 700 15px/1 var(--pl-fonte);
-  text-decoration: none;
-  cursor: pointer;
-}
-.pl-fim-principal {
-  background: #fff;
-  color: #0b0b0c;
-}
-.pl-fim-secundario {
-  background: rgba(128, 130, 138, 0.42);
-  color: #fff;
+  .pl-velocidades {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    row-gap: 12px;
+  }
 }

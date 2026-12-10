@@ -1,0 +1,77 @@
+/* Os conteúdos do mentor no banner: entre o nome e o botão, na coluna da esquerda, sem cobrir o rosto.
+   O vão nasce com a altura natural deles (o respiro de cima, o título, os cartões na largura que cabe
+   e o respiro até o botão). Se a coluna aperta (um perfil longo numa tela baixa), só o vão encolhe:
+   primeiro o respiro de cima, depois os cartões, e eles saem de cena quando nem 128 px cabem. Os
+   conteúdos continuam a um toque, na página do mentor. */
+.pl-minis-vao {
+  /* Os respiros acima do título e até o botão (menores nas telas baixas, lá embaixo). */
+  --pl-minis-topo: 12px;
+  --pl-minis-respiro: 24px;
+  container: minis / size;
+  display: flex;
+  flex: 0 1 calc(var(--pl-minis-topo) + 25px + min((100cqw - 20px) / 3, 184px) * 9 / 16 + var(--pl-minis-respiro));
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 0;
+}
+.pl-minis {
+  display: none;
+  margin-bottom: var(--pl-minis-respiro);
+}
+/* Cabem três cartões de pelo menos 128 px (16:9, 72 px de altura), com o título (25 px) e o respiro. */
+@container minis (min-height: 121px) and (min-width: 404px) {
+  .pl-minis {
+    display: block;
+  }
+}
+
+.pl-minis-titulo {
+  margin: 0 0 10px;
+  color: rgb(255 255 255 / 0.82);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 8px rgb(0 0 0 / 0.6);
+}
+.pl-minis-lista {
+  /* O nome do conteúdo na medida do cartão pequeno (numa fileira ele é maior). */
+  --pl-capa-nome-tamanho: clamp(14px, 1.05vw, 19px);
+  display: flex;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+/* A largura de cada cartão: um terço do vão, ou o que a altura dele permite, de 128 a 184 px.
+   A coluna do texto deixa o toque passar para o banner, e o link do cartão é de outro componente
+   (a regra dos botões não chega nele): o cartão recebe o mouse de volta, para a prévia e o clique. */
+.pl-minis-lista li {
+  flex: none;
+  width: clamp(128px, min((100cqw - 20px) / 3, (100cqh - 25px - var(--pl-minis-respiro)) * 16 / 9), 184px);
+  pointer-events: auto;
+  border-radius: 10px;
+  box-shadow: 0 14px 30px -14px rgb(0 0 0 / 0.9);
+}
+
+/* Telas baixas no computador (as mesmas do texto): respiros menores, para os conteúdos caberem junto com
+   a especialidade e a frase nos notebooks. */
+@media (min-width: 800px) and (max-height: 880px) {
+  .pl-minis-vao {
+    --pl-minis-topo: 8px;
+    --pl-minis-respiro: 16px;
+  }
+  @container minis (min-height: 113px) and (min-width: 404px) {
+    .pl-minis {
+      display: block;
+    }
+  }
+}
+
+/* Abaixo de 1100 px a coluna do texto chega perto do rosto (e no celular o vão é o próprio rosto). */
+@media (max-width: 1099px) {
+  .pl-minis-vao {
+    display: none;
+  }
+}

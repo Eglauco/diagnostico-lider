@@ -12,7 +12,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.TreeMap;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 
@@ -22,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 import br.com.diagnosticolider.campanha.CodigoCampanha;
 import br.com.diagnosticolider.compartilhado.Datas;
 import br.com.diagnosticolider.compartilhado.NaoEncontradoException;
+import br.com.diagnosticolider.compartilhado.Numeros;
 import br.com.diagnosticolider.compartilhado.RegraNegocioException;
 import br.com.diagnosticolider.diagnostico.Diagnostico;
 import br.com.diagnosticolider.diagnostico.DiagnosticoDimensao;
@@ -38,6 +38,7 @@ import br.com.diagnosticolider.questionario.FaixaResultado;
 import br.com.diagnosticolider.questionario.Opcao;
 import br.com.diagnosticolider.questionario.Pergunta;
 import br.com.diagnosticolider.questionario.QuestionarioVersao;
+import br.com.diagnosticolider.relatorio.RelatorioEmpresaDados.BolinhaNaCurva;
 import br.com.diagnosticolider.relatorio.RelatorioEmpresaDados.Coluna;
 import br.com.diagnosticolider.relatorio.RelatorioEmpresaDados.CurvaGrupo;
 import br.com.diagnosticolider.relatorio.RelatorioEmpresaDados.EtiquetaMedia;
@@ -51,7 +52,6 @@ import br.com.diagnosticolider.relatorio.RelatorioEmpresaDados.OpcaoResumo;
 import br.com.diagnosticolider.relatorio.RelatorioEmpresaDados.Paginacao;
 import br.com.diagnosticolider.relatorio.RelatorioEmpresaDados.Participacao;
 import br.com.diagnosticolider.relatorio.RelatorioEmpresaDados.PerguntaResumo;
-import br.com.diagnosticolider.relatorio.RelatorioEmpresaDados.PontoLider;
 import br.com.diagnosticolider.relatorio.RelatorioEmpresaDados.PorCargo;
 import br.com.diagnosticolider.relatorio.RelatorioEmpresaDados.Referencia;
 
@@ -127,7 +127,7 @@ public class RelatorioEmpresaService {
 	 */
 	public static RelatorioEmpresaDados.Situacao todosResponderam(int convidados) {
 		return new RelatorioEmpresaDados.Situacao("todos responderam",
-				(convidados == 1 ? "O líder convidado respondeu" : "Todos os %d líderes convidados responderam".formatted(convidados))
+				(convidados == 1 ? "O líder convidado respondeu" : "Todos os %s líderes convidados responderam".formatted(Numeros.milhar(convidados)))
 						+ " antes do prazo: a participação está completa.");
 	}
 
@@ -222,9 +222,9 @@ public class RelatorioEmpresaService {
 		var paginas = new Paginacao(pFaixas + 1, pCargos, pDimensoes, pPerguntas, pFaixas, pFaixas + 1);
 
 		String notaVersoes = daVersao.size() == n ? null
-				: ("%d dos %d diagnósticos foram respondidos em outra versão do questionário: entram no índice, nas "
+				: ("%s dos %s diagnósticos foram respondidos em outra versão do questionário: entram no índice, nas "
 						+ "faixas e nas dimensões, mas não na análise por pergunta.")
-					.formatted(n - daVersao.size(), n);
+					.formatted(Numeros.milhar(n - daVersao.size()), Numeros.milhar(n));
 
 		// Os pontos da curva vão em ordem de índice: a ordem de chegada ligaria cada ponto a quem respondeu.
 		List<Lider> pontos = concluidos.stream()
@@ -364,54 +364,87 @@ public class RelatorioEmpresaService {
 
 	// Curva e histograma ---------------------------------------------------
 
-	/** Todos os líderes na curva; índices iguais ficam empilhados, como no painel. */
 	/** Um líder na curva da capa: só o índice e a faixa, sem identificação. */
 	public record Lider(int indice, String faixa) {
 	}
 
+	/** Quantos líderes concluíram com um índice e uma faixa: o grupo na curva da tela, sem identificar ninguém. */
+	public record LideresNoIndice(int indice, String faixa, long quantidade) {
+
+		/** Os líderes somados por índice e faixa, em ordem de índice. */
+		public static List<LideresNoIndice> somar(List<Lider> lideres) {
+			return lideres.stream()
+				.collect(Collectors.groupingBy(l -> l, Collectors.counting()))
+				.entrySet()
+				.stream()
+				.map(e -> new LideresNoIndice(e.getKey().indice(), e.getKey().faixa(), e.getValue()))
+				.sorted(Comparator.comparingInt(LideresNoIndice::indice)
+					.thenComparing(LideresNoIndice::faixa, Comparator.nullsFirst(Comparator.naturalOrder())))
+				.toList();
+		}
+
+	}
+
+	/** O número ao lado de cada bolinha da curva, em px (o desenho sai do tamanho da página). */
+	static final double FONTE_DO_NUMERO = 11;
+
+	/**
+	 * O grupo na curva, como na tela (CurvaCarreira.bolinhas): uma bolinha por trecho do índice, com a
+	 * área proporcional à quantidade de líderes e a cor da faixa de quem é maioria no trecho, e o número
+	 * ao lado (CurvaCarreira.rotular). Serve para 5 ou 10 mil líderes: são no máximo 10 bolinhas. A
+	 * etiqueta da média fica embaixo da curva e das bolinhas; os números desviam dela e da linha dela.
+	 */
 	public static CurvaGrupo curva(List<Lider> concluidos, int mediaDoGrupo) {
 		var desenho = CurvaCarreira.desenhar(LARGURA_CURVA, ALTURA_CURVA, mediaDoGrupo);
-		int n = concluidos.size();
-		double raio = n <= 25 ? 6.5 : n <= 80 ? 5 : 3.5;
-		Map<Integer, List<Lider>> porIndice = concluidos.stream()
-			.collect(Collectors.groupingBy(Lider::indice, TreeMap::new, Collectors.toList()));
+		long[] quantidades = new long[CurvaCarreira.TRECHOS];
+		List<Map<String, Long>> faixas = IntStream.range(0, CurvaCarreira.TRECHOS)
+			.mapToObj(t -> (Map<String, Long>) new LinkedHashMap<String, Long>())
+			.toList();
+		for (Lider l : concluidos) {
+			int trecho = CurvaCarreira.trecho(l.indice());
+			quantidades[trecho]++;
+			faixas.get(trecho).merge(l.faixa(), 1L, Long::sum);
+		}
+		var bolinhas = CurvaCarreira.bolinhas(LARGURA_CURVA, ALTURA_CURVA, quantidades,
+				CurvaCarreira.medidas(LARGURA_CURVA, ALTURA_CURVA));
 
-		// A média cai onde as bolinhas se concentram: a etiqueta vai para a área livre embaixo da
-		// curva (as pilhas sempre sobem a partir dela). Só se a curva passar baixa demais ali
-		// (média muito alta), a etiqueta volta para o alto e as pilhas desviam dela.
+		// A etiqueta da média vai para a área embaixo da curva, abaixo das bolinhas que passam por ali.
+		// Só se não couber (média muito alta: ali a curva passa baixa), ela volta para o alto.
 		double meia = ETIQUETA_LARGURA / 2;
 		double centro = Math.clamp(desenho.voce().x(), 10 + meia, LARGURA_CURVA - 10 - meia);
-		double curvaMaisBaixa = 0;
+		double maisBaixo = 0;
 		for (double x = centro - meia; x <= centro + meia; x += 4) {
-			curvaMaisBaixa = Math.max(curvaMaisBaixa, CurvaCarreira.yNoX(LARGURA_CURVA, ALTURA_CURVA, x));
+			maisBaixo = Math.max(maisBaixo, CurvaCarreira.yNoX(LARGURA_CURVA, ALTURA_CURVA, x) + 2);
 		}
-		double yEmbaixo = Math.max(curvaMaisBaixa + raio + 6, desenho.base() - ETIQUETA_ALTURA - 16);
+		for (var b : bolinhas) {
+			if (b.x() + b.r() > centro - meia && b.x() - b.r() < centro + meia) {
+				maisBaixo = Math.max(maisBaixo, b.y() + b.r());
+			}
+		}
+		double yEmbaixo = Math.max(maisBaixo + 6, desenho.base() - ETIQUETA_ALTURA - 16);
 		boolean embaixo = yEmbaixo + ETIQUETA_ALTURA <= desenho.base() - 4;
 		EtiquetaMedia media = embaixo
 				? new EtiquetaMedia(arredondar(centro), arredondar(yEmbaixo), arredondar(desenho.voce().y()), desenho.base())
 				: new EtiquetaMedia(arredondar(centro), 0, ETIQUETA_ALTURA, desenho.base());
 
-		// Pilhas de quem tem o mesmo índice: o passo encolhe para nenhuma sair do desenho (nem
-		// cobrir a etiqueta, quando ela está no alto).
-		double passo = raio * 2 - 1;
-		for (var pilha : porIndice.entrySet()) {
-			if (pilha.getValue().size() > 1) {
-				var base = CurvaCarreira.ponto(LARGURA_CURVA, ALTURA_CURVA, pilha.getKey());
-				boolean sobEtiqueta = !embaixo && Math.abs(base.x() - centro) < meia + raio;
-				double topo = sobEtiqueta ? ETIQUETA_ALTURA + 4 + raio : raio + 2;
-				passo = Math.min(passo, Math.max(0, (base.y() - topo) / (pilha.getValue().size() - 1)));
-			}
+		List<String> textos = bolinhas.stream().map(b -> CurvaCarreira.textoDaQuantidade(b.quantidade())).toList();
+		var livres = List.of(new CurvaCarreira.Livre(media.x() - meia, media.y(), ETIQUETA_LARGURA, ETIQUETA_ALTURA),
+				new CurvaCarreira.Livre(desenho.voce().x(), media.linhaDe(), 0, media.linhaAte() - media.linhaDe()));
+		var numeros = CurvaCarreira.rotular(LARGURA_CURVA, ALTURA_CURVA, bolinhas,
+				textos.stream().map(t -> CurvaCarreira.tamanhoDoNumero(t, FONTE_DO_NUMERO)).toList(), 3, 4, livres);
+		List<BolinhaNaCurva> desenhadas = new ArrayList<>();
+		for (int i = 0; i < bolinhas.size(); i++) {
+			var b = bolinhas.get(i);
+			String faixa = faixas.get(b.trecho())
+				.entrySet()
+				.stream()
+				.max(Map.Entry.comparingByValue())
+				.map(Map.Entry::getKey)
+				.orElse("");
+			desenhadas.add(new BolinhaNaCurva(arredondar(b.x()), arredondar(b.y()), arredondar(b.r()), faixa, textos.get(i),
+					arredondar(numeros.get(i).x()), arredondar(numeros.get(i).y())));
 		}
-		double passoFinal = passo;
-		List<PontoLider> pontos = new ArrayList<>();
-		porIndice.forEach((indice, grupo) -> {
-			var ponto = CurvaCarreira.ponto(LARGURA_CURVA, ALTURA_CURVA, indice);
-			for (int k = 0; k < grupo.size(); k++) {
-				pontos.add(new PontoLider(arredondar(ponto.x()), arredondar(ponto.y() - k * passoFinal),
-						grupo.get(k).faixa()));
-			}
-		});
-		return new CurvaGrupo(desenho, pontos, raio, media);
+		return new CurvaGrupo(desenho, desenhadas, media);
 	}
 
 	private static List<Coluna> histograma(List<Integer> indices, List<FaixaResultado> faixas) {
@@ -482,11 +515,11 @@ public class RelatorioEmpresaService {
 		}
 
 		String adesao = participacao.emAndamento() == 0 ? "Todos os que começaram foram até o fim."
-				: "%d %s e não %s: um lembrete costuma aumentar a participação.".formatted(participacao.emAndamento(),
+				: "%s %s e não %s: um lembrete costuma aumentar a participação.".formatted(Numeros.milhar(participacao.emAndamento()),
 						participacao.emAndamento() == 1 ? "líder começou" : "líderes começaram",
 						participacao.emAndamento() == 1 ? "terminou" : "terminaram");
 		lista.add(new Destaque("neutro",
-				"%d de %d líderes concluíram o diagnóstico (%d%%)".formatted(n, participacao.iniciaram(),
+				"%s de %s líderes concluíram o diagnóstico (%d%%)".formatted(Numeros.milhar(n), Numeros.milhar(participacao.iniciaram()),
 						participacao.taxaConclusao()),
 				"%s Tempo mediano de resposta: %s.".formatted(adesao, participacao.tempoMediano())));
 		return lista;

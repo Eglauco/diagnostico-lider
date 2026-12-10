@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Você entra com a senha do painel</title>
+</head>
+<!-- Alguém da equipe do painel pediu um código do Portal do Líder (para criar o acesso ou trocar a
+     senha). Não precisa: entra com o e-mail e a senha do painel, e troca a senha por lá. A mesma
+     marca do e-mail do código; estilos inline e tabelas, que todo cliente de e-mail entende. -->
+<body style="margin:0;padding:0;background:#EEF1F6;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0B2A55;">
+<span style="display:none;max-height:0;overflow:hidden;opacity:0;"
+      th:text="${a.cadastro} ? 'Você não precisa de código: entre no portal com o e-mail e a senha do painel.' : 'A sua senha do portal é a mesma do painel: é lá que você troca.'">Resumo.</span>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#EEF1F6;">
+  <tr>
+    <td align="center" style="padding:32px 16px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#FFFFFF;border-radius:20px;">
+        <!-- A marca: ALÊ forte, PRATES leve, e o nome do portal em verde -->
+        <tr>
+          <td style="padding:28px 32px 0;">
+            <p style="margin:0;font-size:24px;line-height:1;letter-spacing:0.01em;color:#0B2A55;"><b style="font-weight:800;">ALÊ</b> <span style="font-weight:300;">PRATES</span></p>
+            <p style="margin:8px 0 0;font-size:12px;line-height:1.4;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#1E9E55;">Portal do Líder</p>
+          </td>
+        </tr>
+
+        <tr>
+          <td style="padding:24px 32px 0;">
+            <h1 style="margin:0;font-size:26px;line-height:1.2;font-weight:700;letter-spacing:-0.02em;">Você entra com a senha do painel</h1>
+            <p style="margin:14px 0 0;font-size:15px;line-height:1.55;color:#4B5E7E;">
+              <span th:text="${a.nome} != null ? |Olá, ${a.nome}.| : 'Olá.'">Olá, Ana.</span>
+              <span th:if="${a.cadastro}">Você pediu um código para criar o acesso ao Portal do Líder, mas não precisa dele: como você é da equipe do painel, já entra no portal com o mesmo e-mail e a mesma senha de lá.</span>
+              <span th:unless="${a.cadastro}">Você pediu para trocar a senha do Portal do Líder. Como você é da equipe do painel, a senha do portal é a mesma do painel: é lá que você troca, e a nova vale nos dois.</span>
+            </p>
+
+            <!-- O botão: tabela com fundo, para aparecer até onde o arredondado não aparece -->
+            <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:22px;">
+              <tr>
+                <td style="border-radius:999px;background:#0B2A55;">
+                  <a th:href="${a.portal}" href="#" style="display:inline-block;padding:14px 26px;font-size:15px;line-height:1.2;font-weight:700;color:#FFFFFF;text-decoration:none;border-radius:999px;">Entrar no Portal do Líder</a>
+                </td>
+              </tr>
+            </table>
+
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:24px;background:#F2F5FA;border-radius:16px;">
+              <tr>
+                <td style="padding:18px 20px;">
+                  <p style="margin:0;font-size:15px;line-height:1.4;font-weight:700;color:#0B2A55;">Para trocar a senha</p>
+                  <p style="margin:6px 0 0;font-size:14px;line-height:1.55;color:#4B5E7E;">
+                    Entre no <a th:href="${a.painel}" href="#" style="color:#0B2A55;font-weight:600;">painel</a> e use “Trocar minha senha”, no menu da sua conta. A senha nova vale no painel e no portal.
+                  </p>
+                  <p style="margin:8px 0 0;font-size:14px;line-height:1.55;color:#4B5E7E;">
+                    Esqueceu a senha do painel? Peça a outra pessoa da equipe para definir uma nova em “Usuários do painel”.
+                  </p>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+
+        <!-- Rodapé -->
+        <tr>
+          <td style="padding:28px 32px 28px;">
+            <p style="margin:0;padding-top:18px;border-top:1px solid #DCE3EE;font-size:12px;line-height:1.5;color:#7A8AA6;">
+              Se não foi você que pediu, ignore este e-mail: nada mudou na sua conta.
+              O portal fica em <a th:href="${a.portal}" th:text="${a.portal}" href="#" style="color:#0B2A55;">o endereço do portal</a>.
+            </p>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+</body>
+</html>
