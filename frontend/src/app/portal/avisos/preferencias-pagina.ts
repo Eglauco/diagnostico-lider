@@ -88,11 +88,17 @@ const CATEGORIAS: OpcaoDoSino[] = [
               <span class="chave-trilho" aria-hidden="true"><span class="chave-bola"></span></span>
             </button>
           </div>
+          <!-- Ligado sem data: o envio ainda não começou no servidor (RESUMO_SEMANAL_ATIVO). Enquanto salva, a
+               página ainda não sabe a data: fica só "Ligado." para não piscar um aviso que logo some. -->
           <p class="j-texto proximo">
-            @if (p.resumoSemanal && p.proximoResumo) {
-              O próximo chega na {{ p.proximoResumo }}.
-            } @else {
+            @if (!p.resumoSemanal) {
               Desligado: você não recebe o resumo por e-mail. Os avisos continuam no sino.
+            } @else if (p.proximoResumo) {
+              O próximo chega na {{ p.proximoResumo }}.
+            } @else if (salvando()) {
+              Ligado.
+            } @else {
+              Ligado. O envio do resumo ainda não começou: por enquanto, os avisos chegam no sino.
             }
           </p>
           <div class="j-acoes">
