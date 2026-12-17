@@ -1,0 +1,187 @@
+
+<a class="voltar" routerLink="/portal-lider/store"><app-icone nome="voltar" [tamanho]="20" />Store</a>
+
+@if (item(); as it) {
+  @let e = estado()!;
+  <!-- No computador, as fotos à esquerda (a coluna tem a largura exata do mosaico) e, ao lado, o nome, o preço e o
+       botão, que acompanham a rolagem; o que você recebe e os detalhes ficam embaixo das fotos. No celular, uma coluna
+       nesta ordem: fotos, nome, preço e detalhes. -->
+  <article class="grade-item" [attr.data-arranjo]="arranjo()" aria-labelledby="item-titulo">
+    <div class="midia">
+      @if (it.fotos.length) {
+        <app-galeria-do-item [fotos]="it.fotos" [novo]="it.novo" />
+      } @else {
+        <div class="vitrine" [style.--cor]="cor">
+          <app-miniatura-do-item [item]="it" [tamanho]="96" />
+          @if (it.novo) {
+            <span class="novo">Novo</span>
+          }
+        </div>
+      }
+    </div>
+
+    <div class="lado">
+      <div class="topo-do-item">
+        <h1 id="item-titulo">{{ it.nome }}</h1>
+        <p class="resumo">{{ it.resumo }}</p>
+      </div>
+      <!-- A ação: o preço, o estado e o botão (preso embaixo no celular). -->
+      <aside class="acao" aria-labelledby="acao-titulo">
+        <div class="acao-cartao j-cartao">
+          <h2 id="acao-titulo" class="sr-only">Trocar</h2>
+          <p class="preco grande"><app-icone nome="credito" [tamanho]="26" />{{ creditos(it.preco) }}</p>
+          <p class="situacao {{ e.situacao }}"><app-icone [nome]="icone()" [tamanho]="18" />{{ e.titulo }}</p>
+          @if (restam(); as ed) {
+            <p class="restam"><app-icone nome="selo" [tamanho]="16" />Restam {{ ed.restam }} dos {{ ed.total }} exemplares {{ ed.periodo === 'por trimestre' ? 'deste trimestre' : 'deste ano' }}</p>
+          }
+          @if (e.barra) {
+            <div
+              class="barra acao-barra"
+              role="progressbar"
+              aria-label="Quanto do preço o seu saldo já cobre"
+              aria-valuemin="0"
+              [attr.aria-valuemax]="it.preco"
+              [attr.aria-valuenow]="it.preco - e.faltam"
+              [attr.aria-valuetext]="fmt(it.preco - e.faltam) + ' de ' + creditos(it.preco)"
+            >
+              <span [style.width.%]="e.progresso * 100"></span>
+            </div>
+          }
+          <p class="estado-texto">{{ e.texto }}</p>
+          <p class="saldo-linha">
+            Seu saldo: <strong>{{ creditos(loja.saldo()) }}</strong>
+            @if (e.situacao === 'trocar') {
+              <span> · depois da troca, {{ fmt(loja.saldo() - it.preco) }}</span>
+            }
+          </p>
+          @if (eMeta() && e.situacao !== 'trocar') {
+            <p class="selo-meta"><app-icone nome="alvo" [tamanho]="16" />Esta é a sua meta</p>
+          }
+
+          <div class="botoes">
+            <p class="botoes-preco" aria-hidden="true">
+              <span class="preco"><app-icone nome="credito" [tamanho]="16" />{{ fmt(it.preco) }}</span>
+              <span>{{ e.titulo }}</span>
+            </p>
+            @switch (e.situacao) {
+              @case ('trocar') {
+                <button type="button" class="j-botao j-botao-verde" (click)="troca.abrir(it, $event.currentTarget)">
+                  Trocar por {{ creditos(it.preco) }}
+                </button>
+              }
+              @case ('esgotado') {
+                <button type="button" class="j-botao j-botao-cinza" [attr.aria-pressed]="loja.avisos().has(it.id)" (click)="loja.avisar(it.id)">
+                  <app-icone [nome]="loja.avisos().has(it.id) ? 'ok' : 'sino'" [tamanho]="18" />
+                  {{ loja.avisos().has(it.id) ? 'Vamos avisar você' : 'Avise-me quando voltar' }}
+                </button>
+              }
+              @case ('em-breve') {
+                <button type="button" class="j-botao j-botao-cinza" [attr.aria-pressed]="loja.avisos().has(it.id)" (click)="loja.avisar(it.id)">
+                  <app-icone [nome]="loja.avisos().has(it.id) ? 'ok' : 'sino'" [tamanho]="18" />
+                  {{ loja.avisos().has(it.id) ? 'Vamos avisar você' : 'Avise-me quando abrir' }}
+                </button>
+              }
+              @case ('limite') {}
+              @case ('consulta') {}
+              @default {
+                @if (eMeta()) {
+                  <button type="button" class="j-botao j-botao-cinza" (click)="loja.fixarMeta(null)">Tirar da minha meta</button>
+                } @else {
+                  <button type="button" class="j-botao j-botao-verde" (click)="loja.fixarMeta(it.id)">
+                    <app-icone nome="alvo" [tamanho]="18" />Fixar como minha meta
+                  </button>
+                }
+              }
+            }
+          </div>
+          @if (e.situacao === 'quase' || e.situacao === 'adiante') {
+            <p class="nota">
+              {{ loja.meta() && !eMeta() ? 'Fixar este item troca a sua meta atual.' : 'A meta aparece no topo da Store, com quanto falta.' }}
+            </p>
+          }
+        </div>
+      </aside>
+    </div>
+
+    <div class="detalhes">
+      <section class="bloco" aria-labelledby="recebe-titulo">
+        <h2 id="recebe-titulo">O que você recebe</h2>
+        <ul class="recebe">
+          @for (r of it.recebe; track $index) {
+            <li><app-icone nome="ok" [tamanho]="18" />{{ r }}</li>
+          }
+        </ul>
+      </section>
+
+      <dl class="fatos">
+        <div>
+          <dt><app-icone nome="relogio" [tamanho]="18" />Quando chega</dt>
+          <dd>{{ it.quando }}</dd>
+        </div>
+        <div>
+          <dt><app-icone [nome]="it.entrega === 'fisico' ? 'caminhao' : 'pessoa'" [tamanho]="18" />Quem entrega</dt>
+          <dd>{{ it.quem }}</dd>
+        </div>
+        @if (it.limite) {
+          <div>
+            <dt><app-icone nome="cadeado" [tamanho]="18" />Limite</dt>
+            <dd>{{ it.limite }}</dd>
+          </div>
+        }
+        @if (it.edicao; as ed) {
+          <div>
+            <dt><app-icone nome="selo" [tamanho]="18" />Edição limitada</dt>
+            <dd>
+              {{ fmt(ed.total) }} exemplares {{ ed.periodo }}{{ restamPoucos(ed) ? '; restam ' + ed.restam : '' }}
+            </dd>
+          </div>
+        }
+        <div>
+          <dt><app-icone nome="devolver" [tamanho]="18" />Se mudar de ideia</dt>
+          <dd>{{ it.cancelamento }}</dd>
+        </div>
+        @if (it.escolha === 'turma' && it.opcoes.length) {
+          <div class="largo">
+            <dt><app-icone nome="calendario" [tamanho]="18" />{{ it.etapas[0]?.startsWith('Horário') ? 'Horários abertos' : 'Próximas turmas' }}</dt>
+            <dd>
+              <ul class="datas">
+                @for (o of it.opcoes; track o.id) {
+                  <li>
+                    <span>{{ o.rotulo }}</span><span [class.escasso]="o.restam">{{ o.detalhe }}</span>
+                  </li>
+                }
+              </ul>
+            </dd>
+          </div>
+        }
+      </dl>
+    </div>
+  </article>
+
+  <section class="secao-loja perto" aria-labelledby="perto-titulo">
+    <h2 id="perto-titulo">Perto do seu saldo</h2>
+    <ul class="itens">
+      @for (p of perto(); track p.id) {
+        <li><app-cartao-do-item [item]="p" /></li>
+      }
+    </ul>
+  </section>
+
+  <app-troca-dialogo #troca />
+} @else if (!loja.pronta()) {
+  @if (loja.erro(); as e) {
+    <div class="j-cartao estado-da-pagina" role="alert">
+      <p class="j-texto">{{ e }}</p>
+      <div class="j-acoes">
+        <button type="button" class="j-botao j-botao-verde" (click)="loja.carregar()">Tentar de novo</button>
+      </div>
+    </div>
+  } @else {
+    <p class="estado-da-pagina carregando" role="status"><span class="girando" aria-hidden="true"></span>Abrindo o item…</p>
+  }
+} @else {
+  <div class="falha">
+    <p>Não achamos esse item. Ele pode ter saído do catálogo.</p>
+    <a class="j-botao j-botao-verde" routerLink="/portal-lider/store">Ver a Store</a>
+  </div>
+}

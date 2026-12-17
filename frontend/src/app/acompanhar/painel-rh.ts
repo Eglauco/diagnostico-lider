@@ -32,6 +32,9 @@ const NOME_DA_SECAO: Record<string, string> = {
   conteudos: 'Conteúdos',
   metas: 'Metas e PDI',
   engajamento: 'Engajamento',
+  ranking: 'Ranking',
+  store: 'Store',
+  comunidade: 'Comunidade',
   impacto: 'Impacto',
 };
 

@@ -1,24 +1,14 @@
 import { Component, computed, input, signal } from '@angular/core';
 
-import {
-  diaEMes,
-  SemanaDaJornada,
-  SituacaoDaSemana,
-  tempo,
-  tempoPorExtenso,
-} from './contas-da-jornada';
+import { diaEMes, SemanaDaJornada, tempo, tempoPorExtenso } from './contas-da-jornada';
 
-const SITUACOES: Record<SituacaoDaSemana, string> = {
-  'no-ritmo': 'No ritmo',
-  abaixo: 'Abaixo da meta',
-  pausa: 'Em pausa',
-  'em-curso': 'Em andamento',
-};
+/** Até 30 minutos, a escala fica nos 30: uma semana de 2 minutos não enche a barra. */
+const ESCALA_MINIMA = 30;
 
 /**
- * As semanas lado a lado, do zero para cima, com a linha da meta: verde na semana cumprida, neutra na
- * que ficou abaixo (nunca vermelha), listrada na pausa e com contorno na semana em curso. Fora do modo
- * compacto, os rótulos das semanas, o tempo desta semana e a tabela com os números.
+ * As semanas lado a lado, do zero para cima, com o tempo de estudo de cada uma (a semana em curso com
+ * contorno). Fora do modo compacto, os rótulos das semanas, o tempo desta semana e a tabela com os
+ * números.
  */
 @Component({
   selector: 'app-barras-das-semanas',
@@ -26,12 +16,9 @@ const SITUACOES: Record<SituacaoDaSemana, string> = {
     <figure class="grafico" [class.compacto]="compacto()">
       <figcaption class="sr-only">{{ resumo() }}</figcaption>
       <div class="area" aria-hidden="true">
-        <div class="meta" [style.bottom.%]="alturaDaMeta()">
-          <span>meta {{ metaAtual() }} min</span>
-        </div>
         <ol class="barras">
           @for (b of barras(); track b.segunda) {
-            <li [class]="'b-' + b.situacao" [title]="b.titulo">
+            <li [class.esta]="b.k === 0" [title]="b.titulo">
               @if (b.k === 0 && !compacto() && b.minutos >= 0.5) {
                 <span class="valor" [style.bottom.%]="b.altura">{{ tempo(b.minutos) }}</span>
               }
@@ -62,8 +49,6 @@ const SITUACOES: Record<SituacaoDaSemana, string> = {
             <tr>
               <th scope="col">Semana</th>
               <th scope="col">Tempo</th>
-              <th scope="col">Meta</th>
-              <th scope="col">Situação</th>
             </tr>
           </thead>
           <tbody>
@@ -71,8 +56,6 @@ const SITUACOES: Record<SituacaoDaSemana, string> = {
               <tr>
                 <th scope="row">{{ b.k === 0 ? 'Esta semana' : 'De ' + b.rotulo }}</th>
                 <td>{{ tempo(b.minutos) }}</td>
-                <td>{{ b.meta }} min</td>
-                <td>{{ situacoes[b.situacao] }}</td>
               </tr>
             }
           </tbody>
@@ -124,25 +107,11 @@ const SITUACOES: Record<SituacaoDaSemana, string> = {
       display: block;
       min-height: 3px;
       border-radius: 4px 4px 0 0;
-      background: rgba(255, 255, 255, 0.42);
-    }
-    .b-no-ritmo .barra {
       background: var(--pl-destaque);
     }
-    .b-em-curso .barra {
+    .esta .barra {
       background: rgba(255, 255, 255, 0.16);
       box-shadow: inset 0 0 0 2px #fff;
-    }
-    .b-pausa {
-      background: repeating-linear-gradient(
-        135deg,
-        rgba(255, 255, 255, 0.08) 0 4px,
-        transparent 4px 9px
-      );
-      border-radius: 4px 4px 0 0;
-    }
-    .b-pausa .barra {
-      background: rgba(255, 255, 255, 0.3);
     }
     /* O tempo da semana atual, logo acima da barra dela. */
     .valor {
@@ -167,28 +136,6 @@ const SITUACOES: Record<SituacaoDaSemana, string> = {
       .barras li:nth-last-child(even) .eixo {
         visibility: hidden;
       }
-    }
-    .meta {
-      position: absolute;
-      left: 0;
-      right: 0;
-      z-index: 1;
-      border-top: 2px dashed rgba(255, 255, 255, 0.75);
-      pointer-events: none;
-    }
-    .meta span {
-      position: absolute;
-      left: 0;
-      bottom: 4px;
-      padding: 0 4px;
-      border-radius: 4px;
-      background: var(--pl-superficie);
-      color: var(--pl-texto-2);
-      font-size: 11px;
-      font-weight: 600;
-    }
-    .compacto .meta span {
-      display: none;
     }
     .tabela-botao {
       min-height: 48px;
@@ -242,33 +189,31 @@ export class BarrasDasSemanas {
   readonly compacto = input(false);
 
   protected readonly tempo = tempo;
-  protected readonly situacoes = SITUACOES;
   protected readonly comTabela = signal(false);
 
-  protected readonly metaAtual = computed(() => this.semanas().at(-1)?.meta ?? 30);
-  private readonly escala = computed(() => {
-    const maior = Math.max(this.metaAtual(), ...this.semanas().map((s) => s.minutos));
-    return maior * 1.15;
-  });
-  protected readonly alturaDaMeta = computed(() => (this.metaAtual() / this.escala()) * 100);
+  private readonly escala = computed(
+    () => Math.max(ESCALA_MINIMA, ...this.semanas().map((s) => s.minutos)) * 1.15,
+  );
   protected readonly barras = computed(() =>
     this.semanas().map((s) => ({
       ...s,
       altura: s.minutos >= 0.5 ? Math.max(3, (s.minutos / this.escala()) * 100) : 0,
       rotulo: diaEMes(s.segunda),
-      titulo: `${s.k === 0 ? 'Esta semana' : `Semana de ${diaEMes(s.segunda)}`}: ${tempo(s.minutos)} (meta ${s.meta} min)`,
+      titulo: `${s.k === 0 ? 'Esta semana' : `Semana de ${diaEMes(s.segunda)}`}: ${tempo(s.minutos)}`,
     })),
   );
   protected readonly barrasAoContrario = computed(() => [...this.barras()].reverse());
   protected readonly resumo = computed(() => {
     const lista = this.semanas();
-    const noRitmo = lista.filter((s) => s.situacao === 'no-ritmo').length;
     const esta = lista.at(-1);
-    const daSemana = esta
-      ? ` Esta semana: ${tempoPorExtenso(esta.minutos)} de ${esta.meta} minutos.`
-      : '';
+    const daSemana = esta ? ` Esta semana: ${tempoPorExtenso(esta.minutos)}.` : '';
     // Com uma semana só (a primeira), a contagem seria "Últimas 1 semanas": basta a frase desta semana.
     if (lista.length <= 1) return daSemana.trim() || 'Sem semanas de estudo ainda.';
-    return `Últimas ${lista.length} semanas: ${noRitmo} no ritmo.${daSemana}`;
+    const total = lista.reduce((t, s) => t + s.minutos, 0);
+    const comEstudo = lista.filter((s) => s.minutos >= 0.5).length;
+    const quantas = comEstudo === 1 ? '1 semana' : `${comEstudo} semanas`;
+    return comEstudo
+      ? `Últimas ${lista.length} semanas: ${tempoPorExtenso(total)} de estudo, em ${quantas}.${daSemana}`
+      : `Últimas ${lista.length} semanas: nenhum estudo ainda.${daSemana}`;
   });
 }

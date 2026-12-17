@@ -1,15 +1,11 @@
 package br.com.diagnosticolider.apresentador;
 
 import java.io.IOException;
-import java.time.Duration;
 
-import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestPart;
@@ -52,16 +48,6 @@ class ApresentadorController {
 	@DeleteMapping("/api/admin/apresentador/logo")
 	ApresentadorService.Marca removerLogo() {
 		return service.removerLogo();
-	}
-
-	@GetMapping("/api/public/apresentador/logo-v{versao}.png")
-	ResponseEntity<byte[]> logo(@PathVariable int versao) {
-		return service.lerLogo(versao)
-			.map(png -> ResponseEntity.ok()
-				.contentType(MediaType.IMAGE_PNG)
-				.cacheControl(CacheControl.maxAge(Duration.ofDays(365)).cachePublic().immutable())
-				.body(png))
-			.orElseGet(() -> ResponseEntity.notFound().build());
 	}
 
 }

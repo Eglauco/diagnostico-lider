@@ -57,6 +57,9 @@ public class ConteudoAdminService {
 
 	private static final int MAXIMO_MATERIAIS = 8;
 
+	/** A pergunta para começar a conversa (o mesmo LIMITE_DA_PERGUNTA_PARA_COMECAR do painel). */
+	static final int PERGUNTA_PARA_COMECAR = 300;
+
 	private static final Map<String, String> TIPOS_DE_MATERIAL = Map.of(
 			"pdf", "application/pdf",
 			"docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -110,7 +113,7 @@ public class ConteudoAdminService {
 	ConteudoResumo resumo(Conteudo c) {
 		List<Aula> aulas = c.aulas();
 		return new ConteudoResumo(c.getId(), c.getSlug(), CategoriaDoConteudo.de(c.getCategoria()), c.getNome(), c.getEstado(), c.getEstreia(), arquivos.capa(c),
-				c.getCapaExemplo(), c.getModulos().size(), aulas.size(), (int) aulas.stream().filter(a -> !a.temVideo()).count(),
+				c.getModulos().size(), aulas.size(), (int) aulas.stream().filter(a -> !a.temVideo()).count(),
 				c.getMentores().stream().map(Mentor::getNome).toList(), c.getAtualizadoEm(), c.getAtualizadoPor());
 	}
 
@@ -124,15 +127,16 @@ public class ConteudoAdminService {
 			.toList();
 		return new ConteudoDetalhe(c.getId(), c.getSlug(), CategoriaDoConteudo.de(c.getCategoria()), c.getNome(), c.getResumo(), c.getEstado(), c.getEstreia(),
 				c.getPublicadoEm(), c.getAno(), c.getNivel(), c.getTemas(), c.getClima(), c.getFaixas(), c.getPremios(), c.getSelo(),
-				c.isOriginal(), c.getPopularidade(), c.getMissao(), arquivos.capa(c), c.getCapaExemplo(),
-				c.getTrailerVimeo() == null ? null : new VimeoService.Video(c.getTrailerVimeo(), c.getTrailerHash()).link(), c.getTrailerExemplo(),
-				c.getMentores().stream().map(m -> ConteudoDtos.MentorResumo.de(m, arquivos, 0)).toList(),
+				c.isOriginal(), c.getPopularidade(), arquivos.capa(c),
+				c.getTrailerVimeo() == null ? null : new VimeoService.Video(c.getTrailerVimeo(), c.getTrailerHash()).link(),
+				c.getPerguntaParaComecar(), c.getMentores().stream().map(m -> ConteudoDtos.MentorResumo.de(m, arquivos, 0)).toList(),
 				modulos, pendencias(c, Conteudo.Estado.PUBLICADO), c.getAtualizadoEm(), c.getAtualizadoPor());
 	}
 
 	private AulaDto aula(Aula a) {
 		return new AulaDto(a.getId(), a.getNome(), a.getResumo(),
 				a.temVideo() ? new VimeoService.Video(a.getVimeoId(), a.getVimeoHash()).link() : null, a.getSegundos(), a.getMiniatura(),
+				a.getMiniatura() == null ? null : arquivos.url(ArquivosDoCatalogo.caminhoDaMiniatura(a.getMiniatura(), 640)),
 				a.getMateriais().stream().map(m -> new MaterialDto(m.getId(), m.getNome(), m.getTipo(), m.getBytes(), arquivos.url(m.getArquivo())))
 					.toList());
 	}
@@ -155,6 +159,7 @@ public class ConteudoAdminService {
 	@Transactional
 	public ConteudoDetalhe atualizar(Long id, DadosDoConteudo d) {
 		Conteudo c = buscar(id);
+		String pergunta = perguntaParaComecar(d.perguntaParaComecar());
 		String slug = d.slug().strip();
 		if (!slug.equals(c.getSlug()) && c.getEstado() != Conteudo.Estado.RASCUNHO) {
 			throw new RegraNegocioException("O endereço não muda depois de publicado: os links já enviados parariam de abrir.").noCampo("slug");
@@ -167,9 +172,10 @@ public class ConteudoAdminService {
 		// Só os temas do painel, com o nome escrito como lá (um apagado enquanto o conteúdo estava aberto sai).
 		List<String> temasDoConteudo = TemaAdminService.soOsQueExistem(d.temas(), temas.findAll(), 6);
 		c.dados(d.nome().strip(), slug, texto(d.resumo()), d.ano(), d.nivel(), temasDoConteudo, limpar(d.clima()), faixas, limpar(d.premios()),
-				d.selo(), d.original(), d.popularidade(), texto(d.missao()));
+				d.selo(), d.original(), d.popularidade());
 		VimeoService.Video trailer = VimeoService.ler(d.trailer());
 		c.trailer(trailer == null ? null : trailer.id(), trailer == null ? null : trailer.hash());
+		c.perguntaParaComecar(pergunta);
 		List<Long> ids = d.mentores() == null ? List.of() : d.mentores().stream().distinct().toList();
 		Map<Long, Mentor> porId = mentores.findAllById(ids).stream().collect(Collectors.toMap(Mentor::getId, Function.identity()));
 		c.getMentores().clear();
@@ -182,6 +188,21 @@ public class ConteudoAdminService {
 		}
 		c.tocar(Instant.now(), quem.nome());
 		return detalhe(c);
+	}
+
+	/**
+	 * A pergunta para começar a conversa sobre o conteúdo na comunidade: sem espaços nas pontas; vazia vira nula; mais
+	 * de 300 caracteres é 422 no campo.
+	 */
+	static String perguntaParaComecar(String bruta) {
+		String p = bruta == null ? "" : bruta.replace("\r\n", "\n").strip();
+		if (p.isEmpty()) {
+			return null;
+		}
+		if (p.length() > PERGUNTA_PARA_COMECAR) {
+			throw new RegraNegocioException("A pergunta pode ter até 300 caracteres.").noCampo("perguntaParaComecar");
+		}
+		return p;
 	}
 
 	/**
@@ -207,6 +228,8 @@ public class ConteudoAdminService {
 				aulasAtuais.put(a.getId(), a);
 			}
 		}
+		Set<String> miniaturasAntes = aulasAtuais.values().stream().map(Aula::getMiniatura).filter(Objects::nonNull)
+			.collect(Collectors.toSet());
 		Set<Long> aulasMantidas = new HashSet<>();
 		List<Modulo> ordenados = new ArrayList<>();
 		List<String> materiaisQueSaem = new ArrayList<>();
@@ -239,7 +262,7 @@ public class ConteudoAdminService {
 				}
 				VimeoService.Video video = VimeoService.ler(ap.vimeo());
 				aula.dados(++ordemAula, ap.nome().strip(), texto(ap.resumo()), video == null ? null : video.id(), video == null ? null : video.hash(),
-						ap.segundos(), video == null ? null : vazioParaNulo(ap.miniatura()));
+						ap.segundos(), video == null ? null : chaveDaMiniatura(ap.miniatura()));
 				aulasDoModulo.add(aula);
 			}
 			modulo.getAulas().clear();
@@ -260,6 +283,11 @@ public class ConteudoAdminService {
 		c.tocar(Instant.now(), quem.nome());
 		arquivos.apagarDepoisDoCommit(materiaisQueSaem);
 		conteudos.flush();
+		// As miniaturas que nenhuma aula usa mais saem do bucket (uma chave pode valer para várias aulas do mesmo vídeo).
+		arquivos.apagarDepoisDoCommit(miniaturasAntes.stream()
+			.filter(chave -> !aulas.existsByMiniatura(chave))
+			.flatMap(chave -> ArquivosDoCatalogo.caminhosDaMiniatura(chave).stream())
+			.toList());
 		return detalhe(c);
 	}
 
@@ -334,7 +362,7 @@ public class ConteudoAdminService {
 		if (c.getResumo().isBlank()) {
 			faltam.add("o resumo");
 		}
-		if (!c.temCapa() && c.getCapaExemplo() == null) {
+		if (!c.temCapa()) {
 			faltam.add("a capa");
 		}
 		if (estado == Conteudo.Estado.PUBLICADO) {
@@ -382,7 +410,7 @@ public class ConteudoAdminService {
 	@Transactional
 	public ConteudoDetalhe removerCapa(Long id) {
 		Conteudo c = buscar(id);
-		if (c.getEstado() != Conteudo.Estado.RASCUNHO && c.getCapaExemplo() == null) {
+		if (c.getEstado() != Conteudo.Estado.RASCUNHO) {
 			throw new RegraNegocioException("Um conteúdo publicado precisa de capa: envie outra no lugar.");
 		}
 		arquivos.apagarDepoisDoCommit(ArquivosDoCatalogo.caminhosDaCapa(id, c.removerCapa()));
@@ -444,12 +472,21 @@ public class ConteudoAdminService {
 		Conteudo c = buscar(id);
 		List<String> caminhos = new ArrayList<>(ArquivosDoCatalogo.caminhosDaCapa(id, c.temCapa() ? c.getCapaVersao() : null));
 		c.aulas().forEach(a -> a.getMateriais().forEach(m -> caminhos.add(m.getArquivo())));
+		Set<String> miniaturas = c.aulas().stream().map(Aula::getMiniatura).filter(Objects::nonNull).collect(Collectors.toSet());
 		// Sai das coleções e das fileiras personalizadas pelo JPA, que renumera as posições. Só com o
 		// cascade do banco, a lista ficaria com um buraco, e o Hibernate leria um conteúdo nulo no lugar.
 		colecoes.findByConteudosContains(c).forEach(x -> x.getConteudos().remove(c));
 		personalizadas.findByConteudosContains(c).forEach(x -> x.getConteudos().remove(c));
 		conteudos.delete(c);
+		conteudos.flush();
+		miniaturas.stream().filter(chave -> !aulas.existsByMiniatura(chave))
+			.forEach(chave -> caminhos.addAll(ArquivosDoCatalogo.caminhosDaMiniatura(chave)));
 		arquivos.apagarDepoisDoCommit(caminhos);
+	}
+
+	/** A chave da miniatura que o painel manda (a que o Vimeo deu ao colar o link); qualquer outra coisa vira nula. */
+	static String chaveDaMiniatura(String valor) {
+		return valor != null && valor.matches("[0-9a-f]{16}") ? valor : null;
 	}
 
 	// ------------------------------------------------------------------ apoio
@@ -497,10 +534,6 @@ public class ConteudoAdminService {
 
 	private static String texto(String valor) {
 		return valor == null ? "" : valor.strip();
-	}
-
-	private static String vazioParaNulo(String valor) {
-		return valor == null || valor.isBlank() ? null : valor.strip();
 	}
 
 	private static int limitar(int valor) {

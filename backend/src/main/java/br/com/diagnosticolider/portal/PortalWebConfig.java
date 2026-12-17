@@ -20,7 +20,7 @@ import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * O portal na API: quem está conectado chega aos métodos como {@link PortalService.Pessoa} (sem
- * cookie válido, 401) e nenhuma resposta fica em cache no navegador.
+ * cookie válido, 401) e nenhuma resposta fica em cache no navegador, fora a foto de perfil.
  */
 @Configuration
 class PortalWebConfig implements WebMvcConfigurer {
@@ -71,7 +71,9 @@ class PortalWebConfig implements WebMvcConfigurer {
 				return true;
 			}
 
-		}).addPathPatterns("/api/portal/**");
+		}).addPathPatterns("/api/portal/**")
+			// A foto de perfil tem o próprio cache (privado, e o endereço muda a cada foto nova), também na comunidade.
+			.excludePathPatterns("/api/portal/perfil/foto/*/*", "/api/portal/comunidade/lideres/*/foto/*/*");
 	}
 
 }

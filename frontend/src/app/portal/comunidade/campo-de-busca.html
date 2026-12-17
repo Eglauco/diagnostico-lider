@@ -1,0 +1,310 @@
+<!-- O que a lista mostra, igual no computador (embaixo do campo) e no celular (na tela cheia). -->
+<ng-template #lista>
+  @let p = painel();
+  <div class="corpo">
+    @if (p.modo === 'inicio') {
+      @if (!p.vistos.length && !p.recentes.length) {
+        <p class="intro">Ache colegas pelo nome, conteúdos e conversas da sua comunidade.</p>
+      } @else {
+        <div class="cabeca-do-grupo">
+          <p class="grupo-titulo">Recentes</p>
+          <button type="button" class="limpar-recentes" (click)="busca.limparRecentes()">
+            Limpar tudo
+          </button>
+        </div>
+      }
+    }
+
+    <div
+      role="listbox"
+      class="opcoes"
+      [id]="idDaLista"
+      aria-label="Sugestões da busca na comunidade"
+    >
+      @if (p.modo === 'inicio') {
+        @if (p.vistos.length) {
+          <div role="group" class="vistos" aria-label="Vistos por último">
+            @for (o of p.vistos; track o.id) {
+              <a
+                role="option"
+                class="visto"
+                tabindex="-1"
+                [id]="o.id"
+                [href]="href(o.destino)"
+                [class.ativa]="ativa() === o.indice"
+                [attr.aria-selected]="ativa() === o.indice"
+                (click)="escolheu($event, o.destino)"
+              >
+                @if (o.item.tipo === 'lider') {
+                  <app-avatar-da-comunidade
+                    [nome]="o.item.membro.nome"
+                    [cor]="o.item.membro.cor"
+                    [foto]="o.item.membro.foto"
+                    [tamanho]="56"
+                  />
+                  <span class="visto-nome">{{ o.item.membro.nome }}</span>
+                } @else {
+                  <span class="visto-capa"
+                    ><app-capa-do-conteudo
+                      [titulo]="o.item.conteudo.titulo"
+                      tamanhos="(min-width: 1024px) 8vw, 30vw"
+                  /></span>
+                  <span class="visto-nome">{{ o.item.conteudo.titulo.nome }}</span>
+                }
+              </a>
+            }
+          </div>
+        }
+        @if (p.recentes.length) {
+          <div role="group" aria-label="Buscas recentes">
+            @for (o of p.recentes; track o.id) {
+              <a
+                role="option"
+                class="linha"
+                tabindex="-1"
+                [id]="o.id"
+                [href]="href(o.destino)"
+                [class.ativa]="ativa() === o.indice"
+                [attr.aria-selected]="ativa() === o.indice"
+                (click)="escolheu($event, o.destino)"
+              >
+                <app-icone nome="relogio" [tamanho]="20" />
+                <span class="linha-texto">{{ o.item }}</span>
+              </a>
+            }
+          </div>
+        }
+      } @else {
+        @if (p.lideres.length) {
+          <div role="group" [attr.aria-labelledby]="prefixo + '-lideres'">
+            <p class="grupo-titulo" [id]="prefixo + '-lideres'">Líderes</p>
+            @for (o of p.lideres; track o.id) {
+              @let l = o.item;
+              <a
+                role="option"
+                class="achado"
+                tabindex="-1"
+                [id]="o.id"
+                [href]="href(o.destino)"
+                [class.ativa]="ativa() === o.indice"
+                [attr.aria-selected]="ativa() === o.indice"
+                (click)="escolheu($event, o.destino)"
+              >
+                <app-avatar-da-comunidade
+                  [nome]="l.membro.nome"
+                  [cor]="l.membro.cor"
+                  [foto]="estado.fotoDe(l.membro)"
+                  [tamanho]="40"
+                />
+                <span class="achado-texto">
+                  <b>
+                    <app-texto-marcado [pedacos]="l.nome" />
+                    @if (l.voce) {
+                      <span class="voce">· Você</span>
+                    }
+                  </b>
+                  @if (l.membro.linha) {
+                    <small><app-texto-marcado [pedacos]="l.linha" /></small>
+                  }
+                </span>
+              </a>
+            }
+          </div>
+        }
+        @if (p.rodas.length) {
+          <div role="group" [attr.aria-labelledby]="prefixo + '-rodas'">
+            <p class="grupo-titulo" [id]="prefixo + '-rodas'">Conteúdos</p>
+            @for (o of p.rodas; track o.id) {
+              @let r = o.item;
+              <a
+                role="option"
+                class="achado"
+                tabindex="-1"
+                [id]="o.id"
+                [href]="href(o.destino)"
+                [class.ativa]="ativa() === o.indice"
+                [attr.aria-selected]="ativa() === o.indice"
+                (click)="escolheu($event, o.destino)"
+              >
+                <span class="achado-capa"
+                  ><app-capa-do-conteudo
+                    [titulo]="r.conteudo.titulo"
+                    tamanhos="(min-width: 1024px) 6vw, 20vw"
+                /></span>
+                <span class="achado-texto">
+                  <b><app-texto-marcado [pedacos]="r.nome" /></b>
+                  <small class="numeros-da-roda">{{ numerosDaRoda(r.conteudo.titulo.id) }}</small>
+                </span>
+              </a>
+            }
+          </div>
+        }
+        @if (p.conversas.length) {
+          <div role="group" [attr.aria-labelledby]="prefixo + '-conversas'">
+            <p class="grupo-titulo" [id]="prefixo + '-conversas'">Conversas</p>
+            @for (o of p.conversas; track o.id) {
+              @let c = o.item;
+              <a
+                role="option"
+                class="achado conversa"
+                tabindex="-1"
+                [id]="o.id"
+                [href]="href(o.destino)"
+                [class.ativa]="ativa() === o.indice"
+                [attr.aria-selected]="ativa() === o.indice"
+                (click)="escolheu($event, o.destino)"
+              >
+                <span class="achado-icone" aria-hidden="true"
+                  ><app-icone nome="conversa" [tamanho]="20"
+                /></span>
+                <span class="achado-texto">
+                  <span class="trecho"><app-texto-marcado [pedacos]="perto(c.trecho)" /></span>
+                  <small>{{ c.respostaId ? 'Numa resposta' : c.autor }} · {{ c.onde }}</small>
+                </span>
+              </a>
+            }
+          </div>
+        }
+        @if (p.todos; as o) {
+          <a
+            role="option"
+            class="ver-todos"
+            tabindex="-1"
+            [id]="o.id"
+            [href]="href(o.destino)"
+            [class.ativa]="ativa() === o.indice"
+            [attr.aria-selected]="ativa() === o.indice"
+            (click)="escolheu($event, o.destino)"
+          >
+            <app-icone nome="busca" [tamanho]="20" />
+            <span class="linha-texto"
+              >{{
+                p.total === 1 ? 'Ver o resultado' : 'Ver todos os ' + fmt(p.total) + ' resultados'
+              }}
+              para "{{ o.item }}"</span
+            >
+          </a>
+        }
+      }
+    </div>
+
+    @if (p.modo === 'resultados' && falhaDaBusca(); as f) {
+      <p class="falha" role="alert"><app-icone nome="alerta" [tamanho]="18" /> {{ f }}</p>
+    }
+    @if (p.modo === 'resultados' && buscando() && !p.total) {
+      <p class="buscando"><span class="girando" aria-hidden="true"></span> Buscando…</p>
+    } @else if (p.modo === 'resultados' && !p.total) {
+      <div class="nada">
+        <p class="nada-titulo">Nada encontrado para "{{ termo().trim() }}"</p>
+        <p class="nada-texto">
+          Tente o nome de um colega, um tema como "feedback" ou o nome de um conteúdo. Ou pergunte:
+          alguém da comunidade pode saber.
+        </p>
+        <div class="nada-acoes">
+          <a
+            class="j-botao j-botao-verde"
+            href="/portal-lider/comunidade?escrever=1"
+            (click)="$event.preventDefault(); perguntar()"
+          >
+            <app-icone nome="mais" [tamanho]="20" /> Perguntar no mural
+          </a>
+        </div>
+      </div>
+    }
+  </div>
+  <p class="sr-only" aria-live="polite">{{ anuncio() }}</p>
+</ng-template>
+
+@if (largo()) {
+  <!-- No computador: o campo; a lista abre embaixo e o resto da página escurece. -->
+  @if (aberta()) {
+    <div class="veu" aria-hidden="true" (click)="fechar()"></div>
+  }
+  <div class="campo" [class.aberta]="aberta()">
+    <app-icone nome="busca" [tamanho]="20" />
+    <input
+      #entrada
+      type="search"
+      role="combobox"
+      enterkeyhint="search"
+      autocomplete="off"
+      spellcheck="false"
+      placeholder="Buscar na comunidade"
+      aria-label="Buscar na comunidade"
+      aria-autocomplete="list"
+      [attr.aria-expanded]="aberta()"
+      [attr.aria-controls]="aberta() ? idDaLista : null"
+      [attr.aria-activedescendant]="aberta() ? idAtiva() : null"
+      [value]="termo()"
+      (focus)="abrir()"
+      (click)="abrir()"
+      (input)="digitou(entrada.value)"
+      (keydown)="tecla($event)"
+    />
+    @if (termo()) {
+      <button type="button" class="limpar" aria-label="Limpar a busca" (click)="limpar()">
+        <app-icone nome="fechar" [tamanho]="18" />
+      </button>
+    }
+  </div>
+  @if (aberta()) {
+    <div class="painel">
+      <ng-container [ngTemplateOutlet]="lista" />
+    </div>
+  }
+} @else {
+  <!-- No celular: o botão abre a busca na tela inteira. Nos resultados, ele tem a cara do campo, com o termo. -->
+  @if (campo()) {
+    <button #gatilho type="button" class="campo campo-falso" (click)="abrirNaTela()">
+      <app-icone nome="busca" [tamanho]="20" />
+      <span [class.vazio]="!termo()">{{ termo() || 'Buscar na comunidade' }}</span>
+    </button>
+  } @else {
+    <button
+      #gatilho
+      type="button"
+      class="redondo"
+      aria-label="Buscar na comunidade"
+      (click)="abrirNaTela()"
+    >
+      <app-icone nome="busca" [tamanho]="24" />
+    </button>
+  }
+
+  @if (naTela()) {
+    <dialog #dialogo class="tela" aria-label="Buscar na comunidade" (cancel)="cancelou($event)">
+      <div class="tela-barra">
+        <button type="button" class="redondo" aria-label="Fechar a busca" (click)="fecharNaTela()">
+          <app-icone nome="seta-esquerda" [tamanho]="24" />
+        </button>
+        <div class="campo">
+          <input
+            #entrada
+            type="search"
+            role="combobox"
+            enterkeyhint="search"
+            autocomplete="off"
+            spellcheck="false"
+            placeholder="Buscar na comunidade"
+            aria-label="Buscar na comunidade"
+            aria-autocomplete="list"
+            aria-expanded="true"
+            [attr.aria-controls]="idDaLista"
+            [attr.aria-activedescendant]="idAtiva()"
+            [value]="termo()"
+            (input)="digitou(entrada.value)"
+            (keydown)="tecla($event)"
+          />
+          @if (termo()) {
+            <button type="button" class="limpar" aria-label="Limpar a busca" (click)="limpar()">
+              <app-icone nome="fechar" [tamanho]="18" />
+            </button>
+          }
+        </div>
+      </div>
+      <div class="tela-corpo">
+        <ng-container [ngTemplateOutlet]="lista" />
+      </div>
+    </dialog>
+  }
+}

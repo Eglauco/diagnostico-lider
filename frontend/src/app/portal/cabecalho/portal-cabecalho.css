@@ -208,10 +208,17 @@
   place-items: center;
   width: 34px;
   height: 34px;
+  overflow: hidden;
   border-radius: 8px;
   background: linear-gradient(140deg, #2fcb6b 0%, #0b2a55 92%);
   color: #fff;
   font: 800 17px/1 var(--pl-fonte-titulo);
+}
+/* A foto do Meu perfil no lugar da inicial (quadrada, recortada no navegador). */
+.pl-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 .pl-seta-perfil {
   transition: transform 200ms;
@@ -338,6 +345,14 @@ button:focus-visible {
   outline-offset: 2px;
 }
 
+/* Os oito links ocupam cerca de 820 px: cabem na linha a partir de 1.240 px (com a margem de 40 px até 1.399 px, os
+   links ficam um pouco mais juntos, para sobrar folga). Abaixo disso, o menu cabe no botão "Navegar". */
+@media (max-width: 1399px) {
+  .pl-menu a {
+    padding-right: 11px;
+    padding-left: 11px;
+  }
+}
 @media (max-width: 1239px) {
   .pl-menu {
     display: none;
@@ -345,21 +360,6 @@ button:focus-visible {
   .pl-navegar {
     display: block;
   }
-}
-/* Com mais categorias no menu, ele vira o "Navegar" mais cedo (e sempre, com muitas): não passa da tela. */
-@media (max-width: 1439px) {
-  :host(.menu-longo) .pl-menu {
-    display: none;
-  }
-  :host(.menu-longo) .pl-navegar {
-    display: block;
-  }
-}
-:host(.menu-muito-longo) .pl-menu {
-  display: none;
-}
-:host(.menu-muito-longo) .pl-navegar {
-  display: block;
 }
 @media (max-width: 599px) {
   /* Logo, Navegar e três alvos de 48 px (busca, sino e perfil) cabem em 360 px. */

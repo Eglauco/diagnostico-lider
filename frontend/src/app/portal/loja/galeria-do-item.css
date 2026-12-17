@@ -1,0 +1,342 @@
+/* A galeria das fotos do item. No celular, as fotos deslizam de lado (com encaixe) e as miniaturas trocam a foto;
+   a partir de 600 px, o mosaico. A largura do mosaico (--larg) vem da página do item, que monta a coluna das fotos. */
+:host {
+  display: block;
+}
+.novo {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.palco {
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px;
+  background: #18191c;
+}
+.fotos {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  list-style: none;
+}
+.fotos::-webkit-scrollbar {
+  display: none;
+}
+.fotos:focus-visible {
+  border-radius: 24px;
+  outline: 2px solid #fff;
+  outline-offset: -4px;
+}
+.foto {
+  flex: 0 0 100%;
+  scroll-snap-align: center;
+  scroll-snap-stop: always;
+}
+/* Até 600 px de largura, a foto em 4:3 ocupa o palco inteiro e nunca passa de 450 px de altura. */
+.foto app-imagem-do-item {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+}
+.marcas {
+  position: absolute;
+  top: 14px;
+  left: 14px;
+  display: flex;
+  gap: 6px;
+  pointer-events: none;
+}
+.marcas .novo {
+  position: static;
+}
+/* As miniaturas vêm antes da legenda na tela (no código, a legenda vem antes para o leitor de tela). */
+.galeria-pe {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 10px;
+  margin-top: 12px;
+}
+.legenda {
+  margin: 0;
+  color: var(--pl-texto-2);
+  font-size: 14px;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+.miniaturas {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+.mini-foto {
+  width: 64px;
+  height: 48px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  opacity: 0.55;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  transition:
+    opacity 150ms,
+    box-shadow 150ms;
+}
+.mini-foto app-imagem-do-item {
+  width: 100%;
+  height: 100%;
+}
+.mini-foto[aria-current='true'] {
+  opacity: 1;
+  box-shadow: 0 0 0 2px #fff;
+}
+@media (hover: hover) {
+  .mini-foto:hover {
+    opacity: 1;
+  }
+}
+.mini-foto:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+/* O mosaico, a partir de 600 px: a foto grande e as próximas ao lado, cada uma no seu quadro. A da vez troca
+   com um esmaecimento curto; as próximas são botões (mostram a foto na grande). */
+.mosaico {
+  display: none;
+}
+@media (min-width: 37.5rem) {
+  .carrossel {
+    display: none;
+  }
+  .mosaico {
+    display: block;
+  }
+}
+.quadros {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  width: min(100%, var(--larg, 100%));
+  aspect-ratio: 2 / 1;
+}
+:host([data-arranjo='duas']) .quadros {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+  aspect-ratio: 8 / 3;
+}
+:host([data-arranjo='uma']) .quadros {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  aspect-ratio: 4 / 3;
+}
+.principal,
+.proxima {
+  position: relative;
+  overflow: hidden;
+  background: #18191c;
+}
+.principal {
+  grid-row: 1 / -1;
+  border-radius: 22px;
+}
+/* O fio claro na borda separa a foto escura do fundo escuro da página. */
+.principal::after,
+.proxima::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  content: '';
+  pointer-events: none;
+}
+.camada {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 280ms cubic-bezier(0.2, 0, 0, 1);
+}
+.camada.atual {
+  opacity: 1;
+}
+.principal .novo {
+  z-index: 1;
+  background: rgba(17, 18, 20, 0.72);
+  backdrop-filter: blur(8px);
+}
+.proxima {
+  display: block;
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.proxima app-imagem-do-item {
+  filter: brightness(0.86);
+  transition:
+    opacity 280ms cubic-bezier(0.2, 0, 0, 1),
+    transform 420ms cubic-bezier(0.2, 0, 0, 1),
+    filter 200ms;
+}
+@media (hover: hover) {
+  .proxima:hover app-imagem-do-item {
+    filter: brightness(1);
+    transform: scale(1.04);
+  }
+}
+.proxima:active app-imagem-do-item {
+  transform: scale(0.98);
+}
+.proxima:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+.mais {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: rgba(10, 11, 13, 0.58);
+  font-size: 22px;
+  font-weight: 700;
+}
+.mosaico-pe {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: min(100%, var(--larg, 100%));
+  margin-top: 6px;
+}
+.mosaico .legenda {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.contador {
+  flex: none;
+  color: var(--pl-texto-3);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+@media (prefers-reduced-motion: reduce) {
+  .camada,
+  .proxima app-imagem-do-item {
+    transition: none;
+  }
+}
+
+/* A troca sozinha: a barra de baixo tem um trecho por foto; o da vez enche em 5 s e, quando acaba, vem a próxima
+   foto. Com a troca parada (botão, mouse ou foco nas fotos), a barra congela onde está. */
+.progresso {
+  display: flex;
+  gap: 6px;
+  max-width: min(100%, var(--larg, 100%));
+  margin-top: 12px;
+}
+.progresso:has(> .trecho:only-child) {
+  display: none;
+}
+.trecho {
+  position: relative;
+  flex: 1;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+}
+.trecho.visto {
+  background: rgba(255, 255, 255, 0.72);
+}
+.enche {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  transform-origin: left;
+  animation: encher 5s linear forwards;
+}
+@keyframes encher {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.parada .enche {
+  animation-play-state: paused;
+}
+/* A regra geral encurta toda animação para quem pede menos movimento; aqui a barra é o relógio da troca (que só
+   anda se a pessoa ligar), então mantém os 5 s. */
+@media (prefers-reduced-motion: reduce) {
+  .progresso .enche {
+    animation-duration: 5s !important;
+  }
+}
+/* Pausar e voltar a trocar: 40 px na tela, 48 px de toque. */
+.tocar {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--pl-texto-2);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition:
+    background-color 150ms,
+    color 150ms;
+}
+.tocar::after {
+  position: absolute;
+  inset: -4px;
+  content: '';
+}
+@media (hover: hover) {
+  .tocar:hover {
+    background: rgba(255, 255, 255, 0.14);
+    color: #fff;
+  }
+}
+.tocar:active {
+  background: rgba(255, 255, 255, 0.18);
+}
+.tocar:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.controles {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

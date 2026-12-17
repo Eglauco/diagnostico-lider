@@ -22,7 +22,6 @@ import { PrimeirosPassos } from '../jornada/primeiros-passos';
 import { ProximoPassoCartao } from '../jornada/proximo-passo';
 import { QuemVe } from '../jornada/quem-ve';
 import { SeusConteudos } from '../jornada/seus-conteudos';
-import { SuaSemana } from '../jornada/sua-semana';
 import { VisaoDaJornada } from '../jornada/visao-da-jornada';
 import { PortalEstado } from '../portal-estado';
 
@@ -30,14 +29,13 @@ import { PortalEstado } from '../portal-estado';
 const DIAS_DE_CHEGADA = 30;
 
 /**
- * Minha jornada: a semana (a meta enchendo), o próximo passo, o ritmo, as avaliações, a curva da
- * carreira e os certificados, cada um com a página dele; depois os conteúdos da pessoa e quem vê o quê. No celular, um
- * cartão embaixo do outro; no computador, a grade.
+ * Minha jornada: o próximo passo, o ritmo, as avaliações, a curva da carreira e os certificados, cada
+ * um com a página dele; depois os conteúdos da pessoa e quem vê o quê. No celular, um cartão embaixo do
+ * outro; no computador, a grade.
  */
 @Component({
   selector: 'app-minha-jornada-pagina',
   imports: [
-    SuaSemana,
     ProximoPassoCartao,
     CartaoDoRitmo,
     CartaoDasAvaliacoes,
@@ -73,12 +71,6 @@ const DIAS_DE_CHEGADA = 30;
         />
       }
       <div class="cartoes" [class.sem-curva]="!j.diagnostico">
-        <app-sua-semana
-          [semana]="v.semana()"
-          [constancia]="v.constancia()"
-          [hoje]="j.hoje"
-          [empresas]="j.empresas"
-        />
         <app-proximo-passo [passos]="v.passos()" [hoje]="j.hoje" [deVolta]="v.deVolta()" />
         <app-cartao-do-ritmo
           [frase]="v.frase()"

@@ -99,7 +99,12 @@ public class JornadaDoLider {
 
 	@Transactional(readOnly = true)
 	public Jornada daPessoa(PortalService.Pessoa pessoa) {
-		String email = pessoa.email();
+		return doEmail(pessoa.email());
+	}
+
+	/** A jornada da conta deste e-mail, para o que roda sem ninguém conectado (os pontos do ranking). */
+	@Transactional(readOnly = true)
+	public Jornada doEmail(String email) {
 		String chave = AtividadeNoPortal.chave(email);
 		LocalDate hoje = clock.instant().atZone(Datas.FUSO).toLocalDate();
 		Instant inicio = hoje.minusDays(DIAS - 1L).atStartOfDay(Datas.FUSO).toInstant();

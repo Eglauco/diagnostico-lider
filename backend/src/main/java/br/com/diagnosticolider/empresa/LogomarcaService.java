@@ -80,8 +80,7 @@ public class LogomarcaService {
 		if (empresa == null || empresa.getLogoVersao() == null) {
 			return null;
 		}
-		String url = armazenamento.urlDireta(caminho(empresa.getId(), empresa.getLogoVersao()))
-			.orElseGet(() -> urlNoBackend(empresa));
+		String url = armazenamento.urlDireta(caminho(empresa.getId(), empresa.getLogoVersao()));
 		return new MarcaEmpresa.Logo(url, empresa.getLogoLargura(), empresa.getLogoAltura());
 	}
 

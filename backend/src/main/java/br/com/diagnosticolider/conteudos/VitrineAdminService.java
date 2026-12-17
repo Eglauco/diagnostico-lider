@@ -333,8 +333,7 @@ public class VitrineAdminService {
 	}
 
 	ConteudoCurto curto(Conteudo c) {
-		return new ConteudoCurto(c.getId(), c.getNome(), ConteudoDtos.CategoriaDoConteudo.de(c.getCategoria()), c.getEstado(), arquivos.capa(c),
-				c.getCapaExemplo());
+		return new ConteudoCurto(c.getId(), c.getNome(), ConteudoDtos.CategoriaDoConteudo.de(c.getCategoria()), c.getEstado(), arquivos.capa(c));
 	}
 
 	// ------------------------------------------------------------------ a home
@@ -500,8 +499,12 @@ public class VitrineAdminService {
 			c.dados(corte(e.nome(), 120), slug, corte(e.resumo(), 600), c.getAno(), Math.max(1, Math.min(3, e.nivel())),
 					TemaAdminService.soOsQueExistem(e.temas(), todosOsTemas, 6),
 					lista(e.clima(), 4), e.faixas() == null ? List.of() : e.faixas().stream().filter(f -> f.matches("TRAVADA|PLATO|ASCENSAO")).toList(),
-					lista(e.premios(), 2), selo, Boolean.TRUE.equals(e.original()), Math.max(0, Math.min(100, e.popularidade())), "");
-			c.exemplo(e.foto() != null && e.foto().matches("photo-[\\w-]{5,70}") ? e.foto() : null, corte(e.video(), 120));
+					lista(e.premios(), 2), selo, Boolean.TRUE.equals(e.original()), Math.max(0, Math.min(100, e.popularidade())));
+			// Sem capa (a capa vai para a S3 pelo painel antes de publicar); o trailer é o link de exemplo do Vimeo.
+			VimeoService.Video trailer = e.video() == null ? null : VimeoService.ler(e.video());
+			if (trailer != null) {
+				c.trailer(trailer.id(), trailer.hash());
+			}
 			for (String nome : e.mentores() == null ? List.<String>of() : e.mentores()) {
 				Mentor m = mentoresPorNome.get(nome.toLowerCase());
 				if (m == null) {

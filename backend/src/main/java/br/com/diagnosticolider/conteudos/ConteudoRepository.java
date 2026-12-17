@@ -14,6 +14,8 @@ interface ConteudoRepository extends JpaRepository<Conteudo, Long> {
 
 	Optional<Conteudo> findBySlug(String slug);
 
+	List<Conteudo> findBySlugIn(Collection<String> slugs);
+
 	boolean existsBySlug(String slug);
 
 	boolean existsBySlugAndIdNot(String slug, Long id);

@@ -42,6 +42,14 @@ class AcessoPortal {
 	@Column(length = MAXIMO_APARELHO)
 	private String aparelho;
 
+	/** A equipe do painel: quando escolheu a empresa que vê no portal (nulo: ainda não escolheu). */
+	@Column(name = "visao_em")
+	private Instant visaoEm;
+
+	/** A empresa que a equipe vê (nula com visaoEm preenchido: os líderes sem empresa). */
+	@Column(name = "visao_empresa_id")
+	private Long visaoEmpresaId;
+
 	protected AcessoPortal() {
 	}
 
@@ -78,6 +86,26 @@ class AcessoPortal {
 
 	Instant getCriadoEm() {
 		return criadoEm;
+	}
+
+	/** A equipe escolhe a empresa que vê neste aparelho (nula: os líderes sem empresa). */
+	void verComo(Long empresaId, Instant agora) {
+		visaoEm = agora;
+		visaoEmpresaId = empresaId;
+	}
+
+	/** A equipe ainda não escolheu (ou a empresa escolhida sumiu): pede a escolha de novo. */
+	void esquecerVisao() {
+		visaoEm = null;
+		visaoEmpresaId = null;
+	}
+
+	boolean escolheuVisao() {
+		return visaoEm != null;
+	}
+
+	Long getVisaoEmpresaId() {
+		return visaoEmpresaId;
 	}
 
 }

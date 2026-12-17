@@ -1,0 +1,170 @@
+/* O extrato: três números no topo, as abas e a lista por mês. */
+.numeros {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.numeros .disponivel dd {
+  color: var(--credito-texto);
+}
+@media (max-width: 30rem) {
+  .numeros {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .numeros .disponivel {
+    grid-column: 1 / -1;
+  }
+}
+.abas {
+  display: inline-flex;
+  gap: 4px;
+  margin: 24px var(--pl-margem) 0;
+  padding: 4px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+}
+.aba {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 84px;
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: 999px;
+  color: var(--pl-texto-2);
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.aba:has(input:checked) {
+  background: #fff;
+  color: #0b0b0c;
+}
+.aba:has(input:focus-visible) {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.aba input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.mes {
+  max-width: 56rem;
+  margin: 24px var(--pl-margem) 0;
+}
+.mes-titulo {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 8px;
+  font-size: 17px;
+  font-weight: 700;
+}
+.mes-total {
+  color: var(--pl-texto-2);
+  font-size: 14px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.movimentos {
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border-radius: 18px;
+  background: var(--pl-superficie);
+  list-style: none;
+}
+.movimento {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 64px;
+  padding: 10px 16px;
+}
+.movimento + .movimento {
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+}
+.mov-icone {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: rgba(255, 201, 77, 0.1);
+  color: var(--credito);
+}
+.troca .mov-icone {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+.devolucao .mov-icone {
+  background: rgba(47, 203, 107, 0.12);
+  color: var(--pl-destaque);
+}
+.mov-texto {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: 15px;
+  line-height: 1.3;
+}
+.mov-texto > span {
+  color: var(--pl-texto-2);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.mov-valor {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+.numero {
+  font-family: var(--pl-fonte-titulo);
+  font-size: 17px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.ganho .numero,
+.boas-vindas .numero,
+.devolucao .numero {
+  color: var(--credito-texto);
+}
+.numero.riscado {
+  color: var(--pl-texto-3);
+  text-decoration: line-through;
+}
+.selo {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--pl-texto-2);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.anterior {
+  max-width: 56rem;
+  margin: 16px var(--pl-margem) 0;
+  color: var(--pl-texto-3);
+  font-size: 13.5px;
+}
+.vazio {
+  margin: 24px var(--pl-margem) 0;
+  padding: 24px 20px;
+  border-radius: 20px;
+  background: var(--pl-superficie);
+}
+.vazio .j-titulo {
+  margin: 0;
+}
+.vazio .j-botao {
+  margin-top: 16px;
+}

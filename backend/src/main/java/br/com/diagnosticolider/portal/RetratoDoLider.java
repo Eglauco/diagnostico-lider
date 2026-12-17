@@ -17,8 +17,8 @@ import br.com.diagnosticolider.conteudos.CatalogoService.ConteudoDoAviso;
 
 /**
  * O retrato de um líder num instante, de onde saem os avisos do sino e o e-mail "Sua semana": a Minha
- * jornada (o uso, as notas, o diagnóstico, as indicações), as semanas no ritmo, os certificados, o que o
- * portal guarda dele (o progresso, os lembretes, a meta e as pausas) e o catálogo à mostra.
+ * jornada (o uso, as notas, o diagnóstico, as indicações), as semanas de estudo, os certificados, o que o
+ * portal guarda dele (o progresso, os lembretes e o horário de estudo) e o catálogo à mostra.
  */
 @Component
 class RetratoDoLider {
@@ -85,8 +85,7 @@ class RetratoDoLider {
 		ContaPortal conta = contas.findById(pessoa.contaId()).orElseThrow();
 		AtividadeNoPortal.Estado estado = atividade.ler(estados.findById(pessoa.contaId()).map(EstadoPortal::getDados).orElse(null));
 		JornadaDoLider.Jornada jornada = jornadas.daPessoa(pessoa);
-		AtividadeNoPortal.PreferenciasDaJornada escolhas = estado.jornada();
-		SemanasDoLider.Ritmo ritmo = SemanasDoLider.de(jornada, escolhas.metas(), escolhas.pausas());
+		SemanasDoLider.Ritmo ritmo = SemanasDoLider.de(jornada);
 		return new Retrato(pessoa, agora, agora.atZone(Datas.FUSO).toLocalDate(), conta.getCriadaEm(), conta.getUltimoAcesso(),
 				estado, jornada, ritmo, certificados.daPessoa(pessoa).certificados(), catalogo());
 	}

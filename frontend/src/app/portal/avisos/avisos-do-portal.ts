@@ -26,14 +26,15 @@ export type TipoDeAviso =
   | 'REVISAO'
   | 'CHECK_IN'
   | 'MEDIR'
-  | 'MARCO'
   | 'SEMANA'
   | 'NOVIDADE'
   | 'NOVO_MODULO'
-  | 'EM_BREVE';
+  | 'EM_BREVE'
+  | 'LOJA'
+  | 'COMUNIDADE';
 
 /** O que a pessoa liga e desliga no sino (as essenciais aparecem sempre). */
-export type Categoria = 'ESSENCIAIS' | 'REVISOES' | 'RITMO' | 'NOVIDADES';
+export type Categoria = 'ESSENCIAIS' | 'REVISOES' | 'RITMO' | 'NOVIDADES' | 'COMUNIDADE';
 
 export interface Aviso {
   id: number;
@@ -210,7 +211,9 @@ export class AvisosDoPortal {
 
   marcar(aviso: Aviso, lido: boolean, avisar = true): void {
     this.trocar(aviso.id, { lido, novo: false });
-    this.enviar(`${API}/${aviso.id}/lido`, { lido }, () => this.trocar(aviso.id, { lido: aviso.lido, novo: aviso.novo }));
+    this.enviar(`${API}/${aviso.id}/lido`, { lido }, () =>
+      this.trocar(aviso.id, { lido: aviso.lido, novo: aviso.novo }),
+    );
     if (avisar) this.avisar(lido ? 'Marcado como lido.' : 'Marcado como não lido.');
   }
 
@@ -229,7 +232,10 @@ export class AvisosDoPortal {
   /** Sai do sino e não volta; dá para desfazer enquanto a mensagem está na tela. */
   remover(aviso: Aviso): void {
     const lista = this.itens() ?? [];
-    this.posicaoDoRemovido = Math.max(0, lista.findIndex((a) => a.id === aviso.id));
+    this.posicaoDoRemovido = Math.max(
+      0,
+      lista.findIndex((a) => a.id === aviso.id),
+    );
     this.itens.set(lista.filter((a) => a.id !== aviso.id));
     this.enviar(`${API}/${aviso.id}/remover`, null, () => this.devolver(aviso));
     this.avisar('Aviso removido.', aviso);
@@ -240,7 +246,9 @@ export class AvisosDoPortal {
     const aviso = this.removido();
     if (!aviso) return null;
     this.devolver(aviso);
-    this.enviar(`${API}/${aviso.id}/restaurar`, null, () => this.itens.update((l) => l?.filter((a) => a.id !== aviso.id) ?? null));
+    this.enviar(`${API}/${aviso.id}/restaurar`, null, () =>
+      this.itens.update((l) => l?.filter((a) => a.id !== aviso.id) ?? null),
+    );
     this.avisar('O aviso voltou para o sino.');
     return aviso;
   }
@@ -248,10 +256,17 @@ export class AvisosDoPortal {
   /** Some agora e volta às 8h (de amanhã ou da próxima segunda) como novo. */
   adiar(aviso: Aviso, para: Adiamento): void {
     const lista = this.itens() ?? [];
-    this.posicaoDoRemovido = Math.max(0, lista.findIndex((a) => a.id === aviso.id));
+    this.posicaoDoRemovido = Math.max(
+      0,
+      lista.findIndex((a) => a.id === aviso.id),
+    );
     this.itens.set(lista.filter((a) => a.id !== aviso.id));
     this.enviar(`${API}/${aviso.id}/adiar`, { para }, () => this.devolver(aviso));
-    this.avisar(para === 'AMANHA' ? 'Combinado: este aviso volta amanhã, às 8h.' : 'Combinado: este aviso volta na segunda, às 8h.');
+    this.avisar(
+      para === 'AMANHA'
+        ? 'Combinado: este aviso volta amanhã, às 8h.'
+        : 'Combinado: este aviso volta na segunda, às 8h.',
+    );
   }
 
   /** O foco (ou o mouse) está na mensagem: ela não some enquanto isso. */
@@ -268,7 +283,9 @@ export class AvisosDoPortal {
   }
 
   async salvar(resumoSemanal: boolean, sinoSem: Categoria[]): Promise<Preferencias> {
-    const p = await firstValueFrom(this.http.put<Preferencias>(`${API}/preferencias`, { resumoSemanal, sinoSem }));
+    const p = await firstValueFrom(
+      this.http.put<Preferencias>(`${API}/preferencias`, { resumoSemanal, sinoSem }),
+    );
     // O que aparece no sino mudou: o número, a lista e as outras abas acompanham.
     this.versao++;
     this.conferir(true);
@@ -291,7 +308,11 @@ export class AvisosDoPortal {
     this.http.get<Pagina>(API, { params }).subscribe({
       next: (p) => {
         if (numero !== this.pedido) return;
-        this.itens.update((lista) => (somar && lista ? [...lista, ...p.avisos.filter((a) => !lista.some((b) => b.id === a.id))] : p.avisos));
+        this.itens.update((lista) =>
+          somar && lista
+            ? [...lista, ...p.avisos.filter((a) => !lista.some((b) => b.id === a.id))]
+            : p.avisos,
+        );
         this.mais.set(p.mais);
         if (versao === this.versao) this.contagem.set(p.contagem);
         this.carregando.set(false);
@@ -339,7 +360,9 @@ export class AvisosDoPortal {
   }
 
   private trocar(id: number, mudanca: Partial<Aviso>): void {
-    this.itens.update((lista) => lista?.map((a) => (a.id === id ? { ...a, ...mudanca } : a)) ?? null);
+    this.itens.update(
+      (lista) => lista?.map((a) => (a.id === id ? { ...a, ...mudanca } : a)) ?? null,
+    );
   }
 
   private devolver(aviso: Aviso): void {

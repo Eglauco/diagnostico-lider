@@ -1,4 +1,14 @@
-import { afterNextRender, Component, DestroyRef, ElementRef, inject, Injector, resource, signal, viewChild } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  DestroyRef,
+  ElementRef,
+  inject,
+  Injector,
+  resource,
+  signal,
+  viewChild,
+} from '@angular/core';
 
 import { problemaDe } from '../../api/diagnostico-api';
 import { numero } from '../../compartilhado/formatos';
@@ -11,7 +21,28 @@ const ESPERA_DA_ORDEM = 400;
 const VAZIA: DadosDaCategoria = { nome: '', plural: '', descricao: '', pontos: 100, noMenu: true };
 
 /** As palavras depois das quais o nome não muda no singular ("Encontros com líderes" → "Encontro com líderes"). */
-const LIGACOES = new Set(['de', 'do', 'da', 'dos', 'das', 'com', 'para', 'em', 'no', 'na', 'nos', 'nas', 'ao', 'aos', 'à', 'às', 'por', 'sobre', 'entre', 'sem']);
+const LIGACOES = new Set([
+  'de',
+  'do',
+  'da',
+  'dos',
+  'das',
+  'com',
+  'para',
+  'em',
+  'no',
+  'na',
+  'nos',
+  'nas',
+  'ao',
+  'aos',
+  'à',
+  'às',
+  'por',
+  'sobre',
+  'entre',
+  'sem',
+]);
 
 /**
  * A sugestão do nome de um conteúdo a partir do plural ("Workshops" → "Workshop", "Conteúdos rápidos" →
@@ -150,12 +181,23 @@ function singularDaPalavra(p: string): string {
           <p class="rotulo text-brasa-escura">Portal do Líder</p>
           <h1 class="display mt-2 text-[40px] leading-none font-bold sm:text-[52px]">Categorias</h1>
           <p class="mt-3 text-[16px] leading-snug text-abeto-2">
-            Os grupos dos conteúdos. Cada categoria tem a sua página no portal e entra no menu na ordem desta lista: use as setas para mudar. Todo conteúdo pode ter
-            módulos, aulas, avaliação e desafio prático, seja qual for a categoria.
+            Os grupos dos conteúdos. Cada categoria tem a sua página no portal e entra no menu na
+            ordem desta lista: use as setas para mudar. Todo conteúdo pode ter módulos, aulas e
+            avaliação, seja qual for a categoria.
           </p>
         </div>
         <button type="button" class="botao-primario w-full sm:w-auto" (click)="abrir(null)">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke-linecap="round" /></svg>
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.4"
+            aria-hidden="true"
+          >
+            <path d="M12 5v14M5 12h14" stroke-linecap="round" />
+          </svg>
           Nova categoria
         </button>
       </div>
@@ -163,15 +205,26 @@ function singularDaPalavra(p: string): string {
       @if (categorias.hasValue()) {
         <!-- Uma coluna só: subir e descer mexem na ordem de cima para baixo, como o líder vê. -->
         <ol class="mt-8 grid max-w-3xl gap-3">
-          @for (c of categorias.value(); track c.id; let i = $index, primeiro = $first, ultimo = $last) {
+          @for (
+            c of categorias.value();
+            track c.id;
+            let i = $index, primeiro = $first, ultimo = $last
+          ) {
             <li class="linha">
               <button type="button" class="abrir" (click)="abrir(c)">
                 <span class="posicao" aria-hidden="true">{{ i + 1 }}</span>
                 <span class="min-w-0 flex-1">
-                  <span class="nome block text-[17px] leading-snug font-semibold">{{ c.plural }}</span>
-                  <span class="block text-[13.5px] leading-snug text-abeto-2">{{ quantos(c) }} · <span class="whitespace-nowrap">{{ pontos(c.pontos) }} ao concluir</span></span>
+                  <span class="nome block text-[17px] leading-snug font-semibold">{{
+                    c.plural
+                  }}</span>
+                  <span class="block text-[13.5px] leading-snug text-abeto-2"
+                    >{{ quantos(c) }} ·
+                    <span class="whitespace-nowrap">{{ pontos(c.pontos) }} ao concluir</span></span
+                  >
                   <span class="mt-1.5 flex flex-wrap gap-1.5">
-                    <span class="selo" [class.selo-ligado]="c.noMenu">{{ c.noMenu ? 'No menu' : 'Fora do menu' }}</span>
+                    <span class="selo" [class.selo-ligado]="c.noMenu">{{
+                      c.noMenu ? 'No menu' : 'Fora do menu'
+                    }}</span>
                     @if (c.naHome) {
                       <span class="selo">Fileira na home</span>
                     }
@@ -180,16 +233,55 @@ function singularDaPalavra(p: string): string {
                 </span>
               </button>
               <span class="flex flex-none gap-1">
-                <button type="button" class="botao-icone" [attr.data-categoria]="c.id" data-acao="subir" [disabled]="primeiro" (click)="mover(i, -1)" [attr.aria-label]="'Subir ' + c.plural">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 15l6-6 6 6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                <button
+                  type="button"
+                  class="botao-icone"
+                  [attr.data-categoria]="c.id"
+                  data-acao="subir"
+                  [disabled]="primeiro"
+                  (click)="mover(i, -1)"
+                  [attr.aria-label]="'Subir ' + c.plural"
+                >
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.4"
+                    aria-hidden="true"
+                  >
+                    <path d="M6 15l6-6 6 6" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
                 </button>
-                <button type="button" class="botao-icone" [attr.data-categoria]="c.id" data-acao="descer" [disabled]="ultimo" (click)="mover(i, 1)" [attr.aria-label]="'Descer ' + c.plural">
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                <button
+                  type="button"
+                  class="botao-icone"
+                  [attr.data-categoria]="c.id"
+                  data-acao="descer"
+                  [disabled]="ultimo"
+                  (click)="mover(i, 1)"
+                  [attr.aria-label]="'Descer ' + c.plural"
+                >
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.4"
+                    aria-hidden="true"
+                  >
+                    <path d="M6 9l6 6 6-6" stroke-linecap="round" stroke-linejoin="round" />
+                  </svg>
                 </button>
               </span>
             </li>
           } @empty {
-            <li class="bloco text-[15px] text-abeto-2">Nenhuma categoria ainda. Crie a primeira em “Nova categoria”: todo conteúdo fica em uma.</li>
+            <li class="bloco text-[15px] text-abeto-2">
+              Nenhuma categoria ainda. Crie a primeira em “Nova categoria”: todo conteúdo fica em
+              uma.
+            </li>
           }
         </ol>
         @if (erroDaOrdem(); as e) {
@@ -198,11 +290,16 @@ function singularDaPalavra(p: string): string {
       } @else if (categorias.error()) {
         <div class="bloco mt-8" role="alert">
           <p class="font-semibold">Não deu para carregar as categorias.</p>
-          <button type="button" class="botao-pequeno mt-3" (click)="categorias.reload()">Tentar de novo</button>
+          <button type="button" class="botao-pequeno mt-3" (click)="categorias.reload()">
+            Tentar de novo
+          </button>
         </div>
       } @else {
         <div class="mt-10 grid place-items-center py-16" aria-busy="true">
-          <span class="size-8 animate-spin rounded-full border-[3px] border-linha border-t-abeto" aria-hidden="true"></span>
+          <span
+            class="size-8 animate-spin rounded-full border-[3px] border-linha border-t-abeto"
+            aria-hidden="true"
+          ></span>
           <span class="sr-only">Carregando as categorias…</span>
         </div>
       }
@@ -211,7 +308,9 @@ function singularDaPalavra(p: string): string {
 
     <dialog #dialogo class="dialogo" aria-labelledby="titulo-categoria">
       <form class="dialogo-corpo" (submit)="$event.preventDefault(); salvar()" novalidate>
-        <h2 id="titulo-categoria" class="display text-[26px] leading-tight font-bold">{{ editando() ? 'Editar categoria' : 'Nova categoria' }}</h2>
+        <h2 id="titulo-categoria" class="display text-[26px] leading-tight font-bold">
+          {{ editando() ? 'Editar categoria' : 'Nova categoria' }}
+        </h2>
 
         <label for="plural-categoria" class="campo-rotulo mt-5">Nome da categoria</label>
         <input
@@ -226,12 +325,18 @@ function singularDaPalavra(p: string): string {
           [value]="dados().plural"
           (input)="mudarPlural(campoPlural.value)"
           [attr.aria-invalid]="erros()['plural'] ? 'true' : null"
-          [attr.aria-describedby]="erros()['plural'] ? 'plural-categoria-erro plural-categoria-ajuda' : 'plural-categoria-ajuda'"
+          [attr.aria-describedby]="
+            erros()['plural']
+              ? 'plural-categoria-erro plural-categoria-ajuda'
+              : 'plural-categoria-ajuda'
+          "
         />
         @if (erros()['plural']; as e) {
           <p id="plural-categoria-erro" class="erro-campo" role="alert">{{ e }}</p>
         }
-        <p id="plural-categoria-ajuda" class="ajuda mt-1.5">No menu do portal, na página da categoria e na fileira da home.</p>
+        <p id="plural-categoria-ajuda" class="ajuda mt-1.5">
+          No menu do portal, na página da categoria e na fileira da home.
+        </p>
 
         <label for="nome-categoria" class="campo-rotulo mt-5">Como se chama um conteúdo dela</label>
         <input
@@ -246,14 +351,21 @@ function singularDaPalavra(p: string): string {
           [value]="dados().nome"
           (input)="mudarNome(campoNome.value)"
           [attr.aria-invalid]="erros()['nome'] ? 'true' : null"
-          [attr.aria-describedby]="erros()['nome'] ? 'nome-categoria-erro nome-categoria-ajuda' : 'nome-categoria-ajuda'"
+          [attr.aria-describedby]="
+            erros()['nome'] ? 'nome-categoria-erro nome-categoria-ajuda' : 'nome-categoria-ajuda'
+          "
         />
         @if (erros()['nome']; as e) {
           <p id="nome-categoria-erro" class="erro-campo" role="alert">{{ e }}</p>
         }
-        <p id="nome-categoria-ajuda" class="ajuda mt-1.5">Na capa e nos detalhes de cada conteúdo: “{{ dados().nome.trim() || 'Workshop' }} · 3 módulos”.</p>
+        <p id="nome-categoria-ajuda" class="ajuda mt-1.5">
+          Na capa e nos detalhes de cada conteúdo: “{{ dados().nome.trim() || 'Workshop' }} · 3
+          módulos”.
+        </p>
 
-        <label for="descricao-categoria" class="campo-rotulo mt-5">Descrição <span class="font-normal text-abeto-2">(opcional)</span></label>
+        <label for="descricao-categoria" class="campo-rotulo mt-5"
+          >Descrição <span class="font-normal text-abeto-2">(opcional)</span></label
+        >
         <textarea
           #campoDescricao
           id="descricao-categoria"
@@ -266,9 +378,13 @@ function singularDaPalavra(p: string): string {
           (input)="alterar({ descricao: campoDescricao.value })"
           aria-describedby="descricao-categoria-ajuda"
         ></textarea>
-        <p id="descricao-categoria-ajuda" class="ajuda mt-1.5">No topo da página da categoria no portal.</p>
+        <p id="descricao-categoria-ajuda" class="ajuda mt-1.5">
+          No topo da página da categoria no portal.
+        </p>
 
-        <label for="pontos-categoria" class="campo-rotulo mt-5">Pontos ao concluir um conteúdo</label>
+        <label for="pontos-categoria" class="campo-rotulo mt-5"
+          >Pontos ao concluir um conteúdo</label
+        >
         <input
           #campoPontos
           id="pontos-categoria"
@@ -281,20 +397,32 @@ function singularDaPalavra(p: string): string {
           [value]="pontosDigitados()"
           (input)="mudarPontos(campoPontos.value)"
           [attr.aria-invalid]="erros()['pontos'] ? 'true' : null"
-          [attr.aria-describedby]="erros()['pontos'] ? 'pontos-categoria-erro pontos-categoria-ajuda' : 'pontos-categoria-ajuda'"
+          [attr.aria-describedby]="
+            erros()['pontos']
+              ? 'pontos-categoria-erro pontos-categoria-ajuda'
+              : 'pontos-categoria-ajuda'
+          "
         />
         @if (erros()['pontos']; as e) {
           <p id="pontos-categoria-erro" class="erro-campo" role="alert">{{ e }}</p>
         }
         <p id="pontos-categoria-ajuda" class="ajuda mt-1.5">
-          Nas conquistas do líder, de 0 a 1.000. Para comparar: cada minuto assistido vale 1 ponto e o desafio prático validado, 100.
+          Nas conquistas do líder, de 0 a 1.000. Para comparar: cada minuto assistido vale 1 ponto.
         </p>
 
         <label class="marcar mt-5">
-          <input type="checkbox" class="mt-0.5 size-5 flex-none accent-[var(--color-abeto)]" [checked]="dados().noMenu" (change)="alterar({ noMenu: $any($event.target).checked })" />
+          <input
+            type="checkbox"
+            class="mt-0.5 size-5 flex-none accent-[var(--color-abeto)]"
+            [checked]="dados().noMenu"
+            (change)="alterar({ noMenu: $any($event.target).checked })"
+          />
           <span>
             <span class="block text-[15px] font-semibold">Mostrar no menu do portal</span>
-            <span class="ajuda block">Entra no menu quando tiver conteúdo publicado ou em breve. Fora do menu, a página continua no ar.</span>
+            <span class="ajuda block"
+              >Entra no menu quando tiver conteúdo publicado ou em breve. Fora do menu, a página
+              continua no ar.</span
+            >
           </span>
         </label>
 
@@ -308,12 +436,29 @@ function singularDaPalavra(p: string): string {
         <div class="rodape mt-6">
           @if (editando(); as c) {
             @if (c.conteudos > 0) {
-              <p class="ajuda mb-1 basis-full">Para apagar, mude {{ c.conteudos === 1 ? 'o conteúdo desta categoria' : 'os ' + numero(c.conteudos) + ' conteúdos desta categoria' }} para outra.</p>
+              <p class="ajuda mb-1 basis-full">
+                Para apagar, mude
+                {{
+                  c.conteudos === 1
+                    ? 'o conteúdo desta categoria'
+                    : 'os ' + numero(c.conteudos) + ' conteúdos desta categoria'
+                }}
+                para outra.
+              </p>
             }
-            <button type="button" class="botao-pequeno perigo" [disabled]="salvando() || c.conteudos > 0" (click)="apagar(c)">Apagar</button>
+            <button
+              type="button"
+              class="botao-pequeno perigo"
+              [disabled]="salvando() || c.conteudos > 0"
+              (click)="apagar(c)"
+            >
+              Apagar
+            </button>
           }
           <button type="button" class="botao-secundario" (click)="dialogo.close()">Fechar</button>
-          <button type="submit" class="botao-primario" [disabled]="salvando()">{{ salvando() ? 'Salvando…' : editando() ? 'Salvar' : 'Criar categoria' }}</button>
+          <button type="submit" class="botao-primario" [disabled]="salvando()">
+            {{ salvando() ? 'Salvando…' : editando() ? 'Salvar' : 'Criar categoria' }}
+          </button>
         </div>
       </form>
     </dialog>
@@ -362,7 +507,9 @@ export class CategoriasPagina {
     if (c.conteudos === 0) return 'Nenhum conteúdo ainda';
     const conteudos = c.conteudos === 1 ? '1 conteúdo' : `${numero(c.conteudos)} conteúdos`;
     if (c.publicados === c.conteudos) return conteudos;
-    return c.publicados === 0 ? `${conteudos}, nenhum publicado` : `${conteudos}, ${numero(c.publicados)} ${c.publicados === 1 ? 'publicado' : 'publicados'}`;
+    return c.publicados === 0
+      ? `${conteudos}, nenhum publicado`
+      : `${conteudos}, ${numero(c.publicados)} ${c.publicados === 1 ? 'publicado' : 'publicados'}`;
   }
 
   protected pontos(n: number): string {
@@ -371,7 +518,17 @@ export class CategoriasPagina {
 
   protected abrir(c: CategoriaResumo | null): void {
     this.editando.set(c);
-    this.dados.set(c ? { nome: c.nome, plural: c.plural, descricao: c.descricao, pontos: c.pontos, noMenu: c.noMenu } : VAZIA);
+    this.dados.set(
+      c
+        ? {
+            nome: c.nome,
+            plural: c.plural,
+            descricao: c.descricao,
+            pontos: c.pontos,
+            noMenu: c.noMenu,
+          }
+        : VAZIA,
+    );
     this.pontosDigitados.set(String(c?.pontos ?? VAZIA.pontos));
     this.nomeTocado.set(!!c);
     this.erro.set(null);
@@ -384,7 +541,9 @@ export class CategoriasPagina {
   }
 
   protected mudarPlural(valor: string): void {
-    this.alterar(this.nomeTocado() ? { plural: valor } : { plural: valor, nome: singularDe(valor) });
+    this.alterar(
+      this.nomeTocado() ? { plural: valor } : { plural: valor, nome: singularDe(valor) },
+    );
     this.limparErro('plural');
     if (!this.nomeTocado()) this.limparErro('nome');
   }
@@ -409,7 +568,8 @@ export class CategoriasPagina {
     const erros: Record<string, string> = {};
     if (!plural) erros['plural'] = 'Escreva o nome da categoria.';
     if (!nome) erros['nome'] = 'Escreva como se chama um conteúdo dela.';
-    if (!Number.isInteger(pontos) || pontos < 0 || pontos > 1000) erros['pontos'] = 'Use de 0 a 1.000 pontos.';
+    if (!Number.isInteger(pontos) || pontos < 0 || pontos > 1000)
+      erros['pontos'] = 'Use de 0 a 1.000 pontos.';
     if (Object.keys(erros).length) {
       this.mostrarErros(erros);
       return;
@@ -419,24 +579,40 @@ export class CategoriasPagina {
     this.erros.set({});
     try {
       const c = this.editando();
-      const dados: DadosDaCategoria = { ...this.dados(), plural, nome, descricao: this.dados().descricao.trim(), pontos };
-      const salva = c ? await this.api.salvarCategoria(c.id, dados) : await this.api.criarCategoria(dados);
+      const dados: DadosDaCategoria = {
+        ...this.dados(),
+        plural,
+        nome,
+        descricao: this.dados().descricao.trim(),
+        pontos,
+      };
+      const salva = c
+        ? await this.api.salvarCategoria(c.id, dados)
+        : await this.api.criarCategoria(dados);
       this.categorias.reload();
       this.dialogo().nativeElement.close();
       this.aviso.set(c ? `Categoria ${salva.plural} salva.` : `Categoria ${salva.plural} criada.`);
     } catch (e) {
       const p = problemaDe(e);
       const campos = p.campos ?? {};
-      const doCampo = Object.fromEntries(Object.entries(campos).filter(([k]) => k === 'nome' || k === 'plural' || k === 'pontos'));
+      const doCampo = Object.fromEntries(
+        Object.entries(campos).filter(([k]) => k === 'nome' || k === 'plural' || k === 'pontos'),
+      );
       if (Object.keys(doCampo).length) this.mostrarErros(doCampo);
-      else this.erro.set(Object.values(campos)[0] ?? p.detail ?? 'Não deu para salvar. Tente de novo.');
+      else
+        this.erro.set(
+          Object.values(campos)[0] ?? p.detail ?? 'Não deu para salvar. Tente de novo.',
+        );
     } finally {
       this.salvando.set(false);
     }
   }
 
   protected async apagar(c: CategoriaResumo): Promise<void> {
-    if (!confirm(`Apagar a categoria ${c.plural}?${c.naHome ? ' A fileira dela sai da home.' : ''}`)) return;
+    if (
+      !confirm(`Apagar a categoria ${c.plural}?${c.naHome ? ' A fileira dela sai da home.' : ''}`)
+    )
+      return;
     this.salvando.set(true);
     this.erro.set(null);
     try {
@@ -458,7 +634,11 @@ export class CategoriasPagina {
   /** Mostra os erros embaixo dos campos e leva o foco ao primeiro, na ordem da janela. */
   private mostrarErros(erros: Record<string, string>): void {
     this.erros.set(erros);
-    const primeiro = erros['plural'] ? this.campoPlural() : erros['nome'] ? this.campoNome() : this.campoPontos();
+    const primeiro = erros['plural']
+      ? this.campoPlural()
+      : erros['nome']
+        ? this.campoNome()
+        : this.campoPontos();
     primeiro.nativeElement.focus();
   }
 
@@ -483,7 +663,10 @@ export class CategoriasPagina {
       {
         write: () => {
           const mesmo = this.botao(c.id, passo < 0 ? 'subir' : 'descer');
-          (mesmo && !mesmo.disabled ? mesmo : this.botao(c.id, passo < 0 ? 'descer' : 'subir'))?.focus();
+          (mesmo && !mesmo.disabled
+            ? mesmo
+            : this.botao(c.id, passo < 0 ? 'descer' : 'subir')
+          )?.focus();
         },
       },
       { injector: this.injector },
@@ -500,13 +683,18 @@ export class CategoriasPagina {
       try {
         await this.api.ordenarCategorias(ids);
       } catch (e) {
-        this.erroDaOrdem.set(problemaDe(e).detail ?? 'Não deu para guardar a nova ordem. A lista voltou para a última que foi salva.');
+        this.erroDaOrdem.set(
+          problemaDe(e).detail ??
+            'Não deu para guardar a nova ordem. A lista voltou para a última que foi salva.',
+        );
         this.categorias.reload();
       }
     });
   }
 
   private botao(id: number, acao: string): HTMLButtonElement | null {
-    return this.host.nativeElement.querySelector<HTMLButtonElement>(`[data-categoria="${id}"][data-acao="${acao}"]`);
+    return this.host.nativeElement.querySelector<HTMLButtonElement>(
+      `[data-categoria="${id}"][data-acao="${acao}"]`,
+    );
   }
 }

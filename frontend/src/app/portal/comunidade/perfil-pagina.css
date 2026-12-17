@@ -1,0 +1,545 @@
+/* O perfil de um líder: a capa grande no padrão da roda e dos mentores e, embaixo, uma seção por cartão em três
+   colunas (quem ele é, a atividade e, ao lado, mais líderes). */
+/* No celular estreito, o "Editar perfil" vira "Editar" para o "Voltar ao mural" e a busca caberem na mesma linha. */
+@media (max-width: 29.99rem) {
+  .longo {
+    display: none;
+  }
+}
+
+/* ——— As caixas ——— */
+.secao,
+.cartao {
+  border-radius: 18px;
+  background: var(--pl-superficie);
+}
+
+/* ——— A capa (no topo da moldura), no molde da capa da roda: no celular, de ponta a ponta, com a foto, o nome e a
+   linha do perfil sobre a faixa; a partir de 1.024 px, um palco arredondado com a foto ao lado do nome. ——— */
+.heroi {
+  display: block;
+  margin: 0 calc(var(--pl-margem) * -1) 4px;
+}
+.palco {
+  position: relative;
+  display: flex;
+  min-height: 300px;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 28px;
+  padding: 12px var(--pl-margem) 20px;
+}
+/* O palco não corta o que passa dele (a lista da busca desce por cima da página); quem arredonda são a faixa e o véu. */
+.fundo {
+  --capa-altura: 100%;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+/* O véu: escuro no pé (o nome lê bem e a capa se funde com a página) e de leve no topo (para os botões). */
+.palco::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(
+    to top,
+    var(--pl-fundo) 0%,
+    rgba(17, 18, 20, 0.62) 38%,
+    rgba(0, 0, 0, 0) 72%,
+    rgba(0, 0, 0, 0.28) 100%
+  );
+  content: '';
+}
+.heroi-topo,
+.heroi-quem {
+  position: relative;
+  z-index: 1;
+}
+.heroi-topo {
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.vidro {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 16px 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 999px;
+  background: rgba(17, 18, 20, 0.55);
+  backdrop-filter: blur(8px);
+  color: #fff;
+  font: 600 15px/1 var(--pl-fonte);
+  text-decoration: none;
+  cursor: pointer;
+  transition: border-color 150ms;
+}
+.vidro:hover {
+  border-color: #fff;
+}
+.vidro:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.circulo {
+  padding: 0;
+}
+.heroi-quem {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+.foto {
+  flex: none;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 3px rgba(255, 255, 255, 0.92),
+    0 14px 36px rgba(0, 0, 0, 0.35);
+}
+.heroi-texto {
+  min-width: 0;
+}
+.rotulo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  padding: 6px 11px 5px;
+  border-radius: 999px;
+  background: var(--pl-destaque);
+  color: var(--pl-sobre-destaque);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.nome {
+  margin: 0;
+  font-family: var(--pl-fonte-titulo);
+  font-size: clamp(34px, 9.5vw, 48px);
+  font-weight: 800;
+  font-stretch: 75%;
+  line-height: 0.92;
+  text-transform: uppercase;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.45);
+}
+.papel {
+  margin: 10px 0 0;
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.onde {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 14px;
+}
+.onde li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+/* Você denunciou este perfil: o ⋯ sai e o aviso fica na capa, para quem enxerga também saber que foi enviado. */
+.denunciado {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 34rem;
+  margin: 14px 0 0;
+  padding: 10px 14px;
+  border: 1px dashed rgba(255, 255, 255, 0.4);
+  border-radius: 14px;
+  background: rgba(17, 18, 20, 0.45);
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.denunciado app-icone {
+  flex: none;
+  margin-top: 2px;
+}
+@media (min-width: 64rem) {
+  .heroi {
+    margin: 8px 0 12px;
+  }
+  .palco {
+    min-height: 400px;
+    gap: 40px;
+    padding: 22px 32px 32px;
+    border-radius: 20px;
+  }
+  .palco::after {
+    background:
+      linear-gradient(to top, rgba(17, 18, 20, 0.88) 0%, rgba(17, 18, 20, 0) 62%),
+      linear-gradient(90deg, rgba(17, 18, 20, 0.55) 0%, rgba(17, 18, 20, 0) 70%);
+  }
+  .heroi-quem {
+    flex-direction: row;
+    align-items: flex-end;
+    gap: 32px;
+  }
+  .nome {
+    font-size: clamp(54px, 4.6vw, 80px);
+  }
+  .papel {
+    margin-top: 12px;
+    font-size: 18px;
+  }
+  .onde {
+    margin-top: 12px;
+    font-size: 15px;
+  }
+}
+
+/* À direita do Voltar: a busca da comunidade (no celular, o botão redondo) e o Editar perfil ou o ⋯. */
+.heroi-acoes {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+@media (min-width: 64rem) {
+  .heroi-acoes .busca {
+    width: 22rem;
+  }
+}
+
+/* O menu ⋯ (denunciar), como o dos posts. */
+.perfil-menu {
+  position: relative;
+}
+.menu-painel {
+  position: absolute;
+  top: 54px;
+  right: 0;
+  z-index: 5;
+  min-width: 240px;
+  padding: 6px;
+  border-radius: 12px;
+  background: #2a2c31;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+.menu-painel button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #fff;
+  font: 500 15px/1.2 var(--pl-fonte);
+  text-align: left;
+  cursor: pointer;
+}
+.menu-painel button:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+/* ——— As seções ——— */
+/* Uma embaixo da outra no meio; nas colunas (.coluna), o espaço vem do grid. */
+.secao {
+  margin-top: 12px;
+  padding: 20px 20px 18px;
+}
+@media (min-width: 64rem) {
+  .secao {
+    padding: 24px 28px 22px;
+  }
+}
+.secao-titulo {
+  margin: 0;
+  font-family: var(--pl-fonte-titulo);
+  font-size: 20px;
+  font-weight: 700;
+}
+.secao-titulo.pequeno {
+  font-size: 17px;
+}
+.vazia {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--pl-linha);
+}
+.vazia .c-texto {
+  margin-top: 6px;
+}
+.sobre {
+  margin: 10px 0 0;
+  color: var(--pl-texto-2);
+  font-size: 16px;
+  line-height: 1.55;
+  white-space: pre-line;
+  text-wrap: pretty;
+}
+
+.temas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.temas li {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: rgba(47, 203, 107, 0.14);
+  color: #c9f5da;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* Atividade */
+.abas {
+  display: inline-flex;
+  margin-top: 14px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+}
+.abas button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--pl-texto-2);
+  font: 600 14px/1 var(--pl-fonte);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.abas button[aria-pressed='true'] {
+  background: #fff;
+  color: #0b0b0c;
+}
+.atividade {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.atividade li + li {
+  border-top: 1px solid var(--pl-linha);
+}
+.item {
+  display: grid;
+  gap: 4px;
+  margin: 0 -10px;
+  padding: 12px 10px;
+  border-radius: 12px;
+  color: #fff;
+  text-decoration: none;
+}
+.item:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+.item-texto {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 15px;
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+.item-sobre {
+  overflow: hidden;
+  color: var(--pl-texto-3);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.item-meta {
+  color: var(--pl-texto-3);
+  font-size: 13px;
+}
+.nada {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  padding: 12px 0 4px;
+  color: var(--pl-texto-2);
+  font-size: 15px;
+  line-height: 1.45;
+}
+.ver-mais {
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+/* Trajetória */
+.cargos {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.cargos li {
+  display: flex;
+  gap: 14px;
+  padding: 14px 0;
+}
+.cargos li + li {
+  border-top: 1px solid var(--pl-linha);
+}
+.cargo-icone {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--pl-texto-2);
+}
+.cargo-texto {
+  display: grid;
+  gap: 3px;
+  align-content: start;
+  min-width: 0;
+  color: var(--pl-texto-3);
+  font-size: 14px;
+}
+.cargo-texto b {
+  color: #fff;
+  font-size: 16px;
+}
+.cargo-texto .detalhe {
+  color: var(--pl-texto-2);
+}
+
+/* Certificados */
+.certificados {
+  display: grid;
+  gap: 4px;
+  margin: 10px 0 14px;
+  padding: 0;
+  list-style: none;
+}
+.certificado {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 -10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  color: #fff;
+  text-decoration: none;
+}
+.certificado:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+.certificado app-capa-do-conteudo {
+  --capa-largura: 96px;
+  flex: none;
+  border-radius: 8px;
+}
+.certificado-texto {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  color: var(--pl-texto-3);
+  font-size: 13px;
+}
+.certificado-texto b {
+  color: #fff;
+  font-size: 15px;
+}
+
+/* ——— As colunas (a da esquerda e a do lado) ——— */
+.coluna {
+  display: grid;
+  gap: 12px;
+}
+.coluna > .secao,
+section.secao:first-of-type {
+  margin-top: 0;
+}
+.cartao {
+  padding: 18px 18px 8px;
+}
+.cartao-texto {
+  margin: 8px 0 0;
+  color: var(--pl-texto-2);
+  font-size: 15px;
+  line-height: 1.45;
+}
+.outros {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.outro {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  margin: 0 -8px;
+  padding: 8px;
+  border-radius: 12px;
+  color: #fff;
+  text-decoration: none;
+}
+.outro:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+.outro-texto {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  color: var(--pl-texto-3);
+  font-size: 13px;
+  line-height: 1.35;
+}
+.outro-texto b {
+  color: #fff;
+  font-size: 15px;
+}
+
+.nao-achou {
+  margin-top: 8px;
+}
+/* Abrindo: o lugar da capa e da atividade. */
+.abrindo {
+  display: grid;
+  gap: 16px;
+}
+.esqueleto-capa {
+  height: 260px;
+}
+.esqueleto-bloco {
+  height: 180px;
+}
+.c-erro .j-botao {
+  margin-top: 4px;
+}
+
+/* O nome recebe o foco depois da denúncia (o ⋯ sai da tela). */
+.nome:focus {
+  outline: none;
+}
+.nome:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 4px;
+  border-radius: 4px;
+}

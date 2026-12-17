@@ -5,9 +5,13 @@ import java.net.URLEncoder;
 import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
@@ -25,9 +29,21 @@ import br.com.diagnosticolider.config.AppProperties;
  * Os vídeos no Vimeo: lê o link que o painel cola (vimeo.com/123, vimeo.com/123/abc no vídeo não
  * listado, player.vimeo.com/video/123?h=abc) e pergunta ao oEmbed do Vimeo o título, a duração e a
  * imagem. Vai com o endereço do portal como origem: o vídeo restrito ao domínio do portal responde.
+ * A imagem do vídeo é copiada para a S3 (regra do projeto: nenhuma imagem servida de fora, nem do CDN
+ * do Vimeo); o Vimeo só toca o vídeo.
  */
 @Service
 class VimeoService {
+
+	private static final Logger log = LoggerFactory.getLogger(VimeoService.class);
+
+	/** O único lugar de onde o servidor baixa imagem: o CDN de miniaturas do Vimeo. */
+	private static final String CDN = "i.vimeocdn.com";
+
+	/** O tamanho no endereço da miniatura ("-d_295x166"), que o CDN troca por qualquer largura. */
+	private static final Pattern TAMANHO = Pattern.compile("-d_\\d+(?:x\\d+)?");
+
+	private static final int MAXIMO_MINIATURA = 3_000_000;
 
 	/** Um vídeo do Vimeo: o número e, no vídeo não listado, o hash do link. */
 	record Video(String id, String hash) {
@@ -62,7 +78,13 @@ class VimeoService {
 
 	private final String origem;
 
-	VimeoService(AppProperties propriedades) {
+	private final ArquivosDoCatalogo arquivos;
+
+	private final AulaRepository aulas;
+
+	VimeoService(AppProperties propriedades, ArquivosDoCatalogo arquivos, AulaRepository aulas) {
+		this.arquivos = arquivos;
+		this.aulas = aulas;
 		var factory = new JdkClientHttpRequestFactory(HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build());
 		factory.setReadTimeout(Duration.ofSeconds(8));
 		this.http = RestClient.builder().requestFactory(factory).build();
@@ -94,18 +116,47 @@ class VimeoService {
 		throw new RegraNegocioException("Cole o link do vídeo no Vimeo (vimeo.com/…).");
 	}
 
+	/** O título, a duração e a miniatura (já copiada para a S3) de um vídeo, pelo link colado no painel. */
 	ConteudoDtos.InfoDoVimeo info(String link) {
 		Video video = ler(link);
 		if (video == null) {
 			throw new RegraNegocioException("Cole o link do vídeo no Vimeo (vimeo.com/…).");
 		}
+		OEmbed resposta = oembed(video);
+		ConteudoDtos.InfoDoVimeo info = montar(video, resposta);
+		String chave = guardada(video);
+		if (chave == null) {
+			chave = copiarMiniatura(resposta.thumbnailUrl());
+		}
+		return chave == null ? info : info.comMiniatura(chave, arquivos.url(ArquivosDoCatalogo.caminhoDaMiniatura(chave, 640)));
+	}
+
+	/** A miniatura de um vídeo copiada para a S3 (a chave), ou nula quando o Vimeo não deu. Para as aulas sem ela. */
+	String miniatura(Video video) {
+		String chave = guardada(video);
+		if (chave != null) {
+			return chave;
+		}
+		try {
+			return copiarMiniatura(oembed(video).thumbnailUrl());
+		}
+		catch (RegraNegocioException e) {
+			log.warn("Miniatura do vídeo {} no Vimeo: {}", video.id(), e.getMessage());
+			return null;
+		}
+	}
+
+	private OEmbed oembed(Video video) {
 		try {
 			OEmbed resposta = http.get()
 				.uri(URI.create("https://vimeo.com/api/oembed.json?url=" + URLEncoder.encode(video.link(), StandardCharsets.UTF_8)))
 				.header("Referer", origem)
 				.retrieve()
 				.body(OEmbed.class);
-			return montar(video, resposta);
+			if (resposta == null) {
+				throw new RegraNegocioException(SEM_RESPOSTA);
+			}
+			return resposta;
 		}
 		catch (RestClientResponseException e) {
 			HttpStatusCode status = e.getStatusCode();
@@ -123,6 +174,61 @@ class VimeoService {
 	}
 
 	/**
+	 * Baixa a imagem do vídeo no CDN do Vimeo nas larguras da miniatura e grava no bucket. Nula se o endereço não
+	 * é do CDN, se a resposta não é JPEG ou se o Vimeo não respondeu: a aula fica sem miniatura e a cópia tenta de novo.
+	 */
+	/** A miniatura que outra aula do mesmo vídeo já pôs na S3: colar o vídeo de novo não copia outra. */
+	private String guardada(Video video) {
+		return aulas.miniaturasDoVideo(video.id()).stream().findFirst().orElse(null);
+	}
+
+	private String copiarMiniatura(String endereco) {
+		if (endereco == null || endereco.isBlank()) {
+			return null;
+		}
+		String base = endereco.strip().split("[?#]", 2)[0];
+		URI uri;
+		try {
+			uri = URI.create(base);
+		}
+		catch (IllegalArgumentException e) {
+			return null;
+		}
+		if (!"https".equals(uri.getScheme()) || !CDN.equals(uri.getHost())) {
+			return null;
+		}
+		Map<Integer, byte[]> jpegs = new LinkedHashMap<>();
+		try {
+			for (int largura : ArquivosDoCatalogo.LARGURAS_DA_MINIATURA) {
+				Matcher tamanho = TAMANHO.matcher(base);
+				String url = tamanho.find() ? tamanho.replaceFirst("-d_" + largura) : base;
+				byte[] jpeg = http.get().uri(URI.create(url)).header("Accept", "image/jpeg").retrieve().body(byte[].class);
+				if (!ehJpeg(jpeg)) {
+					log.warn("Miniatura do Vimeo sem JPEG em {}", url);
+					return null;
+				}
+				jpegs.put(largura, jpeg);
+			}
+		}
+		catch (RestClientException e) {
+			log.warn("Miniatura do Vimeo: não deu para baixar {}: {}", base, e.getMessage());
+			return null;
+		}
+		try {
+			return arquivos.gravarMiniatura(jpegs);
+		}
+		catch (RuntimeException e) {
+			log.warn("Miniatura do Vimeo: não deu para gravar no bucket: {}", e.getMessage());
+			return null;
+		}
+	}
+
+	static boolean ehJpeg(byte[] bytes) {
+		return bytes != null && bytes.length > 3 && bytes.length <= MAXIMO_MINIATURA && (bytes[0] & 0xFF) == 0xFF && (bytes[1] & 0xFF) == 0xD8
+				&& (bytes[2] & 0xFF) == 0xFF;
+	}
+
+	/**
 	 * A resposta do oEmbed vira a informação do vídeo. O vídeo que não incorpora no portal também volta
 	 * com 200, só que com o player e nada mais (sem título nem duração) ou com domain_status_code 403:
 	 * aceitar seria gravar uma aula que não toca.
@@ -137,7 +243,7 @@ class VimeoService {
 			throw new RegraNegocioException(NAO_INCORPORA);
 		}
 		return new ConteudoDtos.InfoDoVimeo(video.id(), video.hash(), video.link(), resposta.title(),
-				resposta.duration() == null ? 0 : resposta.duration(), resposta.thumbnailUrl());
+				resposta.duration() == null ? 0 : resposta.duration(), null, null);
 	}
 
 	private static String minusculo(String hash) {

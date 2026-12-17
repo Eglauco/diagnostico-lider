@@ -15,10 +15,34 @@ export interface EmpresaAcompanhada {
 }
 
 /**
+ * A empresa que a equipe do painel escolheu ver no portal: a Comunidade, o Ranking e a Store mostram o que os líderes
+ * dela veem. empresaId e empresa nulos: os líderes sem empresa (e a comunidade aberta).
+ */
+export interface Visao {
+  empresaId: number | null;
+  empresa: string | null;
+}
+
+/** Uma empresa que a equipe pode escolher ver. lideres: os líderes dela com conta no portal. */
+export interface OpcaoDeVisao {
+  id: number;
+  nome: string;
+  lideres: number;
+}
+
+/** As empresas por nome e quantos líderes sem empresa têm conta. */
+export interface OpcoesDeVisao {
+  empresas: OpcaoDeVisao[];
+  semEmpresa: number;
+}
+
+/**
  * Quem está conectado ao portal. faixa e dimensaoFraca (o nome e o código, que liga aos temas) vêm do
  * diagnóstico mais recente (null para quem não fez). empresaDoLider: a empresa desse diagnóstico, que
  * acompanha o uso do portal (o aviso de privacidade). indicados: os conteúdos que o gestor indicou (os
- * endereços, o mais recente primeiro).
+ * endereços, o mais recente primeiro). foto: o endereço da foto de perfil pequena (null sem foto; só a
+ * própria pessoa consegue abrir). visao: só para a equipe do painel, a empresa que escolheu ver neste aparelho (null:
+ * ainda não escolheu, e o portal pede a escolha antes de abrir).
  */
 export interface Pessoa {
   nome: string;
@@ -32,6 +56,8 @@ export interface Pessoa {
   empresas: EmpresaAcompanhada[];
   empresaDoLider: string | null;
   indicados: string[];
+  foto: string | null;
+  visao: Visao | null;
 }
 
 /** O convite do fim do diagnóstico: o e-mail e o nome já preenchidos, e se a conta já existe. */
@@ -64,6 +90,15 @@ export class ContaPortal {
   readonly gestor = computed(() => this.pessoa()?.papeis.includes('GESTOR') ?? false);
   /** Da equipe do painel: no Portal do Gestor, vê todas as empresas. */
   readonly equipe = computed(() => this.pessoa()?.papeis.includes('EQUIPE') ?? false);
+  /** A empresa que a equipe escolheu ver no portal (null: não é da equipe ou ainda não escolheu). */
+  readonly visao = computed(() => (this.equipe() ? (this.pessoa()?.visao ?? null) : null));
+  /** A equipe entrou e ainda não escolheu a empresa: o portal pede a escolha antes de abrir. */
+  readonly precisaEscolher = computed(() => this.equipe() && !this.pessoa()?.visao);
+  /** "Construtora Horizonte" ou "Líderes sem empresa": o que a equipe está vendo. */
+  readonly nomeDaVisao = computed(() => {
+    const v = this.visao();
+    return v ? (v.empresa ?? 'Líderes sem empresa') : null;
+  });
 
   /** Quem está conectado. Pergunta ao servidor uma vez e depois usa o que já sabe (forcar: pergunta de novo). */
   carregar(forcar = false): Promise<Pessoa | null> {
@@ -107,6 +142,18 @@ export class ContaPortal {
   async sair(): Promise<void> {
     await firstValueFrom(this.http.post(`${API}/sair`, null)).catch(() => undefined);
     this.pessoa.set(null);
+  }
+
+  /** A equipe do painel: as empresas que pode ver no portal. */
+  opcoesDeVisao(): Promise<OpcoesDeVisao> {
+    return firstValueFrom(this.http.get<OpcoesDeVisao>(`${API}/visao`));
+  }
+
+  /** A equipe escolhe a empresa que vê neste aparelho (null: os líderes sem empresa). */
+  async verComo(empresa: number | null): Promise<Pessoa | null> {
+    const s = await firstValueFrom(this.http.put<Sessao>(`${API}/visao`, { empresa }));
+    this.pessoa.set(s.pessoa);
+    return s.pessoa;
   }
 
   convite(diagnostico: string): Promise<ConviteDoPortal> {

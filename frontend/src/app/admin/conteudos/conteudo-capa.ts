@@ -1,7 +1,7 @@
 import { Component, computed, DestroyRef, inject, input, linkedSignal, output, signal } from '@angular/core';
 
 import { problemaDe } from '../../api/diagnostico-api';
-import { ConteudoDetalhe, ConteudosApi, fotoDeExemplo, urlDaImagem } from './conteudos-api';
+import { ConteudoDetalhe, ConteudosApi, urlDaImagem } from './conteudos-api';
 import { prepararImagem } from './preparar-imagem';
 
 /**
@@ -98,8 +98,6 @@ import { prepararImagem } from './preparar-imagem';
                   <input type="range" min="0" max="100" class="deslizar" [value]="foco().y" (input)="mover('y', $any($event.target).value)" />
                 </label>
               </div>
-            } @else if (c.capaExemplo) {
-              <p class="aviso-falta mt-2">Foto de exemplo (Unsplash): troque pela de vocês antes de publicar.</p>
             }
           </div>
           <div class="grid grid-cols-[1fr_0.56fr] gap-3 self-start">
@@ -141,8 +139,7 @@ export class ConteudoCapa {
   protected readonly posicao = computed(() => `${this.foco().x}% ${this.foco().y}%`);
   protected readonly fonte = computed(() => {
     const c = this.conteudo();
-    if (c.capa) return urlDaImagem(c.capa, 1280);
-    return c.capaExemplo ? fotoDeExemplo(c.capaExemplo, 1280) : null;
+    return c.capa ? urlDaImagem(c.capa, 1280) : null;
   });
 
   constructor() {

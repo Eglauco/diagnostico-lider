@@ -1,0 +1,90 @@
+
+<a class="voltar" routerLink="/portal-lider/store"><app-icone nome="voltar" [tamanho]="20" />Store</a>
+
+<header class="cabeca">
+  <h1>Extrato</h1>
+  <p>Tudo o que entrou e saiu dos seus créditos. Cada 10 pontos do ranking viram 1 crédito, e eles não vencem.</p>
+</header>
+
+<dl class="numeros">
+  <div class="disponivel">
+    <dt>Disponível para trocar</dt>
+    <dd>{{ fmt(loja.saldo()) }}</dd>
+  </div>
+  <div>
+    <dt>Reservado em pedidos</dt>
+    <dd>{{ fmt(loja.reservado()) }}</dd>
+  </div>
+  <div>
+    <dt>Ganhos em {{ loja.mes() }}</dt>
+    <dd>+{{ fmt(loja.noMes()) }}</dd>
+  </div>
+</dl>
+
+<fieldset class="abas">
+  <legend class="sr-only">Mostrar</legend>
+  @for (a of abas; track a.id) {
+    <label class="aba">
+      <input type="radio" name="aba-do-extrato" [value]="a.id" [checked]="aba() === a.id" (change)="aba.set(a.id)" />{{ a.nome }}
+    </label>
+  }
+</fieldset>
+
+@if (!loja.extratoCarregado()) {
+  @if (loja.erro(); as e) {
+    <div class="j-cartao estado-da-pagina" role="alert">
+      <p class="j-texto">{{ e }}</p>
+      <div class="j-acoes">
+        <button type="button" class="j-botao j-botao-verde" (click)="loja.carregarExtrato()">Tentar de novo</button>
+      </div>
+    </div>
+  } @else {
+    <p class="estado-da-pagina carregando" role="status"><span class="girando" aria-hidden="true"></span>Abrindo o extrato…</p>
+  }
+} @else if (meses().length) {
+  @for (g of meses(); track g.titulo) {
+    <section class="mes" [attr.aria-label]="g.titulo">
+      <h2 class="mes-titulo">
+        <span>{{ g.titulo }}</span>
+        <span class="mes-total">{{ g.total < 0 ? '−' : '+' }}{{ fmt(g.total < 0 ? -g.total : g.total) }}</span>
+      </h2>
+      <ul class="movimentos">
+        @for (m of g.lista; track m.id) {
+          @let s = selo(m);
+          <li class="movimento {{ m.tipo }}">
+            <span class="mov-icone" aria-hidden="true"><app-icone [nome]="icone(m)" [tamanho]="20" /></span>
+            <span class="mov-texto">
+              <strong>{{ m.titulo }}</strong>
+              <span>
+                @if (m.detalhe) {
+                  {{ m.detalhe }} ·
+                }
+                {{ diaCurto(m.quando) }}
+              </span>
+            </span>
+            <span class="mov-valor">
+              <span class="numero" [class.riscado]="s === 'Cancelado' || s === 'Recusado'">{{ valor(m) }}</span>
+              @if (s) {
+                <span class="selo">{{ s }}</span>
+              }
+            </span>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+} @else {
+  <div class="vazio">
+    <p class="j-titulo">{{ aba() === 'trocas' ? 'Nenhuma troca ainda' : 'Nenhum crédito ainda' }}</p>
+    <p class="j-texto">
+      {{
+        aba() === 'trocas'
+          ? 'Suas trocas aparecem aqui assim que você trocar o primeiro item.'
+          : 'Seus créditos aparecem aqui a partir da primeira aula concluída.'
+      }}
+    </p>
+    <a class="j-botao j-botao-verde" [routerLink]="aba() === 'trocas' ? '/portal-lider/store' : '/portal-lider'">
+      {{ aba() === 'trocas' ? 'Ver a Store' : 'Escolher uma aula' }}
+    </a>
+  </div>
+}

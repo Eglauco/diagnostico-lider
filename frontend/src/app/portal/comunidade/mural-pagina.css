@@ -1,0 +1,328 @@
+/* O mural dentro da moldura (moldura-da-comunidade.ts): no celular, o "Escrever" flutua; no computador, o escrever
+   abre o mural e os combinados ficam à direita. */
+.so-computador {
+  display: none;
+}
+@media (min-width: 64rem) {
+  .so-computador {
+    display: block;
+  }
+}
+.quem-ve,
+.tem-aqui {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.quem-ve li,
+.tem-aqui li {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--pl-linha);
+  color: var(--pl-texto-2);
+  font-size: 15px;
+  line-height: 1.45;
+}
+.tem-aqui li:last-child {
+  border-bottom: 0;
+}
+.quem-ve strong,
+.tem-aqui strong {
+  color: #fff;
+}
+.regras {
+  margin: 12px 0 0;
+  padding-left: 22px;
+  list-style: decimal;
+  color: var(--pl-texto-2);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.regras li::marker {
+  color: var(--pl-destaque);
+  font-weight: 700;
+}
+.regras li + li {
+  margin-top: 8px;
+}
+.boas-vindas .j-acoes {
+  margin-top: 28px;
+}
+.lado-cartao {
+  padding: 18px 18px 14px;
+  border-radius: 18px;
+  background: var(--pl-superficie);
+}
+.escrever-lado + .lado-cartao {
+  margin-top: 24px;
+}
+.lado-cartao .regras {
+  font-size: 14px;
+}
+/* O topo do mural: a sua foto (leva ao seu perfil) e o campo que abre a janela de escrever. No celular também, porque
+   é ali que fica o caminho para o seu perfil (o trilho da esquerda só aparece a partir de 1.440 px). */
+.compor {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 20px;
+  padding: 12px;
+  border-radius: 18px;
+  background: var(--pl-superficie);
+}
+@media (min-width: 64rem) {
+  .compor {
+    margin-bottom: 28px;
+    padding: 14px 16px;
+  }
+}
+/* Na roda, o campo vem logo depois da dica das abas. */
+.aba-dica + .compor {
+  margin-top: 16px;
+}
+.compor-foto {
+  display: inline-grid;
+  flex: none;
+  border-radius: 50%;
+}
+.compor-foto:hover {
+  filter: brightness(1.12);
+}
+.compor-campo {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 0;
+  text-decoration: none;
+}
+.compor-campo > span {
+  flex: 1;
+  min-height: 48px;
+  padding: 0 18px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.25);
+  color: var(--pl-texto-2);
+  font-size: 15px;
+  line-height: 46px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* No celular, a frase curta cabe inteira no campo. */
+.compor-campo .longo {
+  display: none;
+}
+@media (min-width: 64rem) {
+  .compor-campo .longo {
+    display: inline;
+  }
+}
+.compor-campo:hover > span {
+  border-color: rgba(255, 255, 255, 0.5);
+  color: #fff;
+}
+.mural-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ficha {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--pl-texto-2);
+  font: 600 14px/1 var(--pl-fonte);
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+}
+.fichas {
+  display: flex;
+  gap: 8px;
+  margin: 14px calc(var(--pl-margem) * -1) 0;
+  padding: 0 var(--pl-margem);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+/* No computador, as fichas quebram a linha; a partir de 1.440 px, ficam no trilho da esquerda. */
+@media (min-width: 64rem) {
+  .fichas {
+    flex-wrap: wrap;
+    margin: 14px 0 0;
+    padding: 0;
+  }
+}
+@media (min-width: 90rem) {
+  .fichas {
+    display: none;
+  }
+}
+.ficha {
+  flex: none;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+}
+.ficha:hover {
+  border-color: #fff;
+  color: #fff;
+}
+.ficha[aria-current] {
+  border-color: var(--pl-destaque);
+  background: rgba(47, 203, 107, 0.16);
+  color: #fff;
+}
+.mural-descricao {
+  margin: 10px 0 0;
+  color: var(--pl-texto-3);
+  font-size: 14px;
+}
+/* Conteúdos que sigo: os conteúdos numa fila (no celular, rola de lado; no computador, quebra a linha). */
+.conteudos-seguidos {
+  display: flex;
+  gap: 8px;
+  margin: 14px calc(var(--pl-margem) * -1) 0;
+  padding: 0 var(--pl-margem) 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.conteudos-seguidos .ficha {
+  gap: 8px;
+}
+.conteudos-seguidos app-icone {
+  color: var(--pl-texto-3);
+}
+@media (min-width: 64rem) {
+  .conteudos-seguidos {
+    flex-wrap: wrap;
+    margin: 14px 0 0;
+    padding: 0;
+  }
+}
+.publicado {
+  scroll-margin-top: 88px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(47, 203, 107, 0.14);
+  color: #8ee8b0;
+  font-size: 14px;
+  font-weight: 600;
+}
+.posts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  margin-top: 16px;
+}
+.mais-posts {
+  display: grid;
+  place-items: center;
+  min-height: 64px;
+  margin-top: 16px;
+}
+.girando {
+  width: 24px;
+  height: 24px;
+  border: 2.5px solid rgba(255, 255, 255, 0.2);
+  border-top-color: var(--pl-destaque);
+  border-radius: 50%;
+  animation: girar-mural 800ms linear infinite;
+}
+@keyframes girar-mural {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .girando {
+    animation-duration: 2.4s;
+  }
+}
+.fim,
+.vazio p {
+  margin: 20px 0 0;
+  color: var(--pl-texto-3);
+  font-size: 14px;
+  text-align: center;
+}
+.vazio {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 24px 0;
+}
+.escrever {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 56px;
+  padding: 0 22px 0 18px;
+  border-radius: 999px;
+  background: var(--pl-destaque);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  color: var(--pl-sobre-destaque);
+  font: 700 16px/1 var(--pl-fonte);
+  text-decoration: none;
+}
+.escrever:hover {
+  background: #4bdb82;
+}
+/* No computador, o botão flutuante cobriria a coluna da direita: entre 1.024 e 1.440 px o "Escrever" fica no
+   topo dela (que é presa); acima disso, no trilho da esquerda. */
+.escrever-lado {
+  display: none;
+}
+@media (min-width: 64rem) {
+  .escrever {
+    display: none;
+  }
+  .escrever-lado {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 52px;
+    margin-bottom: 24px;
+    border-radius: 999px;
+    background: var(--pl-destaque);
+    color: var(--pl-sobre-destaque);
+    font: 700 16px/1 var(--pl-fonte);
+    text-decoration: none;
+  }
+  .escrever-lado:hover {
+    background: #4bdb82;
+  }
+}
+@media (min-width: 90rem) {
+  .escrever-lado {
+    display: none;
+  }
+}
+/* Abrindo: o lugar do campo de escrever e dos primeiros posts, do tamanho deles. */
+.abrindo {
+  display: grid;
+  gap: 16px;
+}
+.esqueleto-compor {
+  height: 72px;
+}
+.esqueleto-post {
+  height: 220px;
+}
+.boas-vindas .c-erro {
+  margin-top: 20px;
+}

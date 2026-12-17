@@ -89,6 +89,9 @@ interface ConviteRepository extends JpaRepository<Convite, Long> {
 
 	Optional<Convite> findByDiagnosticoId(UUID diagnosticoId);
 
+	/** Os cadastros da pessoa em todas as empresas (o mesmo e-mail): o WhatsApp do Meu perfil vale em todos. */
+	List<Convite> findByEmailIgnoreCase(String email);
+
 	@EntityGraph(attributePaths = { "campanha", "campanha.empresa", "cargo" })
 	List<Convite> findByIdIn(Collection<Long> ids);
 

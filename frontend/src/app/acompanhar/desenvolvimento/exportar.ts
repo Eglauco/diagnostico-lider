@@ -36,7 +36,6 @@ export function planilhaDoTime(lista: LiderCompleto[]): string {
     'PDI: ações atrasadas (exemplo)',
     'Conteúdos obrigatórios atrasados (exemplo)',
     'Nota média nas avaliações (exemplo)',
-    'Desafio prático (exemplo)',
   ];
   const linhas = lista.map(({ e, x }) => [
     e.lider.nome,
@@ -56,9 +55,16 @@ export function planilhaDoTime(lista: LiderCompleto[]): string {
     e.contaHa === null ? '' : nivelDosPontos(x.pontos).atual.nome,
     x.pdi ? x.pdi.feitas + ' de ' + x.pdi.total : '',
     x.pdi ? x.pdi.atrasadas : '',
-    x.obrigatorias.filter((o) => o.estado === 'atrasado').map((o) => o.obrigatoria.titulo.nome).join(', '),
-    x.avaliacoes.length ? (x.avaliacoes.reduce((t, a) => t + a.nota, 0) / x.avaliacoes.length).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) : '',
-    x.desafio ? { 'sem-relato': 'Sem relato', aguardando: 'Esperando validação', validado: 'Validado', ajuste: 'Ajuste pedido' }[x.desafio.estado] : '',
+    x.obrigatorias
+      .filter((o) => o.estado === 'atrasado')
+      .map((o) => o.obrigatoria.titulo.nome)
+      .join(', '),
+    x.avaliacoes.length
+      ? (x.avaliacoes.reduce((t, a) => t + a.nota, 0) / x.avaliacoes.length).toLocaleString(
+          'pt-BR',
+          { maximumFractionDigits: 1 },
+        )
+      : '',
   ]);
   return '﻿' + [cabecalho, ...linhas].map((l) => l.map(celula).join(';')).join('\r\n');
 }
@@ -87,6 +93,9 @@ export function nomeDoArquivo(empresa: string, sufixo: string, extensao: string)
 /** "Ana, Bruno e Carla" ou "Ana, Bruno e mais 3". */
 export function nomes(lista: EvolucaoDoLider[], ate = 3): string {
   const primeiros = lista.slice(0, ate).map((e) => primeiroNome(e.lider.nome));
-  if (lista.length <= ate) return primeiros.length > 1 ? `${primeiros.slice(0, -1).join(', ')} e ${primeiros.at(-1)}` : (primeiros[0] ?? '');
+  if (lista.length <= ate)
+    return primeiros.length > 1
+      ? `${primeiros.slice(0, -1).join(', ')} e ${primeiros.at(-1)}`
+      : (primeiros[0] ?? '');
   return `${primeiros.join(', ')} e mais ${lista.length - ate}`;
 }

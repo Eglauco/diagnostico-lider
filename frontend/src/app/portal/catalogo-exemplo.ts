@@ -2,25 +2,30 @@ import { Categoria, Colecao, Modulo, Titulo } from './catalogo';
 
 /**
  * O catálogo de exemplo do Portal do Líder: conteúdos inventados (trilhas e palestras) para desenhar as telas.
- * As fotos são do Unsplash e os vídeos do Pexels (licenças livres, carregados direto de lá); os
- * mentores, menos a Alê Prates, são nomes de exemplo. Não aparece mais no portal (que mostra o que
- * o painel publica): o painel do RH ainda o usa nos números de exemplo, e o painel de conteúdos o traz
+ * Nenhuma imagem de fora (regra do projeto: toda imagem fica na S3): a capa de cada um é a do conteúdo
+ * publicado com o mesmo id, quando há (fotoDoExemplo); os trailers são vídeos de exemplo do Vimeo. Os
+ * mentores, menos a Alê Prates, são nomes de exemplo. Não aparece mais no portal (que mostra o que o
+ * painel publica): o painel do RH ainda o usa nos números de exemplo, e o painel de conteúdos o traz
  * para o banco como rascunho ("Trazer o catálogo de exemplo").
  */
 
+/** Os trailers: vídeos de exemplo no Vimeo (os mesmos das aulas de exemplo). */
 const VIDEO = {
-  reuniaoDeTerno: '3192306/3192306-hd_1280_720_25fps.mp4',
-  mesaVistaDeCima: '3209301/3209301-hd_1280_720_25fps.mp4',
-  timeNaMesa: '3255321/3255321-hd_1280_720_50fps.mp4',
-  apertoDeMao: '5519770/5519770-hd_1280_720_30fps.mp4',
-  apresentaNaMesa: '6952021/6952021-hd_1280_720_25fps.mp4',
-  escritorio: '3192305/3192305-hd_1280_720_25fps.mp4',
-  quadro: '3246669/3246669-hd_1280_720_25fps.mp4',
-  teclado: '1326864/1326864-hd_1280_720_25fps.mp4',
-  apresentacao: '5725949/5725949-hd_1280_720_30fps.mp4',
-  quadroBranco: '7593884/7593884-hd_1280_720_25fps.mp4',
-  mentoria: '6928983/6928983-hd_1280_720_25fps.mp4',
+  reuniaoDeTerno: '85927282',
+  mesaVistaDeCima: '86126020',
+  timeNaMesa: '343058726',
+  apertoDeMao: '99242101',
+  apresentaNaMesa: '112712949',
+  escritorio: '79899786',
+  quadro: '85927282',
+  teclado: '86126020',
+  apresentacao: '343058726',
+  quadroBranco: '99242101',
+  mentoria: '112712949',
 };
+
+/** A capa de um conteúdo de exemplo: a do conteúdo publicado com o mesmo id (o Portal do Gestor registra). */
+export const fotoDoExemplo = (id: string) => `arquivo:exemplo-${id}`;
 
 type AulaCrua = [nome: string, resumo: string, minutos: number];
 
@@ -51,8 +56,8 @@ export const TITULOS_DE_EXEMPLO: Titulo[] = [
     nome: 'Destrave a sua carreira',
     resumo:
       'Você entrega, o time confia em você e mesmo assim a carreira não anda. Em três módulos, a Alê Prates mostra onde a curva trava e o que fazer em cada fase para voltar a subir.',
-    foto: 'photo-1505778276668-26b3ff7af103',
-    video: { exemplo: VIDEO.timeNaMesa },
+    foto: fotoDoExemplo('trilhas'),
+    video: { vimeo: VIDEO.timeNaMesa },
     ano: 2026,
     nivel: 1,
     temas: ['Carreira', 'Autoconhecimento'],
@@ -98,8 +103,8 @@ export const TITULOS_DE_EXEMPLO: Titulo[] = [
     nome: 'Fora do platô',
     resumo:
       'Para quem já é bom no que faz e parou de crescer. Como mapear as apostas da empresa, escolher onde jogar e trocar esforço por posicionamento.',
-    foto: 'photo-1499540633125-484965b60031',
-    video: { exemplo: VIDEO.escritorio },
+    foto: fotoDoExemplo('fora-do-plato'),
+    video: { vimeo: VIDEO.escritorio },
     ano: 2026,
     nivel: 2,
     temas: ['Carreira', 'Estratégia'],
@@ -132,8 +137,8 @@ export const TITULOS_DE_EXEMPLO: Titulo[] = [
     nome: 'Visibilidade sem vaidade',
     resumo:
       'O trabalho bom que ninguém vê não conta na promoção. Como mostrar resultado sem parecer que está se promovendo, na reunião, no e-mail e no corredor.',
-    foto: 'photo-1758518729466-827cd8293992',
-    video: { exemplo: VIDEO.apresentacao },
+    foto: fotoDoExemplo('visibilidade-sem-vaidade'),
+    video: { vimeo: VIDEO.apresentacao },
     ano: 2026,
     nivel: 1,
     temas: ['Visibilidade', 'Comunicação'],
@@ -168,8 +173,8 @@ export const TITULOS_DE_EXEMPLO: Titulo[] = [
     nome: 'Conversas difíceis',
     resumo:
       'Desempenho abaixo do esperado, conflito no time, um não para o seu chefe. Roteiros práticos para as conversas que todo líder adia.',
-    foto: 'photo-1758273240360-76b908e7582a',
-    video: { exemplo: VIDEO.reuniaoDeTerno },
+    foto: fotoDoExemplo('conversas-dificeis'),
+    video: { vimeo: VIDEO.reuniaoDeTerno },
     ano: 2025,
     nivel: 2,
     temas: ['Comunicação', 'Gestão de pessoas'],
@@ -202,8 +207,8 @@ export const TITULOS_DE_EXEMPLO: Titulo[] = [
     nome: 'O líder que forma líderes',
     resumo:
       'Sucessão não é plano de RH: é o que libera você para a próxima cadeira. Como identificar, desenvolver e dar palco para quem vem depois.',
-    foto: 'photo-1573497620053-ea5300f94f21',
-    video: { exemplo: VIDEO.mentoria },
+    foto: fotoDoExemplo('lider-que-forma-lideres'),
+    video: { vimeo: VIDEO.mentoria },
     ano: 2025,
     nivel: 3,
     temas: ['Gestão de pessoas', 'Carreira'],
@@ -236,8 +241,8 @@ export const TITULOS_DE_EXEMPLO: Titulo[] = [
     nome: 'Feedback que move',
     resumo:
       'Elogio genérico não ensina e crítica sem contexto só machuca. Um jeito simples de dar e pedir feedback toda semana.',
-    foto: 'photo-1517245386807-bb43f82c33c4',
-    video: { exemplo: VIDEO.apresentaNaMesa },
+    foto: fotoDoExemplo('feedback-que-move'),
+    video: { vimeo: VIDEO.apresentaNaMesa },
     ano: 2025,
     nivel: 1,
     temas: ['Comunicação', 'Gestão de pessoas'],
@@ -270,8 +275,8 @@ export const TITULOS_DE_EXEMPLO: Titulo[] = [
     nome: 'A agenda do líder',
     resumo:
       'Se a sua semana é só reunião e urgência, não sobra tempo para liderar. Como proteger as horas que fazem a sua carreira andar.',
-    foto: 'photo-1758520145175-aa3b593b81af',
-    video: { exemplo: VIDEO.teclado },
+    foto: fotoDoExemplo('agenda-de-lider'),
+    video: { vimeo: VIDEO.teclado },
     ano: 2025,
     nivel: 1,
     temas: ['Produtividade', 'Estratégia'],
@@ -304,8 +309,8 @@ export const TITULOS_DE_EXEMPLO: Titulo[] = [
     nome: 'Liderar a distância',
     resumo:
       'Time híbrido pede outro jeito de acompanhar, reconhecer e decidir. Rituais e combinados para quem lidera gente que não vê todo dia.',
-    foto: 'photo-1588196749597-9ff075ee6b5b',
-    video: { exemplo: VIDEO.mesaVistaDeCima },
+    foto: fotoDoExemplo('liderar-a-distancia'),
+    video: { vimeo: VIDEO.mesaVistaDeCima },
     ano: 2024,
     nivel: 2,
     temas: ['Gestão de pessoas', 'Comunicação'],
@@ -338,8 +343,8 @@ export const TITULOS_DE_EXEMPLO: Titulo[] = [
     nome: 'Os primeiros 90 dias',
     resumo:
       'Assumiu uma área nova? O que fazer no primeiro mês, quem ouvir antes de mudar e como mostrar resultado rápido sem atropelar o time.',
-    foto: 'photo-1758518727984-17b37f2f0562',
-    video: { exemplo: VIDEO.apertoDeMao },
+    foto: fotoDoExemplo('primeiros-90-dias'),
+    video: { vimeo: VIDEO.apertoDeMao },
     ano: 2026,
     nivel: 2,
     temas: ['Carreira', 'Estratégia'],
@@ -373,8 +378,8 @@ export const TITULOS_DE_EXEMPLO: Titulo[] = [
     nome: 'Influência sem cargo',
     resumo:
       'As decisões que mudam a sua carreira acontecem em salas onde você ainda não está. Como construir aliados e ser chamado para elas.',
-    foto: 'photo-1542744173-8e7e53415bb0',
-    video: { exemplo: VIDEO.quadro },
+    foto: fotoDoExemplo('influencia-sem-cargo'),
+    video: { vimeo: VIDEO.quadro },
     ano: 2025,
     nivel: 2,
     temas: ['Influência', 'Visibilidade'],
@@ -407,8 +412,8 @@ export const TITULOS_DE_EXEMPLO: Titulo[] = [
     nome: 'Decisões sob pressão',
     resumo:
       'Pouca informação, prazo curto e gente esperando. Um método para decidir rápido, explicar bem e corrigir a rota sem perder a confiança do time.',
-    foto: 'photo-1598520106830-8c45c2035460',
-    video: { exemplo: VIDEO.quadroBranco },
+    foto: fotoDoExemplo('decisoes-sob-pressao'),
+    video: { vimeo: VIDEO.quadroBranco },
     ano: 2024,
     nivel: 3,
     temas: ['Estratégia'],
@@ -441,8 +446,8 @@ export const TITULOS_DE_EXEMPLO: Titulo[] = [
     nome: 'Do técnico ao gestor',
     resumo:
       'Você foi promovido por ser o melhor técnico e agora precisa fazer outros entregarem. O que largar, o que aprender e como não virar o gargalo do time.',
-    foto: 'photo-1556761175-5973dc0f32e7',
-    video: { exemplo: VIDEO.apresentaNaMesa },
+    foto: fotoDoExemplo('do-tecnico-ao-gestor'),
+    video: { vimeo: VIDEO.apresentaNaMesa },
     ano: 2024,
     nivel: 1,
     temas: ['Carreira', 'Gestão de pessoas'],
@@ -475,8 +480,8 @@ export const TITULOS_DE_EXEMPLO: Titulo[] = [
     nome: 'Reuniões que resolvem',
     resumo:
       'Pauta, decisão e dono para cada tarefa. O método para fazer reuniões mais curtas que terminam com algo resolvido.',
-    foto: 'photo-1517048676732-d65bc937f952',
-    video: { exemplo: VIDEO.mesaVistaDeCima },
+    foto: fotoDoExemplo('reunioes-que-resolvem'),
+    video: { vimeo: VIDEO.mesaVistaDeCima },
     ano: 2026,
     nivel: 1,
     temas: ['Produtividade', 'Comunicação'],
@@ -493,8 +498,8 @@ export const TITULOS_DE_EXEMPLO: Titulo[] = [
     nome: 'Cultura de alta performance',
     resumo:
       'Metas claras, conversas francas e reconhecimento justo. Como construir um time que entrega muito sem adoecer.',
-    foto: 'photo-1758873269035-aae0e1fd3422',
-    video: { exemplo: VIDEO.escritorio },
+    foto: fotoDoExemplo('cultura-de-alta-performance'),
+    video: { vimeo: VIDEO.escritorio },
     ano: 2026,
     nivel: 3,
     temas: ['Gestão de pessoas', 'Estratégia'],
@@ -511,8 +516,8 @@ export const TITULOS_DE_EXEMPLO: Titulo[] = [
     nome: 'A curva da carreira',
     resumo:
       'Toda carreira de liderança desenha uma curva: sobe, achata e, se nada mudar, desce. A Alê Prates mostra em que ponto a maioria trava e o que separa quem volta a subir.',
-    foto: 'photo-1475721027785-f74eccf877e2',
-    video: { exemplo: VIDEO.quadroBranco },
+    foto: fotoDoExemplo('a-curva-da-carreira'),
+    video: { vimeo: VIDEO.quadroBranco },
     ano: 2026,
     nivel: 1,
     temas: ['Carreira', 'Autoconhecimento'],
@@ -530,8 +535,8 @@ export const TITULOS_DE_EXEMPLO: Titulo[] = [
     nome: 'Por que bons líderes param de crescer',
     resumo:
       'Eles entregam, o time gosta deles e a empresa confia. Mesmo assim, param. Os cinco motivos mais comuns e como sair de cada um.',
-    foto: 'photo-1540575467063-178a50c2df87',
-    video: { exemplo: VIDEO.apresentacao },
+    foto: fotoDoExemplo('por-que-bons-lideres-param'),
+    video: { vimeo: VIDEO.apresentacao },
     ano: 2026,
     nivel: 1,
     temas: ['Carreira', 'Visibilidade'],
@@ -549,8 +554,8 @@ export const TITULOS_DE_EXEMPLO: Titulo[] = [
     nome: 'O preço do silêncio',
     resumo:
       'O que o líder deixa de dizer vira ruído, retrabalho e gente boa pedindo para sair. Como transformar silêncio em conversa.',
-    foto: 'photo-1544531586-fde5298cdd40',
-    video: { exemplo: VIDEO.reuniaoDeTerno },
+    foto: fotoDoExemplo('o-preco-do-silencio'),
+    video: { vimeo: VIDEO.reuniaoDeTerno },
     ano: 2025,
     nivel: 2,
     temas: ['Comunicação', 'Gestão de pessoas'],
@@ -566,8 +571,8 @@ export const TITULOS_DE_EXEMPLO: Titulo[] = [
     nome: 'Liderança na era da IA',
     resumo:
       'A inteligência artificial muda o trabalho do time e o seu. O que o líder precisa aprender agora para continuar relevante.',
-    foto: 'photo-1587825140708-dfaf72ae4b04',
-    video: { exemplo: VIDEO.quadro },
+    foto: fotoDoExemplo('lideranca-na-era-da-ia'),
+    video: { vimeo: VIDEO.quadro },
     ano: 2026,
     nivel: 2,
     temas: ['Estratégia', 'Carreira'],
@@ -584,8 +589,8 @@ export const TITULOS_DE_EXEMPLO: Titulo[] = [
     nome: 'Carreira não é escada',
     resumo:
       'Nem todo passo é para cima, e alguns movimentos laterais aceleram a carreira. Como pensar a carreira como um mapa.',
-    foto: 'photo-1590650213165-c1fef80648c4',
-    video: { exemplo: VIDEO.mentoria },
+    foto: fotoDoExemplo('carreira-nao-e-escada'),
+    video: { vimeo: VIDEO.mentoria },
     ano: 2025,
     nivel: 1,
     temas: ['Carreira'],
@@ -601,8 +606,8 @@ export const TITULOS_DE_EXEMPLO: Titulo[] = [
     nome: 'Equipes que confiam',
     resumo:
       'Times com confiança erram menos e entregam mais. O que o líder faz, todo dia, para construir isso.',
-    foto: 'photo-1758691737138-7b9b1884b1db',
-    video: { exemplo: VIDEO.timeNaMesa },
+    foto: fotoDoExemplo('equipes-que-confiam'),
+    video: { vimeo: VIDEO.timeNaMesa },
     ano: 2024,
     nivel: 2,
     temas: ['Gestão de pessoas'],
@@ -618,8 +623,8 @@ export const TITULOS_DE_EXEMPLO: Titulo[] = [
     nome: 'Pedir ajuda é estratégia',
     resumo:
       'Líderes que pedem ajuda crescem mais rápido. Como pedir do jeito certo, para as pessoas certas.',
-    foto: 'photo-1573496546038-82f9c39f6365',
-    video: { exemplo: VIDEO.mentoria },
+    foto: fotoDoExemplo('pedir-ajuda-e-estrategia'),
+    video: { vimeo: VIDEO.mentoria },
     ano: 2025,
     nivel: 1,
     temas: ['Autoconhecimento', 'Influência'],
@@ -635,8 +640,8 @@ export const TITULOS_DE_EXEMPLO: Titulo[] = [
     nome: 'Gestão para cima',
     resumo:
       'A relação com o seu chefe também se lidera. Como alinhar expectativas, levar problemas e ganhar autonomia.',
-    foto: 'photo-1660496247667-3fb697c396af',
-    video: { exemplo: VIDEO.apertoDeMao },
+    foto: fotoDoExemplo('gestao-para-cima'),
+    video: { vimeo: VIDEO.apertoDeMao },
     ano: 2025,
     nivel: 2,
     temas: ['Influência', 'Comunicação'],
@@ -652,8 +657,8 @@ export const TITULOS_DE_EXEMPLO: Titulo[] = [
     nome: 'Energia para liderar',
     resumo:
       'Liderar cansa. Hábitos simples para manter a energia e a cabeça boa nas semanas mais pesadas.',
-    foto: 'photo-1510851896000-498520af2236',
-    video: { exemplo: VIDEO.teclado },
+    foto: fotoDoExemplo('energia-para-liderar'),
+    video: { vimeo: VIDEO.teclado },
     ano: 2024,
     nivel: 1,
     temas: ['Autoconhecimento', 'Produtividade'],

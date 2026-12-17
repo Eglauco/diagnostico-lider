@@ -1,0 +1,186 @@
+
+<a class="voltar" routerLink="/portal-lider/store"><app-icone nome="voltar" [tamanho]="20" />Store</a>
+
+<header class="cabeca">
+  <h1>Meus pedidos</h1>
+  <p>Acompanhe cada troca, do pedido à entrega. Enquanto o pedido não avança, dá para cancelar, e os créditos voltam na hora.</p>
+</header>
+
+@if (cancelado(); as c) {
+  <p id="aviso-cancelado" class="aviso aviso-ok" role="status" tabindex="-1">
+    <app-icone nome="devolver" [tamanho]="20" />
+    <span><strong>Pedido {{ c.numero }} cancelado.</strong> Os {{ creditos(c.preco) }} voltaram para o seu saldo.</span>
+  </p>
+}
+
+@if (!loja.pedidosCarregados()) {
+  @if (loja.erro(); as e) {
+    <div class="j-cartao estado-da-pagina" role="alert">
+      <p class="j-texto">{{ e }}</p>
+      <div class="j-acoes">
+        <button type="button" class="j-botao j-botao-verde" (click)="loja.carregarPedidos()">Tentar de novo</button>
+      </div>
+    </div>
+  } @else {
+    <p class="estado-da-pagina carregando" role="status"><span class="girando" aria-hidden="true"></span>Abrindo os seus pedidos…</p>
+  }
+} @else if (!loja.pedidos().length) {
+  <div class="vazio">
+    <app-icone nome="sacola" [tamanho]="40" [espessura]="1.6" />
+    <p class="j-titulo">Você ainda não trocou nada</p>
+    <p class="j-texto">
+      @if (loja.proximoDegrau(); as p) {
+        Seu saldo é de {{ creditos(loja.saldo()) }}. O primeiro item da Store custa {{ creditos(loja.maisBarato()?.preco ?? p.preco) }}.
+      } @else {
+        Seu saldo já alcança todos os itens da Store.
+      }
+    </p>
+    <a class="j-botao j-botao-verde" routerLink="/portal-lider/store">Ver a Store</a>
+  </div>
+} @else {
+  @for (grupo of [{ titulo: 'Em andamento', lista: abertos() }, { titulo: 'Concluídos e cancelados', lista: fechados() }]; track grupo.titulo) {
+    @if (grupo.lista.length) {
+      <section class="grupo" [attr.aria-label]="grupo.titulo">
+        <h2 class="secao-titulo">{{ grupo.titulo }}</h2>
+        <ul class="pedidos">
+          @for (p of grupo.lista; track p.numero) {
+            @let desfeito = p.situacao === 'cancelado' || p.situacao === 'recusado';
+            <li class="j-cartao pedido" [class.fechado]="!loja.aberto(p)">
+              <div class="pedido-topo">
+                <app-miniatura-do-item [item]="p" [tamanho]="52" />
+                <div class="pedido-nome">
+                  @if (p.item) {
+                    <a [routerLink]="['/portal-lider/store', p.item]">{{ p.nome }}</a>
+                  } @else {
+                    <strong>{{ p.nome }}</strong>
+                  }
+                  <span>Pedido {{ p.numero }} · {{ diaEMes(p.feitoEm) }}{{ p.exemplar ? ' · exemplar nº ' + p.exemplar : '' }}</span>
+                </div>
+                <span class="pedido-preco" [class.riscado]="desfeito">
+                  <span class="sr-only">Custou </span>−{{ fmt(p.preco) }}<span class="sr-only"> créditos</span>
+                </span>
+              </div>
+
+              <p class="pedido-estado" [class.cancelado]="desfeito" [class.concluido]="p.situacao === 'concluido'">
+                <app-icone [nome]="iconeDe(p)" [tamanho]="18" />{{ situacao(p) }}
+              </p>
+              @if (p.motivo && desfeito) {
+                <p class="pedido-detalhe">Motivo da equipe: {{ p.motivo }}</p>
+              }
+              @if (p.detalhe) {
+                <p class="pedido-detalhe">{{ p.detalhe }}</p>
+              }
+
+              @if (!desfeito) {
+                <ol class="tempo" [attr.aria-label]="'Etapas do pedido ' + p.numero">
+                  @for (etapa of p.etapas; track $index; let i = $index) {
+                    <li [class.feita]="i <= p.etapa" [class.atual]="i === p.etapa && loja.aberto(p)">
+                      <span class="marca" aria-hidden="true">
+                        @if (i <= p.etapa) {
+                          <app-icone nome="ok" [tamanho]="14" [espessura]="3" />
+                        }
+                      </span>
+                      <span class="etapa">
+                        <strong>{{ etapa }}<span class="sr-only">{{ i <= p.etapa ? ' (feito)' : ' (a seguir)' }}</span></strong>
+                        @if (dataDaEtapa(p, i); as d) {
+                          <span>{{ d }}</span>
+                        }
+                      </span>
+                    </li>
+                  }
+                </ol>
+              }
+
+              @if (p.sala; as sala) {
+                <div class="j-acoes">
+                  <a class="j-botao j-botao-verde" [href]="sala" target="_blank" rel="noopener">
+                    <app-icone nome="externo" [tamanho]="18" />Entrar na sala
+                  </a>
+                </div>
+              }
+              @if (p.link; as link) {
+                <div class="j-acoes">
+                  <a class="j-botao j-botao-verde" [href]="link" target="_blank" rel="noopener">
+                    <app-icone nome="externo" [tamanho]="18" />Abrir {{ p.nome }}
+                  </a>
+                </div>
+              }
+              @if (p.reservado && loja.aberto(p)) {
+                <p class="aviso">
+                  <app-icone nome="relogio" [tamanho]="18" />
+                  <span>Os {{ creditos(p.preco) }} estão reservados até a equipe confirmar. Se não der, eles voltam na hora.</span>
+                </p>
+              }
+              @if (p.rastreio && loja.aberto(p)) {
+                <div class="rastreio">
+                  <span>Código de rastreio</span>
+                  <code>{{ p.rastreio }}</code>
+                  <button type="button" class="copiar" (click)="copiar(p.rastreio)">
+                    <app-icone [nome]="copiado() === p.rastreio ? 'ok' : 'copiar'" [tamanho]="18" />
+                    {{ copiado() === p.rastreio ? 'Copiado' : 'Copiar' }}
+                  </button>
+                </div>
+              }
+
+              @if (p.podeCancelar) {
+                <div class="j-acoes">
+                  <button type="button" class="j-botao j-botao-cinza" (click)="pedirCancelamento(p, $event.currentTarget)">
+                    Cancelar pedido<span class="sr-only"> {{ p.numero }}</span>
+                  </button>
+                </div>
+              } @else if (loja.aberto(p) && !p.link && p.etapa > 0) {
+                <p class="sem-cancelar">Este pedido já passou da etapa em que dá para cancelar.</p>
+              }
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  }
+}
+
+@if (loja.endereco(); as e) {
+  <section class="j-cartao guardado" aria-labelledby="guardado-titulo">
+    <h2 id="guardado-titulo" class="j-sobre"><app-icone nome="caminhao" [tamanho]="16" />Endereço guardado</h2>
+    <p class="j-texto">{{ e.rua }}, {{ e.numero }} · {{ e.cidade }}/{{ e.uf }}. Ele vem preenchido nas próximas trocas de itens físicos.</p>
+    <div class="j-acoes">
+      <button type="button" class="j-botao j-botao-cinza" (click)="esquecerEndereco()">Apagar o endereço guardado</button>
+    </div>
+  </section>
+} @else if (enderecoApagado()) {
+  <p class="aviso aviso-ok" role="status">
+    <app-icone nome="ok" [tamanho]="20" /><span>Endereço apagado. Os pedidos em andamento continuam com o endereço deles.</span>
+  </p>
+}
+
+<p class="quem">
+  <app-icone nome="cadeado" [tamanho]="16" />
+  O endereço vai só para quem entrega e é apagado 90 dias depois da entrega, a menos que você peça para guardar. A sua
+  empresa vê o que você trocou e quando, nunca o endereço.
+</p>
+
+<dialog #confirmar aria-labelledby="cancelar-titulo" (click)="fecharPeloFundo($event)" (close)="devolverOFoco()">
+  @if (aCancelar(); as p) {
+    <div class="d-corpo">
+      <div class="d-topo">
+        <h2 id="cancelar-titulo" class="d-titulo">Cancelar o pedido {{ p.numero }}?</h2>
+        <button type="button" class="d-fechar" aria-label="Fechar sem cancelar" (click)="fechar()">
+          <app-icone nome="fechar" [tamanho]="22" />
+        </button>
+      </div>
+      <p class="j-texto">
+        {{ p.nome }}. Os {{ creditos(p.preco) }} voltam para o seu saldo na hora, e você pode trocar de novo quando
+        quiser.
+      </p>
+      @if (falha(); as f) {
+        <p class="aviso aviso-erro" role="alert"><app-icone nome="alerta" [tamanho]="18" /><span>{{ f }}</span></p>
+      }
+      <div class="j-acoes acoes">
+        <button type="button" class="j-botao j-botao-perigo" [attr.aria-disabled]="cancelando()" (click)="confirmarCancelamento()">
+          {{ cancelando() ? 'Cancelando…' : 'Cancelar o pedido' }}
+        </button>
+        <button type="button" class="j-botao j-botao-cinza" (click)="fechar()">Manter o pedido</button>
+      </div>
+    </div>
+  }
+</dialog>

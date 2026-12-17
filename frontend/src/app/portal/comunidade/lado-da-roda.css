@@ -1,0 +1,229 @@
+/* A coluna da roda (lado-da-roda.ts): cartões empilhados, como os do mural. */
+:host {
+  display: grid;
+  gap: 16px;
+}
+.cartao {
+  padding: 18px 18px 8px;
+  border-radius: 18px;
+  background: var(--pl-superficie);
+}
+/* No celular, o topo da roda já leva à aula: o progresso fica só no computador, onde a coluna fica presa ao lado. */
+.progresso {
+  display: none;
+}
+@media (min-width: 64rem) {
+  .progresso {
+    display: block;
+  }
+}
+.barra {
+  height: 6px;
+  margin: 14px 0 10px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.12);
+}
+.barra span {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--pl-destaque);
+}
+.progresso-texto {
+  margin: 0;
+  color: var(--pl-texto-2);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.mentor,
+.outra {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  margin: 0 -8px;
+  padding: 8px;
+  border-radius: 12px;
+  color: #fff;
+  text-decoration: none;
+}
+.mentor {
+  margin-top: 8px;
+  margin-bottom: 8px;
+}
+a.mentor[href]:hover,
+.outra:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+.mentor-foto {
+  position: relative;
+  display: grid;
+  width: 56px;
+  height: 56px;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #2a2c30;
+  color: var(--pl-texto-2);
+  font: 700 20px/1 var(--pl-fonte-titulo);
+}
+.mentor-foto img {
+  object-fit: cover;
+}
+.mentor-texto,
+.outra-texto {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+}
+.mentor-texto b,
+.outra-texto b {
+  font-size: 15px;
+  line-height: 1.3;
+}
+.mentor-texto small,
+.outra-texto small {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--pl-texto-3);
+  font-size: 13px;
+  min-height: 1.4em;
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.seta {
+  flex: none;
+  color: var(--pl-texto-3);
+}
+.outras {
+  display: grid;
+  gap: 2px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+.outra app-capa-do-conteudo {
+  --capa-largura: 88px;
+}
+.outra-texto b {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.mentor:focus-visible,
+.outra:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+}
+/* Na coluna da direita, as aulas só aparecem entre 1.024 e 1.440 px (a partir daí, vão para a coluna da esquerda,
+   junto com quem ensina). */
+.so-no-meio {
+  display: none;
+}
+@media (64rem <= width < 90rem) {
+  .so-no-meio {
+    display: block;
+  }
+}
+@media (min-width: 90rem) {
+  .ate-largo {
+    display: none;
+  }
+}
+
+/* As aulas: a marca diz se você já viu (verde), onde parou (branca, com o play) ou o número da próxima. */
+.aulas-dica {
+  margin: 6px 0 0;
+  color: var(--pl-texto-3);
+  font-size: 13px;
+  line-height: 1.4;
+}
+.modulo {
+  margin: 18px 0 0;
+  color: var(--pl-texto-2);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.lista-aulas {
+  display: grid;
+  gap: 2px;
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+.aula {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  margin: 0 -8px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  color: #fff;
+  text-decoration: none;
+}
+.aula:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+.aula.atual {
+  background: rgba(255, 255, 255, 0.08);
+}
+.aula-marca {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  place-items: center;
+  border: 1.5px solid rgba(255, 255, 255, 0.24);
+  border-radius: 50%;
+  color: var(--pl-texto-2);
+  font: 700 12px/1 var(--pl-fonte);
+}
+.aula.feita .aula-marca {
+  border-color: transparent;
+  background: var(--pl-destaque);
+  color: #0b0c0e;
+}
+.aula.atual .aula-marca {
+  border-color: transparent;
+  background: #fff;
+  color: #0b0c0e;
+}
+.aula-texto {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 2px;
+}
+.aula-texto b {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.aula.feita .aula-texto b {
+  color: var(--pl-texto-2);
+}
+.aula-texto small {
+  color: var(--pl-texto-3);
+  font-size: 12px;
+  line-height: 1.3;
+}
+.aula:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+}

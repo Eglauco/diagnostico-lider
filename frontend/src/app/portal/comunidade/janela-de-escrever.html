@@ -1,0 +1,139 @@
+<dialog
+  #dialogo
+  class="janela"
+  aria-labelledby="escrever-titulo"
+  (close)="fechouADialogo()"
+  (click)="fecharPeloFundo($event)"
+>
+  <form class="painel" novalidate (submit)="publicar($event)">
+    <!-- A barra fixa: no celular, o ✕ à esquerda e o "Publicar" à direita; no computador, só o ✕, à direita. -->
+    <header class="barra">
+      @if (!largo()) {
+        <button type="button" class="redondo" aria-label="Fechar" (click)="fechar()">
+          <app-icone nome="fechar" [tamanho]="24" />
+        </button>
+      }
+      <h2 id="escrever-titulo" class="barra-titulo">Nova conversa</h2>
+      @if (largo()) {
+        <button type="button" class="redondo" aria-label="Fechar" (click)="fechar()">
+          <app-icone nome="fechar" [tamanho]="24" />
+        </button>
+      } @else {
+        <button
+          type="submit"
+          class="j-botao j-botao-verde publicar"
+          [disabled]="!pronto()"
+          [attr.aria-disabled]="publicando() || null"
+        >
+          {{ publicando() ? 'Publicando…' : 'Publicar' }}
+        </button>
+      }
+    </header>
+
+    <div class="corpo">
+      @if (falha(); as f) {
+        <p class="falha" role="alert">
+          <app-icone nome="alerta" [tamanho]="18" /> <span>{{ f }}</span>
+        </p>
+      }
+
+      @if (estado.voce(); as eu) {
+        <div class="quem">
+          <app-avatar-da-comunidade
+            [nome]="eu.nome"
+            [cor]="eu.cor"
+            [foto]="estado.fotoDeVoce()"
+            [tamanho]="48"
+          />
+          <p>
+            <b>{{ eu.nome }}</b>
+            <span class="destino">{{ destino() }}</span>
+          </p>
+        </div>
+      }
+
+      @if (paraComecar(); as pergunta) {
+        <p class="para-comecar"><b>Para começar:</b> {{ pergunta }}</p>
+      }
+
+      <label class="so-leitor" for="escrever-texto">O que você quer contar aos líderes?</label>
+      <textarea
+        #texto
+        id="escrever-texto"
+        class="texto"
+        rows="5"
+        [formField]="campos.texto"
+        placeholder="O que você quer contar aos líderes?"
+        aria-describedby="escrever-exemplo"
+      ></textarea>
+      <p id="escrever-exemplo" class="exemplo">
+        Uma dúvida, algo que deu certo, uma situação difícil com a equipe…
+      </p>
+      <!-- O campo não aceita mais que o limite (maxlength): perto dele, quanto ainda cabe. -->
+      @if (restam(); as n) {
+        <p class="restam" aria-live="polite">
+          Ainda cabem {{ fmt(n) }} {{ n === 1 ? 'caractere' : 'caracteres' }}
+        </p>
+      } @else if (restam() === 0) {
+        <p class="restam no-limite" aria-live="polite">
+          Você chegou ao limite de {{ fmt(limite) }} caracteres
+        </p>
+      }
+
+      <div class="sobre">
+        @if (fixo()) {
+          <p class="c-rotulo">
+            Sobre o conteúdo
+            <span class="c-dica">A conversa aparece também na página do conteúdo.</span>
+          </p>
+        } @else {
+          <label class="c-rotulo" for="escrever-conteudo">
+            Sobre qual conteúdo
+            <span class="c-dica">Opcional. A conversa aparece também na página do conteúdo.</span>
+          </label>
+        }
+        <app-campo-de-conteudo
+          [(conteudo)]="conteudo"
+          [fixo]="fixo()"
+          idDoCampo="escrever-conteudo"
+        />
+        @if (conteudoEscolhido()) {
+          <p class="c-aviso">
+            <app-icone nome="info" [tamanho]="16" /> Aqui é para o conteúdo inteiro. Dúvida de uma
+            aula? Pergunte ao mentor dentro da própria aula.
+          </p>
+        }
+      </div>
+
+      <p class="c-aviso">
+        <app-icone nome="cadeado" [tamanho]="16" /> {{ estado.comunidade().quemLe }}
+      </p>
+      <p class="c-aviso">
+        <app-icone nome="info" [tamanho]="16" /> Fale de cargos, não de nomes: "um técnico do turno
+        B", não "o João".
+      </p>
+
+      <details class="dicas">
+        <summary>Como escrever bem</summary>
+        <ol>
+          @for (d of dicas; track d) {
+            <li>{{ d }}</li>
+          }
+        </ol>
+      </details>
+    </div>
+
+    @if (largo()) {
+      <footer class="rodape">
+        <button
+          type="submit"
+          class="j-botao j-botao-verde"
+          [disabled]="!pronto()"
+          [attr.aria-disabled]="publicando() || null"
+        >
+          {{ publicando() ? 'Publicando…' : 'Publicar' }}
+        </button>
+      </footer>
+    }
+  </form>
+</dialog>

@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumSet;
@@ -53,9 +54,6 @@ final class ProdutoresDeAvisos {
 
 	/** Medir a curva de novo: 3 meses depois do diagnóstico (o mesmo DIAS_PARA_MEDIR_DE_NOVO do front). */
 	static final int DIAS_PARA_MEDIR_DE_NOVO = 90;
-
-	/** Um marco aparece se foi alcançado nas últimas 2 semanas (os antigos não viram aviso de uma vez). */
-	static final int DIAS_DO_MARCO = 14;
 
 	/** A semana que acabou aparece no sino na segunda às 7h, junto com o e-mail. */
 	static final int HORA_DA_SEMANA = 7;
@@ -204,61 +202,35 @@ final class ProdutoresDeAvisos {
 	}
 
 	/**
-	 * A semana que acabou, o check-in da segunda (o mesmo resumo do e-mail "Sua semana"). Semana vazia ou
-	 * em pausa não vira aviso: nada de lembrar o que não aconteceu.
+	 * A semana que acabou, o check-in da segunda (o mesmo resumo do e-mail "Sua semana"): o tempo de estudo
+	 * e em quantos dias. Semana vazia não vira aviso: nada de lembrar o que não aconteceu.
 	 */
 	static List<Desejado> semana(RetratoDoLider.Retrato r) {
 		SemanasDoLider.Semana s = r.ritmo().passada().orElse(null);
-		if (s == null || s.situacao() == SemanasDoLider.Situacao.PAUSA || s.minutosRedondos() <= 0) {
+		if (s == null || s.minutosRedondos() <= 0) {
 			return List.of();
 		}
-		boolean contagem = !r.estado().jornada().contagemOculta();
-		// Conta até o domingo dessa semana, como o e-mail (a semana atual, já no ritmo, não entra antes da hora).
-		int noRitmo = r.ritmo().noRitmoAntesDaPassada() + 1;
-		String titulo;
-		String texto;
-		if (s.situacao() == SemanasDoLider.Situacao.NO_RITMO) {
-			titulo = "Sua semana: meta cumprida";
-			texto = tempo(s.minutosRedondos()) + " de estudo, para uma meta de " + s.meta() + " min."
-					+ (contagem && noRitmo > 1 ? " São " + noRitmo + " semanas no ritmo." : "");
+		double[] porDia = SemanasDoLider.minutosPorDia(r.jornada());
+		int dias = 0;
+		for (int d = 0; d < 7; d++) {
+			long atras = ChronoUnit.DAYS.between(s.segunda().plusDays(d), r.hoje());
+			if (atras >= 0 && atras < porDia.length && Math.round(porDia[(int) atras]) > 0) {
+				dias++;
+			}
 		}
-		else {
-			titulo = "Sua semana: " + tempo(s.minutosRedondos()) + " de estudo";
-			texto = "Sua meta é de " + s.meta() + " min por semana. Esta semana começa agora, no seu ritmo.";
-		}
+		String titulo = "Sua semana: " + tempo(s.minutosRedondos()) + " de estudo";
+		String texto = (dias == 0 ? "" : dias == 1 ? "Você estudou em 1 dia. " : "Você estudou em " + dias + " dias. ")
+				+ "Esta semana começa agora, no seu ritmo.";
 		Instant quando = s.domingo().plusDays(1).atTime(HORA_DA_SEMANA, 0).atZone(Datas.FUSO).toInstant();
 		return List.of(new Desejado(TipoDeAviso.SEMANA, "semana:" + s.segunda(), titulo, texto, JORNADA + "/ritmo", null, quando));
 	}
 
-	/** O marco mais recente de semanas no ritmo, se foi alcançado há pouco (e a contagem está à mostra). */
+	/**
+	 * Os marcos de semanas no ritmo saíram com a meta da semana (15/12/2026). O produtor fica, sem desejar
+	 * nada, para os avisos de marco que já estavam no sino se resolverem sozinhos.
+	 */
 	static List<Desejado> marco(RetratoDoLider.Retrato r) {
-		if (r.estado().jornada().contagemOculta()) {
-			return List.of();
-		}
-		Integer marco = r.ritmo().constancia().ultimoMarco();
-		if (marco == null) {
-			return List.of();
-		}
-		int contadas = 0;
-		SemanasDoLider.Semana alcancou = null;
-		for (SemanasDoLider.Semana s : r.ritmo().semanas()) {
-			if (s.situacao() == SemanasDoLider.Situacao.NO_RITMO && ++contadas == marco) {
-				alcancou = s;
-				break;
-			}
-		}
-		if (alcancou == null) {
-			return List.of();
-		}
-		Instant quando = alcancou.k() == 0 ? null : alcancou.domingo().atTime(20, 0).atZone(Datas.FUSO).toInstant();
-		if (quando != null && quando.isBefore(r.agora().minus(Duration.ofDays(DIAS_DO_MARCO)))) {
-			return List.of();
-		}
-		Integer proximo = r.ritmo().constancia().proximoMarco();
-		String texto = "São " + marco + " semanas cumprindo a sua meta: " + nomeDoMarco(marco) + " de constância."
-				+ (proximo == null ? "" : " O próximo marco é " + proximo + " semanas.");
-		return List.of(new Desejado(TipoDeAviso.MARCO, "marco:" + marco, marco + " semanas no ritmo", texto, JORNADA + "/ritmo", null,
-				quando));
+		return List.of();
 	}
 
 	/**
@@ -343,17 +315,6 @@ final class ProdutoresDeAvisos {
 	}
 
 	/** O tamanho de cada marco, em palavras. */
-	static String nomeDoMarco(int semanas) {
-		return switch (semanas) {
-			case 4 -> "um mês";
-			case 12 -> "um trimestre";
-			case 26 -> "um semestre";
-			case 52 -> "um ano";
-			case 104 -> "dois anos";
-			default -> semanas + " semanas";
-		};
-	}
-
 	/** "45 min", "1 h", "1 h 20 min", "12 h": igual ao tempo() da Minha jornada (contas-da-jornada.ts). */
 	static String tempo(int minutos) {
 		int m = Math.max(0, minutos);

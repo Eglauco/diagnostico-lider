@@ -11,7 +11,6 @@ import {
   ESTADOS,
   FileiraParaSalvar,
   FileiraPersonalizada,
-  fotoDeExemplo,
   Imagem,
   MentorResumo,
   TemaResumo,
@@ -755,8 +754,7 @@ export class VitrinePagina {
   }
 
   protected capaDe(c: ConteudoResumo): string | null {
-    if (c.capa) return urlDaImagem(c.capa, 640);
-    return c.capaExemplo ? fotoDeExemplo(c.capaExemplo, 640) : null;
+    return c.capa ? urlDaImagem(c.capa, 640) : null;
   }
 
   private naLista(f: string, acao: string): HTMLButtonElement | null {

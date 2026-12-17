@@ -2,13 +2,32 @@ import { numero } from '../../compartilhado/formatos';
 import { Titulo } from '../../portal/catalogo';
 import { EvolucaoDoLider, ResumoDoTime } from './dados-exemplo';
 import { Mentoria, Risco } from './dados-lider';
-import { avaliacoesDoTime, CompetenciaDoTime, dataPorExtenso, desafiosDoTime, impactoDoTime, LiderCompleto, MentoriaDoTime, ObrigatoriaDoTime, pdiDoTime, pesquisaDoTime } from './dados-time';
+import {
+  avaliacoesDoTime,
+  CompetenciaDoTime,
+  dataPorExtenso,
+  impactoDoTime,
+  LiderCompleto,
+  MentoriaDoTime,
+  ObrigatoriaDoTime,
+  pdiDoTime,
+  pesquisaDoTime,
+} from './dados-time';
 import { nomes } from './exportar';
 import { TipoDeMensagem } from './mensagens-portal';
 import { horas, porcentagem } from './situacoes';
 
 /** As seções da aba Desenvolvimento (no endereço: ?secao=). */
-export type Secao = 'visao' | 'lideres' | 'conteudos' | 'metas' | 'engajamento' | 'impacto';
+export type Secao =
+  | 'visao'
+  | 'lideres'
+  | 'conteudos'
+  | 'metas'
+  | 'engajamento'
+  | 'ranking'
+  | 'store'
+  | 'comunidade'
+  | 'impacto';
 
 export const SECOES: { id: Secao; nome: string }[] = [
   { id: 'visao', nome: 'Visão geral' },
@@ -16,6 +35,9 @@ export const SECOES: { id: Secao; nome: string }[] = [
   { id: 'conteudos', nome: 'Conteúdos' },
   { id: 'metas', nome: 'Metas e PDI' },
   { id: 'engajamento', nome: 'Engajamento' },
+  { id: 'ranking', nome: 'Ranking' },
+  { id: 'store', nome: 'Store' },
+  { id: 'comunidade', nome: 'Comunidade' },
   { id: 'impacto', nome: 'Impacto' },
 ];
 
@@ -26,11 +48,19 @@ export interface FocoDaIndicacao {
 }
 
 export type FazDoCopiloto =
-  | { tipo: 'mensagem'; mensagem: TipoDeMensagem; lideres: EvolucaoDoLider[]; titulo?: Titulo; prazo?: string; mentoria?: Mentoria }
+  | {
+      tipo: 'mensagem';
+      mensagem: TipoDeMensagem;
+      lideres: EvolucaoDoLider[];
+      titulo?: Titulo;
+      prazo?: string;
+      mentoria?: Mentoria;
+    }
   | { tipo: 'indicar'; lideres: EvolucaoDoLider[]; foco?: FocoDaIndicacao }
   | { tipo: 'secao'; secao: Secao; ancora?: string };
 
-export type IconeDoCopiloto = 'parou' | 'risco' | 'desafio' | 'prazo' | 'conquista' | 'pdi' | 'convite' | 'indicar' | 'mentoria';
+export type IconeDoCopiloto =
+  'parou' | 'risco' | 'prazo' | 'conquista' | 'pdi' | 'convite' | 'indicar' | 'mentoria';
 
 export interface AcaoDoCopiloto {
   id: string;
@@ -46,7 +76,6 @@ export interface ContextoDoCopiloto {
   linhas: LiderCompleto[];
   resumo: ResumoDoTime;
   podemParar: { e: EvolucaoDoLider; risco: Risco }[];
-  desafios: ReturnType<typeof desafiosDoTime>;
   obrigatorias: ObrigatoriaDoTime[];
   pdi: ReturnType<typeof pdiDoTime>;
   agenda: MentoriaDoTime[];
@@ -62,10 +91,26 @@ const lideresDe = (n: number) => (n === 1 ? '1 líder' : `${numero(n)} líderes`
 
 /** Os sinais do risco de parar (os motivos de riscoPeloUso), para falar de um grupo. */
 const SINAIS_DE_PARAR: { trecho: string; um: string; varios: string }[] = [
-  { trecho: 'Não entra', um: 'está há mais de uma semana sem entrar', varios: 'estão há mais de uma semana sem entrar' },
-  { trecho: 'O tempo no portal caiu', um: 'está com o tempo no portal em queda', varios: 'estão com o tempo no portal em queda' },
-  { trecho: 'Quebrou uma sequência', um: 'quebrou uma sequência de semanas', varios: 'quebraram uma sequência de semanas' },
-  { trecho: 'Sem avançar em ', um: 'está com um conteúdo parado', varios: 'estão com um conteúdo parado' },
+  {
+    trecho: 'Não entra',
+    um: 'está há mais de uma semana sem entrar',
+    varios: 'estão há mais de uma semana sem entrar',
+  },
+  {
+    trecho: 'O tempo no portal caiu',
+    um: 'está com o tempo no portal em queda',
+    varios: 'estão com o tempo no portal em queda',
+  },
+  {
+    trecho: 'Quebrou uma sequência',
+    um: 'quebrou uma sequência de semanas',
+    varios: 'quebraram uma sequência de semanas',
+  },
+  {
+    trecho: 'Sem avançar em ',
+    um: 'está com um conteúdo parado',
+    varios: 'estão com um conteúdo parado',
+  },
 ];
 
 /**
@@ -74,10 +119,12 @@ const SINAIS_DE_PARAR: { trecho: string; um: string; varios: string }[] = [
  * ("todos estão há mais de uma semana sem entrar", "3 estão com o tempo no portal em queda").
  */
 function motivoDoGrupo(grupo: { risco: Risco }[]): string {
-  if (grupo.length === 1) return grupo[0].risco.motivos[0]?.toLocaleLowerCase('pt-BR') ?? 'o ritmo caiu';
-  const [maior] = SINAIS_DE_PARAR.map((s) => ({ s, n: grupo.filter((p) => p.risco.motivos.some((m) => m.includes(s.trecho))).length })).sort(
-    (a, b) => b.n - a.n,
-  );
+  if (grupo.length === 1)
+    return grupo[0].risco.motivos[0]?.toLocaleLowerCase('pt-BR') ?? 'o ritmo caiu';
+  const [maior] = SINAIS_DE_PARAR.map((s) => ({
+    s,
+    n: grupo.filter((p) => p.risco.motivos.some((m) => m.includes(s.trecho))).length,
+  })).sort((a, b) => b.n - a.n);
   if (!maior?.n) return 'o ritmo caiu';
   const quem = maior.n < grupo.length ? numero(maior.n) : grupo.length === 2 ? 'os dois' : 'todos';
   return `${quem} ${maior.n === 1 ? maior.s.um : maior.s.varios}`;
@@ -85,7 +132,7 @@ function motivoDoGrupo(grupo: { risco: Risco }[]): string {
 
 /**
  * O que o copiloto sugere, da mais urgente para a menos: cada sugestão já com a ação. É de exemplo,
- * escrito por regras a partir dos números da aba (o uso já é de verdade; PDI, prazos e desafios, não).
+ * escrito por regras a partir dos números da aba (o uso já é de verdade; PDI e prazos, não).
  */
 export function acoesDoCopiloto(c: ContextoDoCopiloto): AcaoDoCopiloto[] {
   const acoes: AcaoDoCopiloto[] = [];
@@ -97,23 +144,13 @@ export function acoesDoCopiloto(c: ContextoDoCopiloto): AcaoDoCopiloto[] {
       id: 'risco',
       prioridade: 95,
       icone: 'risco',
-      titulo: alto.length === 1 ? `${nomes(alto.map((p) => p.e))} pode parar nas próximas semanas` : `${numero(alto.length)} líderes podem parar nas próximas semanas`,
+      titulo:
+        alto.length === 1
+          ? `${nomes(alto.map((p) => p.e))} pode parar nas próximas semanas`
+          : `${numero(alto.length)} líderes podem parar nas próximas semanas`,
       porque: `${nomes(alto.map((p) => p.e))}: ${motivoDoGrupo(alto)}. Um lembrete agora evita a parada.`,
       botao: alto.length === 1 ? 'Lembrar agora' : `Lembrar os ${alto.length}`,
       faz: { tipo: 'mensagem', mensagem: 'lembrar', lideres: alto.map((p) => p.e) },
-    });
-  }
-  if (c.desafios.aguardando.length) {
-    const n = c.desafios.aguardando.length;
-    const maisAntigo = c.desafios.aguardando[0];
-    acoes.push({
-      id: 'desafios',
-      prioridade: 90,
-      icone: 'desafio',
-      titulo: n === 1 ? '1 desafio prático espera a sua validação' : `${numero(n)} desafios práticos esperam a sua validação`,
-      porque: `O de ${nomes([maisAntigo.e])} espera há ${maisAntigo.d.enviadoHa ?? 0} dias. Validar rápido mostra que a prática conta.`,
-      botao: n === 1 ? 'Validar' : 'Ver os relatos',
-      faz: { tipo: 'secao', secao: 'impacto', ancora: 'desafios' },
     });
   }
   for (const o of c.obrigatorias) {
@@ -124,9 +161,18 @@ export function acoesDoCopiloto(c: ContextoDoCopiloto): AcaoDoCopiloto[] {
       prioridade: 85,
       icone: 'prazo',
       titulo: `${lideresDe(atrasados.length)} ${atrasados.length === 1 ? 'está atrasado' : 'estão atrasados'} em ${o.o.titulo.nome}`,
-      porque: o.o.prazoEm >= 0 ? `O prazo vence em ${dataPorExtenso(o.o.prazoEm)}. ${nomes(atrasados)}.` : `O prazo venceu há ${-o.o.prazoEm} dias. ${nomes(atrasados)}.`,
+      porque:
+        o.o.prazoEm >= 0
+          ? `O prazo vence em ${dataPorExtenso(o.o.prazoEm)}. ${nomes(atrasados)}.`
+          : `O prazo venceu há ${-o.o.prazoEm} dias. ${nomes(atrasados)}.`,
       botao: atrasados.length === 1 ? 'Lembrar do prazo' : `Lembrar os ${atrasados.length}`,
-      faz: { tipo: 'mensagem', mensagem: 'prazo', lideres: atrasados, titulo: o.o.titulo, prazo: o.o.prazoEm >= 0 ? `vence em ${dataPorExtenso(o.o.prazoEm)}` : 'já venceu' },
+      faz: {
+        tipo: 'mensagem',
+        mensagem: 'prazo',
+        lideres: atrasados,
+        titulo: o.o.titulo,
+        prazo: o.o.prazoEm >= 0 ? `vence em ${dataPorExtenso(o.o.prazoEm)}` : 'já venceu',
+      },
     });
   }
   if (pararam.length) {
@@ -134,7 +180,10 @@ export function acoesDoCopiloto(c: ContextoDoCopiloto): AcaoDoCopiloto[] {
       id: 'parou',
       prioridade: 80,
       icone: 'parou',
-      titulo: pararam.length === 1 ? `${nomes(pararam)} parou` : `${numero(pararam.length)} líderes pararam`,
+      titulo:
+        pararam.length === 1
+          ? `${nomes(pararam)} parou`
+          : `${numero(pararam.length)} líderes pararam`,
       porque: `${nomes(pararam)} não ${pararam.length === 1 ? 'entra' : 'entram'} no portal há mais de 2 semanas. Uma mensagem sua, com o conteúdo em que pararam, costuma trazer de volta.`,
       botao: pararam.length === 1 ? 'Lembrar' : `Lembrar os ${pararam.length}`,
       faz: { tipo: 'mensagem', mensagem: 'lembrar', lideres: pararam },
@@ -145,7 +194,10 @@ export function acoesDoCopiloto(c: ContextoDoCopiloto): AcaoDoCopiloto[] {
       id: 'conquistas',
       prioridade: 75,
       icone: 'conquista',
-      titulo: c.resumo.conquistas.length === 1 ? `${nomes(c.resumo.conquistas)} concluiu um conteúdo esta semana` : `${numero(c.resumo.conquistas.length)} líderes concluíram conteúdos esta semana`,
+      titulo:
+        c.resumo.conquistas.length === 1
+          ? `${nomes(c.resumo.conquistas)} concluiu um conteúdo esta semana`
+          : `${numero(c.resumo.conquistas.length)} líderes concluíram conteúdos esta semana`,
       porque: 'Reconhecer na mesma semana faz o próximo conteúdo começar mais rápido.',
       botao: 'Parabenizar',
       faz: { tipo: 'mensagem', mensagem: 'reconhecer', lideres: c.resumo.conquistas },
@@ -156,7 +208,10 @@ export function acoesDoCopiloto(c: ContextoDoCopiloto): AcaoDoCopiloto[] {
       id: 'checkins',
       prioridade: 70,
       icone: 'pdi',
-      titulo: c.pdi.checkinsAtrasados === 1 ? '1 check-in de PDI está atrasado' : `${c.pdi.checkinsAtrasados} check-ins de PDI estão atrasados`,
+      titulo:
+        c.pdi.checkinsAtrasados === 1
+          ? '1 check-in de PDI está atrasado'
+          : `${c.pdi.checkinsAtrasados} check-ins de PDI estão atrasados`,
       porque: `${c.pdi.atrasadas === 1 ? '1 ação do PDI está atrasada' : c.pdi.atrasadas + ' ações do PDI estão atrasadas'} no time. A pauta do 1:1 já vem pronta.`,
       botao: 'Ver os PDIs',
       faz: { tipo: 'secao', secao: 'metas', ancora: 'pdi' },
@@ -171,7 +226,11 @@ export function acoesDoCopiloto(c: ContextoDoCopiloto): AcaoDoCopiloto[] {
       titulo: `${lideresDe(lacuna.abaixo.length)} abaixo do esperado em ${lacuna.c.nome}`,
       porque: `É a maior lacuna medida nas avaliações. ${lacuna.titulos[0] ? `${lacuna.titulos[0].nome} trabalha essa competência.` : ''}`,
       botao: 'Indicar um conteúdo',
-      faz: { tipo: 'indicar', lideres: lacuna.abaixo, foco: { rotulo: `Para ${lacuna.c.nome}, a maior lacuna do time`, titulos: lacuna.titulos } },
+      faz: {
+        tipo: 'indicar',
+        lideres: lacuna.abaixo,
+        foco: { rotulo: `Para ${lacuna.c.nome}, a maior lacuna do time`, titulos: lacuna.titulos },
+      },
     });
   }
   if (c.resumo.semConta.length) {
@@ -179,13 +238,18 @@ export function acoesDoCopiloto(c: ContextoDoCopiloto): AcaoDoCopiloto[] {
       id: 'convite',
       prioridade: 55,
       icone: 'convite',
-      titulo: c.resumo.semConta.length === 1 ? '1 líder ainda não criou o acesso' : `${numero(c.resumo.semConta.length)} líderes ainda não criaram o acesso`,
+      titulo:
+        c.resumo.semConta.length === 1
+          ? '1 líder ainda não criou o acesso'
+          : `${numero(c.resumo.semConta.length)} líderes ainda não criaram o acesso`,
       porque: `${nomes(c.resumo.semConta)} ${c.resumo.semConta.length === 1 ? 'respondeu' : 'responderam'} o diagnóstico, mas não ${c.resumo.semConta.length === 1 ? 'entrou' : 'entraram'} no portal.`,
       botao: 'Mandar o convite',
       faz: { tipo: 'mensagem', mensagem: 'convidar', lideres: c.resumo.semConta },
     });
   }
-  const proxima = c.agenda.filter((a) => a.m.emDias >= 0).sort((a, b) => a.m.emDias - b.m.emDias)[0];
+  const proxima = c.agenda
+    .filter((a) => a.m.emDias >= 0)
+    .sort((a, b) => a.m.emDias - b.m.emDias)[0];
   if (proxima?.convidaveis.length) {
     acoes.push({
       id: 'mentoria',
@@ -194,7 +258,12 @@ export function acoesDoCopiloto(c: ContextoDoCopiloto): AcaoDoCopiloto[] {
       titulo: `Mentoria ao vivo ${dataPorExtenso(proxima.m.emDias, true)}, às ${proxima.m.hora}`,
       porque: `"${proxima.m.titulo}", com ${proxima.m.mentor}. ${lideresDe(proxima.inscritos.length)} do time ${proxima.inscritos.length === 1 ? 'inscrito' : 'inscritos'}; ${proxima.convidaveis.length} ainda não.`,
       botao: 'Convidar o time',
-      faz: { tipo: 'mensagem', mensagem: 'mentoria', lideres: proxima.convidaveis, mentoria: proxima.m },
+      faz: {
+        tipo: 'mensagem',
+        mensagem: 'mentoria',
+        lideres: proxima.convidaveis,
+        mentoria: proxima.m,
+      },
     });
   }
   acoes.push({
@@ -213,15 +282,24 @@ export function acoesDoCopiloto(c: ContextoDoCopiloto): AcaoDoCopiloto[] {
 export function resumoDoCopiloto(c: ContextoDoCopiloto): string[] {
   const r = c.resumo;
   const frases: string[] = [];
-  const variacao = r.minutosMesAnterior > 0 ? Math.round(((r.minutosMes - r.minutosMesAnterior) / r.minutosMesAnterior) * 100) : null;
+  const variacao =
+    r.minutosMesAnterior > 0
+      ? Math.round(((r.minutosMes - r.minutosMesAnterior) / r.minutosMesAnterior) * 100)
+      : null;
   frases.push(
     `Nos últimos 30 dias, ${numero(r.ativosMes)} de ${numero(r.comConta)} líderes com acesso estiveram no portal e assistiram ${horas(r.minutosMes)}${
-      variacao === null || variacao === 0 ? '' : variacao > 0 ? `, ${variacao}% a mais que no mês anterior` : `, ${-variacao}% a menos que no mês anterior`
+      variacao === null || variacao === 0
+        ? ''
+        : variacao > 0
+          ? `, ${variacao}% a mais que no mês anterior`
+          : `, ${-variacao}% a menos que no mês anterior`
     }.`,
   );
   const alto = c.podemParar.filter((p) => p.risco.nivel === 'alto');
   if (alto.length) {
-    frases.push(`${alto.length === 1 ? `${nomes(alto.map((p) => p.e))} pode parar` : `${numero(alto.length)} líderes podem parar`}: ${motivoDoGrupo(alto)}.`);
+    frases.push(
+      `${alto.length === 1 ? `${nomes(alto.map((p) => p.e))} pode parar` : `${numero(alto.length)} líderes podem parar`}: ${motivoDoGrupo(alto)}.`,
+    );
   }
   const lacuna = c.lacunas[0];
   frases.push(
@@ -250,7 +328,10 @@ export function perguntasDoCopiloto(c: ContextoDoCopiloto): PerguntaDoCopiloto[]
     {
       pergunta: 'Quem pode parar nas próximas semanas?',
       resposta: alto.length
-        ? `${nomes(alto.map((p) => p.e), 4)} ${alto.length === 1 ? 'tem' : 'têm'} risco alto: ${motivoDoGrupo(alto)}. ${
+        ? `${nomes(
+            alto.map((p) => p.e),
+            4,
+          )} ${alto.length === 1 ? 'tem' : 'têm'} risco alto: ${motivoDoGrupo(alto)}. ${
             medio.length ? `Outros ${medio.length} estão em risco médio.` : ''
           } Um lembrete com o conteúdo em que pararam costuma bastar.`
         : medio.length
@@ -277,7 +358,7 @@ export function perguntasDoCopiloto(c: ContextoDoCopiloto): PerguntaDoCopiloto[]
     },
     {
       pergunta: 'O portal está dando resultado?',
-      resposta: `Nas avaliações, a nota média é ${c.avaliacoes.media?.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) ?? '—'}. ${numero(c.desafios.validados.length)} desafios práticos já foram validados. Na pesquisa, as equipes de quem está ativo no portal dão ${
+      resposta: `Nas avaliações, a nota média é ${c.avaliacoes.media?.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) ?? '—'}. ${c.avaliacoes.total ? `${porcentagem(c.avaliacoes.aprovados / c.avaliacoes.total)} das avaliações tiveram 7 ou mais. ` : ''}Na pesquisa, as equipes de quem está ativo no portal dão ${
         c.impacto.ativos.pesquisa?.toLocaleString('pt-BR') ?? '—'
       }, contra ${c.impacto.outros.pesquisa?.toLocaleString('pt-BR') ?? '—'} das outras.`,
       secao: 'impacto',

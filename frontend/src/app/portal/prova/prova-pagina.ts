@@ -23,10 +23,14 @@ import { Icone } from '../icone';
 import { DadosDosCertificados } from '../jornada/dados-dos-certificados';
 import { notaDe, passouCom, PortalEstado } from '../portal-estado';
 import { aparelhoDe } from '../uso-do-portal';
-import { novaChave, ResultadoDaTentativa, TentativaPronta, TentativasDoPortal } from './tentativas-do-portal';
+import {
+  novaChave,
+  ResultadoDaTentativa,
+  TentativaPronta,
+  TentativasDoPortal,
+} from './tentativas-do-portal';
 
 const LETRAS = 'ABCDEFGHIJ';
-const DATA_CURTA = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'long' });
 
 /** A avaliação respondida, à espera da nota, com a nota ou sem conseguir a nota. */
 type Etapa = 'perguntas' | 'corrigindo' | 'erro' | 'nota';
@@ -74,7 +78,9 @@ export class ProvaPagina {
     return t && t.selo !== 'Em breve' ? t : null;
   });
   protected readonly numero = computed(() => Number(this.modulo()));
-  protected readonly mod = computed(() => this.titulo()?.modulos?.find((m) => m.numero === this.numero()) ?? null);
+  protected readonly mod = computed(
+    () => this.titulo()?.modulos?.find((m) => m.numero === this.numero()) ?? null,
+  );
   protected readonly perguntas = computed(() => this.mod()?.perguntas ?? []);
   /** Por que não há avaliação para mostrar (nulo: há). */
   protected readonly problema = computed(() => {
@@ -98,7 +104,9 @@ export class ProvaPagina {
   protected readonly erro = signal<ErroDaNota>('rede');
   protected readonly resultado = signal<ResultadoDaTentativa | null>(null);
 
-  protected readonly pergunta = computed<Pergunta | null>(() => this.perguntas()[this.indice()] ?? null);
+  protected readonly pergunta = computed<Pergunta | null>(
+    () => this.perguntas()[this.indice()] ?? null,
+  );
   protected readonly marcada = computed(() => {
     const p = this.pergunta();
     return p ? (this.respostas()[p.id] ?? null) : null;
@@ -117,7 +125,9 @@ export class ProvaPagina {
     if (!r) return '';
     if (r.acertos === r.total) return 'Nenhum erro. Este módulo está na mão.';
     if (this.passou()) {
-      return this.proximoModulo() ? 'Bom resultado. Siga para o próximo módulo.' : 'Bom resultado. Você fechou as avaliações deste conteúdo.';
+      return this.proximoModulo()
+        ? 'Bom resultado. Siga para o próximo módulo.'
+        : 'Bom resultado. Você fechou as avaliações deste conteúdo.';
     }
     return 'Para passar, a nota precisa ser 7,0 ou mais. Reveja as aulas e tente de novo quando quiser: vale a melhor nota.';
   });
@@ -203,10 +213,6 @@ export class ProvaPagina {
     void this.catalogo.ler();
   }
 
-  protected feitoEm(quando: number): string {
-    return DATA_CURTA.format(quando);
-  }
-
   private irPara(indice: number): void {
     this.contarTempo();
     this.indice.set(indice);
@@ -232,7 +238,11 @@ export class ProvaPagina {
       modulo: this.numero(),
       duracao: (performance.now() - this.comecou) / 1000,
       aparelho: aparelhoDe(this.janela),
-      respostas: this.perguntas().map((p) => ({ pergunta: p.id, alternativa: respostas[p.id] ?? null, segundos: this.tempos[p.id] ?? 0 })),
+      respostas: this.perguntas().map((p) => ({
+        pergunta: p.id,
+        alternativa: respostas[p.id] ?? null,
+        segundos: this.tempos[p.id] ?? 0,
+      })),
     });
   }
 
@@ -270,6 +280,8 @@ export class ProvaPagina {
   }
 
   private focar(alvo: () => ElementRef<HTMLElement> | undefined): void {
-    afterNextRender(() => alvo()?.nativeElement.focus({ preventScroll: true }), { injector: this.injector });
+    afterNextRender(() => alvo()?.nativeElement.focus({ preventScroll: true }), {
+      injector: this.injector,
+    });
   }
 }

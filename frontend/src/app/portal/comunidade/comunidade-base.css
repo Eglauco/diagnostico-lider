@@ -1,0 +1,119 @@
+/* O que as páginas da Comunidade dividem (a largura e as colunas vêm de moldura-da-comunidade.ts): os títulos, o sobretítulo, o ícone redondo e
+   o texto. Entra depois de jornada-base.css (os botões j-botao e o link j-link vêm de lá). */
+:host {
+  display: block;
+  padding-bottom: 96px;
+}
+.c-titulo {
+  margin: 0;
+  font-family: var(--pl-fonte-titulo);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.c-titulo-pequeno {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+.c-subtitulo {
+  margin: 28px 0 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+.c-sobre {
+  margin: 0;
+  color: var(--pl-texto-3);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.c-texto {
+  max-width: 40em;
+  margin: 10px 0 0;
+  color: var(--pl-texto-2);
+  font-size: 16px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.c-icone {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(47, 203, 107, 0.14);
+  color: var(--pl-destaque);
+}
+.c-cartao {
+  padding: 20px;
+  border-radius: 18px;
+  background: var(--pl-superficie);
+}
+.c-campo {
+  display: block;
+  width: 100%;
+  min-height: 112px;
+  margin-top: 8px;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.25);
+  color: #fff;
+  font: 400 16px/1.5 var(--pl-fonte);
+  resize: vertical;
+}
+.c-campo::placeholder {
+  color: var(--pl-texto-3);
+}
+.c-campo:focus {
+  border-color: #fff;
+  outline: none;
+}
+.c-rotulo {
+  display: block;
+  margin-top: 20px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.c-dica {
+  display: block;
+  margin-top: 2px;
+  color: var(--pl-texto-3);
+  font-size: 13px;
+  font-weight: 400;
+}
+.c-aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 16px 0 0;
+  color: var(--pl-texto-3);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.c-aviso app-icone {
+  flex: none;
+  margin-top: 1px;
+}
+.voltar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding-right: 10px;
+  color: var(--pl-texto-2);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.voltar:hover {
+  color: #fff;
+}
+.j-botao:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

@@ -1,0 +1,120 @@
+<app-moldura-da-comunidade [cabeca]="false">
+  <div class="topo-da-conversa">
+    <a class="voltar" routerLink="/portal-lider/comunidade"
+      ><app-icone nome="seta-esquerda" [tamanho]="20" /> Voltar ao mural</a
+    >
+    <app-campo-de-busca class="busca" />
+  </div>
+
+  @if (post(); as p) {
+    <h1 class="sr-only">Conversa de {{ p.autor?.nome ?? 'Comunidade' }}</h1>
+    <app-cartao-do-post [post]="p" [completo]="true" />
+
+    @if (estado.denuncia('post', p.id)) {
+      <!-- Você denunciou a conversa: o aviso fica no lugar do post e as respostas somem com ele. -->
+      <a class="j-botao j-botao-cinza volta-ao-mural" routerLink="/portal-lider/comunidade"
+        >Voltar ao mural</a
+      >
+    } @else {
+      <section class="respostas" aria-labelledby="respostas-titulo">
+        <h2 id="respostas-titulo" class="c-titulo-pequeno">{{ quantas() }}</h2>
+        @if (completa(); as c) {
+          @if (!c.lista.length) {
+            <p class="c-texto">
+              Quem responde primeiro faz muita diferença: quem pergunta e recebe resposta volta a
+              participar.
+            </p>
+          }
+          <app-respostas-da-conversa
+            [post]="c"
+            [nova]="nova()"
+            [(alvo)]="noFio"
+            (respondeu)="respondeu($event)"
+            (excluiu)="anuncio.set('Sua resposta foi excluída.')"
+          />
+        } @else if (falha(); as f) {
+          <div class="c-erro" role="alert">
+            <p><app-icone nome="alerta" [tamanho]="18" /> {{ f }}</p>
+            <button type="button" class="j-botao j-botao-cinza" (click)="ler()">
+              Tentar de novo
+            </button>
+          </div>
+        } @else {
+          <p class="c-carregando" role="status">
+            <span class="c-girando" aria-hidden="true"></span> Abrindo as respostas…
+          </p>
+        }
+      </section>
+
+      @if (estado.podeEscrever()) {
+        <app-campo-de-resposta
+          class="responder"
+          [class.no-fio-aberto]="!!noFio()"
+          [postId]="p.id"
+          (respondeu)="respondeu($event)"
+        />
+      } @else if (estado.somenteLeitura()) {
+        <p class="c-so-leitura leitura">
+          <app-icone nome="olho" [tamanho]="18" /> Contas da equipe só leem a comunidade.
+        </p>
+      }
+      <p class="c-aviso">
+        <app-icone nome="cadeado" [tamanho]="16" /> {{ estado.comunidade().quemLe }}
+      </p>
+    }
+    <p class="sr-only" role="status">{{ anuncio() }}</p>
+  } @else if (sumico() === 'excluida') {
+    <h1 class="c-titulo">Você excluiu esta conversa</h1>
+    <p class="c-texto">Ela saiu do mural e das páginas dos conteúdos, para todos.</p>
+    <a class="j-botao j-botao-cinza volta-ao-mural" routerLink="/portal-lider/comunidade"
+      >Voltar ao mural</a
+    >
+  } @else if (sumico() === 'sumiu') {
+    <h1 class="c-titulo">Esta conversa não está mais aqui</h1>
+    <p class="c-texto">
+      Quem escreveu pode ter excluído, ou ela é de outra comunidade. As outras conversas continuam
+      no mural.
+    </p>
+    <a class="j-botao j-botao-cinza volta-ao-mural" routerLink="/portal-lider/comunidade"
+      >Voltar ao mural</a
+    >
+  } @else if (falha(); as f) {
+    <h1 class="c-titulo">A conversa não abriu</h1>
+    <div class="c-erro" role="alert">
+      <p><app-icone nome="alerta" [tamanho]="18" /> {{ f }}</p>
+      <button type="button" class="j-botao j-botao-cinza" (click)="ler()">Tentar de novo</button>
+    </div>
+  } @else {
+    <!-- Abrindo pelo endereço: o lugar do post e das respostas, para nada pular quando chegar. -->
+    <div class="abrindo" role="status">
+      <h1 class="sr-only">Abrindo a conversa…</h1>
+      <span class="c-esqueleto esqueleto-post" aria-hidden="true"></span>
+      <span class="c-esqueleto esqueleto-respostas" aria-hidden="true"></span>
+    </div>
+  }
+
+  <div lado>
+    @if (outras().length) {
+      <section class="outras" aria-labelledby="outras-titulo">
+        <h2 id="outras-titulo" class="c-titulo-pequeno">Mais conversas</h2>
+        <ul>
+          @for (o of outras(); track o.id) {
+            <li>
+              <a [routerLink]="['/portal-lider/comunidade/conversa', o.id]">
+                <span class="outra-texto">{{ o.texto }}</span>
+                <span class="outra-dados"
+                  >{{ o.autor?.nome ?? 'Comunidade' }} ·
+                  {{
+                    o.respostas
+                      ? contar(o.respostas, 'resposta', 'respostas')
+                      : 'sem resposta ainda'
+                  }}</span
+                >
+              </a>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  </div>
+</app-moldura-da-comunidade>

@@ -4,7 +4,7 @@ import { PortalCartao } from '../cartao/portal-cartao';
 import { Titulo } from '../catalogo';
 import { TelaDoPortal } from '../tela';
 
-/** Uma grade de cartões (busca e "Navegar por tema"): um a menos por linha do que numa fileira. */
+/** Uma grade de cartões (busca e Temas): um a menos por linha do que numa fileira. */
 @Component({
   selector: 'app-portal-grade',
   imports: [PortalCartao],

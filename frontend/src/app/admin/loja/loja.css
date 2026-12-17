@@ -1,0 +1,166 @@
+/* A Store no painel: a fila de pedidos, o detalhe de um pedido e os créditos. */
+
+.rotulo-secao {
+  color: var(--color-brasa-escura);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.titulo-bloco {
+  color: var(--color-abeto-2);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+/* A ação de agora no topo do pedido (aprovar, avançar). */
+.acao-agora {
+  padding: 16px 18px;
+  border-radius: 20px;
+  background: var(--color-nevoa-2);
+  box-shadow: inset 0 0 0 1px var(--color-linha);
+}
+
+.dados {
+  display: grid;
+  gap: 10px 20px;
+}
+@media (min-width: 640px) {
+  .dados {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.dados dt {
+  color: var(--color-abeto-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+.dados dd {
+  font-size: 15.5px;
+}
+
+.endereco {
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--color-nevoa-2);
+  box-shadow: inset 0 0 0 1px var(--color-linha);
+  font-size: 15.5px;
+  font-style: normal;
+  line-height: 1.5;
+}
+
+.etapas {
+  display: grid;
+  gap: 8px;
+}
+.etapas li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--color-abeto-2);
+  font-size: 15px;
+}
+.etapas .marca {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--color-abeto-3);
+}
+.etapas li.feita {
+  color: var(--color-abeto);
+  font-weight: 600;
+}
+.etapas li.feita .marca {
+  background: var(--color-ascensao);
+  box-shadow: none;
+}
+
+.historico {
+  display: grid;
+  gap: 12px;
+  padding-left: 14px;
+  border-left: 2px solid var(--color-linha);
+}
+
+textarea.campo.area,
+.campo.area {
+  min-height: 0;
+  padding-top: 14px;
+  padding-bottom: 14px;
+  line-height: 1.45;
+  resize: vertical;
+}
+
+.botao-perigo {
+  display: inline-flex;
+  min-height: 52px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 22px;
+  border-radius: 999px;
+  background: var(--color-travada);
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+}
+.botao-perigo:hover {
+  background: #a52b40;
+}
+.botao-perigo:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+.texto-perigo {
+  color: #a52b40;
+}
+
+/* Uma linha da fila (no celular, um cartão; no computador, uma linha larga). */
+.pedido-linha {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 14px;
+  width: 100%;
+  min-height: 72px;
+  padding: 14px 16px;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px rgb(210 221 216 / 0.7);
+  text-align: left;
+  transition: box-shadow 160ms;
+}
+.pedido-linha:hover {
+  box-shadow: inset 0 0 0 1.5px var(--color-abeto-3);
+}
+.pedido-linha:focus-visible {
+  outline: 3px solid var(--color-brasa);
+  outline-offset: 2px;
+}
+.icone-item {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--cor, #6cc4ff) 30%, #fff);
+  color: var(--color-abeto);
+}
+
+/* A chave geral (o mesmo desenho das chaves da empresa). */
+.chave-geral:focus-visible {
+  outline: 3px solid var(--color-brasa);
+  outline-offset: 2px;
+  border-radius: 999px;
+}
+.chave-geral:disabled {
+  cursor: progress;
+  opacity: 0.7;
+}
+.kpi dd.kpi-alerta {
+  color: #7a4d00;
+}

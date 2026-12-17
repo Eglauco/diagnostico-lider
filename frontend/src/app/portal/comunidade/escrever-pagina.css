@@ -1,0 +1,129 @@
+/* O formulário de página inteira com o "Publicar" preso embaixo, hoje só do relato do trio (relato-pagina.ts, fora das
+   rotas por enquanto). O Escrever do mural virou a janela-de-escrever.ts. */
+:host {
+  padding-bottom: 0;
+}
+.escrever {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100dvh - 72px);
+}
+.corpo {
+  flex: 1;
+  width: 100%;
+  padding-top: 8px;
+  padding-bottom: 24px;
+}
+.c-campo.alto {
+  min-height: 180px;
+}
+.rodape {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  justify-content: flex-end;
+  margin: 0 calc(var(--pl-margem) * -1);
+  padding: 12px var(--pl-margem) max(12px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--pl-linha);
+  background: var(--pl-fundo);
+}
+.rodape .j-botao {
+  min-width: 160px;
+}
+/* No celular, enquanto a lista de conteúdos está aberta, o "Publicar" sai da frente dela (volta ao fechar). */
+@media (max-width: 63.99rem) {
+  .escrever:has(app-campo-de-conteudo.com-lista) .rodape {
+    display: none;
+  }
+}
+@media (max-width: 40rem) {
+  .rodape .j-botao {
+    width: 100%;
+  }
+}
+/* No computador, o formulário cabe na tela: o "Publicar" vem logo depois dos campos e as dicas ficam à direita. */
+@media (min-width: 64rem) {
+  .escrever {
+    min-height: 0;
+  }
+  .corpo {
+    padding-bottom: 0;
+  }
+  .rodape {
+    position: static;
+    margin: 0;
+    padding: 20px 0 0;
+    border-top: 0;
+  }
+}
+.dicas {
+  display: none;
+}
+@media (min-width: 64rem) {
+  .dicas {
+    display: block;
+    padding: 18px 18px 14px;
+    border-radius: 18px;
+    background: var(--pl-superficie);
+  }
+}
+.dicas ol {
+  list-style: decimal;
+  margin: 12px 0 0;
+  padding-left: 22px;
+  color: var(--pl-texto-2);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.dicas li::marker {
+  color: var(--pl-destaque);
+  font-weight: 700;
+}
+.dicas li + li {
+  margin-top: 8px;
+}
+
+/* O conteúdo de que o post fala, no topo, com a pergunta para começar. */
+.sobre-conteudo {
+  margin: 4px 0 20px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(47, 203, 107, 0.1);
+}
+.sobre-nome {
+  --capa-largura: 88px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font-weight: 700;
+}
+.sobre-nome small {
+  display: block;
+  color: var(--pl-destaque);
+  font-size: 12px;
+  font-weight: 600;
+}
+.sobre-pergunta {
+  margin: 10px 0 0;
+  color: var(--pl-texto-2);
+  font-size: 15px;
+  line-height: 1.45;
+}
+.sobre-pergunta b {
+  color: #fff;
+}
+.sobre-dica {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 10px 0 0;
+  color: var(--pl-texto-2);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.sobre-dica app-icone {
+  flex: none;
+  margin-top: 2px;
+}

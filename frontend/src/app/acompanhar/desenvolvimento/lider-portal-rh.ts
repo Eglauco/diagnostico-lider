@@ -215,10 +215,7 @@ const ICONE_DA_ACAO: Record<TipoDeMensagem, string> = {
                     }
                   }
                   @case ('conquistas') {
-                    <p class="selo-exemplo"><strong>Exemplo</strong> Pontos, níveis e medalhas ainda não são medidos no portal.</p>
-                    @if (completo(); as l) {
-                      <app-lider-conquistas-rh [lider]="l" />
-                    }
+                    <app-lider-conquistas-rh [evolucao]="x" />
                   }
                   @default {
                     @if (x.contaHa === null) {

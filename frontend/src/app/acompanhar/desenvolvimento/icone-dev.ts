@@ -4,12 +4,13 @@ import { Component, computed, input } from '@angular/core';
 const CAMINHOS: Record<string, string> = {
   risco: 'M12 4.5l8.5 15h-17zM12 10v4.2M12 16.9v.1',
   parou: 'M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17zM10 9v6M14 9v6',
-  desafio: 'M9 4.5h6v3H9zM7.5 6H6v14h12V6h-1.5M9 13.2l2 2 4-4.2',
   prazo: 'M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17zM12 7.5V12l3 2',
-  conquista: 'M8 4h8v4a4 4 0 0 1-8 0V4zM12 12v4M8.5 20h7M10 16h4M8 6H5a3 3 0 0 0 3 3M16 6h3a3 3 0 0 1-3 3',
+  conquista:
+    'M8 4h8v4a4 4 0 0 1-8 0V4zM12 12v4M8.5 20h7M10 16h4M8 6H5a3 3 0 0 0 3 3M16 6h3a3 3 0 0 1-3 3',
   pdi: 'M6 20.5V4M6 4.5h11l-2.5 4 2.5 4H6',
   convite: 'M3.5 6h17v12h-17zM4.5 7l7.5 6 7.5-6',
-  indicar: 'M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17zM12 16.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zM12 12.4v-.8',
+  indicar:
+    'M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17zM12 16.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zM12 12.4v-.8',
   mentoria: 'M3.5 7h11v10h-11zM14.5 10.5l6-3.5v10l-6-3.5',
   play: 'M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17zM10.3 8.9v6.2l5-3.1z',
   brilho: 'M11 4l1.8 5.2L18 11l-5.2 1.8L11 18l-1.8-5.2L4 11l5.2-1.8zM18.5 3.5v3M17 5h3',
@@ -20,7 +21,8 @@ const CAMINHOS: Record<string, string> = {
   mais: 'M12 5v14M5 12h14',
   calendario: 'M4.5 6h15v14h-15zM4.5 10h15M9 4v4M15 4v4',
   estrela: 'M12 4.8l2.2 4.5 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5L4.8 10l5-.7z',
-  polegar: 'M7.5 10.5v9.5H4v-9.5zM7.5 10.5l3.7-6.8a1.9 1.9 0 0 1 3.5 1.3l-.9 4h4.9a1.8 1.8 0 0 1 1.8 2.2l-1.6 6.9a2.3 2.3 0 0 1-2.2 1.9H7.5',
+  polegar:
+    'M7.5 10.5v9.5H4v-9.5zM7.5 10.5l3.7-6.8a1.9 1.9 0 0 1 3.5 1.3l-.9 4h4.9a1.8 1.8 0 0 1 1.8 2.2l-1.6 6.9a2.3 2.3 0 0 1-2.2 1.9H7.5',
   sino: 'M6.5 16.5V11a5.5 5.5 0 0 1 11 0v5.5l1.5 1.5h-14zM10 20.5h4',
   cadeado: 'M5.5 11h13v9h-13zM8.5 11V8a3.5 3.5 0 0 1 7 0v3',
   copiar: 'M8.5 8.5h11v11h-11zM5 15.5V4.5h11',
@@ -43,7 +45,16 @@ const CAMINHOS: Record<string, string> = {
   selector: 'app-icone-dev',
   host: { class: 'inline-flex shrink-0', 'aria-hidden': 'true' },
   template: `
-    <svg [attr.width]="tamanho()" [attr.height]="tamanho()" viewBox="0 0 24 24" fill="none" stroke="currentColor" [attr.stroke-width]="traco()" stroke-linecap="round" stroke-linejoin="round">
+    <svg
+      [attr.width]="tamanho()"
+      [attr.height]="tamanho()"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      [attr.stroke-width]="traco()"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    >
       <path [attr.d]="caminho()" />
     </svg>
   `,

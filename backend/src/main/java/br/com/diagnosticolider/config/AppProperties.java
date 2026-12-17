@@ -7,11 +7,11 @@ public record AppProperties(String urlPublica, Pdf pdf, Email email, AcessoInici
 		Armazenamento armazenamento) {
 
 	/**
-	 * Arquivos (logomarcas). Com bucket configurado, vai para o S3 do Railway dentro da pasta do
-	 * ambiente ("desenvolvimento" ou "producao"); sem bucket, fica em disco (pastaLocal).
+	 * Todos os arquivos: o bucket S3 do Railway, dentro da pasta do ambiente ("desenvolvimento" ou "producao").
+	 * Obrigatório: sem ele a aplicação não sobe.
 	 */
 	public record Armazenamento(String prefixo, String endpoint, String bucket, String regiao, String chave,
-			String segredo, boolean estiloCaminho, String pastaLocal) {
+			String segredo, boolean estiloCaminho) {
 
 		public boolean s3() {
 			return preenchido(endpoint) && preenchido(bucket) && preenchido(chave) && preenchido(segredo);

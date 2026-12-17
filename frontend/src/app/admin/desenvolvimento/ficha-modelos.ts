@@ -33,9 +33,9 @@ export interface ConteudoDaFicha {
   nome: string;
   /** O nome de um conteúdo da categoria ("Trilha", "Palestra"). */
   categoria: string;
-  /** A aula onde parou (nula se só fez o desafio). */
+  /** A aula onde parou (nula num conteúdo ainda sem aulas). */
   aula: string | null;
-  /** Começa em 1; zero se só fez o desafio. */
+  /** Começa em 1; zero num conteúdo ainda sem aulas. */
   aulaNumero: number;
   aulas: number;
   /** De 0 a 100: as aulas antes da atual contam como vistas. */
@@ -45,5 +45,4 @@ export interface ConteudoDaFicha {
   concluidoEm: string | null;
   /** A última atividade no título (rever também conta). */
   quando: string | null;
-  desafioEm: string | null;
 }

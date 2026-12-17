@@ -4,6 +4,14 @@
 .claude/settings.local.json
 # As senhas das contas de teste do portal (scripts/dados-de-teste/popular.mjs)
 scripts/dados-de-teste/acesso-de-teste.txt
+scripts/dados-de-teste/acesso-de-teste-producao.txt
+# As senhas das contas dos testes locais pela tela (servidas só pelo ng serve, apagadas no fim de cada teste)
+frontend/public/teste-local-*.txt
+# As senhas e o estado dos dados de teste locais da Comunidade (scripts/dados-de-teste/comunidade-local.mjs)
+scripts/dados-de-teste/acesso-comunidade-local.txt
+scripts/dados-de-teste/comunidade-local-*.json
+# Os pedidos de exemplo da Store no banco local (scripts/dados-de-teste/store-local.mjs)
+scripts/dados-de-teste/store-local-*.json
 
 # Build
 **/target/

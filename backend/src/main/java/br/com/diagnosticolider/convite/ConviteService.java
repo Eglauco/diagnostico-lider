@@ -64,6 +64,7 @@ import br.com.diagnosticolider.empresa.EmpresaRepository;
 import br.com.diagnosticolider.notificacao.EmailEnviado;
 import br.com.diagnosticolider.notificacao.EmailEnviadoRepository;
 import br.com.diagnosticolider.notificacao.EmailSender;
+import br.com.diagnosticolider.portal.WhatsappDoLiderTrocado;
 
 /**
  * Os líderes da avaliação de cada empresa. A planilha do RH (ou o cadastro manual) vira um link
@@ -844,6 +845,30 @@ public class ConviteService {
 	@Transactional
 	public void aoComecarPeloLink(DiagnosticoIniciadoPeloLink evento) {
 		diagnosticoRepositorio.findById(evento.diagnosticoId()).ifPresent(d -> entrarNoCadastro(d, agora(), false));
+	}
+
+	/**
+	 * O líder salvou um WhatsApp novo no Meu perfil do Portal do Líder: os cadastros dele em todas as
+	 * empresas passam a usar o número (é por ele que o gestor fala com o líder), e a linha do tempo de
+	 * cada um conta a troca. Na mesma transação de quem salvou.
+	 */
+	@EventListener
+	@Transactional
+	public void aoTrocarOWhatsappNoPortal(WhatsappDoLiderTrocado evento) {
+		String digitos = Telefones.digitos(evento.whatsapp());
+		if (digitos.isEmpty() || Telefones.problema(digitos).isPresent()) {
+			return;
+		}
+		String novo = whatsapp(digitos);
+		for (Convite c : convites.findByEmailIgnoreCase(evento.email())) {
+			Convite.Dados antes = c.dados();
+			if (digitos.equals(Telefones.digitos(antes.whatsapp()))) {
+				continue;
+			}
+			String de = antes.whatsapp() == null || antes.whatsapp().isBlank() ? "(vazio)" : antes.whatsapp();
+			registrar(c, TipoEvento.DADOS_CORRIGIDOS, agora(), "WhatsApp: " + de + " → " + novo + " (no Portal do Líder)");
+			c.atualizar(new Convite.Dados(antes.nome(), antes.email(), novo, antes.cargo(), antes.cargoOutro()));
+		}
 	}
 
 	/**

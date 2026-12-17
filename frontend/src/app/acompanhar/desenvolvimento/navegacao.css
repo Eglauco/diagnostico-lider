@@ -86,18 +86,6 @@
   outline: 2px solid var(--color-acao);
   outline-offset: -6px;
 }
-.conta-secao {
-  display: inline-grid;
-  min-width: 21px;
-  height: 21px;
-  place-items: center;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: var(--color-acao);
-  color: var(--color-sobre-acao);
-  font-size: 12px;
-  font-weight: 700;
-}
 
 /* O filtro de período e cargo. */
 .filtro-aba {
@@ -121,7 +109,9 @@
   font-size: 14.5px;
   font-weight: 600;
   white-space: nowrap;
-  transition: background-color 180ms, color 180ms;
+  transition:
+    background-color 180ms,
+    color 180ms;
 }
 @media (width < 64rem) {
   .periodo {

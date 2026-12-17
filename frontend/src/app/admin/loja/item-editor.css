@@ -1,0 +1,92 @@
+/* O editor de um item da Store: só o que não existe em admin.css e conteudos.css. */
+
+/* O fieldset nasce com largura mínima do conteúdo: a grade de ícones empurraria a página para fora do celular. */
+fieldset {
+  min-width: 0;
+}
+
+/* Uma escolha com título e explicação (como chega, o que o líder escolhe): o cartão inteiro é o alvo. */
+.cartao-escolha {
+  display: block;
+  min-height: 48px;
+  padding: 14px 16px;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--color-linha);
+  cursor: pointer;
+  transition:
+    box-shadow 160ms,
+    background-color 160ms;
+}
+.cartao-escolha:hover {
+  box-shadow: inset 0 0 0 1.5px var(--color-abeto-3);
+}
+.cartao-escolha.escolhido {
+  background: var(--color-nevoa);
+  box-shadow: inset 0 0 0 2px var(--color-abeto);
+}
+.cartao-escolha:has(:focus-visible) {
+  outline: 2px solid var(--color-abeto);
+  outline-offset: 2px;
+}
+
+/* Os ícones: 48 px cada, em linhas que se ajustam à largura. */
+.grade-icones {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
+  gap: 6px;
+  max-width: 34rem;
+}
+.icone-opcao {
+  display: grid;
+  aspect-ratio: 1;
+  min-height: 48px;
+  place-items: center;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--color-linha);
+  color: var(--color-abeto-2);
+  cursor: pointer;
+  transition:
+    background-color 160ms,
+    color 160ms,
+    box-shadow 160ms;
+}
+.icone-opcao:hover {
+  color: var(--color-abeto);
+  box-shadow: inset 0 0 0 1.5px var(--color-abeto-3);
+}
+.icone-opcao:has(:checked) {
+  background: var(--color-abeto);
+  box-shadow: none;
+  color: #fff;
+}
+.icone-opcao:has(:focus-visible) {
+  outline: 2px solid var(--color-abeto);
+  outline-offset: 2px;
+}
+
+/* O número de cada etapa do pedido. */
+.numero-etapa {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--color-nevoa);
+  color: var(--color-abeto-2);
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Um fieldset que recebe o foco (o primeiro erro) não mostra contorno solto. */
+fieldset[tabindex='-1']:focus {
+  outline: none;
+}
+fieldset[tabindex='-1']:focus-visible {
+  outline: 2px solid var(--color-abeto);
+  outline-offset: 6px;
+  border-radius: 12px;
+}

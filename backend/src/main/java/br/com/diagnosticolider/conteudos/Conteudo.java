@@ -25,8 +25,9 @@ import jakarta.persistence.Table;
 
 /**
  * Um conteúdo do Portal do Líder, de uma categoria (Trilhas, Palestras…): módulos com aulas, materiais,
- * a avaliação no fim de cada módulo e o desafio prático. Nasce como rascunho; o portal só mostra
- * publicado e "em breve".
+ * a avaliação no fim de cada módulo. Nasce como rascunho; o portal só mostra publicado e "em breve".
+ * A coluna missao (o desafio prático, tirado em 15/12/2026) continua no banco com o que já foi escrito,
+ * fora da entidade, até decidirem como o desafio volta.
  */
 @Entity
 @Table(name = "conteudo")
@@ -97,9 +98,6 @@ public class Conteudo {
 	@Column(nullable = false)
 	private int popularidade = 50;
 
-	@Column(nullable = false)
-	private String missao = "";
-
 	@Column(name = "capa_versao", nullable = false)
 	private int capaVersao;
 
@@ -121,11 +119,9 @@ public class Conteudo {
 	@Column(name = "trailer_hash")
 	private String trailerHash;
 
-	@Column(name = "capa_exemplo")
-	private String capaExemplo;
-
-	@Column(name = "trailer_exemplo")
-	private String trailerExemplo;
+	/** A pergunta que abre as conversas sobre o conteúdo na comunidade (nula: a tela usa a padrão). */
+	@Column(name = "pergunta_para_comecar", length = 300)
+	private String perguntaParaComecar;
 
 	@Column(name = "criado_em", nullable = false)
 	private Instant criadoEm;
@@ -168,7 +164,7 @@ public class Conteudo {
 	}
 
 	void dados(String nome, String slug, String resumo, int ano, int nivel, List<String> temas, List<String> clima, List<String> faixas,
-			List<String> premios, Selo selo, boolean original, int popularidade, String missao) {
+			List<String> premios, Selo selo, boolean original, int popularidade) {
 		this.nome = nome;
 		this.slug = slug;
 		this.resumo = resumo;
@@ -181,7 +177,6 @@ public class Conteudo {
 		this.selo = selo;
 		this.original = original;
 		this.popularidade = popularidade;
-		this.missao = missao;
 	}
 
 	/** Troca um tema pelo nome novo (renomeado no painel) ou, com "para" nulo, o tira (apagado). */
@@ -204,9 +199,8 @@ public class Conteudo {
 		this.trailerHash = hash;
 	}
 
-	void exemplo(String capa, String trailer) {
-		this.capaExemplo = capa;
-		this.trailerExemplo = trailer;
+	void perguntaParaComecar(String pergunta) {
+		this.perguntaParaComecar = pergunta;
 	}
 
 	void publicacao(Estado estado, LocalDate estreia, Instant agora) {
@@ -321,10 +315,6 @@ public class Conteudo {
 		return popularidade;
 	}
 
-	public String getMissao() {
-		return missao;
-	}
-
 	public int getCapaVersao() {
 		return capaVersao;
 	}
@@ -353,12 +343,8 @@ public class Conteudo {
 		return trailerHash;
 	}
 
-	public String getCapaExemplo() {
-		return capaExemplo;
-	}
-
-	public String getTrailerExemplo() {
-		return trailerExemplo;
+	public String getPerguntaParaComecar() {
+		return perguntaParaComecar;
 	}
 
 	public Instant getCriadoEm() {

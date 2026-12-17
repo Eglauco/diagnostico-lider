@@ -42,21 +42,8 @@
             <p th:if="${not #strings.isEmpty(a.primeiroNome)}" style="margin:0 0 14px;font-size:15px;line-height:1.5;color:#4B5E7E;" th:text="|Olá, ${a.primeiroNome}.|">Olá, Clara.</p>
             <p style="margin:0;font-size:12px;line-height:1.4;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:#4B5E7E;" th:text="|Sua semana · ${a.periodo}|">Sua semana · 1 a 7 de dezembro</p>
             <h1 style="margin:6px 0 0;font-size:30px;line-height:1.15;font-weight:800;letter-spacing:-0.02em;color:#0B2A55;" th:text="${a.titulo}">1 h 20 min de estudo</h1>
-            <p th:if="${a.subtitulo}" style="margin:8px 0 0;font-size:16px;line-height:1.5;color:#0B2A55;" th:text="${a.subtitulo}">Meta da semana cumprida: 30 min.</p>
+            <p th:if="${a.subtitulo}" style="margin:8px 0 0;font-size:16px;line-height:1.5;color:#0B2A55;" th:text="${a.subtitulo}">Esta semana começa agora, no seu ritmo.</p>
             <p th:if="${a.comparacao}" style="margin:6px 0 0;font-size:15px;line-height:1.5;font-weight:700;color:#177A42;" th:text="${a.comparacao}">Sua melhor semana até aqui.</p>
-          </td>
-        </tr>
-
-        <!-- A meta: a barra e o texto dela -->
-        <tr th:if="${a.estudo}">
-          <td style="padding:18px 28px 0;">
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#E3E9F2;border-radius:999px;">
-              <tr>
-                <td th:width="${a.porcentagem + '%'}" width="50%" style="height:10px;line-height:10px;font-size:1px;background:#177A42;border-radius:999px;">&nbsp;</td>
-                <td th:if="${a.porcentagem lt 100}" style="height:10px;line-height:10px;font-size:1px;">&nbsp;</td>
-              </tr>
-            </table>
-            <p style="margin:8px 0 0;font-size:13px;line-height:1.4;color:#4B5E7E;" th:text="${a.barra}">1 h 20 min de 30 min, meta cumprida</p>
           </td>
         </tr>
 
@@ -75,17 +62,6 @@
                     </tr>
                   </table>
                 </td>
-              </tr>
-            </table>
-          </td>
-        </tr>
-
-        <!-- A constância (se a pessoa não escondeu a contagem) -->
-        <tr th:if="${a.constancia}">
-          <td style="padding:18px 28px 0;">
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F2F5FA;border-radius:14px;">
-              <tr>
-                <td style="padding:12px 16px;font-size:14px;line-height:1.5;color:#0B2A55;" th:text="${a.constancia}">6 semanas no ritmo. O próximo marco é 12 semanas.</td>
               </tr>
             </table>
           </td>
@@ -174,7 +150,7 @@
         <tr>
           <td style="padding:30px 28px 28px;">
             <p style="margin:0;padding-top:18px;border-top:1px solid #DCE3EE;font-size:13px;line-height:1.55;color:#5A6B88;">
-              Este resumo é só seu. Sua empresa acompanha o uso do portal (conteúdos, tempo de estudo e notas), mas não vê a sua meta, as suas pausas nem os seus avisos.
+              Este resumo é só seu. Sua empresa acompanha o uso do portal (conteúdos, tempo de estudo e notas), mas não vê o seu horário de estudo nem os seus avisos.
             </p>
             <p style="margin:10px 0 0;font-size:13px;line-height:1.55;color:#5A6B88;">
               Você recebe este resumo às segundas porque usa o Portal do Líder.

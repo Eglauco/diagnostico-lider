@@ -1,0 +1,316 @@
+/* O que vai dentro da gaveta das perguntas ao mentor (quem a abre decide onde ela fica). */
+:host {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--pl-superficie, #1b1c1f);
+  color: #fff;
+  color-scheme: dark;
+  font-family: var(--pl-fonte, var(--font-sans));
+  -webkit-font-smoothing: antialiased;
+}
+:host(:focus) {
+  outline: none;
+}
+p {
+  margin: 0;
+}
+
+.topo {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 12px
+    max(20px, env(safe-area-inset-left));
+  border-bottom: 1px solid var(--pl-linha, rgba(255, 255, 255, 0.14));
+}
+.cabeca {
+  flex: 1;
+  min-width: 0;
+  padding-top: 6px;
+}
+h2 {
+  margin: 0;
+  font: 600 21px/1.25 var(--pl-fonte-titulo, var(--font-display));
+  letter-spacing: -0.01em;
+}
+.conta {
+  display: inline-grid;
+  place-items: center;
+  min-width: 26px;
+  height: 26px;
+  margin-left: 4px;
+  padding: 0 8px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.12);
+  font: 700 14px/1 var(--pl-fonte, var(--font-sans));
+  font-variant-numeric: tabular-nums;
+  vertical-align: 2px;
+}
+.aula {
+  margin-top: 4px;
+  overflow: hidden;
+  color: var(--pl-texto-2, rgba(255, 255, 255, 0.74));
+  font-size: 14px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fechar {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  cursor: pointer;
+}
+.fechar:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.corpo {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px max(20px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom))
+    max(20px, env(safe-area-inset-left));
+}
+.confirmacao app-icone {
+  margin-top: 1px;
+  color: var(--pl-destaque, #2fcb6b);
+}
+
+.perguntar {
+  display: grid;
+  gap: 10px;
+}
+.rotulo {
+  font-size: 16px;
+  font-weight: 600;
+}
+.campo {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 104px;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.28);
+  color: #fff;
+  font: 400 16px/1.45 var(--pl-fonte, var(--font-sans));
+  resize: vertical;
+}
+.campo::placeholder {
+  color: var(--pl-texto-3, rgba(255, 255, 255, 0.52));
+}
+.campo[aria-invalid='true'] {
+  border-color: #ff9a9a;
+}
+.sob-campo {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: -4px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.erro {
+  color: #ff9a9a;
+}
+.contador {
+  margin-left: auto;
+  color: var(--pl-texto-2, rgba(255, 255, 255, 0.74));
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.marcar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  color: var(--pl-texto-2, rgba(255, 255, 255, 0.74));
+  font-size: 15px;
+  cursor: pointer;
+}
+.marcar input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--pl-destaque, #2fcb6b);
+  cursor: pointer;
+}
+.enviar {
+  min-height: 48px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--pl-destaque, #2fcb6b);
+  color: var(--pl-sobre-destaque, #07101f);
+  font: 700 16px/1.1 var(--pl-fonte, var(--font-sans));
+  cursor: pointer;
+  transition: background-color 150ms;
+}
+.enviar:hover {
+  background: #4bdb82;
+}
+.privacidade {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--pl-texto-2, rgba(255, 255, 255, 0.74));
+  font-size: 13px;
+  line-height: 1.45;
+}
+.privacidade app-icone {
+  margin-top: 1px;
+}
+.confirmacao:not(:empty) {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(47, 203, 107, 0.12);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.lista {
+  display: grid;
+  gap: 12px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.vazio {
+  margin-top: 24px;
+  color: var(--pl-texto-2, rgba(255, 255, 255, 0.74));
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* Enviando: o botão fica, mas não manda de novo. */
+.enviar[aria-disabled='true'] {
+  cursor: progress;
+  opacity: 0.7;
+}
+.falha {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: #ffd2d2;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.falha app-icone {
+  flex: none;
+  margin-top: 1px;
+  color: #ff8a8a;
+}
+
+/* A equipe do painel (e quem não é líder) só lê: a explicação no lugar do campo. */
+.so-leitura {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--pl-texto-2, rgba(255, 255, 255, 0.74));
+  font-size: 14px;
+  line-height: 1.45;
+}
+.so-leitura app-icone {
+  flex: none;
+  margin-top: 1px;
+}
+
+/* As perguntas chegando e a falha ao ler, com o "Tentar de novo". */
+.carregando {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  margin-top: 24px;
+  color: var(--pl-texto-2, rgba(255, 255, 255, 0.74));
+  font-size: 15px;
+}
+.girando {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: 2.5px solid rgba(255, 255, 255, 0.2);
+  border-top-color: var(--pl-destaque, #2fcb6b);
+  border-radius: 50%;
+  animation: girar-perguntas 800ms linear infinite;
+}
+@keyframes girar-perguntas {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .girando {
+    animation-duration: 2.4s;
+  }
+}
+.erro-da-lista {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 24px;
+  padding: 16px;
+  border-radius: 14px;
+  background: rgba(255, 107, 107, 0.12);
+  color: #ffd2d2;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.erro-da-lista p {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.erro-da-lista app-icone {
+  flex: none;
+  margin-top: 2px;
+  color: #ff8a8a;
+}
+.tentar {
+  min-height: 48px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font: 700 15px/1.1 var(--pl-fonte, var(--font-sans));
+  cursor: pointer;
+}
+.tentar:hover {
+  background: rgba(255, 255, 255, 0.17);
+}
+
+.fechar:focus-visible,
+.campo:focus-visible,
+.enviar:focus-visible,
+.tentar:focus-visible,
+.marcar input:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

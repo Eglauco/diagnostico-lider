@@ -28,13 +28,13 @@ public record FichaDoLider(Long id, Resultado resultado, NoPortal portal) {
 	}
 
 	/**
-	 * Um título em que mexeu: a categoria (o nome de um item, "Palestra"), a aula onde parou (aulaNumero começa em 1; zero se só fez o
-	 * desafio), a parte feita (0 a 100, contando as aulas anteriores como vistas), quando concluiu (a
-	 * primeira vez: rever não muda), a última atividade e quando marcou o desafio prático como feito. As
-	 * notas das avaliações dos módulos ficam na aba Avaliações, das tentativas que o servidor corrigiu.
+	 * Um título em que mexeu: a categoria (o nome de um item, "Palestra"), a aula onde parou (aulaNumero começa em 1; zero num
+	 * conteúdo ainda sem aulas), a parte feita (0 a 100, contando as aulas anteriores como vistas), quando concluiu (a
+	 * primeira vez: rever não muda) e a última atividade. As notas das avaliações dos módulos ficam na aba Avaliações,
+	 * das tentativas que o servidor corrigiu.
 	 */
 	public record ConteudoFeito(String nome, String categoria, String aula, int aulaNumero, int aulas, int parte,
-			boolean concluido, Instant concluidoEm, Instant quando, Instant desafioEm) {
+			boolean concluido, Instant concluidoEm, Instant quando) {
 	}
 
 }

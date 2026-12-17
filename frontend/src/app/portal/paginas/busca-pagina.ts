@@ -10,7 +10,8 @@ import { FocoDaFoto } from '../imagens';
 
 /**
  * Os resultados da busca do cabeçalho (?q=), atualizados enquanto a pessoa digita: primeiro os
- * mentores (pelo nome ou pela especialidade), que levam à página de cada um; depois os títulos.
+ * mentores (pelo nome ou pela especialidade), que levam à página de cada um; depois os títulos. No fim,
+ * a mesma busca na Comunidade (colegas, rodas e conversas), que tem a sua própria busca.
  */
 @Component({
   selector: 'app-busca-pagina',
@@ -59,6 +60,15 @@ import { FocoDaFoto } from '../imagens';
           <li>Busque pelo nome de quem ensina, como Alê Prates.</li>
         </ul>
       </div>
+    }
+    @if (q()?.trim()) {
+      <p class="pl-busca-comunidade">
+        <app-icone nome="pessoas" [tamanho]="20" />
+        <span>
+          Procurando um colega ou uma conversa?
+          <a routerLink="/portal-lider/comunidade/busca" [queryParams]="{ q: q()?.trim() }">Buscar "{{ q()?.trim() }}" na comunidade</a>
+        </span>
+      </p>
     }
   `,
   styleUrls: ['./paginas.css', './busca-pagina.css'],

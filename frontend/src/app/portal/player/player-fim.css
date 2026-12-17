@@ -1,6 +1,6 @@
 /*
  * O fim da aula: o cartão da próxima aula (no canto, com a contagem) e, no fim do módulo ou do
- * título, o cartão do meio (a avaliação do módulo, ou a conclusão com o desafio prático).
+ * título, o cartão do meio (a avaliação do módulo, ou a conclusão com o certificado).
  */
 .pl-fim {
   position: absolute;
@@ -88,7 +88,8 @@
   inset: 0;
   display: flex;
   overflow-y: auto;
-  padding: var(--pl-borda-topo) var(--pl-borda-direita) var(--pl-borda-baixo) var(--pl-borda-esquerda);
+  padding: var(--pl-borda-topo) var(--pl-borda-direita) var(--pl-borda-baixo)
+    var(--pl-borda-esquerda);
   background: rgba(0, 0, 0, 0.72);
   animation: pl-fim-aparece 300ms ease both;
 }
@@ -156,7 +157,7 @@
   color: var(--pl-destaque);
 }
 
-/* A conclusão: a curva da carreira se desenha e o desafio prático fica em destaque. */
+/* A conclusão: a curva da carreira se desenha e o certificado fica em destaque. */
 .pl-fim-conclusao {
   justify-items: center;
   text-align: center;
@@ -202,54 +203,6 @@
     opacity: 1;
     transform: scale(1);
   }
-}
-
-.pl-fim-desafio {
-  display: grid;
-  gap: 8px;
-  width: 100%;
-  margin-top: 6px;
-  padding: 16px 18px;
-  border: 1px solid rgba(47, 203, 107, 0.35);
-  border-radius: 12px;
-  background: rgba(47, 203, 107, 0.08);
-  text-align: left;
-}
-.pl-fim-desafio h3 {
-  margin: 0;
-  color: var(--pl-destaque);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.pl-fim-desafio p {
-  margin: 0;
-  color: rgba(255, 255, 255, 0.88);
-  font-size: 15px;
-  line-height: 1.5;
-}
-.pl-fim-marcar {
-  display: inline-flex;
-  justify-self: start;
-  align-items: center;
-  gap: 8px;
-  min-height: 48px;
-  padding: 0 18px;
-  border: 1.5px solid rgba(255, 255, 255, 0.5);
-  border-radius: 999px;
-  background: none;
-  color: #fff;
-  font: 600 15px/1 var(--pl-fonte);
-  cursor: pointer;
-}
-.pl-fim-marcar:hover {
-  border-color: #fff;
-}
-.pl-fim-desafio.feito .pl-fim-marcar {
-  border-color: var(--pl-destaque);
-  background: var(--pl-destaque);
-  color: var(--pl-sobre-destaque);
 }
 
 /* O certificado na conclusão: pronto, um pedaço do papel branco da marca (o friso marinho e a tinta

@@ -1,0 +1,231 @@
+/* As respostas, como os comentários do LinkedIn: avatar, nome e quando na mesma linha, o papel embaixo, o
+   texto e as ações com 48 px de toque (a margem negativa deixa o desenho enxuto). */
+:host {
+  display: block;
+}
+.lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lista > li + li {
+  margin-top: 6px;
+}
+/* O fio: a linha sai do meio do avatar de 40 px de quem foi respondido. */
+.filhas {
+  margin: 0 0 0 19px;
+  padding-left: 19px;
+  border-left: 2px solid var(--pl-linha);
+}
+/* O campo aberto pelo "Responder", no fim do fio, onde a resposta vai entrar. */
+.no-fio {
+  padding: 12px 0 4px;
+}
+.resposta {
+  display: flex;
+  gap: 10px;
+  padding: 10px 0 0;
+  scroll-margin: 16px;
+}
+.resposta.nova {
+  border-radius: 14px;
+  animation: nova 2.4s ease-out;
+}
+@keyframes nova {
+  0%,
+  30% {
+    background: rgba(47, 203, 107, 0.18);
+    box-shadow: 0 0 0 8px rgba(47, 203, 107, 0.18);
+  }
+}
+.corpo {
+  flex: 1;
+  min-width: 0;
+}
+.nome {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+.quando {
+  flex: none;
+  color: var(--pl-texto-3);
+  font-size: 13px;
+  font-weight: 500;
+}
+.papel {
+  margin: 1px 0 0;
+  overflow: hidden;
+  color: var(--pl-texto-3);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.texto {
+  margin: 8px 0 0;
+  font-size: 15px;
+  line-height: 1.5;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 0 0 0 -12px;
+}
+.acao {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--pl-texto-2);
+  font: 600 14px/1 var(--pl-fonte);
+  cursor: pointer;
+}
+.acao:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+.acao:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+}
+.acao.marcada {
+  color: #8ee8b0;
+}
+.numero {
+  color: var(--pl-texto-3);
+  font-weight: 500;
+}
+.marcada .numero {
+  color: inherit;
+}
+@media (prefers-reduced-motion: reduce) {
+  .resposta.nova {
+    animation: none;
+    background: rgba(47, 203, 107, 0.12);
+  }
+}
+/* O nome e o quando à esquerda; o ⋯ das suas respostas à direita. */
+.topo {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+}
+.topo .nome {
+  flex: 1;
+  min-width: 0;
+  padding-top: 2px;
+}
+.menu {
+  position: relative;
+  flex: none;
+  margin: -12px -12px -12px 0;
+}
+.mais {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--pl-texto-2);
+  cursor: pointer;
+}
+.mais:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+.mais:focus-visible,
+.menu-painel button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+}
+.menu-painel {
+  position: absolute;
+  top: 44px;
+  right: 0;
+  z-index: 5;
+  min-width: 220px;
+  padding: 6px;
+  border-radius: 12px;
+  background: #2a2c31;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+.menu-painel button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #fff;
+  font: 500 15px/1.2 var(--pl-fonte);
+  text-align: left;
+  cursor: pointer;
+}
+.menu-painel button:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+.menu-painel button.perigo {
+  color: #ffb3ab;
+}
+.acao:disabled {
+  cursor: default;
+}
+.acao:disabled:hover {
+  background: none;
+  color: var(--pl-texto-2);
+}
+.falha {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 6px;
+  color: #ffd2d2;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.falha app-icone {
+  flex: none;
+  margin-top: 1px;
+  color: #ff8a8a;
+}
+
+/* A resposta que você denunciou: o aviso fica no lugar dela. */
+.denunciada {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px dashed var(--pl-linha);
+  border-radius: 14px;
+  color: var(--pl-texto-2);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.denunciada app-icone {
+  flex: none;
+  margin-top: 1px;
+}
+.denunciada:focus {
+  outline: none;
+}
+.denunciada:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}

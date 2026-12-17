@@ -1,0 +1,104 @@
+<!-- No celular, a galeria desliza (as miniaturas embaixo também trocam a imagem). A partir de 600 px, o mosaico:
+     a foto grande e as próximas ao lado, cada uma no seu quadro e sempre inteira. -->
+<div class="galeria carrossel" [class.parada]="parada()">
+  <div class="palco" (pointerenter)="aoPassar($event, true)" (pointerleave)="aoPassar($event, false)" (focusin)="aoFocar($event)" (focusout)="foco.set(false)">
+    <ul class="fotos" #trilho tabindex="0" aria-label="Imagens do item" (scroll)="aoRolar(trilho)">
+      @for (f of fotos(); track $index; let i = $index) {
+        <li class="foto">
+          <app-imagem-do-item [foto]="f" [legenda]="'Imagem ' + (i + 1) + ' de ' + fotos().length + ': ' + f.legenda" />
+        </li>
+      }
+    </ul>
+    <span class="marcas">
+      @if (novo()) {
+        <span class="novo">Novo</span>
+      }
+    </span>
+  </div>
+  <!-- A barra enche em 5 s e, no fim, passa para a próxima foto; para com o mouse ou o foco nas fotos. -->
+  <div class="progresso" aria-hidden="true">
+    @for (f of fotos(); track f.src; let i = $index) {
+      <span class="trecho" [class.visto]="i < fotoAtual()">
+        @if (i === fotoAtual() && fotos().length > 1) {
+          <span class="enche" (animationend)="avancar()"></span>
+        }
+      </span>
+    }
+  </div>
+  <div class="galeria-pe">
+    <p class="legenda">{{ fotos()[fotoAtual()]?.legenda }}</p>
+    <div class="controles">
+      <div class="miniaturas" role="group" aria-label="Escolher a imagem">
+        @for (f of fotos(); track $index; let i = $index) {
+          <button type="button" class="mini-foto" [attr.aria-current]="i === fotoAtual() ? 'true' : null" (click)="irPara(trilho, i)">
+            <app-imagem-do-item [foto]="f" [recorte]="true" tamanhos="72px" />
+            <span class="sr-only">Imagem {{ i + 1 }} de {{ fotos().length }}: {{ f.legenda }}</span>
+          </button>
+        }
+      </div>
+      @if (fotos().length > 1) {
+        <button type="button" class="tocar" [attr.aria-label]="tocando() ? 'Pausar a troca das fotos' : 'Trocar as fotos sozinhas'" (click)="tocando.set(!tocando())">
+          <app-icone [nome]="tocando() ? 'pausa' : 'play'" [tamanho]="16" />
+        </button>
+      }
+    </div>
+  </div>
+</div>
+<div class="galeria mosaico" [class.parada]="parada()" role="group" aria-label="Imagens do item">
+  <div class="quadros" (pointerenter)="aoPassar($event, true)" (pointerleave)="aoPassar($event, false)" (focusin)="aoFocar($event)" (focusout)="foco.set(false)">
+    <div class="principal">
+      <!-- As fotos ficam empilhadas: a da vez aparece por cima, sem esperar carregar. -->
+      @for (f of fotos(); track $index; let i = $index) {
+        <app-imagem-do-item
+          class="camada"
+          [class.atual]="i === fotoAtual()"
+          [foto]="f"
+          [recorte]="true"
+          [legenda]="i === fotoAtual() ? 'Imagem ' + (i + 1) + ' de ' + fotos().length + ': ' + f.legenda : null"
+          [attr.aria-hidden]="i === fotoAtual() ? null : 'true'"
+          tamanhos="(min-width: 64rem) 880px, 66vw"
+        />
+      }
+      @if (novo()) {
+        <span class="novo">Novo</span>
+      }
+    </div>
+    <!-- As próximas, em ordem. Cada quadro também empilha as fotos, para tudo trocar junto com o mesmo esmaecimento. -->
+    @for (p of proximas(); track $index) {
+      <button
+        type="button"
+        class="proxima"
+        [attr.aria-label]="'Ver a imagem ' + (p.indice + 1) + ' de ' + fotos().length + ': ' + p.foto.legenda"
+        (click)="fotoAtual.set(p.indice)"
+      >
+        @for (f of fotos(); track $index; let j = $index) {
+          <app-imagem-do-item class="camada" [class.atual]="j === p.indice" [foto]="f" [recorte]="true" tamanhos="(min-width: 64rem) 440px, 33vw" />
+        }
+        @if (p.mais > 0) {
+          <span class="mais" aria-hidden="true">+{{ p.mais }}</span>
+        }
+      </button>
+    }
+  </div>
+  <!-- A barra enche em 5 s e, no fim, passa para a próxima foto; para com o mouse ou o foco nas fotos. -->
+  <div class="progresso" aria-hidden="true">
+    @for (f of fotos(); track f.src; let i = $index) {
+      <span class="trecho" [class.visto]="i < fotoAtual()">
+        @if (i === fotoAtual() && fotos().length > 1) {
+          <span class="enche" (animationend)="avancar()"></span>
+        }
+      </span>
+    }
+  </div>
+  <div class="mosaico-pe">
+    <!-- Enquanto as fotos trocam sozinhas, o leitor de tela não anuncia cada troca. -->
+    <p class="legenda" [attr.aria-live]="tocando() ? 'off' : 'polite'">
+      <span class="contador">{{ fotoAtual() + 1 }} de {{ fotos().length }}</span>{{ fotos()[fotoAtual()]?.legenda }}
+    </p>
+    @if (fotos().length > 1) {
+      <button type="button" class="tocar" [attr.aria-label]="tocando() ? 'Pausar a troca das fotos' : 'Trocar as fotos sozinhas'" (click)="tocando.set(!tocando())">
+        <app-icone [nome]="tocando() ? 'pausa' : 'play'" [tamanho]="16" />
+      </button>
+    }
+  </div>
+</div>

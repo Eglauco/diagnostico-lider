@@ -1,9 +1,9 @@
 import { IMAGE_LOADER } from '@angular/common';
-import { inject } from '@angular/core';
+import { inject, Injector } from '@angular/core';
 import { ResolveFn, Routes } from '@angular/router';
 
 import { CatalogoDoPortal } from './catalogo-do-portal';
-import { comCatalogo, exigeConta, semConta } from './conta/guardas';
+import { comCatalogo, comVisao, exigeConta, semConta, soEquipe } from './conta/guardas';
 import { carregarImagem } from './imagens';
 
 const acesso = () => import('./conta/acesso-pagina').then((m) => m.AcessoPagina);
@@ -12,6 +12,37 @@ const acesso = () => import('./conta/acesso-pagina').then((m) => m.AcessoPagina)
 const tituloDoMentor: ResolveFn<string> = (rota) => {
   const m = inject(CatalogoDoPortal).mentorDaRota(rota.paramMap.get('mentor'));
   return m ? `${m.nome} · Mentores · Portal do Líder` : 'Mentores · Portal do Líder';
+};
+
+/**
+ * A aba do navegador com o nome do item da Store, quando a vitrine já foi lida (vindo da Store). Num link
+ * direto, fica "Store" para não segurar a navegação.
+ */
+const tituloDoItem: ResolveFn<string> = (rota) => {
+  const injetor = inject(Injector);
+  return import('./loja/loja-do-portal').then((m) => {
+    const item = injetor.get(m.LojaDoPortal).item(rota.paramMap.get('item'));
+    return item ? `${item.nome} · Store · Portal do Líder` : 'Store · Portal do Líder';
+  });
+};
+
+/**
+ * A aba do navegador com o nome do líder do perfil da comunidade (GET /api/portal/comunidade/lideres/<codigo>; a
+ * página aproveita a mesma leitura). Se o servidor demora ou falha, fica "Perfil" para não segurar a navegação.
+ */
+const tituloDoPerfil: ResolveFn<string> = async (rota) => {
+  const injetor = inject(Injector);
+  const codigo = rota.paramMap.get('id');
+  const padrao = 'Perfil · Comunidade · Portal do Líder';
+  if (!codigo) return padrao;
+  const { ComunidadeDoPortal } = await import('./comunidade/comunidade-do-portal');
+  const perfil = injetor
+    .get(ComunidadeDoPortal)
+    .lerPerfil(codigo)
+    .catch(() => null);
+  const espera = new Promise<null>((fim) => setTimeout(() => fim(null), 1500));
+  const p = await Promise.race([perfil, espera]);
+  return p ? `${p.membro.nome} · Comunidade · Portal do Líder` : padrao;
 };
 
 /** A aba do navegador com o nome da categoria (Trilhas, Palestras… do cadastro do painel). */
@@ -24,7 +55,7 @@ const tituloDaCategoria: ResolveFn<string> = (rota) => {
  * Portal do Líder: /portal-lider, só para quem tem conta (quem concluiu o diagnóstico, os gestores
  * que acompanham a avaliação e a equipe do painel). Entrar, criar o acesso e trocar a senha ficam de
  * fora do layout; o player (tela cheia) e a avaliação dos módulos também, sem o cabeçalho, e o link
- * de parar o resumo semanal (sem conta). As
+ * de parar o resumo semanal (sem conta). A equipe do painel escolhe antes a empresa que quer ver (ver-como). As
  * outras páginas dividem o cabeçalho, o rodapé e a janela de detalhes (?t=). Todas com conta leem o
  * catálogo publicado antes de abrir (comCatalogo).
  */
@@ -60,21 +91,28 @@ export const ROTAS_PORTAL: Routes = [
         title: 'Resumo semanal · Portal do Líder',
         loadComponent: () => import('./avisos/descadastro-pagina').then((m) => m.DescadastroPagina),
       },
+      // A equipe do painel escolhe a empresa que quer ver (logo depois de entrar, e no "Trocar" do alto do portal).
+      {
+        path: 'ver-como',
+        title: 'Escolher a empresa · Portal do Líder',
+        canActivate: [exigeConta, soEquipe],
+        loadComponent: () => import('./conta/ver-como-pagina').then((m) => m.VerComoPagina),
+      },
       {
         path: 'assistir/:id',
         title: 'Assistir · Portal do Líder',
-        canActivate: [exigeConta, comCatalogo],
+        canActivate: [exigeConta, comVisao, comCatalogo],
         loadComponent: () => import('./player/player-pagina').then((m) => m.PlayerPagina),
       },
       {
         path: 'avaliacao/:id/:modulo',
         title: 'Avaliação · Portal do Líder',
-        canActivate: [exigeConta, comCatalogo],
+        canActivate: [exigeConta, comVisao, comCatalogo],
         loadComponent: () => import('./prova/prova-pagina').then((m) => m.ProvaPagina),
       },
       {
         path: '',
-        canActivate: [exigeConta, comCatalogo],
+        canActivate: [exigeConta, comVisao, comCatalogo],
         loadComponent: () => import('./portal-layout').then((m) => m.PortalLayout),
         children: [
           {
@@ -118,8 +156,34 @@ export const ROTAS_PORTAL: Routes = [
               import('./jornada/certificados-pagina').then((m) => m.CertificadosPagina),
           },
           {
+            path: 'ranking',
+            title: 'Ranking · Portal do Líder',
+            loadComponent: () => import('./ranking/ranking-pagina').then((m) => m.RankingPagina),
+          },
+          {
+            path: 'store',
+            title: 'Store · Portal do Líder',
+            loadComponent: () => import('./loja/loja-pagina').then((m) => m.LojaPagina),
+          },
+          {
+            path: 'store/pedidos',
+            title: 'Meus pedidos · Store · Portal do Líder',
+            loadComponent: () => import('./loja/pedidos-pagina').then((m) => m.PedidosPagina),
+          },
+          {
+            path: 'store/extrato',
+            title: 'Extrato · Store · Portal do Líder',
+            loadComponent: () => import('./loja/extrato-pagina').then((m) => m.ExtratoPagina),
+          },
+          {
+            path: 'store/:item',
+            title: tituloDoItem,
+            loadComponent: () =>
+              import('./loja/item-da-loja-pagina').then((m) => m.ItemDaLojaPagina),
+          },
+          {
             path: 'temas',
-            title: 'Navegar por tema · Portal do Líder',
+            title: 'Temas · Portal do Líder',
             loadComponent: () => import('./paginas/temas-pagina').then((m) => m.TemasPagina),
           },
           {
@@ -140,12 +204,60 @@ export const ROTAS_PORTAL: Routes = [
           {
             path: 'avisos/preferencias',
             title: 'Avisos e e-mails · Portal do Líder',
-            loadComponent: () => import('./avisos/preferencias-pagina').then((m) => m.PreferenciasPagina),
+            loadComponent: () =>
+              import('./avisos/preferencias-pagina').then((m) => m.PreferenciasPagina),
           },
           {
             path: 'busca',
             title: 'Busca · Portal do Líder',
             loadComponent: () => import('./paginas/busca-pagina').then((m) => m.BuscaPagina),
+          },
+          {
+            path: 'meu-perfil',
+            title: 'Meu perfil · Portal do Líder',
+            loadComponent: () =>
+              import('./perfil/meu-perfil-pagina').then((m) => m.MeuPerfilPagina),
+          },
+          // A Comunidade (/api/portal/comunidade): o mural da sua comunidade (com as janelas da conversa e do
+          // "Escrever"), a página de uma conversa, o perfil de cada líder (com a janela "Editar perfil") e a decisão da
+          // moderação sobre algo seu (o aviso do sino leva até ela). O trio saiu por enquanto (14/12): trio-pagina.ts e
+          // relato-pagina.ts ficam no projeto, fora das rotas. As perguntas ao mentor ficam só na aula (o painel
+          // Perguntas do player).
+          {
+            path: 'comunidade',
+            title: 'Comunidade · Portal do Líder',
+            loadComponent: () => import('./comunidade/mural-pagina').then((m) => m.MuralPagina),
+          },
+          // A busca da comunidade: líderes, rodas de conteúdo e conversas (?q=, ?tipo=).
+          {
+            path: 'comunidade/busca',
+            title: 'Busca na comunidade · Portal do Líder',
+            loadComponent: () =>
+              import('./comunidade/resultados-da-busca').then((m) => m.ResultadosDaBusca),
+          },
+          {
+            path: 'comunidade/conversa/:id',
+            title: 'Conversa · Comunidade · Portal do Líder',
+            loadComponent: () =>
+              import('./comunidade/conversa-pagina').then((m) => m.ConversaPagina),
+          },
+          {
+            path: 'comunidade/lider/:id',
+            title: tituloDoPerfil,
+            loadComponent: () => import('./comunidade/perfil-pagina').then((m) => m.PerfilPagina),
+          },
+          {
+            path: 'comunidade/moderacao/:id',
+            title: 'Moderação · Comunidade · Portal do Líder',
+            loadComponent: () =>
+              import('./comunidade/moderacao-pagina').then((m) => m.ModeracaoPagina),
+          },
+          // O "Escrever" virou uma janela por cima do mural (?escrever=1): o endereço antigo leva até ela, com o
+          // conteúdo que ele trazia.
+          {
+            path: 'comunidade/escrever',
+            redirectTo: ({ queryParams }) =>
+              `/portal-lider/comunidade?${new URLSearchParams({ ...queryParams, escrever: '1' })}`,
           },
           // A página de cada categoria (/portal-lider/trilhas…). Fica por último: os endereços acima
           // valem antes (o painel não deixa uma categoria usar um deles).

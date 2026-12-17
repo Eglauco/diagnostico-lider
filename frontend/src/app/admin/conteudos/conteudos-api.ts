@@ -33,7 +33,6 @@ export interface ConteudoResumo {
   estado: EstadoDoConteudo;
   estreia: string | null;
   capa: Imagem | null;
-  capaExemplo: string | null;
   modulos: number;
   aulas: number;
   aulasSemVideo: number;
@@ -48,7 +47,6 @@ export interface ConteudoCurto {
   categoria: CategoriaDoConteudo;
   estado: EstadoDoConteudo;
   capa: Imagem | null;
-  capaExemplo: string | null;
 }
 
 /**
@@ -76,7 +74,10 @@ export interface MentorResumo {
 }
 
 /** O que o painel manda ao salvar um mentor (a foto e a capa vão à parte, na hora em que são escolhidas). */
-export type DadosDoMentor = Pick<MentorResumo, 'nome' | 'miniBio' | 'especialidade' | 'bio' | 'frase' | 'linkedin' | 'instagram' | 'site'>;
+export type DadosDoMentor = Pick<
+  MentorResumo,
+  'nome' | 'miniBio' | 'especialidade' | 'bio' | 'frase' | 'linkedin' | 'instagram' | 'site'
+>;
 
 /**
  * Uma categoria de conteúdos (Trilhas, Palestras…), na ordem do menu do portal. O nome é o de um item
@@ -97,7 +98,10 @@ export interface CategoriaResumo {
   naHome: boolean;
 }
 
-export type DadosDaCategoria = Pick<CategoriaResumo, 'nome' | 'plural' | 'descricao' | 'pontos' | 'noMenu'>;
+export type DadosDaCategoria = Pick<
+  CategoriaResumo,
+  'nome' | 'plural' | 'descricao' | 'pontos' | 'noMenu'
+>;
 
 /**
  * Um tema: a dimensão é o código da dimensão do diagnóstico (ou nula); conteúdos, quantos o usam
@@ -159,7 +163,10 @@ export interface Aula {
   /** O link do vídeo no Vimeo. */
   vimeo: string | null;
   segundos: number;
+  /** A chave da imagem do vídeo, copiada do Vimeo para a S3. */
   miniatura: string | null;
+  /** O endereço dela no bucket (só para mostrar; ao salvar, vale a chave). */
+  miniaturaUrl?: string | null;
   materiais: Material[];
 }
 
@@ -188,11 +195,10 @@ export interface ConteudoDetalhe {
   selo: SeloDoConteudo | null;
   original: boolean;
   popularidade: number;
-  missao: string;
   capa: Imagem | null;
-  capaExemplo: string | null;
   trailer: string | null;
-  trailerExemplo: string | null;
+  /** A pergunta que abre as conversas sobre o conteúdo na comunidade (nula: o portal usa uma geral). */
+  perguntaParaComecar: string | null;
   mentores: MentorResumo[];
   modulos: Modulo[];
   /** O que falta para publicar (vazio: pode publicar). */
@@ -216,10 +222,14 @@ export interface DadosDoConteudo {
   selo: SeloDoConteudo | null;
   original: boolean;
   popularidade: number;
-  missao: string;
   mentores: number[];
   trailer: string | null;
+  /** Até 300 caracteres; nula: o portal usa a pergunta geral. */
+  perguntaParaComecar: string | null;
 }
+
+/** O limite da pergunta para começar a conversa (conteudo.pergunta_para_comecar). */
+export const LIMITE_DA_PERGUNTA_PARA_COMECAR = 300;
 
 export interface InfoDoVimeo {
   id: string;
@@ -227,7 +237,9 @@ export interface InfoDoVimeo {
   link: string;
   titulo: string | null;
   segundos: number;
+  /** A chave da imagem do vídeo, já copiada para a S3 (nula se o Vimeo não deu). */
   miniatura: string | null;
+  miniaturaUrl: string | null;
 }
 
 export interface Colecao {
@@ -244,7 +256,9 @@ export interface Colecao {
 }
 
 /** O que o painel manda ao salvar uma coleção (o fundo vai à parte, na hora em que é escolhido). */
-export type DadosDaColecao = Omit<Colecao, 'id' | 'slug' | 'conteudos' | 'fundo'> & { conteudos: number[] };
+export type DadosDaColecao = Omit<Colecao, 'id' | 'slug' | 'conteudos' | 'fundo'> & {
+  conteudos: number[];
+};
 
 export interface Vitrine {
   destaque: ConteudoCurto | null;
@@ -325,10 +339,6 @@ export function urlDaImagem(imagem: Imagem, largura: number): string {
   return imagem.urls[escolhido];
 }
 
-/** A foto de exemplo (Unsplash) num tamanho. */
-export const fotoDeExemplo = (id: string, largura: number) =>
-  `https://images.unsplash.com/${id}?auto=format&fit=crop&crop=entropy&q=72&ar=16:9&w=${largura}`;
-
 @Service()
 export class ConteudosApi {
   private readonly http = inject(HttpClient);
@@ -350,11 +360,15 @@ export class ConteudosApi {
   }
 
   salvarEstrutura(id: number, modulos: Modulo[]) {
-    return firstValueFrom(this.http.put<ConteudoDetalhe>(`${API_CONTEUDOS}/${id}/estrutura`, { modulos }));
+    return firstValueFrom(
+      this.http.put<ConteudoDetalhe>(`${API_CONTEUDOS}/${id}/estrutura`, { modulos }),
+    );
   }
 
   publicar(id: number, estado: EstadoDoConteudo, estreia: string | null) {
-    return firstValueFrom(this.http.put<ConteudoDetalhe>(`${API_CONTEUDOS}/${id}/publicacao`, { estado, estreia }));
+    return firstValueFrom(
+      this.http.put<ConteudoDetalhe>(`${API_CONTEUDOS}/${id}/publicacao`, { estado, estreia }),
+    );
   }
 
   apagar(id: number) {
@@ -363,14 +377,17 @@ export class ConteudosApi {
 
   enviarCapa(id: number, tamanhos: Record<number, Blob>, focoX: number, focoY: number) {
     const corpo = new FormData();
-    for (const [largura, blob] of Object.entries(tamanhos)) corpo.append(`tamanho${largura}`, blob, `capa-${largura}.jpg`);
+    for (const [largura, blob] of Object.entries(tamanhos))
+      corpo.append(`tamanho${largura}`, blob, `capa-${largura}.jpg`);
     corpo.append('focoX', String(focoX));
     corpo.append('focoY', String(focoY));
     return firstValueFrom(this.http.put<ConteudoDetalhe>(`${API_CONTEUDOS}/${id}/capa`, corpo));
   }
 
   focarCapa(id: number, x: number, y: number) {
-    return firstValueFrom(this.http.put<ConteudoDetalhe>(`${API_CONTEUDOS}/${id}/capa/foco`, { x, y }));
+    return firstValueFrom(
+      this.http.put<ConteudoDetalhe>(`${API_CONTEUDOS}/${id}/capa/foco`, { x, y }),
+    );
   }
 
   removerCapa(id: number) {
@@ -380,15 +397,21 @@ export class ConteudosApi {
   enviarMaterial(id: number, aulaId: number, arquivo: File) {
     const corpo = new FormData();
     corpo.append('arquivo', arquivo, arquivo.name);
-    return firstValueFrom(this.http.post<ConteudoDetalhe>(`${API_CONTEUDOS}/${id}/aulas/${aulaId}/materiais`, corpo));
+    return firstValueFrom(
+      this.http.post<ConteudoDetalhe>(`${API_CONTEUDOS}/${id}/aulas/${aulaId}/materiais`, corpo),
+    );
   }
 
   renomearMaterial(id: number, materialId: number, nome: string) {
-    return firstValueFrom(this.http.put<ConteudoDetalhe>(`${API_CONTEUDOS}/${id}/materiais/${materialId}`, { nome }));
+    return firstValueFrom(
+      this.http.put<ConteudoDetalhe>(`${API_CONTEUDOS}/${id}/materiais/${materialId}`, { nome }),
+    );
   }
 
   apagarMaterial(id: number, materialId: number) {
-    return firstValueFrom(this.http.delete<ConteudoDetalhe>(`${API_CONTEUDOS}/${id}/materiais/${materialId}`));
+    return firstValueFrom(
+      this.http.delete<ConteudoDetalhe>(`${API_CONTEUDOS}/${id}/materiais/${materialId}`),
+    );
   }
 
   vimeo(link: string) {
@@ -421,14 +444,17 @@ export class ConteudosApi {
 
   enviarCapaDoMentor(id: number, tamanhos: Record<number, Blob>, focoX: number, focoY: number) {
     const corpo = new FormData();
-    for (const [largura, blob] of Object.entries(tamanhos)) corpo.append(`tamanho${largura}`, blob, `capa-${largura}.jpg`);
+    for (const [largura, blob] of Object.entries(tamanhos))
+      corpo.append(`tamanho${largura}`, blob, `capa-${largura}.jpg`);
     corpo.append('focoX', String(focoX));
     corpo.append('focoY', String(focoY));
     return firstValueFrom(this.http.put<MentorResumo>(`${API_ADMIN}/mentores/${id}/capa`, corpo));
   }
 
   focarCapaDoMentor(id: number, x: number, y: number) {
-    return firstValueFrom(this.http.put<MentorResumo>(`${API_ADMIN}/mentores/${id}/capa/foco`, { x, y }));
+    return firstValueFrom(
+      this.http.put<MentorResumo>(`${API_ADMIN}/mentores/${id}/capa/foco`, { x, y }),
+    );
   }
 
   removerCapaDoMentor(id: number) {
@@ -441,7 +467,8 @@ export class ConteudosApi {
 
   enviarFotoDoMentor(id: number, tamanhos: Record<number, Blob>, focoX: number, focoY: number) {
     const corpo = new FormData();
-    for (const [largura, blob] of Object.entries(tamanhos)) corpo.append(`tamanho${largura}`, blob, `foto-${largura}.jpg`);
+    for (const [largura, blob] of Object.entries(tamanhos))
+      corpo.append(`tamanho${largura}`, blob, `foto-${largura}.jpg`);
     corpo.append('focoX', String(focoX));
     corpo.append('focoY', String(focoY));
     return firstValueFrom(this.http.put<MentorResumo>(`${API_ADMIN}/mentores/${id}/foto`, corpo));
@@ -470,7 +497,9 @@ export class ConteudosApi {
 
   /** A ordem do menu e das páginas do portal. Devolve a lista na ordem nova. */
   ordenarCategorias(ids: number[]) {
-    return firstValueFrom(this.http.put<CategoriaResumo[]>(`${API_ADMIN}/categorias/ordem`, { ids }));
+    return firstValueFrom(
+      this.http.put<CategoriaResumo[]>(`${API_ADMIN}/categorias/ordem`, { ids }),
+    );
   }
 
   temas() {
@@ -509,14 +538,17 @@ export class ConteudosApi {
 
   enviarFundoDaColecao(id: number, tamanhos: Record<number, Blob>, focoX: number, focoY: number) {
     const corpo = new FormData();
-    for (const [largura, blob] of Object.entries(tamanhos)) corpo.append(`tamanho${largura}`, blob, `fundo-${largura}.jpg`);
+    for (const [largura, blob] of Object.entries(tamanhos))
+      corpo.append(`tamanho${largura}`, blob, `fundo-${largura}.jpg`);
     corpo.append('focoX', String(focoX));
     corpo.append('focoY', String(focoY));
     return firstValueFrom(this.http.put<Colecao>(`${API_ADMIN}/colecoes/${id}/fundo`, corpo));
   }
 
   focarFundoDaColecao(id: number, x: number, y: number) {
-    return firstValueFrom(this.http.put<Colecao>(`${API_ADMIN}/colecoes/${id}/fundo/foco`, { x, y }));
+    return firstValueFrom(
+      this.http.put<Colecao>(`${API_ADMIN}/colecoes/${id}/fundo/foco`, { x, y }),
+    );
   }
 
   removerFundoDaColecao(id: number) {
@@ -527,7 +559,14 @@ export class ConteudosApi {
     return firstValueFrom(this.http.get<Vitrine>(`${API_ADMIN}/vitrine`));
   }
 
-  salvarVitrine(destaque: number | null, frase: string, fileiras: string[], personalizadas: FileiraParaSalvar[]) {
-    return firstValueFrom(this.http.put<Vitrine>(`${API_ADMIN}/vitrine`, { destaque, frase, fileiras, personalizadas }));
+  salvarVitrine(
+    destaque: number | null,
+    frase: string,
+    fileiras: string[],
+    personalizadas: FileiraParaSalvar[],
+  ) {
+    return firstValueFrom(
+      this.http.put<Vitrine>(`${API_ADMIN}/vitrine`, { destaque, frase, fileiras, personalizadas }),
+    );
   }
 }

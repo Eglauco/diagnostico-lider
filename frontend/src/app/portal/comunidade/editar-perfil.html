@@ -1,0 +1,244 @@
+<dialog
+  #dialogo
+  class="janela"
+  aria-labelledby="editar-titulo"
+  (close)="fechouADialogo()"
+  (click)="fecharPeloFundo($event)"
+>
+  <form class="painel" novalidate (submit)="salvar($event)">
+    <!-- Como na janela de escrever: no celular, o ✕ à esquerda e o "Salvar" à direita; no computador, só o ✕. -->
+    <header class="barra">
+      @if (!largo()) {
+        <button type="button" class="redondo" aria-label="Fechar sem salvar" (click)="fechar()">
+          <app-icone nome="fechar" [tamanho]="24" />
+        </button>
+      }
+      <h2 id="editar-titulo" class="barra-titulo">Editar perfil</h2>
+      @if (largo()) {
+        <button type="button" class="redondo" aria-label="Fechar sem salvar" (click)="fechar()">
+          <app-icone nome="fechar" [tamanho]="24" />
+        </button>
+      } @else {
+        <button
+          type="submit"
+          class="j-botao j-botao-verde publicar"
+          [attr.aria-disabled]="salvando() || null"
+        >
+          {{ salvando() ? 'Salvando…' : 'Salvar' }}
+        </button>
+      }
+    </header>
+
+    <div class="corpo">
+      <p class="so-leitor" aria-live="polite">{{ anuncio() }}</p>
+      @if (falha(); as f) {
+        <p class="falha" role="alert">
+          <app-icone nome="alerta" [tamanho]="18" /> <span>{{ f }}</span>
+        </p>
+      }
+
+      <label class="c-rotulo primeiro" for="editar-papel">
+        Linha do perfil
+        <span class="c-dica"
+          >Seu cargo e sua equipe, como "Coordenadora de operações · equipe de 12". Aparece embaixo
+          do seu nome. Opcional.</span
+        >
+      </label>
+      <input
+        #papel
+        id="editar-papel"
+        class="c-campo linha"
+        type="text"
+        autocomplete="organization-title"
+        [formField]="campos.papel"
+      />
+
+      <label class="c-rotulo" for="editar-sobre">
+        Sobre
+        <span class="c-dica"
+          >Em poucas linhas: como você lidera e o que está aprendendo. Opcional.</span
+        >
+      </label>
+      <textarea id="editar-sobre" class="c-campo" rows="4" [formField]="campos.sobre"></textarea>
+
+      <!-- Pergunte-me sobre: os temas entram um a um, como etiquetas. -->
+      <fieldset class="grupo">
+        <legend class="c-rotulo">
+          Pergunte-me sobre
+          <span class="c-dica"
+            >Até {{ maximoDeTemas }} temas em que você topa ajudar colegas, como "Escala de
+            turnos".</span
+          >
+        </legend>
+        @if (temas().length) {
+          <ul class="etiquetas">
+            @for (t of temas(); track t) {
+              <li>
+                {{ t }}
+                <button
+                  type="button"
+                  class="tirar"
+                  [attr.aria-label]="'Tirar o tema ' + t"
+                  (click)="tirarTema(t)"
+                >
+                  <app-icone nome="fechar" [tamanho]="16" />
+                </button>
+              </li>
+            }
+          </ul>
+        }
+        @if (cabeMaisTema()) {
+          <div class="adicionar">
+            <label class="so-leitor" for="editar-tema">Novo tema</label>
+            <input
+              id="editar-tema"
+              class="c-campo linha"
+              type="text"
+              autocomplete="off"
+              enterkeyhint="done"
+              placeholder="Escreva um tema"
+              [formField]="campos.tema"
+              (keydown.enter)="adicionarTema($event)"
+            />
+            <button type="button" class="j-botao j-botao-cinza" (click)="adicionarTema()">
+              Adicionar
+            </button>
+          </div>
+        } @else {
+          <p class="c-aviso">
+            <app-icone nome="info" [tamanho]="16" /> Já são {{ maximoDeTemas }} temas. Para trocar
+            um, tire outro antes.
+          </p>
+        }
+      </fieldset>
+
+      <!-- A trajetória: os cargos, do atual ao mais antigo, sem o nome das empresas. -->
+      <fieldset class="grupo">
+        <legend class="c-rotulo">
+          Trajetória
+          <span class="c-dica"
+            >Os cargos em que você liderou ou se preparou para liderar. Sem o nome das
+            empresas.</span
+          >
+        </legend>
+        @if (trajetoria().length) {
+          <ul class="cargos">
+            @for (c of trajetoria(); track $index) {
+              <li>
+                <span class="cargo-icone" aria-hidden="true"
+                  ><app-icone nome="maleta" [tamanho]="20"
+                /></span>
+                <span class="cargo-texto">
+                  <b>{{ c.cargo }}</b>
+                  <span>{{ periodo(c) }}</span>
+                  @if (c.detalhe) {
+                    <span>{{ c.detalhe }}</span>
+                  }
+                </span>
+                <button
+                  type="button"
+                  class="tirar grande"
+                  [attr.aria-label]="'Tirar o cargo ' + c.cargo"
+                  (click)="tirarCargo(c)"
+                >
+                  <app-icone nome="lixeira" [tamanho]="20" />
+                </button>
+              </li>
+            }
+          </ul>
+        }
+        @if (cabeMaisCargo()) {
+          <div class="novo-cargo">
+            <div class="campo-cheio">
+              <label class="rotulo-pequeno" for="editar-cargo">Cargo</label>
+              <input
+                id="editar-cargo"
+                class="c-campo linha"
+                type="text"
+                autocomplete="off"
+                [formField]="campos.cargo"
+                (keydown.enter)="adicionarCargo($event)"
+              />
+            </div>
+            <div class="campo-cheio">
+              <label class="rotulo-pequeno" for="editar-detalhe"
+                >Equipe <span>(opcional)</span></label
+              >
+              <input
+                id="editar-detalhe"
+                class="c-campo linha"
+                type="text"
+                autocomplete="off"
+                placeholder="Equipe de 12 pessoas"
+                [formField]="campos.detalhe"
+                (keydown.enter)="adicionarCargo($event)"
+              />
+            </div>
+            <div class="anos">
+              <div>
+                <label class="rotulo-pequeno" for="editar-inicio">Começou em</label>
+                <input
+                  id="editar-inicio"
+                  class="c-campo linha"
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  [placeholder]="anoAtual - 2"
+                  [formField]="campos.inicio"
+                  (keydown.enter)="adicionarCargo($event)"
+                />
+              </div>
+              <div>
+                <label class="rotulo-pequeno" for="editar-fim"
+                  >Saiu em <span>(vazio: até hoje)</span></label
+                >
+                <input
+                  id="editar-fim"
+                  class="c-campo linha"
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  [formField]="campos.fim"
+                  (keydown.enter)="adicionarCargo($event)"
+                />
+              </div>
+            </div>
+            @if (erroDoCargo(); as erro) {
+              <p class="erro" role="alert"><app-icone nome="alerta" [tamanho]="16" /> {{ erro }}</p>
+            }
+            <button type="button" class="j-botao j-botao-cinza" (click)="adicionarCargo()">
+              <app-icone nome="mais" [tamanho]="18" /> Adicionar à trajetória
+            </button>
+          </div>
+        } @else {
+          <p class="c-aviso">
+            <app-icone nome="info" [tamanho]="16" /> Já são {{ maximoDeCargos }} cargos. Para trocar
+            um, tire outro antes.
+          </p>
+        }
+      </fieldset>
+
+      <p class="c-aviso">
+        <app-icone nome="cadeado" [tamanho]="16" /> Seu perfil só aparece para os líderes desta
+        comunidade. A faixa do diagnóstico, o ranking, o e-mail e o WhatsApp nunca aparecem nele.
+      </p>
+      <p class="c-aviso">
+        <app-icone nome="camera" [tamanho]="16" /> A foto e o nome ficam no Meu perfil e valem para
+        o portal inteiro.
+      </p>
+    </div>
+
+    @if (largo()) {
+      <footer class="rodape">
+        <button type="button" class="j-botao j-botao-cinza" (click)="fechar()">Cancelar</button>
+        <button
+          type="submit"
+          class="j-botao j-botao-verde"
+          [attr.aria-disabled]="salvando() || null"
+        >
+          {{ salvando() ? 'Salvando…' : 'Salvar' }}
+        </button>
+      </footer>
+    }
+  </form>
+</dialog>

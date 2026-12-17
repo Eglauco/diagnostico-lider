@@ -1,0 +1,277 @@
+<app-moldura-da-comunidade [cabecaCompacta]="true" [buscaNoCampo]="true" [trilho]="false">
+  @let r = resultados();
+  <div class="centro-da-busca">
+    <p class="sr-only" role="status">{{ anuncio() }}</p>
+
+    @if (curto()) {
+      <!-- Sem termo (ou só uma letra): o que dá para buscar e por onde começar. -->
+      <section class="c-cartao inicio" aria-labelledby="busca-inicio">
+        <h1 id="busca-inicio" class="c-titulo">Busca na comunidade</h1>
+        <p class="c-texto">
+          Ache colegas pelo nome, conteúdos e conversas sobre o que você está vivendo.
+        </p>
+        @if (busca.recentes().length) {
+          <h2 class="c-subtitulo">Suas buscas recentes</h2>
+          <ul class="fichas">
+            @for (t of busca.recentes(); track t) {
+              <li>
+                <a
+                  class="ficha"
+                  routerLink="/portal-lider/comunidade/busca"
+                  [queryParams]="{ q: t }"
+                  ><app-icone nome="relogio" [tamanho]="18" /> {{ t }}</a
+                >
+              </li>
+            }
+          </ul>
+        }
+      </section>
+    } @else {
+      <header class="cabeca">
+        <h1 class="c-titulo">
+          Resultados para "<span class="termo">{{ termo() }}</span
+          >"
+        </h1>
+        @if (r.total) {
+          <p class="resumo">{{ resumo() }}</p>
+        }
+      </header>
+
+      @if (falha(); as f) {
+        <div class="c-erro" role="alert">
+          <p><app-icone nome="alerta" [tamanho]="18" /> {{ f }}</p>
+        </div>
+      }
+      @if (buscando()) {
+        <p class="c-carregando"><span class="c-girando" aria-hidden="true"></span> Buscando…</p>
+      } @else if (r.total) {
+        <!-- Os filtros: Tudo e cada tipo que achou algo, com a contagem. -->
+        <nav class="filtros" aria-label="Filtrar os resultados">
+          <a
+            class="filtro"
+            routerLink="/portal-lider/comunidade/busca"
+            [queryParams]="{ q: termo() }"
+            [state]="manter"
+            [class.ativo]="!tipo()"
+            [attr.aria-current]="!tipo() ? 'true' : null"
+            >Tudo <span class="conta">{{ fmt(r.total) }}</span></a
+          >
+          @for (t of tipos; track t.id) {
+            @if (r.totais[t.id]) {
+              <a
+                class="filtro"
+                routerLink="/portal-lider/comunidade/busca"
+                [queryParams]="{ q: termo(), tipo: t.id }"
+                [state]="manter"
+                [class.ativo]="tipo() === t.id"
+                [attr.aria-current]="tipo() === t.id ? 'true' : null"
+                >{{ t.nome }} <span class="conta">{{ fmt(r.totais[t.id]) }}</span></a
+              >
+            }
+          }
+        </nav>
+
+        @for (s of secoes(); track s.id) {
+          @if (!tipo() || tipo() === s.id) {
+            @let limite = tipo() ? r[s.id].length : noTudo[s.id];
+            <section class="secao" [attr.aria-labelledby]="'busca-' + s.id">
+              <h2 class="secao-titulo" [id]="'busca-' + s.id">
+                {{ s.nome }}
+                @if (!tipo()) {
+                  <span class="secao-conta">{{ fmt(r.totais[s.id]) }}</span>
+                }
+              </h2>
+              <ul class="lista" [class.lista-rodas]="s.id === 'conteudos'">
+                @switch (s.id) {
+                  @case ('lideres') {
+                    @for (l of r.lideres.slice(0, limite); track l.membro.codigo) {
+                      <li>
+                        <a
+                          class="item lider"
+                          [routerLink]="['/portal-lider/comunidade/lider', l.membro.codigo]"
+                        >
+                          <app-avatar-da-comunidade
+                            [nome]="l.membro.nome"
+                            [cor]="l.membro.cor"
+                            [foto]="estado.fotoDe(l.membro)"
+                            [tamanho]="56"
+                          />
+                          <span class="item-texto">
+                            <span class="item-nome">
+                              <app-texto-marcado [pedacos]="l.nome" />
+                              @if (l.voce) {
+                                <span class="voce">· Você</span>
+                              }
+                            </span>
+                            @if (l.membro.linha) {
+                              <span class="item-linha"
+                                ><app-texto-marcado [pedacos]="l.linha"
+                              /></span>
+                            }
+                          </span>
+                          <app-icone class="seta" nome="seta-direita" [tamanho]="20" />
+                        </a>
+                      </li>
+                    }
+                  }
+                  @case ('conteudos') {
+                    @for (x of r.conteudos.slice(0, limite); track x.conteudo.titulo.id) {
+                      <li>
+                        <a
+                          class="item roda"
+                          routerLink="/portal-lider/comunidade"
+                          [queryParams]="{ conteudo: x.conteudo.titulo.id }"
+                        >
+                          <app-capa-do-conteudo
+                            [titulo]="x.conteudo.titulo"
+                            tamanhos="(min-width: 1024px) 10vw, 30vw"
+                          />
+                          <span class="item-texto">
+                            <span class="item-nome"><app-texto-marcado [pedacos]="x.nome" /></span>
+                            @if (x.conteudo.mentor; as m) {
+                              <span class="item-linha">Com {{ m.nome }}</span>
+                            }
+                            <span class="item-linha fraca numeros-da-roda">{{
+                              numerosDaRoda(x.conteudo.titulo.id)
+                            }}</span>
+                            @if (meus().has(x.conteudo.titulo.id)) {
+                              <span class="selo"
+                                ><app-icone nome="livro" [tamanho]="16" /> Você está fazendo</span
+                              >
+                            }
+                          </span>
+                          <app-icone class="seta" nome="seta-direita" [tamanho]="20" />
+                        </a>
+                      </li>
+                    }
+                  }
+                  @case ('conversas') {
+                    @for (c of r.conversas.slice(0, limite); track c.post.id) {
+                      <li>
+                        <a
+                          class="item conversa"
+                          [routerLink]="link(c)"
+                          [fragment]="c.respostaId ? 'resposta-' + c.respostaId : undefined"
+                        >
+                          <span class="conversa-quem">
+                            @if (c.post.autor; as a) {
+                              <app-avatar-da-comunidade
+                                [nome]="a.nome"
+                                [cor]="a.cor"
+                                [foto]="estado.fotoDe(a)"
+                                [tamanho]="32"
+                              />
+                            } @else {
+                              <span class="c-icone" aria-hidden="true"
+                                ><app-icone nome="calendario" [tamanho]="18"
+                              /></span>
+                            }
+                            <span class="conversa-linha"
+                              ><b>{{ c.autor }}</b> · {{ quando(c.post.criadoEm)
+                              }}<span class="onde"> · {{ c.onde }}</span></span
+                            >
+                          </span>
+                          @if (c.respostaId) {
+                            <span class="na-resposta"
+                              ><app-icone nome="conversa" [tamanho]="16" /> Numa resposta</span
+                            >
+                          }
+                          <span class="trecho"><app-texto-marcado [pedacos]="c.trecho" /></span>
+                          <span class="item-linha fraca">
+                            {{
+                              c.post.respostas
+                                ? contar(c.post.respostas, 'resposta', 'respostas')
+                                : 'Sem respostas ainda'
+                            }}
+                          </span>
+                        </a>
+                      </li>
+                    }
+                  }
+                }
+              </ul>
+              @if (tipo() && r.totais[s.id] > r[s.id].length) {
+                <p class="mais-que-o-limite">
+                  Aqui estão os {{ fmt(r[s.id].length) }} primeiros. Use mais palavras para achar o
+                  resto.
+                </p>
+              }
+              @if (!tipo() && r.totais[s.id] > limite) {
+                <a
+                  class="ver-todos"
+                  routerLink="/portal-lider/comunidade/busca"
+                  [queryParams]="{ q: termo(), tipo: s.id }"
+                  [state]="manter"
+                  >Ver {{ s.id === 'conversas' ? 'todas' : 'todos' }} os {{ fmt(r.totais[s.id]) }}
+                  {{
+                    s.id === 'lideres'
+                      ? 'líderes'
+                      : s.id === 'conteudos'
+                        ? 'conteúdos'
+                        : 'conversas'
+                  }}
+                  <app-icone nome="seta-direita" [tamanho]="18"
+                /></a>
+              }
+            </section>
+          }
+        }
+      } @else {
+        <!-- Nada encontrado: dicas e o caminho para perguntar (no mural, alguém pode saber). -->
+        <section class="c-cartao nada" aria-labelledby="busca-nada">
+          <h2 id="busca-nada" class="c-titulo-pequeno">Nada encontrado na comunidade</h2>
+          <ul class="dicas">
+            <li>Confira se a palavra está escrita certa (acentos não importam).</li>
+            <li>Tente uma palavra só, como "feedback" ou "turno".</li>
+            <li>Busque o nome de um colega ou de um conteúdo.</li>
+          </ul>
+          <div class="j-acoes">
+            @if (estado.podeEscrever()) {
+              <a
+                class="j-botao j-botao-verde"
+                routerLink="/portal-lider/comunidade"
+                [queryParams]="{ escrever: 1 }"
+                [state]="abrirEscrever"
+              >
+                <app-icone nome="mais" [tamanho]="20" /> Perguntar no mural
+              </a>
+            }
+            <a
+              class="j-botao j-botao-cinza"
+              routerLink="/portal-lider/busca"
+              [queryParams]="{ q: termo() }"
+              >Buscar nos conteúdos</a
+            >
+          </div>
+        </section>
+      }
+    }
+  </div>
+
+  <!-- Ao lado: quando não achou, perguntar; para achar um conteúdo para assistir, a busca do portal; e os temas. -->
+  <div lado class="coluna">
+    @if (!curto() && resultados().total && estado.podeEscrever()) {
+      <section class="c-cartao cartao-lado" aria-labelledby="busca-perguntar">
+        <h2 id="busca-perguntar" class="c-titulo-pequeno">Não achou o que procurava?</h2>
+        <p class="lado-texto">Pergunte no mural. Quem já passou por isso costuma responder.</p>
+        <a
+          class="j-botao j-botao-verde largo"
+          routerLink="/portal-lider/comunidade"
+          [queryParams]="{ escrever: 1 }"
+          [state]="abrirEscrever"
+        >
+          <app-icone nome="mais" [tamanho]="20" /> Perguntar no mural
+        </a>
+      </section>
+    }
+    @if (!curto()) {
+      <section class="c-cartao cartao-lado" aria-labelledby="busca-portal">
+        <h2 id="busca-portal" class="c-titulo-pequeno">Procurando um conteúdo para assistir?</h2>
+        <p class="lado-texto">A busca do portal acha conteúdos, aulas e mentores.</p>
+        <a class="j-link" routerLink="/portal-lider/busca" [queryParams]="{ q: termo() }"
+          >Buscar "{{ termo() }}" nos conteúdos <app-icone nome="seta-direita" [tamanho]="18"
+        /></a>
+      </section>
+    }
+  </div>
+</app-moldura-da-comunidade>

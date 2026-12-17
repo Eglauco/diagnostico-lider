@@ -31,17 +31,18 @@ export class SecaoEngajamento {
   protected readonly nivelDosPontos = nivelDosPontos;
   protected readonly situacoes = SITUACOES;
   protected readonly medalhas = MEDALHAS;
-  /** Os pontos de concluir vêm de cada categoria do portal. No painel, quem valida o desafio é o gestor (e não quem está lendo). */
-  protected readonly regrasDosPontos = computed(() => {
-    const regras = regrasDosPontos(this.dados.categorias());
-    return this.dados.doPainel() ? regras.map((r) => ({ ...r, por: r.por.replace('por você', 'pelo gestor') })) : regras;
-  });
+  /** Os pontos de concluir vêm de cada categoria do portal. */
+  protected readonly regrasDosPontos = computed(() => regrasDosPontos(this.dados.categorias()));
   protected readonly niveisDoPortal = NIVEIS_DO_PORTAL;
   protected readonly regras = REGRAS;
 
   protected readonly todos = signal(false);
-  protected readonly ranking = computed(() => (this.todos() ? this.dados.ranking() : this.dados.ranking().slice(0, 8)));
-  protected readonly maiorNivel = computed(() => Math.max(1, ...this.dados.niveis().map((n) => n.quantos)));
+  protected readonly ranking = computed(() =>
+    this.todos() ? this.dados.ranking() : this.dados.ranking().slice(0, 8),
+  );
+  protected readonly maiorNivel = computed(() =>
+    Math.max(1, ...this.dados.niveis().map((n) => n.quantos)),
+  );
   protected readonly niveisDeCima = computed(() => [...this.dados.niveis()].reverse());
 
   /** O que um líder do meio do ranking veria (ele, quem está logo acima e logo abaixo). */
@@ -51,10 +52,21 @@ export class SecaoEngajamento {
     const i = Math.min(lista.length - 2, Math.max(1, Math.floor(lista.length / 2)));
     const eu = lista[i];
     const acima = lista[i - 1];
-    return { eu, linhas: [acima, eu, lista[i + 1]], faltam: Math.max(1, acima.pontos - eu.pontos + 1), acima };
+    return {
+      eu,
+      linhas: [acima, eu, lista[i + 1]],
+      faltam: Math.max(1, acima.pontos - eu.pontos + 1),
+      acima,
+    };
   });
 
-  protected readonly proxima = computed(() => this.dados.agenda().filter((a) => a.m.emDias >= 0).sort((a, b) => a.m.emDias - b.m.emDias)[0] ?? null);
+  protected readonly proxima = computed(
+    () =>
+      this.dados
+        .agenda()
+        .filter((a) => a.m.emDias >= 0)
+        .sort((a, b) => a.m.emDias - b.m.emDias)[0] ?? null,
+  );
   protected readonly outrasProximas = computed(() =>
     this.dados
       .agenda()
@@ -68,7 +80,9 @@ export class SecaoEngajamento {
       .sort((a, b) => b.m.emDias - a.m.emDias),
   );
 
-  protected readonly rankingParaLideres = computed(() => this.dados.escolhas().rankingParaLideres ?? false);
+  protected readonly rankingParaLideres = computed(
+    () => this.dados.escolhas().rankingParaLideres ?? false,
+  );
 
   protected numero(v: number): string {
     return v.toLocaleString('pt-BR');

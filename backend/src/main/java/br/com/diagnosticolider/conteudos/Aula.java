@@ -47,6 +47,8 @@ public class Aula {
 	@Column(nullable = false)
 	private int segundos;
 
+	/** A chave da imagem do vídeo, copiada do Vimeo para a S3 (ArquivosDoCatalogo.caminhoDaMiniatura). */
+	@Column(length = 16)
 	private String miniatura;
 
 	@OneToMany(mappedBy = "aula", cascade = CascadeType.ALL, orphanRemoval = true)

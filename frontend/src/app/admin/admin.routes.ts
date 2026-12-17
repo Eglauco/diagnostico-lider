@@ -79,13 +79,15 @@ export const ROTAS_ADMIN: Routes = [
             // O resultado do grupo e a apresentação para a diretoria (?apresentar=3: aberta na tela 3).
             path: 'resultado',
             title: 'Resultado · Administrador',
-            loadComponent: () => import('./resultado/admin-resultado').then((m) => m.AdminResultado),
+            loadComponent: () =>
+              import('./resultado/admin-resultado').then((m) => m.AdminResultado),
           },
           {
             // A aba Desenvolvimento do gestor, só para olhar, com a ficha de verdade de cada líder (?secao=, ?lider=).
             path: 'desenvolvimento',
             title: 'Desenvolvimento · Administrador',
-            loadComponent: () => import('./desenvolvimento/admin-desenvolvimento').then((m) => m.AdminDesenvolvimento),
+            loadComponent: () =>
+              import('./desenvolvimento/admin-desenvolvimento').then((m) => m.AdminDesenvolvimento),
           },
           {
             // Modo Palco: as palestras na empresa, o telão ao vivo e o resumo anônimo da sala.
@@ -110,6 +112,18 @@ export const ROTAS_ADMIN: Routes = [
         // Os conteúdos do Portal do Líder: a lista, o editor de cada conteúdo, os mentores e a home.
         path: 'conteudos',
         loadChildren: () => import('./conteudos/conteudos.routes').then((m) => m.ROTAS_CONTEUDOS),
+      },
+      {
+        // A Store do Portal do Líder: os pedidos, o catálogo, os créditos e o ranking dos líderes.
+        path: 'store',
+        loadChildren: () => import('./loja/loja.routes').then((m) => m.ROTAS_DA_LOJA),
+      },
+      {
+        // A Comunidade (/api/admin/comunidade): a fila das perguntas ao mentor e as denúncias (?aba=denuncias).
+        path: 'comunidade',
+        title: 'Comunidade · Administrador',
+        loadComponent: () =>
+          import('./comunidade/comunidade-pagina').then((m) => m.ComunidadePagina),
       },
       {
         path: 'usuarios',

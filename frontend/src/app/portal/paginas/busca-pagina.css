@@ -118,3 +118,27 @@
     width: min(280px, 78vw);
   }
 }
+
+/* A ponte para a busca da Comunidade, no fim dos resultados. */
+.pl-busca-comunidade {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 28px var(--pl-margem) 0;
+  color: var(--pl-texto-2);
+  font-size: 15px;
+  line-height: 1.45;
+}
+.pl-busca-comunidade app-icone {
+  flex: none;
+  color: var(--pl-texto-3);
+}
+.pl-busca-comunidade a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #fff;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

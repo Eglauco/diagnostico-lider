@@ -4,13 +4,30 @@
     {
       "name": "frontend",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["--prefix", "frontend", "start"],
+      "runtimeArgs": [
+        "--prefix",
+        "frontend",
+        "start"
+      ],
       "port": 4200
     },
     {
       "name": "backend",
       "runtimeExecutable": "cmd",
-      "runtimeArgs": ["/c", ".claude\\backend.cmd"],
+      "runtimeArgs": [
+        "/c",
+        ".claude\\backend.cmd"
+      ],
+      "port": 8080,
+      "autoPort": false
+    },
+    {
+      "name": "backend-testes",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": [
+        "/c",
+        ".claude\\backend-testes.cmd"
+      ],
       "port": 8080,
       "autoPort": false
     }

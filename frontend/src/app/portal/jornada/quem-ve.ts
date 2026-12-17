@@ -27,7 +27,6 @@ import { Icone } from '../icone';
         <div class="coluna">
           <h3><app-icone nome="cadeado" [tamanho]="20" />Só você</h3>
           <ul>
-            <li>Sua meta da semana e suas pausas</li>
             <li>Seu horário de estudo</li>
             <li>A sua Minha lista</li>
             <li>Seus avisos e o resumo semanal por e-mail</li>

@@ -1,15 +1,25 @@
 import { numero } from '../../compartilhado/formatos';
 import { aulasDe, disponivel, Titulo, umVideoSo } from '../../portal/catalogo';
-import { tituloDeExemplo as tituloPorId, TITULOS_DE_EXEMPLO as TITULOS } from '../../portal/catalogo-exemplo';
+import {
+  tituloDeExemplo as tituloPorId,
+  TITULOS_DE_EXEMPLO as TITULOS,
+} from '../../portal/catalogo-exemplo';
 import { primeiroNome } from '../rh-api';
-import { aulaEm, CategoriaDoConteudo, entre, EvolucaoDoLider, numeroDe, soma, sorteio } from './dados-exemplo';
+import {
+  aulaEm,
+  CategoriaDoConteudo,
+  entre,
+  EvolucaoDoLider,
+  numeroDe,
+  soma,
+  sorteio,
+} from './dados-exemplo';
 import { decimal } from './situacoes';
 import {
   BLOCOS_DO_DIA,
   COMPETENCIAS,
   Competencia,
   DIAS_DA_SEMANA,
-  Desafio,
   EstadoNaObrigatoria,
   ExtrasDoLider,
   MENTORIAS,
@@ -60,7 +70,8 @@ export function isoEm(dias: number): string {
   return `${d.getFullYear()}-${dois(d.getMonth() + 1)}-${dois(d.getDate())}`;
 }
 
-export const diasAte = (iso: string) => Math.round((new Date(`${iso}T00:00:00`).getTime() - hojeZero()) / DIA);
+export const diasAte = (iso: string) =>
+  Math.round((new Date(`${iso}T00:00:00`).getTime() - hojeZero()) / DIA);
 
 /** "18 de dezembro" ou, com o dia da semana, "quinta, 4 de dezembro". */
 export function dataPorExtenso(dias: number, comDiaDaSemana = false): string {
@@ -91,17 +102,39 @@ export function obrigatoriasDeExemplo(): ObrigatoriaSalva[] {
 export function obrigatoriasAtivas(salvas: ObrigatoriaSalva[] | undefined): ObrigatoriaAtiva[] {
   return (salvas ?? obrigatoriasDeExemplo()).flatMap((s) => {
     const titulo = tituloPorId(s.tituloId);
-    return titulo ? [{ titulo, desdeHa: Math.max(0, -diasAte(s.desde)), prazoEm: diasAte(s.prazo), cargo: s.cargo, exemplo: !salvas }] : [];
+    return titulo
+      ? [
+          {
+            titulo,
+            desdeHa: Math.max(0, -diasAte(s.desde)),
+            prazoEm: diasAte(s.prazo),
+            cargo: s.cargo,
+            exemplo: !salvas,
+          },
+        ]
+      : [];
   });
 }
 
-export const ESTADOS_NA_OBRIGATORIA: Record<EstadoNaObrigatoria, { rotulo: string; cor: string; texto: string }> = {
+export const ESTADOS_NA_OBRIGATORIA: Record<
+  EstadoNaObrigatoria,
+  { rotulo: string; cor: string; texto: string }
+> = {
   atrasado: { rotulo: 'Atrasados', cor: 'var(--color-travada)', texto: '#A52B40' },
-  'nao-comecou': { rotulo: 'Não começaram', cor: 'var(--color-abeto-3)', texto: 'var(--color-abeto-2)' },
+  'nao-comecou': {
+    rotulo: 'Não começaram',
+    cor: 'var(--color-abeto-3)',
+    texto: 'var(--color-abeto-2)',
+  },
   'em-dia': { rotulo: 'Em dia', cor: 'var(--color-abeto-2)', texto: 'var(--color-abeto)' },
   concluida: { rotulo: 'Concluíram', cor: 'var(--color-ascensao)', texto: '#17714A' },
 };
-export const ORDEM_NA_OBRIGATORIA: EstadoNaObrigatoria[] = ['atrasado', 'nao-comecou', 'em-dia', 'concluida'];
+export const ORDEM_NA_OBRIGATORIA: EstadoNaObrigatoria[] = [
+  'atrasado',
+  'nao-comecou',
+  'em-dia',
+  'concluida',
+];
 
 export interface ObrigatoriaDoTime {
   o: ObrigatoriaAtiva;
@@ -109,14 +142,21 @@ export interface ObrigatoriaDoTime {
   contagem: Record<EstadoNaObrigatoria, number>;
 }
 
-export function obrigatoriasDoTime(linhas: LiderCompleto[], ativas: ObrigatoriaAtiva[]): ObrigatoriaDoTime[] {
+export function obrigatoriasDoTime(
+  linhas: LiderCompleto[],
+  ativas: ObrigatoriaAtiva[],
+): ObrigatoriaDoTime[] {
   return ativas.map((o) => {
     const lideres = linhas
       .flatMap((l) => {
         const s = l.x.obrigatorias.find((ob) => ob.obrigatoria.titulo.id === o.titulo.id);
         return s ? [{ e: l.e, estado: s.estado, progresso: s.progresso }] : [];
       })
-      .sort((a, b) => ORDEM_NA_OBRIGATORIA.indexOf(a.estado) - ORDEM_NA_OBRIGATORIA.indexOf(b.estado) || a.progresso - b.progresso);
+      .sort(
+        (a, b) =>
+          ORDEM_NA_OBRIGATORIA.indexOf(a.estado) - ORDEM_NA_OBRIGATORIA.indexOf(b.estado) ||
+          a.progresso - b.progresso,
+      );
     const contagem = { atrasado: 0, 'nao-comecou': 0, 'em-dia': 0, concluida: 0 };
     for (const l of lideres) contagem[l.estado]++;
     return { o, lideres, contagem };
@@ -128,7 +168,9 @@ export function metaDoMes(linhas: LiderCompleto[], metaMinutos: number) {
   return {
     total: comAcesso.length,
     bateram: comAcesso.filter((l) => l.e.minutosMes >= metaMinutos).length,
-    abaixo: comAcesso.filter((l) => l.e.minutosMes < metaMinutos).sort((a, b) => a.e.minutosMes - b.e.minutosMes),
+    abaixo: comAcesso
+      .filter((l) => l.e.minutosMes < metaMinutos)
+      .sort((a, b) => a.e.minutosMes - b.e.minutosMes),
   };
 }
 
@@ -156,7 +198,9 @@ export function pdiDoTime(linhas: LiderCompleto[]) {
 }
 
 /** Os conteúdos de exemplo que dá para assistir: os de várias aulas primeiro (vão mais fundo), cada grupo do mais visto ao menos. */
-const CONTEUDOS_DISPONIVEIS = TITULOS.filter(disponivel).sort((a, b) => Number(umVideoSo(a)) - Number(umVideoSo(b)) || b.popularidade - a.popularidade);
+const CONTEUDOS_DISPONIVEIS = TITULOS.filter(disponivel).sort(
+  (a, b) => Number(umVideoSo(a)) - Number(umVideoSo(b)) || b.popularidade - a.popularidade,
+);
 
 export interface CompetenciaDoTime {
   c: Competencia;
@@ -187,7 +231,9 @@ export function competenciasDoTime(linhas: LiderCompleto[]): CompetenciaDoTime[]
 
 /** As lacunas do time, da maior para a menor (só as competências com quem está abaixo do esperado). */
 export const maioresLacunas = (lista: CompetenciaDoTime[]) =>
-  lista.filter((c) => c.abaixo.length && c.media !== null).sort((a, b) => b.abaixo.length - a.abaixo.length || a.media! - b.media!);
+  lista
+    .filter((c) => c.abaixo.length && c.media !== null)
+    .sort((a, b) => b.abaixo.length - a.abaixo.length || a.media! - b.media!);
 
 // ---------------------------------------------------------------- gamificação, ranking e mentorias
 
@@ -206,21 +252,37 @@ export function ranking(linhas: LiderCompleto[], semanas: number): LinhaDoRankin
     pontos: pontosNoPeriodo(l.e, l.x, semanas),
     antes: semanas < 12 ? pontosNoPeriodo(l.e, l.x, semanas, semanas) : null,
   }));
-  const porNome = (a: { e: EvolucaoDoLider }, b: { e: EvolucaoDoLider }) => a.e.lider.nome.localeCompare(b.e.lider.nome, 'pt-BR');
-  const antes = new Map([...lista].sort((a, b) => (b.antes ?? 0) - (a.antes ?? 0) || porNome(a, b)).map((l, i) => [l.e.lider.id, i + 1]));
+  const porNome = (a: { e: EvolucaoDoLider }, b: { e: EvolucaoDoLider }) =>
+    a.e.lider.nome.localeCompare(b.e.lider.nome, 'pt-BR');
+  const antes = new Map(
+    [...lista]
+      .sort((a, b) => (b.antes ?? 0) - (a.antes ?? 0) || porNome(a, b))
+      .map((l, i) => [l.e.lider.id, i + 1]),
+  );
   return lista
     .sort((a, b) => b.pontos - a.pontos || porNome(a, b))
-    .map((l, i) => ({ e: l.e, x: l.x, pontos: l.pontos, posicao: i + 1, movimento: l.antes === null ? null : (antes.get(l.e.lider.id) ?? i + 1) - (i + 1) }));
+    .map((l, i) => ({
+      e: l.e,
+      x: l.x,
+      pontos: l.pontos,
+      posicao: i + 1,
+      movimento: l.antes === null ? null : (antes.get(l.e.lider.id) ?? i + 1) - (i + 1),
+    }));
 }
 
 export function niveisDoTime(linhas: LiderCompleto[]) {
   const comAcesso = linhas.filter(comConta);
-  return NIVEIS_DO_PORTAL.map((n) => ({ ...n, quantos: comAcesso.filter((l) => nivelDosPontos(l.x.pontos).atual.numero === n.numero).length }));
+  return NIVEIS_DO_PORTAL.map((n) => ({
+    ...n,
+    quantos: comAcesso.filter((l) => nivelDosPontos(l.x.pontos).atual.numero === n.numero).length,
+  }));
 }
 
 export function medalhasRecentes(linhas: LiderCompleto[], dias: number) {
   return linhas
-    .flatMap((l) => l.x.medalhas.filter((m) => m.ha < dias).map((m) => ({ e: l.e, id: m.id, ha: m.ha })))
+    .flatMap((l) =>
+      l.x.medalhas.filter((m) => m.ha < dias).map((m) => ({ e: l.e, id: m.id, ha: m.ha })),
+    )
     .sort((a, b) => a.ha - b.ha || a.e.lider.nome.localeCompare(b.e.lider.nome, 'pt-BR'));
 }
 
@@ -235,14 +297,17 @@ export interface MentoriaDoTime {
 
 export function agendaDoTime(linhas: LiderCompleto[]): MentoriaDoTime[] {
   return MENTORIAS.map((m) => {
-    const de = (campo: 'inscrito' | 'presente' | 'gravacao') => linhas.filter((l) => l.x.mentorias.find((x) => x.id === m.id)?.[campo]).map((l) => l.e);
+    const de = (campo: 'inscrito' | 'presente' | 'gravacao') =>
+      linhas.filter((l) => l.x.mentorias.find((x) => x.id === m.id)?.[campo]).map((l) => l.e);
     const inscritos = de('inscrito');
     return {
       m,
       inscritos,
       presentes: de('presente'),
       gravacao: de('gravacao'),
-      convidaveis: linhas.filter((l) => comConta(l) && l.e.situacao !== 'PAROU' && !inscritos.includes(l.e)).map((l) => l.e),
+      convidaveis: linhas
+        .filter((l) => comConta(l) && l.e.situacao !== 'PAROU' && !inscritos.includes(l.e))
+        .map((l) => l.e),
     };
   });
 }
@@ -268,7 +333,8 @@ export const REGRAS: Regra[] = [
     quando: 'Depois de 14 dias sem entrar no portal',
     canal: 'E-mail',
     padrao: true,
-    exemplo: 'Olá, Ana! O conteúdo "Feedback que move" está em 40%. Que tal 15 minutos esta semana para a próxima aula?',
+    exemplo:
+      'Olá, Ana! O conteúdo "Feedback que move" está em 40%. Que tal 15 minutos esta semana para a próxima aula?',
   },
   {
     id: 'prazo',
@@ -284,7 +350,8 @@ export const REGRAS: Regra[] = [
     quando: 'Quando um líder conclui um conteúdo (sai em seu nome)',
     canal: 'E-mail',
     padrao: true,
-    exemplo: 'Parabéns, Ana! Você concluiu "Feedback que move". Conte comigo para colocar em prática.',
+    exemplo:
+      'Parabéns, Ana! Você concluiu "Feedback que move". Conte comigo para colocar em prática.',
   },
   {
     id: 'sem-acesso',
@@ -292,7 +359,8 @@ export const REGRAS: Regra[] = [
     quando: '7 dias depois do diagnóstico, para quem não criou o acesso',
     canal: 'E-mail',
     padrao: false,
-    exemplo: 'Olá, Ana! O seu acesso ao Portal do Líder está liberado. Crie a sua senha em um minuto.',
+    exemplo:
+      'Olá, Ana! O seu acesso ao Portal do Líder está liberado. Crie a sua senha em um minuto.',
   },
   {
     id: 'mentoria',
@@ -300,7 +368,8 @@ export const REGRAS: Regra[] = [
     quando: 'Na véspera de cada mentoria, para os inscritos',
     canal: 'E-mail e WhatsApp',
     padrao: true,
-    exemplo: 'Amanhã, às 19h: "Como sair do platô em 2027", ao vivo com a Alê Prates. O link chega 10 minutos antes.',
+    exemplo:
+      'Amanhã, às 19h: "Como sair do platô em 2027", ao vivo com a Alê Prates. O link chega 10 minutos antes.',
   },
 ];
 
@@ -310,21 +379,51 @@ export interface SituacaoDaRegra {
   proximo: string | null;
 }
 
-export function situacaoDasRegras(linhas: LiderCompleto[], obrigatorias: ObrigatoriaDoTime[], agenda: MentoriaDoTime[]): Record<IdRegra, SituacaoDaRegra> {
-  const pararam = linhas.filter((l) => l.e.situacao === 'PAROU' && (l.e.ultimoAcessoHa ?? 0) >= 14 && (l.e.ultimoAcessoHa ?? 0) <= 44);
+export function situacaoDasRegras(
+  linhas: LiderCompleto[],
+  obrigatorias: ObrigatoriaDoTime[],
+  agenda: MentoriaDoTime[],
+): Record<IdRegra, SituacaoDaRegra> {
+  const pararam = linhas.filter(
+    (l) =>
+      l.e.situacao === 'PAROU' &&
+      (l.e.ultimoAcessoHa ?? 0) >= 14 &&
+      (l.e.ultimoAcessoHa ?? 0) <= 44,
+  );
   // Quem ficou 2 semanas sem entrar no mês passado e voltou: o lembrete funcionou.
-  const voltaram = linhas.filter((l) => l.e.situacao !== 'PAROU' && l.e.semanas.slice(6, 10).some((m, i, s) => m === 0 && s[i + 1] === 0) && l.e.semanas[11] > 0);
-  const concluiram = linhas.flatMap((l) => l.e.conteudos.filter((t) => t.concluidoHa !== null && t.concluidoHa <= 30).map((t) => ({ l, t })));
-  const proximaObrigatoria = obrigatorias.filter((o) => o.o.prazoEm > 3).sort((a, b) => a.o.prazoEm - b.o.prazoEm)[0];
-  const proximaMentoria = agenda.filter((a) => a.m.emDias > 1).sort((a, b) => a.m.emDias - b.m.emDias)[0];
-  const ultimaMentoria = agenda.filter((a) => a.m.emDias < 0).sort((a, b) => b.m.emDias - a.m.emDias);
+  const voltaram = linhas.filter(
+    (l) =>
+      l.e.situacao !== 'PAROU' &&
+      l.e.semanas.slice(6, 10).some((m, i, s) => m === 0 && s[i + 1] === 0) &&
+      l.e.semanas[11] > 0,
+  );
+  const concluiram = linhas.flatMap((l) =>
+    l.e.conteudos
+      .filter((t) => t.concluidoHa !== null && t.concluidoHa <= 30)
+      .map((t) => ({ l, t })),
+  );
+  const proximaObrigatoria = obrigatorias
+    .filter((o) => o.o.prazoEm > 3)
+    .sort((a, b) => a.o.prazoEm - b.o.prazoEm)[0];
+  const proximaMentoria = agenda
+    .filter((a) => a.m.emDias > 1)
+    .sort((a, b) => a.m.emDias - b.m.emDias)[0];
+  const ultimaMentoria = agenda
+    .filter((a) => a.m.emDias < 0)
+    .sort((a, b) => b.m.emDias - a.m.emDias);
   const semAcesso = linhas.filter((l) => !comConta(l));
   return {
     parou: {
       disparos: pararam
         .map((l) => {
-          const t = l.e.conteudos.filter((x) => x.concluidoHa === null).sort((a, b) => a.ultimaHa - b.ultimaHa)[0];
-          return { quem: l.e.lider.nome, ha: (l.e.ultimoAcessoHa ?? 14) - 14, detalhe: t ? `Lembrete de ${t.titulo.nome}` : 'Lembrete para voltar ao portal' };
+          const t = l.e.conteudos
+            .filter((x) => x.concluidoHa === null)
+            .sort((a, b) => a.ultimaHa - b.ultimaHa)[0];
+          return {
+            quem: l.e.lider.nome,
+            ha: (l.e.ultimoAcessoHa ?? 14) - 14,
+            detalhe: t ? `Lembrete de ${t.titulo.nome}` : 'Lembrete para voltar ao portal',
+          };
         })
         .sort((a, b) => a.ha - b.ha),
       resultado: voltaram.length
@@ -337,7 +436,11 @@ export function situacaoDasRegras(linhas: LiderCompleto[], obrigatorias: Obrigat
     prazo: {
       disparos: obrigatorias
         .filter((o) => o.o.prazoEm <= 3 && o.o.prazoEm > -30)
-        .map((o) => ({ quem: `${numero(o.contagem.atrasado + o.contagem['em-dia'] + o.contagem['nao-comecou'])} líderes`, ha: 3 - o.o.prazoEm, detalhe: o.o.titulo.nome })),
+        .map((o) => ({
+          quem: `${numero(o.contagem.atrasado + o.contagem['em-dia'] + o.contagem['nao-comecou'])} líderes`,
+          ha: 3 - o.o.prazoEm,
+          detalhe: o.o.titulo.nome,
+        })),
       resultado: null,
       proximo: proximaObrigatoria
         ? `${emQuanto(proximaObrigatoria.o.prazoEm - 3).replace(/^./, (c) => c.toUpperCase())}, para os ${
@@ -347,25 +450,39 @@ export function situacaoDasRegras(linhas: LiderCompleto[], obrigatorias: Obrigat
     },
     concluiu: {
       disparos: concluiram
-        .map(({ l, t }) => ({ quem: l.e.lider.nome, ha: t.concluidoHa ?? 0, detalhe: `Parabéns por ${t.titulo.nome}` }))
+        .map(({ l, t }) => ({
+          quem: l.e.lider.nome,
+          ha: t.concluidoHa ?? 0,
+          detalhe: `Parabéns por ${t.titulo.nome}`,
+        }))
         .sort((a, b) => a.ha - b.ha),
-      resultado: concluiram.length ? `${concluiram.length === 1 ? '1 parabéns enviado' : numero(concluiram.length) + ' parabéns enviados'} em seu nome` : null,
+      resultado: concluiram.length
+        ? `${concluiram.length === 1 ? '1 parabéns enviado' : numero(concluiram.length) + ' parabéns enviados'} em seu nome`
+        : null,
       proximo: null,
     },
     'sem-acesso': {
       disparos: [],
       resultado: null,
-      proximo: semAcesso.length ? `Se ligar, sai agora para ${semAcesso.length === 1 ? '1 líder' : numero(semAcesso.length) + ' líderes'} sem acesso` : null,
+      proximo: semAcesso.length
+        ? `Se ligar, sai agora para ${semAcesso.length === 1 ? '1 líder' : numero(semAcesso.length) + ' líderes'} sem acesso`
+        : null,
     },
     mentoria: {
-      disparos: ultimaMentoria.map((a) => ({ quem: `${numero(a.inscritos.length)} inscritos`, ha: -a.m.emDias + 1, detalhe: a.m.titulo })),
+      disparos: ultimaMentoria.map((a) => ({
+        quem: `${numero(a.inscritos.length)} inscritos`,
+        ha: -a.m.emDias + 1,
+        detalhe: a.m.titulo,
+      })),
       resultado: null,
-      proximo: proximaMentoria ? `${dataPorExtenso(proximaMentoria.m.emDias - 1, true)}, para os ${numero(proximaMentoria.inscritos.length)} inscritos` : null,
+      proximo: proximaMentoria
+        ? `${dataPorExtenso(proximaMentoria.m.emDias - 1, true)}, para os ${numero(proximaMentoria.inscritos.length)} inscritos`
+        : null,
     },
   };
 }
 
-// ---------------------------------------------------------------- impacto: avaliações, desafios, pesquisa
+// ---------------------------------------------------------------- impacto: avaliações, pesquisa
 
 export function avaliacoesDoTime(linhas: LiderCompleto[]) {
   const todas = linhas.flatMap((l) => l.x.avaliacoes.map((a) => ({ e: l.e, ...a })));
@@ -380,35 +497,34 @@ export function avaliacoesDoTime(linhas: LiderCompleto[]) {
     total: todas.length,
     aprovados: todas.filter((a) => a.nota >= 7).length,
     porConteudo: [...porConteudo.values()]
-      .map((t) => ({ titulo: t.titulo, media: media(t.notas) ?? 0, quantos: t.notas.length, abaixo: t.notas.filter((n) => n < 7).length }))
+      .map((t) => ({
+        titulo: t.titulo,
+        media: media(t.notas) ?? 0,
+        quantos: t.notas.length,
+        abaixo: t.notas.filter((n) => n < 7).length,
+      }))
       .sort((a, b) => b.quantos - a.quantos || b.media - a.media),
     abaixo: todas.filter((a) => a.nota < 7).sort((a, b) => a.nota - b.nota),
-  };
-}
-
-export function desafiosDoTime(linhas: LiderCompleto[]) {
-  const todos = linhas.flatMap((l) => (l.x.desafio ? [{ e: l.e, d: l.x.desafio }] : []));
-  const de = (estado: Desafio['estado']) => todos.filter((t) => t.d.estado === estado);
-  return {
-    total: todos.length,
-    aguardando: de('aguardando').sort((a, b) => (b.d.enviadoHa ?? 0) - (a.d.enviadoHa ?? 0)),
-    validados: de('validado').sort((a, b) => (a.d.validadoHa ?? 0) - (b.d.validadoHa ?? 0)),
-    ajuste: de('ajuste'),
-    semRelato: de('sem-relato'),
   };
 }
 
 export function pesquisaDoTime(linhas: LiderCompleto[], empresaId: number) {
   const r = sorteio(empresaId * 53 + 7);
   const respostas = soma(linhas.map((l) => l.x.pesquisa.respostas));
-  const ponderada = (valor: (l: LiderCompleto) => number) => (respostas ? soma(linhas.map((l) => valor(l) * l.x.pesquisa.respostas)) / respostas : 0);
+  const ponderada = (valor: (l: LiderCompleto) => number) =>
+    respostas ? soma(linhas.map((l) => valor(l) * l.x.pesquisa.respostas)) / respostas : 0;
   const atual = umaCasa(ponderada((l) => l.x.pesquisa.media));
   const anterior = umaCasa(ponderada((l) => l.x.pesquisa.anterior));
   const historico = [anterior, atual];
   // Os meses antes: a equipe vinha um pouco abaixo (o portal entrou há uns meses).
   while (historico.length < 6) historico.unshift(umaCasa(historico[0] - (0.04 + r() * 0.1)));
   // Quem concluiu conteúdo de pessoas ou comunicação contra os outros, na pergunta do feedback.
-  const fezPessoas = (l: LiderCompleto) => l.e.conteudos.some((t) => t.concluidoHa !== null && t.titulo.temas.some((x) => x === 'Gestão de pessoas' || x === 'Comunicação'));
+  const fezPessoas = (l: LiderCompleto) =>
+    l.e.conteudos.some(
+      (t) =>
+        t.concluidoHa !== null &&
+        t.titulo.temas.some((x) => x === 'Gestão de pessoas' || x === 'Comunicação'),
+    );
   const com = linhas.filter(fezPessoas);
   const sem = linhas.filter((l) => !fezPessoas(l));
   return {
@@ -422,8 +538,16 @@ export function pesquisaDoTime(linhas: LiderCompleto[], empresaId: number) {
       return { texto, media: agora, anterior: umaCasa(agora - (atual - anterior) * (0.5 + r())) };
     }),
     porLider: linhas
-      .map((l) => ({ e: l.e, p: l.x.pesquisa, visivel: l.x.pesquisa.respostas >= MINIMO_DE_RESPOSTAS }))
-      .sort((a, b) => Number(b.visivel) - Number(a.visivel) || b.p.media - b.p.anterior - (a.p.media - a.p.anterior)),
+      .map((l) => ({
+        e: l.e,
+        p: l.x.pesquisa,
+        visivel: l.x.pesquisa.respostas >= MINIMO_DE_RESPOSTAS,
+      }))
+      .sort(
+        (a, b) =>
+          Number(b.visivel) - Number(a.visivel) ||
+          b.p.media - b.p.anterior - (a.p.media - a.p.anterior),
+      ),
     feedback: {
       com: com.length ? umaCasa(media(com.map((l) => l.x.pesquisa.perguntas[0]))!) : null,
       sem: sem.length ? umaCasa(media(sem.map((l) => l.x.pesquisa.perguntas[0]))!) : null,
@@ -456,7 +580,9 @@ export function impactoDoTime(linhas: LiderCompleto[], empresaId: number) {
       pessoas,
       saidas,
       taxa: pessoas ? saidas / pessoas : 0,
-      pesquisa: respostas ? umaCasa(soma(lista.map((l) => l.x.pesquisa.media * l.x.pesquisa.respostas)) / respostas) : null,
+      pesquisa: respostas
+        ? umaCasa(soma(lista.map((l) => l.x.pesquisa.media * l.x.pesquisa.respostas)) / respostas)
+        : null,
     };
   };
   const comAcesso = linhas.filter(comConta);
@@ -471,18 +597,42 @@ export function impactoDoTime(linhas: LiderCompleto[], empresaId: number) {
       top: 0.61,
       formatar: (v) => `${Math.round(v * 100)}%`,
     },
-    { rotulo: 'Horas por líder no mês', seu: soma(comAcesso.map((l) => l.e.minutosMes)) / base / 60, media: 1.6, top: 3.2, formatar: (v) => `${decimal(v)} h` },
+    {
+      rotulo: 'Horas por líder no mês',
+      seu: soma(comAcesso.map((l) => l.e.minutosMes)) / base / 60,
+      media: 1.6,
+      top: 3.2,
+      formatar: (v) => `${decimal(v)} h`,
+    },
     {
       rotulo: 'Conteúdos concluídos por líder',
-      seu: soma(comAcesso.map((l) => l.e.conteudos.filter((t) => t.concluidoHa !== null).length)) / base,
+      seu:
+        soma(comAcesso.map((l) => l.e.conteudos.filter((t) => t.concluidoHa !== null).length)) /
+        base,
       media: 0.8,
       top: 1.9,
       formatar: decimal,
     },
-    { rotulo: 'Nota média nas avaliações', seu: avaliacoes.media ?? 0, media: 7.6, top: 8.5, formatar: decimal },
-    { rotulo: 'Pesquisa com a equipe (1 a 5)', seu: pesquisa.media, media: 3.7, top: 4.2, formatar: decimal },
+    {
+      rotulo: 'Nota média nas avaliações',
+      seu: avaliacoes.media ?? 0,
+      media: 7.6,
+      top: 8.5,
+      formatar: decimal,
+    },
+    {
+      rotulo: 'Pesquisa com a equipe (1 a 5)',
+      seu: pesquisa.media,
+      media: 3.7,
+      top: 4.2,
+      formatar: decimal,
+    },
   ];
-  return { ativos: grupo(linhas.filter(ativo)), outros: grupo(linhas.filter((l) => !ativo(l))), benchmark };
+  return {
+    ativos: grupo(linhas.filter(ativo)),
+    outros: grupo(linhas.filter((l) => !ativo(l))),
+    benchmark,
+  };
 }
 
 // ---------------------------------------------------------------- conteúdos: onde param e horários
@@ -505,11 +655,26 @@ export interface ConteudoNoTime {
 }
 
 export function ondeParam(linhas: LiderCompleto[]): ConteudoNoTime[] {
-  const porTitulo = new Map<string, { titulo: Titulo; categoria: CategoriaDoConteudo; progressos: { p: number; ultimaHa: number; concluida: boolean }[] }>();
+  const porTitulo = new Map<
+    string,
+    {
+      titulo: Titulo;
+      categoria: CategoriaDoConteudo;
+      progressos: { p: number; ultimaHa: number; concluida: boolean }[];
+    }
+  >();
   for (const l of linhas) {
     for (const t of l.e.conteudos) {
-      const atual = porTitulo.get(t.titulo.id) ?? { titulo: t.titulo, categoria: t.categoria, progressos: [] };
-      atual.progressos.push({ p: t.progresso, ultimaHa: t.ultimaHa, concluida: t.concluidoHa !== null });
+      const atual = porTitulo.get(t.titulo.id) ?? {
+        titulo: t.titulo,
+        categoria: t.categoria,
+        progressos: [],
+      };
+      atual.progressos.push({
+        p: t.progresso,
+        ultimaHa: t.ultimaHa,
+        concluida: t.concluidoHa !== null,
+      });
       porTitulo.set(t.titulo.id, atual);
     }
   }
@@ -517,10 +682,18 @@ export function ondeParam(linhas: LiderCompleto[]): ConteudoNoTime[] {
     .map(({ titulo, categoria, progressos }) => {
       const aulas = aulasDe(titulo);
       const n = Math.max(1, aulas.length);
-      const alcance = progressos.map((x) => (x.concluida ? n : Math.min(n, Math.floor(x.p * n) + 1)));
+      const alcance = progressos.map((x) =>
+        x.concluida ? n : Math.min(n, Math.floor(x.p * n) + 1),
+      );
       const porAula = Array.from({ length: n }, (_, i) => alcance.filter((a) => a >= i + 1).length);
       let maiorQueda: number | null = null;
-      for (let i = 1; i < n; i++) if (porAula[i - 1] - porAula[i] > 0 && (maiorQueda === null || porAula[i - 1] - porAula[i] > porAula[maiorQueda - 1] - porAula[maiorQueda])) maiorQueda = i;
+      for (let i = 1; i < n; i++)
+        if (
+          porAula[i - 1] - porAula[i] > 0 &&
+          (maiorQueda === null ||
+            porAula[i - 1] - porAula[i] > porAula[maiorQueda - 1] - porAula[maiorQueda])
+        )
+          maiorQueda = i;
       const parados = progressos.filter((x) => !x.concluida && x.ultimaHa >= 14);
       const contagem = new Map<string, number>();
       for (const x of parados) {
@@ -528,9 +701,16 @@ export function ondeParam(linhas: LiderCompleto[]): ConteudoNoTime[] {
         contagem.set(rotulo, (contagem.get(rotulo) ?? 0) + 1);
       }
       const [rotulo, quantos] = [...contagem.entries()].sort((a, b) => b[1] - a[1])[0] ?? ['', 0];
-      const indice = parados.length ? Math.min(n - 1, Math.floor((parados.find((x) => aulaEm(titulo, x.p) === rotulo)?.p ?? 0) * n)) : 0;
+      const indice = parados.length
+        ? Math.min(
+            n - 1,
+            Math.floor((parados.find((x) => aulaEm(titulo, x.p) === rotulo)?.p ?? 0) * n),
+          )
+        : 0;
       const concluiram = progressos.filter((x) => x.concluida).length;
-      const notas = linhas.map((l) => usoDe(l.e)?.avaliacoes[titulo.id]).filter((a): a is string => !!a);
+      const notas = linhas
+        .map((l) => usoDe(l.e)?.avaliacoes[titulo.id])
+        .filter((a): a is string => !!a);
       const gostaram = notas.filter((a) => a === 'gostei' || a === 'amei').length;
       return {
         titulo,
@@ -559,44 +739,64 @@ export function pautaDoUmAUm(l: LiderCompleto): { titulo: string; itens: string[
   const estudou: string[] = [];
   if (e.contaHa === null) estudou.push(`${nome} ainda não criou o acesso ao Portal do Líder.`);
   else {
-    estudou.push(`${e.diasAtivos} ${e.diasAtivos === 1 ? 'dia' : 'dias'} no portal nos últimos 30 dias.`);
-    for (const t of e.conteudos.filter((t) => t.concluidoHa !== null && t.concluidoHa <= 30)) estudou.push(`Concluiu ${t.titulo.nome}.`);
-    for (const t of e.conteudos.filter((t) => t.concluidoHa === null && t.ultimaHa < 14)) estudou.push(`${t.titulo.nome}: ${Math.round(t.progresso * 100)}%${t.aula ? `, em ${t.aula}` : ''}.`);
+    estudou.push(
+      `${e.diasAtivos} ${e.diasAtivos === 1 ? 'dia' : 'dias'} no portal nos últimos 30 dias.`,
+    );
+    for (const t of e.conteudos.filter((t) => t.concluidoHa !== null && t.concluidoHa <= 30))
+      estudou.push(`Concluiu ${t.titulo.nome}.`);
+    for (const t of e.conteudos.filter((t) => t.concluidoHa === null && t.ultimaHa < 14))
+      estudou.push(
+        `${t.titulo.nome}: ${Math.round(t.progresso * 100)}%${t.aula ? `, em ${t.aula}` : ''}.`,
+      );
   }
   blocos.push({ titulo: 'O que estudou', itens: estudou });
 
   const travou: string[] = [];
-  for (const t of e.conteudos.filter((t) => t.concluidoHa === null && t.ultimaHa >= 14)) travou.push(`Sem avançar em ${t.titulo.nome} há ${t.ultimaHa} dias${t.aula ? `, em ${t.aula}` : ''}.`);
-  for (const a of x.avaliacoes.filter((a) => a.nota < 7)) travou.push(`Nota ${a.nota.toLocaleString('pt-BR')} na avaliação de ${a.titulo.nome}.`);
-  for (const o of x.obrigatorias.filter((o) => o.estado === 'atrasado')) travou.push(`Atrasado no conteúdo obrigatório ${o.obrigatoria.titulo.nome} (${Math.round(o.progresso * 100)}%).`);
+  for (const t of e.conteudos.filter((t) => t.concluidoHa === null && t.ultimaHa >= 14))
+    travou.push(
+      `Sem avançar em ${t.titulo.nome} há ${t.ultimaHa} dias${t.aula ? `, em ${t.aula}` : ''}.`,
+    );
+  for (const a of x.avaliacoes.filter((a) => a.nota < 7))
+    travou.push(`Nota ${a.nota.toLocaleString('pt-BR')} na avaliação de ${a.titulo.nome}.`);
+  for (const o of x.obrigatorias.filter((o) => o.estado === 'atrasado'))
+    travou.push(
+      `Atrasado no conteúdo obrigatório ${o.obrigatoria.titulo.nome} (${Math.round(o.progresso * 100)}%).`,
+    );
   if (travou.length) blocos.push({ titulo: 'Onde travou', itens: travou });
 
   if (x.pdi) {
     const acoes = x.pdi.metas.flatMap((m) => m.acoes);
     const pdi = [`Objetivo: ${x.pdi.objetivo} (${x.pdi.feitas} de ${x.pdi.total} ações feitas).`];
-    for (const a of acoes.filter((a) => !a.feita && a.prazoEm < 0)) pdi.push(`Atrasada: ${a.texto}.`);
-    const proxima = acoes.filter((a) => !a.feita && a.prazoEm >= 0).sort((a, b) => a.prazoEm - b.prazoEm)[0];
+    for (const a of acoes.filter((a) => !a.feita && a.prazoEm < 0))
+      pdi.push(`Atrasada: ${a.texto}.`);
+    const proxima = acoes
+      .filter((a) => !a.feita && a.prazoEm >= 0)
+      .sort((a, b) => a.prazoEm - b.prazoEm)[0];
     if (proxima) pdi.push(`Próxima: ${proxima.texto} (${dataPorExtenso(proxima.prazoEm)}).`);
     blocos.push({ titulo: 'PDI', itens: pdi });
   }
 
-  if (x.desafio && x.desafio.estado !== 'validado') {
-    blocos.push({
-      titulo: 'Desafio prático',
-      itens: [x.desafio.estado === 'aguardando' ? `Mandou o relato de "${x.desafio.missao}" e espera a sua validação.` : `Ainda não fez o desafio de ${x.desafio.titulo.nome}.`],
-    });
-  }
-
   const perguntas: string[] = [];
-  if (e.situacao === 'PAROU' || e.situacao === 'DESACELEROU') perguntas.push('O que mudou na sua rotina nas últimas semanas?', 'Que horário da semana daria para retomar, nem que seja 15 minutos?');
-  else perguntas.push('O que você já aplicou com o time do que estudou?', 'O que ficou difícil de colocar em prática?');
-  if (x.pdi?.atrasadas) perguntas.push('A ação atrasada do PDI ainda faz sentido ou é melhor trocar?');
-  if (x.desafio?.estado === 'aguardando') perguntas.push('Como o time reagiu no desafio prático?');
+  if (e.situacao === 'PAROU' || e.situacao === 'DESACELEROU')
+    perguntas.push(
+      'O que mudou na sua rotina nas últimas semanas?',
+      'Que horário da semana daria para retomar, nem que seja 15 minutos?',
+    );
+  else
+    perguntas.push(
+      'O que você já aplicou com o time do que estudou?',
+      'O que ficou difícil de colocar em prática?',
+    );
+  if (x.pdi?.atrasadas)
+    perguntas.push('A ação atrasada do PDI ainda faz sentido ou é melhor trocar?');
   perguntas.push('Como eu posso ajudar até a próxima conversa?');
   blocos.push({ titulo: 'Perguntas para a conversa', itens: perguntas });
   return blocos;
 }
 
 export function textoDaPauta(nome: string, blocos: { titulo: string; itens: string[] }[]): string {
-  return [`Pauta do 1:1 com ${nome}`, ...blocos.map((b) => `\n${b.titulo}\n${b.itens.map((i) => `• ${i}`).join('\n')}`)].join('\n');
+  return [
+    `Pauta do 1:1 com ${nome}`,
+    ...blocos.map((b) => `\n${b.titulo}\n${b.itens.map((i) => `• ${i}`).join('\n')}`),
+  ].join('\n');
 }

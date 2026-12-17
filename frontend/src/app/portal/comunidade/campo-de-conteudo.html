@@ -1,0 +1,86 @@
+@if (escolhido(); as e) {
+  <!-- Escolhido: o cartão com a capa; o ✕ tira e devolve a busca. -->
+  <div class="escolhido" [class.fixo]="fixo()">
+    @if (e.titulo; as t) {
+      <app-capa-do-conteudo [titulo]="t" />
+    }
+    <span class="texto">
+      <span class="nome">{{ e.nome }}</span>
+      <span class="detalhe">{{ e.detalhe }}</span>
+    </span>
+    @if (!fixo()) {
+      <button #tirarBotao type="button" class="redondo" [attr.aria-label]="'Tirar o conteúdo ' + e.nome" (click)="tirar()">
+        <app-icone nome="fechar" [tamanho]="20" />
+      </button>
+    }
+  </div>
+} @else {
+  <div class="caixa">
+    <app-icone nome="busca" [tamanho]="20" />
+    <input
+      #campo
+      type="text"
+      role="combobox"
+      inputmode="search"
+      enterkeyhint="search"
+      autocomplete="off"
+      autocapitalize="off"
+      spellcheck="false"
+      aria-autocomplete="list"
+      placeholder="Busque pelo nome, tema ou mentor"
+      [id]="idDoCampo()"
+      [attr.aria-expanded]="aberta()"
+      [attr.aria-controls]="idDaLista"
+      [attr.aria-activedescendant]="aberta() && ativa() >= 0 ? idDaLista + '-' + ativa() : null"
+      [value]="termo()"
+      (input)="digitou($any($event.target).value)"
+      (focus)="entrou()"
+      (click)="aberta.set(true)"
+      (keydown)="tecla($event)"
+    />
+    @if (termo()) {
+      <button type="button" class="redondo" aria-label="Limpar a busca" (click)="limpar()"><app-icone nome="fechar" [tamanho]="20" /></button>
+    }
+  </div>
+
+  @if (aberta()) {
+    <div class="sugestoes" [class.carregando]="carregando()">
+      @if (sugestoes().length) {
+        @if (!buscando()) {
+          <p class="grupo" aria-hidden="true">Os que você está fazendo</p>
+        }
+        <ul
+          role="listbox"
+          [id]="idDaLista"
+          [attr.aria-label]="buscando() ? 'Conteúdos encontrados' : 'Os que você está fazendo'"
+          [attr.aria-busy]="carregando()"
+        >
+          @for (s of sugestoes(); track s.id; let i = $index) {
+            <li
+              role="option"
+              [id]="idDaLista + '-' + i"
+              [attr.aria-selected]="i === ativa()"
+              [class.ativa]="i === ativa()"
+              (mousedown)="$event.preventDefault()"
+              (mousemove)="ativa.set(i)"
+              (click)="escolher(s)"
+            >
+              @if (s.titulo; as t) {
+                <app-capa-do-conteudo [titulo]="t" />
+              } @else {
+                <span class="sem-capa" aria-hidden="true"><app-icone nome="livro" [tamanho]="20" /></span>
+              }
+              <span class="texto">
+                <span class="nome">@for (p of s.pedacos; track $index) {@if (p.marcado) {<mark>{{ p.texto }}</mark>} @else {{{ p.texto }}}}</span>
+                <span class="detalhe">{{ s.detalhe }}</span>
+              </span>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="sem-nada" [id]="idDaLista">{{ mensagem() }}</p>
+      }
+    </div>
+  }
+}
+<p class="sr-only" role="status">{{ anuncio() }}</p>

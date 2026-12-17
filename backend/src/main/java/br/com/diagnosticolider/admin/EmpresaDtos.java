@@ -65,11 +65,21 @@ public final class EmpresaDtos {
 	 * tema: a paleta pronta (usada no cartão do QR Code e na prévia).
 	 * cargos: os que o líder escolhe, na ordem da hierarquia, com quantos diagnósticos cada um já tem.
 	 * fundo: a foto de fundo da página do RH (null sem foto).
+	 * rankingLigado: os líderes da empresa veem o ranking (o Top 10 e a posição) no Portal do Líder.
+	 * trocasLigadas: os líderes da empresa trocam créditos na Store (com a chave geral da Store também ligada).
 	 */
 	public record EmpresaDetalhe(Long id, String nome, Instant criadaEm, Link link, Indicadores indicadores,
 			int minimoRelatorio, Cores cores, PaletaMarca.Tema tema, MarcaEmpresa.Logo logo,
 			List<CargoService.Item> cargos, Encerramento encerramento, List<String> gestores,
-			MarcaEmpresa.Foto fundo, MarcaEmpresa.Foto capa) {
+			MarcaEmpresa.Foto fundo, MarcaEmpresa.Foto capa, boolean rankingLigado, boolean trocasLigadas) {
+	}
+
+	/** Ligar ou desligar o ranking dos líderes da empresa no Portal do Líder. */
+	public record RankingDaEmpresa(boolean ligado) {
+	}
+
+	/** Ligar ou desligar as trocas da Store para os líderes da empresa. */
+	public record TrocasDaEmpresa(boolean ligadas) {
 	}
 
 	/** O ponto da foto de fundo que fica sempre à vista (0 a 100, da esquerda e do topo). */

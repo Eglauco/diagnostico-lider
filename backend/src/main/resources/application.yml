@@ -78,8 +78,9 @@ app:
     # Só em desenvolvimento (backend/.env): todo e-mail sai de verdade, mas para este endereço, com o
     # destinatário original no assunto. Nunca no Railway.
     desviar-para: ${EMAIL_DESVIAR_PARA:}
-  # Logomarcas das empresas. No Railway: bucket "logomarcas" (S3_* por referência de variável) e
-  # ARMAZENAMENTO_PREFIXO=producao. Localmente: pasta "desenvolvimento"; sem S3_*, fica em disco.
+  # Todos os arquivos da plataforma (regra do projeto: nada no banco nem no disco). No Railway: bucket
+  # "logomarcas" (S3_* por referência de variável) e ARMAZENAMENTO_PREFIXO=producao. Localmente: as mesmas S3_*
+  # do backend/.env, na pasta "desenvolvimento". Sem as S3_*, a aplicação não sobe.
   armazenamento:
     prefixo: ${ARMAZENAMENTO_PREFIXO:desenvolvimento}
     endpoint: ${S3_ENDPOINT:}
@@ -88,7 +89,6 @@ app:
     chave: ${S3_ACCESS_KEY_ID:}
     segredo: ${S3_SECRET_ACCESS_KEY:}
     estilo-caminho: ${S3_PATH_STYLE:false}
-    pasta-local: ${ARMAZENAMENTO_PASTA:.arquivos}
   # Quem emite os certificados do Portal do Líder. O CNPJ sai só se preenchido. Sem o nome da
   # assinatura, o certificado sai sem a linha dela (a autenticidade vem do código e do QR Code).
   # linkedin-organizacao: o id (número) da página no LinkedIn, para o "Adicionar ao perfil".
@@ -111,6 +111,10 @@ app:
       # Quantos resumos por dia, no máximo (0: sem teto). No plano gratuito do Resend (100 e-mails por dia),
       # um teto deixa cota para o código de acesso e os PDFs; o resto sai no dia seguinte.
       teto: ${RESUMO_SEMANAL_TETO:0}
+  # Os e-mails dos pedidos da Store (a troca confirmada, o envio, a recusa e o cancelamento pela equipe).
+  # LOJA_EMAILS=false desliga só esses e-mails (o sino continua avisando): para testar trocas sem enviar.
+  loja:
+    emails: ${LOJA_EMAILS:true}
   # Primeiro usuário do painel: criado na subida só se a tabela de usuários estiver vazia.
   acesso-inicial:
     nome: ${ADMIN_NOME:Administrador}

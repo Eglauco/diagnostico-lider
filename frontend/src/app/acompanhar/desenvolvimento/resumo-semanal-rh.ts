@@ -1,5 +1,13 @@
 import { DecimalPipe } from '@angular/common';
-import { afterNextRender, Component, computed, ElementRef, inject, output, viewChild } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  output,
+  viewChild,
+} from '@angular/core';
 
 import { AvisoDaAba } from './aviso-da-aba';
 import { DadosDaAba } from './dados-da-aba';
@@ -64,18 +72,33 @@ import { horas } from './situacoes';
     }
   `,
   template: `
-    <dialog #folha class="folha folha-centro" aria-labelledby="resumo-titulo" (close)="fechar.emit()" (click)="cliqueFora($event)">
+    <dialog
+      #folha
+      class="folha folha-centro"
+      aria-labelledby="resumo-titulo"
+      (close)="fechar.emit()"
+      (click)="cliqueFora($event)"
+    >
       <div class="flex max-h-[inherit] flex-col">
         <div class="flex items-start justify-between gap-3 px-5 pt-4 lg:px-7 lg:pt-6">
           <div class="min-w-0 pt-2">
             <p class="sobretitulo">Como chega no seu e-mail</p>
-            <h2 id="resumo-titulo" class="display mt-1 text-[26px] leading-tight font-bold">O resumo da semana</h2>
+            <h2 id="resumo-titulo" class="display mt-1 text-[26px] leading-tight font-bold">
+              O resumo da semana
+            </h2>
           </div>
-          <button type="button" class="folha-fechar -mr-2 shrink-0" (click)="folha.close()" aria-label="Fechar">
+          <button
+            type="button"
+            class="folha-fechar -mr-2 shrink-0"
+            (click)="folha.close()"
+            aria-label="Fechar"
+          >
             <app-icone-dev nome="fechar" [tamanho]="20" [traco]="2.4" />
           </button>
         </div>
-        <div class="min-h-0 flex-1 overflow-y-auto px-5 pb-[max(24px,env(safe-area-inset-bottom))] lg:px-7 lg:pb-7">
+        <div
+          class="min-h-0 flex-1 overflow-y-auto px-5 pb-[max(24px,env(safe-area-inset-bottom))] lg:px-7 lg:pb-7"
+        >
           @let r = resumo();
           <article class="email mt-3">
             <div class="email-cabecalho">
@@ -83,11 +106,24 @@ import { horas } from './situacoes';
               <p><strong>Assunto:</strong> {{ r.assunto }}</p>
             </div>
             <div class="px-4 py-4">
-              <p class="display text-[19px] leading-snug font-bold">{{ dados.painel().empresa.nome }}: a semana no Portal do Líder</p>
+              <p class="display text-[19px] leading-snug font-bold">
+                {{ dados.painel().empresa.nome }}: a semana no Portal do Líder
+              </p>
               <div class="email-numeros mt-3">
-                <div><strong>{{ r.ativos | number }}/{{ r.comAcesso | number }}</strong><span>líderes entraram</span></div>
-                <div><strong>{{ horas(r.minutos) }}</strong><span>assistidas</span></div>
-                <div><strong>{{ r.concluidas | number }}</strong><span>{{ r.concluidas === 1 ? 'conteúdo concluído' : 'conteúdos concluídos' }}</span></div>
+                <div>
+                  <strong>{{ r.ativos | number }}/{{ r.comAcesso | number }}</strong
+                  ><span>líderes entraram</span>
+                </div>
+                <div>
+                  <strong>{{ horas(r.minutos) }}</strong
+                  ><span>assistidas</span>
+                </div>
+                <div>
+                  <strong>{{ r.concluidas | number }}</strong
+                  ><span>{{
+                    r.concluidas === 1 ? 'conteúdo concluído' : 'conteúdos concluídos'
+                  }}</span>
+                </div>
               </div>
               @if (r.atencao.length) {
                 <h3 class="mt-4 text-[14.5px] font-semibold">Pede a sua atenção</h3>
@@ -112,7 +148,9 @@ import { horas } from './situacoes';
               <p class="mt-5"><span class="email-botao">Abrir o Portal do Gestor</span></p>
             </div>
           </article>
-          <p class="texto-apoio mt-4">Por enquanto é só a prévia: o resumo ainda não é enviado por e-mail.</p>
+          <p class="texto-apoio mt-4">
+            Por enquanto é só a prévia: o resumo ainda não é enviado por e-mail.
+          </p>
         </div>
       </div>
       <app-aviso-da-aba />
@@ -128,32 +166,58 @@ export class ResumoSemanalRh {
 
   protected readonly resumo = computed(() => {
     const comAcesso = this.dados.evolucoes().filter((e) => e.contaHa !== null);
-    const pararam = this.dados.linhas().filter((l) => l.e.situacao === 'PAROU').map((l) => l.e);
-    const podem = this.dados.podemParar().filter((p) => p.risco.nivel === 'alto').map((p) => p.e);
-    const desafios = this.dados.desafios().aguardando.length;
+    const pararam = this.dados
+      .linhas()
+      .filter((l) => l.e.situacao === 'PAROU')
+      .map((l) => l.e);
+    const podem = this.dados
+      .podemParar()
+      .filter((p) => p.risco.nivel === 'alto')
+      .map((p) => p.e);
     const atrasadas = this.dados.pdi().atrasadas;
     const concluiram = this.dados.resumo().conquistas;
-    const proxima = this.dados.agenda().filter((a) => a.m.emDias >= 0).sort((a, b) => a.m.emDias - b.m.emDias)[0];
-    const prazos = this.dados.obrigatoriasDoTime().filter((o) => o.o.prazoEm >= 0 && o.o.prazoEm <= 21);
+    const proxima = this.dados
+      .agenda()
+      .filter((a) => a.m.emDias >= 0)
+      .sort((a, b) => a.m.emDias - b.m.emDias)[0];
+    const prazos = this.dados
+      .obrigatoriasDoTime()
+      .filter((o) => o.o.prazoEm >= 0 && o.o.prazoEm <= 21);
     const atencao = [
-      ...(pararam.length ? [`${nomes(pararam)} ${pararam.length === 1 ? 'parou' : 'pararam'} há mais de 2 semanas`] : []),
-      ...(podem.length ? [`${nomes(podem)} ${podem.length === 1 ? 'pode parar' : 'podem parar'}`] : []),
-      ...(desafios ? [desafios === 1 ? '1 desafio prático espera a sua validação' : `${desafios} desafios práticos esperam a sua validação`] : []),
-      ...(atrasadas ? [atrasadas === 1 ? '1 ação de PDI atrasada' : `${atrasadas} ações de PDI atrasadas`] : []),
+      ...(pararam.length
+        ? [`${nomes(pararam)} ${pararam.length === 1 ? 'parou' : 'pararam'} há mais de 2 semanas`]
+        : []),
+      ...(podem.length
+        ? [`${nomes(podem)} ${podem.length === 1 ? 'pode parar' : 'podem parar'}`]
+        : []),
+      ...(atrasadas
+        ? [atrasadas === 1 ? '1 ação de PDI atrasada' : `${atrasadas} ações de PDI atrasadas`]
+        : []),
     ];
     const vem = [
-      ...(proxima ? [`Mentoria ao vivo ${dataPorExtenso(proxima.m.emDias, true)}, às ${proxima.m.hora}: ${proxima.m.titulo}`] : []),
+      ...(proxima
+        ? [
+            `Mentoria ao vivo ${dataPorExtenso(proxima.m.emDias, true)}, às ${proxima.m.hora}: ${proxima.m.titulo}`,
+          ]
+        : []),
       ...prazos.map((o) => `Prazo de ${o.o.titulo.nome} em ${dataPorExtenso(o.o.prazoEm)}`),
-      ...(this.dados.pdi().checkinsNaSemana ? [`${this.dados.pdi().checkinsNaSemana} check-ins de PDI nesta semana`] : []),
+      ...(this.dados.pdi().checkinsNaSemana
+        ? [`${this.dados.pdi().checkinsNaSemana} check-ins de PDI nesta semana`]
+        : []),
     ];
     return {
       assunto: `Seu time no Portal do Líder: semana de ${dataPorExtenso(-7)} a ${dataPorExtenso(-1)}`,
       ativos: comAcesso.filter((e) => e.semanas[11] > 0).length,
       comAcesso: comAcesso.length,
       minutos: comAcesso.reduce((t, e) => t + e.semanas[11], 0),
-      concluidas: comAcesso.reduce((t, e) => t + e.conteudos.filter((x) => x.concluidoHa !== null && x.concluidoHa < 7).length, 0),
+      concluidas: comAcesso.reduce(
+        (t, e) => t + e.conteudos.filter((x) => x.concluidoHa !== null && x.concluidoHa < 7).length,
+        0,
+      ),
       atencao,
-      conquistas: concluiram.length ? `${nomes(concluiram)} ${concluiram.length === 1 ? 'concluiu um conteúdo' : 'concluíram conteúdos'} esta semana.` : '',
+      conquistas: concluiram.length
+        ? `${nomes(concluiram)} ${concluiram.length === 1 ? 'concluiu um conteúdo' : 'concluíram conteúdos'} esta semana.`
+        : '',
       vem,
     };
   });

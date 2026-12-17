@@ -1,0 +1,265 @@
+/* O trio: o cartão do topo com a temporada, a prática, os relatos (borrados até você contar o seu), o combinado
+   e a semana. */
+.garantias {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.garantias li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 0;
+  color: var(--pl-texto-2);
+  font-size: 15px;
+  line-height: 1.45;
+}
+.garantias app-icone {
+  flex: none;
+  margin-top: 1px;
+  color: var(--pl-destaque);
+}
+.ritmo {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+  border-left: 2px solid var(--pl-linha);
+}
+.ritmo li {
+  position: relative;
+  padding: 6px 0 6px 18px;
+  color: var(--pl-texto-2);
+  font-size: 15px;
+  line-height: 1.45;
+}
+.ritmo li::before {
+  position: absolute;
+  top: 13px;
+  left: -6px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--pl-texto-3);
+  content: '';
+}
+.ritmo strong {
+  display: block;
+  color: #fff;
+}
+.j-acoes {
+  margin-top: 20px;
+}
+.j-acoes.dois {
+  margin-top: 12px;
+}
+.comeca {
+  margin-top: 10px;
+}
+.confirmado {
+  scroll-margin-top: 88px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 16px 0 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(47, 203, 107, 0.14);
+  color: #8ee8b0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.confirmado app-icone {
+  flex: none;
+}
+.topo-linha {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.topo .c-titulo {
+  margin-top: 6px;
+}
+.rostos {
+  display: flex;
+  flex: none;
+}
+.rostos app-avatar-da-comunidade {
+  box-shadow: 0 0 0 3px var(--pl-superficie);
+}
+.rostos app-avatar-da-comunidade + app-avatar-da-comunidade {
+  margin-left: -10px;
+}
+.barra {
+  display: flex;
+  gap: 4px;
+  margin-top: 16px;
+}
+.barra span {
+  flex: 1;
+  height: 6px;
+  border-radius: 3px;
+  background: rgba(255, 255, 255, 0.14);
+}
+.barra span.feita {
+  background: var(--pl-destaque);
+}
+.bloco {
+  margin-top: 32px;
+}
+.pratica {
+  margin: 10px 0 0;
+  font-family: var(--pl-fonte-titulo);
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+.aula {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  margin-top: 14px;
+  padding: 6px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.aula:hover {
+  background: rgba(255, 255, 255, 0.11);
+}
+.aula small {
+  display: block;
+  color: var(--pl-texto-3);
+  font-size: 12px;
+}
+.relatos {
+  display: grid;
+  gap: 12px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.relato-cabeca {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.relato-cabeca p {
+  margin: 0;
+  font-size: 15px;
+}
+.relato-cabeca span {
+  margin-left: 6px;
+  color: var(--pl-texto-3);
+  font-size: 13px;
+}
+.relato dl {
+  margin: 8px 0 0;
+}
+.relato dt {
+  margin-top: 10px;
+  color: var(--pl-texto-3);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.relato dd {
+  margin: 2px 0 0;
+  font-size: 16px;
+  line-height: 1.5;
+}
+.comentario {
+  margin: 14px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--pl-linha);
+  color: var(--pl-texto-2);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.trancado {
+  position: relative;
+}
+.borrados .relato {
+  filter: blur(1px);
+  opacity: 0.55;
+}
+.linha-falsa {
+  display: block;
+  height: 10px;
+  margin-top: 12px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.16);
+}
+.linha-falsa.curta {
+  width: 60%;
+}
+.trancado-texto {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 14px 0 0;
+  color: var(--pl-texto-2);
+  font-size: 15px;
+  line-height: 1.45;
+}
+.trancado-texto app-icone {
+  flex: none;
+}
+.combinado {
+  margin: 0;
+  font-size: 17px;
+  font-style: italic;
+  line-height: 1.45;
+}
+.pergunta {
+  margin-top: 12px;
+  color: #fff;
+  font-weight: 700;
+}
+/* À direita no computador (abaixo de tudo no celular): quem está no trio, a semana e o depoimento. */
+.colegas ul {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.colegas li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+}
+.colegas p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.35;
+}
+.colegas span {
+  display: block;
+  color: var(--pl-texto-3);
+  font-size: 13px;
+}
+.lado-bloco {
+  margin-top: 28px;
+}
+.depoimento {
+  margin: 0;
+}
+.depoimento blockquote {
+  margin: 0;
+  font-family: var(--pl-fonte-titulo);
+  font-size: 18px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.depoimento figcaption {
+  margin-top: 12px;
+  color: var(--pl-texto-3);
+  font-size: 13px;
+}

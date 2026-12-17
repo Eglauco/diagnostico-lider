@@ -5,12 +5,25 @@
   <div class="filtro-aba">
     <div class="periodos" role="group" aria-label="Período">
       @for (p of periodos; track p) {
-        <button type="button" class="periodo" [attr.aria-pressed]="dados.periodo() === p" (click)="dados.periodo.set(p)">{{ p }} dias</button>
+        <button
+          type="button"
+          class="periodo"
+          [attr.aria-pressed]="dados.periodo() === p"
+          (click)="dados.periodo.set(p)"
+        >
+          {{ p }} dias
+        </button>
       }
     </div>
     @if (dados.cargos().length > 1) {
       <label [for]="'cargo-' + onde" class="sr-only">Cargo</label>
-      <select #campoCargo [id]="'cargo-' + onde" class="cargo-aba" [value]="dados.cargo() ?? ''" (change)="mudarCargo(campoCargo.value)">
+      <select
+        #campoCargo
+        [id]="'cargo-' + onde"
+        class="cargo-aba"
+        [value]="dados.cargo() ?? ''"
+        (change)="mudarCargo(campoCargo.value)"
+      >
         <option value="">Todos os cargos</option>
         @for (c of dados.cargos(); track c) {
           <option [value]="c" [selected]="c === dados.cargo()">{{ c }}</option>
@@ -25,28 +38,46 @@
   <div class="nav-secoes-dentro">
     <div class="trilho-secoes">
       @for (s of secoes; track s.id) {
-        <button type="button" class="aba-secao" [attr.aria-current]="secaoAtual() === s.id ? 'page' : null" (click)="irPara(s.id)">
+        <button
+          type="button"
+          class="aba-secao"
+          [attr.aria-current]="secaoAtual() === s.id ? 'page' : null"
+          (click)="irPara(s.id)"
+        >
           {{ s.nome }}
-          @if (pendentes()[s.id]; as n) {
-            <span class="conta-secao" [attr.aria-label]="n === 1 ? '1 pendente' : n + ' pendentes'">{{ n }}</span>
-          }
         </button>
       }
     </div>
-    <div class="hidden lg:block">
-      <ng-container [ngTemplateOutlet]="filtro" [ngTemplateOutletContext]="{ $implicit: 'barra' }" />
-    </div>
+    @if (comFiltro()) {
+      <div class="hidden lg:block">
+        <ng-container
+          [ngTemplateOutlet]="filtro"
+          [ngTemplateOutletContext]="{ $implicit: 'barra' }"
+        />
+      </div>
+    }
   </div>
 </nav>
 
 <div #topo class="topo-secao">
-  <div class="mt-4 flex flex-wrap items-center justify-between gap-3 lg:hidden">
-    <ng-container [ngTemplateOutlet]="filtro" [ngTemplateOutletContext]="{ $implicit: 'celular' }" />
-  </div>
-  @if (dados.cargo(); as c) {
+  <!-- O período e o cargo não valem no ranking (o filtro é o mês), na Store (desde o início) nem na Comunidade (o mês). -->
+  @if (comFiltro()) {
+    <div class="mt-4 flex flex-wrap items-center justify-between gap-3 lg:hidden">
+      <ng-container
+        [ngTemplateOutlet]="filtro"
+        [ngTemplateOutletContext]="{ $implicit: 'celular' }"
+      />
+    </div>
+  }
+  @if (comFiltro() && dados.cargo(); as c) {
     <p class="mt-3 flex flex-wrap items-center gap-x-2 text-[14px] text-abeto-2 lg:mt-4">
-      Mostrando só {{ c }}: {{ dados.linhas().length === 1 ? '1 líder' : (dados.linhas().length | number) + ' líderes' }}.
-      <button type="button" class="inline-flex min-h-12 lg:min-h-11 items-center font-semibold text-abeto underline decoration-linha underline-offset-4 hover:decoration-abeto" (click)="dados.cargo.set(null)">
+      Mostrando só {{ c }}:
+      {{ dados.linhas().length === 1 ? '1 líder' : (dados.linhas().length | number) + ' líderes' }}.
+      <button
+        type="button"
+        class="inline-flex min-h-12 lg:min-h-11 items-center font-semibold text-abeto underline decoration-linha underline-offset-4 hover:decoration-abeto"
+        (click)="dados.cargo.set(null)"
+      >
         Ver todos os cargos
       </button>
     </p>
@@ -60,36 +91,47 @@
       @if (dados.falhou()) {
         <p class="text-[16px] font-semibold">Não deu para carregar o uso do Portal do Líder.</p>
         <p class="mt-1 text-[14.5px] text-abeto-2">Confira a sua conexão e tente de novo.</p>
-        <button type="button" class="tentar-uso" (click)="dados.carregarUso()">Tentar de novo</button>
+        <button type="button" class="tentar-uso" (click)="dados.carregarUso()">
+          Tentar de novo
+        </button>
       } @else {
         <span class="girando" aria-hidden="true"></span>
         <p class="text-[15px] text-abeto-2">Carregando o uso do Portal do Líder…</p>
       }
     </div>
   } @else {
-  @if (exemploDaSecao(); as texto) {
-    <p class="selo-secao"><strong>Exemplo</strong> {{ texto }}</p>
-  }
-  @switch (secaoAtual()) {
-    @case ('lideres') {
-      <app-secao-lideres (verParticipacao)="verParticipacao.emit()" />
+    @if (exemploDaSecao(); as texto) {
+      <p class="selo-secao"><strong>Exemplo</strong> {{ texto }}</p>
     }
-    @case ('conteudos') {
-      <app-secao-conteudos />
+    @switch (secaoAtual()) {
+      @case ('lideres') {
+        <app-secao-lideres (verParticipacao)="verParticipacao.emit()" />
+      }
+      @case ('conteudos') {
+        <app-secao-conteudos />
+      }
+      @case ('metas') {
+        <app-secao-metas />
+      }
+      @case ('engajamento') {
+        <app-secao-engajamento />
+      }
+      @case ('ranking') {
+        <app-secao-ranking />
+      }
+      @case ('store') {
+        <app-secao-store />
+      }
+      @case ('comunidade') {
+        <app-secao-comunidade />
+      }
+      @case ('impacto') {
+        <app-secao-impacto />
+      }
+      @default {
+        <app-secao-visao-geral />
+      }
     }
-    @case ('metas') {
-      <app-secao-metas />
-    }
-    @case ('engajamento') {
-      <app-secao-engajamento />
-    }
-    @case ('impacto') {
-      <app-secao-impacto />
-    }
-    @default {
-      <app-secao-visao-geral />
-    }
-  }
   }
 </div>
 

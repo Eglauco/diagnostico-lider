@@ -1,0 +1,185 @@
+<app-moldura-da-comunidade>
+  @if (!estado.temTrio()) {
+    <section aria-labelledby="como-titulo">
+      <p class="c-sobre">Trios de prática</p>
+      <h2 id="como-titulo" class="c-titulo">Pratique o que aprendeu com mais dois líderes</h2>
+      <p class="c-texto">
+        Durante seis semanas, você e mais dois líderes da {{ estado.empresa() }} testam com as equipes uma prática por
+        semana, tirada das aulas, e contam uns aos outros como foi. São uns 20 minutos por semana.
+      </p>
+      <ul class="garantias">
+        <li><app-icone nome="pessoas" [tamanho]="20" /> Nunca com quem é seu chefe ou o chefe do seu chefe.</li>
+        <li><app-icone nome="cadeado" [tamanho]="20" /> Só vocês três leem o trio. O RH, não.</li>
+        <li><app-icone nome="relogio" [tamanho]="20" /> Encontro ao vivo de 30 minutos na sexta, se o trio quiser.</li>
+      </ul>
+      <ol class="ritmo">
+        @for (s of semana; track s.dia) {
+          <li><strong>{{ s.dia }}</strong> {{ s.o }}</li>
+        }
+      </ol>
+      @if (estado.entrouNaProxima()) {
+        <p class="confirmado" role="status">
+          <app-icone nome="ok" [tamanho]="20" />
+          <span>Você está na próxima temporada. Na {{ trio().proximaTemporada }}, o portal mostra o seu trio e a primeira prática.</span>
+        </p>
+      } @else {
+        <div class="j-acoes">
+          <button type="button" class="j-botao j-botao-verde" (click)="estado.entrouNaProxima.set(true)">Entrar na próxima temporada</button>
+        </div>
+        <p class="c-dica comeca">Começa na {{ trio().proximaTemporada }}. Você pode sair quando quiser.</p>
+      }
+    </section>
+  } @else {
+    @let t = trio();
+    <section class="c-cartao topo" aria-labelledby="trio-titulo">
+      <div class="topo-linha">
+        <div>
+          <p class="c-sobre">Semana {{ t.semana }} de {{ t.semanas }}</p>
+          <h2 id="trio-titulo" class="c-titulo">{{ t.nome }}</h2>
+        </div>
+        <div class="rostos" aria-hidden="true">
+          <app-avatar-da-comunidade [nome]="estado.voce().nome" [cor]="estado.voce().cor" [foto]="estado.fotoDeVoce()" [tamanho]="40" />
+          @for (c of t.colegas; track c.nome) {
+            <app-avatar-da-comunidade [nome]="c.nome" [cor]="c.cor" [tamanho]="40" />
+          }
+        </div>
+      </div>
+      <p class="sr-only">Você, {{ nomesDosColegas() }}.</p>
+      <div class="barra" role="progressbar" aria-label="Semanas da temporada" [attr.aria-valuenow]="t.semana" aria-valuemin="0" [attr.aria-valuemax]="t.semanas" [attr.aria-valuetext]="'Semana ' + t.semana + ' de ' + t.semanas">
+        @for (n of semanas(); track n) {
+          <span [class.feita]="n < t.semana"></span>
+        }
+      </div>
+      <p class="c-aviso"><app-icone nome="cadeado" [tamanho]="16" /> Só vocês três leem o que se escreve aqui.</p>
+    </section>
+
+    <section class="bloco" aria-labelledby="pratica-titulo">
+      <h2 id="pratica-titulo" class="c-titulo-pequeno">A prática desta semana</h2>
+      <p class="pratica">{{ t.pratica }}</p>
+      @if (aula(); as a) {
+        <a class="aula" [routerLink]="['/portal-lider/assistir', a.titulo.id]" [queryParams]="{ aula: a.aula.id }">
+          <app-icone nome="play" [tamanho]="18" />
+          <span><small>Vem do conteúdo</small> {{ a.titulo.nome }}</span>
+        </a>
+      }
+      @if (!estado.meuRelato()) {
+        <div class="j-acoes">
+          <a class="j-botao j-botao-verde" routerLink="/portal-lider/comunidade/trio/relato">Contar como foi</a>
+        </div>
+      }
+    </section>
+
+    <section class="bloco" aria-labelledby="relatos-titulo">
+      <h2 id="relatos-titulo" class="c-titulo-pequeno">Como foi para cada um</h2>
+      @if (contou()) {
+        <p id="contou" class="confirmado" role="status"><app-icone nome="ok" [tamanho]="20" /> Seu relato entrou. Agora você lê o dos seus colegas.</p>
+      }
+      @if (estado.meuRelato()) {
+        <ul class="relatos">
+          @for (r of relatos(); track r.autor.nome) {
+            <li class="c-cartao relato">
+              <div class="relato-cabeca">
+                <app-avatar-da-comunidade [nome]="r.autor.nome" [cor]="r.autor.cor" [foto]="fotoDe(r)" [tamanho]="36" />
+                <p><strong>{{ r === estado.meuRelato() ? 'Você' : r.autor.nome }}</strong> <span>{{ r.quando }}</span></p>
+              </div>
+              <dl>
+                <dt>O que fiz</dt>
+                <dd>{{ r.fiz }}</dd>
+                <dt>O que aconteceu</dt>
+                <dd>{{ r.aconteceu }}</dd>
+                @if (r.ajusto) {
+                  <dt>O que ajusto na próxima</dt>
+                  <dd>{{ r.ajusto }}</dd>
+                }
+              </dl>
+              @for (c of r.comentarios; track c.id) {
+                <p class="comentario"><strong>{{ c.autor.nome.split(' ')[0] }}:</strong> {{ c.texto }}</p>
+              }
+            </li>
+          }
+        </ul>
+      } @else {
+        <div class="trancado">
+          <ul class="relatos borrados" aria-hidden="true">
+            @for (r of t.relatos; track r.autor.nome) {
+              <li class="c-cartao relato">
+                <div class="relato-cabeca">
+                  <app-avatar-da-comunidade [nome]="r.autor.nome" [cor]="r.autor.cor" [tamanho]="36" />
+                  <p><strong>{{ r.autor.nome }}</strong> <span>{{ r.quando }}</span></p>
+                </div>
+                <span class="linha-falsa"></span><span class="linha-falsa"></span><span class="linha-falsa curta"></span>
+              </li>
+            }
+          </ul>
+          <p class="trancado-texto">
+            <app-icone nome="cadeado" [tamanho]="20" />
+            <span>{{ nomesDosColegas() }} já contaram. Os relatos abrem quando você contar o seu: no trio, todo mundo conta, ninguém só lê.</span>
+          </p>
+        </div>
+      }
+    </section>
+
+    <section class="bloco" aria-labelledby="combinado-titulo">
+      <h2 id="combinado-titulo" class="c-titulo-pequeno">Seu combinado da semana passada</h2>
+      <div class="c-cartao">
+        <p class="combinado">"{{ t.combinado }}"</p>
+        @switch (estado.combinadoFeito()) {
+          @case (true) {
+            <p class="confirmado" role="status"><app-icone nome="ok" [tamanho]="20" /> Feito. Seus colegas veem que você cumpriu.</p>
+          }
+          @case (false) {
+            <p class="c-texto" role="status">Sem problema. Quer levar para esta semana? Na sexta você faz um combinado novo.</p>
+          }
+          @default {
+            <p class="c-texto pergunta">Você fez?</p>
+            <div class="j-acoes dois">
+              <button type="button" class="j-botao j-botao-verde" (click)="estado.combinadoFeito.set(true)">Fiz</button>
+              <button type="button" class="j-botao j-botao-cinza" (click)="estado.combinadoFeito.set(false)">Ainda não</button>
+            </div>
+          }
+        }
+      </div>
+    </section>
+
+  }
+  <div lado>
+    @if (estado.temTrio()) {
+      @let t = trio();
+      <section class="c-cartao colegas" aria-labelledby="colegas-titulo">
+        <h2 id="colegas-titulo" class="c-titulo-pequeno">Quem está no trio</h2>
+        <ul>
+          <li>
+            <app-avatar-da-comunidade [nome]="estado.voce().nome" [cor]="estado.voce().cor" [foto]="estado.fotoDeVoce()" [tamanho]="40" />
+            <p><strong>Você</strong> <span>{{ estado.meuRelato() ? 'Já contou como foi' : 'Falta contar como foi' }}</span></p>
+          </li>
+          @for (c of t.colegas; track c.nome) {
+            <li>
+              <app-avatar-da-comunidade [nome]="c.nome" [cor]="c.cor" [tamanho]="40" />
+              <p><strong>{{ c.nome }}</strong> <span>{{ c.papel }} · {{ jaContou(c) ? 'já contou' : 'ainda não contou' }}</span></p>
+            </li>
+          }
+        </ul>
+      </section>
+      <section class="lado-bloco" aria-labelledby="sexta-titulo">
+        <h2 id="sexta-titulo" class="c-titulo-pequeno">A semana do trio</h2>
+        <ul class="garantias">
+          <li><app-icone nome="alvo" [tamanho]="20" /> {{ t.casoDaVez }}: cada um sugere uma saída e faz um combinado.</li>
+          <li><app-icone nome="relogio" [tamanho]="20" /> Encontro ao vivo de 30 minutos, se o trio quiser. O link é de vocês.</li>
+        </ul>
+        <ol class="ritmo">
+          @for (s of semana; track s.dia) {
+            <li><strong>{{ s.dia }}</strong> {{ s.o }}</li>
+          }
+        </ol>
+      </section>
+    } @else {
+      <figure class="c-cartao depoimento">
+        <blockquote>
+          “Na terceira semana eu já esperava a segunda-feira para ver a prática nova. Contar ao trio me fez testar de
+          verdade, e não só assistir.”
+        </blockquote>
+        <figcaption>Líder em primeira liderança, na temporada de setembro</figcaption>
+      </figure>
+    }
+  </div>
+</app-moldura-da-comunidade>

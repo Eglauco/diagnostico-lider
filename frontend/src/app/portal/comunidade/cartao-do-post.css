@@ -1,0 +1,258 @@
+/* O cartão do post: cabeça de 48 px (avatar de 40), o tipo, o texto cortado em cinco linhas no mural, o "Sobre o
+   conteúdo" (sobre-o-conteudo.ts) e as ações grandes. A sugestão de conteúdo usa esta folha e a da capa grande. */
+:host {
+  display: block;
+}
+.post {
+  padding: 16px 16px 8px;
+  border-radius: 18px;
+  background: var(--pl-superficie);
+}
+.post.fixado {
+  box-shadow: inset 0 0 0 1px rgba(47, 203, 107, 0.45);
+}
+@media (min-width: 40rem) {
+  .post {
+    padding: 20px 22px 10px;
+  }
+}
+.cabeca {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+}
+.quem {
+  flex: 1;
+  min-width: 0;
+}
+.nome {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+.linha {
+  margin: 2px 0 0;
+  overflow: hidden;
+  color: var(--pl-texto-3);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.selo {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(47, 203, 107, 0.16);
+  color: #8ee8b0;
+  font-size: 12px;
+  font-weight: 600;
+}
+.icone-redondo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+}
+.menu {
+  position: relative;
+  flex: none;
+}
+.mais {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-right: -10px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--pl-texto-2);
+  cursor: pointer;
+}
+.mais:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+.menu-painel {
+  position: absolute;
+  top: 46px;
+  right: -6px;
+  z-index: 5;
+  min-width: 240px;
+  padding: 6px;
+  border-radius: 12px;
+  background: #2a2c31;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+.menu-painel button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #fff;
+  font: 500 15px/1.2 var(--pl-fonte);
+  text-align: left;
+  cursor: pointer;
+}
+.menu-painel button:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+.tipo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 10px 0 0;
+  color: var(--pl-texto-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+.tipo:empty {
+  display: none;
+}
+.fixo {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: var(--pl-destaque);
+  color: var(--pl-sobre-destaque);
+  font-size: 12px;
+  font-weight: 700;
+}
+.em-alta {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(47, 203, 107, 0.16);
+  color: #8ee8b0;
+  font-size: 12px;
+  font-weight: 700;
+}
+.ponto {
+  color: var(--pl-texto-3);
+}
+.texto {
+  margin: 8px 0 0;
+  font-size: 16px;
+  line-height: 1.5;
+  white-space: pre-line;
+  text-wrap: pretty;
+}
+.texto.grande {
+  font-family: var(--pl-fonte-titulo);
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.cortado {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  line-clamp: 5;
+}
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 8px -10px 0;
+}
+.acao {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--pl-texto-2);
+  font: 600 14px/1 var(--pl-fonte);
+  text-decoration: none;
+  cursor: pointer;
+}
+.acao:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+.acao.marcada {
+  color: #8ee8b0;
+}
+.numero {
+  color: var(--pl-texto-3);
+  font-weight: 500;
+}
+.marcada .numero {
+  color: inherit;
+}
+.seguindo {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  padding-right: 10px;
+  color: var(--pl-texto-3);
+  font-size: 13px;
+}
+.oculto {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 16px;
+  border: 1px dashed var(--pl-linha);
+  border-radius: 18px;
+  color: var(--pl-texto-2);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.oculto:focus {
+  outline: none;
+}
+.oculto:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.acao:disabled {
+  cursor: default;
+}
+.acao:disabled:hover {
+  background: none;
+  color: var(--pl-texto-2);
+}
+.menu-painel button.perigo {
+  color: #ffb3ab;
+}
+.falha {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 4px 0 0;
+  color: #ffd2d2;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.falha app-icone {
+  flex: none;
+  margin-top: 1px;
+  color: #ff8a8a;
+}

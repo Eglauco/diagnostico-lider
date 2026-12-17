@@ -1,5 +1,6 @@
 package br.com.diagnosticolider.conteudos;
 
+import java.text.Normalizer;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -12,8 +13,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
@@ -68,6 +71,25 @@ public class CatalogoService {
 		this.arquivos = arquivos;
 		this.temas = temas;
 		this.categorias = categorias;
+	}
+
+	/** As capas do mosaico da entrada do portal (quem ainda não entrou): as dos publicados, as mais vistas primeiro. */
+	public record CapasDaEntrada(List<String> capas, List<ImagemDoPortal> imagens) {
+	}
+
+	@Transactional(readOnly = true)
+	public CapasDaEntrada capasDaEntrada() {
+		Map<String, ImagemDoPortal> imagens = new LinkedHashMap<>();
+		conteudos.findByEstadoIn(List.of(Conteudo.Estado.PUBLICADO)).stream()
+			.filter(Conteudo::temCapa)
+			.sorted(Comparator.comparingInt(Conteudo::getPopularidade).reversed().thenComparing(Conteudo::getId))
+			.limit(12)
+			.forEach(c -> {
+				ConteudoDtos.Imagem capa = arquivos.capa(c);
+				String chave = "arquivo:capa-" + c.getId() + "-v" + c.getCapaVersao();
+				imagens.put(chave, new ImagemDoPortal(chave, capa.urls(), capa.largura(), capa.altura(), capa.focoX(), capa.focoY()));
+			});
+		return new CapasDaEntrada(List.copyOf(imagens.keySet()), List.copyOf(imagens.values()));
 	}
 
 	@Transactional(readOnly = true)
@@ -201,6 +223,148 @@ public class CatalogoService {
 		return mapa;
 	}
 
+	/** Um conteúdo achado pela busca do Escrever: o endereço, o nome e a categoria (o nome de um item, "Trilha"). */
+	public record ConteudoAchado(String id, String nome, String categoria) {
+	}
+
+	private static final Pattern ACENTOS = Pattern.compile("\\p{M}+");
+
+	/** O termo mais longo que a busca lê (o resto é ignorado). */
+	private static final int TERMO_MAXIMO = 80;
+
+	/**
+	 * A busca do campo "Sobre qual conteúdo" do Escrever da comunidade, enquanto a pessoa digita. Só os conteúdos que um
+	 * post pode citar, a mesma regra de {@code conteudos} em {@code comunidade-do-prototipo.ts}: os publicados (sem os em
+	 * breve) que têm aulas. Acha quem tem todas as palavras do termo no nome, nos temas, nos mentores ou na categoria, sem
+	 * ligar para acentos nem maiúsculas. Primeiro os que começam pelo termo, depois os que o têm no nome, depois os outros;
+	 * em cada grupo, os mais vistos. Termo com menos de 2 letras não busca nada.
+	 */
+	@Transactional(readOnly = true)
+	public List<ConteudoAchado> buscar(String termo, int limite) {
+		String t = normalizar(termo == null ? "" : termo.strip());
+		if (t.length() > TERMO_MAXIMO) {
+			t = t.substring(0, TERMO_MAXIMO).strip();
+		}
+		if (t.length() < 2) {
+			return List.of();
+		}
+		String inteiro = t;
+		List<String> partes = List.of(t.split("\\s+"));
+		record Achado(Conteudo conteudo, int grupo) {
+		}
+		return conteudos.findByEstadoIn(List.of(Conteudo.Estado.PUBLICADO)).stream()
+			.filter(c -> !c.aulas().isEmpty())
+			.map(c -> {
+				String nome = normalizar(c.getNome());
+				String tudo = nome + " " + normalizar(String.join(" ", c.getTemas())) + " "
+						+ normalizar(c.getMentores().stream().map(Mentor::getNome).collect(Collectors.joining(" "))) + " "
+						+ normalizar(c.getCategoria().getNome());
+				int grupo = nome.startsWith(inteiro) ? 0 : partes.stream().allMatch(nome::contains) ? 1 : partes.stream().allMatch(tudo::contains) ? 2 : -1;
+				return new Achado(c, grupo);
+			})
+			.filter(a -> a.grupo() >= 0)
+			.sorted(Comparator.comparingInt(Achado::grupo)
+				.thenComparing(a -> a.conteudo().getPopularidade(), Comparator.reverseOrder())
+				.thenComparing(a -> normalizar(a.conteudo().getNome())))
+			.limit(limite)
+			.map(a -> new ConteudoAchado(a.conteudo().getSlug(), a.conteudo().getNome(), a.conteudo().getCategoria().getNome()))
+			.toList();
+	}
+
+	/**
+	 * O conteúdo que um post da comunidade cita, se ele ainda pode ser citado (a mesma regra da busca acima: publicado,
+	 * sem os em breve, e com aulas). Vazio: o endereço não existe ou o conteúdo não pode ser citado.
+	 */
+	@Transactional(readOnly = true)
+	public Optional<ConteudoAchado> citavel(String slug) {
+		if (slug == null || slug.isBlank()) {
+			return Optional.empty();
+		}
+		return conteudos.findBySlug(slug.strip())
+			.filter(c -> c.getEstado() == Conteudo.Estado.PUBLICADO && !c.aulas().isEmpty())
+			.map(c -> new ConteudoAchado(c.getSlug(), c.getNome(), c.getCategoria().getNome()));
+	}
+
+	/**
+	 * A pergunta que abre as conversas sobre o conteúdo na comunidade, escrita no editor do conteúdo. Nula: o conteúdo
+	 * não tem (ou o endereço não existe).
+	 */
+	@Transactional(readOnly = true)
+	public String perguntaParaComecar(String slug) {
+		if (slug == null || slug.isBlank()) {
+			return null;
+		}
+		return conteudos.findBySlug(slug.strip()).map(Conteudo::getPerguntaParaComecar).orElse(null);
+	}
+
+	/**
+	 * O nome de cada conteúdo pelo endereço, até os rascunhos e os arquivados (o que já se conversou sobre ele continua com
+	 * nome). Os endereços que não existem ficam de fora.
+	 */
+	@Transactional(readOnly = true)
+	public Map<String, String> nomes(Collection<String> slugs) {
+		if (slugs.isEmpty()) {
+			return Map.of();
+		}
+		return conteudos.findBySlugIn(slugs).stream().collect(Collectors.toMap(Conteudo::getSlug, Conteudo::getNome));
+	}
+
+	/**
+	 * Uma aula de um conteúdo que a comunidade pode citar: o endereço e o nome do conteúdo, o id da aula ("a" + id),
+	 * o número dela no conteúdo (a partir de 1, na ordem dos módulos) e o nome.
+	 */
+	public record AulaCitavel(String conteudo, String conteudoNome, String aula, int numero, String nome) {
+	}
+
+	/**
+	 * A aula de uma pergunta ao mentor: o conteúdo precisa poder ser citado (a regra de {@link #citavel}) e a aula
+	 * precisa ser dele. Vazio: o conteúdo não pode ser citado ou a aula não é dele.
+	 */
+	@Transactional(readOnly = true)
+	public Optional<AulaCitavel> aulaCitavel(String slug, String aula) {
+		if (slug == null || slug.isBlank() || aula == null || aula.isBlank()) {
+			return Optional.empty();
+		}
+		String id = aula.strip();
+		return conteudos.findBySlug(slug.strip())
+			.filter(c -> c.getEstado() == Conteudo.Estado.PUBLICADO && !c.aulas().isEmpty())
+			.flatMap(c -> {
+				List<Aula> aulas = c.aulas();
+				for (int i = 0; i < aulas.size(); i++) {
+					if (id.equals("a" + aulas.get(i).getId())) {
+						return Optional.of(new AulaCitavel(c.getSlug(), c.getNome(), id, i + 1, aulas.get(i).getNome()));
+					}
+				}
+				return Optional.empty();
+			});
+	}
+
+	/** Sem acentos e em minúsculas: "Decisões" e "decisoes" são o mesmo termo. */
+	static String normalizar(String texto) {
+		return ACENTOS.matcher(Normalizer.normalize(texto == null ? "" : texto, Normalizer.Form.NFD)).replaceAll("").toLowerCase(Locale.ROOT);
+	}
+
+	/** Um conteúdo com as aulas em ordem e a duração de cada uma, para os pontos do ranking do portal. */
+	public record ConteudoDosPontos(String id, String nome, List<AulaDosPontos> aulas) {
+	}
+
+	/** Uma aula: o id que o portal usa ("a" + id), o nome e a duração em segundos. */
+	public record AulaDosPontos(String id, String nome, int segundos) {
+	}
+
+	/**
+	 * Todos os conteúdos, até os rascunhos e os arquivados (a aula assistida antes de o conteúdo sair do ar
+	 * continua valendo), com as aulas e a duração delas.
+	 */
+	@Transactional(readOnly = true)
+	public List<ConteudoDosPontos> paraPontos() {
+		return conteudos.findAll()
+			.stream()
+			.map(c -> new ConteudoDosPontos(c.getSlug(), c.getNome(),
+					c.aulas().stream().map(a -> new AulaDosPontos("a" + a.getId(), a.getNome(), a.getSegundos())).toList()))
+			.toList();
+	}
+
 	/**
 	 * O que o certificado precisa de um conteúdo publicado: o nome, a categoria (o nome de um item,
 	 * "Trilha"), os mentores, a duração somada das aulas (a carga horária) e os módulos que têm avaliação,
@@ -329,17 +493,16 @@ public class CatalogoService {
 	}
 
 	private TituloDoPortal titulo(Conteudo c, Map<String, ImagemDoPortal> imagens) {
-		String foto = c.getCapaExemplo();
+		String foto = null;
 		ConteudoDtos.Imagem capa = arquivos.capa(c);
 		if (capa != null) {
 			foto = "arquivo:capa-" + c.getId() + "-v" + c.getCapaVersao();
 			imagens.put(foto, new ImagemDoPortal(foto, capa.urls(), capa.largura(), capa.altura(), capa.focoX(), capa.focoY()));
 		}
 		boolean emBreve = c.getEstado() == Conteudo.Estado.EM_BREVE;
-		VideoDoPortal trailer = c.getTrailerVimeo() != null ? new VideoDoPortal(c.getTrailerVimeo(), c.getTrailerHash(), null)
-				: c.getTrailerExemplo() != null ? new VideoDoPortal(null, null, c.getTrailerExemplo()) : null;
+		VideoDoPortal trailer = c.getTrailerVimeo() != null ? new VideoDoPortal(c.getTrailerVimeo(), c.getTrailerHash()) : null;
 		List<ModuloDoPortal> modulos = c.getModulos().stream()
-			.map(m -> new ModuloDoPortal(m.getOrdem(), m.getNome(), m.getAulas().stream().map(a -> aula(a, emBreve)).toList(),
+			.map(m -> new ModuloDoPortal(m.getOrdem(), m.getNome(), m.getAulas().stream().map(a -> aula(a, emBreve, imagens)).toList(),
 					emBreve ? List.of() : m.getPerguntas().stream().map(CatalogoService::pergunta).toList()))
 			.toList();
 		// A duração do conteúdo inteiro (a do vídeo, no conteúdo de um vídeo só); sem vídeos ainda, nula.
@@ -349,16 +512,24 @@ public class CatalogoService {
 		return new TituloDoPortal(c.getSlug(), c.getCategoria().getSlug(), c.getNome(), c.getResumo(), foto, trailer,
 				c.getAno(), c.getNivel(), c.getTemas(), c.getClima(), c.getMentores().stream().map(Mentor::getNome).toList(), c.getFaixas(),
 				c.getPopularidade(), minutos, modulos, selo, c.isOriginal(), c.getPremios(),
-				emBreve && c.getEstreia() != null ? ESTREIA.format(c.getEstreia()) : null, c.getMissao().isBlank() ? null : c.getMissao(),
+				emBreve && c.getEstreia() != null ? ESTREIA.format(c.getEstreia()) : null,
 				emBreve ? null : c.getPublicadoEm());
 	}
 
-	private AulaDoPortal aula(Aula a, boolean emBreve) {
-		VideoDoPortal video = emBreve || !a.temVideo() ? null : new VideoDoPortal(a.getVimeoId(), a.getVimeoHash(), null);
+	/** miniatura: a chave da imagem do vídeo na S3 ("arquivo:miniatura-…", nos endereços de imagens), ou nula. */
+	private AulaDoPortal aula(Aula a, boolean emBreve, Map<String, ImagemDoPortal> imagens) {
+		VideoDoPortal video = emBreve || !a.temVideo() ? null : new VideoDoPortal(a.getVimeoId(), a.getVimeoHash());
 		int minutos = a.getSegundos() <= 0 ? 0 : Math.max(1, Math.round(a.getSegundos() / 60f));
 		List<MaterialDoPortal> materiais = emBreve ? List.of()
 				: a.getMateriais().stream().map(m -> new MaterialDoPortal(m.getNome(), m.getTipo(), m.getBytes(), arquivos.url(m.getArquivo()))).toList();
-		return new AulaDoPortal("a" + a.getId(), a.getOrdem(), a.getNome(), a.getResumo(), minutos, a.getSegundos(), video, a.getMiniatura(),
+		String miniatura = null;
+		ConteudoDtos.Imagem imagem = arquivos.miniatura(a.getMiniatura());
+		if (imagem != null) {
+			miniatura = "arquivo:miniatura-" + a.getMiniatura();
+			imagens.putIfAbsent(miniatura,
+					new ImagemDoPortal(miniatura, imagem.urls(), imagem.largura(), imagem.altura(), imagem.focoX(), imagem.focoY()));
+		}
+		return new AulaDoPortal("a" + a.getId(), a.getOrdem(), a.getNome(), a.getResumo(), minutos, a.getSegundos(), video, miniatura,
 				materiais);
 	}
 

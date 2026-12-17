@@ -287,7 +287,7 @@ class CertificadosDoPortalTest {
 
 	private static PortalService.Pessoa pessoa(Long contaId, String nome) {
 		return new PortalService.Pessoa(contaId, EMAIL, nome, true, false, false, "PLATO", "Platô", "Visibilidade", "VISIBILIDADE",
-				List.of(), "Vale Norte", false);
+				List.of(), "Vale Norte", false, null, null);
 	}
 
 	private static ContaPortal contaQueEscolheu(String nomeNoCertificado) {

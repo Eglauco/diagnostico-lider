@@ -24,6 +24,7 @@ import br.com.diagnosticolider.portal.PortalDtos.PessoaDto;
 import br.com.diagnosticolider.portal.PortalDtos.Sessao;
 import br.com.diagnosticolider.portal.PortalDtos.TentativaEnviada;
 import br.com.diagnosticolider.portal.PortalDtos.Uso;
+import br.com.diagnosticolider.portal.PortalDtos.VerComo;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
@@ -48,14 +49,17 @@ class PortalController {
 
 	private final AvisosDoPortal avisos;
 
+	private final VisaoDaEquipe visao;
+
 	PortalController(PortalService portal, UsoNoPortal uso, IndicacoesDoPortal indicacoes, TentativasNoPortal tentativas,
-			JornadaDoLider jornada, AvisosDoPortal avisos) {
+			JornadaDoLider jornada, AvisosDoPortal avisos, VisaoDaEquipe visao) {
 		this.portal = portal;
 		this.uso = uso;
 		this.indicacoes = indicacoes;
 		this.tentativas = tentativas;
 		this.jornada = jornada;
 		this.avisos = avisos;
+		this.visao = visao;
 	}
 
 	/** Quem está neste aparelho (null: ninguém). Também entrega o cookie XSRF-TOKEN do login. */
@@ -70,6 +74,23 @@ class PortalController {
 			}
 			return new Sessao(null);
 		}
+		if (pessoa.renovado()) {
+			CookiePortal.gravar(request, response, token);
+		}
+		return sessaoDe(pessoa);
+	}
+
+	/** A equipe do painel: as empresas que pode ver no portal, com quantos líderes de cada uma têm conta. */
+	@GetMapping("/visao")
+	VisaoDaEquipe.Opcoes opcoesDeVisao(PortalService.Pessoa pessoa) {
+		return visao.opcoes(pessoa);
+	}
+
+	/** A equipe do painel escolhe a empresa que vê neste aparelho (empresa nula: os líderes sem empresa). */
+	@PutMapping("/visao")
+	Sessao verComo(@RequestBody VerComo pedido, HttpServletRequest request, HttpServletResponse response) {
+		String token = CookiePortal.ler(request);
+		var pessoa = portal.verComo(token, pedido.empresa());
 		if (pessoa.renovado()) {
 			CookiePortal.gravar(request, response, token);
 		}

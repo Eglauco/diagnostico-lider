@@ -90,8 +90,9 @@ EMAIL_DESVIAR_PARA=voce@gmail.com
 Sem `EMAIL_PROVEDOR`, o e-mail não sai: o log mostra o que seria enviado e o caminho do HTML gerado
 (`%TEMP%\diagnostico-lider\ultimo-email.html`), para abrir no navegador.
 
-As logomarcas vão para o disco (`backend/.arquivos/desenvolvimento`, fora do git) até você
-colocar as credenciais do bucket em `backend/.env` (o arquivo já é lido na subida):
+Todo arquivo da plataforma (imagens, fotos, logomarcas, materiais das aulas) vai para o bucket S3, nunca
+para o banco nem para o disco. Sem as credenciais do bucket em `backend/.env` (o arquivo já é lido na
+subida), a aplicação não sobe:
 
 ```properties
 S3_ENDPOINT=https://...
@@ -102,7 +103,7 @@ S3_REGION=auto
 ARMAZENAMENTO_PREFIXO=desenvolvimento
 ```
 
-Na subida, o log diz onde os arquivos estão ("Arquivos (logomarcas) em: ...").
+Na subida, o log diz onde os arquivos estão ("Arquivos em: ...").
 
 Links de exemplo: `/` (link geral) e `/c/demo` (vinculado à "Empresa Demonstração").
 

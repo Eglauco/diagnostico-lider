@@ -1,0 +1,374 @@
+import { NgTemplateOutlet } from '@angular/common';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  Injector,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
+
+import { numero, quando } from '../../compartilhado/formatos';
+import { falhaDe } from '../../portal/comunidade/falhas-da-comunidade';
+import { Icone } from '../../portal/icone';
+import {
+  chaveDoItem,
+  ItemDaFila,
+  PerguntaNaFila,
+  pontoDoVideo,
+} from './dados-do-painel-da-comunidade';
+import { PainelDaComunidade } from './painel-da-comunidade';
+
+/** Até onde vai a resposta do mentor (a mesma conta do servidor). */
+const LIMITE = 4000;
+
+/**
+ * As perguntas de uma aula na fila. Sem resposta: a resposta que a equipe escreve em nome do mentor e, quando a aula tem
+ * mais de uma pergunta, as caixas de quais ela cobre (todas marcadas de início); publicar manda o aviso a cada pessoa.
+ * Respondidas: a resposta publicada e o "Corrigir a resposta".
+ */
+@Component({
+  selector: 'app-item-da-fila',
+  imports: [Icone, NgTemplateOutlet],
+  styleUrls: ['../conteudos/conteudos.css', './comunidade.css', './fila.css'],
+  host: { class: 'block' },
+  template: `
+    @let i = item();
+    @let k = chave();
+    <article class="caixa" [attr.aria-labelledby]="'titulo-' + k">
+      @if (i.perguntas.length > 1) {
+        <h4 [id]="'titulo-' + k" class="focavel text-[16.5px] leading-snug font-bold" tabindex="-1">
+          {{ numero(i.perguntas.length) }} perguntas {{ i.resposta ? 'parecidas' : 'desta aula' }}
+        </h4>
+        @if (i.resposta) {
+          <ul class="parecidas mt-3">
+            @for (p of i.perguntas; track p.id) {
+              <li>
+                <p class="texto-pergunta">{{ p.texto }}</p>
+                <ng-container
+                  [ngTemplateOutlet]="detalhes"
+                  [ngTemplateOutletContext]="{ $implicit: p }"
+                />
+              </li>
+            }
+          </ul>
+        } @else {
+          <fieldset class="mt-0.5">
+            <legend class="ajuda">
+              Marque as que esta resposta cobre: cada pessoa recebe o aviso quando você publicar.
+            </legend>
+            <ul class="parecidas mt-3">
+              @for (p of i.perguntas; track p.id) {
+                <li class="com-caixa">
+                  <label class="escolher">
+                    <input
+                      type="checkbox"
+                      [checked]="!desmarcadas().has(p.id)"
+                      (change)="alternar(p.id, caixa.checked)"
+                      #caixa
+                    />
+                    <span class="min-w-0">
+                      <span class="texto-pergunta block">{{ p.texto }}</span>
+                      <ng-container
+                        [ngTemplateOutlet]="detalhes"
+                        [ngTemplateOutletContext]="{ $implicit: p }"
+                      />
+                    </span>
+                  </label>
+                </li>
+              }
+            </ul>
+          </fieldset>
+        }
+      } @else if (i.perguntas.length) {
+        <h4 [id]="'titulo-' + k" class="texto-pergunta focavel" tabindex="-1">
+          {{ i.perguntas[0].texto }}
+        </h4>
+        <ng-container
+          [ngTemplateOutlet]="detalhes"
+          [ngTemplateOutletContext]="{ $implicit: i.perguntas[0] }"
+        />
+      }
+
+      @if (i.resposta; as r) {
+        @if (corrigindo()) {
+          <div class="compositor">
+            <label [for]="'resposta-' + k" class="rotulo-campo">Corrigir a resposta</label>
+            <textarea
+              #campo
+              [id]="'resposta-' + k"
+              class="area resposta"
+              rows="6"
+              autocomplete="off"
+              [attr.maxlength]="limite"
+              [attr.aria-describedby]="'contador-' + k + (erro() ? ' erro-' + k : '')"
+              [attr.aria-invalid]="erro() === 'texto' || null"
+              [value]="texto()"
+              (input)="escrever(campo.value)"
+            ></textarea>
+            <ng-container [ngTemplateOutlet]="sobOCampo" />
+            <p class="ajuda mt-2">A correção fica no lugar da resposta, na aula.</p>
+            <div class="botoes-da-resposta">
+              <button
+                type="button"
+                class="botao-primario"
+                [attr.aria-busy]="enviando() || null"
+                (click)="salvarCorrecao()"
+              >
+                {{ enviando() ? 'Salvando…' : 'Salvar a correção' }}
+              </button>
+              <button type="button" class="botao-secundario" (click)="cancelarCorrecao()">
+                Cancelar
+              </button>
+            </div>
+          </div>
+        } @else {
+          <div class="resposta-dada">
+            <p class="quem">
+              <app-icone nome="selo" [tamanho]="18" /> Sua resposta · {{ quando(r.respondidaEm) }}
+            </p>
+            <p class="texto-dado mt-1.5 text-[15.5px] leading-relaxed">{{ r.texto }}</p>
+            <p class="destino">
+              <app-icone nome="cadeado" [tamanho]="16" />
+              Guardada na aula, sem o nome e sem a empresa de quem perguntou
+            </p>
+          </div>
+          <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
+            <button type="button" class="botao-pequeno" [id]="'corrigir-' + k" (click)="corrigir()">
+              <app-icone nome="lapis" [tamanho]="18" /> Corrigir a resposta
+            </button>
+            <p class="ajuda" role="status">{{ salva() ? 'Correção salva.' : '' }}</p>
+          </div>
+        }
+      } @else {
+        <div class="compositor">
+          <label [for]="'resposta-' + k" class="rotulo-campo">Sua resposta</label>
+          <textarea
+            #campo
+            [id]="'resposta-' + k"
+            class="area resposta"
+            rows="6"
+            autocomplete="off"
+            autocapitalize="sentences"
+            [attr.maxlength]="limite"
+            [attr.aria-describedby]="'dica-' + k + ' contador-' + k + (erro() ? ' erro-' + k : '')"
+            [attr.aria-invalid]="erro() === 'texto' || null"
+            [value]="texto()"
+            (input)="escrever(campo.value)"
+          ></textarea>
+          <ng-container [ngTemplateOutlet]="sobOCampo" />
+          <p [id]="'dica-' + k" class="ajuda mt-2">
+            A resposta fica guardada na aula, sem o nome e sem a empresa de quem perguntou.
+          </p>
+          @if (i.perguntas.length > 1) {
+            <p class="ajuda mt-1" aria-live="polite">
+              Esta resposta cobre {{ numero(marcadas().length) }} de
+              {{ numero(i.perguntas.length) }} perguntas.
+            </p>
+          }
+          <button
+            type="button"
+            class="botao-primario publicar"
+            [attr.aria-busy]="enviando() || null"
+            (click)="publicarResposta()"
+          >
+            {{ enviando() ? 'Publicando…' : 'Publicar resposta' }}
+          </button>
+        </div>
+      }
+    </article>
+
+    <ng-template #sobOCampo>
+      <div class="sob-o-campo">
+        @if (erro(); as e) {
+          <p [id]="'erro-' + chave()" class="erro-campo" role="alert">
+            <app-icone nome="alerta" [tamanho]="16" /> {{ mensagem() }}
+          </p>
+        }
+        <span [id]="'contador-' + chave()" class="contador"
+          >{{ numero(texto().length) }} de {{ numero(limite)
+          }}<span class="sr-only"> caracteres</span></span
+        >
+      </div>
+    </ng-template>
+
+    <ng-template #detalhes let-p>
+      <span class="detalhes mt-1.5">
+        <span class="tag">{{ p.comunidade }}</span>
+        <span>{{ quando(p.criadoEm) }}</span>
+        @if (p.noVideo !== null && p.noVideo !== undefined) {
+          <span class="com-icone"
+            ><app-icone nome="play" [tamanho]="12" /> no vídeo {{ ponto(p.noVideo) }}</span
+          >
+        }
+        <span class="com-icone">
+          <app-icone nome="pessoas" [tamanho]="16" />
+          <span aria-hidden="true">Eu também ({{ numero(p.euTambem) }})</span>
+          <span class="sr-only"
+            >{{
+              p.euTambem === 1 ? '1 pessoa marcou' : numero(p.euTambem) + ' pessoas marcaram'
+            }}
+            Eu também</span
+          >
+        </span>
+      </span>
+    </ng-template>
+  `,
+})
+export class ItemDaFilaVista {
+  readonly item = input.required<ItemDaFila>();
+  /** Publicou a resposta (o item devolvido pelo servidor, com as perguntas que ela cobre). */
+  readonly publicou = output<ItemDaFila>();
+  /** Corrigiu a resposta (o item com o texto novo). */
+  readonly corrigiu = output<ItemDaFila>();
+
+  private readonly painel = inject(PainelDaComunidade);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly injector = inject(Injector);
+  private readonly campo = viewChild<ElementRef<HTMLTextAreaElement>>('campo');
+
+  protected readonly ponto = pontoDoVideo;
+  protected readonly numero = numero;
+  protected readonly quando = quando;
+  protected readonly limite = LIMITE;
+
+  protected readonly chave = computed(() =>
+    chaveDoItem(this.item()).replace(/[^a-zA-Z0-9-]/g, '-'),
+  );
+
+  /** O texto da resposta (ou da correção). Fica quando a fila é lida de novo. */
+  protected readonly texto = signal('');
+  /** As perguntas que a pessoa desmarcou (as novas entram marcadas). */
+  protected readonly desmarcadas = signal<ReadonlySet<string>>(new Set());
+  protected readonly marcadas = computed<PerguntaNaFila[]>(() =>
+    this.item().perguntas.filter((p) => !this.desmarcadas().has(p.id)),
+  );
+
+  /** O que falta: o texto, uma pergunta marcada, ou o que o servidor disse. */
+  protected readonly erro = signal<'texto' | 'perguntas' | 'servidor' | null>(null);
+  private readonly falhaDoServidor = signal('');
+  protected readonly mensagem = computed(() => {
+    switch (this.erro()) {
+      case 'texto':
+        return this.item().resposta
+          ? 'Escreva a resposta antes de salvar.'
+          : 'Escreva a resposta antes de publicar.';
+      case 'perguntas':
+        return 'Marque ao menos uma pergunta para esta resposta.';
+      case 'servidor':
+        return this.falhaDoServidor();
+      default:
+        return '';
+    }
+  });
+  protected readonly enviando = signal(false);
+  protected readonly corrigindo = signal(false);
+  protected readonly salva = signal(false);
+
+  protected escrever(valor: string): void {
+    this.texto.set(valor);
+    if (valor.trim() && this.erro() === 'texto') this.erro.set(null);
+  }
+
+  protected alternar(id: string, marcada: boolean): void {
+    this.desmarcadas.update((s) => {
+      const n = new Set(s);
+      if (marcada) n.delete(id);
+      else n.add(id);
+      return n;
+    });
+    if (marcada && this.erro() === 'perguntas') this.erro.set(null);
+  }
+
+  protected async publicarResposta(): Promise<void> {
+    if (this.enviando()) return;
+    const texto = this.texto().trim();
+    const ids = this.marcadas().map((p) => p.id);
+    if (!texto) {
+      this.erro.set('texto');
+      this.campo()?.nativeElement.focus();
+      return;
+    }
+    if (!ids.length) {
+      this.erro.set('perguntas');
+      this.host.nativeElement.querySelector<HTMLInputElement>('.escolher input')?.focus();
+      return;
+    }
+    this.enviando.set(true);
+    this.erro.set(null);
+    try {
+      const item = await this.painel.responder(ids, texto);
+      this.texto.set('');
+      this.desmarcadas.set(new Set());
+      this.publicou.emit(item);
+    } catch (e) {
+      this.falhaDoServidor.set(
+        falhaDe(
+          e,
+          'Não deu para publicar agora. A resposta continua no campo: tente de novo.',
+          'texto',
+        ),
+      );
+      this.erro.set('servidor');
+    } finally {
+      this.enviando.set(false);
+    }
+  }
+
+  protected corrigir(): void {
+    this.texto.set(this.item().resposta?.texto ?? '');
+    this.erro.set(null);
+    this.salva.set(false);
+    this.corrigindo.set(true);
+    afterNextRender(() => this.campo()?.nativeElement.focus(), { injector: this.injector });
+  }
+
+  protected cancelarCorrecao(): void {
+    this.corrigindo.set(false);
+    this.erro.set(null);
+    this.focarCorrigir();
+  }
+
+  protected async salvarCorrecao(): Promise<void> {
+    const id = this.item().resposta?.id;
+    if (!id || this.enviando()) return;
+    const texto = this.texto().trim();
+    if (!texto) {
+      this.erro.set('texto');
+      this.campo()?.nativeElement.focus();
+      return;
+    }
+    this.enviando.set(true);
+    this.erro.set(null);
+    try {
+      const item = await this.painel.corrigir(id, texto);
+      this.corrigindo.set(false);
+      this.salva.set(true);
+      this.corrigiu.emit(item);
+      this.focarCorrigir();
+    } catch (e) {
+      this.falhaDoServidor.set(
+        falhaDe(
+          e,
+          'Não deu para salvar a correção. O texto continua no campo: tente de novo.',
+          'texto',
+        ),
+      );
+      this.erro.set('servidor');
+    } finally {
+      this.enviando.set(false);
+    }
+  }
+
+  private focarCorrigir(): void {
+    afterNextRender(
+      () =>
+        this.host.nativeElement.querySelector<HTMLElement>(`#corrigir-${this.chave()}`)?.focus(),
+      { injector: this.injector },
+    );
+  }
+}

@@ -1,0 +1,472 @@
+<dialog
+  #dialogo
+  aria-labelledby="troca-titulo"
+  (click)="fecharPeloFundo($event)"
+  (cancel)="aoCancelar($event)"
+  (close)="devolverOFoco()"
+>
+  @if (item(); as it) {
+    <div class="d-corpo">
+      @switch (fase()) {
+        @case ('feito') {
+          <!-- O sucesso: o que você ganhou, o saldo de agora e as próximas metas. -->
+          <div class="fim">
+            <span class="selo-fim ok" aria-hidden="true"><app-icone nome="ok" [tamanho]="34" [espessura]="2.6" /></span>
+            <h2 id="troca-titulo" class="d-titulo" tabindex="-1" #tituloDoFim>Troca feita</h2>
+            <p class="j-texto" role="status">{{ textoDoFeito() }}</p>
+            <p class="saldo-agora">
+              Seu saldo agora:
+              <span class="preco"><app-icone nome="credito" [tamanho]="18" />{{ creditos(loja.saldo()) }}</span>
+            </p>
+          </div>
+
+          @if (proximas().length) {
+            <section class="secao" aria-labelledby="proximas-titulo">
+              <h3 id="proximas-titulo">Sua próxima meta</h3>
+              <ul class="proximas">
+                @for (s of proximas(); track s.id) {
+                  <li>
+                    <app-miniatura-do-item [item]="s" [tamanho]="48" />
+                    <span class="proxima-texto">
+                      <strong>{{ s.nome }}</strong>
+                      <span>{{ prazoDe(s) }}</span>
+                    </span>
+                    @if (loja.meta() === s.id) {
+                      <span class="fixada"><app-icone nome="alvo" [tamanho]="16" />Sua meta</span>
+                    } @else {
+                      <button type="button" class="fixar" (click)="loja.fixarMeta(s.id)">
+                        Fixar<span class="sr-only"> {{ s.nome }} como meta</span>
+                      </button>
+                    }
+                  </li>
+                }
+              </ul>
+            </section>
+          }
+
+          <div class="j-acoes acoes">
+            @if (pedido()?.link; as link) {
+              <a class="j-botao j-botao-verde" [href]="link" target="_blank" rel="noopener">
+                <app-icone nome="externo" [tamanho]="18" />Abrir agora
+              </a>
+            }
+            <a class="j-botao" [class.j-botao-verde]="!pedido()?.link" [class.j-botao-cinza]="!!pedido()?.link" routerLink="/portal-lider/store/pedidos" (click)="fechar()">
+              Ver meus pedidos
+            </a>
+            <button type="button" class="j-botao j-botao-cinza" (click)="fechar()">Voltar à Store</button>
+          </div>
+        }
+
+        @case ('falha') {
+          <!-- A falha: nada foi gasto. -->
+          @let codigo = falha()?.codigo;
+          <div class="fim">
+            <span class="selo-fim falha" aria-hidden="true"><app-icone nome="alerta" [tamanho]="34" /></span>
+            <h2 id="troca-titulo" class="d-titulo" tabindex="-1" #tituloDoFim>{{ tituloDaFalha() }}</h2>
+            <p class="j-texto" role="status">{{ falha()?.texto }}</p>
+            <p class="saldo-agora">
+              Nenhum crédito foi usado. Seu saldo:
+              <span class="preco"><app-icone nome="credito" [tamanho]="18" />{{ creditos(loja.saldo()) }}</span>
+            </p>
+          </div>
+          <div class="j-acoes acoes">
+            @if (codigo === 'acabou') {
+              <button type="button" class="j-botao j-botao-verde" [attr.aria-pressed]="loja.avisos().has(it.id)" (click)="loja.avisar(it.id)">
+                <app-icone [nome]="loja.avisos().has(it.id) ? 'ok' : 'sino'" [tamanho]="18" />
+                {{ loja.avisos().has(it.id) ? 'Vamos avisar você' : 'Avise-me quando voltar' }}
+              </button>
+            } @else if (codigo === 'erro') {
+              <button type="button" class="j-botao j-botao-verde" (click)="tentarDeNovo()">Tentar de novo</button>
+            }
+            <button type="button" class="j-botao j-botao-cinza" (click)="fechar()">Voltar à Store</button>
+          </div>
+        }
+
+        @default {
+          <div class="d-topo">
+            <div class="topo-item">
+              <app-miniatura-do-item [item]="it" [tamanho]="48" />
+              <div>
+                <p class="j-sobre">Confirme a troca</p>
+                <h2 id="troca-titulo" class="d-titulo">{{ it.nome }}</h2>
+              </div>
+            </div>
+            <button type="button" class="d-fechar" aria-label="Fechar sem trocar" (click)="fechar()">
+              <app-icone nome="fechar" [tamanho]="22" />
+            </button>
+          </div>
+
+          <form id="troca-form" novalidate (submit)="confirmar($event)">
+            <!-- As contas: o preço e o saldo antes e depois, na mesma unidade de todo lugar. -->
+            <dl class="contas">
+              <div>
+                <dt>Custa</dt>
+                <dd class="preco"><app-icone nome="credito" [tamanho]="18" />{{ creditos(it.preco) }}</dd>
+              </div>
+              <div>
+                <dt>Seu saldo</dt>
+                <dd>
+                  <span class="antes">{{ fmt(saldoAntes()) }}</span>
+                  <app-icone nome="seta" [tamanho]="16" />
+                  <strong>{{ creditos(saldoDepois()) }}</strong>
+                </dd>
+              </div>
+            </dl>
+
+            @switch (it.escolha) {
+              @case ('turma') {
+                <fieldset class="opcoes" [attr.aria-describedby]="erro('opcao') ? 'troca-opcao-erro' : null">
+                  <legend>{{ horario() ? 'Escolha o horário' : 'Escolha a turma' }}</legend>
+                  @for (o of it.opcoes; track o.id) {
+                    <label class="d-opcao">
+                      <input
+                        type="radio"
+                        name="troca-opcao"
+                        [value]="o.id"
+                        [checked]="modelo().opcao === o.id"
+                        [attr.aria-invalid]="!!erro('opcao')"
+                        (change)="escolher('opcao', o.id)"
+                      />
+                      <span class="opcao-linhas">
+                        <strong>{{ o.rotulo }}</strong>
+                        <span [class.escasso]="o.restam">{{ o.detalhe }}</span>
+                      </span>
+                    </label>
+                  }
+                  @if (erro('opcao'); as e) {
+                    <p id="troca-opcao-erro" class="ajuda erro">{{ e }}</p>
+                  }
+                </fieldset>
+              }
+              @case ('pergunta') {
+                <label class="d-rotulo" for="troca-pergunta">Sua pergunta para o mentor</label>
+                <textarea
+                  id="troca-pergunta"
+                  class="campo area"
+                  rows="4"
+                  [formField]="formulario.pergunta"
+                  enterkeyhint="done"
+                  autocapitalize="sentences"
+                  placeholder="Ex.: Como dar feedback para alguém mais experiente que eu?"
+                  [attr.aria-invalid]="!!erro('pergunta')"
+                  aria-describedby="troca-pergunta-ajuda"
+                ></textarea>
+                <p id="troca-pergunta-ajuda" class="ajuda" [class.erro]="erro('pergunta')">
+                  {{ erro('pergunta') ?? 'Seja específico: o mentor escolhe as perguntas mais claras.' }}
+                  <span class="contador" [class.passou]="tamanhoDaPergunta() > limiteDaPergunta">
+                    {{ tamanhoDaPergunta() }} de {{ limiteDaPergunta }}
+                  </span>
+                </p>
+                <label class="chave">
+                  <span>Enviar sem o meu nome</span>
+                  <input type="checkbox" role="switch" [checked]="modelo().semNome" (change)="escolher('semNome', !modelo().semNome)" />
+                </label>
+              }
+              @case ('dedicatoria') {
+                <fieldset class="opcoes">
+                  <legend>Como você quer o autógrafo</legend>
+                  <label class="d-opcao">
+                    <input type="radio" name="troca-autografo" [checked]="modelo().comDedicatoria" (change)="escolher('comDedicatoria', true)" />
+                    <span class="opcao-linhas">
+                      <strong>Com dedicatória para você</strong>
+                      <span>O mentor escreve o seu nome à mão</span>
+                    </span>
+                  </label>
+                  <label class="d-opcao">
+                    <input type="radio" name="troca-autografo" [checked]="!modelo().comDedicatoria" (change)="escolher('comDedicatoria', false)" />
+                    <span class="opcao-linhas">
+                      <strong>Só o autógrafo</strong>
+                      <span>A assinatura do mentor, sem dedicatória</span>
+                    </span>
+                  </label>
+                </fieldset>
+                @if (modelo().comDedicatoria) {
+                  <label class="d-rotulo" for="troca-dedicatoria">Nome na dedicatória</label>
+                  <input
+                    id="troca-dedicatoria"
+                    class="campo"
+                    type="text"
+                    autocomplete="given-name"
+                    autocapitalize="words"
+                    enterkeyhint="next"
+                    [formField]="formulario.dedicatoria"
+                    [attr.aria-invalid]="!!erro('dedicatoria')"
+                    aria-describedby="troca-dedicatoria-ajuda"
+                  />
+                  <p id="troca-dedicatoria-ajuda" class="ajuda" [class.erro]="erro('dedicatoria')">
+                    {{ erro('dedicatoria') ?? 'Do jeito que você quer ver o seu nome escrito no livro.' }}
+                    <span class="contador" [class.passou]="tamanhoDaDedicatoria() > limiteDaDedicatoria">
+                      {{ tamanhoDaDedicatoria() }} de {{ limiteDaDedicatoria }}
+                    </span>
+                  </p>
+                  <div class="previa">
+                    <app-previa-da-dedicatoria class="previa-foto" [nome]="modelo().dedicatoria" />
+                    <p>
+                      <strong>Prévia da página</strong>
+                      O mentor escreve à mão. A frase pode mudar; o nome é o que você escrever aqui.
+                    </p>
+                  </div>
+                }
+              }
+              @case ('destinatario') {
+                <fieldset class="opcoes">
+                  <legend>Para quem enviamos a carta</legend>
+                  <label class="d-opcao">
+                    <input type="radio" name="troca-destino" [checked]="modelo().destino === 'voce'" (change)="escolher('destino', 'voce')" />
+                    <span class="opcao-linhas"><strong>Só para você</strong><span>No e-mail da sua conta</span></span>
+                  </label>
+                  <label class="d-opcao">
+                    <input type="radio" name="troca-destino" [checked]="modelo().destino === 'mais-um'" (change)="escolher('destino', 'mais-um')" />
+                    <span class="opcao-linhas">
+                      <strong>Para você e mais uma pessoa</strong>
+                      <span>Como o seu gestor ou o RH</span>
+                    </span>
+                  </label>
+                </fieldset>
+                @if (modelo().destino === 'mais-um') {
+                  <label class="d-rotulo" for="troca-email">E-mail da outra pessoa</label>
+                  <input
+                    id="troca-email"
+                    class="campo"
+                    type="email"
+                    inputmode="email"
+                    autocomplete="off"
+                    autocapitalize="none"
+                    spellcheck="false"
+                    enterkeyhint="done"
+                    [formField]="formulario.email"
+                    [attr.aria-invalid]="!!erro('email')"
+                    aria-describedby="troca-email-ajuda"
+                  />
+                  <p id="troca-email-ajuda" class="ajuda" [class.erro]="erro('email')">
+                    {{ erro('email') ?? 'Ela recebe a mesma carta, com você em cópia.' }}
+                  </p>
+                }
+              }
+            }
+
+            @if (fisico()) {
+              <section class="secao" aria-labelledby="troca-endereco-titulo">
+                <h3 id="troca-endereco-titulo">Para onde enviamos</h3>
+                @if (!pedeEndereco() && loja.endereco(); as e) {
+                  <div class="endereco-salvo">
+                    <app-icone nome="caminhao" [tamanho]="22" />
+                    <p>
+                      <strong>{{ e.nome }}</strong><br />
+                      {{ e.rua }}, {{ e.numero }}{{ e.complemento ? ', ' + e.complemento : '' }}<br />
+                      {{ e.bairro }} · {{ e.cidade }}/{{ e.uf }} · {{ e.cep }}
+                    </p>
+                    <button type="button" class="alterar" (click)="alterarEndereco()">
+                      Alterar<span class="sr-only"> o endereço</span>
+                    </button>
+                  </div>
+                } @else {
+                  <label class="d-rotulo" for="troca-nome">Quem recebe</label>
+                  <input
+                    id="troca-nome"
+                    class="campo"
+                    type="text"
+                    autocomplete="name"
+                    autocapitalize="words"
+                    enterkeyhint="next"
+                    [formField]="formulario.nome"
+                    [attr.aria-invalid]="!!erro('nome')"
+                    [attr.aria-describedby]="erro('nome') ? 'troca-nome-erro' : null"
+                  />
+                  @if (erro('nome'); as e) {
+                    <p id="troca-nome-erro" class="ajuda erro">{{ e }}</p>
+                  }
+
+                  <div class="linha">
+                    <div class="col-cep">
+                      <label class="d-rotulo" for="troca-cep">CEP</label>
+                      <input
+                        id="troca-cep"
+                        class="campo"
+                        type="text"
+                        inputmode="numeric"
+                        autocomplete="postal-code"
+                        enterkeyhint="next"
+                        maxlength="9"
+                        placeholder="00000-000"
+                        [value]="modelo().cep"
+                        (input)="digitarCep($event)"
+                        [attr.aria-invalid]="!!erro('cep')"
+                        aria-describedby="troca-cep-ajuda"
+                      />
+                    </div>
+                    <div class="col-numero">
+                      <label class="d-rotulo" for="troca-numero">Número</label>
+                      <input
+                        id="troca-numero"
+                        class="campo"
+                        type="text"
+                        autocomplete="address-line2"
+                        enterkeyhint="next"
+                        [formField]="formulario.numero"
+                        [attr.aria-invalid]="!!erro('numero')"
+                        [attr.aria-describedby]="erro('numero') ? 'troca-numero-erro' : null"
+                      />
+                    </div>
+                  </div>
+                  <p id="troca-cep-ajuda" class="ajuda" [class.erro]="erro('cep')" aria-live="polite">
+                    @if (erro('cep'); as e) {
+                      {{ e }}
+                    } @else {
+                      @switch (busca()) {
+                        @case ('buscando') {
+                          <span class="achado"><span class="girando pequeno" aria-hidden="true"></span>Buscando o endereço…</span>
+                        }
+                        @case ('achou') {
+                          <span class="achado"><app-icone nome="ok" [tamanho]="16" />Achamos o endereço. Confira abaixo.</span>
+                        }
+                        @case ('nao-achou') {
+                          Não achamos esse CEP. Confira os números ou escreva o endereço abaixo.
+                        }
+                        @case ('falhou') {
+                          Não deu para buscar o CEP agora. Escreva o endereço abaixo.
+                        }
+                        @default {
+                          A rua, o bairro e a cidade vêm do CEP.
+                        }
+                      }
+                    }
+                  </p>
+                  @if (erro('numero'); as e) {
+                    <p id="troca-numero-erro" class="ajuda erro">{{ e }}</p>
+                  }
+
+                  @if (mostrarRua()) {
+                    <label class="d-rotulo" for="troca-rua">Rua</label>
+                    <input
+                      id="troca-rua"
+                      class="campo"
+                      type="text"
+                      autocomplete="address-line1"
+                      autocapitalize="words"
+                      enterkeyhint="next"
+                      [formField]="formulario.rua"
+                      [attr.aria-invalid]="!!erro('rua')"
+                      [attr.aria-describedby]="erro('rua') ? 'troca-rua-erro' : null"
+                    />
+                    @if (erro('rua'); as e) {
+                      <p id="troca-rua-erro" class="ajuda erro">{{ e }}</p>
+                    }
+                    <label class="d-rotulo" for="troca-bairro">Bairro</label>
+                    <input
+                      id="troca-bairro"
+                      class="campo"
+                      type="text"
+                      autocomplete="address-level3"
+                      autocapitalize="words"
+                      enterkeyhint="next"
+                      [formField]="formulario.bairro"
+                      [attr.aria-invalid]="!!erro('bairro')"
+                      [attr.aria-describedby]="erro('bairro') ? 'troca-bairro-erro' : null"
+                    />
+                    @if (erro('bairro'); as e) {
+                      <p id="troca-bairro-erro" class="ajuda erro">{{ e }}</p>
+                    }
+                    <div class="linha">
+                      <div class="col-cidade">
+                        <label class="d-rotulo" for="troca-cidade">Cidade</label>
+                        <input
+                          id="troca-cidade"
+                          class="campo"
+                          type="text"
+                          autocomplete="address-level2"
+                          autocapitalize="words"
+                          enterkeyhint="next"
+                          [formField]="formulario.cidade"
+                          [attr.aria-invalid]="!!erro('cidade')"
+                          [attr.aria-describedby]="erro('cidade') ? 'troca-cidade-erro' : null"
+                        />
+                      </div>
+                      <div class="col-uf">
+                        <label class="d-rotulo" for="troca-uf">Estado</label>
+                        <select
+                          id="troca-uf"
+                          class="campo"
+                          autocomplete="address-level1"
+                          [value]="modelo().uf"
+                          (change)="escolher('uf', $any($event.target).value)"
+                          [attr.aria-invalid]="!!erro('uf')"
+                          [attr.aria-describedby]="erro('uf') ? 'troca-uf-erro' : null"
+                        >
+                          <option value="" disabled [selected]="!modelo().uf">UF</option>
+                          @for (u of ufs; track u) {
+                            <option [value]="u" [selected]="modelo().uf === u">{{ u }}</option>
+                          }
+                        </select>
+                      </div>
+                    </div>
+                    @if (erro('cidade'); as e) {
+                      <p id="troca-cidade-erro" class="ajuda erro">{{ e }}</p>
+                    }
+                    @if (erro('uf'); as e) {
+                      <p id="troca-uf-erro" class="ajuda erro">{{ e }}</p>
+                    }
+                  }
+
+                  @if (comComplemento()) {
+                    <label class="d-rotulo" for="troca-complemento">Complemento <span class="opcional">(opcional)</span></label>
+                    <input
+                      id="troca-complemento"
+                      class="campo"
+                      type="text"
+                      autocomplete="address-line3"
+                      enterkeyhint="done"
+                      placeholder="Apartamento, bloco, sala"
+                      maxlength="80"
+                      [value]="modelo().complemento"
+                      (input)="escolher('complemento', $any($event.target).value)"
+                      [attr.aria-invalid]="!!erro('complemento')"
+                      [attr.aria-describedby]="erro('complemento') ? 'troca-complemento-erro' : null"
+                    />
+                    @if (erro('complemento'); as e) {
+                      <p id="troca-complemento-erro" class="ajuda erro">{{ e }}</p>
+                    }
+                  } @else {
+                    <button type="button" class="adicionar" (click)="mostrarComplemento()">
+                      <app-icone nome="mais" [tamanho]="18" />Adicionar complemento
+                    </button>
+                  }
+
+                  <label class="chave guardar">
+                    <span>
+                      <strong>Guardar este endereço para as próximas trocas</strong>
+                      <span class="ajuda-chave">Desligado, o endereço fica só neste pedido e é apagado 90 dias depois da entrega.</span>
+                    </span>
+                    <input type="checkbox" role="switch" [checked]="modelo().guardar" (change)="escolher('guardar', !modelo().guardar)" />
+                  </label>
+                }
+                <p class="ajuda">O endereço vai só para quem entrega. A sua empresa não vê.</p>
+              </section>
+            }
+
+            <section class="secao" aria-labelledby="troca-agora-titulo">
+              <h3 id="troca-agora-titulo">O que acontece agora</h3>
+              <ul class="passos">
+                @for (p of passos(); track $index) {
+                  <li><app-icone nome="ok" [tamanho]="16" />{{ p }}</li>
+                }
+              </ul>
+            </section>
+
+            <div class="j-acoes acoes">
+              <button type="submit" class="j-botao j-botao-verde" [attr.aria-disabled]="fase() === 'enviando'">
+                @if (fase() === 'enviando') {
+                  <span class="girando" aria-hidden="true"></span>Trocando…
+                } @else {
+                  Trocar por {{ creditos(it.preco) }}
+                }
+              </button>
+              <button type="button" class="j-botao j-botao-cinza" (click)="fechar()">Agora não</button>
+            </div>
+            <p class="nota">Sair agora não gasta nenhum crédito. {{ it.cancelamento }}</p>
+          </form>
+        }
+      }
+    </div>
+  }
+</dialog>

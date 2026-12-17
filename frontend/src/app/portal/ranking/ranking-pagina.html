@@ -1,0 +1,417 @@
+@if (dados(); as c) {
+  <header class="cabeca">
+    <p class="j-sobre">{{ c.nomeDoGrupo }}</p>
+    <h1>{{ c.ligado ? 'Ranking de ' + c.mes : 'Seus pontos de ' + c.mes }}</h1>
+    <p class="cabeca-texto">{{ cabecaTexto() }}</p>
+    <button
+      type="button"
+      class="j-botao j-botao-cinza como"
+      (click)="regras.abrir($event.currentTarget)"
+    >
+      <app-icone nome="info" [tamanho]="20" />Como funciona
+    </button>
+  </header>
+
+  <div class="grade" [class.desligado]="!c.ligado">
+    <div class="coluna c1">
+      <!-- Você: a posição (ou só os pontos, com o ranking desligado), a curva do mês e o próximo passo. -->
+      <section class="j-cartao voce" [class.no-top]="noTop()" aria-labelledby="voce-titulo">
+        <h2 id="voce-titulo" class="j-sobre">{{ c.ligado ? 'Sua posição' : 'Seus pontos' }}</h2>
+        @if (c.voce; as v) {
+          <div class="placar">
+            <app-avatar-do-ranking class="placar-avatar" [lider]="eu()" [tamanho]="56" />
+            @if (v.posicao !== null) {
+              <p class="posicao">
+                <span class="ordinal">{{ fmt(v.posicao) }}º</span>
+                <span class="de">de {{ fmt(c.participantes ?? 0) }}</span>
+              </p>
+              <p class="pontos">
+                <strong>{{ fmt(v.pontos) }}</strong>
+                <span>pontos</span>
+                <span class="pontos-creditos"
+                  ><app-icone nome="credito" [tamanho]="16" />{{
+                    fmt(c.creditos.saldo)
+                  }}
+                  créditos</span
+                >
+              </p>
+            } @else {
+              <p class="posicao">
+                <span class="ordinal">{{ fmt(v.pontos) }}</span>
+                <span class="de">pontos em {{ c.mes }}</span>
+              </p>
+              <p class="pontos">
+                <span class="pontos-creditos"
+                  ><app-icone nome="credito" [tamanho]="16" />{{
+                    fmt(c.creditos.saldo)
+                  }}
+                  créditos</span
+                >
+              </p>
+            }
+          </div>
+          @if (noTop()) {
+            <p class="selo-top"><app-icone nome="trofeu" [tamanho]="18" />Você está no Top 10</p>
+          }
+          <app-curva-do-mes
+            class="curva"
+            [acumulado]="c.acumulado"
+            [diasNoMes]="c.diasNoMes"
+            [corte]="c.ligado ? c.corte : null"
+            [mesCurto]="c.mesCurto"
+          />
+        } @else {
+          <div class="vazio">
+            <app-icone nome="curva" [tamanho]="40" />
+            <span>Sua curva de {{ c.mes }} começa na primeira aula</span>
+          </div>
+        }
+        <p class="j-titulo">{{ mensagem().titulo }}</p>
+        <p class="j-texto">{{ mensagem().texto }}</p>
+        <div class="j-acoes">
+          <a class="j-botao j-botao-verde" routerLink="/portal-lider">
+            <app-icone nome="play" [tamanho]="18" />{{
+              c.voce ? 'Continuar estudando' : 'Escolher uma aula'
+            }}
+          </a>
+        </div>
+      </section>
+
+      <!-- Como você chegou aos pontos: por tipo ou dia a dia, e o que ainda dá para ganhar. -->
+      <section class="j-cartao detalhe" aria-labelledby="detalhe-titulo">
+        <h2 id="detalhe-titulo" class="j-sobre">Seus pontos em {{ c.mes }}</h2>
+        @if (c.lancamentos.length) {
+          <p class="j-titulo">Como você chegou aos {{ fmt(total()) }} pontos</p>
+
+          <fieldset class="alternar">
+            <legend class="sr-only">Ver os pontos</legend>
+            <label>
+              <input
+                type="radio"
+                name="ver-pontos"
+                value="tipo"
+                [checked]="ver() === 'tipo'"
+                (change)="ver.set('tipo')"
+              />
+              Por tipo
+            </label>
+            <label>
+              <input
+                type="radio"
+                name="ver-pontos"
+                value="dia"
+                [checked]="ver() === 'dia'"
+                (change)="ver.set('dia')"
+              />
+              Dia a dia
+            </label>
+          </fieldset>
+
+          @if (ver() === 'tipo') {
+            <ul class="tipos">
+              @for (t of porTipo(); track t.regra.tipo) {
+                <li>
+                  <details>
+                    <summary>
+                      <span class="tipo-icone" aria-hidden="true"
+                        ><app-icone [nome]="t.regra.icone" [tamanho]="20"
+                      /></span>
+                      <span class="tipo-nome">
+                        <strong>{{ t.regra.nome }}</strong>
+                        <span>{{ unidade(t.regra.tipo, t.quantidade) }} × {{ t.vale }} pontos</span>
+                      </span>
+                      <span class="tipo-total">+{{ fmt(t.total) }}</span>
+                      <app-icone class="abre" nome="seta-baixo" [tamanho]="20" />
+                      <span class="tipo-barra" aria-hidden="true"
+                        ><span [style.width.%]="t.parte"></span
+                      ></span>
+                    </summary>
+                    <ul class="itens">
+                      @for (l of t.itens; track $index) {
+                        <li>
+                          <span class="quando">{{ l.dia }} {{ c.mesCurto }}</span>
+                          <span class="o-que">
+                            {{ l.texto }}
+                            @if (l.detalhe) {
+                              <small>{{ l.detalhe }}</small>
+                            }
+                          </span>
+                          <span class="mais">+{{ fmt(l.pontos) }}</span>
+                        </li>
+                      }
+                    </ul>
+                  </details>
+                </li>
+              }
+            </ul>
+          } @else {
+            <div class="dias">
+              @for (d of diasVisiveis(); track d.dia) {
+                <section class="dia" [attr.aria-labelledby]="'dia-' + d.dia">
+                  <h3 [id]="'dia-' + d.dia">
+                    <span>{{ dia(d.dia) }}</span>
+                    <span class="dia-total">+{{ fmt(d.total) }}</span>
+                  </h3>
+                  <ul class="itens">
+                    @for (l of d.itens; track $index) {
+                      <li>
+                        <span class="item-icone" aria-hidden="true"
+                          ><app-icone [nome]="icone[l.tipo]" [tamanho]="16"
+                        /></span>
+                        <span class="o-que">
+                          {{ tituloDaLinha(l) }}
+                          <small>{{ l.texto }}{{ l.detalhe ? ' · ' + l.detalhe : '' }}</small>
+                        </span>
+                        <span class="mais">+{{ fmt(l.pontos) }}</span>
+                      </li>
+                    }
+                  </ul>
+                </section>
+              }
+            </div>
+            @if (diasEscondidos()) {
+              <button
+                type="button"
+                class="j-botao j-botao-cinza mais-dias"
+                (click)="mesInteiro.set(true)"
+              >
+                {{
+                  diasEscondidos() === 1
+                    ? 'Ver o outro dia'
+                    : 'Ver os outros ' + diasEscondidos() + ' dias'
+                }}
+              </button>
+            }
+          }
+
+          <p class="total">
+            <span>Total em {{ c.mes }}</span>
+            <strong>{{ fmt(total()) }} pontos</strong>
+          </p>
+        } @else {
+          <p class="j-titulo">Seus pontos aparecem aqui</p>
+          <p class="j-texto">
+            A cada aula, conteúdo ou avaliação concluída, você vê aqui o que fez, em que dia e
+            quanto valeu.
+          </p>
+        }
+
+        @if (c.oportunidades.length) {
+          <h3 class="ainda-titulo">Ainda dá para ganhar em {{ c.mes }}</h3>
+          <ul class="ainda">
+            @for (o of c.oportunidades; track o.tipo + o.titulo) {
+              <li>
+                <span class="tipo-icone" aria-hidden="true"
+                  ><app-icone [nome]="icone[o.tipo]" [tamanho]="20"
+                /></span>
+                <span class="ainda-texto">
+                  <strong>{{ o.titulo }}</strong>
+                  <span>{{ o.detalhe }}</span>
+                  @if (o.progresso !== null) {
+                    <span class="ainda-barra" aria-hidden="true"
+                      ><span [style.width.%]="o.progresso * 100"></span
+                    ></span>
+                  }
+                </span>
+                <span class="ainda-pontos">+{{ fmt(o.pontos) }}</span>
+              </li>
+            }
+          </ul>
+        }
+        <button type="button" class="j-link" (click)="regras.abrir($event.currentTarget)">
+          Ver o que vale pontos <app-icone nome="seta-direita" [tamanho]="18" />
+        </button>
+      </section>
+    </div>
+
+    @if (c.ligado) {
+      <div class="coluna c2">
+        <!-- O Top 10: o pódio, do 4º ao 10º, e você embaixo se estiver fora. -->
+        <section class="j-cartao top" aria-labelledby="top-titulo">
+          <h2 id="top-titulo" class="j-sobre">Top 10 de {{ c.mes }}</h2>
+          <p class="j-titulo">{{ c.nomeDoGrupo }}</p>
+
+          @if (top().length) {
+            <ol class="podio">
+              @for (l of podio(); track l.posicao) {
+                <li [class]="'lugar-' + l.posicao" [class.voce]="l.voce">
+                  <span class="podio-avatar">
+                    <app-avatar-do-ranking [lider]="l" [tamanho]="l.posicao === 1 ? 72 : 56" />
+                    <span class="medalha" aria-hidden="true">{{ l.posicao }}</span>
+                  </span>
+                  <span class="podio-nome">
+                    <span class="sr-only">{{ l.posicao }}º lugar: </span
+                    ><span class="corta" [attr.title]="l.nome">{{ l.nome }}</span>
+                    @if (l.voce) {
+                      <span class="voce-tag">você</span>
+                    }
+                  </span>
+                  <span class="podio-pontos">{{ fmt(l.pontos) }} pontos</span>
+                  <span class="degrau" aria-hidden="true"></span>
+                </li>
+              }
+            </ol>
+
+            @if (resto().length) {
+              <ol class="lista" start="4">
+                @for (l of resto(); track l.posicao) {
+                  <li [class.voce]="l.voce">
+                    <span class="lista-posicao">{{ l.posicao }}º</span>
+                    <app-avatar-do-ranking [lider]="l" [tamanho]="36" />
+                    <span class="lista-nome">
+                      <span class="corta" [attr.title]="l.nome">{{ l.nome }}</span>
+                      @if (l.voce) {
+                        <span class="voce-tag">você</span>
+                      }
+                    </span>
+                    <span class="lista-pontos"
+                      >{{ fmt(l.pontos) }}<span class="un"> pontos</span></span
+                    >
+                  </li>
+                }
+              </ol>
+            }
+          } @else {
+            <p class="lista-fora">
+              Ninguém pontuou ainda em {{ c.mes }}. A primeira aula concluída abre o ranking.
+            </p>
+          }
+
+          @if (foraDoTop(); as f) {
+            <p class="entre" aria-hidden="true"><span></span><span></span><span></span></p>
+            <p class="lista-voce">
+              <span class="lista-posicao">{{ fmt(f.posicao) }}º</span>
+              <app-avatar-do-ranking [lider]="eu()" [tamanho]="36" />
+              <span class="lista-nome">Você</span>
+              <span class="lista-pontos">{{ fmt(f.pontos) }}<span class="un"> pontos</span></span>
+            </p>
+          } @else if (!c.voce && top().length) {
+            <p class="lista-fora">Você aparece aqui com o primeiro ponto do mês.</p>
+          }
+
+          <p class="j-quem">
+            <app-icone nome="olho" [tamanho]="16" />
+            Aqui aparecem só o Top 10, com o primeiro nome e a inicial de quem escolheu mostrar. Os
+            pontos de quem está fora dele os outros líderes não veem.
+          </p>
+        </section>
+      </div>
+    }
+
+    <div class="coluna c3">
+      <!-- Os créditos: a moeda da loja, que fica com você. -->
+      <section id="creditos" class="j-cartao creditos" aria-labelledby="creditos-titulo">
+        <h2 id="creditos-titulo" class="j-sobre">Seus créditos</h2>
+        <p class="saldo">
+          <app-icone nome="credito" [tamanho]="34" />
+          <strong>{{ fmt(c.creditos.saldo) }}</strong>
+          <span>{{ c.creditos.saldo === 1 ? 'crédito' : 'créditos' }} para trocar na Store</span>
+        </p>
+        @if (c.creditos.noMes) {
+          <p class="no-mes">+{{ fmt(c.creditos.noMes) }} em {{ c.mes }}</p>
+        }
+        <p class="j-texto">
+          Créditos são a moeda da Store. Cada {{ c.regras.pontosPorCredito }} pontos viram 1
+          crédito, e eles não zeram: os pontos recomeçam todo mês, os créditos vão se acumulando até
+          você trocar.
+        </p>
+
+        @if (itensDaStore().length) {
+          <h3 class="loja-titulo">Perto do seu saldo na Store</h3>
+          <ul class="itens-store">
+            @for (i of itensDaStore(); track i.id) {
+              <li>
+                <span class="item-icone" aria-hidden="true"
+                  ><app-icone [nome]="i.icone" [tamanho]="22"
+                /></span>
+                <span class="item-texto">
+                  <strong>{{ i.nome }}</strong>
+                  <span class="item-barra" aria-hidden="true"
+                    ><span [style.width.%]="progressoDoItem(i.preco)"></span
+                  ></span>
+                  <span class="item-falta">
+                    {{
+                      c.creditos.saldo >= i.preco
+                        ? 'Seus créditos já bastam'
+                        : 'Faltam ' + fmt(i.preco - c.creditos.saldo) + ' créditos'
+                    }}
+                  </span>
+                </span>
+                <span class="item-preco"
+                  ><app-icone nome="credito" [tamanho]="16" />{{ fmt(i.preco) }}</span
+                >
+              </li>
+            }
+          </ul>
+        }
+        <div class="j-acoes">
+          <a class="j-botao j-botao-cinza" routerLink="/portal-lider/store"
+            ><app-icone nome="sacola" [tamanho]="18" />Ver a Store</a
+          >
+        </div>
+        <p class="j-quem">
+          <app-icone nome="sacola" [tamanho]="16" />
+          Cada 10 pontos viram 1 crédito, e os créditos não vencem. A virada do mês zera os pontos
+          do ranking, não os créditos.
+        </p>
+      </section>
+
+      @if (c.ligado) {
+        <!-- Sua participação: o nome no Top 10 e quem vê o quê. -->
+        <section class="j-cartao participa" aria-labelledby="participa-titulo">
+          <h2 id="participa-titulo" class="j-sobre">Sua participação</h2>
+          <label class="chave">
+            <span class="chave-texto">
+              <strong>Mostrar meu nome no Top 10</strong>
+              <span>
+                Desligado, você continua pontuando e vendo a sua posição, mas no Top 10 aparece como
+                "{{ anonimo() }}".
+              </span>
+            </span>
+            <input
+              type="checkbox"
+              role="switch"
+              [checked]="comNome()"
+              [disabled]="salvandoNome()"
+              (change)="escolherNome($any($event.target).checked)"
+            />
+          </label>
+          @if (erroDoNome(); as erro) {
+            <p class="erro-nome" role="alert">
+              <app-icone nome="alerta" [tamanho]="16" />{{ erro }}
+            </p>
+          }
+          <p class="j-quem">
+            <app-icone nome="olho" [tamanho]="16" />
+            {{ quemVe() }}
+          </p>
+        </section>
+      }
+    </div>
+  </div>
+
+  <app-como-funciona-dialogo
+    #regras
+    [grupo]="c.grupo"
+    [nomeDoGrupo]="c.nomeDoGrupo"
+    [ligado]="c.ligado"
+    [valores]="c.regras"
+    [mes]="c.mes"
+    [diasNoMes]="c.diasNoMes"
+  />
+} @else if (erro() === 'sem-ranking') {
+  <div class="falha" role="alert">
+    <p>O ranking é dos líderes que fizeram o diagnóstico. Faça o seu para começar a pontuar.</p>
+    <a class="j-botao j-botao-verde" routerLink="/portal-lider">Voltar ao início</a>
+  </div>
+} @else if (erro()) {
+  <div class="falha" role="alert">
+    <p>Não deu para carregar o ranking agora. Confira a conexão e tente de novo.</p>
+    <button type="button" class="j-botao j-botao-verde" (click)="carregar()">Tentar de novo</button>
+  </div>
+} @else {
+  <div class="grade" aria-busy="true">
+    <p class="sr-only" role="status">Carregando o ranking</p>
+    <div class="esqueleto" aria-hidden="true"></div>
+  </div>
+}

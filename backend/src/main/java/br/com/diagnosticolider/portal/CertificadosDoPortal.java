@@ -179,6 +179,22 @@ public class CertificadosDoPortal {
 		return new DaPessoa(nomeNosCertificados(pessoa), List.copyOf(lista), pendentes);
 	}
 
+	/** Um certificado emitido, como o perfil da comunidade mostra: o conteúdo (o endereço), o nome dele e quando saiu. */
+	public record NoPerfil(String conteudo, String nome, Instant emitidoEm) {
+	}
+
+	/**
+	 * Os certificados já emitidos de uma conta, do mais recente para o mais antigo. O perfil da comunidade mostra os de
+	 * quem escolheu mostrar (a própria pessoa sempre vê os seus).
+	 */
+	@Transactional(readOnly = true)
+	public List<NoPerfil> emitidosDaConta(Long contaId) {
+		return certificados.findByContaIdOrderByConcluidoEmDescIdDesc(contaId)
+			.stream()
+			.map(c -> new NoPerfil(c.getConteudo(), c.getConteudoNome(), c.getEmitidoEm()))
+			.toList();
+	}
+
 	/**
 	 * Emite o certificado de um conteúdo (ou devolve o que já existe): confere a regra no servidor e
 	 * guarda o retrato de hoje, com o nome que a pessoa escolheu para os certificados. Sem cumprir a

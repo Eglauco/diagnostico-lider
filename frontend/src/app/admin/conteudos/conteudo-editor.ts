@@ -1,4 +1,13 @@
-import { Component, computed, effect, inject, input, linkedSignal, resource, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  linkedSignal,
+  resource,
+  signal,
+} from '@angular/core';
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 
@@ -6,9 +15,27 @@ import { problemaDe } from '../../api/diagnostico-api';
 import { numero } from '../../compartilhado/formatos';
 import { ConteudoCapa } from './conteudo-capa';
 import { ConteudoEstrutura } from './conteudo-estrutura';
-import { ConteudoDetalhe, ConteudosApi, DadosDoConteudo, ESTADOS, EstadoDoConteudo, FAIXAS_DO_CONTEUDO, FaixaDoConteudo, SeloDoConteudo } from './conteudos-api';
+import {
+  ConteudoDetalhe,
+  ConteudosApi,
+  DadosDoConteudo,
+  ESTADOS,
+  EstadoDoConteudo,
+  FAIXAS_DO_CONTEUDO,
+  FaixaDoConteudo,
+  LIMITE_DA_PERGUNTA_PARA_COMECAR,
+  SeloDoConteudo,
+} from './conteudos-api';
 
-const CLIMAS = ['Prático', 'Direto ao ponto', 'Com exercícios', 'Para aplicar amanhã', 'Inspirador', 'Provocador', 'Leve'];
+const CLIMAS = [
+  'Prático',
+  'Direto ao ponto',
+  'Com exercícios',
+  'Para aplicar amanhã',
+  'Inspirador',
+  'Provocador',
+  'Leve',
+];
 
 function dadosDe(c: ConteudoDetalhe): DadosDoConteudo {
   return {
@@ -25,15 +52,15 @@ function dadosDe(c: ConteudoDetalhe): DadosDoConteudo {
     selo: c.selo,
     original: c.original,
     popularidade: c.popularidade,
-    missao: c.missao,
     mentores: c.mentores.map((m) => m.id),
     trailer: c.trailer,
+    perguntaParaComecar: c.perguntaParaComecar || null,
   };
 }
 
 /**
  * O editor de um conteúdo: a publicação (com o que falta), a capa, os dados que o portal mostra e usa
- * para indicar o conteúdo (a categoria entre eles), os mentores, o trailer, o desafio prático, os módulos
+ * para indicar o conteúdo (a categoria entre eles), os mentores, o trailer, os módulos
  * e as aulas. Qualquer categoria tem tudo isso; com uma aula só, o portal toca o vídeo direto. Cada
  * parte salva separado; o que estava sendo editado numa parte fica quando outra é salva.
  */
@@ -55,12 +82,18 @@ export class ConteudoEditor {
   protected readonly faixasDoConteudo = FAIXAS_DO_CONTEUDO;
   protected readonly climas = CLIMAS;
   protected readonly numero = numero;
+  protected readonly limiteDaPergunta = LIMITE_DA_PERGUNTA_PARA_COMECAR;
 
-  private readonly carregado = resource({ params: () => Number(this.id()), loader: ({ params }) => this.api.detalhe(params) });
+  private readonly carregado = resource({
+    params: () => Number(this.id()),
+    loader: ({ params }) => this.api.detalhe(params),
+  });
   protected readonly mentores = resource({ loader: () => this.api.mentores() });
   /** Os temas criados no painel (aba Temas), na ordem de lá: pela dimensão do diagnóstico, depois pelo nome. */
   protected readonly temas = resource({ loader: () => this.api.temas() });
-  protected readonly temasDoCatalogo = computed(() => (this.temas.hasValue() ? this.temas.value().temas.map((t) => t.nome) : []));
+  protected readonly temasDoCatalogo = computed(() =>
+    this.temas.hasValue() ? this.temas.value().temas.map((t) => t.nome) : [],
+  );
   /** As categorias do cadastro, na ordem de lá (enquanto não chegam, só a do conteúdo, para o campo não ficar vazio). */
   protected readonly categorias = resource({ loader: () => this.api.categorias() });
   protected readonly opcoesDeCategoria = computed(() => {
@@ -70,12 +103,20 @@ export class ConteudoEditor {
   });
   protected readonly categoriaEscolhida = computed(() => {
     const id = this.dados()?.categoria;
-    return this.categorias.hasValue() ? (this.categorias.value().find((k) => k.id === id) ?? null) : null;
+    return this.categorias.hasValue()
+      ? (this.categorias.value().find((k) => k.id === id) ?? null)
+      : null;
   });
 
   /** O conteúdo como está no servidor (atualiza a cada parte salva). */
-  protected readonly conteudo = linkedSignal<ConteudoDetalhe | null>(() => (this.carregado.hasValue() ? this.carregado.value() : null));
-  protected readonly erroAoCarregar = computed(() => (this.carregado.error() ? (problemaDe(this.carregado.error()).detail ?? 'Não deu para abrir o conteúdo.') : null));
+  protected readonly conteudo = linkedSignal<ConteudoDetalhe | null>(() =>
+    this.carregado.hasValue() ? this.carregado.value() : null,
+  );
+  protected readonly erroAoCarregar = computed(() =>
+    this.carregado.error()
+      ? (problemaDe(this.carregado.error()).detail ?? 'Não deu para abrir o conteúdo.')
+      : null,
+  );
 
   // ---------------------------------------------------------------- os dados (cópia de trabalho)
   protected readonly dados = linkedSignal<ConteudoDetalhe | null, DadosDoConteudo | null>({
@@ -84,7 +125,8 @@ export class ConteudoEditor {
       if (!conteudo) return null;
       if (!anterior?.value || !anterior.source) return dadosDe(conteudo);
       // Outra parte salva: o que estava sendo editado aqui fica.
-      const estavaSujo = JSON.stringify(anterior.value) !== JSON.stringify(dadosDe(anterior.source));
+      const estavaSujo =
+        JSON.stringify(anterior.value) !== JSON.stringify(dadosDe(anterior.source));
       const salvou = JSON.stringify(anterior.value) === JSON.stringify(dadosDe(conteudo));
       return estavaSujo && !salvou ? anterior.value : dadosDe(conteudo);
     },
@@ -132,14 +174,22 @@ export class ConteudoEditor {
     const d = this.dados();
     if (!d) return;
     const atual = d[campo] as string[];
-    const nova = atual.includes(valor) ? atual.filter((v) => v !== valor) : atual.length >= maximo ? atual : [...atual, valor];
+    const nova = atual.includes(valor)
+      ? atual.filter((v) => v !== valor)
+      : atual.length >= maximo
+        ? atual
+        : [...atual, valor];
     this.alterar({ [campo]: nova } as Partial<DadosDoConteudo>);
   }
 
   protected alternarMentor(id: number): void {
     const d = this.dados();
     if (!d) return;
-    const nova = d.mentores.includes(id) ? d.mentores.filter((m) => m !== id) : d.mentores.length >= 4 ? d.mentores : [...d.mentores, id];
+    const nova = d.mentores.includes(id)
+      ? d.mentores.filter((m) => m !== id)
+      : d.mentores.length >= 4
+        ? d.mentores
+        : [...d.mentores, id];
     this.alterar({ mentores: nova });
   }
 
@@ -174,7 +224,12 @@ export class ConteudoEditor {
     this.errosDosDados.set({});
     this.erroDosDados.set(null);
     try {
-      const novo = await this.api.salvarDados(c.id, { ...d, premios: d.premios.map((p) => p.trim()).filter(Boolean), trailer: d.trailer?.trim() || null });
+      const novo = await this.api.salvarDados(c.id, {
+        ...d,
+        premios: d.premios.map((p) => p.trim()).filter(Boolean),
+        trailer: d.trailer?.trim() || null,
+        perguntaParaComecar: d.perguntaParaComecar?.trim() || null,
+      });
       this.dados.set(dadosDe(novo));
       this.conteudo.set(novo);
     } catch (e) {
@@ -192,7 +247,13 @@ export class ConteudoEditor {
     this.publicando.set(true);
     this.erroDaPublicacao.set(null);
     try {
-      this.conteudo.set(await this.api.publicar(c.id, estado, estado === 'EM_BREVE' ? this.estreia() || null : null));
+      this.conteudo.set(
+        await this.api.publicar(
+          c.id,
+          estado,
+          estado === 'EM_BREVE' ? this.estreia() || null : null,
+        ),
+      );
     } catch (e) {
       this.erroDaPublicacao.set(problemaDe(e).detail ?? 'Não deu para mudar a publicação.');
     } finally {
@@ -215,13 +276,18 @@ export class ConteudoEditor {
 
   protected dataPorExtenso(iso: string | null): string {
     if (!iso) return '';
-    return new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
+    return new Date(iso.length === 10 ? `${iso}T12:00:00` : iso).toLocaleDateString('pt-BR', {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    });
   }
 
   protected quando(iso: string): string {
     const d = new Date(iso);
     const dias = Math.floor((Date.now() - d.getTime()) / 86_400_000);
-    if (dias <= 0) return `hoje, às ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
+    if (dias <= 0)
+      return `hoje, às ${d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })}`;
     if (dias === 1) return 'ontem';
     return `há ${dias} dias`;
   }

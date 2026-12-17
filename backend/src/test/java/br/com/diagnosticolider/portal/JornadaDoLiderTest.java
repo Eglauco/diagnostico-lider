@@ -121,7 +121,7 @@ class JornadaDoLiderTest {
 
 	private static PortalService.Pessoa pessoa() {
 		return new PortalService.Pessoa(7L, EMAIL, "Simone Cardoso", true, false, false, "PLATO", "Platô", "Visibilidade",
-				"VISIBILIDADE", List.of(), "Vale Norte", false);
+				"VISIBILIDADE", List.of(), "Vale Norte", false, null, null);
 	}
 
 	private static Diagnostico diagnostico(UUID id, String em, int pontuacao, String faixa, UUID substituidoPor, String empresa) {

@@ -1,0 +1,250 @@
+<dialog
+  #dialogo
+  class="janela"
+  aria-labelledby="janela-titulo"
+  (close)="fechouADialogo()"
+  (click)="fecharPeloFundo($event)"
+>
+  <section class="painel">
+    <!-- A barra fixa: no celular, o voltar à esquerda; no computador, o ✕ à direita. -->
+    <header class="barra">
+      @if (!largo()) {
+        <button
+          type="button"
+          class="redondo"
+          [attr.aria-label]="naRoda() ? 'Voltar às conversas do conteúdo' : 'Voltar ao mural'"
+          (click)="fechar()"
+        >
+          <app-icone nome="seta-esquerda" [tamanho]="24" />
+        </button>
+      }
+      <p class="barra-titulo">Conversa</p>
+      @if (post(); as p) {
+        @if (estado.podeEscrever()) {
+          <button
+            type="button"
+            class="seguir"
+            [class.ligado]="p.seguindo"
+            [attr.aria-pressed]="p.seguindo"
+            (click)="seguir()"
+          >
+            <app-icone nome="sino" [tamanho]="18" />
+            {{ p.seguindo ? 'Seguindo' : 'Seguir' }}
+          </button>
+          <!-- O ⋯: no seu post, "Excluir"; no de um colega, "Denunciar" (o ritual da comunidade não tem). -->
+          @if (p.seu || p.autor) {
+            <div class="menu" (keydown.escape)="fecharMenuComEsc($event)">
+              <button
+                type="button"
+                class="redondo mais"
+                [attr.aria-label]="
+                  p.seu ? 'Mais opções da sua conversa' : 'Mais opções desta conversa'
+                "
+                [attr.aria-expanded]="menuAberto()"
+                (click)="menuAberto.set(!menuAberto())"
+              >
+                <app-icone nome="reticencias" [tamanho]="22" />
+              </button>
+              @if (menuAberto()) {
+                <div class="menu-painel">
+                  @if (p.seu) {
+                    <button type="button" class="perigo" (click)="pedirExclusao()">
+                      <app-icone nome="lixeira" [tamanho]="18" /> Excluir
+                    </button>
+                  } @else {
+                    <button type="button" (click)="pedirDenuncia()">
+                      <app-icone nome="bandeira" [tamanho]="18" /> Denunciar
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+          }
+        }
+      }
+      @if (largo()) {
+        <button type="button" class="redondo" aria-label="Fechar" (click)="fechar()">
+          <app-icone nome="fechar" [tamanho]="24" />
+        </button>
+      }
+    </header>
+
+    <div class="corpo">
+      @if (post(); as p) {
+        <div class="autor">
+          @if (p.autor; as a) {
+            <a
+              class="para-perfil-foto"
+              [routerLink]="['/portal-lider/comunidade/lider', a.codigo]"
+              tabindex="-1"
+              aria-hidden="true"
+            >
+              <app-avatar-da-comunidade
+                [nome]="a.nome"
+                [cor]="a.cor"
+                [foto]="estado.fotoDe(a)"
+                [tamanho]="48"
+              />
+            </a>
+            <div class="quem">
+              <h2 id="janela-titulo" class="nome">
+                <span class="sr-only">Conversa de</span>
+                <a
+                  class="para-perfil"
+                  [routerLink]="['/portal-lider/comunidade/lider', a.codigo]"
+                  >{{ a.nome }}</a
+                >
+              </h2>
+              @if (a.linha) {
+                <p class="linha">{{ a.linha }}</p>
+              }
+              <p class="linha">{{ quando(p.criadoEm) }}</p>
+            </div>
+          } @else {
+            <span class="icone-redondo" aria-hidden="true"
+              ><app-icone nome="calendario" [tamanho]="24"
+            /></span>
+            <div class="quem">
+              <h2 id="janela-titulo" class="nome">{{ tipos[p.tipo].rotulo }}</h2>
+              <p class="linha">Toda semana · {{ quando(p.criadoEm) }}</p>
+            </div>
+          }
+        </div>
+
+        <p class="texto" [class.grande]="p.tipo === 'ritual'">{{ p.texto }}</p>
+
+        <!-- A pergunta é a protagonista; embaixo, de que conteúdo ela fala. Leva às conversas dele; aberta lá, só diz qual é. -->
+        @if (conteudo(); as c) {
+          <app-sobre-o-conteudo [conteudo]="c" [link]="!naRoda()" (abriu)="saiuPorLink = true" />
+        }
+
+        <div class="contadores">
+          @if (reacao(); as r) {
+            <button
+              type="button"
+              class="acao"
+              [class.marcada]="p.reagiu"
+              [attr.aria-pressed]="estado.podeEscrever() ? p.reagiu : null"
+              [disabled]="!estado.podeEscrever()"
+              (click)="reagir()"
+            >
+              <app-icone [nome]="r.icone" [tamanho]="20" />
+              {{ r.rotulo }}
+              @if (r.total) {
+                <span class="numero">{{ fmt(r.total) }}</span>
+              }
+            </button>
+          }
+          <span class="n-respostas"
+            ><app-icone nome="conversa" [tamanho]="20" /> {{ respostas() }}</span
+          >
+        </div>
+        @if (falha(); as f) {
+          <p class="falha" role="alert"><app-icone nome="alerta" [tamanho]="16" /> {{ f }}</p>
+        }
+
+        @if (estado.podeEscrever()) {
+          @if (largo()) {
+            <app-campo-de-resposta
+              class="campo-no-corpo"
+              [postId]="p.id"
+              (respondeu)="respondeu($event)"
+            />
+          }
+        } @else if (estado.somenteLeitura()) {
+          <p class="c-so-leitura leitura">
+            <app-icone nome="olho" [tamanho]="18" /> Contas da equipe só leem a comunidade.
+          </p>
+        }
+
+        @if (completa(); as c) {
+          @if (c.lista.length) {
+            <h3 class="sr-only">Respostas</h3>
+            <app-respostas-da-conversa
+              [post]="c"
+              [nova]="nova()"
+              [(alvo)]="noFio"
+              (respondeu)="respondeu($event)"
+              (excluiu)="excluiuResposta()"
+            />
+          } @else {
+            <p class="vazio">
+              Ninguém respondeu ainda. Quem responde primeiro faz muita diferença: quem pergunta e
+              recebe resposta volta a participar.
+            </p>
+          }
+        } @else if (falhaAoLer(); as erro) {
+          <div class="c-erro" role="alert">
+            <p><app-icone nome="alerta" [tamanho]="18" /> {{ erro }}</p>
+            <button type="button" class="j-botao j-botao-cinza" (click)="ler()">
+              Tentar de novo
+            </button>
+          </div>
+        } @else {
+          <p class="c-carregando" role="status">
+            <span class="c-girando" aria-hidden="true"></span> Abrindo as respostas…
+          </p>
+        }
+        <p class="aviso">
+          <app-icone nome="cadeado" [tamanho]="16" /> {{ estado.comunidade().quemLe }}
+        </p>
+      } @else if (sumiu() || estado.sumico(postId()) === 'excluida') {
+        <h2 id="janela-titulo" class="sr-only">Conversa</h2>
+        <div class="sumiu">
+          <p class="sumiu-titulo">Esta conversa não está mais aqui</p>
+          <p class="vazio">
+            Quem escreveu pode ter excluído, ou ela é de outra comunidade. As outras conversas
+            continuam no mural.
+          </p>
+          <button type="button" class="j-botao j-botao-cinza" (click)="fechar()">
+            {{ naRoda() ? 'Voltar às conversas do conteúdo' : 'Voltar ao mural' }}
+          </button>
+        </div>
+      } @else if (falhaAoLer(); as erro) {
+        <h2 id="janela-titulo" class="sr-only">Conversa</h2>
+        <div class="c-erro" role="alert">
+          <p><app-icone nome="alerta" [tamanho]="18" /> {{ erro }}</p>
+          <button type="button" class="j-botao j-botao-cinza" (click)="ler()">
+            Tentar de novo
+          </button>
+        </div>
+      } @else {
+        <h2 id="janela-titulo" class="sr-only">Conversa</h2>
+        <!-- Abrindo pelo endereço (?post=): o lugar de quem escreveu e do texto, para nada pular quando chegar. -->
+        <div role="status">
+          <span class="sr-only">Abrindo a conversa…</span>
+          <div class="autor" aria-hidden="true">
+            <span class="c-esqueleto bola"></span>
+            <span class="c-esqueleto risco"></span>
+          </div>
+          <span class="c-esqueleto bloco" aria-hidden="true"></span>
+        </div>
+      }
+    </div>
+
+    @if (post(); as p) {
+      @if (estado.podeEscrever() && !largo()) {
+        <app-campo-de-resposta
+          class="preso"
+          [class.no-fio-aberto]="!!noFio()"
+          [postId]="p.id"
+          (respondeu)="respondeu($event)"
+        />
+      }
+    }
+  </section>
+
+  <p class="sr-only" role="status">{{ anuncio() }}</p>
+
+  @if (denunciando()) {
+    <app-denuncia-dialogo [denunciar]="enviarDenuncia" (fechou)="fechouDenuncia()" />
+  }
+  @if (excluindo()) {
+    <app-excluir-dialogo
+      oQue="post"
+      [excluir]="excluir"
+      (excluiu)="excluiuOPost()"
+      (fechou)="fechouExcluir()"
+    />
+  }
+</dialog>

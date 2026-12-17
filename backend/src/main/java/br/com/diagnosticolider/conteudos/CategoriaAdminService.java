@@ -29,7 +29,7 @@ public class CategoriaAdminService {
 
 	/** Os endereços que o portal já usa: uma categoria não pode ter um deles (a página dela não abriria). */
 	static final Set<String> RESERVADOS = Set.of("entrar", "criar-acesso", "esqueci-a-senha", "assistir", "avaliacao", "em-alta",
-			"minha-jornada", "temas", "mentores", "busca", "conta", "perfil", "categorias", "conteudos", "avisos", "descadastro");
+			"minha-jornada", "temas", "mentores", "busca", "conta", "perfil", "meu-perfil", "categorias", "conteudos", "avisos", "descadastro", "ranking", "store", "comunidade");
 
 	private final CategoriaRepository categorias;
 

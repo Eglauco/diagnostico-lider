@@ -1,0 +1,93 @@
+/* Os estados das telas da Comunidade que leem do servidor: abrindo (o esqueleto ocupa o lugar do que vem, para nada
+   pular), a falha (o que aconteceu e o "Tentar de novo") e a explicação para a equipe do painel, que só lê. Sem :host:
+   entra em qualquer componente (também nas janelas). */
+.c-esqueleto {
+  display: block;
+  border-radius: 18px;
+  background: var(--pl-superficie);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .c-esqueleto {
+    background: linear-gradient(
+        100deg,
+        var(--pl-superficie) 40%,
+        #26282c 50%,
+        var(--pl-superficie) 60%
+      )
+      0 0 / 220% 100%;
+    animation: brilho-comunidade 1.4s linear infinite;
+  }
+}
+@keyframes brilho-comunidade {
+  to {
+    background-position: -220% 0;
+  }
+}
+.c-carregando {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  margin: 16px 0 0;
+  color: var(--pl-texto-2);
+  font-size: 15px;
+}
+.c-girando {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: 2.5px solid rgba(255, 255, 255, 0.2);
+  border-top-color: var(--pl-destaque);
+  border-radius: 50%;
+  animation: girar-comunidade 800ms linear infinite;
+}
+@keyframes girar-comunidade {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .c-girando {
+    animation-duration: 2.4s;
+  }
+}
+.c-erro {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin: 16px 0 0;
+  padding: 16px;
+  border-radius: 14px;
+  background: rgba(255, 107, 107, 0.12);
+  color: #ffd2d2;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.c-erro p {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+}
+.c-erro app-icone {
+  flex: none;
+  margin-top: 2px;
+  color: #ff8a8a;
+}
+.c-so-leitura {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 20px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--pl-texto-2);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.c-so-leitura app-icone {
+  flex: none;
+  margin-top: 1px;
+}

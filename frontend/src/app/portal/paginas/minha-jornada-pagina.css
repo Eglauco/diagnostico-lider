@@ -1,5 +1,5 @@
 /* Minha jornada: o topo, a grade dos cartões (um embaixo do outro no celular; duas colunas no tablet;
-   três no computador, com o próximo passo largo) e, embaixo, os conteúdos e quem vê o quê. */
+   três no computador, com o próximo passo e a curva largos) e, embaixo, os conteúdos e quem vê o quê. */
 :host {
   display: block;
   padding-top: 10px;
@@ -42,7 +42,9 @@ app-primeiros-passos {
     margin-bottom: 20px;
   }
 }
+/* No tablet: o próximo passo e o ritmo lado a lado; as avaliações e a curva, cada uma na linha toda. */
 @media (min-width: 48rem) and (max-width: 79.99rem) {
+  .cartoes > app-cartao-das-avaliacoes,
   .cartoes > app-cartao-da-curva {
     grid-column: 1 / -1;
   }
@@ -58,8 +60,11 @@ app-primeiros-passos {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .cartoes > app-proximo-passo,
-  .sem-curva > app-cartao-das-avaliacoes {
+  .cartoes > app-cartao-da-curva {
     grid-column: span 2;
+  }
+  .sem-curva > app-cartao-das-avaliacoes {
+    grid-column: 1 / -1;
   }
 }
 .esqueleto {

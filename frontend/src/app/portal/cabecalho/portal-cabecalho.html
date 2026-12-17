@@ -106,13 +106,25 @@
         [attr.aria-expanded]="aberto() === 'perfil'"
         [attr.aria-label]="'Menu do perfil de ' + conta.primeiroNome()"
       >
-        <span class="pl-avatar" aria-hidden="true">{{ conta.pessoa()?.inicial }}</span>
+        <span class="pl-avatar" aria-hidden="true">
+          @if (conta.pessoa()?.foto; as foto) {
+            <img [src]="foto" alt="" width="128" height="128" />
+          } @else {
+            {{ conta.pessoa()?.inicial }}
+          }
+        </span>
         <app-icone nome="triangulo" [tamanho]="18" class="pl-seta-perfil" />
       </button>
       @if (aberto() === 'perfil') {
         <div class="pl-painel pl-painel-perfil" animate.enter="pl-painel-entra">
           <p class="pl-perfil-nome">
-            <span class="pl-avatar pl-avatar-pequeno" aria-hidden="true">{{ conta.pessoa()?.inicial }}</span>
+            <span class="pl-avatar pl-avatar-pequeno" aria-hidden="true">
+              @if (conta.pessoa()?.foto; as foto) {
+                <img [src]="foto" alt="" width="128" height="128" />
+              } @else {
+                {{ conta.pessoa()?.inicial }}
+              }
+            </span>
             <span>
               {{ conta.pessoa()?.nome }}
               <small>{{ conta.pessoa()?.email }}</small>
@@ -125,9 +137,10 @@
             </p>
           }
           <ul>
+            <li><a routerLink="/portal-lider/meu-perfil">Meu perfil</a></li>
             <li><a routerLink="/portal-lider/minha-jornada">Minha jornada</a></li>
             <li><a routerLink="/portal-lider/minha-jornada" fragment="minha-lista">Minha lista</a></li>
-            <li><a routerLink="/portal-lider/temas">Navegar por tema</a></li>
+            <li><a routerLink="/portal-lider/temas">Temas</a></li>
             <li><a routerLink="/portal-lider/mentores">Mentores</a></li>
             <li><a routerLink="/portal-lider/avisos/preferencias">Avisos e e-mails</a></li>
             <!-- Conta única: o gestor vai para o painel da empresa já conectado; a equipe do painel escolhe entre todas. -->

@@ -10,14 +10,10 @@ export type Faixa = 'TRAVADA' | 'PLATO' | 'ASCENSAO';
 export type Selo = 'Novidade' | 'Novo módulo' | 'Em breve';
 export type Nivel = 1 | 2 | 3;
 
-/**
- * Um vídeo: no Vimeo (o id e, nos não listados, o hash do link) ou de exemplo (o caminho no Pexels,
- * só nos trailers que vieram do catálogo de exemplo e ainda não foram trocados).
- */
+/** Um vídeo no Vimeo: o id e, nos não listados, o hash do link. */
 export interface Video {
   vimeo?: string | null;
   hash?: string | null;
-  exemplo?: string | null;
 }
 
 /** Um material de apoio da aula (PDF, Word, Excel ou PowerPoint). */
@@ -49,7 +45,7 @@ export interface Aula {
   minutos: number;
   segundos?: number;
   video?: Video | null;
-  /** A miniatura do vídeo no Vimeo. */
+  /** A miniatura do vídeo, copiada do Vimeo para a S3 ("arquivo:miniatura-…", nos endereços de imagens). */
   miniatura?: string | null;
   materiais?: Material[];
 }
@@ -83,7 +79,7 @@ export interface Titulo {
   categoria: string;
   nome: string;
   resumo: string;
-  /** A capa: "arquivo:…" (enviada no painel; os endereços vêm com o catálogo) ou o id de uma foto do Unsplash (photo-…). */
+  /** A capa: "arquivo:…" (enviada no painel para a S3; os endereços vêm com o catálogo). */
   foto: string;
   /** O trailer. */
   video: Video | null;
@@ -105,8 +101,6 @@ export interface Titulo {
   premios?: string[];
   /** Para os que ainda vão estrear ("15 de dezembro"). */
   estreia?: string | null;
-  /** O desafio prático, para fazer com o time. */
-  missao?: string | null;
   /** Quando entrou no portal (ISO 8601). */
   publicadoEm?: string | null;
 }
@@ -138,7 +132,8 @@ export interface FileiraPersonalizada {
 /** O marcador que o painel põe no nome de uma fileira no lugar do primeiro nome de quem vê. */
 export const MARCADOR_DO_NOME = '{nome}';
 
-const primeiraMaiuscula = (texto: string) => texto.charAt(0).toLocaleUpperCase('pt-BR') + texto.slice(1);
+const primeiraMaiuscula = (texto: string) =>
+  texto.charAt(0).toLocaleUpperCase('pt-BR') + texto.slice(1);
 
 /**
  * O texto do painel com o primeiro nome de quem vê no lugar de {nome} ("{nome}, comece por aqui" vira
@@ -216,7 +211,10 @@ export function iniciais(nome: string): string {
  * O botão grande de um mentor (na página dele e no carrossel da tela Mentores): continuar um conteúdo
  * dele que a pessoa começou; senão, assistir o mais visto. Nulo quando nenhum conteúdo dele estreou.
  */
-export function principalDoMentor(conteudos: Titulo[], continuar: Titulo[]): { titulo: Titulo; continuar: boolean } | null {
+export function principalDoMentor(
+  conteudos: Titulo[],
+  continuar: Titulo[],
+): { titulo: Titulo; continuar: boolean } | null {
   const disponiveis = conteudos.filter(disponivel);
   const ids = new Set(disponiveis.map((t) => t.id));
   const comecado = continuar.find((t) => ids.has(t.id));
@@ -249,9 +247,6 @@ export const NIVEIS: Record<Nivel, string> = {
 
 /** Até quantos dias depois de entrar no portal um título ainda é novidade. */
 const DIAS_DE_NOVIDADE = 45;
-
-/** O endereço de um vídeo de exemplo (Pexels). */
-export const urlDoVideo = (caminho: string) => `https://videos.pexels.com/video-files/${caminho}`;
 
 export const aulasDe = (t: Titulo): Aula[] => t.modulos?.flatMap((m) => m.aulas) ?? [];
 
@@ -291,7 +286,9 @@ export function ehNovidade(t: Titulo, agora = Date.now()): boolean {
 
 /** Os mais novos primeiro (pela data de entrada no portal; sem ela, pelo ano). */
 export const maisNovos = (a: Titulo, b: Titulo) =>
-  (b.publicadoEm ?? '').localeCompare(a.publicadoEm ?? '') || b.ano - a.ano || b.popularidade - a.popularidade;
+  (b.publicadoEm ?? '').localeCompare(a.publicadoEm ?? '') ||
+  b.ano - a.ano ||
+  b.popularidade - a.popularidade;
 
 export function minutosTotais(t: Titulo): number {
   return t.minutos ?? aulasDe(t).reduce((soma, a) => soma + a.minutos, 0);
@@ -320,38 +317,37 @@ export function nomeDaCategoria(t: Titulo, categorias: readonly Categoria[]): st
 
 /** "Trilhas" no meio da frase: "trilhas". Uma sigla ("MBA") fica como está. */
 export function noMeioDaFrase(texto: string): string {
-  return /^\p{Lu}{2}/u.test(texto) ? texto : texto.charAt(0).toLocaleLowerCase('pt-BR') + texto.slice(1);
+  return /^\p{Lu}{2}/u.test(texto)
+    ? texto
+    : texto.charAt(0).toLocaleLowerCase('pt-BR') + texto.slice(1);
 }
 
 /** Pensado para a faixa da pessoa (quem não fez o diagnóstico, como o gestor, não tem faixa). */
-export const indicadoPara = (t: Titulo, faixa: Faixa | null | undefined) => !!faixa && t.faixas.includes(faixa);
+export const indicadoPara = (t: Titulo, faixa: Faixa | null | undefined) =>
+  !!faixa && t.faixas.includes(faixa);
 
 /** O módulo de uma aula. */
-export const moduloDa = (t: Titulo, aula: Aula): Modulo | null => t.modulos?.find((m) => m.aulas.includes(aula)) ?? null;
+export const moduloDa = (t: Titulo, aula: Aula): Modulo | null =>
+  t.modulos?.find((m) => m.aulas.includes(aula)) ?? null;
 
 /** "M1:A3" nos conteúdos com mais de uma aula (o de um vídeo só não mostra rótulo). */
 export function rotuloDaAula(t: Titulo, aula: Aula): string {
   return umVideoSo(t) ? '' : `M${moduloDa(t, aula)?.numero ?? 1}:A${aula.numero}`;
 }
 
-/**
- * A capa de cada aula: a miniatura do vídeo no Vimeo; sem ela, a foto do título (as do Unsplash com
- * outro enquadramento a cada aula).
- */
+/** A capa de cada aula: a miniatura do vídeo (copiada do Vimeo para a S3); sem ela, a capa do título. */
 export function fotoDaAula(t: Titulo, aula: Aula): string {
-  if (aula.miniatura) return aula.miniatura;
-  if (!t.foto.startsWith('photo-')) return `${t.foto}?ar=16:9`;
-  const n = aulasDe(t).findIndex((a) => a.id === aula.id);
-  const x = (0.25 + (n % 4) * 0.17).toFixed(2);
-  const zoom = (1.15 + (n % 3) * 0.25).toFixed(2);
-  return `${t.foto}?ar=16:9&crop=focalpoint&fp-x=${x}&fp-y=0.45&fp-z=${zoom}`;
+  return aula.miniatura || `${t.foto}?ar=16:9`;
 }
 
 /** Títulos parecidos: os que dividem mais temas, depois os mais vistos. */
 export function semelhantes(t: Titulo, lista: Titulo[], quantos = 9): Titulo[] {
   return lista
     .filter((outro) => outro.id !== t.id)
-    .map((outro) => ({ outro, comuns: outro.temas.filter((tema) => t.temas.includes(tema)).length }))
+    .map((outro) => ({
+      outro,
+      comuns: outro.temas.filter((tema) => t.temas.includes(tema)).length,
+    }))
     .sort((a, b) => b.comuns - a.comuns || b.outro.popularidade - a.outro.popularidade)
     .slice(0, quantos)
     .map(({ outro }) => outro);
@@ -359,11 +355,7 @@ export function semelhantes(t: Titulo, lista: Titulo[], quantos = 9): Titulo[] {
 
 /** Tira acentos e caixa, para a busca achar "lideranca" e "Liderança". */
 export const normalizar = (texto: string) =>
-  texto
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase()
-    .trim();
+  texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
 export function buscar(termo: string, lista: Titulo[]): Titulo[] {
   const partes = normalizar(termo).split(/\s+/).filter(Boolean);
@@ -371,7 +363,14 @@ export function buscar(termo: string, lista: Titulo[]): Titulo[] {
   return lista
     .filter((t) => {
       const texto = normalizar(
-        [t.nome, t.resumo, ...t.temas, ...t.clima, ...t.mentores, ...aulasDe(t).map((a) => a.nome)].join(' '),
+        [
+          t.nome,
+          t.resumo,
+          ...t.temas,
+          ...t.clima,
+          ...t.mentores,
+          ...aulasDe(t).map((a) => a.nome),
+        ].join(' '),
       );
       return partes.every((p) => texto.includes(p));
     })
@@ -388,6 +387,7 @@ export function formatoDo(material: Material): string {
 
 /** "2,4 MB" ou "380 KB". */
 export function tamanhoDoArquivo(bytes: number): string {
-  if (bytes >= 1_000_000) return `${(bytes / 1_000_000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} MB`;
+  if (bytes >= 1_000_000)
+    return `${(bytes / 1_000_000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} MB`;
   return `${Math.max(1, Math.round(bytes / 1000))} KB`;
 }

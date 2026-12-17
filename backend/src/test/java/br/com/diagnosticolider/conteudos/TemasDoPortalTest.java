@@ -157,7 +157,7 @@ class TemasDoPortalTest {
 
 	private static Conteudo conteudo(String slug, String... temas) {
 		Conteudo c = new Conteudo(new Categoria("trilhas", 1, Instant.EPOCH), slug, slug, 2026, Instant.EPOCH, "Teste");
-		c.dados(slug, slug, "", 2026, 1, List.of(temas), List.of(), List.of(), List.of(), null, false, 0, "");
+		c.dados(slug, slug, "", 2026, 1, List.of(temas), List.of(), List.of(), List.of(), null, false, 0);
 		return c;
 	}
 

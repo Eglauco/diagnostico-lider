@@ -1,0 +1,134 @@
+/* O painel da Comunidade: as peças comuns às duas abas. */
+
+.sobretitulo {
+  color: var(--color-abeto-2);
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.conta {
+  display: inline-grid;
+  min-width: 22px;
+  height: 22px;
+  place-items: center;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--color-abeto);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* A comunidade de onde veio (a empresa ou a Comunidade aberta). */
+.tag {
+  display: inline-flex;
+  min-height: 24px;
+  align-items: center;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: var(--color-nevoa);
+  box-shadow: inset 0 0 0 1px var(--color-linha);
+  color: var(--color-abeto);
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.detalhes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  color: var(--color-abeto-2);
+  font-size: 13.5px;
+  line-height: 1.35;
+}
+.com-icone {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+/* O cartão branco de cada pergunta, denúncia e contestação. */
+.caixa {
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px rgb(210 221 216 / 0.8);
+  padding: 18px 16px;
+}
+@media (min-width: 640px) {
+  .caixa {
+    padding: 22px 24px;
+  }
+}
+.caixa:focus-visible,
+.focavel:focus-visible {
+  outline: 2px solid var(--color-abeto);
+  outline-offset: 3px;
+}
+
+/* Os botões de texto (Desfazer, Ver nas respondidas): 48 px de alvo. */
+.botao-texto {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  border-radius: 12px;
+  color: var(--color-abeto);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--color-linha);
+  text-underline-offset: 4px;
+}
+.botao-texto:hover {
+  text-decoration-color: var(--color-abeto);
+}
+.botao-texto:focus-visible {
+  outline: 2px solid var(--color-abeto);
+  outline-offset: 2px;
+}
+
+/* Confirmado: a resposta publicada ou a decisão registrada. */
+.feito {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 12px 16px;
+  border-radius: 18px;
+  background: var(--color-ascensao-suave);
+  color: #135c3d;
+  font-size: 15px;
+}
+.feito p {
+  display: flex;
+  flex: 1 1 16rem;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+.feito .botao-texto {
+  color: #135c3d;
+  text-decoration-color: rgb(19 92 61 / 0.4);
+}
+
+/* No computador: o resumo à esquerda, preso enquanto a lista rola à direita, numa largura boa de ler. */
+@media (min-width: 1024px) {
+  .colunas {
+    display: grid;
+    grid-template-columns: minmax(0, 21rem) minmax(0, 1fr);
+    align-items: start;
+    gap: 32px;
+  }
+  .lateral {
+    position: sticky;
+    top: 88px;
+  }
+}
+@media (min-width: 1280px) {
+  .colunas {
+    grid-template-columns: minmax(0, 23rem) minmax(0, 54rem);
+    gap: 40px;
+  }
+}

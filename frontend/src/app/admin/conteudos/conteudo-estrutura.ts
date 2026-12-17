@@ -118,7 +118,7 @@ export class ConteudoEstrutura {
   // ---------------------------------------------------------------- aulas
   protected adicionarAula(mi: number): void {
     this.modulos.update((ms) =>
-      ms.map((m, i) => (i === mi ? { ...m, aulas: [...m.aulas, { id: null, chave: chave(), nome: '', resumo: '', vimeo: null, segundos: 0, miniatura: null, materiais: [] }] } : m)),
+      ms.map((m, i) => (i === mi ? { ...m, aulas: [...m.aulas, { id: null, chave: chave(), nome: '', resumo: '', vimeo: null, segundos: 0, miniatura: null, miniaturaUrl: null, materiais: [] }] } : m)),
     );
   }
 
@@ -150,7 +150,7 @@ export class ConteudoEstrutura {
 
   /** Mudou o link: a duração e a imagem antigas não valem mais até a busca no Vimeo. */
   protected mudarLink(mi: number, ai: number, link: string): void {
-    this.alterarAula(mi, ai, { vimeo: link, segundos: 0, miniatura: null });
+    this.alterarAula(mi, ai, { vimeo: link, segundos: 0, miniatura: null, miniaturaUrl: null });
   }
 
   /** Pergunta ao Vimeo a duração, a imagem e o título (que vira o nome, se a aula ainda não tem). */
@@ -169,6 +169,7 @@ export class ConteudoEstrutura {
         vimeo: info.link,
         segundos: info.segundos,
         miniatura: info.miniatura,
+        miniaturaUrl: info.miniaturaUrl,
         nome: atual.nome.trim() ? atual.nome : (info.titulo ?? ''),
       });
     } catch (e) {

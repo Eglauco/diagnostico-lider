@@ -10,8 +10,10 @@
  * férias e meses mais fortes e mais fracos, para a aba Ritmo de estudo mostrar o mês, o semestre e o ano.
  *
  * As datas são relativas a hoje (o uso termina ontem): rodar de novo apaga a empresa de teste e cria
- * tudo outra vez. Só para o banco local: os e-mails são @valenorte.example (não existem) e a empresa
- * não tem gestor nem prazo, então nenhum e-mail automático sai para ela.
+ * tudo outra vez. Os e-mails são @valenorte.example (não existem) e a empresa não tem gestor nem prazo,
+ * então nenhum e-mail automático sai para ela. Com --producao, os dados vão para o banco do Railway
+ * (pelo railway ssh no serviço Postgres), para o cliente testar o produto cheio; as senhas vão para
+ * acesso-de-teste-producao.txt (também fora do git), e as do banco local continuam as mesmas.
  *
  * Para ver a Minha jornada cheia, entre no portal como Clara Vasconcelos, a líder de demonstração (mais
  * de um ano de portal, a meta da semana, pausas, horário de estudo, três diagnósticos, avaliações
@@ -22,6 +24,7 @@
  *   node scripts/dados-de-teste/popular.mjs --seu-email voce@exemplo.com   cria (ou recria)
  *   node scripts/dados-de-teste/popular.mjs --limpar                       só apaga
  *   node scripts/dados-de-teste/popular.mjs --sql [--seu-email ...]        mostra o SQL, sem rodar
+ *   node scripts/dados-de-teste/popular.mjs --producao [--limpar|--sql]   o mesmo, no banco de produção
  *
  * --seu-email (opcional): você entra como um dos líderes da empresa. A aba mostra o uso de verdade da
  * sua conta do portal (o script não mexe nela) e o gestor deixa duas indicações para você.
@@ -217,8 +220,13 @@ const DEMO = {
 };
 /** O código do certificado: o alfabeto e o tamanho de CertificadosDoPortal. */
 const ALFABETO_DO_CERTIFICADO = '23456789BCDFGHJKMNPQRSTVWXZ';
-/** As senhas de verdade das contas de teste (fora do git): rodar de novo troca as senhas. */
-const ACESSO = join(dirname(fileURLToPath(import.meta.url)), 'acesso-de-teste.txt');
+/** --producao: o banco do Railway, pelo railway ssh no serviço Postgres (o projeto pode vir de RAILWAY_PROJETO). */
+const PRODUCAO = process.argv.includes('--producao');
+const RAILWAY = { projeto: process.env.RAILWAY_PROJETO ?? '81753154-adda-4a24-9a6a-085b73a993cd', ambiente: 'production', servico: 'Postgres' };
+/** Onde a líder de demonstração entra. */
+const ENDERECO = PRODUCAO ? 'https://diagnostico-lider-production.up.railway.app' : 'http://localhost:4200';
+/** As senhas de verdade das contas de teste (fora do git): rodar de novo troca as senhas. Produção tem o arquivo dela. */
+const ACESSO = join(dirname(fileURLToPath(import.meta.url)), PRODUCAO ? 'acesso-de-teste-producao.txt' : 'acesso-de-teste.txt');
 
 // =================================================================== argumentos e banco
 
@@ -232,6 +240,8 @@ const SO_LIMPAR = args.includes('--limpar');
 const SO_SQL = args.includes('--sql');
 const SEU_EMAIL = (opcao('--seu-email') ?? '').trim().toLowerCase() || null;
 if (SEU_EMAIL && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(SEU_EMAIL)) sair(`E-mail inválido em --seu-email: ${SEU_EMAIL}`);
+// Em produção, a conta de uma pessoa de verdade não entra nos dados de teste (nem ganha indicações).
+if (PRODUCAO && SEU_EMAIL) sair('Em produção, sem --seu-email: os dados de teste não usam contas de verdade.');
 
 function acharPsql() {
   if (process.env.PSQL) return process.env.PSQL;
@@ -260,15 +270,34 @@ function sair(mensagem) {
   process.exit(1);
 }
 
-/** Roda o SQL no psql (numa transação, parando no primeiro erro) e devolve a saída. */
+/** O CLI do Railway: o railway.exe que o npm instala (o "railway" do PATH é um atalho .cmd, que o spawn não roda). */
+function acharRailway() {
+  if (process.env.RAILWAY) return process.env.RAILWAY;
+  const global = join(dirname(process.execPath), 'node_modules', '@railway', 'cli', 'bin', 'railway.exe');
+  return existsSync(global) ? global : 'railway';
+}
+
+/**
+ * Roda o SQL no psql (numa transação, parando no primeiro erro) e devolve a saída. Em produção, o psql é o
+ * do contêiner do Postgres (o railway ssh devolve o código de saída dele, e o aviso da chave SSH vai para o
+ * stderr); o SQL vai pela entrada padrão, sem limite de tamanho.
+ */
 function psql(sql, { consulta = false } = {}) {
-  const r = spawnSync(PSQL, ['-X', '-q', '-v', 'ON_ERROR_STOP=1', ...(consulta ? ['-A', '-t'] : []), '-f', '-'], {
-    input: sql,
+  const opcoes = ['-X', '-q', '-v', 'ON_ERROR_STOP=1', ...(consulta ? ['-A', '-t'] : []), '-f', '-'];
+  const [comando, argumentos, entrada] = PRODUCAO
+    ? [
+        acharRailway(),
+        ['ssh', '-p', RAILWAY.projeto, '-e', RAILWAY.ambiente, '-s', RAILWAY.servico, '--', 'psql', '-h', 'localhost', ...opcoes],
+        `set client_encoding = 'UTF8';\n${sql}`,
+      ]
+    : [PSQL, opcoes, sql];
+  const r = spawnSync(comando, argumentos, {
+    input: entrada,
     env: AMBIENTE,
     encoding: 'utf8',
     maxBuffer: 256 * 1024 * 1024,
   });
-  if (r.error) sair(`Não deu para rodar o psql (${PSQL}): ${r.error.message}`);
+  if (r.error) sair(`Não deu para rodar o psql (${comando}): ${r.error.message}`);
   if (r.status !== 0) sair(`O psql parou com erro:\n${r.stderr}`);
   return r.stdout;
 }
@@ -1581,7 +1610,7 @@ function dadosDoPortal(l) {
     'avaliacoes', ${texto(JSON.stringify(Object.fromEntries(l.avaliacoes)))}::jsonb,
     'progresso', ${progresso.length ? `jsonb_build_object(${progresso.join(', ')})` : "'{}'::jsonb"},
     'provas', ${provas.length ? provas.join(' || ') : "'{}'::jsonb"},
-    'lembretes', '[]'::jsonb, 'desafios', '{}'::jsonb, 'avisos', ${texto(JSON.stringify(l.avisos ?? []))}::jsonb${
+    'lembretes', '[]'::jsonb, 'avisos', ${texto(JSON.stringify(l.avisos ?? []))}::jsonb${
       l.jornada ? `, 'jornada', ${texto(JSON.stringify(l.jornada))}::jsonb` : ''
     })::text`;
 }
@@ -1664,10 +1693,10 @@ if (acessos.length) {
   writeFileSync(
     ACESSO,
     [
-      'Acesso de teste ao Portal do Líder (só o banco local; este arquivo fica fora do git)',
-      `Criado por scripts/dados-de-teste/popular.mjs em ${agora}. Rodar o script de novo troca as senhas.`,
+      `Acesso de teste ao Portal do Líder (${PRODUCAO ? 'produção' : 'só o banco local'}; este arquivo fica fora do git)`,
+      `Criado por scripts/dados-de-teste/popular.mjs${PRODUCAO ? ' --producao' : ''} em ${agora}. Rodar o script de novo troca as senhas.`,
       '',
-      'Entre em http://localhost:4200/portal-lider/entrar com o e-mail e a senha.',
+      `Entre em ${ENDERECO}/portal-lider/entrar com o e-mail e a senha.`,
       '',
       ...acessos.flatMap((a) => [
         a.l.demo

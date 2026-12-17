@@ -62,6 +62,8 @@ const DESENHOS = {
   cadeado: { tracos: ['M6 10.5h12v9.5H6z', 'M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5'] },
   envelope: { tracos: ['M3.5 6h17v12h-17z', 'M4 6.5l8 6.5 8-6.5'] },
   baixar: { tracos: ['M12 4.5v10', 'M7.5 10.5l4.5 4.5 4.5-4.5', 'M5 19.5h14'] },
+  camera: { tracos: ['M3.8 8.3h3.3l1.6-2.6h6.6l1.6 2.6h3.3v11H3.8z', 'M12 10.7a3.3 3.3 0 1 0 0 6.6 3.3 3.3 0 0 0 0-6.6z'] },
+  lixeira: { tracos: ['M4.8 7h14.4', 'M9.5 7V4.8h5V7', 'M6.8 7l.9 12.4h8.6l.9-12.4', 'M10.3 10.6v5.6', 'M13.7 10.6v5.6'] },
   clipe: { tracos: ['M16.5 7.5l-7.3 7.3a1.7 1.7 0 0 0 2.4 2.4l7.3-7.3a3.4 3.4 0 0 0-4.8-4.8l-7.4 7.4a5.1 5.1 0 0 0 7.2 7.2l5.6-5.6'] },
   /** A avaliação do módulo: duas perguntas feitas e uma por fazer. */
   prova: { tracos: ['M4.5 6.8l1.6 1.6 2.6-2.8', 'M11.5 7.2h8', 'M4.5 12.4l1.6 1.6 2.6-2.8', 'M11.5 12.8h8', 'M5 18.4h3', 'M11.5 18.4h8'] },
@@ -98,6 +100,64 @@ const DESENHOS = {
     tracos: ['M3.5 16.5c2.6 0 3.7-2.4 5.7-4s4.3-1.5 6.3-2.5 2.7-2.5 3.7-3.5'],
     cheios: ['M19.6 4.3a2.1 2.1 0 1 0 0 4.2 2.1 2.1 0 0 0 0-4.2z'],
   },
+  /** O ranking (protótipo): o troféu, o crédito (a moeda da loja) e o presente (os brindes). */
+  trofeu: {
+    tracos: [
+      'M7.5 4h9v5.5a4.5 4.5 0 0 1-9 0z',
+      'M7.5 6H4.5v1.5a3 3 0 0 0 3 3',
+      'M16.5 6h3v1.5a3 3 0 0 1-3 3',
+      'M12 14v3.5',
+      'M8.5 20h7',
+      'M9.5 20l.5-2.5h4l.5 2.5',
+    ],
+  },
+  /** Uma moeda com o "C" de crédito. */
+  credito: {
+    tracos: ['M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17z', 'M14.7 9.4a3.7 3.7 0 1 0 0 5.2'],
+  },
+  presente: {
+    tracos: ['M4.5 9.5h15v3h-15z', 'M5.5 12.5h13V20h-13z', 'M12 9.5V20', 'M12 9.5C10.5 6 7 5.5 7 7.5s3 2 5 2', 'M12 9.5c1.5-3.5 5-4 5-2s-3 2-5 2'],
+  },
+  /** A Store (protótipo): a sacola, a meta, os itens do catálogo, a entrega e o relógio dos prazos. */
+  sacola: { tracos: ['M5.5 8h13l-1 12.5h-11z', 'M9 8V6.5a3 3 0 0 1 6 0V8'] },
+  alvo: {
+    tracos: ['M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17z', 'M12 7.8a4.2 4.2 0 1 0 0 8.4 4.2 4.2 0 0 0 0-8.4z'],
+    cheios: ['M12 10.6a1.4 1.4 0 1 0 0 2.8 1.4 1.4 0 0 0 0-2.8z'],
+  },
+  microfone: {
+    tracos: ['M12 3.5a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0v-5a3 3 0 0 0-3-3z', 'M6 11.5a6 6 0 0 0 12 0', 'M12 17.5v3', 'M9 20.5h6'],
+  },
+  livro: {
+    tracos: ['M4 5.5c2.7-1.2 5.3-1 8 .7v13c-2.7-1.7-5.3-1.9-8-.7z', 'M20 5.5c-2.7-1.2-5.3-1-8 .7v13c2.7-1.7 5.3-1.9 8-.7z'],
+  },
+  caderno: { tracos: ['M6.5 3.5h11a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1h-11z', 'M9.5 3.5v17', 'M4.5 7.5h4', 'M4.5 12h4', 'M4.5 16.5h4'] },
+  arquivo: { tracos: ['M6.5 3.5h7l4 4v13h-11z', 'M13.5 3.5v4h4', 'M9 12.5h6', 'M9 16h6'] },
+  pessoas: {
+    tracos: [
+      'M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z',
+      'M3.5 19.5a5.5 5.5 0 0 1 11 0',
+      'M16 11a2.5 2.5 0 1 0 0-5',
+      'M17 14.2a4.8 4.8 0 0 1 3.5 4.8',
+    ],
+  },
+  pessoa: { tracos: ['M12 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z', 'M5 20a7 7 0 0 1 14 0'] },
+  conversa: { tracos: ['M3.5 5h11v8H8l-3.5 3v-3h-1z', 'M14.5 9h6v8h-1v3l-3.5-3H11v-4'] },
+  caminhao: {
+    tracos: [
+      'M3 6.5h11v10H3z',
+      'M14 10h4l3 3.2v3.3h-7',
+      'M7 19.3a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6z',
+      'M17.5 19.3a1.8 1.8 0 1 0 0-3.6 1.8 1.8 0 0 0 0 3.6z',
+    ],
+  },
+  relogio: { tracos: ['M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17z', 'M12 7.5V12l3 2'] },
+  raio: { tracos: ['M13 3.5L5.5 13.5H12l-1 7 7.5-10H12z'] },
+  copiar: { tracos: ['M9 9h10.5v10.5H9z', 'M15 9V4.5H4.5V15H9'] },
+  devolver: { tracos: ['M9 14.5L4.5 10 9 5.5', 'M4.5 10h10a5 5 0 0 1 0 10h-3'] },
+  seta: { tracos: ['M5 12h14', 'M13 6l6 6-6 6'] },
+  predio: { tracos: ['M5 20.5v-16h9v16', 'M14 9.5h5v11', 'M3.5 20.5h17', 'M8 8h3', 'M8 11.5h3', 'M8 15h3', 'M16.5 13h0', 'M16.5 16.5h0'] },
+  maleta: { tracos: ['M4 8h16v11.5H4z', 'M9 8V5.5h6V8', 'M4 13h16'] },
+  lapis: { tracos: ['M15.5 4.5l4 4L9 19H5v-4z', 'M13.5 6.5l4 4'] },
 } satisfies Record<string, Desenho>;
 
 export type NomeDoIcone = keyof typeof DESENHOS;

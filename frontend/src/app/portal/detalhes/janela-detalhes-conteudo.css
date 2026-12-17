@@ -1,4 +1,4 @@
-/* O que vem com o conteúdo: a avaliação de cada módulo, o desafio prático, os materiais de apoio e quem ensina. */
+/* O que vem com o conteúdo: a avaliação de cada módulo, os materiais de apoio e quem ensina. */
 .pl-prova {
   display: flex;
   flex-wrap: wrap;
@@ -34,43 +34,6 @@
   height: 48px;
   padding: 0 20px;
   font-size: 15px;
-}
-
-/* O desafio prático: a missão do conteúdo, para fazer no trabalho. */
-.pl-desafio {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 16px;
-  padding: 22px 22px 22px 18px;
-  border-radius: 12px;
-  background: linear-gradient(135deg, rgba(47, 203, 107, 0.16), rgba(47, 203, 107, 0.04) 60%), #24262a;
-  box-shadow: inset 0 0 0 1px rgba(47, 203, 107, 0.28);
-}
-.pl-desafio-icone {
-  color: var(--pl-destaque);
-}
-.pl-desafio-texto h3 {
-  margin: 2px 0 8px;
-  font-size: 20px;
-}
-.pl-desafio-texto p {
-  margin: 0 0 16px;
-  font-size: 15.5px;
-  line-height: 1.5;
-}
-.pl-desafio-botao {
-  height: 48px;
-  padding: 0 20px 0 14px;
-  background: #fff;
-  color: #0b0b0c;
-  font-size: 15px;
-}
-.pl-desafio-botao:hover {
-  background: rgba(255, 255, 255, 0.82);
-}
-.pl-desafio.feito .pl-desafio-botao {
-  background: var(--pl-destaque);
-  color: var(--pl-sobre-destaque);
 }
 
 .pl-materiais {
@@ -208,6 +171,11 @@
   color: var(--pl-texto-2);
   font-size: 14px;
   line-height: 1.45;
+}
+
+/* O lugar das conversas antes de elas carregarem (o mesmo tamanho da pergunta para começar). */
+.pl-conversas-reserva {
+  min-height: 160px;
 }
 
 @media (max-width: 699px) {

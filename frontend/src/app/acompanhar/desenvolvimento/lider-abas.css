@@ -131,14 +131,6 @@ li + li > .acao-pdi {
 .caixa.caixa-redonda {
   margin-top: 0;
 }
-.relato-lider {
-  padding: 10px 12px;
-  border-left: 3px solid var(--color-ascensao);
-  border-radius: 4px 14px 14px 4px;
-  background: var(--color-nevoa-2);
-  font-size: 14.5px;
-  line-height: 1.45;
-}
 
 /* A régua do nível: cinco blocos; o esperado para o cargo tem o contorno âmbar. */
 .regua-nivel {
@@ -161,8 +153,7 @@ li + li > .acao-pdi {
   padding: 18px;
   border-radius: 22px;
   background:
-    radial-gradient(110% 80% at 100% 0%, rgb(47 203 107 / 0.2), transparent 60%),
-    var(--color-abeto);
+    radial-gradient(110% 80% at 100% 0%, rgb(47 203 107 / 0.2), transparent 60%), var(--color-abeto);
   color: #fff;
 }
 .trilho-nivel {

@@ -8,12 +8,12 @@ import { AgendarDialogo } from './agendar-dialogo';
 import { BarrasDasSemanas } from './barras-das-semanas';
 import { SemanaDaJornada, tempo } from './contas-da-jornada';
 
-/** Quem vê o ritmo: a empresa vê o tempo, os dias e os horários; a meta e o horário agendado, só a pessoa. */
+/** Quem vê o ritmo: a empresa vê o tempo, os dias e os horários; o horário agendado, só a pessoa. */
 export function quemVeORitmo(empresas: string[]): string {
   const empresa = empresas[0];
   return empresa
-    ? `${empresa} vê seu tempo assistindo às aulas, os dias e os horários. Sua meta e seu horário agendado, só você.`
-    : 'Só você vê seu ritmo, sua meta e seu horário agendado.';
+    ? `${empresa} vê seu tempo assistindo às aulas, os dias e os horários. Seu horário agendado, só você.`
+    : 'Só você vê seu ritmo e seu horário agendado.';
 }
 
 /** Seu ritmo na Minha jornada: a frase de quando a pessoa estuda, as últimas 8 semanas e o horário na agenda. */

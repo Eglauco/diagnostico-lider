@@ -1,0 +1,147 @@
+@let p = post();
+@if (denunciado()) {
+  <!-- data-conversa: a janela da conversa fechada depois da denúncia devolve o foco para cá. -->
+  <p class="oculto" role="status" tabindex="-1" [attr.data-conversa]="p.id">
+    <app-icone nome="olho-fechado" [tamanho]="20" />
+    <span
+      >Você denunciou este post e ele não aparece mais para você. Alguém da plataforma revê
+      {{ revisaoRapida() ? 'em poucas horas' : 'em até 24 horas' }}.</span
+    >
+  </p>
+} @else {
+  <div class="post" [class.fixado]="p.fixado">
+    <div class="cabeca">
+      @if (p.autor; as a) {
+        <a
+          class="para-perfil-foto"
+          [routerLink]="['/portal-lider/comunidade/lider', a.codigo]"
+          tabindex="-1"
+          aria-hidden="true"
+        >
+          <app-avatar-da-comunidade [nome]="a.nome" [cor]="a.cor" [foto]="estado.fotoDe(a)" />
+        </a>
+        <div class="quem">
+          <p class="nome">
+            <a class="para-perfil" [routerLink]="['/portal-lider/comunidade/lider', a.codigo]">{{
+              a.nome
+            }}</a>
+          </p>
+          <p class="linha">
+            @if (a.linha) {
+              {{ a.linha }} ·
+            }
+            {{ quando(p.criadoEm) }}
+          </p>
+        </div>
+      } @else {
+        <span class="icone-redondo" aria-hidden="true"
+          ><app-icone nome="calendario" [tamanho]="22"
+        /></span>
+        <div class="quem">
+          <p class="nome">{{ tipos[p.tipo].rotulo }}</p>
+          <p class="linha">Toda semana · {{ quando(p.criadoEm) }}</p>
+        </div>
+      }
+
+      <!-- O ⋯ só para quem escreve na comunidade (a equipe do painel só lê). -->
+      @if (estado.podeEscrever()) {
+        <div class="menu">
+          <button
+            type="button"
+            class="mais"
+            (click)="menuAberto.set(!menuAberto())"
+            [attr.aria-expanded]="menuAberto()"
+            aria-label="Mais opções deste post"
+          >
+            <app-icone nome="reticencias" [tamanho]="22" />
+          </button>
+          @if (menuAberto()) {
+            <div class="menu-painel">
+              <button type="button" (click)="seguir()">
+                <app-icone nome="sino" [tamanho]="18" />
+                {{ p.seguindo ? 'Parar de seguir a conversa' : 'Seguir a conversa' }}
+              </button>
+              @if (p.seu) {
+                <button type="button" class="perigo" (click)="pedirExclusao()">
+                  <app-icone nome="lixeira" [tamanho]="18" />
+                  Excluir
+                </button>
+              } @else if (p.autor) {
+                <button type="button" (click)="denunciar()">
+                  <app-icone nome="bandeira" [tamanho]="18" />
+                  Denunciar
+                </button>
+              }
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    <p class="tipo">
+      @if (p.fixado) {
+        <span class="fixo">Fixado</span>
+      } @else if (emAlta()) {
+        <span class="em-alta"><app-icone nome="raio" [tamanho]="14" /> Em alta</span>
+      }
+    </p>
+
+    <p class="texto" [class.cortado]="!completo()" [class.grande]="p.tipo === 'ritual'">
+      {{ p.texto }}
+    </p>
+
+    <!-- A pergunta é a protagonista; embaixo dela, de que conteúdo ela fala (na roda, some: a página já diz). -->
+    @if (conteudo(); as c) {
+      <app-sobre-o-conteudo [conteudo]="c" [prioridade]="prioridade()" />
+    }
+
+    <div class="acoes">
+      <button
+        type="button"
+        class="acao"
+        [class.marcada]="p.reagiu"
+        [attr.aria-pressed]="estado.podeEscrever() ? p.reagiu : null"
+        [disabled]="!estado.podeEscrever()"
+        (click)="reagir()"
+      >
+        <app-icone [nome]="reacao().icone" [tamanho]="20" />
+        {{ reacao().rotulo }}
+        @if (reacao().total) {
+          <span class="numero">{{ fmt(reacao().total) }}</span>
+        }
+      </button>
+      @if (!completo()) {
+        <!-- Abre a conversa numa janela, como no LinkedIn (?post=), sem tirar o mural do lugar. -->
+        <a
+          class="acao"
+          [routerLink]="[]"
+          [queryParams]="{ post: p.id }"
+          queryParamsHandling="merge"
+          [state]="abrirConversa"
+          [attr.data-conversa]="p.id"
+        >
+          <app-icone nome="conversa" [tamanho]="20" />
+          @if (p.respostas) {
+            {{ estado.podeEscrever() ? 'Responder' : 'Ver as respostas' }}
+            <span class="numero">{{ fmt(p.respostas) }}</span>
+          } @else {
+            {{ estado.podeEscrever() ? 'Seja o primeiro a responder' : 'Ver a conversa' }}
+          }
+        </a>
+      }
+      @if (p.seguindo) {
+        <span class="seguindo"><app-icone nome="sino" [tamanho]="16" /> Seguindo</span>
+      }
+    </div>
+    @if (falha(); as f) {
+      <p class="falha" role="alert"><app-icone nome="alerta" [tamanho]="16" /> {{ f }}</p>
+    }
+  </div>
+}
+
+@if (denunciando()) {
+  <app-denuncia-dialogo [denunciar]="enviarDenuncia" (fechou)="fechouDenuncia()" />
+}
+@if (excluindo()) {
+  <app-excluir-dialogo oQue="post" [excluir]="excluir" (fechou)="fechouExcluir()" />
+}

@@ -1,0 +1,293 @@
+/* A janela de escrever: no computador, 720 px no meio da tela, da altura do que tem dentro (até 820 px); no celular,
+   a tela inteira, com o "Publicar" no alto. A barra fica fixa e o resto rola. O mesmo molde da janela da conversa. */
+.janela {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--pl-superficie);
+  color: #fff;
+  overflow: hidden;
+}
+.janela[open] {
+  display: flex;
+  animation: subir 220ms ease-out;
+}
+.janela::backdrop {
+  background: rgba(0, 0, 0, 0.75);
+}
+.janela[open]::backdrop {
+  animation: aparecer 220ms ease-out;
+}
+@keyframes subir {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+}
+@media (min-width: 64rem) {
+  .janela {
+    width: min(720px, 100vw - 96px);
+    /* fit-content, e não auto: a janela nativa fica presa no topo e no pé da tela, e o auto a esticaria. */
+    height: fit-content;
+    max-height: min(820px, 100dvh - 96px);
+    margin: auto;
+    border-radius: 12px;
+    box-shadow: 0 30px 90px rgba(0, 0, 0, 0.6);
+  }
+  .janela[open] {
+    animation-name: crescer;
+  }
+}
+@keyframes crescer {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .janela[open],
+  .janela[open]::backdrop {
+    animation: none;
+  }
+}
+
+/* ——— A coluna ——— */
+.painel {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+}
+.barra {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: max(4px, env(safe-area-inset-top)) 12px 4px 4px;
+  border-bottom: 1px solid var(--pl-linha);
+}
+.barra-titulo {
+  flex: 1;
+  margin: 0 0 0 4px;
+  font-size: 17px;
+  font-weight: 700;
+}
+.publicar {
+  min-width: 112px;
+}
+@media (min-width: 64rem) {
+  .barra {
+    padding: 8px 16px 8px 28px;
+  }
+  .barra-titulo {
+    margin-left: 0;
+    font-size: 19px;
+  }
+}
+.redondo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: #fff;
+  cursor: pointer;
+}
+.redondo:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+.redondo:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+.corpo {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 16px var(--pl-margem) max(24px, env(safe-area-inset-bottom));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+@media (min-width: 64rem) {
+  .corpo {
+    padding: 20px 28px 8px;
+  }
+}
+
+/* Quem escreve e para onde vai. */
+.quem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.quem p {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+}
+.quem b {
+  font-size: 16px;
+}
+.destino {
+  color: var(--pl-texto-2);
+  font-size: 14px;
+}
+
+.para-comecar {
+  margin: 16px 0 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(47, 203, 107, 0.1);
+  color: var(--pl-texto-2);
+  font-size: 15px;
+  line-height: 1.45;
+}
+.para-comecar b {
+  color: #fff;
+}
+
+/* O campo grande, sem moldura, como num editor: cresce com o texto. */
+.texto {
+  display: block;
+  width: 100%;
+  min-height: 160px;
+  margin-top: 12px;
+  padding: 8px 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  font: 400 18px/1.5 var(--pl-fonte);
+  resize: none;
+  field-sizing: content;
+}
+.texto::placeholder {
+  color: var(--pl-texto-3);
+}
+.texto:focus {
+  outline: none;
+}
+.texto:focus-visible {
+  box-shadow: inset 0 -2px 0 var(--pl-destaque);
+}
+@media (min-width: 64rem) {
+  .texto {
+    min-height: 200px;
+    font-size: 20px;
+  }
+}
+.exemplo {
+  margin: 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--pl-linha);
+  color: var(--pl-texto-3);
+  font-size: 13px;
+}
+.restam {
+  margin: 8px 0 0;
+  color: var(--pl-texto-2);
+  font-size: 13px;
+  text-align: right;
+}
+.restam.no-limite {
+  color: #ffb86b;
+  font-weight: 700;
+}
+
+.sobre .c-rotulo {
+  margin-top: 16px;
+}
+
+.dicas {
+  margin: 16px 0 8px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+}
+.dicas summary {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: 12px;
+  color: var(--pl-texto-2);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.dicas summary:hover {
+  color: #fff;
+}
+.dicas summary:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+}
+.dicas ol {
+  list-style: decimal;
+  margin: 0;
+  padding: 0 14px 14px 36px;
+  color: var(--pl-texto-2);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.dicas li::marker {
+  color: var(--pl-destaque);
+  font-weight: 700;
+}
+.dicas li + li {
+  margin-top: 8px;
+}
+
+.rodape {
+  display: flex;
+  flex: none;
+  justify-content: flex-end;
+  padding: 12px 28px 16px;
+  border-top: 1px solid var(--pl-linha);
+}
+.rodape .j-botao {
+  min-width: 160px;
+}
+
+/* Só para quem usa leitor de tela (o rótulo do campo, que na tela é o próprio texto de exemplo). */
+.so-leitor {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.falha {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 0 16px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(255, 107, 107, 0.12);
+  color: #ffd2d2;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.falha app-icone {
+  flex: none;
+  margin-top: 2px;
+  color: #ff8a8a;
+}
+.j-botao[aria-disabled='true'] {
+  cursor: progress;
+}

@@ -47,12 +47,12 @@ class ArquivosDoCatalogo {
 	/** A capa da página do mentor também ocupa a largura da tela. */
 	static final List<Integer> LARGURAS_DA_CAPA_DO_MENTOR = List.of(640, 1280, 1920);
 
+	/** A miniatura de cada aula (a imagem do vídeo no Vimeo, copiada para a S3): a lista de aulas e a tela grande. */
+	static final List<Integer> LARGURAS_DA_MINIATURA = List.of(640, 1280);
+
 	private static final int MAXIMO_IMAGEM = 2_500_000;
 
 	static final int MAXIMO_MATERIAL = 20 * 1024 * 1024;
-
-	/** O endereço que serve os arquivos quando não dá para o navegador baixar direto (disco local). */
-	static final String PREFIXO_PUBLICO = "/api/public/conteudos/arquivos/";
 
 	private static final SecureRandom ACASO = new SecureRandom();
 
@@ -102,6 +102,29 @@ class ArquivosDoCatalogo {
 				valor(m.getCapaLargura()), valor(m.getCapaAltura()), m.getCapaFocoX(), m.getCapaFocoY());
 	}
 
+	static String caminhoDaMiniatura(String chave, int largura) {
+		return "conteudos/miniaturas/" + chave + "-" + largura + ".jpg";
+	}
+
+	static List<String> caminhosDaMiniatura(String chave) {
+		return LARGURAS_DA_MINIATURA.stream().map(l -> caminhoDaMiniatura(chave, l)).toList();
+	}
+
+	/** Grava as larguras de uma miniatura com uma chave nova no nome (o arquivo nunca muda) e devolve a chave. */
+	String gravarMiniatura(Map<Integer, byte[]> jpegs) {
+		String chave = HexFormat.of().formatHex(aleatorio(8));
+		jpegs.forEach((largura, jpeg) -> armazenamento.gravar(caminhoDaMiniatura(chave, largura), jpeg, "image/jpeg"));
+		return chave;
+	}
+
+	/** A miniatura de uma aula (null sem ela). O vídeo é 16:9, e a imagem do Vimeo também. */
+	ConteudoDtos.Imagem miniatura(String chave) {
+		if (chave == null) {
+			return null;
+		}
+		return new ConteudoDtos.Imagem(urls(l -> caminhoDaMiniatura(chave, l), LARGURAS_DA_MINIATURA), 1280, 720, 50, 50);
+	}
+
 	ConteudoDtos.Imagem fundo(Colecao c) {
 		if (!c.temFundo()) {
 			return null;
@@ -111,7 +134,7 @@ class ArquivosDoCatalogo {
 	}
 
 	String url(String caminho) {
-		return armazenamento.urlDireta(caminho).orElseGet(() -> PREFIXO_PUBLICO + caminho);
+		return armazenamento.urlDireta(caminho);
 	}
 
 	private Map<Integer, String> urls(IntFunction<String> caminho, List<Integer> larguras) {
@@ -152,13 +175,6 @@ class ArquivosDoCatalogo {
 		String caminho = pasta + "/" + nomeSeguro(nomeDoArquivo);
 		armazenamento.gravar(caminho, conteudo, tipo);
 		return caminho;
-	}
-
-	Optional<byte[]> ler(String caminho) {
-		if (caminho.contains("..") || !(caminho.startsWith("conteudos/") || caminho.startsWith("mentores/") || caminho.startsWith("colecoes/"))) {
-			return Optional.empty();
-		}
-		return armazenamento.ler(caminho);
 	}
 
 	/** Os arquivos antigos só saem depois que o banco confirmar a troca. */

@@ -1,0 +1,462 @@
+/* A busca da Comunidade (campo-de-busca.ts). No computador, o campo com a lista embaixo e o véu sobre a página; no
+   celular, o botão redondo (ou o campo, nos resultados) e a busca na tela inteira. */
+:host {
+  position: relative;
+  display: block;
+}
+/* Com a lista aberta, a busca fica por cima da página (o cabeçalho do portal, acima dela, continua claro). */
+:host:has(.painel) {
+  z-index: 25;
+}
+
+/* ——— O campo ——— */
+.campo {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 6px 0 16px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--pl-texto-2);
+  transition:
+    border-color 150ms,
+    background-color 150ms;
+}
+.campo:hover {
+  border-color: rgba(255, 255, 255, 0.4);
+}
+.campo:focus-within,
+.campo.aberta {
+  border-color: #fff;
+  background: #1d1f23;
+  color: #fff;
+}
+.campo input {
+  flex: 1;
+  min-width: 0;
+  height: 46px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  font: 500 16px/1 var(--pl-fonte);
+  outline: none;
+}
+.campo input::placeholder {
+  color: var(--pl-texto-2);
+}
+.campo input::-webkit-search-cancel-button {
+  display: none;
+}
+.limpar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--pl-texto-2);
+  cursor: pointer;
+}
+.limpar:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+/* Nos resultados, no celular: o botão com a cara do campo, com o termo buscado. */
+.campo-falso {
+  font: 500 16px/1.2 var(--pl-fonte);
+  text-align: left;
+  color: #fff;
+  cursor: pointer;
+}
+.campo-falso span {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.campo-falso .vazio {
+  color: var(--pl-texto-2);
+}
+.redondo {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  cursor: pointer;
+}
+.redondo:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+/* Sobre a capa do perfil: vidro escuro, como os botões da capa; aberto, o campo fica sólido. */
+:host(.de-vidro) .campo,
+:host(.de-vidro) .redondo {
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  background: rgba(17, 18, 20, 0.55);
+  backdrop-filter: blur(8px);
+}
+:host(.de-vidro) .campo:hover,
+:host(.de-vidro) .redondo:hover {
+  border-color: #fff;
+}
+:host(.de-vidro) .campo:focus-within,
+:host(.de-vidro) .campo.aberta {
+  border-color: #fff;
+  background: #1d1f23;
+  backdrop-filter: none;
+}
+:host(.de-vidro) .campo input::placeholder {
+  color: rgba(255, 255, 255, 0.82);
+}
+
+/* ——— A lista do computador ——— */
+.veu {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  animation: aparece 150ms ease-out;
+}
+.painel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: max(100%, 34rem);
+  max-height: min(72dvh, 680px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 16px;
+  background: #1d1f23;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.55);
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+  animation: aparece 150ms ease-out;
+}
+@keyframes aparece {
+  from {
+    opacity: 0;
+  }
+}
+
+/* ——— A tela cheia do celular ——— */
+.tela {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--pl-fundo);
+  color: #fff;
+}
+.tela[open] {
+  display: flex;
+  flex-direction: column;
+}
+.tela::backdrop {
+  background: var(--pl-fundo);
+}
+.tela-barra {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: max(8px, env(safe-area-inset-top)) 12px 10px 4px;
+  border-bottom: 1px solid var(--pl-linha);
+}
+.tela-barra .redondo {
+  background: none;
+}
+.tela-barra .campo {
+  flex: 1;
+  border-color: rgba(255, 255, 255, 0.3);
+  background: #1d1f23;
+}
+.tela-corpo {
+  flex: 1;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* ——— O que a lista mostra ——— */
+.corpo {
+  padding: 6px 0 10px;
+}
+.intro {
+  margin: 12px 20px 4px;
+  color: var(--pl-texto-2);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.cabeca-do-grupo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 10px 0 20px;
+}
+.grupo-titulo {
+  margin: 0;
+  padding: 14px 20px 6px;
+  color: var(--pl-texto-3);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.cabeca-do-grupo .grupo-titulo {
+  padding: 10px 0 4px;
+}
+.limpar-recentes {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--pl-texto-2);
+  font: 600 14px/1 var(--pl-fonte);
+  cursor: pointer;
+}
+.limpar-recentes:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+/* As opções: o mesmo realce para o mouse e para as setas (com a marca verde à esquerda). */
+[role='option'] {
+  color: #fff;
+  text-decoration: none;
+  cursor: pointer;
+}
+[role='option']:hover,
+[role='option'].ativa {
+  background: rgba(255, 255, 255, 0.08);
+}
+[role='option'].ativa {
+  box-shadow: inset 3px 0 0 var(--pl-destaque);
+}
+
+/* Vistos por último: a foto ou a capa, em fila, como no LinkedIn. */
+.vistos {
+  display: flex;
+  gap: 2px;
+  padding: 2px 12px 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.visto {
+  display: grid;
+  flex: none;
+  justify-items: center;
+  align-content: start;
+  gap: 8px;
+  width: 96px;
+  padding: 10px 4px;
+  border-radius: 12px;
+  text-align: center;
+}
+.visto.ativa {
+  box-shadow: inset 0 0 0 2px var(--pl-destaque);
+}
+.visto-capa {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  overflow: hidden;
+  border-radius: 14px;
+}
+.visto-capa app-capa-do-conteudo {
+  --capa-largura: 100px;
+  border-radius: 0;
+}
+.visto-nome {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.linha,
+.ver-todos {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 48px;
+  padding: 0 20px;
+  font-size: 15px;
+}
+.linha app-icone {
+  flex: none;
+  color: var(--pl-texto-3);
+}
+.linha-texto {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.achado {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 8px 20px;
+}
+.achado-texto {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+.achado-texto b {
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.achado-texto small {
+  overflow: hidden;
+  color: var(--pl-texto-2);
+  font-size: 13px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.voce {
+  margin-left: 6px;
+  color: var(--pl-texto-3);
+  font-weight: 500;
+}
+.achado-capa {
+  --capa-largura: 64px;
+  display: block;
+  flex: none;
+}
+.achado-icone {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--pl-texto-2);
+}
+.conversa {
+  align-items: flex-start;
+}
+.trecho {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 14px;
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.ver-todos {
+  min-height: 52px;
+  margin-top: 6px;
+  border-top: 1px solid var(--pl-linha);
+  color: #8ee8b0;
+  font-weight: 600;
+}
+.ver-todos app-icone {
+  flex: none;
+}
+
+.nada {
+  padding: 14px 20px 6px;
+}
+.nada-titulo {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.nada-texto {
+  margin: 6px 0 14px;
+  color: var(--pl-texto-2);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.campo-falso:focus-visible,
+.redondo:focus-visible,
+.limpar:focus-visible,
+.limpar-recentes:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .veu,
+  .painel {
+    animation: none;
+  }
+}
+/* Enquanto líderes e conversas chegam do servidor, e se não chegarem. */
+.buscando {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  margin: 4px 0 0;
+  padding: 0 16px;
+  color: var(--pl-texto-2);
+  font-size: 15px;
+}
+.girando {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border: 2.5px solid rgba(255, 255, 255, 0.2);
+  border-top-color: var(--pl-destaque);
+  border-radius: 50%;
+  animation: girar-busca 800ms linear infinite;
+}
+@keyframes girar-busca {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .girando {
+    animation-duration: 2.4s;
+  }
+}
+.falha {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 8px 16px 0;
+  color: #ffd2d2;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.falha app-icone {
+  flex: none;
+  margin-top: 1px;
+  color: #ff8a8a;
+}
+.numeros-da-roda {
+  min-height: 1.4em;
+}

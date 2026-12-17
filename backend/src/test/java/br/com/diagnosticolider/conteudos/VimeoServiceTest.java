@@ -62,6 +62,23 @@ class VimeoServiceTest {
 		assertThatThrownBy(() -> VimeoService.ler("1234")).isInstanceOf(RegraNegocioException.class);
 	}
 
+	@Test
+	void soAceitaJpegComoMiniatura() {
+		assertThat(VimeoService.ehJpeg(new byte[] { (byte) 0xFF, (byte) 0xD8, (byte) 0xFF, (byte) 0xE0 })).isTrue();
+		assertThat(VimeoService.ehJpeg(new byte[] { 'R', 'I', 'F', 'F' })).isFalse();
+		assertThat(VimeoService.ehJpeg(new byte[] { (byte) 0x89, 'P', 'N', 'G' })).isFalse();
+		assertThat(VimeoService.ehJpeg(null)).isFalse();
+	}
+
+	@Test
+	void aChaveDaMiniaturaQueOPainelMandaPrecisaSerDaS3() {
+		assertThat(ConteudoAdminService.chaveDaMiniatura("0123456789abcdef")).isEqualTo("0123456789abcdef");
+		assertThat(ConteudoAdminService.chaveDaMiniatura("https://i.vimeocdn.com/video/1-d_640")).isNull();
+		assertThat(ConteudoAdminService.chaveDaMiniatura("../empresas/1/lo")).isNull();
+		assertThat(ConteudoAdminService.chaveDaMiniatura(null)).isNull();
+	}
+
+
 	private static final JsonMapper JSON = new JsonMapper();
 
 	private static final Video VIDEO = new Video("76979871", null);
@@ -72,7 +89,7 @@ class VimeoServiceTest {
 				{"type":"video","title":"Aula 1","duration":754,"thumbnail_url":"https://i.vimeocdn.com/video/1-d_640",
 				"domain_status_code":200,"video_id":76979871}""", OEmbed.class);
 		assertThat(VimeoService.montar(VIDEO, resposta)).isEqualTo(new ConteudoDtos.InfoDoVimeo("76979871", null,
-				"https://vimeo.com/76979871", "Aula 1", 754, "https://i.vimeocdn.com/video/1-d_640"));
+				"https://vimeo.com/76979871", "Aula 1", 754, null, null));
 	}
 
 	@Test

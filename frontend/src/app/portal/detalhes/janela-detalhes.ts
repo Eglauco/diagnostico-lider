@@ -1,13 +1,31 @@
 import { Location, NgOptimizedImage } from '@angular/common';
-import { Component, computed, DOCUMENT, effect, ElementRef, inject, linkedSignal, signal, untracked, viewChild } from '@angular/core';
+import {
+  Component,
+  computed,
+  DOCUMENT,
+  effect,
+  ElementRef,
+  inject,
+  linkedSignal,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, NavigationEnd, NavigationStart, Router, RouterLink } from '@angular/router';
+import {
+  ActivatedRoute,
+  NavigationEnd,
+  NavigationStart,
+  Router,
+  RouterLink,
+} from '@angular/router';
 import { map } from 'rxjs';
 
 import { MANTER_ROLAGEM } from '../../compartilhado/rolagem';
 import { semMovimento } from '../../compartilhado/util';
 import { PortalAvaliacao } from '../avaliacao/portal-avaliacao';
 import { PortalCapa } from '../capa/portal-capa';
+import { ConversasDoConteudo } from '../comunidade/conversas-do-conteudo';
 import {
   Aula,
   duracao,
@@ -40,21 +58,33 @@ interface MaterialDaAula {
   aula: string;
 }
 
-const DATA_CURTA = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'long' });
-
 const SIGLAS: Record<string, string> = { PDF: 'PDF', Word: 'DOC', Excel: 'XLS', PowerPoint: 'PPT' };
 
 /**
  * A janela de detalhes de um título, aberta por ?t= em qualquer página do portal (o link pode ser
  * compartilhado, e o voltar do navegador fecha a janela). Por cima: o trailer, o nome e os botões;
- * depois, as informações, as aulas por módulo (com a avaliação de cada um), o desafio prático, os
- * materiais de apoio, quem ensina, os títulos semelhantes e o "Sobre".
+ * depois, as informações, as aulas por módulo (com a avaliação de cada um), as
+ * conversas da sua comunidade sobre ele, os materiais de apoio, quem ensina, os títulos semelhantes e o "Sobre".
  */
 @Component({
   selector: 'app-janela-detalhes',
-  imports: [NgOptimizedImage, RouterLink, Icone, PortalAvaliacao, PortalCapa, FocoDaFoto, PortalVideo],
+  imports: [
+    NgOptimizedImage,
+    RouterLink,
+    Icone,
+    PortalAvaliacao,
+    PortalCapa,
+    FocoDaFoto,
+    PortalVideo,
+    ConversasDoConteudo,
+  ],
   templateUrl: './janela-detalhes.html',
-  styleUrls: ['../portal-base.css', './janela-detalhes.css', './janela-detalhes-listas.css', './janela-detalhes-conteudo.css'],
+  styleUrls: [
+    '../portal-base.css',
+    './janela-detalhes.css',
+    './janela-detalhes-listas.css',
+    './janela-detalhes-conteudo.css',
+  ],
 })
 export class JanelaDetalhes {
   private readonly router = inject(Router);
@@ -76,7 +106,9 @@ export class JanelaDetalhes {
   protected readonly tamanhoDoArquivo = tamanhoDoArquivo;
   protected readonly rotaDoMentor = rotaDoMentor;
 
-  private readonly id = toSignal(this.rota.queryParamMap.pipe(map((p) => p.get('t'))), { initialValue: null });
+  private readonly id = toSignal(this.rota.queryParamMap.pipe(map((p) => p.get('t'))), {
+    initialValue: null,
+  });
   protected readonly titulo = computed(() => this.catalogo.titulo(this.id()));
   protected readonly andamento = computed(() => {
     const t = this.titulo();
@@ -106,7 +138,9 @@ export class JanelaDetalhes {
    * aparecem só com o nome, sem link (o id vazio).
    */
   protected readonly mentores = computed<Mentor[]>(() =>
-    (this.titulo()?.mentores ?? []).map((nome) => this.catalogo.mentor(nome) ?? { id: '', nome, miniBio: '', foto: null }),
+    (this.titulo()?.mentores ?? []).map(
+      (nome) => this.catalogo.mentor(nome) ?? { id: '', nome, miniBio: '', foto: null },
+    ),
   );
   /** Os materiais de apoio de todas as aulas, na ordem das aulas. */
   protected readonly materiais = computed<MaterialDaAula[]>(() => {
@@ -128,9 +162,14 @@ export class JanelaDetalhes {
     const aula = this.andamento()?.aulaId;
     return t?.modulos?.find((m) => m.aulas.some((a) => a.id === aula))?.numero ?? 1;
   });
-  protected readonly moduloAtual = computed(() => this.titulo()?.modulos?.find((m) => m.numero === this.modulo()) ?? null);
+  protected readonly moduloAtual = computed(
+    () => this.titulo()?.modulos?.find((m) => m.numero === this.modulo()) ?? null,
+  );
   protected readonly escolhendoModulo = signal(false);
-  protected readonly todosSemelhantes = linkedSignal({ source: this.titulo, computation: () => false });
+  protected readonly todosSemelhantes = linkedSignal({
+    source: this.titulo,
+    computation: () => false,
+  });
 
   /** O trailer está montado (depois de um instante)… */
   protected readonly tocando = signal(false);
@@ -237,10 +276,6 @@ export class JanelaDetalhes {
 
   protected sigla(material: Material): string {
     return SIGLAS[formatoDo(material)] ?? 'DOC';
-  }
-
-  protected feitoEm(quando: number): string {
-    return DATA_CURTA.format(quando);
   }
 
   protected fracaoDaAula(t: Titulo, aula: Aula): number | null {

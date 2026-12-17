@@ -1,0 +1,458 @@
+/* O Ranking. No celular, um cartão embaixo do outro (você, o Top 10, os seus pontos, os créditos e a
+   participação); no computador, duas ou três colunas. Alvos de toque de 48 px. */
+:host {
+  display: block;
+  padding-top: 4px;
+  --credito: #ffc94d;
+  --credito-texto: #ffd36b;
+  --ouro: #e8b949;
+  --prata: #c5ccd6;
+  --bronze: #cd8b5c;
+}
+.j-cartao {
+  height: auto;
+}
+
+.alternar input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.alternar label:has(input:focus-visible) {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+/* O topo. */
+.cabeca {
+  padding: 0 var(--pl-margem) 24px;
+}
+.cabeca h1 {
+  margin: 4px 0 0;
+  font-size: clamp(30px, 3vw, 42px);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.cabeca-texto {
+  max-width: 40em;
+  margin: 8px 0 0;
+  color: var(--pl-texto-2);
+  font-size: 16px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.como {
+  margin-top: 16px;
+}
+
+/* A grade: no celular, os cartões das duas colunas se intercalam na ordem de leitura. */
+.grade {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  padding: 0 var(--pl-margem);
+}
+.coluna {
+  display: contents;
+}
+.voce {
+  order: 1;
+}
+.top {
+  order: 2;
+}
+.detalhe {
+  order: 3;
+}
+.creditos {
+  order: 4;
+}
+.participa {
+  order: 5;
+}
+/* No computador, duas colunas: você e os seus pontos à esquerda; o Top 10, os créditos e a
+   participação à direita. A segunda linha absorve a sobra (o Top 10 não se descola dos créditos). */
+@media (min-width: 64rem) {
+  .grade {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      'c1 c2'
+      'c1 c3';
+    align-items: start;
+    gap: 20px;
+  }
+  .coluna {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
+  }
+  .c1 {
+    grid-area: c1;
+  }
+  .c2 {
+    grid-area: c2;
+  }
+  .c3 {
+    grid-area: c3;
+  }
+}
+/* Nas telas largas, três colunas ocupam a largura toda. */
+@media (min-width: 100rem) {
+  .grade {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 0.9fr);
+    grid-template-rows: auto;
+    grid-template-areas: 'c1 c2 c3';
+  }
+}
+/* Com o ranking da empresa desligado não há Top 10 nem participação: você e os pontos à esquerda,
+   os créditos à direita. */
+@media (min-width: 64rem) {
+  .grade.desligado {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    grid-template-rows: auto;
+    grid-template-areas: 'c1 c3';
+  }
+}
+.erro-nome {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 12px 0 0;
+  color: #ff8f85;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.erro-nome app-icone {
+  flex: none;
+  margin-top: 2px;
+}
+
+/* Você. */
+.voce {
+  background:
+    radial-gradient(120% 80% at 100% 0%, rgba(47, 203, 107, 0.17), transparent 62%),
+    var(--pl-superficie);
+}
+.voce.no-top {
+  background:
+    radial-gradient(120% 80% at 100% 0%, rgba(232, 185, 73, 0.16), transparent 62%),
+    var(--pl-superficie);
+}
+.placar {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  margin-top: 14px;
+}
+.placar-avatar {
+  outline: 3px solid rgba(47, 203, 107, 0.55);
+  outline-offset: 2px;
+}
+.posicao {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+.ordinal {
+  font-family: var(--pl-fonte-titulo);
+  font-size: clamp(64px, 17vw, 92px);
+  font-weight: 800;
+  font-stretch: 75%;
+  line-height: 0.86;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.de {
+  margin-top: 4px;
+  color: var(--pl-texto-2);
+  font-size: 15px;
+}
+.pontos {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  margin: 0;
+}
+.pontos strong {
+  color: var(--pl-destaque);
+  font-family: var(--pl-fonte-titulo);
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.pontos span {
+  margin-top: 4px;
+  color: var(--pl-texto-2);
+  font-size: 14px;
+}
+.selo-top {
+  display: inline-flex;
+  align-self: flex-start;
+  align-items: center;
+  gap: 6px;
+  margin: 16px 0 0;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(232, 185, 73, 0.15);
+  color: var(--ouro);
+  font-size: 14px;
+  font-weight: 700;
+}
+.curva {
+  margin: 18px 0 8px;
+}
+.vazio {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  height: 132px;
+  margin: 16px 0 8px;
+  border: 1px dashed rgba(255, 255, 255, 0.22);
+  border-radius: 16px;
+  color: var(--pl-destaque);
+}
+.vazio span {
+  color: var(--pl-texto-2);
+  font-size: 14px;
+}
+.voce .j-acoes {
+  margin-top: 18px;
+}
+.pontos .pontos-creditos {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 10px;
+  color: var(--credito-texto);
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.pontos-creditos app-icone,
+.saldo app-icone,
+.item-preco app-icone {
+  color: var(--credito);
+}
+
+/* O Top 10: o pódio (o 1º no meio), a lista e você. */
+.podio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 8px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.podio li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+  text-align: center;
+}
+.lugar-1 {
+  order: 2;
+  --metal: var(--ouro);
+  --altura: 78px;
+  --atraso: 420ms;
+}
+.lugar-2 {
+  order: 1;
+  --metal: var(--prata);
+  --altura: 54px;
+  --atraso: 260ms;
+}
+.lugar-3 {
+  order: 3;
+  --metal: var(--bronze);
+  --altura: 38px;
+  --atraso: 100ms;
+}
+.podio-avatar {
+  position: relative;
+  display: inline-grid;
+  padding: 3px;
+  border-radius: 50%;
+  background: var(--metal);
+}
+.medalha {
+  position: absolute;
+  bottom: -8px;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 3px solid var(--pl-superficie);
+  border-radius: 50%;
+  background: var(--metal);
+  color: #17181a;
+  font: 800 13px/1 var(--pl-fonte);
+  transform: translateX(-50%);
+}
+.podio-nome {
+  max-width: 100%;
+  margin-top: 14px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.podio li.voce .podio-nome {
+  color: var(--pl-destaque);
+}
+.podio-pontos {
+  margin-top: 2px;
+  color: var(--pl-texto-2);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.degrau {
+  width: 100%;
+  height: var(--altura);
+  margin-top: 10px;
+  border-radius: 12px 12px 4px 4px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--metal) 34%, transparent),
+    color-mix(in srgb, var(--metal) 5%, transparent)
+  );
+  transform-origin: bottom;
+  animation: subir 700ms var(--atraso) cubic-bezier(0.25, 0.8, 0.25, 1) both;
+}
+@keyframes subir {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+.lista {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.lista li,
+.lista-voce {
+  display: grid;
+  grid-template-columns: 34px auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 58px;
+  border-top: 1px solid var(--pl-linha);
+}
+.lista-posicao {
+  color: var(--pl-texto-2);
+  font-family: var(--pl-fonte-titulo);
+  font-size: 17px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.lista-nome {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+/* "Líder da <empresa>" se repete no Top 10 de quem não mostra o nome: no máximo duas linhas (três no
+   pódio, que é estreito); o nome inteiro fica no title e para o leitor de tela. */
+.corta {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.podio-nome .corta {
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+.lista-pontos {
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.un {
+  color: var(--pl-texto-3);
+  font-size: 13px;
+  font-weight: 500;
+}
+/* No celular estreito, o "pontos" da lista sai da tela (o pódio já diz) e o nome ganha espaço. */
+@media (max-width: 25rem) {
+  .lista .un {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+.lista li.voce,
+.lista-voce {
+  margin: 4px -10px;
+  padding: 0 10px;
+  border-top-color: transparent;
+  border-radius: 14px;
+  background: rgba(47, 203, 107, 0.12);
+  box-shadow: inset 0 0 0 1px rgba(47, 203, 107, 0.5);
+}
+.lista li.voce + li {
+  border-top-color: transparent;
+}
+.lista-voce {
+  margin-top: 0;
+}
+.lista-voce .lista-posicao,
+.lista li.voce .lista-posicao {
+  color: var(--pl-destaque);
+}
+.voce-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: var(--pl-destaque);
+  color: var(--pl-sobre-destaque);
+  font: 800 10.5px/1 var(--pl-fonte);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  vertical-align: 2px;
+}
+.entre {
+  display: flex;
+  justify-content: center;
+  gap: 5px;
+  margin: 0;
+  padding: 10px 0;
+  border-top: 1px solid var(--pl-linha);
+}
+.entre span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.35);
+}
+.lista-fora {
+  margin: 8px 0 0;
+  padding: 14px 16px;
+  border: 1px dashed rgba(255, 255, 255, 0.22);
+  border-radius: 14px;
+  color: var(--pl-texto-2);
+  font-size: 15px;
+}
+

@@ -48,18 +48,6 @@ export interface Prova {
   quando: number;
 }
 
-/** A meta da semana em minutos, a partir da segunda-feira de `desde` (AAAA-MM-DD): cada troca vale da semana dela em diante. */
-export interface MetaDaSemana {
-  desde: string;
-  minutos: number;
-}
-
-/** Uma pausa declarada (férias, licença): de um dia a outro, AAAA-MM-DD. As semanas em pausa não contam. */
-export interface Pausa {
-  de: string;
-  ate: string;
-}
-
 /** O horário de estudo que a pessoa combinou com ela mesma: os dias (0: segunda … 6: domingo), a hora ("07:30") e quanto tempo. */
 export interface Horario {
   dias: number[];
@@ -67,19 +55,18 @@ export interface Horario {
   minutos: number;
 }
 
-/** A Minha jornada: a meta da semana (com a data de cada troca), as pausas, a contagem e o horário. Só a pessoa vê. */
+/**
+ * A Minha jornada: o horário de estudo. Só a pessoa vê. A meta da semana, as pausas e a contagem das
+ * semanas no ritmo saíram em 15/12/2026: o que já estava guardado (metas, pausas, contagemOculta) segue
+ * na conta, sem uso, porque as mudanças partem do que veio do servidor.
+ */
 export interface PreferenciasDaJornada {
-  metas: MetaDaSemana[];
-  pausas: Pausa[];
-  /** Esconde as "semanas no ritmo" (a meta continua). */
-  contagemOculta: boolean;
   horario: Horario | null;
 }
 
-/** Sem meta escolhida, vale esta: 30 minutos por semana. */
-export const META_PADRAO = 30;
-
-const JORNADA_VAZIA: PreferenciasDaJornada = { metas: [], pausas: [], contagemOculta: false, horario: null };
+const JORNADA_VAZIA: PreferenciasDaJornada = {
+  horario: null,
+};
 
 interface Guardado {
   lista: string[];
@@ -88,8 +75,6 @@ interface Guardado {
   lembretes: string[];
   /** As avaliações dos módulos: "titulo:numero do módulo" → resultado. */
   provas: Record<string, Prova>;
-  /** Os desafios práticos feitos: título → quando. */
-  desafios: Record<string, number>;
   /** Os avisos que a pessoa já fechou ("uso": o de que a empresa acompanha o uso do portal). */
   avisos: string[];
   jornada: PreferenciasDaJornada;
@@ -101,7 +86,6 @@ const VAZIO: Guardado = {
   progresso: {},
   lembretes: [],
   provas: {},
-  desafios: {},
   avisos: [],
   jornada: JORNADA_VAZIA,
 };
@@ -114,8 +98,8 @@ const ESPERA_PARA_SALVAR = 700;
 const existe = (t: Titulo | null): t is Titulo => t !== null;
 
 /**
- * O que a pessoa faz no portal (Minha lista, avaliações, onde parou, lembretes, as provas dos
- * módulos e os desafios práticos), guardado na conta:
+ * O que a pessoa faz no portal (Minha lista, avaliações, onde parou, lembretes e as provas dos
+ * módulos), guardado na conta:
  * acompanha a pessoa no celular e no computador. Lê do servidor quando alguém entra e salva logo
  * depois de cada mudança; quem sai leva tudo junto (o aparelho volta a ficar vazio).
  */
@@ -144,7 +128,11 @@ export class PortalEstado {
       .map(([id]) => this.catalogo.titulo(id))
       .filter(existe),
   );
-  readonly minhaLista = computed(() => this.lista().map((id) => this.catalogo.titulo(id)).filter(existe));
+  readonly minhaLista = computed(() =>
+    this.lista()
+      .map((id) => this.catalogo.titulo(id))
+      .filter(existe),
+  );
   readonly gostei = computed(() =>
     Object.entries(this.avaliacoes())
       .filter(([, a]) => a !== 'nao')
@@ -179,7 +167,10 @@ export class PortalEstado {
   }
 
   alternarLista(id: string): void {
-    this.mudar((d) => ({ ...d, lista: d.lista.includes(id) ? d.lista.filter((x) => x !== id) : [id, ...d.lista] }));
+    this.mudar((d) => ({
+      ...d,
+      lista: d.lista.includes(id) ? d.lista.filter((x) => x !== id) : [id, ...d.lista],
+    }));
   }
 
   avaliacao(id: string): Avaliacao | null {
@@ -217,9 +208,12 @@ export class PortalEstado {
       const aulas = aulasDe(t);
       const indice = aulas.findIndex((a) => a.id === aula);
       const proxima = indice >= 0 ? aulas[indice + 1] : undefined;
-      registro = proxima ? { aula: proxima.id, segundos: 0, duracao: 0, quando: agora } : { ...registro, segundos: duracao, concluido: true };
+      registro = proxima
+        ? { aula: proxima.id, segundos: 0, duracao: 0, quando: agora }
+        : { ...registro, segundos: duracao, concluido: true };
     }
-    if (registro.concluido || concluidoEm !== undefined) registro = { ...registro, concluido: true, concluidoEm: concluidoEm ?? agora };
+    if (registro.concluido || concluidoEm !== undefined)
+      registro = { ...registro, concluido: true, concluidoEm: concluidoEm ?? agora };
     this.mudar((d) => ({ ...d, progresso: { ...d.progresso, [id]: registro } }));
   }
 
@@ -237,7 +231,9 @@ export class PortalEstado {
   alternarLembrete(id: string): void {
     this.mudar((d) => ({
       ...d,
-      lembretes: d.lembretes.includes(id) ? d.lembretes.filter((x) => x !== id) : [...d.lembretes, id],
+      lembretes: d.lembretes.includes(id)
+        ? d.lembretes.filter((x) => x !== id)
+        : [...d.lembretes, id],
     }));
   }
 
@@ -256,46 +252,8 @@ export class PortalEstado {
     this.mudar((d) => ({ ...d, provas: { ...d.provas, [chaveDaProva(tituloId, modulo)]: prova } }));
   }
 
-  /** Quando a pessoa marcou o desafio prático do título como feito (nulo: ainda não). */
-  desafioFeito(tituloId: string): number | null {
-    return this.dados().desafios[tituloId] ?? null;
-  }
-
-  alternarDesafio(tituloId: string): void {
-    this.mudar((d) => {
-      const desafios = { ...d.desafios };
-      if (desafios[tituloId]) delete desafios[tituloId];
-      else desafios[tituloId] = Date.now();
-      return { ...d, desafios };
-    });
-  }
-
-  /** A meta, as pausas, a contagem e o horário da Minha jornada. */
+  /** O horário de estudo da Minha jornada. */
   readonly jornada = computed(() => ({ ...JORNADA_VAZIA, ...this.dados().jornada }));
-
-  /** Troca a meta a partir da semana desta segunda-feira (AAAA-MM-DD): as semanas de antes ficam com a meta delas. */
-  definirMeta(minutos: number, segunda: string): void {
-    this.mudarJornada((j) => ({ ...j, metas: [...j.metas.filter((m) => m.desde < segunda), { desde: segunda, minutos }] }));
-  }
-
-  /** Pausa a meta de um dia a outro (AAAA-MM-DD). Guarda as últimas 24 pausas. */
-  pausar(de: string, ate: string): void {
-    this.mudarJornada((j) => ({ ...j, pausas: [...j.pausas.filter((p) => p.ate < de), { de, ate }].slice(-24) }));
-  }
-
-  /** Volta antes do fim da pausa: a de hoje acaba ontem (ou some, se começou hoje). */
-  voltarDaPausa(hoje: string, ontem: string): void {
-    this.mudarJornada((j) => ({
-      ...j,
-      pausas: j.pausas
-        .map((p) => (p.de <= hoje && hoje <= p.ate ? (p.de >= hoje ? null : { ...p, ate: ontem }) : p))
-        .filter((p): p is Pausa => p !== null),
-    }));
-  }
-
-  mostrarContagem(mostrar: boolean): void {
-    this.mudarJornada((j) => ({ ...j, contagemOculta: !mostrar }));
-  }
 
   guardarHorario(horario: Horario | null): void {
     this.mudarJornada((j) => ({ ...j, horario }));
@@ -315,7 +273,9 @@ export class PortalEstado {
 
   private async lerDoServidor(email: string): Promise<void> {
     try {
-      const resposta = await firstValueFrom(this.http.get<{ dados: string | null }>('/api/portal/estado'));
+      const resposta = await firstValueFrom(
+        this.http.get<{ dados: string | null }>('/api/portal/estado'),
+      );
       // Se a pessoa trocou (ou saiu) enquanto lia, não mistura.
       if (this.doEmail !== email || !resposta.dados) return;
       const lido = JSON.parse(resposta.dados) as Partial<Guardado>;
@@ -356,7 +316,9 @@ export class PortalEstado {
     this.enviando = this.enviando.then(async () => {
       if (!email || this.doEmail !== email) return;
       try {
-        await firstValueFrom(this.http.put('/api/portal/estado', { dados: JSON.stringify(this.dados()) }));
+        await firstValueFrom(
+          this.http.put('/api/portal/estado', { dados: JSON.stringify(this.dados()) }),
+        );
       } catch {
         /* a próxima mudança tenta de novo */
       }

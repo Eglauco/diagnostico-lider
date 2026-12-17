@@ -57,9 +57,7 @@ public class ApresentadorService {
 		MarcaEmpresa.Logo logo = null;
 		if (a.getLogoVersao() != null) {
 			String caminho = caminho(a.getLogoVersao());
-			String url = armazenamento.urlDireta(caminho)
-				.orElseGet(() -> "/api/public/apresentador/logo-v" + a.getLogoVersao() + ".png");
-			logo = new MarcaEmpresa.Logo(url, a.getLogoLargura(), a.getLogoAltura());
+			logo = new MarcaEmpresa.Logo(armazenamento.urlDireta(caminho), a.getLogoLargura(), a.getLogoAltura());
 		}
 		return new Marca(a.getNome(), logo, a.getSite());
 	}
@@ -107,14 +105,6 @@ public class ApresentadorService {
 	public Marca removerLogo() {
 		apagarDepoisDoCommit(buscar().removerLogo(clock.instant()));
 		return marca();
-	}
-
-	/** Só a versão atual é servida: um endereço antigo responde 404. */
-	@Transactional(readOnly = true)
-	public Optional<byte[]> lerLogo(int versao) {
-		Apresentador a = buscar();
-		return a.getLogoVersao() != null && a.getLogoVersao() == versao ? armazenamento.ler(caminho(versao))
-				: Optional.empty();
 	}
 
 	private Apresentador buscar() {

@@ -49,7 +49,7 @@ interface Grupo {
               @if (g.dimensao; as d) {
                 Na home, quem foi pior em {{ d.nome }} no diagnóstico recebe os conteúdos destes temas.
               } @else {
-                Fora da indicação do diagnóstico. O líder encontra estes temas em “Navegar por tema”.
+                Fora da indicação do diagnóstico. O líder encontra estes temas em “Temas”, no menu do portal.
               }
             </p>
             @if (g.temas.length) {
@@ -128,7 +128,7 @@ interface Grupo {
             @if (dimensaoEscolhida(); as d) {
               Os conteúdos deste tema vão para quem foi pior em {{ d.nome }} no diagnóstico, na fileira “Porque o seu diagnóstico mostrou”.
             } @else {
-              O tema fica fora da indicação do diagnóstico. O líder ainda o encontra em “Navegar por tema”.
+              O tema fica fora da indicação do diagnóstico. O líder ainda o encontra em “Temas”, no menu do portal.
             }
           </p>
         </fieldset>

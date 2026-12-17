@@ -9,7 +9,7 @@ import { DialogoMinhaSenha } from './acesso/dialogo-minha-senha';
 import { MenuConta } from './acesso/menu-conta';
 import { SessaoPainel } from './acesso/sessao';
 
-type Secao = 'empresas' | 'geral' | 'marca' | 'usuarios' | null | 'conteudos';
+type Secao = 'empresas' | 'geral' | 'marca' | 'usuarios' | null | 'conteudos' | 'store' | 'comunidade';
 
 @Component({
   selector: 'app-admin-layout',
@@ -54,17 +54,19 @@ type Secao = 'empresas' | 'geral' | 'marca' | 'usuarios' | null | 'conteudos';
         </a>
 
         <!--
-          O menu cabe em qualquer largura: no celular, Empresas, Geral e Conteúdos (Sua marca e Usuários
-          ficam no menu da conta); do tablet pequeno em diante, as cinco seções; o nome da marca entra
-          a partir de 768 px, e o selo Admin e o "Diagnóstico Geral" por extenso, no computador. Se
-          ainda faltar espaço (letra maior, por exemplo), o menu rola de lado em vez de empurrar a página.
+          O menu cabe em qualquer largura: no celular, Empresas, Geral e Conteúdos (Store, Comunidade, Sua
+          marca e Usuários ficam no menu da conta); do tablet pequeno em diante, as sete seções; o nome da marca
+          entra a partir de 768 px, o selo Admin no computador e o "Diagnóstico Geral" por extenso a partir de
+          1.280 px. Se ainda faltar espaço (letra maior, por exemplo), o menu rola de lado em vez de empurrar a página.
         -->
         <nav class="flex min-w-0 items-center gap-0.5 overflow-x-auto rounded-full bg-white/70 p-1.5 ring-1 ring-linha [scrollbar-width:none]" aria-label="Seções do painel">
           <a routerLink="/administrador/empresas" class="aba inline-flex" [attr.aria-current]="secao() === 'empresas' ? 'page' : null">Empresas</a>
           <a routerLink="/administrador/geral" class="aba inline-flex" aria-label="Diagnóstico Geral" [attr.aria-current]="secao() === 'geral' ? 'page' : null">
-            <span class="lg:hidden">Geral</span><span class="hidden lg:inline">Diagnóstico Geral</span>
+            <span class="xl:hidden">Geral</span><span class="hidden xl:inline">Diagnóstico Geral</span>
           </a>
           <a routerLink="/administrador/conteudos" class="aba inline-flex" [attr.aria-current]="secao() === 'conteudos' ? 'page' : null">Conteúdos</a>
+          <a routerLink="/administrador/store" class="aba hidden sm:inline-flex" [attr.aria-current]="secao() === 'store' ? 'page' : null">Store</a>
+          <a routerLink="/administrador/comunidade" class="aba hidden sm:inline-flex" [attr.aria-current]="secao() === 'comunidade' ? 'page' : null">Comunidade</a>
           <a routerLink="/administrador/sua-marca" class="aba hidden sm:inline-flex" [attr.aria-current]="secao() === 'marca' ? 'page' : null">Sua marca</a>
           <a routerLink="/administrador/usuarios" class="aba hidden sm:inline-flex" [attr.aria-current]="secao() === 'usuarios' ? 'page' : null">Usuários</a>
         </nav>
@@ -95,6 +97,8 @@ export class AdminLayout {
     if (url.startsWith('/administrador/usuarios')) return 'usuarios';
     if (url.startsWith('/administrador/sua-marca')) return 'marca';
     if (url.startsWith('/administrador/conteudos')) return 'conteudos';
+    if (url.startsWith('/administrador/store')) return 'store';
+    if (url.startsWith('/administrador/comunidade')) return 'comunidade';
     // O diagnóstico de um líder pode ser de uma empresa ou do link geral: nenhuma aba acesa.
     if (url.startsWith('/administrador/diagnosticos')) return null;
     return 'empresas';

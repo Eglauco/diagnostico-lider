@@ -18,7 +18,8 @@ class AtividadeNoPortalTest {
 		var estado = atividade.ler("""
 				{"lista":["conversas-dificeis"],"avaliacoes":{"conversas-dificeis":"gostei"},
 				"progresso":{"visibilidade-sem-vaidade":{"aula":"a18","segundos":865.277,"duracao":1359.829,"quando":1796181176588}},
-				"lembretes":[],"provas":{"conversas-dificeis:2":{"acertos":1,"total":3,"quando":1796182318277}},"desafios":{}}
+				"lembretes":[],"provas":{"conversas-dificeis:2":{"acertos":1,"total":3,"quando":1796182318277}},
+				"desafios":{"conversas-dificeis":1796182318277}}
 				""");
 
 		assertThat(estado.lista()).containsExactly("conversas-dificeis");
@@ -28,7 +29,7 @@ class AtividadeNoPortalTest {
 		assertThat(progresso.quando()).isEqualTo(1796181176588L);
 		assertThat(progresso.concluido()).isNull();
 		assertThat(estado.provas().get("conversas-dificeis:2").acertos()).isEqualTo(1);
-		assertThat(estado.desafios()).isEmpty();
+		// O que ficou guardado do desafio prático (tirado do portal) não atrapalha a leitura.
 	}
 
 	@Test

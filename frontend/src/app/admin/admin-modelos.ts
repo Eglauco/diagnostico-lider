@@ -105,6 +105,10 @@ export interface EmpresaDetalhe {
   /** As fotos da página do RH: a da entrada e a do topo (null sem foto). */
   fundo: FundoEmpresa | null;
   capa: FundoEmpresa | null;
+  /** Os líderes da empresa veem o ranking (o Top 10 e a posição) no Portal do Líder. */
+  rankingLigado: boolean;
+  /** As trocas da Store para os líderes desta empresa (valem junto com a chave geral da Store). */
+  trocasLigadas: boolean;
 }
 
 export interface Disponibilidade {

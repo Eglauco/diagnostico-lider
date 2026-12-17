@@ -3,9 +3,10 @@ package br.com.diagnosticolider.arquivos;
 import java.util.Optional;
 
 /**
- * Onde ficam os arquivos enviados (hoje, as logomarcas das empresas). Os caminhos são relativos à
- * pasta do ambiente: "empresas/12/logo-v3.png" vira "producao/empresas/12/logo-v3.png" no bucket.
- * Os arquivos são gravados uma vez, com nome versionado: nunca mudam depois de gravados.
+ * Onde ficam todos os arquivos da plataforma: o bucket S3 (regra do projeto: nenhum arquivo no banco nem no disco
+ * do servidor; o banco guarda só a chave ou a versão). Os caminhos são relativos à pasta do ambiente:
+ * "empresas/12/logo-v3.png" vira "producao/empresas/12/logo-v3.png" no bucket. Os arquivos são gravados uma vez,
+ * com nome versionado: nunca mudam depois de gravados.
  */
 public interface Armazenamento {
 
@@ -15,15 +16,10 @@ public interface Armazenamento {
 
 	void apagar(String caminho);
 
-	/**
-	 * Endereço para o navegador baixar o arquivo direto do armazenamento, sem passar pelo backend.
-	 * Vazio quando não há como (arquivos no disco local): aí o backend serve o arquivo.
-	 */
-	default Optional<String> urlDireta(String caminho) {
-		return Optional.empty();
-	}
+	/** Endereço assinado para o navegador baixar o arquivo direto do bucket, sem passar pelo backend. */
+	String urlDireta(String caminho);
 
-	/** Deixa o armazenamento pronto na subida (pasta do ambiente e, no bucket, o CORS). */
+	/** Deixa o bucket pronto na subida (a pasta do ambiente e o CORS). */
 	void preparar();
 
 	/** Para os logs: onde os arquivos estão indo. */

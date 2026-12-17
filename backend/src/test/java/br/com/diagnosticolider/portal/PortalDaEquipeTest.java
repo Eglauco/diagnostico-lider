@@ -23,6 +23,7 @@ import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.thymeleaf.ITemplateEngine;
@@ -31,9 +32,11 @@ import br.com.diagnosticolider.acesso.ProtecaoLogin;
 import br.com.diagnosticolider.acesso.Usuario;
 import br.com.diagnosticolider.acesso.UsuarioRepository;
 import br.com.diagnosticolider.campanha.LinksDaEmpresa;
+import br.com.diagnosticolider.compartilhado.NaoEncontradoException;
 import br.com.diagnosticolider.compartilhado.RegraNegocioException;
 import br.com.diagnosticolider.config.AppProperties;
 import br.com.diagnosticolider.diagnostico.DiagnosticoRepository;
+import br.com.diagnosticolider.empresa.Empresa;
 import br.com.diagnosticolider.empresa.EmpresaRepository;
 import br.com.diagnosticolider.notificacao.Correio;
 import br.com.diagnosticolider.notificacao.EmailSender;
@@ -41,7 +44,7 @@ import br.com.diagnosticolider.notificacao.EmailSender;
 /**
  * A equipe do painel no Portal do Líder: entra com o e-mail e a senha do painel (a conta nasce no
  * primeiro acesso), não recebe código nem troca a senha por aqui, trocar a senha no painel tira os
- * aparelhos do portal, e os erros de senha somam com os do painel.
+ * aparelhos do portal, e os erros de senha somam com os do painel. Ao entrar, escolhe a empresa que quer ver no portal.
  */
 class PortalDaEquipeTest {
 
@@ -102,6 +105,8 @@ class PortalDaEquipeTest {
 
 	private final ITemplateEngine templates = mock(ITemplateEngine.class);
 
+	private final EmpresaRepository empresas = mock(EmpresaRepository.class);
+
 	private final ProtecaoLogin protecaoDoPainel = new ProtecaoLogin(relogio);
 
 	private PortalService portal;
@@ -113,7 +118,7 @@ class PortalDaEquipeTest {
 		when(correio.ativo()).thenReturn(true);
 		when(templates.process(anyString(), any())).thenReturn("<p>e-mail</p>");
 		portal = new PortalService(contas, codigos, acessos, mock(EstadoPortalRepository.class),
-				mock(DiagnosticoRepository.class), mock(EmpresaRepository.class), usuarios, mock(LinksDaEmpresa.class),
+				mock(DiagnosticoRepository.class), empresas, usuarios, mock(LinksDaEmpresa.class),
 				new ProtecaoPortal(relogio), protecaoDoPainel, senhas, correio, templates, relogio,
 				new AppProperties("https://exemplo.com", null, null, null, null));
 	}
@@ -241,6 +246,52 @@ class PortalDaEquipeTest {
 		ana.desativar(relogio.agora);
 		relogio.agora = relogio.agora.plus(Duration.ofMinutes(5));
 		assertThat(portal.pessoa(outraEntrada.token())).isEmpty();
+	}
+
+	@Test
+	void equipeEscolheAEmpresaQueVeNesteAparelho() {
+		anaNaEquipe("senha-do-painel");
+		var entrada = conectar();
+		Empresa horizonte = new Empresa("Construtora Horizonte");
+		ReflectionTestUtils.setField(horizonte, "id", 5L);
+		when(empresas.findById(5L)).thenReturn(Optional.of(horizonte));
+
+		// Antes de escolher, o portal pede a escolha.
+		assertThat(portal.pessoa(entrada.token())).hasValueSatisfying(p -> assertThat(p.visao()).isNull());
+
+		assertThat(portal.verComo(entrada.token(), 5L).visao()).isEqualTo(new PortalService.Visao(5L, "Construtora Horizonte"));
+		assertThat(portal.pessoa(entrada.token()))
+			.hasValueSatisfying(p -> assertThat(p.visao()).isEqualTo(new PortalService.Visao(5L, "Construtora Horizonte")));
+
+		// Os líderes sem empresa.
+		assertThat(portal.verComo(entrada.token(), null).visao()).isEqualTo(new PortalService.Visao(null, null));
+		assertThat(portal.pessoa(entrada.token())).hasValueSatisfying(p -> assertThat(p.visao()).isEqualTo(new PortalService.Visao(null, null)));
+
+		// Uma empresa que não existe não vale, e a escolha anterior fica.
+		assertThatThrownBy(() -> portal.verComo(entrada.token(), 99L)).isInstanceOfSatisfying(NaoEncontradoException.class,
+				e -> assertThat(e.getBody().getDetail()).isEqualTo("Esta empresa não existe mais. Escolha outra."));
+		assertThat(portal.pessoa(entrada.token())).hasValueSatisfying(p -> assertThat(p.visao()).isEqualTo(new PortalService.Visao(null, null)));
+
+		// A empresa escolhida sumiu: o portal pede a escolha de novo.
+		portal.verComo(entrada.token(), 5L);
+		when(empresas.findById(5L)).thenReturn(Optional.empty());
+		assertThat(portal.pessoa(entrada.token())).hasValueSatisfying(p -> assertThat(p.visao()).isNull());
+	}
+
+	@Test
+	void soAEquipeEscolheAEmpresa() {
+		contaNoPortal("senha-do-portal");
+		var entrada = portal.entrar(EMAIL, "senha-do-portal", "1.1.1.1", "iPhone");
+		var acesso = ArgumentCaptor.forClass(AcessoPortal.class);
+		verify(acessos).save(acesso.capture());
+		when(acessos.findByTokenHash(PortalService.hash(entrada.token()))).thenReturn(Optional.of(acesso.getValue()));
+		var conta = contas.findByEmail(EMAIL);
+		when(contas.findById(any())).thenReturn(conta);
+
+		assertThat(entrada.pessoa().visao()).isNull();
+		recusa(() -> portal.verComo(entrada.token(), null), HttpStatus.FORBIDDEN);
+		// Sem acesso válido, entra de novo.
+		recusa(() -> portal.verComo("token-que-nao-existe", null), HttpStatus.UNAUTHORIZED);
 	}
 
 	/** Entra com a senha do painel e deixa o repositório achar o acesso e a conta, como o banco acharia. */

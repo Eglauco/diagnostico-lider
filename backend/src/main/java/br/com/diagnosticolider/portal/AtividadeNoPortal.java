@@ -21,7 +21,7 @@ import tools.jackson.databind.json.JsonMapper;
 /**
  * O que cada pessoa fez no Portal do Líder, para a ficha do líder no painel do administrador: a
  * conta, o último acesso e o que o portal guarda (onde parou em cada título, as provas dos módulos,
- * os desafios práticos, a Minha lista e as avaliações). Só lê.
+ * a Minha lista e as avaliações). Só lê.
  */
 @Service
 public class AtividadeNoPortal {
@@ -32,45 +32,39 @@ public class AtividadeNoPortal {
 
 	/**
 	 * O estado no formato do front (PortalEstado), com os títulos pelo endereço (slug). lembretes: os "em
-	 * breve" em que a pessoa tocou em "Lembrar-me". jornada: a meta, as pausas e o horário da Minha jornada.
+	 * breve" em que a pessoa tocou em "Lembrar-me". jornada: o horário de estudo da Minha jornada.
 	 */
 	@JsonIgnoreProperties(ignoreUnknown = true)
 	public record Estado(List<String> lista, Map<String, String> avaliacoes, Map<String, Progresso> progresso,
-			Map<String, Prova> provas, Map<String, Long> desafios, List<String> lembretes, PreferenciasDaJornada jornada) {
+			Map<String, Prova> provas, List<String> lembretes, PreferenciasDaJornada jornada) {
 
-		static final Estado VAZIO = new Estado(null, null, null, null, null);
+		static final Estado VAZIO = new Estado(null, null, null, null);
 
 		public Estado {
 			lista = lista == null ? List.of() : lista.stream().filter(Objects::nonNull).toList();
 			avaliacoes = semNulos(avaliacoes);
 			progresso = semNulos(progresso);
 			provas = semNulos(provas);
-			desafios = semNulos(desafios);
 			lembretes = lembretes == null ? List.of() : lembretes.stream().filter(Objects::nonNull).distinct().toList();
 			jornada = jornada == null ? PreferenciasDaJornada.VAZIAS : jornada;
 		}
 
 		public Estado(List<String> lista, Map<String, String> avaliacoes, Map<String, Progresso> progresso,
-				Map<String, Prova> provas, Map<String, Long> desafios) {
-			this(lista, avaliacoes, progresso, provas, desafios, null, null);
+				Map<String, Prova> provas) {
+			this(lista, avaliacoes, progresso, provas, null, null);
 		}
 
 	}
 
 	/**
-	 * A Minha jornada no formato do front: as metas (cada troca vale da semana dela em diante), as pausas, se
-	 * a contagem das semanas no ritmo está escondida e o horário de estudo. Só a pessoa vê.
+	 * A Minha jornada no formato do front: o horário de estudo. Só a pessoa vê. A meta da semana, as pausas e
+	 * a contagem das semanas no ritmo saíram em 15/12/2026: o que ficou guardado (metas, pausas,
+	 * contagemOculta) é ignorado na leitura.
 	 */
 	@JsonIgnoreProperties(ignoreUnknown = true)
-	public record PreferenciasDaJornada(List<SemanasDoLider.Meta> metas, List<SemanasDoLider.Pausa> pausas,
-			boolean contagemOculta, Horario horario) {
+	public record PreferenciasDaJornada(Horario horario) {
 
-		static final PreferenciasDaJornada VAZIAS = new PreferenciasDaJornada(null, null, false, null);
-
-		public PreferenciasDaJornada {
-			metas = metas == null ? List.of() : metas.stream().filter(Objects::nonNull).toList();
-			pausas = pausas == null ? List.of() : pausas.stream().filter(Objects::nonNull).toList();
-		}
+		static final PreferenciasDaJornada VAZIAS = new PreferenciasDaJornada(null);
 
 	}
 

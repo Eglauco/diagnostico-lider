@@ -14,7 +14,10 @@
         <!-- Uma marca por pergunta: cheia a respondida, clara a da vez. Nunca diz se acertou. -->
         <div class="pa-progresso" aria-hidden="true">
           @for (p of perguntas(); track p.id; let i = $index) {
-            <span [class.atual]="etapa() === 'perguntas' && i === indice()" [class.feita]="!!respostas()[p.id]"></span>
+            <span
+              [class.atual]="etapa() === 'perguntas' && i === indice()"
+              [class.feita]="!!respostas()[p.id]"
+            ></span>
           }
         </div>
       </header>
@@ -25,12 +28,21 @@
             @if (pergunta(); as p) {
               <form class="pa-form" (submit)="enviar($event)">
                 <p class="pa-contagem">Pergunta {{ indice() + 1 }} de {{ perguntas().length }}</p>
-                <h1 #enunciado id="pa-enunciado" class="pa-enunciado" tabindex="-1">{{ p.enunciado }}</h1>
+                <h1 #enunciado id="pa-enunciado" class="pa-enunciado" tabindex="-1">
+                  {{ p.enunciado }}
+                </h1>
 
                 <div class="pa-alternativas" role="radiogroup" aria-labelledby="pa-enunciado">
                   @for (a of p.alternativas; track a.id; let i = $index) {
                     <label class="pa-alternativa" [class.escolhida]="marcada() === a.id">
-                      <input class="pa-radio" type="radio" name="alternativa" [value]="a.id" [checked]="marcada() === a.id" (change)="marcar(a.id)" />
+                      <input
+                        class="pa-radio"
+                        type="radio"
+                        name="alternativa"
+                        [value]="a.id"
+                        [checked]="marcada() === a.id"
+                        (change)="marcar(a.id)"
+                      />
                       <span class="pa-letra" aria-hidden="true">{{ letras[i] }}</span>
                       <span class="pa-texto">{{ a.texto }}</span>
                     </label>
@@ -40,13 +52,20 @@
                 @if (indice() === 0) {
                   <p class="pa-aviso">
                     <app-icone nome="info" [tamanho]="18" />
-                    <span>No fim, você vê só a sua nota. As respostas certas não aparecem, para a avaliação continuar valendo para todos.</span>
+                    <span
+                      >No fim, você vê só a sua nota. As respostas certas não aparecem, para a
+                      avaliação continuar valendo para todos.</span
+                    >
                   </p>
                 }
 
                 <div class="pa-acoes">
                   @if (indice() > 0) {
-                    <button type="button" class="pa-botao pa-botao-cinza pa-voltar" (click)="voltar()">
+                    <button
+                      type="button"
+                      class="pa-botao pa-botao-cinza pa-voltar"
+                      (click)="voltar()"
+                    >
                       <app-icone nome="seta-esquerda" [tamanho]="20" />
                       Voltar
                     </button>
@@ -98,7 +117,13 @@
               <div class="pa-botoes">
                 @switch (erro()) {
                   @case ('saiu') {
-                    <a class="pa-botao" routerLink="/portal-lider" [queryParams]="{ t: t.id }" [replaceUrl]="true">Ver o conteúdo</a>
+                    <a
+                      class="pa-botao"
+                      routerLink="/portal-lider"
+                      [queryParams]="{ t: t.id }"
+                      [replaceUrl]="true"
+                      >Ver o conteúdo</a
+                    >
                   }
                   @case ('invalida') {
                     <button type="button" class="pa-botao" (click)="refazer()">
@@ -111,7 +136,9 @@
                       <app-icone nome="de-novo" [tamanho]="20" />
                       Tentar de novo
                     </button>
-                    <button type="button" class="pa-botao pa-botao-cinza" (click)="revisar()">Voltar às perguntas</button>
+                    <button type="button" class="pa-botao pa-botao-cinza" (click)="revisar()">
+                      Voltar às perguntas
+                    </button>
                   }
                 }
               </div>
@@ -122,16 +149,26 @@
             @if (resultado(); as r) {
               <section class="pa-resultado" aria-labelledby="pa-placar">
                 <svg class="pa-curva" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                  <path class="pa-curva-traco" d="M3.5 16.5c2.6 0 3.7-2.4 5.7-4s4.3-1.5 6.3-2.5 2.7-2.5 3.7-3.5" pathLength="1" />
+                  <path
+                    class="pa-curva-traco"
+                    d="M3.5 16.5c2.6 0 3.7-2.4 5.7-4s4.3-1.5 6.3-2.5 2.7-2.5 3.7-3.5"
+                    pathLength="1"
+                  />
                   <circle class="pa-curva-ponto" cx="19.6" cy="6.4" r="2.1" />
                 </svg>
-                <p class="pa-selo">{{ umVideoSo(t) ? 'Avaliação' : 'Avaliação do módulo ' + m.numero }}</p>
+                <p class="pa-selo">
+                  {{ umVideoSo(t) ? 'Avaliação' : 'Avaliação do módulo ' + m.numero }}
+                </p>
                 <h1 #placar id="pa-placar" class="pa-placar" tabindex="-1">
                   <span class="pa-placar-rotulo">Sua nota<span class="sr-only">:</span></span>
                   <span class="pa-placar-nota">{{ nota() }}</span>
                 </h1>
                 <p class="pa-situacao" [class.passou]="passou()">
-                  <app-icone [nome]="passou() ? 'ok' : 'de-novo'" [tamanho]="18" [espessura]="2.4" />
+                  <app-icone
+                    [nome]="passou() ? 'ok' : 'de-novo'"
+                    [tamanho]="18"
+                    [espessura]="2.4"
+                  />
                   @if (passou()) {
                     {{ umVideoSo(t) ? 'Avaliação aprovada' : 'Módulo aprovado' }}
                   } @else {
@@ -140,15 +177,26 @@
                 </p>
                 <p class="pa-recado">{{ recado() }}</p>
                 <p class="pa-miudo">
-                  Você acertou {{ r.acertos }} de {{ r.total }} perguntas{{ r.numero > 1 ? ' nesta ' + r.numero + 'ª tentativa' : '' }}. As
-                  respostas certas não aparecem, para a avaliação continuar valendo para todos.
+                  Você acertou {{ r.acertos }} de {{ r.total }} perguntas{{
+                    r.numero > 1 ? ' nesta ' + r.numero + 'ª tentativa' : ''
+                  }}. As respostas certas não aparecem, para a avaliação continuar valendo para
+                  todos.
                 </p>
 
                 @if (passou() && certificados.doConteudo(t.id)) {
                   <div class="pa-certificado">
                     <app-icone nome="selo" [tamanho]="24" />
-                    <p><strong>Seu certificado está pronto.</strong> Você concluiu {{ t.nome }}: o certificado sai com o seu nome e um código para quem quiser conferir.</p>
-                    <button type="button" class="pa-botao pa-botao-certificado" [attr.aria-busy]="!!certificados.abrindo()" [disabled]="!!certificados.abrindo()" (click)="certificados.abrir(t.id)">
+                    <p>
+                      <strong>Seu certificado está pronto.</strong> Você concluiu {{ t.nome }}: o
+                      certificado sai com o seu nome e um código para quem quiser conferir.
+                    </p>
+                    <button
+                      type="button"
+                      class="pa-botao pa-botao-certificado"
+                      [attr.aria-busy]="!!certificados.abrindo()"
+                      [disabled]="!!certificados.abrindo()"
+                      (click)="certificados.abrir(t.id)"
+                    >
                       {{ certificados.abrindo() ? 'Abrindo…' : 'Ver certificado' }}
                     </button>
                     @if (certificados.erroAoAbrir(); as erro) {
@@ -159,17 +207,33 @@
 
                 <div class="pa-botoes">
                   @if (!passou() && primeiraAula(); as aula) {
-                    <a class="pa-botao" [routerLink]="['/portal-lider/assistir', t.id]" [queryParams]="{ aula }" [replaceUrl]="true">
+                    <a
+                      class="pa-botao"
+                      [routerLink]="['/portal-lider/assistir', t.id]"
+                      [queryParams]="{ aula }"
+                      [replaceUrl]="true"
+                    >
                       <app-icone nome="play" [tamanho]="20" />
                       {{ umVideoSo(t) ? 'Rever o vídeo' : 'Rever as aulas do módulo' }}
                     </a>
                   } @else if (proximoModulo(); as pm) {
-                    <a class="pa-botao" [routerLink]="['/portal-lider/assistir', t.id]" [queryParams]="{ aula: pm.aulas[0]?.id }" [replaceUrl]="true">
+                    <a
+                      class="pa-botao"
+                      [routerLink]="['/portal-lider/assistir', t.id]"
+                      [queryParams]="{ aula: pm.aulas[0]?.id }"
+                      [replaceUrl]="true"
+                    >
                       <app-icone nome="play" [tamanho]="20" />
                       Continuar: módulo {{ pm.numero }}
                     </a>
                   } @else {
-                    <a class="pa-botao" routerLink="/portal-lider" [queryParams]="{ t: t.id }" [replaceUrl]="true">Ver o conteúdo</a>
+                    <a
+                      class="pa-botao"
+                      routerLink="/portal-lider"
+                      [queryParams]="{ t: t.id }"
+                      [replaceUrl]="true"
+                      >Ver o conteúdo</a
+                    >
                   }
                   <button type="button" class="pa-botao pa-botao-cinza" (click)="refazer()">
                     <app-icone nome="de-novo" [tamanho]="20" />
@@ -178,27 +242,23 @@
                 </div>
                 @if (!passou() && primeiraAula()) {
                   @if (proximoModulo(); as pm) {
-                    <a class="pa-seguir-mesmo" [routerLink]="['/portal-lider/assistir', t.id]" [queryParams]="{ aula: pm.aulas[0]?.id }" [replaceUrl]="true">
+                    <a
+                      class="pa-seguir-mesmo"
+                      [routerLink]="['/portal-lider/assistir', t.id]"
+                      [queryParams]="{ aula: pm.aulas[0]?.id }"
+                      [replaceUrl]="true"
+                    >
                       Seguir para o módulo {{ pm.numero }}
                     </a>
                   } @else {
-                    <a class="pa-seguir-mesmo" routerLink="/portal-lider" [queryParams]="{ t: t.id }" [replaceUrl]="true">Ver o conteúdo</a>
+                    <a
+                      class="pa-seguir-mesmo"
+                      routerLink="/portal-lider"
+                      [queryParams]="{ t: t.id }"
+                      [replaceUrl]="true"
+                      >Ver o conteúdo</a
+                    >
                   }
-                }
-
-                @if (!proximoModulo() && t.missao) {
-                  <div class="pa-desafio" [class.feito]="!!estado.desafioFeito(t.id)">
-                    <h2>Para fechar o conteúdo: o desafio prático</h2>
-                    <p>{{ t.missao }}</p>
-                    <button type="button" class="pa-marcar" [attr.aria-pressed]="!!estado.desafioFeito(t.id)" (click)="estado.alternarDesafio(t.id)">
-                      <app-icone [nome]="estado.desafioFeito(t.id) ? 'ok' : 'mais'" [tamanho]="20" />
-                      @if (estado.desafioFeito(t.id); as quando) {
-                        Feito em {{ feitoEm(quando) }}
-                      } @else {
-                        Marcar como feito
-                      }
-                    </button>
-                  </div>
                 }
               </section>
             }

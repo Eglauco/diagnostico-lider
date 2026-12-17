@@ -1,0 +1,137 @@
+/* O que as telas da Store dividem: o dourado dos créditos (o mesmo do ranking), o rótulo do estado do
+   item (sempre com ícone e texto, nunca só cor), a barra de progresso e o preço. */
+:host {
+  display: block;
+  padding-top: 4px;
+  --credito: #ffc94d;
+  --credito-texto: #ffd36b;
+  --credito-fundo: rgba(255, 201, 77, 0.12);
+  --pronto: #5ee08f;
+}
+.j-cartao {
+  height: auto;
+}
+.preco {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--credito-texto);
+  font-family: var(--pl-fonte-titulo);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.preco app-icone {
+  color: var(--credito);
+}
+.situacao {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--pl-texto-2);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+.situacao.trocar {
+  color: var(--pronto);
+}
+.situacao.quase {
+  color: var(--credito-texto);
+}
+.situacao.esgotado,
+.situacao.limite,
+.situacao.consulta,
+.situacao.em-breve {
+  color: var(--pl-texto-2);
+}
+.barra {
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+}
+.barra > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--credito);
+  transition: width 600ms var(--pl-curva);
+}
+.barra.cheia > span {
+  background: var(--pronto);
+}
+@media (prefers-reduced-motion: reduce) {
+  .barra > span {
+    transition: none;
+  }
+}
+.secao-loja {
+  margin-top: 40px;
+  padding: 0 var(--pl-margem);
+}
+.secao-loja > h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+}
+.aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--pl-texto-2);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.aviso app-icone {
+  flex: none;
+  margin-top: 1px;
+}
+.aviso strong {
+  color: #fff;
+}
+
+/* Abrindo a página (a primeira leitura da Store) ou a falha, com o "Tentar de novo". */
+.estado-da-pagina {
+  margin: 24px 0;
+}
+.estado-da-pagina.carregando {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  color: var(--pl-texto-2);
+  font-size: 15px;
+}
+.estado-da-pagina .girando {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border: 2.5px solid rgba(255, 255, 255, 0.2);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: girar-loja 800ms linear infinite;
+}
+@keyframes girar-loja {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .estado-da-pagina .girando {
+    animation-duration: 2.4s;
+  }
+}
+.aviso-erro {
+  margin-top: 14px;
+  background: rgba(255, 107, 107, 0.12);
+  color: #ffd2d2;
+}
+.aviso-erro app-icone {
+  color: #ff8a8a;
+}

@@ -7,7 +7,7 @@ import { CatalogoDoPortal } from '../catalogo-do-portal';
 const LINKS_FIXOS = [
   { rotulo: 'Em alta', link: '/portal-lider/em-alta' },
   { rotulo: 'Minha jornada', link: '/portal-lider/minha-jornada' },
-  { rotulo: 'Navegar por tema', link: '/portal-lider/temas' },
+  { rotulo: 'Temas', link: '/portal-lider/temas' },
   { rotulo: 'Mentores', link: '/portal-lider/mentores' },
   { rotulo: 'Diagnóstico do Líder', link: '/' },
 ];

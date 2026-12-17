@@ -1,0 +1,165 @@
+/* O "Editar perfil": a janela vem de janela-de-escrever.css; aqui, os campos, as etiquetas e a trajetória. */
+.c-rotulo.primeiro {
+  margin-top: 4px;
+}
+/* Os campos de uma linha (o .c-campo nasce como caixa de texto alta). */
+.c-campo.linha {
+  min-height: 48px;
+  padding: 10px 14px;
+}
+textarea.c-campo {
+  min-height: 120px;
+  field-sizing: content;
+}
+/* O legend não aceita a margem de cima do .c-rotulo: o espaço vem do próprio grupo. */
+.grupo {
+  min-width: 0;
+  margin: 20px 0 0;
+  padding: 0;
+  border: 0;
+}
+.grupo legend {
+  margin-top: 0;
+  padding: 0;
+}
+
+/* ——— Pergunte-me sobre ——— */
+.etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.etiquetas li {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 40px;
+  padding-left: 14px;
+  border-radius: 999px;
+  background: rgba(47, 203, 107, 0.14);
+  color: #c9f5da;
+  font-size: 14px;
+  font-weight: 600;
+}
+.tirar {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 40px;
+  margin: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.tirar:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+.tirar.grande {
+  height: 48px;
+  color: var(--pl-texto-2);
+}
+.adicionar {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.adicionar .c-campo {
+  flex: 1;
+  min-width: 0;
+  margin-top: 0;
+}
+.adicionar .j-botao {
+  flex: none;
+  padding: 0 18px;
+}
+
+/* ——— Trajetória ——— */
+.cargos {
+  display: grid;
+  gap: 4px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.cargos li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--pl-linha);
+}
+.cargo-icone {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--pl-texto-2);
+}
+.cargo-texto {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+  color: var(--pl-texto-2);
+  font-size: 13px;
+}
+.cargo-texto b {
+  color: #fff;
+  font-size: 15px;
+}
+.novo-cargo {
+  display: grid;
+  gap: 12px;
+  margin-top: 12px;
+  padding: 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+}
+.novo-cargo .c-campo {
+  margin-top: 6px;
+}
+.novo-cargo > .j-botao {
+  justify-self: start;
+}
+.anos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.rotulo-pequeno {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+}
+.rotulo-pequeno span {
+  color: var(--pl-texto-3);
+  font-weight: 400;
+}
+.erro {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  color: #ffb3b3;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.erro app-icone {
+  flex: none;
+  margin-top: 2px;
+}
+
+.rodape {
+  gap: 12px;
+}
+.rodape .j-botao-cinza {
+  min-width: 0;
+}

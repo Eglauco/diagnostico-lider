@@ -1,0 +1,27 @@
+/* O nome e a foto de quem escreveu levam ao perfil dele (perfil-pagina.ts): o nome é o link de verdade; a foto, um
+   atalho para o toque e o mouse, fora do Tab e do leitor de tela (ele lê o nome logo ao lado). */
+.para-perfil {
+  display: inline-block;
+  margin: -8px 0;
+  padding: 8px 0;
+  color: inherit;
+  text-decoration: none;
+}
+.para-perfil:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.para-perfil:focus-visible,
+.para-perfil-foto:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.para-perfil-foto {
+  display: inline-grid;
+  flex: none;
+  border-radius: 50%;
+}
+.para-perfil-foto:hover {
+  filter: brightness(1.12);
+}

@@ -8,10 +8,6 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import br.com.diagnosticolider.portal.SemanasDoLider.Meta;
-import br.com.diagnosticolider.portal.SemanasDoLider.Pausa;
-import br.com.diagnosticolider.portal.SemanasDoLider.Situacao;
-
 /** As contas da semana no servidor: as mesmas regras do front (contas-da-jornada.ts). */
 class SemanasDoLiderTest {
 
@@ -41,49 +37,24 @@ class SemanasDoLiderTest {
 			hora(0, 300));
 
 	@Test
-	void separaAsSemanasDeSegundaADomingoComAMetaPadrao() {
-		var ritmo = SemanasDoLider.de(jornada(HORAS, List.of()), List.of(), List.of());
+	void separaAsSemanasDeSegundaADomingoComOTempoDeEstudoDeCadaUma() {
+		var ritmo = SemanasDoLider.de(jornada(HORAS, List.of()));
 
 		assertThat(ritmo.semanas()).extracting(SemanasDoLider.Semana::segunda)
 			.containsExactly(LocalDate.parse("2026-11-16"), LocalDate.parse("2026-11-23"), LocalDate.parse("2026-11-30"),
 					LocalDate.parse("2026-12-07"));
-		assertThat(ritmo.semanas()).extracting(SemanasDoLider.Semana::situacao)
-			.containsExactly(Situacao.NO_RITMO, Situacao.NO_RITMO, Situacao.ABAIXO, Situacao.EM_CURSO);
+		assertThat(ritmo.semanas()).extracting(SemanasDoLider.Semana::minutosRedondos).containsExactly(31, 30, 10, 5);
 		assertThat(ritmo.atual().minutosRedondos()).isEqualTo(5);
 		assertThat(ritmo.passada()).get().extracting(SemanasDoLider.Semana::domingo).isEqualTo(LocalDate.parse("2026-12-06"));
-		assertThat(ritmo.constancia()).isEqualTo(new SemanasDoLider.Constancia(2, 3, 4, null));
-	}
-
-	@Test
-	void aSemanaEmPausaNaoContaContraEAContagemNuncaZera() {
-		var ritmo = SemanasDoLider.de(jornada(HORAS, List.of()), List.of(), List.of(new Pausa("2026-12-01", "2026-12-03")));
-
-		assertThat(ritmo.passada()).get().extracting(SemanasDoLider.Semana::situacao).isEqualTo(Situacao.PAUSA);
-		assertThat(ritmo.constancia().noRitmo()).isEqualTo(2);
-		assertThat(ritmo.constancia().contadas()).isEqualTo(2);
-		assertThat(SemanasDoLider.pausaDe(List.of(new Pausa("2026-12-08", "2026-12-20")), HOJE)).isPresent();
-	}
-
-	@Test
-	void cadaTrocaDeMetaValeDaSemanaDelaEmDiante() {
-		var ritmo = SemanasDoLider.de(jornada(HORAS, List.of()), List.of(new Meta("2026-11-23", 60), new Meta("2026-12-07", 15)),
-				List.of());
-
-		assertThat(ritmo.semanas()).extracting(SemanasDoLider.Semana::meta).containsExactly(30, 60, 60, 15);
-		assertThat(ritmo.semanas()).extracting(SemanasDoLider.Semana::situacao)
-			.containsExactly(Situacao.NO_RITMO, Situacao.ABAIXO, Situacao.ABAIXO, Situacao.EM_CURSO);
 	}
 
 	@Test
 	void asAvaliacoesTambemContamComoEstudo() {
 		var nota = new JornadaDoLider.Nota("visibilidade", 1, 1, Instant.parse("2026-12-02T13:00:00Z"), 8, 10, 1_200);
 
-		var ritmo = SemanasDoLider.de(jornada(HORAS, List.of(nota)), List.of(), List.of());
+		var ritmo = SemanasDoLider.de(jornada(HORAS, List.of(nota)));
 
 		assertThat(ritmo.passada()).get().extracting(SemanasDoLider.Semana::minutosRedondos).isEqualTo(30);
-		assertThat(ritmo.passada()).get().extracting(SemanasDoLider.Semana::situacao).isEqualTo(Situacao.NO_RITMO);
-		assertThat(ritmo.constancia().noRitmo()).isEqualTo(3);
-		assertThat(ritmo.noRitmoAntesDaPassada()).isEqualTo(2);
 	}
 
 	@Test
@@ -91,18 +62,11 @@ class SemanasDoLiderTest {
 		var nova = new JornadaDoLider.Jornada(HOJE, Instant.parse("2026-12-09T10:00:00Z"), List.of(), List.of(), List.of(),
 				List.of(), null, List.of(), List.of(), List.of());
 
-		var ritmo = SemanasDoLider.de(nova, List.of(), List.of());
+		var ritmo = SemanasDoLider.de(nova);
 
 		assertThat(ritmo.semanas()).hasSize(1);
 		assertThat(ritmo.passada()).isEmpty();
-		assertThat(ritmo.atual().situacao()).isEqualTo(Situacao.EM_CURSO);
-		assertThat(ritmo.constancia()).isEqualTo(new SemanasDoLider.Constancia(0, 0, 4, null));
-	}
-
-	@Test
-	void datasQueNaoSaoDatasFicamDeFora() {
-		assertThat(SemanasDoLider.metaDa(List.of(new Meta("ontem", 60)), LocalDate.parse("2026-12-07"))).isEqualTo(30);
-		assertThat(SemanasDoLider.tocaNaPausa(List.of(new Pausa("2026-12-01", "x")), HOJE, HOJE)).isFalse();
+		assertThat(ritmo.atual().minutosRedondos()).isZero();
 	}
 
 }

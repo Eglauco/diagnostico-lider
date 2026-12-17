@@ -196,52 +196,6 @@
     animation: none;
   }
 }
-.pa-desafio {
-  display: grid;
-  gap: 8px;
-  width: 100%;
-  margin-top: 28px;
-  padding: 18px 18px 16px;
-  border: 1px solid rgba(47, 203, 107, 0.35);
-  border-radius: 14px;
-  background: rgba(47, 203, 107, 0.08);
-  text-align: left;
-}
-.pa-desafio h2 {
-  margin: 0;
-  color: var(--pl-destaque);
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.pa-desafio p {
-  margin: 0;
-  color: rgba(255, 255, 255, 0.88);
-  font-size: 16px;
-  line-height: 1.5;
-}
-.pa-marcar {
-  display: inline-flex;
-  justify-self: start;
-  align-items: center;
-  gap: 8px;
-  min-height: 48px;
-  margin-top: 4px;
-  padding: 0 18px;
-  border: 1.5px solid rgba(255, 255, 255, 0.5);
-  border-radius: 999px;
-  background: none;
-  color: #fff;
-  font: 600 15px/1 var(--pl-fonte);
-  cursor: pointer;
-}
-.pa-desafio.feito .pa-marcar {
-  border-color: var(--pl-destaque);
-  background: var(--pl-destaque);
-  color: var(--pl-sobre-destaque);
-}
-
 .pa-estado {
   display: grid;
   flex: 1;

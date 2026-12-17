@@ -1,37 +1,19 @@
 import type Player from '@vimeo/player';
 import { Component, effect, ElementRef, input, output, signal, untracked, viewChild, ViewEncapsulation } from '@angular/core';
 
-import { urlDoVideo, Video } from '../catalogo';
+import { Video } from '../catalogo';
 import { carregarSdkDoVimeo, iframeDoVimeo } from './vimeo';
 
 const nada = () => undefined;
 
 /**
  * O vídeo sem controles dos trailers (destaque, prévia e detalhes): cobre a área como uma foto e só
- * aparece quando começa a tocar, então a capa fica por baixo até lá. O de exemplo toca num <video>;
- * o do Vimeo, no player dele sem a barra. Começa sem som (o navegador só deixa assim) e é decorativo:
- * fica fora do leitor de tela e do Tab.
+ * aparece quando começa a tocar, então a capa fica por baixo até lá. Toca no player do Vimeo, sem a
+ * barra. Começa sem som (o navegador só deixa assim) e é decorativo: fica fora do leitor de tela e do Tab.
  */
 @Component({
   selector: 'app-portal-video',
-  template: `
-    @if (video().exemplo; as caminho) {
-      <video
-        #tela
-        class="pv-tela"
-        [src]="urlDoVideo(caminho)"
-        autoplay
-        muted
-        playsinline
-        [muted]="!som()"
-        [loop]="repetir()"
-        (playing)="tocou()"
-        (ended)="acabou.emit()"
-      ></video>
-    } @else {
-      <div #vimeo class="pv-vimeo"></div>
-    }
-  `,
+  template: `<div #vimeo class="pv-vimeo"></div>`,
   styles: `
     app-portal-video {
       position: absolute;
@@ -44,11 +26,6 @@ const nada = () => undefined;
     }
     app-portal-video.tocando {
       opacity: 1;
-    }
-    .pv-tela {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
     }
     /* O iframe do Vimeo não tem object-fit: o 16:9 cresce até cobrir a área e o que sobra fica de fora. */
     .pv-vimeo {
@@ -78,11 +55,9 @@ export class PortalVideo {
   readonly comecou = output();
   readonly acabou = output();
 
-  private readonly tela = viewChild<ElementRef<HTMLVideoElement>>('tela');
   private readonly alvo = viewChild<ElementRef<HTMLDivElement>>('vimeo');
   private readonly player = signal<Player | null>(null);
   protected readonly tocando = signal(false);
-  protected readonly urlDoVideo = urlDoVideo;
 
   constructor() {
     // O do Vimeo: monta o iframe e liga o SDK; trocar de vídeo desmonta o anterior.
@@ -117,7 +92,6 @@ export class PortalVideo {
         alvo.replaceChildren();
       });
     });
-    // Som e pausa valem para os dois (o <video> recebe o som pelo [muted]).
     effect(() => {
       const player = this.player();
       const som = this.som();
@@ -126,14 +100,8 @@ export class PortalVideo {
     effect(() => {
       const pausado = this.pausado();
       const player = this.player();
-      const tela = this.tela()?.nativeElement;
-      if (pausado) {
-        tela?.pause();
-        void player?.pause().catch(nada);
-      } else {
-        void tela?.play().catch(nada);
-        void player?.play().catch(nada);
-      }
+      if (pausado) void player?.pause().catch(nada);
+      else void player?.play().catch(nada);
     });
   }
 

@@ -34,10 +34,10 @@ public final class ConteudoDtos {
 	}
 
 	public record ConteudoResumo(Long id, String slug, CategoriaDoConteudo categoria, String nome, Conteudo.Estado estado, LocalDate estreia, Imagem capa,
-			String capaExemplo, int modulos, int aulas, int aulasSemVideo, List<String> mentores, Instant atualizadoEm, String atualizadoPor) {
+			int modulos, int aulas, int aulasSemVideo, List<String> mentores, Instant atualizadoEm, String atualizadoPor) {
 	}
 
-	public record ConteudoCurto(Long id, String nome, CategoriaDoConteudo categoria, Conteudo.Estado estado, Imagem capa, String capaExemplo) {
+	public record ConteudoCurto(Long id, String nome, CategoriaDoConteudo categoria, Conteudo.Estado estado, Imagem capa) {
 	}
 
 	/**
@@ -86,23 +86,35 @@ public final class ConteudoDtos {
 	public record MaterialDto(Long id, String nome, String tipo, int bytes, String url) {
 	}
 
-	/** vimeo: o link do vídeo (com o hash, no vídeo não listado). */
-	public record AulaDto(Long id, String nome, String resumo, String vimeo, int segundos, String miniatura, List<MaterialDto> materiais) {
+	/** vimeo: o link do vídeo (com o hash, no vídeo não listado). miniatura: a chave da imagem na S3; miniaturaUrl, o endereço. */
+	public record AulaDto(Long id, String nome, String resumo, String vimeo, int segundos, String miniatura, String miniaturaUrl,
+			List<MaterialDto> materiais) {
 	}
 
 	public record ModuloDto(Long id, String nome, List<AulaDto> aulas, List<PerguntaDto> perguntas) {
 	}
 
-	/** pendencias: o que falta para publicar (vazio: pode publicar). */
+	/**
+	 * pendencias: o que falta para publicar (vazio: pode publicar). perguntaParaComecar: a que abre as conversas sobre o
+	 * conteúdo na comunidade (nula: nenhuma).
+	 */
 	public record ConteudoDetalhe(Long id, String slug, CategoriaDoConteudo categoria, String nome, String resumo, Conteudo.Estado estado, LocalDate estreia,
 			Instant publicadoEm, int ano, int nivel, List<String> temas, List<String> clima, List<String> faixas, List<String> premios,
-			Conteudo.Selo selo, boolean original, int popularidade, String missao, Imagem capa, String capaExemplo, String trailer,
-			String trailerExemplo, List<MentorResumo> mentores, List<ModuloDto> modulos, List<String> pendencias, Instant atualizadoEm,
-			String atualizadoPor) {
+			Conteudo.Selo selo, boolean original, int popularidade, Imagem capa, String trailer,
+			String perguntaParaComecar, List<MentorResumo> mentores, List<ModuloDto> modulos, List<String> pendencias,
+			Instant atualizadoEm, String atualizadoPor) {
 	}
 
-	/** O que o Vimeo diz de um vídeo (pelo oEmbed): o título, a duração e a imagem. */
-	public record InfoDoVimeo(String id, String hash, String link, String titulo, int segundos, String miniatura) {
+	/**
+	 * O que o Vimeo diz de um vídeo (pelo oEmbed): o título e a duração. miniatura: a chave da imagem do vídeo, já
+	 * copiada para a S3 (nula se o Vimeo não deu); miniaturaUrl: o endereço dela, para a prévia no painel.
+	 */
+	public record InfoDoVimeo(String id, String hash, String link, String titulo, int segundos, String miniatura, String miniaturaUrl) {
+
+		InfoDoVimeo comMiniatura(String chave, String url) {
+			return new InfoDoVimeo(id, hash, link, titulo, segundos, chave, url);
+		}
+
 	}
 
 	/** fundo: a imagem da faixa na home (nulo: a faixa usa o fundo desenhado da marca). */
@@ -127,6 +139,10 @@ public final class ConteudoDtos {
 			@NotBlank(message = "Dê um nome ao conteúdo.") @Size(max = 120, message = "Use até 120 caracteres no nome.") String nome) {
 	}
 
+	/**
+	 * perguntaParaComecar: opcional; o serviço tira os espaços das pontas, a vazia vira nula e passa de 300 caracteres é
+	 * 422 no campo.
+	 */
 	public record DadosDoConteudo(@NotBlank(message = "Dê um nome ao conteúdo.") @Size(max = 120, message = "Use até 120 caracteres no nome.") String nome,
 			@NotNull(message = "Escolha a categoria.") Long categoria,
 			@NotBlank(message = "Escolha o endereço do conteúdo.") @Size(max = 80, message = "Use até 80 caracteres no endereço.")
@@ -138,8 +154,8 @@ public final class ConteudoDtos {
 			@Size(max = 4, message = "Use até 4 palavras de clima.") List<@Size(max = 30) String> clima,
 			List<@Pattern(regexp = "TRAVADA|PLATO|ASCENSAO") String> faixas,
 			@Size(max = 2, message = "Use até 2 prêmios.") List<@Size(max = 40) String> premios, Conteudo.Selo selo, boolean original,
-			@Min(0) @Max(100) int popularidade, @Size(max = 600, message = "Use até 600 caracteres na missão.") String missao,
-			@Size(max = 4, message = "Escolha até 4 mentores.") List<Long> mentores, String trailer) {
+			@Min(0) @Max(100) int popularidade,
+			@Size(max = 4, message = "Escolha até 4 mentores.") List<Long> mentores, String trailer, String perguntaParaComecar) {
 	}
 
 	public record AlternativaPedido(Long id,
@@ -156,7 +172,7 @@ public final class ConteudoDtos {
 	public record AulaPedido(Long id,
 			@NotBlank(message = "Dê um nome à aula.") @Size(max = 120, message = "Use até 120 caracteres no nome da aula.") String nome,
 			@Size(max = 400, message = "Use até 400 caracteres no resumo da aula.") String resumo, String vimeo,
-			@Min(value = 0, message = "Confira a duração.") int segundos, @Size(max = 500) String miniatura) {
+			@Min(value = 0, message = "Confira a duração.") int segundos, @Size(max = 16) String miniatura) {
 	}
 
 	public record ModuloPedido(Long id,
@@ -236,7 +252,7 @@ public final class ConteudoDtos {
 	public record ExemploModulo(String nome, List<ExemploAula> aulas) {
 	}
 
-	public record ExemploConteudo(String id, String categoria, String nome, String resumo, String foto, String video, int ano, int nivel,
+	public record ExemploConteudo(String id, String categoria, String nome, String resumo, String video, int ano, int nivel,
 			List<String> temas, List<String> clima, List<String> mentores, List<String> faixas, int popularidade, Integer minutos,
 			List<ExemploModulo> modulos, String selo, Boolean original, List<String> premios) {
 	}
@@ -249,8 +265,8 @@ public final class ConteudoDtos {
 
 	// ------------------------------------------------------------------ portal (o formato do front)
 
-	/** vimeo/hash: o vídeo no Vimeo; exemplo: o caminho do vídeo do Pexels (catálogo de exemplo). */
-	public record VideoDoPortal(String vimeo, String hash, String exemplo) {
+	/** O vídeo no Vimeo: o id e, nos não listados, o hash do link. */
+	public record VideoDoPortal(String vimeo, String hash) {
 	}
 
 	public record MaterialDoPortal(String nome, String tipo, int bytes, String url) {
@@ -272,14 +288,14 @@ public final class ConteudoDtos {
 	}
 
 	/**
-	 * categoria: o slug da categoria (o id dela no portal). foto: a chave da capa ("arquivo:…", nos
-	 * endereços de imagens) ou o id da foto de exemplo (Unsplash). minutos: a duração do conteúdo inteiro
+	 * categoria: o slug da categoria (o id dela no portal). foto: a chave da capa na S3 ("arquivo:…", nos
+	 * endereços de imagens). minutos: a duração do conteúdo inteiro
 	 * (nula enquanto não há vídeo). publicadoEm: quando entrou no portal (nulo nos "em breve"), para as
 	 * novidades e os avisos.
 	 */
 	public record TituloDoPortal(String id, String categoria, String nome, String resumo, String foto, VideoDoPortal video, int ano, int nivel,
 			List<String> temas, List<String> clima, List<String> mentores, List<String> faixas, int popularidade, Integer minutos,
-			List<ModuloDoPortal> modulos, String selo, boolean original, List<String> premios, String estreia, String missao,
+			List<ModuloDoPortal> modulos, String selo, boolean original, List<String> premios, String estreia,
 			Instant publicadoEm) {
 	}
 

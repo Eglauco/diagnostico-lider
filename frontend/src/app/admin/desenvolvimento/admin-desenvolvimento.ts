@@ -7,6 +7,8 @@ import { PainelRh, ResultadoRh } from '../../acompanhar/rh-api';
 import { MANTER_ROLAGEM } from '../../compartilhado/rolagem';
 import { API_ADMIN } from '../admin-modelos';
 import { EmpresaAtual } from '../empresa/empresa-atual';
+import { CartaoRanking } from './cartao-ranking';
+import { CartaoTrocas } from './cartao-trocas';
 import { FichaLider } from './ficha-lider';
 import { FichaDoLider } from './ficha-modelos';
 
@@ -19,7 +21,7 @@ import { FichaDoLider } from './ficha-modelos';
  */
 @Component({
   selector: 'app-admin-desenvolvimento',
-  imports: [DesenvolvimentoRh, FichaLider],
+  imports: [CartaoRanking, CartaoTrocas, DesenvolvimentoRh, FichaLider],
   styleUrl: '../admin.css',
   styles: `
     /*
@@ -35,22 +37,39 @@ import { FichaDoLider } from './ficha-modelos';
   `,
   template: `
     <main class="mx-auto max-w-pagina px-5 pt-6 pb-20 sm:px-8">
-      <p class="surgir flex items-start gap-3 rounded-[20px] bg-white/70 px-4 py-3 text-[14px] leading-snug text-abeto-2 ring-1 ring-linha/70 lg:w-fit lg:max-w-4xl">
-        <svg class="mt-0.5 shrink-0 text-abeto" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+      <p
+        class="surgir flex items-start gap-3 rounded-[20px] bg-white/70 px-4 py-3 text-[14px] leading-snug text-abeto-2 ring-1 ring-linha/70 lg:w-fit lg:max-w-4xl"
+      >
+        <svg
+          class="mt-0.5 shrink-0 text-abeto"
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          aria-hidden="true"
+        >
           <circle cx="12" cy="12" r="9" />
           <path d="M12 11v5M12 8h.01" stroke-linecap="round" />
         </svg>
         <span>
-          <strong class="font-semibold text-abeto">A aba do gestor, só para olhar:</strong> o uso do Portal do Líder é de verdade; o que ainda é de exemplo tem o
-          selo "Exemplo". Abra um líder para ver também a ficha do painel: contato, diagnóstico e o que já fez no portal.
+          <strong class="font-semibold text-abeto">A aba do gestor, só para olhar:</strong> o uso do
+          Portal do Líder é de verdade; o que ainda é de exemplo tem o selo "Exemplo". Abra um líder
+          para ver também a ficha do painel: contato, diagnóstico e o que já fez no portal.
         </span>
       </p>
+
+      <app-cartao-ranking />
+      <app-cartao-trocas />
 
       <!-- Um recurso com erro não tem valor (ler value() dispara erro): confere antes. -->
       @if (painel.error()) {
         <div class="mt-10 text-center" role="alert">
           <p class="text-[16px]">Não deu para carregar o desenvolvimento agora.</p>
-          <button type="button" class="botao-secundario mt-4" (click)="painel.reload()">Tentar de novo</button>
+          <button type="button" class="botao-secundario mt-4" (click)="painel.reload()">
+            Tentar de novo
+          </button>
         </div>
       } @else if (painel.hasValue()) {
         <app-desenvolvimento-rh
@@ -74,7 +93,10 @@ import { FichaDoLider } from './ficha-modelos';
         />
       } @else {
         <div class="grid min-h-[50dvh] place-items-center" aria-busy="true">
-          <span class="size-8 animate-spin rounded-full border-[3px] border-linha border-t-abeto" aria-hidden="true"></span>
+          <span
+            class="size-8 animate-spin rounded-full border-[3px] border-linha border-t-abeto"
+            aria-hidden="true"
+          ></span>
           <span class="sr-only">Carregando o desenvolvimento…</span>
         </div>
       }
@@ -116,7 +138,9 @@ export class AdminDesenvolvimento {
   protected readonly painel = httpResource<PainelRh>(this.endereco('painel-rh'));
   protected readonly resultado = httpResource<ResultadoRh>(this.endereco('resultado'));
   protected readonly fichas = httpResource<FichaDoLider[]>(this.endereco('desenvolvimento'));
-  private readonly fichasPorLider = computed(() => new Map((this.fichas.hasValue() ? this.fichas.value() : []).map((f) => [f.id, f])));
+  private readonly fichasPorLider = computed(
+    () => new Map((this.fichas.hasValue() ? this.fichas.value() : []).map((f) => [f.id, f])),
+  );
 
   /** Abriu o painel de um líder por aqui (e não por um endereço colado): fechar volta no histórico. */
   private abriuAqui = false;
@@ -128,11 +152,20 @@ export class AdminDesenvolvimento {
 
   protected abrirLider(id: number): void {
     this.abriuAqui = true;
-    void this.router.navigate([], { queryParams: { lider: id }, queryParamsHandling: 'merge', state: MANTER_ROLAGEM });
+    void this.router.navigate([], {
+      queryParams: { lider: id },
+      queryParamsHandling: 'merge',
+      state: MANTER_ROLAGEM,
+    });
   }
 
   protected trocarLider(id: number): void {
-    void this.router.navigate([], { queryParams: { lider: id }, queryParamsHandling: 'merge', replaceUrl: true, state: MANTER_ROLAGEM });
+    void this.router.navigate([], {
+      queryParams: { lider: id },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+      state: MANTER_ROLAGEM,
+    });
   }
 
   protected fecharLider(): void {
@@ -141,16 +174,30 @@ export class AdminDesenvolvimento {
       history.back();
       return;
     }
-    void this.router.navigate([], { queryParams: { lider: null }, queryParamsHandling: 'merge', replaceUrl: true, state: MANTER_ROLAGEM });
+    void this.router.navigate([], {
+      queryParams: { lider: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+      state: MANTER_ROLAGEM,
+    });
   }
 
   protected abrirConteudo(id: string): void {
     this.abriuConteudoAqui = true;
-    void this.router.navigate([], { queryParams: { conteudo: id }, queryParamsHandling: 'merge', state: MANTER_ROLAGEM });
+    void this.router.navigate([], {
+      queryParams: { conteudo: id },
+      queryParamsHandling: 'merge',
+      state: MANTER_ROLAGEM,
+    });
   }
 
   protected trocarConteudo(id: string): void {
-    void this.router.navigate([], { queryParams: { conteudo: id }, queryParamsHandling: 'merge', replaceUrl: true, state: MANTER_ROLAGEM });
+    void this.router.navigate([], {
+      queryParams: { conteudo: id },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+      state: MANTER_ROLAGEM,
+    });
   }
 
   protected fecharConteudo(): void {
@@ -159,7 +206,12 @@ export class AdminDesenvolvimento {
       history.back();
       return;
     }
-    void this.router.navigate([], { queryParams: { conteudo: null }, queryParamsHandling: 'merge', replaceUrl: true, state: MANTER_ROLAGEM });
+    void this.router.navigate([], {
+      queryParams: { conteudo: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true,
+      state: MANTER_ROLAGEM,
+    });
   }
 
   /** Troca a seção (e fecha o painel de um líder ou de um conteúdo, se estiver aberto). */

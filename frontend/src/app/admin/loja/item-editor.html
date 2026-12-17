@@ -1,0 +1,1043 @@
+@if (erroAoCarregar(); as erro) {
+  <main class="mx-auto max-w-3xl px-4 pt-10 pb-24 sm:px-6">
+    <div class="bloco" role="alert">
+      <p class="text-[17px] font-semibold">{{ erro }}</p>
+      <a routerLink="/administrador/store/itens" class="botao-pequeno mt-4">Voltar aos itens</a>
+    </div>
+  </main>
+} @else if (item(); as i) {
+  @let m = modelo();
+  <main class="mx-auto max-w-pagina px-4 pt-6 pb-28 sm:px-6 lg:px-8 sm:pt-8">
+    <app-loja-abas atual="itens" />
+
+    <a
+      routerLink="/administrador/store/itens"
+      class="mt-4 inline-flex min-h-12 items-center gap-2 rounded-full pr-3 text-[15px] font-semibold text-abeto-2 hover:text-abeto lg:min-h-11"
+    >
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.4"
+        aria-hidden="true"
+      >
+        <path d="M15 5l-7 7 7 7" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+      Todos os itens
+    </a>
+    <header class="mt-1">
+      <p class="rotulo text-brasa-escura">{{ entregaPorExtenso(i.entrega) }}</p>
+      <h1 class="display mt-1 text-[34px] leading-[1.02] font-bold break-words sm:text-[46px]">
+        {{ i.nome }}
+      </h1>
+      <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 text-[14px] text-abeto-2">
+        <app-item-situacao [situacao]="i.situacao" [esgotado]="i.estoque === 0" />
+        <span>Atualizado {{ quando(i.atualizadoEm).toLowerCase() }}</span>
+        <span>{{
+          i.trocas === 0
+            ? 'Nenhuma troca'
+            : i.trocas === 1
+              ? '1 troca'
+              : numero(i.trocas) + ' trocas'
+        }}</span>
+        @if (i.avisos > 0) {
+          <span
+            >{{
+              i.avisos === 1 ? '1 pessoa pediu' : numero(i.avisos) + ' pessoas pediram'
+            }}
+            “Avise-me”</span
+          >
+        }
+      </div>
+    </header>
+
+    @if (criado()) {
+      <p
+        class="mt-4 max-w-3xl rounded-2xl bg-ascensao-suave px-4 py-3 text-[15px] leading-snug text-[#17714A]"
+        role="status"
+      >
+        Item criado como rascunho. Escreva o resumo e o que a pessoa recebe, confira a entrega e
+        publique quando estiver pronto.
+      </p>
+    }
+
+    <div
+      class="mt-6 grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,1fr)_360px] xl:grid-cols-[minmax(0,56rem)_380px] xl:justify-between"
+    >
+      <!-- A situação e o estoque: no celular, primeiro; no computador, na coluna da direita. -->
+      <div class="space-y-5 lg:col-start-2 lg:row-start-1">
+        <section class="bloco" aria-labelledby="titulo-situacao">
+          <h2 id="titulo-situacao" class="bloco-titulo outline-none" tabindex="-1">Situação</h2>
+          <div class="mt-3">
+            <app-item-situacao [situacao]="i.situacao" [esgotado]="i.estoque === 0" />
+          </div>
+          <p class="ajuda mt-2">
+            @switch (i.situacao) {
+              @case ('publicado') {
+                Na Store: os líderes veem e trocam.
+              }
+              @case ('em-breve') {
+                Na Store com o selo “Em breve”{{
+                  i.abreEm ? ' e “Abre em ' + diaPorExtenso(i.abreEm) + '”' : ''
+                }}: os líderes veem e pedem “Avise-me”, mas ainda não trocam.
+              }
+              @case ('arquivado') {
+                Fora da Store e da lista principal do painel. Os pedidos já feitos continuam.
+              }
+              @default {
+                Rascunho: só aparece aqui no painel.
+              }
+            }
+          </p>
+
+          @if (pendencias().length && i.situacao !== 'publicado') {
+            <div id="pendencias-do-item" class="mt-4 rounded-2xl bg-[#FBF0DC] px-4 py-3">
+              <p class="text-[14px] font-semibold text-[#855300]">Para publicar, falta:</p>
+              <ul class="mt-1 space-y-0.5 text-[14px] text-[#6b4300]">
+                @for (p of pendencias(); track p) {
+                  <li class="flex gap-2"><span aria-hidden="true">·</span>{{ p }}</li>
+                }
+              </ul>
+            </div>
+          }
+          @if (atencoes().length) {
+            <ul class="mt-3 space-y-1.5 text-[13.5px] leading-snug text-abeto-2">
+              @for (a of atencoes(); track a) {
+                <li class="flex gap-2">
+                  <app-icone nome="info" [tamanho]="16" class="mt-0.5 text-abeto-3" />
+                  <span>{{ a }}</span>
+                </li>
+              }
+            </ul>
+          }
+
+          <div class="mt-4 grid grid-cols-[minmax(0,1fr)] gap-2">
+            @if (i.situacao !== 'publicado') {
+              <button
+                type="button"
+                class="botao-primario w-full"
+                [disabled]="pendencias().length > 0"
+                [attr.aria-describedby]="pendencias().length ? 'pendencias-do-item' : null"
+                (click)="pedirSituacao('publicado')"
+              >
+                {{
+                  i.situacao === 'arquivado'
+                    ? 'Publicar de novo'
+                    : i.situacao === 'em-breve'
+                      ? 'Publicar agora'
+                      : 'Publicar na Store'
+                }}
+              </button>
+            }
+            @if (i.situacao === 'rascunho' || i.situacao === 'publicado') {
+              <button
+                type="button"
+                class="botao-pequeno w-full"
+                (click)="pedirSituacao('em-breve')"
+              >
+                {{
+                  i.situacao === 'publicado' ? 'Voltar para “Em breve”' : 'Anunciar como “Em breve”'
+                }}
+              </button>
+            }
+            @if (i.situacao !== 'rascunho') {
+              <button
+                type="button"
+                class="botao-pequeno w-full"
+                (click)="pedirSituacao('rascunho')"
+              >
+                {{
+                  i.situacao === 'arquivado'
+                    ? 'Desarquivar (volta a rascunho)'
+                    : 'Tirar da Store (volta a rascunho)'
+                }}
+              </button>
+            }
+            @if (i.situacao !== 'arquivado') {
+              <button
+                type="button"
+                class="botao-pequeno w-full"
+                (click)="pedirSituacao('arquivado')"
+              >
+                Arquivar
+              </button>
+            }
+          </div>
+          <p class="mt-4 text-[13px] leading-snug text-abeto-2">
+            Endereço na Store:
+            <span class="font-semibold break-all text-abeto">/portal-lider/store/{{ i.slug }}</span>
+          </p>
+        </section>
+
+        <section class="bloco" aria-labelledby="titulo-estoque">
+          <h2 id="titulo-estoque" class="bloco-titulo">Estoque</h2>
+          <p class="ajuda mt-1">
+            Cada troca tira uma unidade; um pedido cancelado ou recusado devolve. Com 0, o item
+            aparece como “Esgotado” e o líder pode pedir “Avise-me”.
+          </p>
+          <div class="segmentado mt-4" role="group" aria-label="Controle do estoque">
+            <button
+              type="button"
+              [attr.aria-pressed]="!controlarEstoque()"
+              (click)="mudarControleDoEstoque(false)"
+            >
+              Sem controle
+            </button>
+            <button
+              type="button"
+              [attr.aria-pressed]="controlarEstoque()"
+              (click)="mudarControleDoEstoque(true)"
+            >
+              Controlar
+            </button>
+          </div>
+          @if (controlarEstoque()) {
+            @let erroEstoque =
+              erroDoEstoqueNoServidor() ?? (tentouEstoque() ? erroDoEstoque() : null);
+            <label for="item-estoque" class="campo-rotulo mt-4">Unidades disponíveis</label>
+            <input
+              #campoEstoque
+              id="item-estoque"
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              enterkeyhint="done"
+              class="campo tabular-nums"
+              [value]="estoqueTexto()"
+              (input)="estoqueTexto.set(campoEstoque.value); erroDoEstoqueNoServidor.set(null)"
+              (keydown.enter)="salvarEstoque()"
+              [attr.aria-invalid]="!!erroEstoque"
+              [attr.aria-describedby]="erroEstoque ? 'item-estoque-erro' : null"
+            />
+            @if (erroEstoque) {
+              <p id="item-estoque-erro" class="erro-campo">{{ erroEstoque }}</p>
+            }
+          } @else {
+            <p class="mt-3 text-[14px] text-abeto-2">
+              Sem controle, o item nunca esgota pelo estoque.
+            </p>
+          }
+          @if (i.avisos > 0) {
+            <p class="mt-3 text-[13.5px] leading-snug text-abeto-2">
+              {{
+                i.avisos === 1 ? '1 pessoa pediu' : numero(i.avisos) + ' pessoas pediram'
+              }}
+              “Avise-me”.
+              @if (i.estoque === 0) {
+                Quando o estoque voltar, com o item publicado, todas recebem o aviso.
+              }
+            </p>
+          }
+          @if (estoqueMudou()) {
+            <button
+              type="button"
+              class="botao-pequeno mt-4 w-full"
+              [disabled]="salvandoEstoque()"
+              [attr.aria-busy]="salvandoEstoque()"
+              (click)="salvarEstoque()"
+            >
+              {{ salvandoEstoque() ? 'Salvando…' : 'Salvar o estoque' }}
+            </button>
+          }
+          <p class="mt-2 min-h-5 text-[13.5px] font-medium text-[#17714A]" role="status">
+            {{ estoqueMudou() ? '' : avisoDoEstoque() }}
+          </p>
+        </section>
+      </div>
+
+      <!-- O cadastro, as fotos e as opções. -->
+      <div class="min-w-0 space-y-5 lg:col-start-1 lg:row-start-1 lg:row-span-2">
+        <form
+          class="space-y-5"
+          aria-label="Cadastro do item"
+          novalidate
+          (submit)="$event.preventDefault(); salvar()"
+        >
+          <!-- O que é -->
+          <section class="bloco" aria-labelledby="titulo-o-que-e">
+            <h2 id="titulo-o-que-e" class="bloco-titulo">O que é</h2>
+            <div class="mt-5 grid gap-6 grid-cols-1">
+              <div>
+                <label for="item-nome" class="campo-rotulo">Nome</label>
+                <input
+                  id="item-nome"
+                  class="campo"
+                  autocomplete="off"
+                  autocapitalize="sentences"
+                  [formField]="formulario.nome"
+                  [attr.aria-invalid]="!!erro('nome')"
+                  [attr.aria-describedby]="erro('nome') ? 'item-nome-erro' : null"
+                />
+                @if (erro('nome'); as e) {
+                  <p id="item-nome-erro" class="erro-campo">{{ e }}</p>
+                }
+              </div>
+
+              <div>
+                <label for="item-resumo" class="campo-rotulo">Resumo</label>
+                <textarea
+                  id="item-resumo"
+                  class="area"
+                  rows="2"
+                  autocapitalize="sentences"
+                  [formField]="formulario.resumo"
+                  [attr.aria-invalid]="!!erro('resumo')"
+                  [attr.aria-describedby]="
+                    'item-resumo-ajuda' + (erro('resumo') ? ' item-resumo-erro' : '')
+                  "
+                ></textarea>
+                <p id="item-resumo-ajuda" class="ajuda mt-1 flex justify-between gap-3">
+                  <span>Uma frase: aparece no cartão da Store e no topo da página do item.</span>
+                  <span class="shrink-0 tabular-nums">{{ m.resumo.length }}/240</span>
+                </p>
+                @if (erro('resumo'); as e) {
+                  <p id="item-resumo-erro" class="erro-campo">{{ e }}</p>
+                }
+              </div>
+
+              <fieldset id="item-icone" tabindex="-1" aria-describedby="item-icone-ajuda">
+                <legend class="campo-rotulo">Ícone</legend>
+                <div class="grade-icones">
+                  @for (ic of icones; track ic.nome) {
+                    <label class="icone-opcao" [title]="ic.rotulo">
+                      <input
+                        type="radio"
+                        name="item-icone"
+                        class="sr-only"
+                        [checked]="m.icone === ic.nome"
+                        (change)="alterar({ icone: ic.nome })"
+                      />
+                      <app-icone [nome]="ic.nome" [tamanho]="22" [espessura]="1.8" />
+                      <span class="sr-only">{{ ic.rotulo }}</span>
+                    </label>
+                  }
+                </div>
+                <p id="item-icone-ajuda" class="ajuda mt-2">
+                  Aparece no cartão quando o item não tem foto.
+                </p>
+                @if (erro('icone'); as e) {
+                  <p class="erro-campo">{{ e }}</p>
+                }
+              </fieldset>
+
+              <fieldset id="item-recebe" tabindex="-1" aria-describedby="item-recebe-ajuda">
+                <legend class="campo-rotulo">O que a pessoa recebe</legend>
+                <p id="item-recebe-ajuda" class="ajuda -mt-1 mb-3">
+                  Uma frase por item da lista “O que você recebe”, na página do item.
+                </p>
+                <ul class="grid gap-2 grid-cols-1">
+                  @for (frase of m.recebe; track $index; let n = $index) {
+                    <li class="flex items-start gap-2">
+                      <textarea
+                        #campoFrase
+                        class="area min-h-0! py-3!"
+                        rows="2"
+                        autocapitalize="sentences"
+                        [id]="'item-recebe-' + n"
+                        [attr.aria-label]="'Frase ' + (n + 1) + ' de ' + m.recebe.length"
+                        [value]="frase"
+                        (input)="mudarLinha('recebe', n, campoFrase.value)"
+                      ></textarea>
+                      @if (m.recebe.length > 1) {
+                        <button
+                          type="button"
+                          class="botao-icone"
+                          (click)="removerFrase(n)"
+                          [attr.aria-label]="'Remover a frase ' + (n + 1)"
+                        >
+                          <svg
+                            width="18"
+                            height="18"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2.2"
+                            aria-hidden="true"
+                          >
+                            <path d="M6 6l12 12M18 6L6 18" stroke-linecap="round" />
+                          </svg>
+                        </button>
+                      }
+                    </li>
+                  }
+                </ul>
+                <button type="button" class="botao-pequeno mt-3" (click)="adicionarFrase()">
+                  <svg
+                    width="18"
+                    height="18"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.4"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 5v14M5 12h14" stroke-linecap="round" />
+                  </svg>
+                  Adicionar uma frase
+                </button>
+                @if (erro('recebe'); as e) {
+                  <p class="erro-campo">{{ e }}</p>
+                }
+              </fieldset>
+            </div>
+          </section>
+
+          <!-- Preço e regras -->
+          <section class="bloco" aria-labelledby="titulo-preco">
+            <h2 id="titulo-preco" class="bloco-titulo">Preço e regras</h2>
+            <div class="mt-5 grid gap-6 grid-cols-1">
+              <div>
+                <label for="item-preco" class="campo-rotulo">Preço</label>
+                <div class="campo flex items-center gap-2 sm:max-w-72">
+                  <app-icone nome="credito" [tamanho]="20" class="text-plato" />
+                  <input
+                    id="item-preco"
+                    type="text"
+                    inputmode="numeric"
+                    autocomplete="off"
+                    class="min-w-0 flex-1 bg-transparent text-[17px] font-medium tabular-nums"
+                    [formField]="formulario.preco"
+                    [attr.aria-invalid]="!!erro('preco')"
+                    [attr.aria-describedby]="erro('preco') ? 'item-preco-erro' : null"
+                  />
+                  <span class="shrink-0 text-[15px] text-abeto-2" aria-hidden="true">créditos</span>
+                </div>
+                @if (erro('preco'); as e) {
+                  <p id="item-preco-erro" class="erro-campo">{{ e }}</p>
+                }
+              </div>
+
+              <div class="grid gap-4 sm:grid-cols-2 grid-cols-1">
+                <div>
+                  <label for="item-limitePeriodo" class="campo-rotulo">Limite por pessoa</label>
+                  <select
+                    #campoLimite
+                    id="item-limitePeriodo"
+                    class="campo"
+                    (change)="escolherLimite(campoLimite.value)"
+                  >
+                    @for (l of limites; track l.rotulo) {
+                      <option
+                        [value]="l.valor ?? ''"
+                        [selected]="m.limitePeriodo === (l.valor ?? '')"
+                      >
+                        {{ l.rotulo }}
+                      </option>
+                    }
+                  </select>
+                </div>
+                @if (m.limitePeriodo) {
+                  <div>
+                    <label for="item-limiteTexto" class="campo-rotulo">Como o líder lê</label>
+                    <input
+                      id="item-limiteTexto"
+                      class="campo"
+                      autocomplete="off"
+                      placeholder="Ex.: 1 por trimestre"
+                      [formField]="formulario.limiteTexto"
+                      [attr.aria-invalid]="!!erro('limiteTexto')"
+                      [attr.aria-describedby]="erro('limiteTexto') ? 'item-limiteTexto-erro' : null"
+                    />
+                    @if (erro('limiteTexto'); as e) {
+                      <p id="item-limiteTexto-erro" class="erro-campo">{{ e }}</p>
+                    }
+                  </div>
+                }
+              </div>
+
+              <div>
+                <label class="flex min-h-12 items-center gap-3 text-[16px] font-semibold">
+                  <input
+                    id="item-aprovacao"
+                    type="checkbox"
+                    class="size-5 flex-none accent-[var(--color-abeto)]"
+                    [formField]="formulario.aprovacao"
+                    aria-describedby="item-aprovacao-ajuda"
+                  />
+                  Toda troca passa pela equipe antes
+                </label>
+                <p id="item-aprovacao-ajuda" class="ajuda">
+                  Até a equipe confirmar, os créditos ficam reservados. Mesmo sem marcar, passam
+                  pela equipe a primeira troca de cada pessoa, os itens pelo correio e os de 1.200
+                  créditos ou mais.
+                  @if (aprovacaoSempre(); as a) {
+                    <strong class="font-semibold text-abeto">{{ a }}</strong>
+                  }
+                </p>
+              </div>
+
+              <div>
+                <label class="flex min-h-12 items-center gap-3 text-[16px] font-semibold">
+                  <input
+                    id="item-edicaoLigada"
+                    type="checkbox"
+                    class="size-5 flex-none accent-[var(--color-abeto)]"
+                    [formField]="formulario.edicaoLigada"
+                    aria-describedby="item-edicao-ajuda"
+                  />
+                  Edição limitada
+                </label>
+                <p id="item-edicao-ajuda" class="ajuda">
+                  Uma tiragem por período. Quando sobram poucos, o cartão mostra “Restam X”; a
+                  contagem recomeça a cada trimestre ou ano.
+                </p>
+                @if (m.edicaoLigada) {
+                  <div class="mt-4 grid gap-4 sm:grid-cols-2 grid-cols-1">
+                    <div>
+                      <label for="item-edicaoTotal" class="campo-rotulo"
+                        >Exemplares por período</label
+                      >
+                      <input
+                        id="item-edicaoTotal"
+                        type="text"
+                        inputmode="numeric"
+                        autocomplete="off"
+                        class="campo tabular-nums"
+                        [formField]="formulario.edicaoTotal"
+                        [attr.aria-invalid]="!!erro('edicaoTotal')"
+                        [attr.aria-describedby]="
+                          erro('edicaoTotal') ? 'item-edicaoTotal-erro' : null
+                        "
+                      />
+                      @if (erro('edicaoTotal'); as e) {
+                        <p id="item-edicaoTotal-erro" class="erro-campo">{{ e }}</p>
+                      }
+                    </div>
+                    <fieldset id="item-edicaoPeriodo" tabindex="-1">
+                      <legend class="campo-rotulo">Recomeça a cada</legend>
+                      <div class="flex flex-wrap gap-2">
+                        <label class="pilula">
+                          <input
+                            type="radio"
+                            name="item-edicaoPeriodo"
+                            class="sr-only"
+                            [checked]="m.edicaoPeriodo === 'trimestre'"
+                            (change)="alterar({ edicaoPeriodo: 'trimestre' })"
+                          />
+                          Trimestre
+                        </label>
+                        <label class="pilula">
+                          <input
+                            type="radio"
+                            name="item-edicaoPeriodo"
+                            class="sr-only"
+                            [checked]="m.edicaoPeriodo === 'ano'"
+                            (change)="alterar({ edicaoPeriodo: 'ano' })"
+                          />
+                          Ano
+                        </label>
+                      </div>
+                      @if (erro('edicaoPeriodo'); as e) {
+                        <p class="erro-campo">{{ e }}</p>
+                      }
+                    </fieldset>
+                  </div>
+                }
+              </div>
+            </div>
+          </section>
+
+          <!-- Entrega -->
+          <section class="bloco" aria-labelledby="titulo-entrega">
+            <h2 id="titulo-entrega" class="bloco-titulo">Entrega</h2>
+            <div class="mt-5 grid gap-6 grid-cols-1">
+              <fieldset id="item-entrega" tabindex="-1">
+                <legend class="campo-rotulo">Como chega</legend>
+                <div class="grid gap-2 sm:grid-cols-3 grid-cols-1">
+                  @for (e of entregas; track e.valor) {
+                    <label class="cartao-escolha" [class.escolhido]="m.entrega === e.valor">
+                      <input
+                        type="radio"
+                        name="item-entrega"
+                        class="sr-only"
+                        [checked]="m.entrega === e.valor"
+                        (change)="alterar({ entrega: e.valor })"
+                      />
+                      <span class="block text-[16px] font-semibold">{{ e.rotulo }}</span>
+                      <span class="mt-0.5 block text-[13.5px] leading-snug text-abeto-2">{{
+                        e.descricao
+                      }}</span>
+                    </label>
+                  }
+                </div>
+                @if (erro('entrega'); as e) {
+                  <p class="erro-campo">{{ e }}</p>
+                }
+                @if (entregaTrocada()) {
+                  <div
+                    class="mt-3 flex flex-col gap-2 rounded-2xl bg-nevoa-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <p class="text-[14px] leading-snug">
+                      Quer trocar “Quando chega”, “Quem entrega”, as etapas e o cancelamento pelos
+                      textos de partida de “{{ entrega[m.entrega].rotulo }}”?
+                    </p>
+                    <button
+                      type="button"
+                      class="botao-pequeno flex-none"
+                      (click)="usarPadraoDaEntrega()"
+                    >
+                      Usar os textos de partida
+                    </button>
+                  </div>
+                }
+              </fieldset>
+
+              <div class="grid gap-4 sm:grid-cols-2 grid-cols-1">
+                <div>
+                  <label for="item-quando" class="campo-rotulo">Quando chega</label>
+                  <input
+                    id="item-quando"
+                    class="campo"
+                    autocomplete="off"
+                    autocapitalize="sentences"
+                    placeholder="Ex.: Em até 10 dias úteis"
+                    [formField]="formulario.quando"
+                    [attr.aria-invalid]="!!erro('quando')"
+                    [attr.aria-describedby]="erro('quando') ? 'item-quando-erro' : null"
+                  />
+                  @if (erro('quando'); as e) {
+                    <p id="item-quando-erro" class="erro-campo">{{ e }}</p>
+                  }
+                </div>
+                <div>
+                  <label for="item-quem" class="campo-rotulo">Quem entrega</label>
+                  <input
+                    id="item-quem"
+                    class="campo"
+                    autocomplete="off"
+                    autocapitalize="sentences"
+                    placeholder="Ex.: Uma livraria parceira, no seu endereço"
+                    [formField]="formulario.quem"
+                    [attr.aria-invalid]="!!erro('quem')"
+                    [attr.aria-describedby]="erro('quem') ? 'item-quem-erro' : null"
+                  />
+                  @if (erro('quem'); as e) {
+                    <p id="item-quem-erro" class="erro-campo">{{ e }}</p>
+                  }
+                </div>
+              </div>
+
+              <fieldset id="item-etapas" tabindex="-1" aria-describedby="item-etapas-ajuda">
+                <legend class="campo-rotulo">Etapas do pedido</legend>
+                <p id="item-etapas-ajuda" class="ajuda -mt-1 mb-3">
+                  Da troca à entrega, de 2 a 6. O líder acompanha o pedido por elas, e a equipe
+                  avança uma a uma.
+                </p>
+                <ol class="grid gap-2 grid-cols-1">
+                  @for (
+                    etapa of m.etapas;
+                    track $index;
+                    let n = $index, primeira = $first, ultima = $last
+                  ) {
+                    <li class="flex items-center gap-2">
+                      <span class="numero-etapa" aria-hidden="true">{{ n + 1 }}</span>
+                      <input
+                        #campoEtapa
+                        class="campo min-w-0 flex-1"
+                        autocomplete="off"
+                        autocapitalize="sentences"
+                        maxlength="60"
+                        [id]="'item-etapas-' + n"
+                        [attr.aria-label]="
+                          'Etapa ' +
+                          (n + 1) +
+                          ' de ' +
+                          m.etapas.length +
+                          (primeira ? ', a troca' : ultima ? ', a entrega' : '')
+                        "
+                        [placeholder]="
+                          primeira
+                            ? 'Ex.: Troca feita'
+                            : ultima
+                              ? 'Ex.: Entregue'
+                              : 'Ex.: Em separação'
+                        "
+                        [value]="etapa"
+                        (input)="mudarLinha('etapas', n, campoEtapa.value)"
+                      />
+                      @if (m.etapas.length > minimoDeEtapas) {
+                        <button
+                          type="button"
+                          class="botao-icone"
+                          (click)="removerEtapa(n)"
+                          [attr.aria-label]="'Remover a etapa ' + (n + 1)"
+                        >
+                          <svg
+                            width="18"
+                            height="18"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            stroke-width="2.2"
+                            aria-hidden="true"
+                          >
+                            <path d="M6 6l12 12M18 6L6 18" stroke-linecap="round" />
+                          </svg>
+                        </button>
+                      }
+                    </li>
+                  }
+                </ol>
+                @if (m.etapas.length < maximoDeEtapas) {
+                  <button type="button" class="botao-pequeno mt-3" (click)="adicionarEtapa()">
+                    <svg
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.4"
+                      aria-hidden="true"
+                    >
+                      <path d="M12 5v14M5 12h14" stroke-linecap="round" />
+                    </svg>
+                    Adicionar uma etapa antes da última
+                  </button>
+                }
+                @if (erro('etapas'); as e) {
+                  <p class="erro-campo">{{ e }}</p>
+                }
+              </fieldset>
+
+              <div class="grid gap-4 sm:grid-cols-2 grid-cols-1">
+                <div>
+                  <label for="item-cancelaAte" class="campo-rotulo">O líder pode cancelar</label>
+                  <select
+                    #campoCancela
+                    id="item-cancelaAte"
+                    class="campo"
+                    aria-describedby="item-cancelaAte-ajuda"
+                    [attr.aria-invalid]="!!erro('cancelaAte')"
+                    (change)="alterar({ cancelaAte: +campoCancela.value })"
+                  >
+                    @for (o of opcoesDeCancelamento(); track o.valor) {
+                      <option [value]="o.valor" [selected]="m.cancelaAte === o.valor">
+                        {{ o.rotulo }}
+                      </option>
+                    }
+                  </select>
+                  <p id="item-cancelaAte-ajuda" class="ajuda mt-1.5">
+                    Cancelando, os créditos voltam na hora.
+                  </p>
+                  @if (erro('cancelaAte'); as e) {
+                    <p class="erro-campo">{{ e }}</p>
+                  }
+                </div>
+                <div>
+                  <label for="item-cancelamento" class="campo-rotulo">Como o líder lê</label>
+                  <input
+                    id="item-cancelamento"
+                    class="campo"
+                    autocomplete="off"
+                    autocapitalize="sentences"
+                    placeholder="Ex.: Dá para cancelar até a separação."
+                    [formField]="formulario.cancelamento"
+                    [attr.aria-invalid]="!!erro('cancelamento')"
+                    [attr.aria-describedby]="erro('cancelamento') ? 'item-cancelamento-erro' : null"
+                  />
+                  @if (erro('cancelamento'); as e) {
+                    <p id="item-cancelamento-erro" class="erro-campo">{{ e }}</p>
+                  }
+                </div>
+              </div>
+
+              @if (m.entrega === 'na-hora' || m.linkDeEntrega || erro('linkDeEntrega')) {
+                <div>
+                  <label for="item-linkDeEntrega" class="campo-rotulo">
+                    Link de entrega
+                    <span class="font-normal text-abeto-2">{{
+                      m.entrega === 'na-hora'
+                        ? '(obrigatório para publicar)'
+                        : '(só vale para itens que abrem na hora)'
+                    }}</span>
+                  </label>
+                  <input
+                    id="item-linkDeEntrega"
+                    type="url"
+                    inputmode="url"
+                    autocomplete="off"
+                    autocapitalize="off"
+                    spellcheck="false"
+                    class="campo"
+                    placeholder="https://… ou /portal-lider/…"
+                    [formField]="formulario.linkDeEntrega"
+                    [attr.aria-invalid]="!!erro('linkDeEntrega')"
+                    [attr.aria-describedby]="
+                      'item-linkDeEntrega-ajuda' +
+                      (erro('linkDeEntrega') ? ' item-linkDeEntrega-erro' : '')
+                    "
+                  />
+                  <p id="item-linkDeEntrega-ajuda" class="ajuda mt-1.5">
+                    O que o item abre: um link https:// ou uma página do portal (/portal-lider/…).
+                    Chega ao líder na hora da troca, ou quando a equipe aprova, se a troca passar
+                    por ela.
+                  </p>
+                  @if (erro('linkDeEntrega'); as e) {
+                    <p id="item-linkDeEntrega-erro" class="erro-campo">{{ e }}</p>
+                  }
+                </div>
+              }
+            </div>
+          </section>
+
+          <!-- A escolha do líder -->
+          <section class="bloco" aria-labelledby="titulo-escolha">
+            <h2 id="titulo-escolha" class="bloco-titulo">Escolha do líder</h2>
+            <fieldset id="item-escolha" tabindex="-1" class="mt-5">
+              <legend class="campo-rotulo">Na troca, o líder escolhe ou escreve</legend>
+              <div class="grid gap-2 sm:grid-cols-2 grid-cols-1">
+                @for (e of escolhas; track e.rotulo) {
+                  <!-- "Nada" ocupa a linha toda: as quatro escolhas de verdade ficam em pares. -->
+                  <label
+                    class="cartao-escolha"
+                    [class.escolhido]="m.escolha === (e.valor ?? '')"
+                    [class.sm:col-span-2]="e.valor === null"
+                  >
+                    <input
+                      type="radio"
+                      name="item-escolha"
+                      class="sr-only"
+                      [checked]="m.escolha === (e.valor ?? '')"
+                      (change)="alterar({ escolha: e.valor ?? '' })"
+                    />
+                    <span class="block text-[16px] font-semibold">{{ e.rotulo }}</span>
+                    <span class="mt-0.5 block text-[13.5px] leading-snug text-abeto-2">{{
+                      e.descricao
+                    }}</span>
+                  </label>
+                }
+              </div>
+              @if (erro('escolha'); as e) {
+                <p class="erro-campo">{{ e }}</p>
+              }
+            </fieldset>
+            @if (m.escolha === 'turma' && !turmasSalvas()) {
+              <p class="mt-3 rounded-2xl bg-nevoa-2 px-4 py-3 text-[14px] leading-snug">
+                Salve para cadastrar as turmas: elas aparecem logo abaixo das fotos.
+              </p>
+            } @else if (turmasSalvas() && m.escolha !== 'turma' && i.opcoes.length) {
+              <p class="mt-3 rounded-2xl bg-nevoa-2 px-4 py-3 text-[14px] leading-snug">
+                As turmas cadastradas ficam guardadas, mas o líder deixa de escolher entre elas.
+              </p>
+            }
+          </section>
+
+          <!-- Datas -->
+          <section class="bloco" aria-labelledby="titulo-datas">
+            <h2 id="titulo-datas" class="bloco-titulo">Datas</h2>
+            <div class="mt-5 grid gap-6 sm:grid-cols-2 grid-cols-1">
+              <div>
+                <label for="item-novoAte" class="campo-rotulo"
+                  >Selo “Novo” até <span class="font-normal text-abeto-2">(opcional)</span></label
+                >
+                <input
+                  id="item-novoAte"
+                  type="date"
+                  class="campo min-h-12!"
+                  [min]="hoje"
+                  [formField]="formulario.novoAte"
+                  aria-describedby="item-novoAte-ajuda"
+                />
+                <p id="item-novoAte-ajuda" class="ajuda mt-1.5">
+                  O cartão mostra “Novo” até este dia, inclusive.
+                </p>
+                @if (m.novoAte) {
+                  <button
+                    type="button"
+                    class="botao-pequeno mt-2"
+                    (click)="alterar({ novoAte: '' })"
+                  >
+                    Tirar o selo
+                  </button>
+                }
+              </div>
+              <div>
+                <label for="item-abreEm" class="campo-rotulo"
+                  >Abre em <span class="font-normal text-abeto-2">(opcional)</span></label
+                >
+                <input
+                  id="item-abreEm"
+                  type="date"
+                  class="campo min-h-12!"
+                  [min]="hoje"
+                  [formField]="formulario.abreEm"
+                  aria-describedby="item-abreEm-ajuda"
+                />
+                <p id="item-abreEm-ajuda" class="ajuda mt-1.5">
+                  Para itens “Em breve”: o cartão diz “Abre em 15 de janeiro”. Não publica sozinho:
+                  no dia, publique o item.
+                </p>
+                @if (m.abreEm) {
+                  <button
+                    type="button"
+                    class="botao-pequeno mt-2"
+                    (click)="alterar({ abreEm: '' })"
+                  >
+                    Tirar a data
+                  </button>
+                }
+              </div>
+            </div>
+          </section>
+
+          @if (sujo()) {
+            <div class="barra-salvar" role="region" aria-label="Alterações não salvas">
+              <span>{{ erroAoSalvar() ?? 'O cadastro mudou: falta salvar.' }}</span>
+              <span class="flex gap-1">
+                <button type="button" class="descartar" (click)="descartar()">Desfazer</button>
+                <button
+                  type="submit"
+                  class="salvar"
+                  [disabled]="salvando()"
+                  [attr.aria-busy]="salvando()"
+                >
+                  {{ salvando() ? 'Salvando…' : 'Salvar' }}
+                </button>
+              </span>
+            </div>
+          }
+          <p class="sr-only" role="alert">{{ sujo() ? (erroAoSalvar() ?? '') : '' }}</p>
+          <p class="text-[14px] font-medium text-[#17714A]" role="status">
+            {{ salvoAs() && !sujo() ? 'Cadastro salvo às ' + salvoAs() + '.' : '' }}
+          </p>
+        </form>
+
+        <app-fotos-secao [item]="i" (mudou)="mudou($event)" />
+
+        @if (turmasSalvas()) {
+          <app-opcoes-secao [item]="i" (mudou)="mudou($event)" />
+        }
+      </div>
+
+      <!-- A prévia: no computador, fica à vista enquanto a página rola. -->
+      <aside class="lg:col-start-2 lg:row-start-2" aria-labelledby="titulo-previa">
+        <div class="bloco lg:sticky lg:top-24">
+          <h2 id="titulo-previa" class="bloco-titulo">Como o líder vê</h2>
+          <p class="ajuda mt-1">
+            O cartão na Store, no celular, com o que está na tela agora (mesmo antes de salvar).
+          </p>
+          @if (previa(); as p) {
+            <app-item-previa class="mt-4" [dados]="p" />
+          }
+        </div>
+      </aside>
+    </div>
+    <p class="sr-only" aria-live="polite">{{ avisoDaSituacao() }}</p>
+  </main>
+
+  <!-- Mudar a situação: sempre com o que acontece para os líderes. -->
+  <dialog
+    #dialogoSituacao
+    class="dialogo"
+    aria-labelledby="titulo-mudar-situacao"
+    aria-describedby="texto-mudar-situacao"
+    (close)="pedida.set(null)"
+  >
+    <div class="dialogo-corpo">
+      @switch (pedida()) {
+        @case ('publicado') {
+          <h2 id="titulo-mudar-situacao" class="display text-[24px] leading-tight font-bold">
+            Publicar “{{ i.nome }}”?
+          </h2>
+          <div id="texto-mudar-situacao" class="ajuda mt-3 space-y-2 text-[15px]!">
+            <p>O item aparece na Store para todos os líderes e já dá para trocar.</p>
+            @if (i.avisos > 0) {
+              <p>
+                {{
+                  i.avisos === 1
+                    ? 'A pessoa que pediu'
+                    : 'As ' + numero(i.avisos) + ' pessoas que pediram'
+                }}
+                “Avise-me” {{ i.avisos === 1 ? 'recebe' : 'recebem' }} o aviso no sino.
+              </p>
+            }
+            @if (i.estoque === 0) {
+              <p>Com o estoque zerado, ele aparece como “Esgotado” até você repor.</p>
+            }
+          </div>
+        }
+        @case ('em-breve') {
+          <h2 id="titulo-mudar-situacao" class="display text-[24px] leading-tight font-bold">
+            Anunciar como “Em breve”?
+          </h2>
+          <div id="texto-mudar-situacao" class="ajuda mt-3 space-y-2 text-[15px]!">
+            <p>
+              O item aparece na Store com o selo “Em breve”{{
+                m.abreEm ? ' e “Abre em ' + diaPorExtenso(m.abreEm) + '”' : ''
+              }}, sem dar para trocar. Os líderes podem pedir “Avise-me”: quando você publicar, eles
+              recebem o aviso.
+            </p>
+            @if (!m.abreEm) {
+              <p>Dica: diga quando abre no campo “Abre em”, no bloco Datas.</p>
+            }
+          </div>
+        }
+        @case ('rascunho') {
+          <h2 id="titulo-mudar-situacao" class="display text-[24px] leading-tight font-bold">
+            {{ i.situacao === 'arquivado' ? 'Desarquivar o item?' : 'Tirar o item da Store?' }}
+          </h2>
+          <div id="texto-mudar-situacao" class="ajuda mt-3 space-y-2 text-[15px]!">
+            <p>
+              {{
+                i.situacao === 'arquivado'
+                  ? 'Ele volta para a lista como rascunho e continua fora da Store até você publicar.'
+                  : 'Ele some da Store e fica como rascunho, só aqui no painel.'
+              }}
+            </p>
+            <p>Os pedidos já feitos continuam normalmente.</p>
+          </div>
+        }
+        @case ('arquivado') {
+          <h2 id="titulo-mudar-situacao" class="display text-[24px] leading-tight font-bold">
+            Arquivar “{{ i.nome }}”?
+          </h2>
+          <div id="texto-mudar-situacao" class="ajuda mt-3 space-y-2 text-[15px]!">
+            <p>
+              O item sai da Store e da lista principal do painel (fica no filtro “Arquivados”). Dá
+              para desarquivar quando quiser.
+            </p>
+            <p>Os pedidos já feitos continuam normalmente.</p>
+          </div>
+        }
+      }
+      @if (sujo()) {
+        <p class="mt-3 rounded-2xl bg-nevoa-2 px-4 py-3 text-[14px] leading-snug">
+          O cadastro tem alterações por salvar: elas são salvas antes.
+        </p>
+      }
+      @if (erroDaSituacao(); as e) {
+        <p class="erro-campo" role="alert">{{ e }}</p>
+      }
+      <div class="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <button type="button" class="botao-secundario" (click)="dialogoSituacao.close()">
+          Cancelar
+        </button>
+        <button
+          type="button"
+          [class]="
+            pedida() === 'arquivado' || pedida() === 'rascunho' ? 'botao-retirar' : 'botao-primario'
+          "
+          [disabled]="mudandoSituacao()"
+          [attr.aria-busy]="mudandoSituacao()"
+          (click)="confirmarSituacao()"
+        >
+          @if (mudandoSituacao()) {
+            Um momento…
+          } @else {
+            {{ (sujo() ? 'Salvar e ' : '') + rotuloDaConfirmacao(sujo()) }}
+          }
+        </button>
+      </div>
+    </div>
+  </dialog>
+} @else {
+  <div class="grid min-h-[60dvh] place-items-center grid-cols-1" aria-busy="true">
+    <span
+      class="size-8 animate-spin rounded-full border-[3px] border-linha border-t-abeto"
+      aria-hidden="true"
+    ></span>
+    <span class="sr-only">Carregando o item…</span>
+  </div>
+}

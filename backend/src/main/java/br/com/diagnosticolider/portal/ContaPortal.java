@@ -47,6 +47,25 @@ class ContaPortal {
 	@Column(name = "nome_no_certificado", length = 120)
 	private String nomeNoCertificado;
 
+	/**
+	 * O WhatsApp do Meu perfil, só os dígitos com DDD. Nulo: a pessoa ainda não salvou o perfil (a página
+	 * sugere o número do diagnóstico); vazio: ela tirou o número.
+	 */
+	@Column(length = 11)
+	private String whatsapp;
+
+	/** A chave da foto de perfil (nula: sem foto). Cada foto nova tem outra chave, e com ela outro endereço. */
+	@Column(length = 16)
+	private String foto;
+
+	/** O líder escolheu mostrar o nome no Top 10 do ranking (desligado: aparece como "Líder da <empresa>"). */
+	@Column(name = "nome_no_ranking", nullable = false)
+	private boolean nomeNoRanking;
+
+	/** A última vez que o servidor conferiu os pontos do ranking desta conta (nula: nunca). */
+	@Column(name = "pontos_conferidos_em")
+	private Instant pontosConferidosEm;
+
 	protected ContaPortal() {
 	}
 
@@ -70,6 +89,29 @@ class ContaPortal {
 
 	void escolherNomeNoCertificado(String nome) {
 		this.nomeNoCertificado = nome;
+	}
+
+	/** O nome já vem conferido e sem espaços sobrando. */
+	void mudarNome(String nome) {
+		this.nome = nome;
+	}
+
+	/** Só os dígitos, já conferidos (Telefones); vazio quando a pessoa tirou o número. */
+	void definirWhatsapp(String digitos) {
+		this.whatsapp = digitos == null ? "" : digitos;
+	}
+
+	/** A chave da foto nova (null tira a foto). */
+	void trocarFoto(String chave) {
+		this.foto = chave;
+	}
+
+	void mostrarNomeNoRanking(boolean mostrar) {
+		this.nomeNoRanking = mostrar;
+	}
+
+	void pontosConferidos(Instant agora) {
+		this.pontosConferidosEm = agora;
 	}
 
 	Long getId() {
@@ -106,6 +148,18 @@ class ContaPortal {
 
 	String getNomeNoCertificado() {
 		return nomeNoCertificado;
+	}
+
+	String getWhatsapp() {
+		return whatsapp;
+	}
+
+	String getFoto() {
+		return foto;
+	}
+
+	boolean isNomeNoRanking() {
+		return nomeNoRanking;
 	}
 
 }

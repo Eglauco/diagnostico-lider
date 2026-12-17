@@ -1,6 +1,18 @@
 import { NgOptimizedImage } from '@angular/common';
-import { afterNextRender, booleanAttribute, Component, computed, ElementRef, inject, Injector, input, output, signal, viewChild } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import {
+  afterNextRender,
+  booleanAttribute,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  Injector,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { Router, RouterLink } from '@angular/router';
 
 import { MANTER_ROLAGEM } from '../../compartilhado/rolagem';
 import { CatalogoDoPortal } from '../catalogo-do-portal';
@@ -17,15 +29,22 @@ const ICONES: Record<TipoDeAviso, NomeDoIcone> = {
   REVISAO: 'de-novo',
   CHECK_IN: 'calendario',
   MEDIR: 'curva',
-  MARCO: 'ok',
   SEMANA: 'calendario',
   NOVIDADE: 'mais',
   NOVO_MODULO: 'aulas',
   EM_BREVE: 'sino',
+  LOJA: 'sacola',
+  COMUNIDADE: 'conversa',
 };
 
 /** Os avisos de conteúdo mostram a capa; os da pessoa (certificado, revisão, semana…), um ícone. */
-const COM_CAPA = new Set<TipoDeAviso>(['INDICACAO', 'ESTREIA', 'NOVIDADE', 'NOVO_MODULO', 'EM_BREVE']);
+const COM_CAPA = new Set<TipoDeAviso>([
+  'INDICACAO',
+  'ESTREIA',
+  'NOVIDADE',
+  'NOVO_MODULO',
+  'EM_BREVE',
+]);
 
 /**
  * Um aviso do sino: tocar abre o que ele avisa (e marca como lido); os três pontos mostram o resto
@@ -50,7 +69,13 @@ const COM_CAPA = new Set<TipoDeAviso>(['INDICACAO', 'ESTREIA', 'NOVIDADE', 'NOVO
         <!-- A mesma moldura 16:9 para todos: a capa do conteúdo ou o ícone do aviso (o texto fica alinhado). -->
         <span class="midia" [class.seu]="!capa() && a.paraVoce" aria-hidden="true">
           @if (capa(); as f) {
-            <img [ngSrc]="f + '?ar=16:9'" [focoDe]="f" fill sizes="(min-width: 1024px) 10vw, (min-width: 600px) 16vw, 25vw" alt="" />
+            <img
+              [ngSrc]="f + '?ar=16:9'"
+              [focoDe]="f"
+              fill
+              sizes="(min-width: 1024px) 10vw, (min-width: 600px) 16vw, 25vw"
+              alt=""
+            />
           } @else {
             <app-icone [nome]="icone()" [tamanho]="24" />
           }
@@ -90,7 +115,9 @@ const COM_CAPA = new Set<TipoDeAviso>(['INDICACAO', 'ESTREIA', 'NOVIDADE', 'NOVO
     </div>
     @if (aberto()) {
       <div class="acoes" [id]="uid" role="group" [attr.aria-label]="'Ações: ' + a.titulo">
-        <button type="button" (click)="marcar()">{{ a.lido ? 'Marcar como não lido' : 'Marcar como lido' }}</button>
+        <button type="button" (click)="marcar()">
+          {{ a.lido ? 'Marcar como não lido' : 'Marcar como lido' }}
+        </button>
         @if (a.adiavel) {
           <button type="button" (click)="adiar('AMANHA')">Lembrar amanhã</button>
           <button type="button" (click)="adiar('SEGUNDA')">Lembrar na segunda</button>
@@ -289,6 +316,7 @@ export class ItemDoAviso {
   private readonly catalogo = inject(CatalogoDoPortal);
   private readonly estado = inject(PortalEstado);
   private readonly injector = inject(Injector);
+  private readonly router = inject(Router);
   private readonly botaoMais = viewChild.required<ElementRef<HTMLButtonElement>>('botaoMais');
 
   readonly aviso = input.required<Aviso>();
@@ -306,10 +334,15 @@ export class ItemDoAviso {
   protected readonly icone = computed(() => ICONES[this.aviso().tipo]);
   protected readonly capa = computed(() => {
     const a = this.aviso();
-    return a.conteudo && COM_CAPA.has(a.tipo) ? (this.catalogo.titulo(a.conteudo)?.foto ?? null) : null;
+    return a.conteudo && COM_CAPA.has(a.tipo)
+      ? (this.catalogo.titulo(a.conteudo)?.foto ?? null)
+      : null;
   });
+  /** Para onde o aviso leva. Um link com ?… (o da comunidade: /portal-lider/comunidade?post=<id>) vira a árvore da URL,
+   *  para os parâmetros não irem parar dentro do caminho. */
   protected readonly destino = computed(() => {
     const a = this.aviso();
+    if (a.link && /[?#]/.test(a.link)) return this.router.parseUrl(a.link);
     return a.link ?? (a.conteudo ? [] : '/portal-lider/avisos');
   });
   protected readonly quando = computed(() => haQuanto(this.aviso().quando, this.agora()));

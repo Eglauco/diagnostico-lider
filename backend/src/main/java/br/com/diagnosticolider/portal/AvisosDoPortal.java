@@ -143,6 +143,31 @@ public class AvisosDoPortal {
 	}
 
 	/**
+	 * Um aviso da Store, que nasce de um fato (um pedido mudou de etapa, um item do "Avise-me" abriu) e não do
+	 * retrato do líder: entra direto no sino, na transação de quem chamou. A mesma chave não entra duas vezes.
+	 * link: o caminho do portal que o aviso abre.
+	 */
+	public void daLoja(Long contaId, String chave, String titulo, String texto, String link) {
+		Instant agora = clock.instant();
+		TipoDeAviso tipo = TipoDeAviso.LOJA;
+		avisos.criar(contaId, tipo.name(), cortar(chave, 200), cortar(titulo, 200), cortar(texto, 600), link, null, agora, agora,
+				agora.plus(tipo.validade()));
+	}
+
+	/**
+	 * Um aviso da Comunidade (uma resposta numa conversa, uma conversa nova num conteúdo seguido), que nasce de um fato:
+	 * entra direto no sino, na transação de quem chamou. A mesma chave não entra duas vezes (a chave é por conversa e
+	 * por dia: o sino não lota). link: o caminho do portal que o aviso abre; conteudo: o conteúdo de que a conversa
+	 * fala (nulo: nenhum).
+	 */
+	public void daComunidade(Long contaId, String chave, String titulo, String texto, String link, String conteudo) {
+		Instant agora = clock.instant();
+		TipoDeAviso tipo = TipoDeAviso.COMUNIDADE;
+		avisos.criar(contaId, tipo.name(), cortar(chave, 200), cortar(titulo, 200), cortar(texto, 600), link, conteudo, agora, agora,
+				agora.plus(tipo.validade()));
+	}
+
+	/**
 	 * Atualiza o sino da pessoa, se faz tempo (ou se forcar). Duas abas ao mesmo tempo: só uma atualiza. Um
 	 * problema aqui não impede de ler o sino (fica o que já estava).
 	 */

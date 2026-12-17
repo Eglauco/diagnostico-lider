@@ -20,15 +20,9 @@ export interface CheckInSalvo {
   nota: string;
 }
 
-export interface DecisaoDoDesafio {
-  estado: 'validado' | 'ajuste';
-  quando: number;
-  comentario: string;
-}
-
 /**
  * O que o gestor escolheu nas partes de exemplo da aba Desenvolvimento: regras dos
- * lembretes, meta do mês, conteúdos obrigatórios, ações do PDI marcadas, check-ins, desafios validados.
+ * lembretes, meta do mês, conteúdos obrigatórios, ações do PDI marcadas, check-ins.
  * Fica neste aparelho, por empresa, até o portal guardar de verdade (o formato já é o da API).
  */
 export interface EscolhasDaEmpresa {
@@ -37,7 +31,6 @@ export interface EscolhasDaEmpresa {
   obrigatorias?: ObrigatoriaSalva[];
   acoes?: Record<string, boolean>;
   checkins?: Record<number, CheckInSalvo[]>;
-  desafios?: Record<string, DecisaoDoDesafio>;
   /** PDI montado aqui: qual objetivo e quando. */
   pdis?: Record<number, { objetivo: number; quando: number }>;
   rankingParaLideres?: boolean;

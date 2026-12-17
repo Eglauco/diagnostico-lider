@@ -1,6 +1,12 @@
 @if (titulo(); as t) {
   <!-- O player do Vimeo entra aqui. O iframe não recebe o clique: quem recebe é esta camada. -->
-  <div #tela class="pl-tela" (pointerdown)="apontou($event)" (click)="clicouNaTela()" (dblclick)="cliqueDuplo()"></div>
+  <div
+    #tela
+    class="pl-tela"
+    (pointerdown)="apontou($event)"
+    (click)="clicouNaTela()"
+    (dblclick)="cliqueDuplo()"
+  ></div>
 
   @if (aceno(); as a) {
     @for (chave of [a.chave]; track chave) {
@@ -13,8 +19,13 @@
     <p class="sr-only" role="status">Carregando o vídeo…</p>
   }
 
-  <div class="pl-camada" [class.visivel]="controlesVisiveis()" [attr.inert]="fimCobre() ? '' : null" (pointerdown)="mexeu()">
-    <div class="pl-topo">
+  <div
+    class="pl-camada"
+    [class.visivel]="controlesVisiveis()"
+    [attr.inert]="fimCobre() ? '' : null"
+    (pointerdown)="mexeu()"
+  >
+    <div class="pl-topo" [attr.inert]="perguntasCobrem() ? '' : null">
       <button type="button" class="pl-botao-player" (click)="sair()" aria-label="Voltar">
         <app-icone nome="voltar" [tamanho]="34" />
       </button>
@@ -36,7 +47,12 @@
         >
           <app-icone [nome]="mudo() ? 'mudo' : 'som'" [tamanho]="30" />
         </button>
-        <button type="button" class="pl-botao-player" (click)="relatar()" aria-label="Relatar um problema com o vídeo">
+        <button
+          type="button"
+          class="pl-botao-player"
+          (click)="relatar()"
+          aria-label="Relatar um problema com o vídeo"
+        >
           <app-icone nome="bandeira" [tamanho]="28" />
         </button>
       </div>
@@ -44,20 +60,36 @@
 
     <!-- No celular, o play e os 10 segundos ficam no meio da tela, ao alcance do polegar. -->
     @if (!carregando() && !falhou() && !fim() && !emBreve()) {
-      <div class="pl-centro">
-        <button type="button" class="pl-botao-player" (click)="pular(-10)" aria-label="Voltar 10 segundos">
+      <div class="pl-centro" [attr.inert]="perguntasCobrem() ? '' : null">
+        <button
+          type="button"
+          class="pl-botao-player"
+          (click)="pular(-10)"
+          aria-label="Voltar 10 segundos"
+        >
           <app-icone nome="recuar" [tamanho]="40" />
         </button>
-        <button #tocar type="button" class="pl-botao-player pl-botao-grande" (click)="alternar()" [attr.aria-label]="tocando() ? 'Pausar' : 'Assistir'">
+        <button
+          #tocar
+          type="button"
+          class="pl-botao-player pl-botao-grande"
+          (click)="alternar()"
+          [attr.aria-label]="tocando() ? 'Pausar' : 'Assistir'"
+        >
           <app-icone [nome]="tocando() ? 'pausa' : 'play'" [tamanho]="44" />
         </button>
-        <button type="button" class="pl-botao-player" (click)="pular(10)" aria-label="Avançar 10 segundos">
+        <button
+          type="button"
+          class="pl-botao-player"
+          (click)="pular(10)"
+          aria-label="Avançar 10 segundos"
+        >
           <app-icone nome="avancar" [tamanho]="40" />
         </button>
       </div>
     }
 
-    <div class="pl-base">
+    <div class="pl-base" [attr.inert]="perguntasCobrem() ? '' : null">
       <div class="pl-linha-tempo">
         <input
           type="range"
@@ -79,16 +111,36 @@
 
       <div class="pl-controles">
         <div class="pl-grupo pl-grupo-tocar">
-          <button #tocar type="button" class="pl-botao-player" (click)="alternar()" [attr.aria-label]="tocando() ? 'Pausar' : 'Assistir'">
+          <button
+            #tocar
+            type="button"
+            class="pl-botao-player"
+            (click)="alternar()"
+            [attr.aria-label]="tocando() ? 'Pausar' : 'Assistir'"
+          >
             <app-icone [nome]="tocando() ? 'pausa' : 'play'" [tamanho]="38" />
           </button>
-          <button type="button" class="pl-botao-player" (click)="pular(-10)" aria-label="Voltar 10 segundos">
+          <button
+            type="button"
+            class="pl-botao-player"
+            (click)="pular(-10)"
+            aria-label="Voltar 10 segundos"
+          >
             <app-icone nome="recuar" [tamanho]="38" />
           </button>
-          <button type="button" class="pl-botao-player" (click)="pular(10)" aria-label="Avançar 10 segundos">
+          <button
+            type="button"
+            class="pl-botao-player"
+            (click)="pular(10)"
+            aria-label="Avançar 10 segundos"
+          >
             <app-icone nome="avancar" [tamanho]="38" />
           </button>
-          <div class="pl-volume" (mouseenter)="painel.set('volume')" (mouseleave)="painel() === 'volume' && painel.set(null)">
+          <div
+            class="pl-volume"
+            (mouseenter)="painel() === 'perguntas' || painel.set('volume')"
+            (mouseleave)="painel() === 'volume' && painel.set(null)"
+          >
             @if (painel() === 'volume') {
               <div class="pl-volume-caixa">
                 <input
@@ -104,7 +156,12 @@
                 />
               </div>
             }
-            <button type="button" class="pl-botao-player" (click)="alternarMudo()" [attr.aria-label]="mudo() ? 'Ativar o som' : 'Tirar o som'">
+            <button
+              type="button"
+              class="pl-botao-player"
+              (click)="alternarMudo()"
+              [attr.aria-label]="mudo() ? 'Ativar o som' : 'Tirar o som'"
+            >
               <app-icone [nome]="mudo() || volume() === 0 ? 'mudo' : 'som'" [tamanho]="38" />
             </button>
           </div>
@@ -139,7 +196,13 @@
             </div>
           }
           @if (variasAulas()) {
-            <button type="button" class="pl-botao-player" (click)="alternarPainel('aulas')" [attr.aria-expanded]="painel() === 'aulas'" aria-label="Aulas do conteúdo">
+            <button
+              type="button"
+              class="pl-botao-player"
+              (click)="alternarPainel('aulas')"
+              [attr.aria-expanded]="painel() === 'aulas'"
+              aria-label="Aulas do conteúdo"
+            >
               <app-icone nome="aulas" [tamanho]="38" />
             </button>
           }
@@ -155,18 +218,55 @@
               <span class="pl-contador" aria-hidden="true">{{ materiais().length }}</span>
             </button>
           }
+          @if (aulaAtual() && !emBreve()) {
+            <button
+              #botaoPerguntas
+              type="button"
+              class="pl-botao-player pl-com-contador"
+              (click)="alternarPerguntas()"
+              aria-haspopup="dialog"
+              [attr.aria-expanded]="painel() === 'perguntas'"
+              [attr.aria-label]="
+                quantasPerguntas() === null
+                  ? 'Perguntas ao mentor'
+                  : 'Perguntas ao mentor (' + numero(quantasPerguntas()!) + ')'
+              "
+            >
+              <app-icone nome="conversa" [tamanho]="34" />
+              @if (quantasPerguntas(); as n) {
+                <span class="pl-contador" aria-hidden="true">{{ numero(n) }}</span>
+              }
+            </button>
+          }
           @if (legendas().length) {
-            <button type="button" class="pl-botao-player" (click)="alternarPainel('legendas')" [attr.aria-expanded]="painel() === 'legendas'" aria-label="Legendas">
+            <button
+              type="button"
+              class="pl-botao-player"
+              (click)="alternarPainel('legendas')"
+              [attr.aria-expanded]="painel() === 'legendas'"
+              aria-label="Legendas"
+            >
               <app-icone nome="legendas" [tamanho]="38" />
             </button>
           }
           @if (podeMudarVelocidade()) {
-            <button type="button" class="pl-botao-player" (click)="alternarPainel('velocidade')" [attr.aria-expanded]="painel() === 'velocidade'" aria-label="Velocidade">
+            <button
+              type="button"
+              class="pl-botao-player"
+              (click)="alternarPainel('velocidade')"
+              [attr.aria-expanded]="painel() === 'velocidade'"
+              aria-label="Velocidade"
+            >
               <app-icone nome="velocidade" [tamanho]="38" />
             </button>
           }
           @if (podeTelaCheia) {
-            <button type="button" class="pl-botao-player" (click)="alternarTelaCheia()" [attr.aria-label]="telaCheia() ? 'Sair da tela cheia' : 'Tela cheia'">
+            <button
+              type="button"
+              class="pl-botao-player"
+              (click)="alternarTelaCheia()"
+              [attr.aria-label]="telaCheia() ? 'Sair da tela cheia' : 'Tela cheia'"
+            >
               <app-icone [nome]="telaCheia() ? 'sair-tela-cheia' : 'tela-cheia'" [tamanho]="38" />
             </button>
           }
@@ -200,7 +300,11 @@
               }
               @if (m.perguntas?.length) {
                 <li>
-                  <a class="pl-painel-prova" [routerLink]="['/portal-lider/avaliacao', t.id, m.numero]" [replaceUrl]="true">
+                  <a
+                    class="pl-painel-prova"
+                    [routerLink]="['/portal-lider/avaliacao', t.id, m.numero]"
+                    [replaceUrl]="true"
+                  >
                     <span class="pl-painel-num"><app-icone nome="prova" [tamanho]="20" /></span>
                     <span class="pl-painel-nome">Avaliação do módulo</span>
                     @if (estado.notaDaProva(t.id, m.numero); as nota) {
@@ -216,12 +320,22 @@
         </div>
       }
       @case ('materiais') {
-        <div class="pl-painel-player pl-painel-materiais" role="dialog" aria-label="Materiais de apoio desta aula">
+        <div
+          class="pl-painel-player pl-painel-materiais"
+          role="dialog"
+          aria-label="Materiais de apoio desta aula"
+        >
           <h3>Materiais de apoio</h3>
           <ul>
             @for (m of materiais(); track m.url) {
               <li>
-                <a class="pl-material" [href]="m.url" target="_blank" rel="noopener" (click)="abriuMaterial()">
+                <a
+                  class="pl-material"
+                  [href]="m.url"
+                  target="_blank"
+                  rel="noopener"
+                  (click)="abriuMaterial()"
+                >
                   <span class="pl-sigla" [attr.data-formato]="formatoDo(m)">{{ sigla(m) }}</span>
                   <span class="pl-material-texto">
                     <b>{{ m.nome }}</b>
@@ -235,15 +349,38 @@
           </ul>
         </div>
       }
+      @case ('perguntas') {
+        @if (aulaAtual(); as a) {
+          <app-perguntas-da-aula
+            class="pl-painel-perguntas"
+            [titulo]="t"
+            [aula]="a"
+            [tempo]="tempo()"
+            [attr.aria-modal]="perguntasCobrem() ? 'true' : null"
+            (irPara)="irAoPonto($event)"
+            (fechar)="painel.set(null)"
+          />
+        }
+      }
       @case ('legendas') {
         <div class="pl-painel-player pl-painel-legendas" role="dialog" aria-label="Legendas">
           <h3>Legendas</h3>
-          <button type="button" [class.escolhido]="!legendaAtiva()" [attr.aria-pressed]="!legendaAtiva()" (click)="escolherLegenda(null)">
+          <button
+            type="button"
+            [class.escolhido]="!legendaAtiva()"
+            [attr.aria-pressed]="!legendaAtiva()"
+            (click)="escolherLegenda(null)"
+          >
             <app-icone nome="ok" [tamanho]="18" />
             Desligadas
           </button>
           @for (f of legendas(); track f.language + f.kind) {
-            <button type="button" [class.escolhido]="legendaAtiva() === f" [attr.aria-pressed]="legendaAtiva() === f" (click)="escolherLegenda(f)">
+            <button
+              type="button"
+              [class.escolhido]="legendaAtiva() === f"
+              [attr.aria-pressed]="legendaAtiva() === f"
+              (click)="escolherLegenda(f)"
+            >
               <app-icone nome="ok" [tamanho]="18" />
               {{ f.label }}
             </button>
@@ -255,7 +392,12 @@
           <h3>Velocidade</h3>
           <div class="pl-velocidades">
             @for (v of velocidades; track v) {
-              <button type="button" [class.escolhido]="v === velocidade()" [attr.aria-pressed]="v === velocidade()" (click)="mudarVelocidade(v)">
+              <button
+                type="button"
+                [class.escolhido]="v === velocidade()"
+                [attr.aria-pressed]="v === velocidade()"
+                (click)="mudarVelocidade(v)"
+              >
                 <span class="pl-bolinha"></span>
                 {{ v === 1 ? '1x (normal)' : rotuloDaVelocidade(v) }}
               </button>
@@ -269,9 +411,14 @@
   @if (emBreve()) {
     <div class="pl-aviso">
       <app-icone nome="sino" [tamanho]="34" />
-      <p><b>{{ t.nome }}</b> ainda não estreou. Ative o lembrete nos detalhes e o portal avisa quando chegar.</p>
+      <p>
+        <b>{{ t.nome }}</b> ainda não estreou. Ative o lembrete nos detalhes e o portal avisa quando
+        chegar.
+      </p>
       <div class="pl-fim-botoes">
-        <a class="pl-fim-principal" routerLink="/portal-lider" [queryParams]="{ t: t.id }">Ver os detalhes</a>
+        <a class="pl-fim-principal" routerLink="/portal-lider" [queryParams]="{ t: t.id }"
+          >Ver os detalhes</a
+        >
       </div>
     </div>
   } @else if (falhou(); as erro) {
@@ -280,7 +427,9 @@
       <p>{{ erro }}</p>
       <div class="pl-fim-botoes">
         @if (aulaAtual()?.video) {
-          <button type="button" class="pl-fim-principal" (click)="tentarDeNovo()">Tentar de novo</button>
+          <button type="button" class="pl-fim-principal" (click)="tentarDeNovo()">
+            Tentar de novo
+          </button>
         }
         <button type="button" class="pl-fim-secundario" (click)="sair()">Voltar</button>
       </div>
@@ -307,13 +456,22 @@
                 (click)="irParaProxima()"
               >
                 <app-icone nome="play" [tamanho]="20" />
-                <span>Próxima aula@if (contagem() > 0) {<span aria-hidden="true"> em {{ contagem() }}</span>}</span>
+                <span
+                  >Próxima aula
+                  @if (contagem() > 0) {
+                    <span aria-hidden="true"> em {{ contagem() }}</span>
+                  }
+                </span>
               </button>
               @if (contagem() > 0) {
-                <button type="button" class="pl-fim-secundario" (click)="ficar()">Ficar aqui</button>
+                <button type="button" class="pl-fim-secundario" (click)="ficar()">
+                  Ficar aqui
+                </button>
               }
             </div>
-            <p id="pl-fim-aviso" class="sr-only">Começa sozinha em 8 segundos. Para continuar nesta aula, escolha Ficar aqui.</p>
+            <p id="pl-fim-aviso" class="sr-only">
+              Começa sozinha em 8 segundos. Para continuar nesta aula, escolha Ficar aqui.
+            </p>
           </div>
         </div>
       }
@@ -321,16 +479,31 @@
     @case ('avaliacao') {
       @if (moduloComProva(); as m) {
         <div class="pl-fim-fundo">
-          <section class="pl-fim-dialogo" role="dialog" aria-modal="true" aria-labelledby="pl-fim-titulo">
+          <section
+            class="pl-fim-dialogo"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="pl-fim-titulo"
+          >
             <button type="button" class="pl-fim-fechar" (click)="fecharFim()" aria-label="Fechar">
               <app-icone nome="fechar" [tamanho]="22" />
             </button>
-            <span class="pl-fim-selo" aria-hidden="true"><app-icone nome="prova" [tamanho]="28" /></span>
+            <span class="pl-fim-selo" aria-hidden="true"
+              ><app-icone nome="prova" [tamanho]="28"
+            /></span>
             <small>Fim do módulo {{ m.numero }}</small>
             <h2 id="pl-fim-titulo">Teste o que você aprendeu</h2>
-            <p>São {{ perguntas(m) }} rápidas sobre "{{ m.nome }}". No fim, você vê a sua nota: para passar, 7,0 ou mais.</p>
+            <p>
+              São {{ perguntas(m) }} rápidas sobre "{{ m.nome }}". No fim, você vê a sua nota: para
+              passar, 7,0 ou mais.
+            </p>
             <div class="pl-fim-botoes">
-              <a #acaoDoFim class="pl-fim-principal" [routerLink]="['/portal-lider/avaliacao', t.id, m.numero]" [replaceUrl]="true">
+              <a
+                #acaoDoFim
+                class="pl-fim-principal"
+                [routerLink]="['/portal-lider/avaliacao', t.id, m.numero]"
+                [replaceUrl]="true"
+              >
                 Fazer a avaliação
               </a>
               <button type="button" class="pl-fim-secundario" (click)="agoraNao()">
@@ -343,36 +516,33 @@
     }
     @case ('concluiu') {
       <div class="pl-fim-fundo">
-        <section class="pl-fim-dialogo pl-fim-conclusao" role="dialog" aria-modal="true" aria-labelledby="pl-fim-titulo">
+        <section
+          class="pl-fim-dialogo pl-fim-conclusao"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="pl-fim-titulo"
+        >
           <button type="button" class="pl-fim-fechar" (click)="fecharFim()" aria-label="Fechar">
             <app-icone nome="fechar" [tamanho]="22" />
           </button>
           <svg class="pl-fim-curva" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-            <path class="pl-fim-traco" d="M3.5 16.5c2.6 0 3.7-2.4 5.7-4s4.3-1.5 6.3-2.5 2.7-2.5 3.7-3.5" pathLength="1" />
+            <path
+              class="pl-fim-traco"
+              d="M3.5 16.5c2.6 0 3.7-2.4 5.7-4s4.3-1.5 6.3-2.5 2.7-2.5 3.7-3.5"
+              pathLength="1"
+            />
             <circle class="pl-fim-ponto" cx="19.6" cy="6.4" r="2.1" />
           </svg>
           <small>Você concluiu</small>
           <h2 id="pl-fim-titulo">{{ t.nome }}</h2>
-          @if (t.missao) {
-            <div class="pl-fim-desafio" [class.feito]="!!estado.desafioFeito(t.id)">
-              <h3>Desafio prático</h3>
-              <p>{{ t.missao }}</p>
-              <button type="button" class="pl-fim-marcar" [attr.aria-pressed]="!!estado.desafioFeito(t.id)" (click)="estado.alternarDesafio(t.id)">
-                <app-icone [nome]="estado.desafioFeito(t.id) ? 'ok' : 'mais'" [tamanho]="20" />
-                @if (estado.desafioFeito(t.id); as quando) {
-                  Feito em {{ feitoEm(quando) }}
-                } @else {
-                  Marcar como feito
-                }
-              </button>
-            </div>
-          } @else {
-            <p>Ótimo trabalho. Em Minha jornada, este título fica em "Concluídos".</p>
-          }
+          <p>Ótimo trabalho. Em Minha jornada, este título fica em "Concluídos".</p>
           @if (certificadoDoFim()) {
             <div class="pl-fim-certificado">
               <app-icone nome="selo" [tamanho]="24" />
-              <p><strong>Seu certificado está pronto.</strong> Com o seu nome e um código para quem quiser conferir.</p>
+              <p>
+                <strong>Seu certificado está pronto.</strong> Com o seu nome e um código para quem
+                quiser conferir.
+              </p>
             </div>
           } @else if (pendenteDoFim(); as p) {
             <div class="pl-fim-certificado pendente">
@@ -385,12 +555,26 @@
           }
           <div class="pl-fim-botoes">
             @if (certificadoDoFim()) {
-              <button #acaoDoFim type="button" class="pl-fim-principal" [attr.aria-busy]="!!certificados.abrindo()" [disabled]="!!certificados.abrindo()" (click)="certificados.abrir(t.id)">
-                <app-icone nome="selo" [tamanho]="20" />{{ certificados.abrindo() ? 'Abrindo…' : 'Ver certificado' }}
+              <button
+                #acaoDoFim
+                type="button"
+                class="pl-fim-principal"
+                [attr.aria-busy]="!!certificados.abrindo()"
+                [disabled]="!!certificados.abrindo()"
+                (click)="certificados.abrir(t.id)"
+              >
+                <app-icone nome="selo" [tamanho]="20" />{{
+                  certificados.abrindo() ? 'Abrindo…' : 'Ver certificado'
+                }}
               </button>
               <a class="pl-fim-secundario" routerLink="/portal-lider">Voltar ao portal</a>
             } @else if (pendenteDoFim()?.faltam?.[0]; as f) {
-              <a #acaoDoFim class="pl-fim-principal" [routerLink]="['/portal-lider/avaliacao', t.id, f.modulo]">{{ f.melhorEmDecimos === null ? 'Fazer a avaliação' : 'Refazer a avaliação' }}</a>
+              <a
+                #acaoDoFim
+                class="pl-fim-principal"
+                [routerLink]="['/portal-lider/avaliacao', t.id, f.modulo]"
+                >{{ f.melhorEmDecimos === null ? 'Fazer a avaliação' : 'Refazer a avaliação' }}</a
+              >
               <a class="pl-fim-secundario" routerLink="/portal-lider">Voltar ao portal</a>
             } @else {
               <a #acaoDoFim class="pl-fim-principal" routerLink="/portal-lider">Voltar ao portal</a>

@@ -108,7 +108,7 @@ class AvisosDoPortalTest {
 	void oResumoLevaODescadastroEmUmCliqueOListIdEAChaveDeIdempotencia() {
 		String descadastro = "https://portal.exemplo.com.br/api/public/avisos/descadastro?t=abcdefghijklmnopqrstuv";
 		ResumoSemanal.Modelo modelo = new ResumoSemanal.Modelo("Sua semana: 1 h de estudo", null, "Clara", null, null, null, null,
-				true, 50, null, List.of(), null, null, List.of(), List.of(), null, null, null, null, null, false, null, null, null,
+				true, List.of(), null, List.of(), List.of(), null, null, null, null, null, false, null, null, null,
 				null, null, null, null);
 		ResumoSemanal.Composicao c = new ResumoSemanal.Composicao(modelo, "<html></html>", "Texto puro", descadastro, null);
 

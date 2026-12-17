@@ -4,8 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.lang.reflect.Field;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
@@ -66,22 +64,11 @@ class FundoDaColecaoTest {
 		c.trocarFundo(1920, 1080, 25, 70, AGORA);
 		ConteudoDtos.Imagem fundo = arquivos.fundo(c);
 		assertThat(fundo.urls()).containsOnlyKeys(640, 1280, 1920);
-		assertThat(fundo.urls().get(1920)).isEqualTo("/api/public/conteudos/arquivos/colecoes/7/fundo-v1-1920.jpg");
+		assertThat(fundo.urls().get(1920)).isEqualTo("https://bucket.exemplo/colecoes/7/fundo-v1-1920.jpg");
 		assertThat(fundo.largura()).isEqualTo(1920);
 		assertThat(fundo.altura()).isEqualTo(1080);
 		assertThat(fundo.focoX()).isEqualTo(25);
 		assertThat(fundo.focoY()).isEqualTo(70);
-	}
-
-	@Test
-	void oEnderecoPublicoServeOsFundosMasNadaForaDoCatalogo() {
-		Memoria memoria = new Memoria();
-		ArquivosDoCatalogo arquivos = new ArquivosDoCatalogo(memoria);
-
-		assertThat(arquivos.ler("colecoes/7/fundo-v1-640.jpg")).isPresent();
-		assertThat(arquivos.ler("colecoes/../empresas/1/logo.png")).isEmpty();
-		assertThat(arquivos.ler("empresas/1/logo.png")).isEmpty();
-		assertThat(memoria.lidos).containsExactly("colecoes/7/fundo-v1-640.jpg");
 	}
 
 	private static void definirId(Colecao c, long id) throws ReflectiveOperationException {
@@ -90,10 +77,8 @@ class FundoDaColecaoTest {
 		campo.set(c, id);
 	}
 
-	/** Um armazenamento de mentira: tudo existe e nada tem endereço direto (como o disco local). */
+	/** Um bucket de mentira: tudo existe e o endereço assinado é o caminho num domínio de exemplo. */
 	private static final class Memoria implements Armazenamento {
-
-		final List<String> lidos = new ArrayList<>();
 
 		@Override
 		public void gravar(String caminho, byte[] conteudo, String tipo) {
@@ -101,8 +86,12 @@ class FundoDaColecaoTest {
 
 		@Override
 		public Optional<byte[]> ler(String caminho) {
-			lidos.add(caminho);
 			return Optional.of(new byte[] { 1 });
+		}
+
+		@Override
+		public String urlDireta(String caminho) {
+			return "https://bucket.exemplo/" + caminho;
 		}
 
 		@Override

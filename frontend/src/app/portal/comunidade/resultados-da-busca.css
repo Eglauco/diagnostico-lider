@@ -1,0 +1,332 @@
+/* Os resultados da busca na Comunidade (resultados-da-busca.ts). As colunas vêm da moldura. */
+.centro-da-busca {
+  min-width: 0;
+}
+.coluna {
+  display: grid;
+  gap: 16px;
+  align-content: start;
+}
+
+/* ——— O título e os filtros ——— */
+.cabeca {
+  margin-bottom: 16px;
+}
+.cabeca .c-titulo {
+  overflow-wrap: anywhere;
+}
+.termo {
+  color: #8ee8b0;
+}
+.resumo {
+  margin: 6px 0 0;
+  color: var(--pl-texto-2);
+  font-size: 15px;
+}
+/* No celular, os filtros correm de lado, de ponta a ponta; o filtro escolhido fica claro, como as abas do mural. */
+.filtros {
+  display: flex;
+  gap: 8px;
+  margin: 0 calc(var(--pl-margem) * -1) 20px;
+  padding: 2px var(--pl-margem);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.filtro {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.24);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 150ms;
+}
+.filtro:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+.filtro.ativo {
+  background: #fff;
+  box-shadow: none;
+  color: #111;
+}
+.conta {
+  color: var(--pl-texto-2);
+  font-weight: 500;
+}
+.filtro.ativo .conta {
+  color: #444;
+}
+
+/* ——— Cada tipo, num cartão ——— */
+.secao {
+  margin-top: 16px;
+  padding: 6px 0;
+  border-radius: 18px;
+  background: var(--pl-superficie);
+}
+.secao:first-of-type {
+  margin-top: 0;
+}
+.secao-titulo {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  padding: 14px 20px 6px;
+  font-family: var(--pl-fonte-titulo);
+  font-size: 18px;
+  font-weight: 700;
+}
+.secao-conta {
+  color: var(--pl-texto-3);
+  font-family: var(--pl-fonte);
+  font-size: 14px;
+  font-weight: 600;
+}
+.lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lista > li + li .item {
+  border-top: 1px solid var(--pl-linha);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 20px;
+  color: #fff;
+  text-decoration: none;
+  transition: background-color 150ms;
+}
+.item:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+.item:focus-visible,
+.filtro:focus-visible,
+.ficha:focus-visible,
+.ver-todos:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+}
+.item-texto {
+  display: grid;
+  flex: 1;
+  gap: 3px;
+  min-width: 0;
+}
+.item-nome {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.voce {
+  margin-left: 6px;
+  color: var(--pl-texto-3);
+  font-weight: 500;
+}
+.item-linha {
+  color: var(--pl-texto-2);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.fraca {
+  color: var(--pl-texto-3);
+}
+.motivo {
+  margin-top: 2px;
+  color: var(--pl-texto-2);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.selo {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 6px;
+  margin-top: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(47, 203, 107, 0.14);
+  color: #8ee8b0;
+  font-size: 13px;
+  font-weight: 600;
+}
+.seta {
+  flex: none;
+  color: var(--pl-texto-3);
+}
+.item:hover .seta {
+  color: #fff;
+}
+
+/* O líder: com o motivo e o selo, o texto ganha linhas; a foto fica no alto, a seta no meio. */
+.lider {
+  align-items: flex-start;
+}
+.lider .seta {
+  align-self: center;
+}
+
+/* A roda: a capa à esquerda (no celular, menor). */
+.roda {
+  --capa-largura: 104px;
+  align-items: flex-start;
+}
+
+/* A conversa: quem escreveu e onde em cima, o trecho, as respostas embaixo. */
+.conversa {
+  display: grid;
+  gap: 8px;
+}
+.conversa-quem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.conversa-quem .c-icone {
+  width: 32px;
+  height: 32px;
+}
+.conversa-linha {
+  min-width: 0;
+  color: var(--pl-texto-2);
+  font-size: 14px;
+  line-height: 1.35;
+}
+.conversa-linha b {
+  color: #fff;
+  font-weight: 600;
+}
+.na-resposta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--pl-texto-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+.trecho {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+.ver-todos {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 52px;
+  margin-top: 2px;
+  border-top: 1px solid var(--pl-linha);
+  border-radius: 0 0 18px 18px;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.ver-todos:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+.secao:has(.ver-todos) {
+  padding-bottom: 0;
+}
+
+/* ——— Sem termo e sem resultado ——— */
+.inicio .c-subtitulo {
+  margin-top: 24px;
+}
+.fichas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ficha {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.ficha:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+.ficha app-icone {
+  color: var(--pl-texto-3);
+}
+.nada .c-titulo-pequeno {
+  font-size: 20px;
+}
+.dicas {
+  margin: 12px 0 0;
+  padding-left: 20px;
+  color: var(--pl-texto-2);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+/* ——— Ao lado ——— */
+.cartao-lado .fichas {
+  margin-top: 8px;
+}
+.lado-texto {
+  margin: 6px 0 12px;
+  color: var(--pl-texto-2);
+  font-size: 15px;
+  line-height: 1.45;
+}
+.cartao-lado .j-link {
+  margin-top: -6px;
+}
+.largo {
+  width: 100%;
+}
+
+@media (min-width: 40rem) {
+  .roda {
+    --capa-largura: 160px;
+    align-items: center;
+  }
+}
+@media (min-width: 64rem) {
+  .filtros {
+    flex-wrap: wrap;
+    margin-inline: 0;
+    padding-inline: 0;
+    overflow: visible;
+  }
+  .cabeca {
+    margin-bottom: 20px;
+  }
+}
+.mais-que-o-limite {
+  margin: 12px 0 0;
+  color: var(--pl-texto-3);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.numeros-da-roda {
+  min-height: 1.4em;
+}

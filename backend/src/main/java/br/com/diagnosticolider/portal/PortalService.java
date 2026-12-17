@@ -88,11 +88,36 @@ public class PortalService {
 	/**
 	 * Quem está no portal neste aparelho. dimensaoFraca: o nome da dimensão em que a pessoa foi pior;
 	 * dimensaoFracaCodigo, o código dela (liga aos temas). empresaDoLider: a empresa do diagnóstico mais
-	 * recente (nula: fez o diagnóstico por conta própria), cujo gestor acompanha o uso do portal.
+	 * recente (nula: fez o diagnóstico por conta própria), cujo gestor acompanha o uso do portal. foto: a
+	 * chave da foto de perfil (nula: sem foto). visao: só para a equipe do painel, a empresa que ela escolheu ver neste
+	 * aparelho (nula: ainda não escolheu; o portal pede a escolha antes de abrir).
 	 */
 	public record Pessoa(Long contaId, String email, String nome, boolean lider, boolean gestor, boolean equipe,
 			String faixa, String faixaTitulo, String dimensaoFraca, String dimensaoFracaCodigo, List<EmpresaAcompanhada> empresas,
-			String empresaDoLider, boolean renovado) {
+			String empresaDoLider, boolean renovado, String foto, Visao visao) {
+
+		/** A mesma pessoa depois de salvar o Meu perfil (o nome e a foto que o topo do portal mostra). */
+		Pessoa comPerfil(String novoNome, String novaFoto) {
+			return new Pessoa(contaId, email, novoNome, lider, gestor, equipe, faixa, faixaTitulo, dimensaoFraca,
+					dimensaoFracaCodigo, empresas, empresaDoLider, renovado, novaFoto, visao);
+		}
+
+		/** A mesma pessoa da equipe depois de escolher a empresa que vê. */
+		Pessoa comVisao(Visao novaVisao) {
+			return new Pessoa(contaId, email, nome, lider, gestor, equipe, faixa, faixaTitulo, dimensaoFraca,
+					dimensaoFracaCodigo, empresas, empresaDoLider, renovado, foto, novaVisao);
+		}
+
+	}
+
+	/**
+	 * A empresa que a equipe do painel escolheu ver no portal: a Comunidade, o Ranking e a Store mostram o que os líderes
+	 * dela veem. empresaId e empresa nulos: os líderes sem empresa (e a comunidade aberta).
+	 */
+	public record Visao(Long empresaId, String empresa) {
+
+		static final Visao SEM_EMPRESA = new Visao(null, null);
+
 	}
 
 	/** Uma empresa que o gestor acompanha (codigo: o da página do RH, /portal-gestor/{codigo}). */
@@ -303,6 +328,43 @@ public class PortalService {
 		return criarAcesso(conta, aparelho, agora);
 	}
 
+	/**
+	 * Trocar a senha já conectado (Meu perfil): confere a atual (os erros contam no freio do login) e a
+	 * nova segue as regras de sempre. Os outros aparelhos saem; este ganha um acesso novo e continua
+	 * conectado. A equipe do painel troca a senha no painel.
+	 */
+	@Transactional(noRollbackFor = RegraNegocioException.class)
+	public Entrada trocarSenha(Pessoa pessoa, String atual, String nova, String ip, String aparelho, String tokenAtual) {
+		if (pessoa.equipe()) {
+			throw RegraNegocioException.conflito(EQUIPE_TROCA_NO_PAINEL);
+		}
+		String email = pessoa.email();
+		protecao.bloqueioDeTentativa(email, ip).ifPresent(espera -> {
+			throw bloqueado(espera, "Muitas tentativas com a senha atual errada.");
+		});
+		ContaPortal conta = contas.findById(pessoa.contaId())
+			.filter(ContaPortal::isAtiva)
+			.orElseThrow(() -> naoEntrou("Entre de novo para trocar a senha."));
+		if (!senhas.matches(atual == null ? "" : atual, conta.getSenhaHash())) {
+			protecao.errou(email, ip);
+			throw new RegraNegocioException("A senha atual não confere.").noCampo("senhaAtual");
+		}
+		try {
+			validarSenha(nova);
+		}
+		catch (RegraNegocioException e) {
+			throw e.noCampo("novaSenha");
+		}
+		if (senhas.matches(nova, conta.getSenhaHash())) {
+			throw new RegraNegocioException("A senha nova precisa ser diferente da atual.").noCampo("novaSenha");
+		}
+		Instant agora = clock.instant();
+		conta.trocarSenha(senhas.encode(nova), agora);
+		protecao.acertou(email);
+		sair(tokenAtual);
+		return criarAcesso(conta, aparelho, agora);
+	}
+
 	private CodigoPortal conferirCodigo(String email, FinalidadeCodigo finalidade, String digitado, String ip) {
 		protecao.bloqueioDeTentativa(email, ip).ifPresent(espera -> {
 			throw bloqueado(espera, "Muitas tentativas erradas.");
@@ -359,7 +421,42 @@ public class PortalService {
 		if (renovado) {
 			conta.acessou(agora);
 		}
-		return Optional.of(pessoaDe(conta, doPainel != null && doPainel.isAtivo(), renovado));
+		boolean equipe = doPainel != null && doPainel.isAtivo();
+		return Optional.of(pessoaDe(conta, equipe, renovado, equipe ? visao(acesso) : null));
+	}
+
+	/**
+	 * A equipe do painel escolhe a empresa que vê neste aparelho (nula: os líderes sem empresa). Só a equipe: para o
+	 * líder e o gestor, o portal já é o da empresa deles.
+	 */
+	@Transactional
+	public Pessoa verComo(String token, Long empresaId) {
+		Pessoa pessoa = pessoa(token).orElseThrow(() -> naoEntrou("Entre de novo para escolher a empresa."));
+		if (!pessoa.equipe()) {
+			throw RegraNegocioException.comStatus(HttpStatus.FORBIDDEN,
+					"Só a equipe do painel escolhe a empresa: o portal já mostra a da sua conta.");
+		}
+		Visao visao = empresaId == null ? Visao.SEM_EMPRESA
+				: empresas.findById(empresaId)
+					.map(e -> new Visao(e.getId(), e.getNome()))
+					.orElseThrow(() -> new NaoEncontradoException("Esta empresa não existe mais. Escolha outra."));
+		acessos.findByTokenHash(hash(token)).orElseThrow().verComo(empresaId, clock.instant());
+		return pessoa.comVisao(visao);
+	}
+
+	/** A empresa que a equipe escolheu neste aparelho (nula: não escolheu, ou a empresa sumiu e a escolha volta). */
+	private Visao visao(AcessoPortal acesso) {
+		if (!acesso.escolheuVisao()) {
+			return null;
+		}
+		if (acesso.getVisaoEmpresaId() == null) {
+			return Visao.SEM_EMPRESA;
+		}
+		Visao visao = empresas.findById(acesso.getVisaoEmpresaId()).map(e -> new Visao(e.getId(), e.getNome())).orElse(null);
+		if (visao == null) {
+			acesso.esquecerVisao();
+		}
+		return visao;
 	}
 
 	@Transactional
@@ -421,7 +518,7 @@ public class PortalService {
 	}
 
 	private Pessoa pessoaDe(ContaPortal conta, boolean renovado) {
-		return pessoaDe(conta, daEquipe(conta.getEmail()).isPresent(), renovado);
+		return pessoaDe(conta, daEquipe(conta.getEmail()).isPresent(), renovado, null);
 	}
 
 	/** A pessoa de uma conta, para o que roda sem ninguém conectado (o resumo semanal por e-mail). */
@@ -430,8 +527,11 @@ public class PortalService {
 		return pessoaDe(conta, false);
 	}
 
-	/** Os papéis e o que vem do diagnóstico mais recente (o que não foi trocado por outra resposta). */
-	private Pessoa pessoaDe(ContaPortal conta, boolean equipe, boolean renovado) {
+	/**
+	 * Os papéis e o que vem do diagnóstico mais recente (o que não foi trocado por outra resposta). visao: a empresa que
+	 * a equipe escolheu neste aparelho (nula fora da equipe, ou antes da escolha).
+	 */
+	private Pessoa pessoaDe(ContaPortal conta, boolean equipe, boolean renovado, Visao visao) {
 		String email = conta.getEmail();
 		List<Diagnostico> feitos = diagnosticos.concluidosDoEmail(email);
 		Diagnostico ultimo = feitos.stream()
@@ -462,7 +562,8 @@ public class PortalService {
 			.toList();
 		String empresaDoLider = ultimo == null || ultimo.getEmpresa() == null ? null : ultimo.getEmpresa().getNome();
 		return new Pessoa(conta.getId(), email, conta.getNome(), !feitos.isEmpty(), !lista.isEmpty(), equipe, faixa,
-				faixaTitulo, dimensaoFraca, dimensaoFracaCodigo, lista, empresaDoLider, renovado);
+				faixaTitulo, dimensaoFraca, dimensaoFracaCodigo, lista, empresaDoLider, renovado, conta.getFoto(),
+				equipe ? visao : null);
 	}
 
 	private static void validarSenha(String senha) {

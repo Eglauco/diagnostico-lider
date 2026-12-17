@@ -1,0 +1,269 @@
+/* Meus pedidos: um cartão por pedido, com a linha do tempo das etapas. */
+.aviso-ok {
+  margin: 0 var(--pl-margem) 20px;
+  background: rgba(47, 203, 107, 0.12);
+  outline: none;
+}
+.aviso-ok app-icone {
+  color: var(--pl-destaque);
+}
+.aviso-ok:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.vazio {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin: 0 var(--pl-margem);
+  padding: 28px 22px;
+  border-radius: 20px;
+  background: var(--pl-superficie);
+}
+.vazio > app-icone {
+  color: var(--pl-texto-3);
+}
+.vazio .j-titulo {
+  margin-top: 14px;
+}
+.vazio .j-botao {
+  margin-top: 18px;
+}
+.grupo + .grupo {
+  margin-top: 32px;
+}
+.grupo .secao-titulo {
+  margin-bottom: 12px;
+}
+.pedidos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  margin: 0;
+  padding: 0 var(--pl-margem);
+  list-style: none;
+}
+@media (min-width: 64rem) {
+  .pedidos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 20px;
+  }
+}
+.pedido.fechado {
+  background: #18191b;
+}
+.pedido-topo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.pedido-nome {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+.pedido-nome a {
+  color: #fff;
+  font-family: var(--pl-fonte-titulo);
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+}
+.pedido-nome a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pedido-nome > span {
+  color: var(--pl-texto-2);
+  font-size: 13.5px;
+}
+.pedido-preco {
+  flex: none;
+  font-family: var(--pl-fonte-titulo);
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.pedido-preco.riscado {
+  color: var(--pl-texto-3);
+  text-decoration: line-through;
+}
+.pedido-estado {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 16px 0 0;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.pedido-estado app-icone {
+  flex: none;
+  margin-top: 1px;
+  color: var(--credito);
+}
+.pedido-estado.concluido app-icone {
+  color: var(--pl-destaque);
+}
+.pedido-estado.cancelado {
+  color: var(--pl-texto-2);
+  font-weight: 600;
+}
+.pedido-estado.cancelado app-icone {
+  color: var(--pl-texto-2);
+}
+.pedido-detalhe {
+  margin: 6px 0 0;
+  color: var(--pl-texto-2);
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+/* A linha do tempo: um trilho vertical, com a etapa atual em destaque. */
+.tempo {
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.tempo li {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  padding-bottom: 14px;
+}
+.tempo li:last-child {
+  padding-bottom: 0;
+}
+.tempo li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  top: 22px;
+  bottom: 0;
+  left: 10px;
+  width: 2px;
+  background: rgba(255, 255, 255, 0.14);
+}
+.tempo li.feita:not(:last-child)::before {
+  background: var(--pl-destaque);
+}
+.tempo li.atual:not(:last-child)::before {
+  background: linear-gradient(var(--pl-destaque), rgba(255, 255, 255, 0.14));
+}
+.marca {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid rgba(255, 255, 255, 0.3);
+  border-radius: 50%;
+  background: var(--pl-superficie);
+}
+.feita .marca {
+  border-color: var(--pl-destaque);
+  background: var(--pl-destaque);
+  color: var(--pl-sobre-destaque);
+}
+.atual .marca {
+  box-shadow: 0 0 0 5px rgba(47, 203, 107, 0.2);
+}
+.etapa {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  flex: 1;
+  min-width: 0;
+  padding-top: 1px;
+  font-size: 15px;
+}
+.etapa strong {
+  font-weight: 600;
+}
+li:not(.feita) .etapa strong {
+  color: var(--pl-texto-2);
+  font-weight: 500;
+}
+.etapa > span {
+  color: var(--pl-texto-2);
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+}
+.pedido .aviso {
+  margin-top: 16px;
+}
+.pedido .aviso app-icone {
+  color: var(--credito);
+}
+.rastreio {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-top: 16px;
+  padding: 6px 6px 6px 14px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 13.5px;
+}
+.rastreio > span {
+  color: var(--pl-texto-2);
+}
+.rastreio code {
+  font: 700 15px/1 ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  letter-spacing: 0.04em;
+}
+.copiar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  margin-left: auto;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font: 700 14px/1 var(--pl-fonte);
+  cursor: pointer;
+}
+.copiar:hover {
+  background: rgba(255, 255, 255, 0.17);
+}
+.sem-cancelar {
+  margin: 14px 0 0;
+  color: var(--pl-texto-3);
+  font-size: 13px;
+}
+.acoes {
+  flex-direction: column;
+  align-items: stretch;
+  margin-top: 22px;
+}
+.acoes .j-botao {
+  width: 100%;
+}
+.j-botao-perigo {
+  background: rgba(255, 143, 133, 0.16);
+  color: #ffb3ab;
+}
+.j-botao-perigo:hover {
+  background: rgba(255, 143, 133, 0.26);
+}
+
+/* O endereço guardado, com o botão para apagar. */
+.guardado {
+  margin: 24px var(--pl-margem) 0;
+}
+.guardado .j-sobre {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

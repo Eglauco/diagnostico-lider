@@ -7,7 +7,11 @@ import { linkWhatsapp, quando, whatsappLegivel } from '../../compartilhado/forma
 import { ConteudoDaFicha, FichaDoLider } from './ficha-modelos';
 
 const DIA = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short' });
-const DIA_ANO = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short', year: 'numeric' });
+const DIA_ANO = new Intl.DateTimeFormat('pt-BR', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+});
 
 /**
  * A ficha do líder no painel do administrador, a primeira aba do painel dele na aba Desenvolvimento:
@@ -75,7 +79,9 @@ const DIA_ANO = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short
       color: var(--color-abeto);
       font-size: 13.5px;
       font-weight: 600;
-      transition: background-color 160ms, box-shadow 160ms;
+      transition:
+        background-color 160ms,
+        box-shadow 160ms;
     }
     .contato:hover {
       background: #fff;
@@ -249,17 +255,61 @@ const DIA_ANO = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short
       <div class="contato-linha mt-3">
         <div class="contatos">
           @if (telefone(); as t) {
-            <a class="contato contato-whatsapp" [href]="t.whatsapp" target="_blank" rel="noopener" [attr.aria-label]="'WhatsApp de ' + primeiro()">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.2a9.7 9.7 0 0 0-8.4 14.6L2.3 21.7l5-1.3A9.7 9.7 0 1 0 12 2.2zm0 17.7a8 8 0 0 1-4.1-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1 1 12 19.9z" /></svg>
+            <a
+              class="contato contato-whatsapp"
+              [href]="t.whatsapp"
+              target="_blank"
+              rel="noopener"
+              [attr.aria-label]="'WhatsApp de ' + primeiro()"
+            >
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path
+                  d="M12 2.2a9.7 9.7 0 0 0-8.4 14.6L2.3 21.7l5-1.3A9.7 9.7 0 1 0 12 2.2zm0 17.7a8 8 0 0 1-4.1-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1 1 12 19.9z"
+                />
+              </svg>
               WhatsApp
             </a>
             <a class="contato" [href]="t.ligar" [attr.aria-label]="'Ligar para ' + primeiro()">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 4h3.5l1.8 4.6-2.3 1.4a11 11 0 0 0 6 6l1.4-2.3L20 15.5V19a2 2 0 0 1-2.2 2A17 17 0 0 1 3 6.2 2 2 0 0 1 5 4z" stroke-linejoin="round" /></svg>
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                aria-hidden="true"
+              >
+                <path
+                  d="M5 4h3.5l1.8 4.6-2.3 1.4a11 11 0 0 0 6 6l1.4-2.3L20 15.5V19a2 2 0 0 1-2.2 2A17 17 0 0 1 3 6.2 2 2 0 0 1 5 4z"
+                  stroke-linejoin="round"
+                />
+              </svg>
               Ligar
             </a>
           }
-          <a class="contato" [href]="'mailto:' + l.email" [attr.aria-label]="'E-mail para ' + primeiro()">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5" /><path d="m4 7 8 6 8-6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+          <a
+            class="contato"
+            [href]="'mailto:' + l.email"
+            [attr.aria-label]="'E-mail para ' + primeiro()"
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              aria-hidden="true"
+            >
+              <rect x="3" y="5" width="18" height="14" rx="2.5" />
+              <path d="m4 7 8 6 8-6" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
             E-mail
           </a>
         </div>
@@ -271,8 +321,23 @@ const DIA_ANO = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short
         </p>
       </div>
       <p class="ofertas">
-        <svg class="mt-px shrink-0" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 11v5M12 8h.01" stroke-linecap="round" /></svg>
-        <span><strong class="font-semibold">Ofertas ainda sem autorização.</strong> Hoje {{ primeiro() }} só autorizou o uso dos dados para gerar e enviar o diagnóstico.</span>
+        <svg
+          class="mt-px shrink-0"
+          width="16"
+          height="16"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="12" r="9" />
+          <path d="M12 11v5M12 8h.01" stroke-linecap="round" />
+        </svg>
+        <span
+          ><strong class="font-semibold">Ofertas ainda sem autorização.</strong> Hoje
+          {{ primeiro() }} só autorizou o uso dos dados para gerar e enviar o diagnóstico.</span
+        >
       </p>
 
       @if (ficha(); as f) {
@@ -283,11 +348,20 @@ const DIA_ANO = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short
           <div class="bloco">
             <h4 class="bloco-titulo">Diagnóstico</h4>
             <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
-              <p class="faixa" [style.background]="estilo?.suave ?? 'var(--color-nevoa)'" [style.color]="estilo?.texto ?? 'var(--color-abeto)'">
-                <i [style.background]="estilo?.cor ?? 'var(--color-abeto)'" aria-hidden="true"></i>{{ r.faixaTitulo }}
+              <p
+                class="faixa"
+                [style.background]="estilo?.suave ?? 'var(--color-nevoa)'"
+                [style.color]="estilo?.texto ?? 'var(--color-abeto)'"
+              >
+                <i [style.background]="estilo?.cor ?? 'var(--color-abeto)'" aria-hidden="true"></i
+                >{{ r.faixaTitulo }}
               </p>
-              <p class="display text-[26px] leading-none font-bold tabular-nums" [attr.aria-label]="'Índice ' + r.pontuacao + ' de 100'">
-                {{ r.pontuacao }}<small class="ml-0.5 text-[13px] font-medium text-abeto-2">/100</small>
+              <p
+                class="display text-[26px] leading-none font-bold tabular-nums"
+                [attr.aria-label]="'Índice ' + r.pontuacao + ' de 100'"
+              >
+                {{ r.pontuacao
+                }}<small class="ml-0.5 text-[13px] font-medium text-abeto-2">/100</small>
               </p>
             </div>
             <p class="mt-1.5 text-[13.5px] text-abeto-2">Respondeu em {{ dia(r.concluidoEm) }}</p>
@@ -295,16 +369,31 @@ const DIA_ANO = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short
               @for (d of r.dimensoes; track d.nome) {
                 <li class="dimensao">
                   <span class="min-w-0 leading-tight">
-                    {{ d.nome }}@if (d.nome === maisFraca()) {<span class="fraca">mais fraca</span>}
+                    {{ d.nome }}
+                    @if (d.nome === maisFraca()) {
+                      <span class="fraca">mais fraca</span>
+                    }
                   </span>
-                  <span class="barra" aria-hidden="true"><span [style.width.%]="d.pontuacao"></span></span>
+                  <span class="barra" aria-hidden="true"
+                    ><span [style.width.%]="d.pontuacao"></span
+                  ></span>
                   <span class="text-right font-semibold tabular-nums">{{ d.pontuacao }}</span>
                 </li>
               }
             </ul>
             <a class="link-seta mt-1" [routerLink]="['/administrador/diagnosticos', r.diagnostico]">
               Ver o diagnóstico completo
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                aria-hidden="true"
+              >
+                <path d="M5 12h14M13 6l6 6-6 6" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
             </a>
           </div>
 
@@ -315,7 +404,9 @@ const DIA_ANO = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short
               <p class="mt-2 text-[14px] leading-snug">
                 Conta desde {{ dia(p.contaDesde) }}
                 @if (ultimoSinal(); as u) {
-                  <span class="text-abeto-2"> · último acesso {{ quando(u).toLocaleLowerCase('pt-BR') }}</span>
+                  <span class="text-abeto-2">
+                    · último acesso {{ quando(u).toLocaleLowerCase('pt-BR') }}</span
+                  >
                 }
               </p>
               @if (p.conteudos.length) {
@@ -324,15 +415,25 @@ const DIA_ANO = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short
                     <li class="conteudo">
                       <div class="flex items-baseline justify-between gap-3">
                         <p class="min-w-0 text-[15px] leading-snug font-semibold">{{ c.nome }}</p>
-                        <p class="shrink-0 text-[13.5px] font-semibold tabular-nums" [class.feito]="c.concluido">{{ c.parte }}%</p>
+                        <p
+                          class="shrink-0 text-[13.5px] font-semibold tabular-nums"
+                          [class.feito]="c.concluido"
+                        >
+                          {{ c.parte }}%
+                        </p>
                       </div>
-                      <span class="barra mt-2" [class.barra-concluida]="c.concluido" role="progressbar" [attr.aria-valuenow]="c.parte" aria-valuemin="0" aria-valuemax="100" [attr.aria-label]="'Quanto fez de ' + c.nome">
+                      <span
+                        class="barra mt-2"
+                        [class.barra-concluida]="c.concluido"
+                        role="progressbar"
+                        [attr.aria-valuenow]="c.parte"
+                        aria-valuemin="0"
+                        aria-valuemax="100"
+                        [attr.aria-label]="'Quanto fez de ' + c.nome"
+                      >
                         <span [style.width.%]="c.parte"></span>
                       </span>
                       <p class="mt-1.5 text-[13px] leading-snug text-abeto-2">{{ ondeParou(c) }}</p>
-                      @if (c.desafioEm) {
-                        <p class="mt-1 text-[13px] leading-snug">Desafio prático feito {{ quando(c.desafioEm).toLocaleLowerCase('pt-BR') }}</p>
-                      }
                     </li>
                   }
                 </ul>
@@ -340,20 +441,31 @@ const DIA_ANO = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short
                 <p class="mt-2 text-[14px] text-abeto-2">Ainda não começou nenhum conteúdo.</p>
               }
               @if (p.naLista.length) {
-                <p class="mt-3 text-[13.5px] leading-snug"><strong class="font-semibold">Na Minha lista:</strong> {{ p.naLista.join(', ') }}</p>
+                <p class="mt-3 text-[13.5px] leading-snug">
+                  <strong class="font-semibold">Na Minha lista:</strong> {{ p.naLista.join(', ') }}
+                </p>
               }
               @if (p.gostou.length) {
-                <p class="mt-1.5 text-[13.5px] leading-snug"><strong class="font-semibold">Gostou de:</strong> {{ p.gostou.join(', ') }}</p>
+                <p class="mt-1.5 text-[13.5px] leading-snug">
+                  <strong class="font-semibold">Gostou de:</strong> {{ p.gostou.join(', ') }}
+                </p>
               }
             } @else {
-              <p class="mt-2 text-[14px] leading-snug text-abeto-2">Ainda não criou a conta. O acesso ao Portal do Líder está liberado desde que respondeu o diagnóstico.</p>
+              <p class="mt-2 text-[14px] leading-snug text-abeto-2">
+                Ainda não criou a conta. O acesso ao Portal do Líder está liberado desde que
+                respondeu o diagnóstico.
+              </p>
             }
           </div>
         </div>
       } @else if (erro()) {
         <div class="bloco" role="alert">
-          <p class="text-[14px] leading-snug">Não deu para carregar o diagnóstico e o portal de {{ primeiro() }} agora.</p>
-          <button type="button" class="tentar mt-2" (click)="tentarDeNovo.emit()">Tentar de novo</button>
+          <p class="text-[14px] leading-snug">
+            Não deu para carregar o diagnóstico e o portal de {{ primeiro() }} agora.
+          </p>
+          <button type="button" class="tentar mt-2" (click)="tentarDeNovo.emit()">
+            Tentar de novo
+          </button>
         </div>
       } @else if (carregando()) {
         <div class="bloco space-y-2.5" aria-busy="true">
@@ -363,7 +475,9 @@ const DIA_ANO = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short
           <span class="esqueleto w-3/5"></span>
         </div>
       } @else {
-        <p class="bloco text-[14px] text-abeto-2">Sem o diagnóstico de {{ primeiro() }} nesta empresa agora.</p>
+        <p class="bloco text-[14px] text-abeto-2">
+          Sem o diagnóstico de {{ primeiro() }} nesta empresa agora.
+        </p>
       }
     </section>
   `,
@@ -384,24 +498,38 @@ export class FichaLider {
     const numero = numeroWhatsapp(this.lider().whatsapp);
     if (!numero) return null;
     const brasileiro = numero.startsWith('55') && (numero.length === 12 || numero.length === 13);
-    return { whatsapp: linkWhatsapp(numero), ligar: `tel:+${numero}`, legivel: brasileiro ? whatsappLegivel(numero) : `+${numero}` };
+    return {
+      whatsapp: linkWhatsapp(numero),
+      ligar: `tel:+${numero}`,
+      legivel: brasileiro ? whatsappLegivel(numero) : `+${numero}`,
+    };
   });
 
   /**
    * O último acesso: o da conta muda ao entrar, não a cada aula. Vale o mais recente entre ele e a
-   * última atividade (aula, avaliação ou desafio).
+   * última atividade (aula ou avaliação).
    */
   protected readonly ultimoSinal = computed(() => {
     const p = this.ficha()?.portal;
     if (!p) return null;
-    const datas = [p.ultimoAcesso, ...p.conteudos.map((c) => c.quando)].filter((d): d is string => !!d);
-    return datas.reduce<string | null>((maior, d) => (!maior || Date.parse(d) > Date.parse(maior) ? d : maior), null);
+    const datas = [p.ultimoAcesso, ...p.conteudos.map((c) => c.quando)].filter(
+      (d): d is string => !!d,
+    );
+    return datas.reduce<string | null>(
+      (maior, d) => (!maior || Date.parse(d) > Date.parse(maior) ? d : maior),
+      null,
+    );
   });
 
   /** A dimensão com a menor nota (a primeira, no empate). */
   protected readonly maisFraca = computed(() => {
     const dimensoes = this.ficha()?.resultado.dimensoes ?? [];
-    return dimensoes.reduce<{ nome: string; pontuacao: number } | null>((menor, d) => (!menor || d.pontuacao < menor.pontuacao ? d : menor), null)?.nome ?? null;
+    return (
+      dimensoes.reduce<{ nome: string; pontuacao: number } | null>(
+        (menor, d) => (!menor || d.pontuacao < menor.pontuacao ? d : menor),
+        null,
+      )?.nome ?? null
+    );
   });
 
   /** "1 de dez." (com o ano quando não é o corrente). */
@@ -417,9 +545,12 @@ export class FichaLider {
   protected ondeParou(c: ConteudoDaFicha): string {
     const data = c.concluido ? (c.concluidoEm ?? c.quando) : c.quando;
     const em = data ? quando(data) : null;
-    // Voltou ao concluído em outro dia (reviu ou marcou o desafio): a última atividade também, que ordena a lista.
+    // Voltou ao concluído em outro dia (reviu): a última atividade também, que ordena a lista.
     const depois =
-      c.concluido && c.concluidoEm && c.quando && new Date(c.quando).toDateString() !== new Date(c.concluidoEm).toDateString()
+      c.concluido &&
+      c.concluidoEm &&
+      c.quando &&
+      new Date(c.quando).toDateString() !== new Date(c.concluidoEm).toDateString()
         ? `Última atividade ${quando(c.quando).replace(/^(Hoje|Ontem)/, (dia) => dia.toLowerCase())}`
         : null;
     const onde = c.concluido

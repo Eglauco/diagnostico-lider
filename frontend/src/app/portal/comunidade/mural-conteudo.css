@@ -1,0 +1,69 @@
+/* A roda de um conteúdo (as abas e a pergunta para começar; o topo é o cabeca-da-roda.ts) e as "Minhas rodas". */
+/* Com o nome do conteúdo no título, "Em alta / Novos" desce quando falta espaço. */
+.mural-topo {
+  flex-wrap: wrap;
+  row-gap: 12px;
+}
+
+/* As abas da roda: links de seção, com a marca verde embaixo da aberta. No celular, rolam de lado se faltar espaço. */
+.abas {
+  display: flex;
+  gap: 4px;
+  margin: 0 calc(var(--pl-margem) * -1);
+  padding: 0 var(--pl-margem);
+  overflow-x: auto;
+  border-bottom: 1px solid var(--pl-linha);
+  scrollbar-width: none;
+}
+@media (min-width: 64rem) {
+  .abas {
+    margin: 0;
+    padding: 0;
+  }
+}
+.aba {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 14px;
+  color: var(--pl-texto-2);
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.aba:first-child {
+  padding-left: 2px;
+}
+.aba:hover {
+  color: #fff;
+}
+.aba[aria-current] {
+  box-shadow: inset 0 -3px 0 var(--pl-destaque);
+  color: #fff;
+}
+.aba-numero {
+  min-width: 24px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+}
+.aba[aria-current] .aba-numero {
+  background: rgba(47, 203, 107, 0.2);
+  color: #8ee8b0;
+}
+.aba:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+}
+.aba-dica {
+  margin: 16px 0 0;
+  color: var(--pl-texto-3);
+  font-size: 14px;
+  line-height: 1.45;
+}

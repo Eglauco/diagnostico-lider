@@ -116,11 +116,11 @@ class S3Armazenamento implements Armazenamento, AutoCloseable {
 
 	/** Assinar é um cálculo local (HMAC), sem ida ao bucket. */
 	@Override
-	public Optional<String> urlDireta(String caminho) {
+	public String urlDireta(String caminho) {
 		Instant agora = Instant.now();
-		Assinada assinada = assinadas.compute(caminho,
-				(c, atual) -> atual != null && agora.isBefore(atual.renovarEm()) ? atual : assinar(c, agora));
-		return Optional.of(assinada.url());
+		return assinadas.compute(caminho,
+				(c, atual) -> atual != null && agora.isBefore(atual.renovarEm()) ? atual : assinar(c, agora))
+			.url();
 	}
 
 	private Assinada assinar(String caminho, Instant agora) {

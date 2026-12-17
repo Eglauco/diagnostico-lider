@@ -6,14 +6,12 @@ import { ContaPortal } from '../conta/conta-portal';
 import { Horario, PortalEstado } from '../portal-estado';
 import {
   avaliacoesDaJornada,
-  constancia,
   dataDe,
   diasDaJornada,
   diasSemEstudar,
   fraseDoRitmo,
   horariosDaJornada,
   proximosPassos,
-  semanaAtual,
   semanasDaJornada,
 } from './contas-da-jornada';
 import { DadosDaJornada } from './dados-da-jornada';
@@ -25,7 +23,7 @@ const DIAS_PARA_DE_VOLTA = 14;
 
 /**
  * A Minha jornada já calculada, para a página principal e as de detalhe dividirem as mesmas contas: os
- * dias e as semanas, a meta, os horários, as notas, as indicações e o próximo passo. Junta o que veio
+ * dias e as semanas, os horários, as notas, as indicações e o próximo passo. Junta o que veio
  * do servidor (DadosDaJornada) com o que está na conta da pessoa (PortalEstado) e o catálogo.
  */
 @Service()
@@ -44,15 +42,7 @@ export class VisaoDaJornada {
     const j = this.jornada();
     return j ? diasDaJornada(j) : [];
   });
-  readonly semanas = computed(() => {
-    const p = this.estado.jornada();
-    return semanasDaJornada(this.dias(), this.hoje(), p.metas, p.pausas);
-  });
-  readonly constancia = computed(() => constancia(this.semanas()));
-  readonly semana = computed(() => {
-    const p = this.estado.jornada();
-    return semanaAtual(this.dias(), this.hoje(), p.metas, p.pausas);
-  });
+  readonly semanas = computed(() => semanasDaJornada(this.dias(), this.hoje()));
   readonly horarios = computed(() => {
     const j = this.jornada();
     return j ? horariosDaJornada(j, this.dias()) : null;

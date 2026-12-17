@@ -19,6 +19,10 @@ final class PortalDtos {
 	private PortalDtos() {
 	}
 
+	/** A equipe do painel escolhe a empresa que vê no portal (empresa nula: os líderes sem empresa). */
+	record VerComo(Long empresa) {
+	}
+
 	/** pessoa: null quando ninguém está conectado neste aparelho. */
 	record Sessao(PessoaDto pessoa) {
 	}
@@ -28,10 +32,12 @@ final class PortalDtos {
 	 * faixa e dimensaoFraca (o nome e o código, que liga aos temas): do diagnóstico mais recente (null
 	 * para quem não fez). empresaDoLider: a empresa desse diagnóstico, que acompanha o uso do portal
 	 * (o aviso da conta). indicados: os conteúdos que o gestor indicou (slugs, o mais recente primeiro).
+	 * foto: o endereço da foto de perfil pequena (null sem foto). visao: só para a equipe, a empresa que escolheu ver
+	 * neste aparelho (null: ainda não escolheu; empresaId e empresa nulos: os líderes sem empresa).
 	 */
 	record PessoaDto(String nome, String email, String inicial, List<String> papeis, String faixa, String faixaTitulo,
 			String dimensaoFraca, String dimensaoFracaCodigo, List<PortalService.EmpresaAcompanhada> empresas,
-			String empresaDoLider, List<String> indicados) {
+			String empresaDoLider, List<String> indicados, String foto, PortalService.Visao visao) {
 
 		static PessoaDto de(PortalService.Pessoa p, List<String> indicados) {
 			List<String> papeis = new ArrayList<>();
@@ -45,10 +51,25 @@ final class PortalDtos {
 				papeis.add("EQUIPE");
 			}
 			String inicial = p.nome().isBlank() ? "?" : p.nome().substring(0, 1).toUpperCase(java.util.Locale.ROOT);
+			String foto = p.foto() == null ? null : PerfilDoPortal.endereco(p.foto(), PerfilDoPortal.LARGURAS_DA_FOTO.getFirst());
 			return new PessoaDto(p.nome(), p.email(), inicial, papeis, p.faixa(), p.faixaTitulo(), p.dimensaoFraca(),
-					p.dimensaoFracaCodigo(), p.empresas(), p.empresaDoLider(), List.copyOf(indicados));
+					p.dimensaoFracaCodigo(), p.empresas(), p.empresaDoLider(), List.copyOf(indicados), foto, p.visao());
 		}
 
+	}
+
+	/** Meu perfil: o nome e o WhatsApp (vazio tira o número). */
+	record DadosDoPerfil(@Size(max = 300, message = "O nome pode ter até 120 letras.") String nome,
+			@Size(max = 40, message = "Tem números a mais: deixe só o DDD e o número, como (11) 98765-4321.") String whatsapp) {
+	}
+
+	/** Meu perfil: a senha de agora e a nova. */
+	record TrocarSenha(@NotBlank(message = "Digite a sua senha atual.") String senhaAtual,
+			@NotBlank(message = "Crie a senha nova.") String novaSenha) {
+	}
+
+	/** O perfil depois de salvar e a pessoa como o topo do portal passa a mostrar (o nome, a inicial, a foto). */
+	record PerfilSalvo(PerfilDoPortal.Perfil perfil, PessoaDto pessoa) {
 	}
 
 	/**

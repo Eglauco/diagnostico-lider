@@ -1,11 +1,15 @@
 package br.com.diagnosticolider.conteudos;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 
 import org.junit.jupiter.api.Test;
+
+import br.com.diagnosticolider.compartilhado.RegraNegocioException;
 
 class ConteudoAdminServiceTest {
 
@@ -40,7 +44,7 @@ class ConteudoAdminServiceTest {
 	@Test
 	void anunciarComoEmBrevePedeSoResumoECapa() {
 		Conteudo c = trilha("Um jeito simples de dar e pedir feedback.");
-		c.exemplo("foto-de-exemplo", null);
+		c.trocarCapa(1920, 1080, 50, 50);
 		assertThat(ConteudoAdminService.pendencias(c, Conteudo.Estado.EM_BREVE)).isEmpty();
 		assertThat(ConteudoAdminService.pendencias(c, Conteudo.Estado.PUBLICADO)).containsExactly("pelo menos uma aula");
 	}
@@ -48,7 +52,7 @@ class ConteudoAdminServiceTest {
 	@Test
 	void trilhaPedeOVideoDeCadaAulaEAulasEmTodosOsModulos() {
 		Conteudo c = trilha("Um jeito simples de dar e pedir feedback.");
-		c.exemplo("foto-de-exemplo", null);
+		c.trocarCapa(1920, 1080, 50, 50);
 		Modulo dar = modulo(c, 1, "Dar feedback");
 		aula(dar, 1, "76979871");
 		aula(dar, 2, null);
@@ -62,7 +66,7 @@ class ConteudoAdminServiceTest {
 	@Test
 	void trilhaCompletaPodePublicar() {
 		Conteudo c = trilha("Um jeito simples de dar e pedir feedback.");
-		c.exemplo("foto-de-exemplo", null);
+		c.trocarCapa(1920, 1080, 50, 50);
 		aula(modulo(c, 1, "Dar feedback"), 1, "76979871");
 		assertThat(ConteudoAdminService.pendencias(c, Conteudo.Estado.PUBLICADO)).isEmpty();
 	}
@@ -71,8 +75,8 @@ class ConteudoAdminServiceTest {
 	void oConteudoDeUmVideoSoPedeOVideo() {
 		Conteudo c = new Conteudo(PALESTRAS, "A curva da carreira", "a-curva-da-carreira", 2026, Instant.EPOCH, "Teste");
 		c.dados("A curva da carreira", "a-curva-da-carreira", "Toda carreira desenha uma curva.", 2026, 1, List.of(), List.of(), List.of(),
-				List.of(), null, false, 50, "");
-		c.exemplo("foto-de-exemplo", null);
+				List.of(), null, false, 50);
+		c.trocarCapa(1920, 1080, 50, 50);
 		assertThat(ConteudoAdminService.pendencias(c, Conteudo.Estado.PUBLICADO)).containsExactly("pelo menos uma aula");
 
 		aula(modulo(c, 1, "Módulo 1"), 1, null);
@@ -84,8 +88,8 @@ class ConteudoAdminServiceTest {
 		// Sem a regra antiga da palestra (um vídeo só): a categoria só agrupa.
 		Conteudo c = new Conteudo(PALESTRAS, "A curva da carreira", "a-curva-da-carreira", 2026, Instant.EPOCH, "Teste");
 		c.dados("A curva da carreira", "a-curva-da-carreira", "Toda carreira desenha uma curva.", 2026, 1, List.of(), List.of(), List.of(),
-				List.of(), null, false, 50, "");
-		c.exemplo("foto-de-exemplo", null);
+				List.of(), null, false, 50);
+		c.trocarCapa(1920, 1080, 50, 50);
 		aula(modulo(c, 1, "A curva"), 1, "76979871");
 		Modulo vazio = modulo(c, 2, "Perguntas da plateia");
 		assertThat(ConteudoAdminService.pendencias(c, Conteudo.Estado.PUBLICADO)).containsExactly("aulas em todos os módulos");
@@ -94,9 +98,38 @@ class ConteudoAdminServiceTest {
 		assertThat(ConteudoAdminService.pendencias(c, Conteudo.Estado.PUBLICADO)).isEmpty();
 	}
 
+	@Test
+	void aPerguntaParaComecarSaiSemEspacosEVaziaViraNula() {
+		assertThat(ConteudoAdminService.perguntaParaComecar("  Qual feedback você está devendo?\r\n")).isEqualTo("Qual feedback você está devendo?");
+		assertThat(ConteudoAdminService.perguntaParaComecar("   \n ")).isNull();
+		assertThat(ConteudoAdminService.perguntaParaComecar(null)).isNull();
+		// 300 cabem, mesmo com espaços nas pontas.
+		assertThat(ConteudoAdminService.perguntaParaComecar("  " + "x".repeat(300) + "  ")).hasSize(300);
+	}
+
+	@Test
+	void aPerguntaParaComecarTemAte300Caracteres() {
+		Throwable e = catchThrowable(() -> ConteudoAdminService.perguntaParaComecar("x".repeat(301)));
+
+		assertThat(e).isInstanceOf(RegraNegocioException.class);
+		RegraNegocioException erro = (RegraNegocioException) e;
+		assertThat(erro.getStatusCode().value()).isEqualTo(422);
+		assertThat(erro.getBody().getProperties()).containsEntry("campos",
+				Map.of("perguntaParaComecar", "A pergunta pode ter até 300 caracteres."));
+	}
+
+	@Test
+	void aPerguntaParaComecarFicaNoConteudo() {
+		Conteudo c = trilha("Um jeito simples de dar e pedir feedback.");
+		c.perguntaParaComecar("Qual feedback você está devendo?");
+		assertThat(c.getPerguntaParaComecar()).isEqualTo("Qual feedback você está devendo?");
+		c.perguntaParaComecar(null);
+		assertThat(c.getPerguntaParaComecar()).isNull();
+	}
+
 	private static Conteudo trilha(String resumo) {
 		Conteudo c = new Conteudo(TRILHAS, "Feedback que move", "feedback-que-move", 2026, Instant.EPOCH, "Teste");
-		c.dados("Feedback que move", "feedback-que-move", resumo, 2026, 1, List.of(), List.of(), List.of(), List.of(), null, false, 50, "");
+		c.dados("Feedback que move", "feedback-que-move", resumo, 2026, 1, List.of(), List.of(), List.of(), List.of(), null, false, 50);
 		return c;
 	}
 

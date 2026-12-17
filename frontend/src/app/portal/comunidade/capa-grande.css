@@ -1,0 +1,128 @@
+/* A capa grande de um conteúdo, de ponta a ponta no topo do cartão: só na sugestão de conteúdo do mural, em que o
+   conteúdo é o assunto (nos posts, a pergunta é a protagonista e o conteúdo vem no "Sobre o conteúdo"). */
+.capa {
+  position: relative;
+  display: block;
+  /* Altura, não proporção: com proporção, o limite da altura também estreitaria a faixa no computador. */
+  height: clamp(132px, 36vw, 190px);
+  margin: -16px -16px 14px;
+  overflow: hidden;
+  border-radius: 18px 18px 0 0;
+  color: #fff;
+  text-decoration: none;
+}
+@media (min-width: 40rem) {
+  .capa {
+    margin: -20px -22px 16px;
+  }
+}
+.capa app-capa-do-conteudo {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  /* Sem isso, a proporção 16:9 da miniatura vence o inset e a foto passa da faixa. */
+  aspect-ratio: auto;
+  border-radius: 0;
+  transition: transform 0.4s ease;
+}
+.capa::after {
+  position: absolute;
+  inset: 0;
+  /* Escuro embaixo (o nome) e um pouco no alto ("Sobre o conteúdo"), para lerem bem sobre qualquer foto. */
+  background: linear-gradient(
+    to top,
+    rgba(0, 0, 0, 0.85) 0%,
+    rgba(0, 0, 0, 0.35) 55%,
+    rgba(0, 0, 0, 0.12) 78%,
+    rgba(0, 0, 0, 0.4) 100%
+  );
+  content: '';
+}
+.capa:hover app-capa-do-conteudo {
+  transform: scale(1.03);
+}
+/* "Sobre o conteúdo": só texto, sem pílula (o cartão já tem as etiquetas verdes do "Em alta" e do plantão). */
+.capa-rotulo {
+  position: absolute;
+  z-index: 1;
+  top: 12px;
+  left: 14px;
+  color: rgba(255, 255, 255, 0.88);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, 0.6);
+  text-transform: uppercase;
+}
+.capa-texto {
+  position: absolute;
+  z-index: 1;
+  right: 14px;
+  bottom: 12px;
+  left: 14px;
+  display: grid;
+  gap: 4px;
+}
+.capa-nome {
+  display: -webkit-box;
+  overflow: hidden;
+  font-family: var(--pl-fonte-titulo);
+  font-size: clamp(22px, 2vw, 28px);
+  font-weight: 800;
+  font-stretch: 75%;
+  line-height: 0.95;
+  text-transform: uppercase;
+  text-shadow: 0 2px 14px rgba(0, 0, 0, 0.5);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.capa-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 13px;
+  font-weight: 600;
+}
+.capa-numeros {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+/* No canto, sem botão: os rostos de quem conversa na roda e a seta (que anda um pouco ao passar o mouse). */
+.capa-ver {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  color: #fff;
+}
+.capa-seta {
+  transition: transform 0.2s ease;
+}
+.capa:hover .capa-seta {
+  transform: translateX(3px);
+}
+.capa:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -4px;
+}
+.rostos {
+  display: flex;
+}
+.rostos app-avatar-da-comunidade {
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px rgba(20, 22, 24, 0.85);
+}
+.rostos app-avatar-da-comunidade + app-avatar-da-comunidade {
+  margin-left: -7px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .capa app-capa-do-conteudo,
+  .capa-seta {
+    transition: none;
+  }
+}

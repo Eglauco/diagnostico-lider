@@ -1,11 +1,11 @@
 import { numero } from '../../compartilhado/formatos';
 import { Aula, aulasDe, emAlta, Modulo, Titulo } from '../catalogo';
-import { META_PADRAO, MetaDaSemana, Pausa, Progresso, revendo } from '../portal-estado';
+import { Progresso, revendo } from '../portal-estado';
 import { JornadaDoServidor, NotaDoServidor } from './dados-da-jornada';
 
 /**
  * As contas da Minha jornada, puras (a tela e os testes usam as mesmas): os dias e as semanas de
- * estudo, a meta da semana, os horários, as notas módulo a módulo e o próximo passo. O tempo de estudo
+ * estudo, os horários, as notas módulo a módulo e o próximo passo. O tempo de estudo
  * é o tempo assistindo às aulas somado ao das avaliações. As semanas são as do calendário, de segunda
  * a domingo, no horário de Brasília.
  */
@@ -130,9 +130,6 @@ export function tempoPorExtenso(minutos: number): string {
   return [horas, mins].filter(Boolean).join(' e ');
 }
 
-/** "falta" para uma unidade só ("falta 1 para 1 mês"), "faltam" para as outras quantidades. */
-export const faltaOuFaltam = (quantidade: number) => (quantidade === 1 ? 'falta' : 'faltam');
-
 /**
  * O tempo que falta, com o verbo concordando: "falta 1 min", "faltam 15 min", "falta 1 h", "faltam 1 h
  * 20 min". Com maiuscula, para abrir a frase: "Falta 1 min".
@@ -182,9 +179,7 @@ export function diasSemEstudar(dias: DiaDaJornada[]): number | null {
   return d ? d.atras : null;
 }
 
-// ---------------------------------------------------------------- as semanas e a meta
-
-export type SituacaoDaSemana = 'no-ritmo' | 'abaixo' | 'pausa' | 'em-curso';
+// ---------------------------------------------------------------- as semanas
 
 export interface SemanaDaJornada {
   /** 0: esta semana, 1: a passada… */
@@ -192,34 +187,10 @@ export interface SemanaDaJornada {
   segunda: string;
   domingo: string;
   minutos: number;
-  meta: number;
-  situacao: SituacaoDaSemana;
 }
 
-/** A meta que valia na semana desta segunda-feira. */
-export function metaDa(metas: MetaDaSemana[], segunda: string): number {
-  let meta = META_PADRAO;
-  for (const m of metas) if (m.desde <= segunda) meta = m.minutos;
-  return meta;
-}
-
-/** A pausa de hoje (null: sem pausa). */
-export const pausaDe = (pausas: Pausa[], hoje: string) =>
-  pausas.find((p) => p.de <= hoje && hoje <= p.ate) ?? null;
-
-const tocaNaPausa = (pausas: Pausa[], de: string, ate: string) =>
-  pausas.some((p) => p.de <= ate && p.ate >= de);
-
-/** A meta conta pelo que a tela mostra: 29,6 minutos aparecem como 30 e já cumprem a meta de 30. */
-export const cumpriu = (minutos: number, meta: number) => Math.round(minutos) >= meta;
-
-/** As semanas do calendário desde a conta, da mais antiga para esta. Sem cumprir a meta, a semana em pausa não conta contra. */
-export function semanasDaJornada(
-  dias: DiaDaJornada[],
-  hoje: string,
-  metas: MetaDaSemana[],
-  pausas: Pausa[],
-): SemanaDaJornada[] {
+/** As semanas do calendário desde a conta, da mais antiga para esta, com o tempo de estudo de cada uma. */
+export function semanasDaJornada(dias: DiaDaJornada[], hoje: string): SemanaDaJornada[] {
   const w = diaDaSemana(0, hoje);
   const quantas = Math.max(1, Math.floor((dias.length - 1 - w + 6) / 7) + 1);
   const semanas: SemanaDaJornada[] = [];
@@ -229,94 +200,9 @@ export function semanasDaJornada(
     for (let a = Math.max(0, daSegunda - 6); a <= daSegunda; a++) minutos += dias[a]?.minutos ?? 0;
     const segunda = dataDiasAtras(hoje, daSegunda);
     const domingo = dataDiasAtras(hoje, daSegunda - 6);
-    const meta = metaDa(metas, segunda);
-    const pausa = tocaNaPausa(pausas, segunda, domingo);
-    const situacao: SituacaoDaSemana = cumpriu(minutos, meta)
-      ? 'no-ritmo'
-      : pausa
-        ? 'pausa'
-        : k === 0
-          ? 'em-curso'
-          : 'abaixo';
-    semanas.push({ k, segunda, domingo, minutos, meta, situacao });
+    semanas.push({ k, segunda, domingo, minutos });
   }
   return semanas;
-}
-
-/** Os marcos das semanas no ritmo: um mês, um trimestre, um semestre, um ano, dois anos. */
-export const MARCOS = [4, 12, 26, 52, 104];
-
-export interface Constancia {
-  /** As semanas em que cumpriu a meta (nunca zera: a semana que falta só não soma). */
-  noRitmo: number;
-  /** As semanas que já terminaram e contam (sem as de pausa). */
-  contadas: number;
-  proximoMarco: number | null;
-  ultimoMarco: number | null;
-}
-
-export function constancia(semanas: SemanaDaJornada[]): Constancia {
-  const noRitmo = semanas.filter((s) => s.situacao === 'no-ritmo').length;
-  return {
-    noRitmo,
-    contadas: semanas.filter((s) => s.situacao === 'no-ritmo' || s.situacao === 'abaixo').length,
-    proximoMarco: MARCOS.find((m) => m > noRitmo) ?? null,
-    ultimoMarco: [...MARCOS].reverse().find((m) => m <= noRitmo) ?? null,
-  };
-}
-
-export interface DiaDaSemanaAtual {
-  letra: string;
-  nome: string;
-  data: string;
-  minutos: number;
-  hoje: boolean;
-  futuro: boolean;
-}
-
-export interface SemanaAtual {
-  dias: DiaDaSemanaAtual[];
-  minutos: number;
-  meta: number;
-  cumprida: boolean;
-  faltam: number;
-  /** De 0 a 1, para a barra. */
-  fracao: number;
-  /** Os dias que ainda faltam, contando hoje (domingo: 1). */
-  diasQueFaltam: number;
-  pausa: Pausa | null;
-}
-
-export function semanaAtual(
-  dias: DiaDaJornada[],
-  hoje: string,
-  metas: MetaDaSemana[],
-  pausas: Pausa[],
-): SemanaAtual {
-  const w = diaDaSemana(0, hoje);
-  const lista: DiaDaSemanaAtual[] = DIAS.map((nome, i) => {
-    const atras = w - i;
-    return {
-      letra: LETRAS_DOS_DIAS[i],
-      nome,
-      data: dataDiasAtras(hoje, atras),
-      minutos: atras >= 0 ? (dias[atras]?.minutos ?? 0) : 0,
-      hoje: atras === 0,
-      futuro: atras < 0,
-    };
-  });
-  const minutos = lista.reduce((t, d) => t + d.minutos, 0);
-  const meta = metaDa(metas, dataDiasAtras(hoje, w));
-  return {
-    dias: lista,
-    minutos,
-    meta,
-    cumprida: cumpriu(minutos, meta),
-    faltam: Math.max(0, meta - Math.round(minutos)),
-    fracao: Math.min(1, minutos / meta),
-    diasQueFaltam: 7 - w,
-    pausa: pausaDe(pausas, hoje),
-  };
 }
 
 // ---------------------------------------------------------------- os horários

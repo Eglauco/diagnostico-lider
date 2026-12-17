@@ -7,7 +7,6 @@ import { filter } from 'rxjs';
 import { MANTER_ROLAGEM } from '../../compartilhado/rolagem';
 import { AvisosDoPortal } from '../avisos/avisos-do-portal';
 import { PainelDeAvisos } from '../avisos/painel-de-avisos';
-import { CatalogoDoPortal } from '../catalogo-do-portal';
 import { ContaPortal } from '../conta/conta-portal';
 import { Icone } from '../icone';
 
@@ -17,14 +16,26 @@ interface ItemDoMenu {
   exato: boolean;
 }
 
-/** O começo do menu; as categorias do painel entram logo depois, na ordem de lá. */
+/**
+ * O menu do alto, nesta ordem. Comunidade, Ranking e Store são dos líderes (quem fez o diagnóstico) e da equipe do
+ * painel, que vê os da empresa escolhida. As categorias (Trilhas, Palestras…) ficam no rodapé e nas fileiras do Início.
+ */
 const INICIO: ItemDoMenu = { rotulo: 'Início', link: '/portal-lider', exato: true };
-const MENU_FIXO: ItemDoMenu[] = [
+const ANTES: ItemDoMenu[] = [
   { rotulo: 'Em alta', link: '/portal-lider/em-alta', exato: false },
-  { rotulo: 'Minha jornada', link: '/portal-lider/minha-jornada', exato: false },
-  { rotulo: 'Navegar por tema', link: '/portal-lider/temas', exato: false },
+  { rotulo: 'Temas', link: '/portal-lider/temas', exato: false },
   { rotulo: 'Mentores', link: '/portal-lider/mentores', exato: false },
 ];
+const DOS_LIDERES: ItemDoMenu[] = [
+  { rotulo: 'Comunidade', link: '/portal-lider/comunidade', exato: false },
+  { rotulo: 'Ranking', link: '/portal-lider/ranking', exato: false },
+  { rotulo: 'Store', link: '/portal-lider/store', exato: false },
+];
+const JORNADA: ItemDoMenu = {
+  rotulo: 'Minha jornada',
+  link: '/portal-lider/minha-jornada',
+  exato: false,
+};
 
 type Menu = 'navegar' | 'avisos' | 'perfil';
 
@@ -39,8 +50,6 @@ type Menu = 'navegar' | 'avisos' | 'perfil';
   styleUrl: './portal-cabecalho.css',
   host: {
     '[class.rolou]': 'rolou()',
-    '[class.menu-longo]': 'menu().length > 7',
-    '[class.menu-muito-longo]': 'menu().length > 9',
     '(window:scroll)': 'aoRolar()',
     '(document:click)': 'cliqueFora($event)',
     '(document:keydown.escape)': 'fecharComEsc()',
@@ -53,12 +62,14 @@ export class PortalCabecalho {
   private readonly campo = viewChild.required<ElementRef<HTMLInputElement>>('campo');
 
   protected readonly conta = inject(ContaPortal);
-  private readonly catalogo = inject(CatalogoDoPortal);
-  /** Início, as categorias (as marcadas para o menu, com conteúdo à mostra) e os atalhos fixos. */
+  private readonly dosLideres = computed(
+    () => this.conta.pessoa()?.papeis.some((p) => p === 'LIDER' || p === 'EQUIPE') ?? false,
+  );
   protected readonly menu = computed<ItemDoMenu[]>(() => [
     INICIO,
-    ...this.catalogo.categoriasDoMenu().map((c) => ({ rotulo: c.plural, link: `/portal-lider/${c.id}`, exato: false })),
-    ...MENU_FIXO,
+    ...ANTES,
+    ...(this.dosLideres() ? DOS_LIDERES : []),
+    JORNADA,
   ]);
   /** O sino, lido do servidor: o número conta só os avisos para você que chegaram desde a última vez. */
   protected readonly avisos = inject(AvisosDoPortal);

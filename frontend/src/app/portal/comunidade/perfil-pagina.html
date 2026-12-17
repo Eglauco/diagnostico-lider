@@ -1,0 +1,425 @@
+<app-moldura-da-comunidade
+  [cabeca]="false"
+  [trilho]="false"
+  [esquerda]="membro() ? 'sempre' : 'nao'"
+>
+  <p class="sr-only" role="status">{{ anuncio() }}</p>
+
+  <!--
+    A capa, de ponta a ponta como a da roda e a dos mentores: a faixa na cor do líder, a foto grande, o nome e, embaixo,
+    a linha do perfil e onde ele está. No alto, a volta ao mural, a busca da comunidade e as ações (Editar perfil, ou o ⋯
+    para denunciar).
+  -->
+  @if (membro(); as m) {
+    <section topo class="heroi" aria-labelledby="perfil-nome">
+      <div class="palco">
+        <app-capa-do-perfil class="fundo" [cor]="m.cor" />
+        <div class="heroi-topo">
+          <!-- Direto ao mural, por mais perfis e conversas que você tenha aberto (o voltar do navegador volta passo a passo). -->
+          <a class="vidro" routerLink="/portal-lider/comunidade">
+            <app-icone nome="seta-esquerda" [tamanho]="18" /> Voltar ao mural
+          </a>
+          <div class="heroi-acoes">
+            <app-campo-de-busca class="busca" [vidro]="true" />
+            @if (eu()) {
+              @if (estado.podeEscrever()) {
+                <a
+                  class="vidro"
+                  [routerLink]="[]"
+                  [queryParams]="{ editar: 1 }"
+                  [state]="abrirEditar"
+                >
+                  <app-icone nome="lapis" [tamanho]="18" />
+                  <span>Editar<span class="longo"> perfil</span></span>
+                </a>
+              }
+            } @else if (estado.podeEscrever() && !denunciado()) {
+              <div class="perfil-menu">
+                <button
+                  type="button"
+                  class="vidro circulo mais"
+                  [attr.aria-expanded]="menuAberto()"
+                  [attr.aria-label]="'Mais opções do perfil de ' + primeiro()"
+                  (click)="menuAberto.set(!menuAberto())"
+                >
+                  <app-icone nome="reticencias" [tamanho]="22" />
+                </button>
+                @if (menuAberto()) {
+                  <div class="menu-painel">
+                    <button type="button" (click)="denunciar()">
+                      <app-icone nome="bandeira" [tamanho]="18" /> Denunciar este perfil
+                    </button>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </div>
+
+        <div class="heroi-quem">
+          <app-avatar-da-comunidade
+            class="foto"
+            [nome]="m.nome"
+            [cor]="m.cor"
+            [foto]="fotoDaCapa()"
+            [tamanho]="largo() ? 168 : 96"
+          />
+          <div class="heroi-texto">
+            <h1 id="perfil-nome" class="nome" tabindex="-1">{{ m.nome }}</h1>
+            @if (m.linha) {
+              <p class="papel">{{ m.linha }}</p>
+            }
+            <ul class="onde">
+              @if (empresa(); as e) {
+                <li><app-icone nome="predio" [tamanho]="16" /> {{ e }}</li>
+              }
+              @if (m.momento) {
+                <li><app-icone nome="pessoas" [tamanho]="16" /> {{ momentos[m.momento] }}</li>
+              }
+              @if (desde(); as d) {
+                <li><app-icone nome="calendario" [tamanho]="16" /> Na comunidade desde {{ d }}</li>
+              }
+            </ul>
+            @if (!eu() && denunciado()) {
+              <p class="denunciado">
+                <app-icone nome="bandeira" [tamanho]="16" />
+                <span
+                  >Você denunciou este perfil. Alguém da plataforma revê, e ninguém fica sabendo que
+                  foi você.</span
+                >
+              </p>
+            }
+          </div>
+        </div>
+      </div>
+    </section>
+  }
+
+  <!-- À esquerda (no celular, antes da atividade): quem ele é. Sobre, temas e trajetória. -->
+  @if (perfil(); as p) {
+    <div esquerda class="coluna">
+      @if (p.sobre) {
+        <section class="secao" aria-labelledby="perfil-sobre">
+          <h2 id="perfil-sobre" class="secao-titulo">Sobre</h2>
+          <p class="sobre">{{ p.sobre }}</p>
+        </section>
+      } @else if (eu() && estado.podeEscrever()) {
+        <section class="secao vazia" aria-labelledby="perfil-sobre">
+          <h2 id="perfil-sobre" class="secao-titulo">Sobre</h2>
+          <p class="c-texto">
+            Conte em poucas linhas como você lidera e o que está aprendendo. É o que os colegas leem
+            primeiro.
+          </p>
+          <a class="j-link" [routerLink]="[]" [queryParams]="{ editar: 1 }" [state]="abrirEditar"
+            ><app-icone nome="lapis" [tamanho]="18" /> Escrever o sobre</a
+          >
+        </section>
+      }
+
+      <!-- Pergunte-me sobre: sem mensagem direta, a pergunta vai para o mural. -->
+      @if (p.temas.length) {
+        <section class="secao" aria-labelledby="perfil-temas">
+          <h2 id="perfil-temas" class="secao-titulo">Pergunte-me sobre</h2>
+          <ul class="temas">
+            @for (t of p.temas; track t) {
+              <li>{{ t }}</li>
+            }
+          </ul>
+          @if (!eu() && estado.podeEscrever()) {
+            <p class="c-aviso">
+              <app-icone nome="conversa" [tamanho]="16" />
+              Para perguntar, escreva no mural: {{ primeiro() }} e os outros líderes da comunidade
+              veem.
+            </p>
+          }
+        </section>
+      } @else if (eu() && estado.podeEscrever()) {
+        <section class="secao vazia" aria-labelledby="perfil-temas">
+          <h2 id="perfil-temas" class="secao-titulo">Pergunte-me sobre</h2>
+          <p class="c-texto">
+            Escolha até 5 temas em que você topa ajudar colegas, como "Escala de turnos" ou
+            "Primeira liderança".
+          </p>
+          <a class="j-link" [routerLink]="[]" [queryParams]="{ editar: 1 }" [state]="abrirEditar"
+            ><app-icone nome="mais" [tamanho]="18" /> Escolher os temas</a
+          >
+        </section>
+      }
+
+      <!-- Trajetória: os cargos, sem o nome das empresas. -->
+      @if (trajetoria().length) {
+        <section class="secao" aria-labelledby="perfil-trajetoria">
+          <h2 id="perfil-trajetoria" class="secao-titulo">Trajetória</h2>
+          <ol class="cargos">
+            @for (c of trajetoria(); track $index) {
+              <li>
+                <span class="cargo-icone" aria-hidden="true"
+                  ><app-icone nome="maleta" [tamanho]="22"
+                /></span>
+                <span class="cargo-texto">
+                  <b>{{ c.cargo }}</b>
+                  <span>{{ periodo(c) }}</span>
+                  @if (c.detalhe) {
+                    <span class="detalhe">{{ c.detalhe }}</span>
+                  }
+                </span>
+              </li>
+            }
+          </ol>
+        </section>
+      } @else if (eu() && estado.podeEscrever()) {
+        <section class="secao vazia" aria-labelledby="perfil-trajetoria">
+          <h2 id="perfil-trajetoria" class="secao-titulo">Trajetória</h2>
+          <p class="c-texto">
+            Os cargos em que você liderou, do atual ao primeiro. Ajuda os colegas a saber de onde
+            você vem.
+          </p>
+          <a class="j-link" [routerLink]="[]" [queryParams]="{ editar: 1 }" [state]="abrirEditar"
+            ><app-icone nome="mais" [tamanho]="18" /> Contar a trajetória</a
+          >
+        </section>
+      }
+    </div>
+  }
+
+  <!-- No meio: o que ele faz na comunidade (a atividade) e os certificados. -->
+  @if (membro()) {
+    <!-- Atividade: as conversas que ele começou e as respostas que deu, nesta comunidade. -->
+    <section class="secao" aria-labelledby="perfil-atividade">
+      <h2 id="perfil-atividade" class="secao-titulo">Atividade</h2>
+      <div class="abas" role="group" aria-label="Mostrar na atividade">
+        <button
+          type="button"
+          [attr.aria-pressed]="aba() === 'conversas'"
+          (click)="aba.set('conversas')"
+        >
+          Conversas · {{ fmt(atividade().conversas.length) }}
+        </button>
+        <button
+          type="button"
+          [attr.aria-pressed]="aba() === 'respostas'"
+          (click)="aba.set('respostas')"
+        >
+          Respostas · {{ fmt(atividade().respostas.length) }}
+        </button>
+      </div>
+
+      @if (aba() === 'conversas') {
+        <ul class="atividade">
+          @for (c of conversas(); track c.id) {
+            <li>
+              <a class="item" [routerLink]="['/portal-lider/comunidade/conversa', c.id]">
+                <span class="item-texto">{{ c.texto }}</span>
+                <span class="item-meta">
+                  {{ quando(c.criadoEm) }} ·
+                  @if (c.respostas) {
+                    {{ contar(c.respostas, 'resposta', 'respostas') }}
+                  } @else {
+                    Sem resposta ainda
+                  }
+                </span>
+              </a>
+            </li>
+          } @empty {
+            <li class="nada">
+              @if (eu()) {
+                Você ainda não começou uma conversa.
+                <a
+                  class="j-link"
+                  routerLink="/portal-lider/comunidade"
+                  [queryParams]="{ escrever: 1 }"
+                  [state]="abrirEscrever"
+                  >Escrever no mural</a
+                >
+              } @else {
+                {{ primeiro() }} ainda não começou uma conversa nesta comunidade.
+              }
+            </li>
+          }
+        </ul>
+      } @else {
+        <ul class="atividade">
+          @for (r of respostas(); track r.resposta.id) {
+            <li>
+              <a
+                class="item"
+                [routerLink]="['/portal-lider/comunidade/conversa', r.post.id]"
+                [fragment]="'resposta-' + r.resposta.id"
+              >
+                <span class="item-sobre">Respondeu a: {{ r.post.texto }}</span>
+                <span class="item-texto">{{ r.resposta.texto }}</span>
+                <span class="item-meta">{{ quando(r.resposta.criadoEm) }}</span>
+              </a>
+            </li>
+          } @empty {
+            <li class="nada">
+              {{
+                eu()
+                  ? 'Você ainda não respondeu uma conversa.'
+                  : primeiro() + ' ainda não respondeu uma conversa nesta comunidade.'
+              }}
+            </li>
+          }
+        </ul>
+      }
+      @if (!tudo() && faltam() > 0) {
+        <button type="button" class="j-link ver-mais" (click)="tudo.set(true)">
+          Ver mais {{ fmt(faltam()) }} <app-icone nome="seta-baixo" [tamanho]="18" />
+        </button>
+      }
+    </section>
+
+    <!-- Certificados: os dos colegas que eles escolheram mostrar; os seus, só se você quiser. -->
+    @if (eu() || certificados().length) {
+      <section class="secao" aria-labelledby="perfil-certificados">
+        <h2 id="perfil-certificados" class="secao-titulo">Certificados do portal</h2>
+        @if (eu()) {
+          <p class="c-aviso">
+            <app-icone [nome]="mostraCertificados() ? 'olho' : 'cadeado'" [tamanho]="16" />
+            {{
+              mostraCertificados()
+                ? 'Os colegas veem esta lista.'
+                : 'Só você vê esta lista. Os colegas não veem seus certificados.'
+            }}
+          </p>
+        }
+        @if (certificados().length) {
+          <ul class="certificados">
+            @for (t of certificados(); track t.id) {
+              <li>
+                <a class="certificado" routerLink="/portal-lider" [queryParams]="{ t: t.id }">
+                  <app-capa-do-conteudo [titulo]="t" tamanhos="(min-width: 1024px) 6vw, 26vw" />
+                  <span class="certificado-texto">
+                    <b>{{ t.nome }}</b>
+                    <span>Certificado · {{ categoria(t) }} · {{ duracao(t) }}</span>
+                  </span>
+                </a>
+              </li>
+            }
+          </ul>
+          @if (eu() && estado.podeEscrever()) {
+            @if (falhaAoSalvar(); as f) {
+              <div class="c-erro" role="alert">
+                <p><app-icone nome="alerta" [tamanho]="18" /> {{ f }}</p>
+              </div>
+            }
+            <button
+              type="button"
+              class="j-botao j-botao-cinza"
+              [attr.aria-disabled]="salvandoCertificados() || null"
+              (click)="alternarCertificados()"
+            >
+              <app-icone [nome]="mostraCertificados() ? 'cadeado' : 'olho'" [tamanho]="18" />
+              @if (salvandoCertificados()) {
+                Salvando…
+              } @else {
+                {{ mostraCertificados() ? 'Esconder dos colegas' : 'Mostrar aos colegas' }}
+              }
+            </button>
+          }
+        } @else {
+          <p class="c-texto">
+            Quando você concluir um conteúdo, o certificado pode aparecer aqui, se você quiser.
+          </p>
+        }
+      </section>
+    }
+
+    @if (editando()) {
+      <app-editar-perfil (fechou)="fecharEditar()" (salvou)="salvou()" />
+    }
+    @if (denunciando()) {
+      <app-denuncia-dialogo
+        oQue="perfil"
+        [denunciar]="enviarDenuncia"
+        (enviou)="denunciou()"
+        (fechou)="fecharDenuncia()"
+      />
+    }
+  } @else if (leitura() === 'lendo') {
+    <!-- Abrindo: o lugar da capa e da atividade, para nada pular quando o perfil chegar. -->
+    <div class="abrindo" role="status">
+      <h1 class="sr-only">Abrindo o perfil…</h1>
+      <span class="c-esqueleto esqueleto-capa" aria-hidden="true"></span>
+      <span class="c-esqueleto esqueleto-bloco" aria-hidden="true"></span>
+    </div>
+  } @else if (leitura() === 'falhou') {
+    <a class="voltar" routerLink="/portal-lider/comunidade">
+      <app-icone nome="seta-esquerda" [tamanho]="20" /> Voltar ao mural
+    </a>
+    <section class="c-cartao nao-achou" aria-labelledby="perfil-falhou">
+      <h1 id="perfil-falhou" class="c-titulo">O perfil não abriu</h1>
+      <div class="c-erro" role="alert">
+        <p><app-icone nome="alerta" [tamanho]="18" /> {{ falha() }}</p>
+        <button type="button" class="j-botao j-botao-cinza" (click)="ler()">Tentar de novo</button>
+      </div>
+    </section>
+  } @else {
+    <a class="voltar" routerLink="/portal-lider/comunidade">
+      <app-icone nome="seta-esquerda" [tamanho]="20" /> Voltar ao mural
+    </a>
+    <section class="c-cartao nao-achou" aria-labelledby="perfil-nao-achou">
+      <h1 id="perfil-nao-achou" class="c-titulo">Este perfil não está disponível</h1>
+      <p class="c-texto">
+        Ele pode ser de outra comunidade, ter saído, estar em revisão ou ter sido denunciado por
+        você. No mural, você encontra quem está por aqui.
+      </p>
+      <div class="j-acoes">
+        <a class="j-botao j-botao-verde" routerLink="/portal-lider/comunidade">Ir para o mural</a>
+      </div>
+    </section>
+  }
+
+  @if (membro()) {
+    <!-- Ao lado: quem vê o seu perfil e mais líderes da comunidade. -->
+    <div lado class="coluna">
+      @if (eu()) {
+        <section class="cartao" aria-labelledby="perfil-quem-ve">
+          <h2 id="perfil-quem-ve" class="secao-titulo pequeno">Quem vê o seu perfil</h2>
+          @if (estado.empresa(); as e) {
+            <p class="cartao-texto">
+              Os líderes da {{ e }} e a equipe que cuida da comunidade. O RH não vê.
+            </p>
+          } @else {
+            <p class="cartao-texto">
+              Os líderes da comunidade aberta, de várias empresas, e a equipe que cuida da
+              comunidade. Por isso a sua empresa não aparece.
+            </p>
+          }
+          <p class="c-aviso">
+            <app-icone nome="cadeado" [tamanho]="16" /> Nunca aparecem: a sua faixa no diagnóstico,
+            a sua posição no ranking, o seu e-mail e o seu WhatsApp.
+          </p>
+          <a class="j-link" routerLink="/portal-lider/meu-perfil"
+            ><app-icone nome="camera" [tamanho]="18" /> Trocar a foto ou o nome</a
+          >
+        </section>
+      }
+      @if (outros().length) {
+        <section class="cartao" aria-labelledby="perfil-outros">
+          <h2 id="perfil-outros" class="secao-titulo pequeno">Mais líderes desta comunidade</h2>
+          <ul class="outros">
+            @for (o of outros(); track o.codigo) {
+              <li>
+                <a class="outro" [routerLink]="['/portal-lider/comunidade/lider', o.codigo]">
+                  <app-avatar-da-comunidade
+                    [nome]="o.nome"
+                    [cor]="o.cor"
+                    [foto]="estado.fotoDe(o)"
+                    [tamanho]="48"
+                  />
+                  <span class="outro-texto">
+                    <b>{{ o.nome }}</b>
+                    @if (o.linha) {
+                      <span>{{ o.linha }}</span>
+                    }
+                  </span>
+                </a>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    </div>
+  }
+</app-moldura-da-comunidade>

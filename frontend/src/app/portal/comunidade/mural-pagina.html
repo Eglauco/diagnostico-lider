@@ -1,0 +1,491 @@
+@let c = estado.comunidade();
+
+<app-moldura-da-comunidade [roda]="!!naRoda()" [esquerda]="naRoda() ? 'largo' : 'nao'">
+  <!-- A roda de um conteúdo tem o topo dela, de ponta a ponta acima das colunas. -->
+  @if (naRoda(); as dc) {
+    <app-cabeca-da-roda topo [conteudo]="dc" />
+  }
+  <!-- No lugar do trilho, só o que é do conteúdo: as aulas e quem ensina (a partir de 1.440 px). -->
+  @if (naRoda(); as dc) {
+    <div esquerda><app-lado-da-roda coluna="esquerda" [conteudo]="dc" /></div>
+  }
+
+  @if (!estado.pronta()) {
+    <!-- Abrindo a comunidade: o lugar do campo de escrever e dos primeiros posts. -->
+    <div class="abrindo" role="status">
+      <span class="sr-only">Abrindo a comunidade…</span>
+      <span class="c-esqueleto esqueleto-compor" aria-hidden="true"></span>
+      <span class="c-esqueleto esqueleto-post" aria-hidden="true"></span>
+      <span class="c-esqueleto esqueleto-post" aria-hidden="true"></span>
+    </div>
+  } @else if (estado.boasVindas()) {
+    <section class="boas-vindas" aria-labelledby="boas-vindas-titulo">
+      <h2 id="boas-vindas-titulo" class="c-titulo">Boas-vindas à sua comunidade</h2>
+      <p class="c-texto">
+        Aqui você troca com outros líderes {{ estado.deQuem() }} o que funcionou na prática, tira
+        dúvidas e conversa sobre os conteúdos que está fazendo.
+      </p>
+
+      <h3 class="c-subtitulo">Quem vê o quê</h3>
+      <ul class="quem-ve">
+        <li>
+          <span class="c-icone" aria-hidden="true"
+            ><app-icone nome="pessoas" [tamanho]="20"
+          /></span>
+          <span
+            ><strong>O mural</strong> é lido pelos líderes {{ estado.deQuem() }} e pela equipe que
+            cuida da comunidade, só para fazer valer as regras e rever denúncias.</span
+          >
+        </li>
+        @if (estado.empresa()) {
+          <li>
+            <span class="c-icone" aria-hidden="true"
+              ><app-icone nome="olho-fechado" [tamanho]="20"
+            /></span>
+            <span
+              ><strong>O RH</strong> vê só números de grupos com 5 ou mais líderes. Nunca o que você
+              escreve, nem se você participa.</span
+            >
+          </li>
+        }
+      </ul>
+
+      <h3 class="c-subtitulo">As regras</h3>
+      <ol class="regras">
+        @for (r of c.regras; track r) {
+          <li>{{ r }}</li>
+        }
+      </ol>
+
+      @if (falhaAoEntrar(); as f) {
+        <div class="c-erro" role="alert">
+          <p><app-icone nome="alerta" [tamanho]="18" /> {{ f }}</p>
+        </div>
+      }
+      <div class="j-acoes">
+        <button
+          type="button"
+          class="j-botao j-botao-verde"
+          [attr.aria-disabled]="entrando() || null"
+          (click)="aceitar()"
+        >
+          {{ entrando() ? 'Entrando…' : 'Aceito e quero entrar' }}
+        </button>
+      </div>
+    </section>
+  } @else {
+    <section class="mural" aria-labelledby="mural-titulo">
+      @if (naRoda(); as dc) {
+        <!-- As seções da roda. Trocar de aba não empilha no histórico: voltar sai da roda. -->
+        <nav class="abas" aria-label="Seções das conversas sobre o conteúdo">
+          <a
+            class="aba"
+            [routerLink]="[]"
+            [queryParams]="{ aba: null }"
+            queryParamsHandling="merge"
+            [replaceUrl]="true"
+            [state]="manter"
+            [attr.aria-current]="aba() === 'conversas' ? 'true' : null"
+            >Conversas
+            @if (infoDaRoda(); as i) {
+              <span class="aba-numero">{{ fmt(i.conversas) }}</span>
+            }
+          </a>
+          <a
+            class="aba"
+            [routerLink]="[]"
+            [queryParams]="{ aba: 'sem-resposta' }"
+            queryParamsHandling="merge"
+            [replaceUrl]="true"
+            [state]="manter"
+            [attr.aria-current]="aba() === 'sem-resposta' ? 'true' : null"
+            >Sem resposta
+            @if (semResposta()) {
+              <span class="aba-numero">{{ fmt(semResposta()) }}</span>
+            }
+          </a>
+        </nav>
+
+        @switch (aba()) {
+          @case ('sem-resposta') {
+            @if (semResposta()) {
+              <p class="aba-dica">
+                Estas conversas ainda esperam a primeira resposta. A sua pode destravar a semana de
+                alguém.
+              </p>
+            }
+          }
+          @default {
+            <!-- A roda é para assuntos do conteúdo inteiro; a dúvida de uma aula vai ao mentor, dentro da aula. -->
+            <p class="aba-dica">
+              Aqui se conversa sobre o conteúdo inteiro. Dúvida de uma aula? Pergunte ao mentor
+              dentro da própria aula.
+            </p>
+            <!-- O mesmo campo do mural; aqui a janela abre com o conteúdo da roda fixo (e a pergunta para começar). -->
+            <ng-container [ngTemplateOutlet]="compor" />
+            @if (visiveis().length) {
+              <div class="mural-topo">
+                <h2 class="c-titulo-pequeno">{{ conversas() }}</h2>
+              </div>
+            }
+          }
+        }
+      } @else {
+        <!-- Escrever começa no topo do mural (no celular, também no botão flutuante). -->
+        <ng-container [ngTemplateOutlet]="compor" />
+
+        <div class="mural-topo">
+          <h2 id="mural-titulo" class="c-titulo-pequeno">{{ titulo() }}</h2>
+        </div>
+
+        @if (!estado.somenteLeitura()) {
+          <ng-container [ngTemplateOutlet]="fichas" />
+        }
+        @if (descricao()) {
+          <p class="mural-descricao">{{ descricao() }}</p>
+        }
+
+        <!-- Conteúdos que sigo: cada conteúdo abre as conversas sobre ele. -->
+        @if (filtro() === 'conteudos-que-sigo' && estado.conteudosQueSigo().length) {
+          <nav class="conteudos-seguidos" aria-label="Os conteúdos que você segue">
+            @for (cs of estado.conteudosQueSigo(); track cs.titulo.id) {
+              <a
+                class="ficha"
+                routerLink="/portal-lider/comunidade"
+                [queryParams]="{ conteudo: cs.titulo.id }"
+                ><app-icone nome="livro" [tamanho]="16" /> {{ cs.titulo.nome }}</a
+              >
+            }
+          </nav>
+        }
+      }
+
+      <!-- O campo de escrever, igual no mural e na roda: a sua foto leva ao seu perfil; o campo abre a janela Escrever.
+           A equipe do painel só lê: no lugar dele, a explicação. -->
+      <ng-template #compor>
+        @if (estado.podeEscrever() && estado.voce(); as eu) {
+          <div class="compor">
+            <a
+              class="compor-foto"
+              [routerLink]="['/portal-lider/comunidade/lider', eu.codigo]"
+              aria-label="Ver o seu perfil"
+            >
+              <app-avatar-da-comunidade
+                [nome]="eu.nome"
+                [cor]="eu.cor"
+                [foto]="estado.fotoDeVoce()"
+                [tamanho]="48"
+              />
+            </a>
+            <a
+              class="compor-campo"
+              [routerLink]="[]"
+              [queryParams]="{ escrever: 1 }"
+              queryParamsHandling="merge"
+              [state]="abrirEscrever"
+            >
+              <span>O que você quer contar<span class="longo"> aos líderes</span>?</span>
+            </a>
+          </div>
+        } @else if (estado.somenteLeitura()) {
+          <p class="c-so-leitura">
+            <app-icone nome="olho" [tamanho]="18" /> Contas da equipe só leem a comunidade.
+          </p>
+        }
+      </ng-template>
+
+      <!-- O mural inteiro e os filtros dele (a partir de 1.440 px, embaixo de "Mural" no trilho da esquerda). -->
+      <ng-template #fichas>
+        <nav #filaDeFichas class="fichas" aria-label="Filtrar o mural">
+          <a
+            class="ficha"
+            routerLink="/portal-lider/comunidade"
+            [state]="manter"
+            [attr.aria-current]="!filtro() ? 'true' : null"
+            >Tudo</a
+          >
+          @for (f of filtros; track f.id) {
+            <a
+              class="ficha"
+              routerLink="/portal-lider/comunidade"
+              [queryParams]="{ filtro: f.id }"
+              [state]="manter"
+              [attr.aria-current]="filtro() === f.id ? 'true' : null"
+              >{{ f.nome }}</a
+            >
+          }
+        </nav>
+      </ng-template>
+
+      @if (publicado()) {
+        <p id="publicado" class="publicado" role="status">
+          <app-icone nome="ok" [tamanho]="18" /> Publicado{{
+            naRoda() ? ', aqui e na página do conteúdo' : ''
+          }}. Só os líderes desta comunidade e a equipe que cuida dela veem.
+        </p>
+      }
+
+      @if (!lida()) {
+        @if (falha(); as f) {
+          <div class="c-erro" role="alert">
+            <p><app-icone nome="alerta" [tamanho]="18" /> {{ f }}</p>
+            <button type="button" class="j-botao j-botao-cinza" (click)="tentarDeNovo()">
+              Tentar de novo
+            </button>
+          </div>
+        } @else {
+          <!-- Os primeiros posts chegando: o lugar deles, para a página não pular. -->
+          <div class="abrindo" role="status">
+            <span class="sr-only">Abrindo as conversas…</span>
+            <span class="c-esqueleto esqueleto-post" aria-hidden="true"></span>
+            <span class="c-esqueleto esqueleto-post" aria-hidden="true"></span>
+            <span class="c-esqueleto esqueleto-post" aria-hidden="true"></span>
+          </div>
+        }
+      } @else if (visiveis().length) {
+        <div class="posts" role="feed" aria-labelledby="mural-titulo" [attr.aria-busy]="lendo()">
+          @for (p of visiveis(); track p.id; let i = $index) {
+            @if (i === lugarDaSugestao()) {
+              <ng-container [ngTemplateOutlet]="sugerido" />
+            }
+            <article
+              [attr.aria-posinset]="posicaoNoFeed(i)"
+              [attr.aria-setsize]="tamanhoDoFeed()"
+              [attr.aria-label]="(p.autor?.nome ?? 'Comunidade') + ', ' + quando(p.criadoEm)"
+            >
+              <app-cartao-do-post
+                [post]="p"
+                [naRoda]="!!naRoda()"
+                [prioridade]="i < 3"
+                [emAlta]="emAlta().has(p.id)"
+              />
+            </article>
+          }
+          @if (lugarDaSugestao() === visiveis().length) {
+            <ng-container [ngTemplateOutlet]="sugerido" />
+          }
+        </div>
+
+        <!-- O conteúdo sugerido no meio dos posts (com a cara de um post). -->
+        <ng-template #sugerido>
+          @if (sugestao(); as s) {
+            <article
+              [attr.aria-posinset]="lugarDaSugestao() + 1"
+              [attr.aria-setsize]="tamanhoDoFeed()"
+              [attr.aria-label]="'Sugestão de conteúdo: ' + s.conteudo.titulo.nome"
+            >
+              <app-sugestao-de-conteudo [conteudo]="s.conteudo" />
+            </article>
+          }
+        </ng-template>
+        @if (falha(); as f) {
+          <div class="c-erro" role="alert">
+            <p><app-icone nome="alerta" [tamanho]="18" /> {{ f }}</p>
+            <button type="button" class="j-botao j-botao-cinza" (click)="tentarDeNovo()">
+              {{ recomecar() ? 'Atualizar o mural' : 'Tentar de novo' }}
+            </button>
+          </div>
+        } @else if (temMais()) {
+          <!-- Rolagem infinita: perto do fim, a próxima página vem do servidor (o girando só aparece se ela demorar). -->
+          <div
+            class="mais-posts"
+            appAoAparecer
+            [vigiar]="visiveis().length"
+            (apareceu)="carregarMais()"
+            aria-hidden="true"
+          >
+            <span class="girando"></span>
+          </div>
+        } @else {
+          <p class="fim">{{ fimDaLista() }}</p>
+        }
+      } @else if (naRoda() && aba() === 'sem-resposta') {
+        <div class="vazio">
+          <p>Todas as conversas sobre este conteúdo já têm resposta.</p>
+          <a
+            class="j-botao j-botao-cinza"
+            [routerLink]="[]"
+            [queryParams]="{ aba: null }"
+            queryParamsHandling="merge"
+            [replaceUrl]="true"
+            [state]="manter"
+            >Ver as conversas</a
+          >
+        </div>
+      } @else if (naRoda()) {
+        <div class="vazio">
+          @if (estado.podeEscrever()) {
+            <p>
+              Ainda não há conversas sobre este conteúdo. Conte o que você achou e abra a primeira.
+            </p>
+            <a
+              class="j-botao j-botao-verde"
+              [routerLink]="[]"
+              [queryParams]="{ escrever: 1 }"
+              queryParamsHandling="merge"
+              [state]="abrirEscrever"
+              >Escrever sobre este conteúdo</a
+            >
+          } @else {
+            <p>Ainda não há conversas sobre este conteúdo nesta comunidade.</p>
+          }
+        </div>
+      } @else if (filtro() === 'minhas') {
+        <div class="vazio">
+          <p>
+            Você ainda não escreveu no mural. Conte o que funcionou com a sua equipe ou peça uma
+            ideia aos colegas.
+          </p>
+          <a
+            class="j-botao j-botao-verde"
+            [routerLink]="[]"
+            [queryParams]="{ escrever: 1 }"
+            queryParamsHandling="merge"
+            [state]="abrirEscrever"
+            >Escrever</a
+          >
+        </div>
+      } @else if (filtro() === 'respostas') {
+        <div class="vazio">
+          <p>
+            Você ainda não respondeu a nenhuma conversa. Quando responder, ela fica aqui para você
+            acompanhar.
+          </p>
+          <a class="j-botao j-botao-cinza" routerLink="/portal-lider/comunidade" [state]="manter"
+            >Ver o mural</a
+          >
+        </div>
+      } @else if (filtro() === 'conversas-que-sigo') {
+        <div class="vazio">
+          <p>
+            Você ainda não segue nenhuma conversa. Abra uma conversa e toque em "Seguir" para
+            encontrá-la aqui depois.
+          </p>
+          <a class="j-botao j-botao-cinza" routerLink="/portal-lider/comunidade" [state]="manter"
+            >Ver o mural</a
+          >
+        </div>
+      } @else if (filtro() === 'conteudos-que-sigo') {
+        <div class="vazio">
+          @if (estado.conteudosQueSigo()[0]; as primeiro) {
+            <p>
+              Ainda não há conversas sobre os conteúdos que você segue. Que tal abrir a primeira?
+            </p>
+            <a
+              class="j-botao j-botao-verde"
+              [routerLink]="[]"
+              [queryParams]="{ escrever: primeiro.titulo.id }"
+              queryParamsHandling="merge"
+              [state]="abrirEscrever"
+              >Escrever sobre {{ primeiro.titulo.nome }}</a
+            >
+          } @else {
+            <p>
+              Você ainda não segue nenhum conteúdo. Nas conversas de um conteúdo, toque em "Seguir"
+              no alto para encontrá-las aqui.
+            </p>
+            <a class="j-botao j-botao-cinza" routerLink="/portal-lider/comunidade" [state]="manter"
+              >Ver o mural</a
+            >
+          }
+        </div>
+      } @else {
+        <div class="vazio">
+          @if (estado.podeEscrever()) {
+            <p>
+              Ninguém escreveu no mural ainda. Abra a primeira conversa: conte algo que funcionou
+              com a sua equipe ou peça uma ideia aos colegas.
+            </p>
+            <a
+              class="j-botao j-botao-verde"
+              [routerLink]="[]"
+              [queryParams]="{ escrever: 1 }"
+              queryParamsHandling="merge"
+              [state]="abrirEscrever"
+              >Escrever a primeira conversa</a
+            >
+          } @else {
+            <p>
+              Ninguém escreveu no mural desta comunidade ainda. As conversas dos líderes aparecem
+              aqui assim que eles começarem.
+            </p>
+          }
+        </div>
+      }
+    </section>
+  }
+
+  <div lado>
+    @if (estado.boasVindas()) {
+      <section class="so-computador lado-cartao" aria-labelledby="tem-aqui-titulo">
+        <h2 id="tem-aqui-titulo" class="c-titulo-pequeno">O que tem aqui</h2>
+        <ul class="tem-aqui">
+          <li>
+            <span class="c-icone" aria-hidden="true"
+              ><app-icone nome="conversa" [tamanho]="20"
+            /></span>
+            <span
+              ><strong>Mural.</strong> As conversas dos líderes {{ estado.deQuem() }}: dúvidas, o
+              que funcionou e o que travou.</span
+            >
+          </li>
+          <li>
+            <span class="c-icone" aria-hidden="true"
+              ><app-icone nome="livro" [tamanho]="20"
+            /></span>
+            <span
+              ><strong>As conversas de cada conteúdo.</strong> Sobre o conteúdo inteiro, que
+              aparecem também na página dele. Dúvida de uma aula vai ao mentor, dentro da
+              aula.</span
+            >
+          </li>
+        </ul>
+      </section>
+    } @else if (naRoda(); as dc) {
+      <app-lado-da-roda [conteudo]="dc" />
+    } @else if (estado.pronta()) {
+      @if (estado.podeEscrever()) {
+        <a
+          class="escrever-lado"
+          [routerLink]="[]"
+          [queryParams]="{ escrever: 1 }"
+          queryParamsHandling="merge"
+          [state]="abrirEscrever"
+        >
+          <app-icone nome="mais" [tamanho]="22" /> Escrever
+        </a>
+      }
+      <section class="so-computador lado-cartao" aria-labelledby="combinados-titulo">
+        <h2 id="combinados-titulo" class="c-titulo-pequeno">Combinados da comunidade</h2>
+        <ol class="regras">
+          @for (r of c.regras; track r) {
+            <li>{{ r }}</li>
+          }
+        </ol>
+      </section>
+    }
+  </div>
+</app-moldura-da-comunidade>
+
+@if (estado.podeEscrever() && !listaVazia()) {
+  <a
+    class="escrever"
+    [routerLink]="[]"
+    [queryParams]="{ escrever: 1 }"
+    queryParamsHandling="merge"
+    [state]="abrirEscrever"
+  >
+    <app-icone nome="mais" [tamanho]="24" /> Escrever
+  </a>
+}
+
+@if (conversaAberta(); as id) {
+  <app-janela-da-conversa [postId]="id" [naRoda]="!!naRoda()" (fechou)="fecharConversa()" />
+} @else if (escrevendo()) {
+  <app-janela-de-escrever
+    [conteudoInicial]="conteudoParaEscrever()"
+    [conteudoFixo]="!!naRoda()"
+    (fechou)="fecharEscrever()"
+    (publicou)="publicou($event)"
+  />
+}

@@ -1,0 +1,93 @@
+/* Os campos dos cartões do Meu perfil (no fundo escuro do portal): o rótulo, a caixa de texto (o
+   telefone é o mesmo campo, com a máscara do diagnóstico), a ajuda que vira erro e a linha de salvo. */
+.rotulo {
+  display: block;
+  margin: 20px 0 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+.j-sobre + form > .rotulo:first-of-type,
+.j-sobre + .rotulo {
+  margin-top: 14px;
+}
+.campo,
+.campo-telefone ::ng-deep input {
+  display: block;
+  width: 100%;
+  max-width: 34rem;
+  min-height: 52px;
+  margin-top: 8px;
+  padding: 0 16px;
+  border: 1px solid rgba(255, 255, 255, 0.34);
+  border-radius: 14px;
+  background: #111214;
+  color: #fff;
+  caret-color: var(--pl-destaque);
+  font: 500 17px/1.2 var(--pl-fonte);
+  letter-spacing: 0;
+  outline: none;
+  transition: border-color 150ms;
+}
+.campo-telefone ::ng-deep input::placeholder {
+  color: var(--pl-texto-3);
+}
+.campo:hover,
+.campo-telefone ::ng-deep input:hover {
+  border-color: rgba(255, 255, 255, 0.5);
+}
+.campo:focus,
+.campo-telefone ::ng-deep input:focus {
+  border-color: var(--pl-destaque);
+  outline: 2px solid var(--pl-destaque);
+  outline-offset: 0;
+}
+.campo[aria-invalid='true'],
+.campo-telefone ::ng-deep input[aria-invalid='true'] {
+  border-color: #ff8f85;
+}
+.ajuda {
+  max-width: 40em;
+  margin: 8px 0 0;
+  color: var(--pl-texto-2);
+  font-size: 14px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.ajuda.erro {
+  color: #ff8f85;
+  font-weight: 600;
+}
+.ajuda a {
+  position: relative;
+  color: #fff;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+/* No meio da frase, mas com alvo de toque de 48 px: a área de toque passa da altura do texto sem
+   abrir espaço entre as linhas da ajuda (o min-height das telas de entrada abriria). */
+.ajuda a::after {
+  content: '';
+  position: absolute;
+  inset: -15px -4px;
+}
+.j-acoes {
+  margin-top: 22px;
+}
+/* O que acabou de acontecer (salvo, trocada, enviada) ou o que deu errado no envio. */
+.status {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.status:not(:empty) {
+  margin-top: 12px;
+}
+.status.ok {
+  color: var(--pl-destaque);
+}
+.status.erro {
+  color: #ff8f85;
+}

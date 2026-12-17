@@ -19,15 +19,28 @@ import { Router, RouterLink } from '@angular/router';
 import type Player from '@vimeo/player';
 import type { VimeoTextTrack } from '@vimeo/player';
 
-import { Aula, aulasDe, formatoDo, Material, Modulo, moduloDa, rotuloDaAula, tamanhoDoArquivo, Titulo } from '../catalogo';
+import { numero } from '../../compartilhado/formatos';
+import {
+  Aula,
+  aulasDe,
+  formatoDo,
+  Material,
+  Modulo,
+  moduloDa,
+  rotuloDaAula,
+  tamanhoDoArquivo,
+  Titulo,
+} from '../catalogo';
 import { CatalogoDoPortal } from '../catalogo-do-portal';
+import { PerguntasDaAula } from '../comunidade/perguntas-da-aula';
+import { PerguntasDoPortal } from '../comunidade/perguntas-do-portal';
 import { Icone, NomeDoIcone } from '../icone';
 import { DadosDosCertificados, oQueFalta } from '../jornada/dados-dos-certificados';
 import { PortalEstado, revendo } from '../portal-estado';
 import { UsoDoPortal } from '../uso-do-portal';
 import { carregarSdkDoVimeo, iframeDoVimeo } from '../video/vimeo';
 
-type Painel = 'aulas' | 'materiais' | 'legendas' | 'velocidade' | 'volume';
+type Painel = 'aulas' | 'materiais' | 'perguntas' | 'legendas' | 'velocidade' | 'volume';
 /** O que aparece quando a aula acaba: a próxima aula, a avaliação do módulo ou o fim do título. */
 type Fim = 'proxima' | 'avaliacao' | 'concluiu';
 
@@ -37,8 +50,9 @@ const CALMA = 3000;
 /** De quanto em quanto tempo o ponto onde a pessoa está vai para a conta (e ao pausar e ao sair). */
 const GUARDAR_A_CADA = 15;
 const SIGLAS: Record<string, string> = { PDF: 'PDF', Word: 'DOC', Excel: 'XLS', PowerPoint: 'PPT' };
-const DATA_CURTA = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'long' });
 const nada = () => undefined;
+/** Até aqui, as perguntas ao mentor cobrem a tela (e o "aos 02:14" fecha a folha para mostrar o vídeo). */
+const TELA_ESTREITA = '(max-width: 640px)';
 
 function relogio(segundos: number): string {
   const s = Math.max(0, Math.floor(segundos));
@@ -67,14 +81,19 @@ function falhaDo(erro: unknown): string {
  * portal por cima, que somem com o vídeo rodando e voltam ao mexer o mouse (no celular, ao tocar na
  * tela): a linha do tempo, o som, as aulas do conteúdo, os materiais de apoio, as legendas, a
  * velocidade e a próxima aula. No fim da última aula de um módulo com avaliação, chama para a
- * avaliação; no fim do título, para o desafio prático. Atalhos: espaço ou K (play/pausa), ← e →
+ * avaliação; no fim do título, a conclusão (e o certificado). Atalhos: espaço ou K (play/pausa), ← e →
  * (10 s), ↑ e ↓ (volume), M (som) e F (tela cheia).
  */
 @Component({
   selector: 'app-player-pagina',
-  imports: [RouterLink, Icone],
+  imports: [RouterLink, Icone, PerguntasDaAula],
   templateUrl: './player-pagina.html',
-  styleUrls: ['./player-pagina.css', './player-tempo.css', './player-paineis.css', './player-fim.css'],
+  styleUrls: [
+    './player-pagina.css',
+    './player-tempo.css',
+    './player-paineis.css',
+    './player-fim.css',
+  ],
   host: {
     '[class.calmo]': '!controlesVisiveis()',
     '(pointermove)': 'moveu($event)',
@@ -86,6 +105,8 @@ function falhaDo(erro: unknown): string {
 export class PlayerPagina {
   readonly id = input.required<string>();
   readonly aula = input<string>();
+  /** ?perguntas=1 (o link do aviso de resposta, por exemplo): a aula abre com as perguntas abertas e o vídeo parado. */
+  readonly comPerguntas = input<string | undefined>(undefined, { alias: 'perguntas' });
 
   private readonly router = inject(Router);
   private readonly local = inject(Location);
@@ -105,6 +126,9 @@ export class PlayerPagina {
   private readonly acaoDoFim = viewChild<ElementRef<HTMLElement>>('acaoDoFim');
   /** Os dois play: o do meio (celular) e o da barra (computador); só um fica à vista. */
   private readonly botoesTocar = viewChildren<ElementRef<HTMLElement>>('tocar');
+  private readonly botaoPerguntas = viewChild<ElementRef<HTMLButtonElement>>('botaoPerguntas');
+  /** As perguntas ao mentor de cada aula (a contagem do botão e a gaveta leem do mesmo lugar). */
+  private readonly perguntasAoMentor = inject(PerguntasDoPortal);
   private readonly player = signal<Player | null>(null);
   /** Muda para montar o player de novo (o "Tentar de novo"). */
   private readonly tentativa = signal(0);
@@ -131,7 +155,9 @@ export class PlayerPagina {
   /** O que monta o player: trocar de aula (ou de vídeo) monta outro; o catálogo relido, não. */
   private readonly chaveDoVideo = computed(() => {
     const aula = this.aulaAtual();
-    return aula ? [this.id(), aula.id, aula.video?.vimeo ?? '', aula.video?.hash ?? ''].join('|') : '';
+    return aula
+      ? [this.id(), aula.id, aula.video?.vimeo ?? '', aula.video?.hash ?? ''].join('|')
+      : '';
   });
   protected readonly proximaAula = computed(() => {
     const atual = this.aulaAtual();
@@ -144,12 +170,20 @@ export class PlayerPagina {
     return t && aula ? rotuloDaAula(t, aula) : '';
   });
   protected readonly materiais = computed<Material[]>(() => this.aulaAtual()?.materiais ?? []);
+  /** Quantas perguntas ao mentor a aula guarda (com as suas); nulo enquanto elas chegam (ou se não chegaram). */
+  protected readonly quantasPerguntas = computed<number | null>(() => {
+    const aula = this.aulaAtual();
+    const lista = aula ? this.perguntasAoMentor.perguntas(this.id(), aula.id) : null;
+    return lista ? lista.length : null;
+  });
   /** O módulo que termina nesta aula, quando ele tem avaliação. */
   protected readonly moduloComProva = computed<Modulo | null>(() => {
     const t = this.titulo();
     const aula = this.aulaAtual();
     const modulo = t && aula ? moduloDa(t, aula) : null;
-    return modulo?.perguntas?.length && modulo.aulas[modulo.aulas.length - 1]?.id === aula?.id ? modulo : null;
+    return modulo?.perguntas?.length && modulo.aulas[modulo.aulas.length - 1]?.id === aula?.id
+      ? modulo
+      : null;
   });
 
   protected readonly tocando = signal(false);
@@ -165,29 +199,48 @@ export class PlayerPagina {
   protected readonly legendas = signal<VimeoTextTrack[]>([]);
   /** O idioma da legenda escolhida (nulo: desligada). Vale para as próximas aulas também. */
   protected readonly legenda = signal<string | null>(null);
-  protected readonly legendaAtiva = computed(() => this.legendas().find((f) => f.language === this.legenda()) ?? null);
+  protected readonly legendaAtiva = computed(
+    () => this.legendas().find((f) => f.language === this.legenda()) ?? null,
+  );
   protected readonly telaCheia = signal(false);
   /** O iPhone não põe a página em tela cheia: lá o botão não aparece (girar o celular já amplia). */
   protected readonly podeTelaCheia = !!this.documento.fullscreenEnabled;
   protected readonly painel = signal<Painel | null>(null);
+  /** Tela de celular: as perguntas ao mentor viram uma folha que cobre o player (o resto fica inerte). */
+  private readonly estreita = signal(false);
+  protected readonly perguntasCobrem = computed(
+    () => this.painel() === 'perguntas' && this.estreita(),
+  );
   protected readonly mostrarControles = signal(true);
   protected readonly relatado = signal(false);
   protected readonly fim = signal<Fim | null>(null);
   /** A avaliação e a conclusão são diálogos sobre o player; o cartão da próxima aula, não. */
-  protected readonly fimCobre = computed(() => this.fim() === 'avaliacao' || this.fim() === 'concluiu');
+  protected readonly fimCobre = computed(
+    () => this.fim() === 'avaliacao' || this.fim() === 'concluiu',
+  );
   protected readonly contagem = signal(0);
   /** O ícone que pisca no meio da tela ao pausar, voltar ou avançar. */
   protected readonly aceno = signal<{ nome: NomeDoIcone; chave: number } | null>(null);
 
   protected readonly velocidades = VELOCIDADES;
   protected readonly formatoDo = formatoDo;
+  protected readonly numero = numero;
   protected readonly tamanhoDoArquivo = tamanhoDoArquivo;
   protected readonly controlesVisiveis = computed(
-    () => this.mostrarControles() || !this.tocando() || !!this.painel() || !!this.fim() || !!this.falhou(),
+    () =>
+      this.mostrarControles() ||
+      !this.tocando() ||
+      !!this.painel() ||
+      !!this.fim() ||
+      !!this.falhou(),
   );
   protected readonly restante = computed(() => relogio(this.duracao() - this.tempo()));
-  protected readonly feito = computed(() => (this.duracao() ? (this.tempo() / this.duracao()) * 100 : 0));
-  protected readonly textoDoTempo = computed(() => `${relogio(this.tempo())} de ${relogio(this.duracao())}`);
+  protected readonly feito = computed(() =>
+    this.duracao() ? (this.tempo() / this.duracao()) * 100 : 0,
+  );
+  protected readonly textoDoTempo = computed(
+    () => `${relogio(this.tempo())} de ${relogio(this.duracao())}`,
+  );
 
   private calma: ReturnType<typeof setTimeout> | undefined;
   private relogioDaContagem: ReturnType<typeof setInterval> | undefined;
@@ -212,13 +265,16 @@ export class PlayerPagina {
       const aula = untracked(this.aulaAtual);
       untracked(() => this.reiniciar());
       if (!chave || !t || !aula || !alvo || t.selo === 'Em breve') return;
-      const iframe = aula.video ? iframeDoVimeo(aula.video, { autoplay: 0, controls: 0, keyboard: 0 }, aula.nome) : null;
+      const iframe = aula.video
+        ? iframeDoVimeo(aula.video, { autoplay: 0, controls: 0, keyboard: 0 }, aula.nome)
+        : null;
       if (!iframe) {
         this.falhou.set('Esta aula ainda não tem vídeo. Avise a equipe do portal.');
         return;
       }
       iframe.tabIndex = -1;
-      iframe.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none';
+      iframe.style.cssText =
+        'position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none';
       alvo.replaceChildren(iframe);
       let ativo = true;
       let criado: Player | null = null;
@@ -242,8 +298,46 @@ export class PlayerPagina {
     // O cartão do fim (avaliação ou conclusão) chega com o foco no botão principal.
     effect(() => this.acaoDoFim()?.nativeElement.focus({ preventScroll: true }));
 
+    // As perguntas ao mentor de cada aula, para a contagem no botão (a gaveta, quando abre, já as tem).
+    effect(() => {
+      const t = this.titulo();
+      const aula = this.aulaAtual();
+      if (t && aula && !this.emBreve())
+        untracked(() => void this.perguntasAoMentor.carregar(t.id, aula.id));
+    });
+
+    // ?perguntas=1: as perguntas ao mentor já abertas (o vídeo não começa sozinho: ver comecar()).
+    effect(() => {
+      if (this.comPerguntas()) untracked(() => this.painel.set('perguntas'));
+    });
+
+    // As perguntas levam o foco ao abrir; ao fechar (Esc, Fechar, o "aos 02:14" no celular), ele volta ao botão delas.
+    let perguntasAbertas = false;
+    effect(() => {
+      const abertas = this.painel() === 'perguntas';
+      if (perguntasAbertas && !abertas) {
+        untracked(() =>
+          afterNextRender(
+            () => {
+              const ativo = this.documento.activeElement;
+              if (!ativo || ativo === this.documento.body)
+                this.botaoPerguntas()?.nativeElement.focus({ preventScroll: true });
+            },
+            { injector: this.injector },
+          ),
+        );
+      }
+      perguntasAbertas = abertas;
+    });
+
+    const estreita = this.documento.defaultView?.matchMedia(TELA_ESTREITA);
+    const mudouALargura = (e: MediaQueryListEvent) => this.estreita.set(e.matches);
+    this.estreita.set(!!estreita?.matches);
+    estreita?.addEventListener('change', mudouALargura);
+
     this.mexeu();
     inject(DestroyRef).onDestroy(() => {
+      estreita?.removeEventListener('change', mudouALargura);
       clearTimeout(this.calma);
       clearInterval(this.relogioDaContagem);
       if (this.documento.fullscreenElement) void this.documento.exitFullscreen().catch(nada);
@@ -325,7 +419,10 @@ export class PlayerPagina {
         this.ultimoGuardado = p.segundos;
       }
       await player.setVolume(this.volume()).catch(nada);
-      if (this.velocidade() !== 1) await player.setPlaybackRate(this.velocidade()).catch(() => vigente() && this.semVelocidade());
+      if (this.velocidade() !== 1)
+        await player
+          .setPlaybackRate(this.velocidade())
+          .catch(() => vigente() && this.semVelocidade());
       const faixas = await player.getTextTracks().catch(() => [] as VimeoTextTrack[]);
       if (!vigente()) return;
       this.legendas.set(faixas);
@@ -333,6 +430,8 @@ export class PlayerPagina {
       if (escolhida) await player.enableTextTrack(escolhida.language, escolhida.kind).catch(nada);
       if (!vigente()) return;
       this.carregando.set(false);
+      // Com as perguntas ao mentor abertas, o vídeo espera parado.
+      if (this.painel() === 'perguntas') return;
       try {
         await player.setMuted(this.mudo());
         await player.play();
@@ -449,6 +548,21 @@ export class PlayerPagina {
     this.painel.update((atual) => (atual === qual ? null : qual));
   }
 
+  /** Abrir as perguntas ao mentor pausa a aula (e a contagem para a próxima): a pessoa vai ler e escrever. */
+  protected alternarPerguntas(): void {
+    this.alternarPainel('perguntas');
+    if (this.painel() !== 'perguntas') return;
+    if (this.tocando()) void this.player()?.pause().catch(nada);
+    clearInterval(this.relogioDaContagem);
+    this.contagem.set(0);
+  }
+
+  /** O "aos 02:14" de uma pergunta: o vídeo vai até ali; no celular, a folha das perguntas sai da frente. */
+  protected irAoPonto(segundos: number): void {
+    this.buscar(segundos);
+    if (this.estreita()) this.painel.set(null);
+  }
+
   /** Abrir um material pausa a aula: a pessoa vai ler em outra aba. */
   protected abriuMaterial(): void {
     if (this.tocando()) void this.player()?.pause().catch(nada);
@@ -496,7 +610,11 @@ export class PlayerPagina {
   protected irParaProxima(): void {
     clearInterval(this.relogioDaContagem);
     const proxima = this.proximaAula();
-    if (proxima) void this.router.navigate(['/portal-lider/assistir', this.id()], { queryParams: { aula: proxima.id }, replaceUrl: true });
+    if (proxima)
+      void this.router.navigate(['/portal-lider/assistir', this.id()], {
+        queryParams: { aula: proxima.id },
+        replaceUrl: true,
+      });
   }
 
   /** "Agora não" na avaliação: segue para a próxima aula ou, no fim do conteúdo, para a conclusão. */
@@ -581,7 +699,22 @@ export class PlayerPagina {
     // Com um diálogo do fim aberto, o vídeo de trás não responde: só o Esc, que fecha o diálogo.
     if (this.fimCobre() && evento.key !== 'Escape') return;
     const alvo = evento.target as HTMLElement;
-    const setas = evento.key === 'ArrowLeft' || evento.key === 'ArrowRight' || evento.key === 'ArrowUp' || evento.key === 'ArrowDown';
+    // Escrevendo (a pergunta ao mentor) ou dentro da gaveta das perguntas: os atalhos do vídeo não valem, só o Esc.
+    const escrevendo =
+      alvo.isContentEditable ||
+      alvo.tagName === 'TEXTAREA' ||
+      alvo.tagName === 'SELECT' ||
+      (alvo.tagName === 'INPUT' && (alvo as HTMLInputElement).type !== 'range');
+    if (
+      evento.isComposing ||
+      ((escrevendo || !!alvo.closest?.('app-perguntas-da-aula')) && evento.key !== 'Escape')
+    )
+      return;
+    const setas =
+      evento.key === 'ArrowLeft' ||
+      evento.key === 'ArrowRight' ||
+      evento.key === 'ArrowUp' ||
+      evento.key === 'ArrowDown';
     if (alvo.tagName === 'INPUT' && setas) return;
     switch (evento.key) {
       case ' ':
@@ -625,10 +758,6 @@ export class PlayerPagina {
 
   protected sigla(material: Material): string {
     return SIGLAS[formatoDo(material)] ?? 'DOC';
-  }
-
-  protected feitoEm(quando: number): string {
-    return DATA_CURTA.format(quando);
   }
 
   protected perguntas(modulo: Modulo): string {

@@ -1,0 +1,233 @@
+/* O topo da roda (cabeca-da-roda.ts). No celular, a capa de ponta a ponta com o nome e, embaixo, os rostos e os
+   botões; a partir de 1.024 px, um palco arredondado com tudo sobre a capa. */
+:host {
+  display: block;
+  margin: 0 calc(var(--pl-margem) * -1);
+}
+.heroi {
+  position: relative;
+}
+.palco {
+  position: relative;
+  display: flex;
+  height: clamp(250px, 66vw, 340px);
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 12px var(--pl-margem) 16px;
+  overflow: hidden;
+}
+.foto {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  /* Sem isso, a proporção 16:9 da miniatura vence o inset e a foto passa do palco. */
+  aspect-ratio: auto;
+  border-radius: 0;
+}
+/* O véu: escuro no pé (o nome lê bem e a capa se funde com a página) e de leve no topo (para os botões). */
+.palco::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    var(--pl-fundo) 0%,
+    rgba(17, 18, 20, 0.72) 34%,
+    rgba(0, 0, 0, 0.12) 68%,
+    rgba(0, 0, 0, 0.4) 100%
+  );
+  content: '';
+}
+.topo,
+.texto,
+.corpo {
+  position: relative;
+  z-index: 1;
+}
+.topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.rotulo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px 5px;
+  border-radius: 999px;
+  background: var(--pl-destaque);
+  color: var(--pl-sobre-destaque);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.topo-botoes {
+  display: flex;
+  gap: 8px;
+}
+.vidro {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 16px 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 999px;
+  background: rgba(17, 18, 20, 0.55);
+  backdrop-filter: blur(8px);
+  color: #fff;
+  font: 600 15px/1 var(--pl-fonte);
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 150ms,
+    border-color 150ms;
+}
+.vidro:hover {
+  border-color: #fff;
+}
+.seguir[aria-pressed='true'] {
+  border-color: #fff;
+  background: #fff;
+  color: #0b0b0c;
+}
+.circulo {
+  padding: 0;
+}
+.nome {
+  margin: 0;
+  font-family: var(--pl-fonte-titulo);
+  font-size: clamp(36px, 10.5vw, 54px);
+  font-weight: 800;
+  font-stretch: 75%;
+  line-height: 0.9;
+  text-transform: uppercase;
+  text-wrap: balance;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.5);
+}
+.meta {
+  margin: 8px 0 0;
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 14px;
+  font-weight: 600;
+}
+.corpo {
+  display: grid;
+  gap: 16px;
+  padding: 2px var(--pl-margem) 0;
+}
+.gente {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--pl-texto-2);
+  font-size: 15px;
+  line-height: 1.35;
+}
+.gente b {
+  color: #fff;
+}
+.rostos {
+  display: flex;
+  flex: none;
+}
+.rostos app-avatar-da-comunidade {
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px var(--pl-fundo);
+}
+.rostos app-avatar-da-comunidade + app-avatar-da-comunidade {
+  margin-left: -9px;
+}
+.acoes {
+  display: grid;
+  gap: 10px;
+}
+.acoes app-icone {
+  flex: none;
+}
+@media (min-width: 40rem) {
+  .acoes {
+    display: flex;
+    flex-wrap: wrap;
+  }
+}
+
+@media (min-width: 64rem) {
+  :host {
+    margin: 0;
+  }
+  .heroi {
+    display: flex;
+    min-height: 420px;
+    flex-direction: column;
+    padding: 22px 32px 32px;
+    overflow: hidden;
+    border-radius: 20px;
+  }
+  /* O palco some como caixa: a capa e o véu cobrem o topo inteiro. */
+  .palco {
+    position: static;
+    height: auto;
+    flex: 1;
+    gap: 48px;
+    padding: 0;
+  }
+  .palco::after {
+    background:
+      linear-gradient(to top, rgba(17, 18, 20, 0.9) 0%, rgba(17, 18, 20, 0) 55%),
+      linear-gradient(
+        90deg,
+        rgba(17, 18, 20, 0.92) 0%,
+        rgba(17, 18, 20, 0.7) 40%,
+        rgba(17, 18, 20, 0.1) 78%
+      );
+  }
+  .texto,
+  .corpo {
+    max-width: 46rem;
+  }
+  .nome {
+    font-size: clamp(54px, 4.8vw, 84px);
+  }
+  .meta {
+    margin-top: 12px;
+    font-size: 16px;
+  }
+  .corpo {
+    gap: 20px;
+    padding: 18px 0 0;
+  }
+}
+.vidro:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.gente {
+  min-height: 34px;
+}
+.gente-esqueleto {
+  display: block;
+  width: min(70%, 16rem);
+  height: 16px;
+  border-radius: 6px;
+  background: var(--pl-superficie);
+}
+.falha {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  color: #ffd2d2;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.falha app-icone {
+  flex: none;
+  margin-top: 1px;
+  color: #ff8a8a;
+}

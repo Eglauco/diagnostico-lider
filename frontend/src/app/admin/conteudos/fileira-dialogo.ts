@@ -1,6 +1,6 @@
 import { afterNextRender, Component, computed, ElementRef, inject, Injector, input, output, signal, viewChild } from '@angular/core';
 
-import { ConteudoResumo, ESTADOS, fotoDeExemplo, urlDaImagem } from './conteudos-api';
+import { ConteudoResumo, ESTADOS, urlDaImagem } from './conteudos-api';
 
 /** Uma fileira personalizada sendo editada no painel (vai ao servidor junto com a home). */
 export interface FileiraEditada {
@@ -551,8 +551,7 @@ export class FileiraDialogo {
   }
 
   protected capaDe(c: ConteudoResumo): string | null {
-    if (c.capa) return urlDaImagem(c.capa, 640);
-    return c.capaExemplo ? fotoDeExemplo(c.capaExemplo, 640) : null;
+    return c.capa ? urlDaImagem(c.capa, 640) : null;
   }
 
   protected focoDe(c: ConteudoResumo): string {

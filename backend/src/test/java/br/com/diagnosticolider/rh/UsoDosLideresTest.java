@@ -96,7 +96,7 @@ class UsoDosLideresTest {
 	@Test
 	void horasEVisitasViramDiasAtrasEHorasDeBrasilia() {
 		var estado = new Estado(List.of(), Map.of("conversas", "amei"),
-				Map.of("conversas", new Progresso("a2", 30.0, 60.0, 1L, null, null)), Map.of(), Map.of());
+				Map.of("conversas", new Progresso("a2", 30.0, 60.0, 1L, null, null)), Map.of());
 		when(uso.dosEmails(any(), any())).thenReturn(Map.of("ana@valenorte.example",
 				new UsoDaConta(Instant.parse("2026-10-01T12:00:00Z"), Instant.parse("2026-12-05T13:15:00Z"), 99_000L,
 						List.of(new Hora(Instant.parse("2026-12-05T13:00:00Z"), "conversas", Aparelho.CELULAR, 600),
@@ -148,7 +148,7 @@ class UsoDosLideresTest {
 								new Hora(Instant.parse("2026-05-19T12:00:00Z"), "visibilidade", Aparelho.COMPUTADOR, 1_800)),
 						List.of(new Visita(Instant.parse("2026-05-19T11:50:00Z"), Instant.parse("2026-05-19T12:40:00Z"), Aparelho.COMPUTADOR,
 								1_800)),
-						new Estado(List.of(), Map.of(), Map.of(), Map.of(), Map.of()))));
+						new Estado(List.of(), Map.of(), Map.of(), Map.of()))));
 
 		HistoricoDoLider ana = lideres.historico(3L, 10L);
 
@@ -313,7 +313,7 @@ class UsoDosLideresTest {
 
 	private static TituloDoPortal titulo(String id) {
 		return new TituloDoPortal(id, "trilhas", id, "", null, null, 2026, 1, List.of(), List.of(), List.of(), List.of(), 0, null,
-				List.of(), null, false, List.of(), null, null, null);
+				List.of(), null, false, List.of(), null, null);
 	}
 
 }

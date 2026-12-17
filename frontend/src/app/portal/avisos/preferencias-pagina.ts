@@ -19,23 +19,33 @@ const CATEGORIAS: OpcaoDoSino[] = [
   {
     id: 'ESSENCIAIS',
     nome: 'Essenciais',
-    descricao: 'Seu certificado pronto, as indicações da sua empresa e as estreias que você pediu para lembrar.',
+    descricao:
+      'Seu certificado pronto, as indicações da sua empresa e as estreias que você pediu para lembrar.',
     opcional: false,
     naFrase: 'Os avisos essenciais',
   },
   {
     id: 'REVISOES',
     nome: 'Revisões',
-    descricao: 'A sugestão de rever um módulo uns dias depois de uma avaliação com erros: rever depois de um intervalo ajuda a fixar.',
+    descricao:
+      'A sugestão de rever um módulo uns dias depois de uma avaliação com erros: rever depois de um intervalo ajuda a fixar.',
     opcional: true,
     naFrase: 'As revisões',
   },
   {
     id: 'RITMO',
     nome: 'Seu ritmo',
-    descricao: 'O resumo da semana às segundas, os marcos de constância e a hora de medir a sua curva de novo.',
+    descricao: 'O resumo da semana às segundas e a hora de medir a sua curva de novo.',
     opcional: true,
     naFrase: 'Os avisos do seu ritmo',
+  },
+  {
+    id: 'COMUNIDADE',
+    nome: 'Comunidade',
+    descricao:
+      'Respostas às suas conversas e às que você segue, e conversas novas nos conteúdos que você segue.',
+    opcional: true,
+    naFrase: 'Os avisos da comunidade',
   },
   {
     id: 'NOVIDADES',
@@ -54,12 +64,14 @@ const CATEGORIAS: OpcaoDoSino[] = [
   selector: 'app-preferencias-pagina',
   imports: [RouterLink, Icone],
   template: `
-    <a class="voltar" routerLink="/portal-lider/avisos"><app-icone nome="seta-esquerda" [tamanho]="20" />Avisos</a>
+    <a class="voltar" routerLink="/portal-lider/avisos"
+      ><app-icone nome="seta-esquerda" [tamanho]="20" />Avisos</a
+    >
     <header class="cabeca">
       <h1>Avisos e e-mails</h1>
       <p>
-        Escolha o que chega para você por e-mail e no sino. O essencial (seu certificado, as indicações da sua empresa e as
-        estreias que você pediu) aparece sempre.
+        Escolha o que chega para você por e-mail e no sino. O essencial (seu certificado, as
+        indicações da sua empresa e as estreias que você pediu) aparece sempre.
       </p>
     </header>
 
@@ -71,8 +83,8 @@ const CATEGORIAS: OpcaoDoSino[] = [
             <div class="chave-textos">
               <p class="j-titulo" id="resumo-nome">Resumo semanal “Sua semana”</p>
               <p class="j-texto" id="resumo-descricao">
-                Toda segunda de manhã: o seu tempo de estudo, o que você concluiu e o que chegou para você. Semana sem estudo e
-                sem novidade não gera e-mail.
+                Toda segunda de manhã: o seu tempo de estudo, o que você concluiu e o que chegou
+                para você. Semana sem estudo e sem novidade não gera e-mail.
               </p>
             </div>
             <button
@@ -109,24 +121,30 @@ const CATEGORIAS: OpcaoDoSino[] = [
               aria-controls="previa-do-resumo"
               (click)="alternarPrevia()"
             >
-              <app-icone nome="envelope" [tamanho]="20" />{{ mostrandoPrevia() ? 'Esconder a prévia' : 'Ver como chega' }}
+              <app-icone nome="envelope" [tamanho]="20" />{{
+                mostrandoPrevia() ? 'Esconder a prévia' : 'Ver como chega'
+              }}
             </button>
           </div>
           @if (mostrandoPrevia()) {
             <div id="previa-do-resumo" class="previa">
               @if (previa(); as html) {
-                <p class="previa-nota">O e-mail desta semana, como ele sai. Na prévia, os links não abrem.</p>
+                <p class="previa-nota">
+                  O e-mail desta semana, como ele sai. Na prévia, os links não abrem.
+                </p>
                 <iframe title="Prévia do e-mail Sua semana" [srcdoc]="html" sandbox=""></iframe>
               } @else if (erroDaPrevia()) {
-                <p class="j-texto" role="alert">Não deu para montar a prévia agora. Tente de novo em instantes.</p>
+                <p class="j-texto" role="alert">
+                  Não deu para montar a prévia agora. Tente de novo em instantes.
+                </p>
               } @else {
                 <p class="j-texto" role="status">Montando a prévia…</p>
               }
             </div>
           }
           <p class="j-quem">
-            <app-icone nome="cadeado" [tamanho]="16" />O resumo é só seu. Para parar de receber, desligue aqui ou use o link no fim
-            de qualquer resumo.
+            <app-icone nome="cadeado" [tamanho]="16" />O resumo é só seu. Para parar de receber,
+            desligue aqui ou use o link no fim de qualquer resumo.
           </p>
         </section>
 
@@ -157,7 +175,8 @@ const CATEGORIAS: OpcaoDoSino[] = [
             }
           </fieldset>
           <p class="j-quem">
-            <app-icone nome="cadeado" [tamanho]="16" />Seus avisos são só seus: sua empresa não vê o que chega para você.
+            <app-icone nome="cadeado" [tamanho]="16" />Seus avisos são só seus: sua empresa não vê o
+            que chega para você.
           </p>
         </section>
       </div>
@@ -356,7 +375,10 @@ export class PreferenciasPagina {
   protected alternarCategoria(p: Preferencias, id: Categoria, ligada: boolean): void {
     const sem = ligada ? p.sinoSem.filter((c) => c !== id) : [...p.sinoSem, id];
     const quem = CATEGORIAS.find((c) => c.id === id)?.naFrase ?? 'Os avisos';
-    void this.salvar({ ...p, sinoSem: sem }, ligada ? `${quem} voltam a aparecer no sino.` : `${quem} não aparecem mais no sino.`);
+    void this.salvar(
+      { ...p, sinoSem: sem },
+      ligada ? `${quem} voltam a aparecer no sino.` : `${quem} não aparecem mais no sino.`,
+    );
   }
 
   protected alternarPrevia(): void {

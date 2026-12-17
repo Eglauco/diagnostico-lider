@@ -1,0 +1,76 @@
+package br.com.diagnosticolider.comunidade;
+
+import java.time.Duration;
+import java.util.Arrays;
+import java.util.Optional;
+
+/**
+ * Os motivos de uma denúncia, do mais grave ao menos grave, com o prazo da revisão. Os três primeiros escondem o alvo
+ * de todos na hora e avisam o plantão por e-mail; os outros, só de quem denunciou, até a revisão. "falso" é só para
+ * perfis. A mesma lista (ids, nomes, prazos e o que oculta) fica em MOTIVOS de
+ * frontend/src/app/portal/comunidade/motivos-da-denuncia.ts: mude as duas juntas.
+ */
+enum MotivoDaDenuncia {
+
+	INTIMO("intimo", "Conteúdo íntimo ou sexual", Duration.ofHours(2), true, false),
+	VIDA("vida", "Alguém pode estar correndo risco de vida", Duration.ofHours(2), true, false),
+	MULHER("mulher", "Violência ou ódio contra mulheres", Duration.ofHours(6), true, false),
+	ASSEDIO("assedio", "Assédio ou ofensa a alguém", Duration.ofHours(24), false, false),
+	DISCRIMINACAO("discriminacao", "Discriminação ou preconceito", Duration.ofHours(24), false, false),
+	FALSO("falso", "Perfil falso ou se passando por outra pessoa", Duration.ofHours(24), false, true),
+	VENDA("venda", "Venda, spam ou golpe", Duration.ofHours(24), false, false),
+	CONFIDENCIAL("confidencial", "Informação confidencial da empresa", Duration.ofHours(24), false, false),
+	OUTRO("outro", "Outro motivo", Duration.ofHours(24), false, false);
+
+	private final String id;
+
+	private final String nome;
+
+	private final Duration prazo;
+
+	private final boolean ocultaNaHora;
+
+	private final boolean soPerfil;
+
+	MotivoDaDenuncia(String id, String nome, Duration prazo, boolean ocultaNaHora, boolean soPerfil) {
+		this.id = id;
+		this.nome = nome;
+		this.prazo = prazo;
+		this.ocultaNaHora = ocultaNaHora;
+		this.soPerfil = soPerfil;
+	}
+
+	/** O motivo pelo id da API ("intimo", "venda"...). */
+	static Optional<MotivoDaDenuncia> doId(String id) {
+		String t = id == null ? "" : id.strip();
+		return Arrays.stream(values()).filter(m -> m.id.equals(t)).findFirst();
+	}
+
+	/** O mais grave dos dois (o que vem antes na lista). */
+	static MotivoDaDenuncia maisGrave(MotivoDaDenuncia a, MotivoDaDenuncia b) {
+		return a.ordinal() <= b.ordinal() ? a : b;
+	}
+
+	/** O id que a API e o banco usam. */
+	String id() {
+		return id;
+	}
+
+	String nome() {
+		return nome;
+	}
+
+	Duration prazo() {
+		return prazo;
+	}
+
+	/** Esconde o alvo de todos na hora (e avisa o plantão). */
+	boolean ocultaNaHora() {
+		return ocultaNaHora;
+	}
+
+	boolean soPerfil() {
+		return soPerfil;
+	}
+
+}

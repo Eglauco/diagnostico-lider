@@ -67,7 +67,7 @@
   text-transform: uppercase;
 }
 
-/* Fixo logo abaixo do cabeçalho (Navegar por tema). */
+/* Fixo logo abaixo do cabeçalho (Temas). */
 .pl-topo-fixo {
   position: sticky;
   top: 76px;

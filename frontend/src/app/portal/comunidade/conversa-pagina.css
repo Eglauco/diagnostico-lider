@@ -1,0 +1,86 @@
+/* A volta ao mural e, à direita, a busca da comunidade (no celular, o botão redondo). */
+.topo-da-conversa {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+.topo-da-conversa .busca {
+  flex: none;
+}
+@media (min-width: 64rem) {
+  .topo-da-conversa .busca {
+    flex: 0 1 22rem;
+  }
+}
+/* A conversa: o post inteiro, as respostas em dois níveis e o campo de responder. */
+.respostas {
+  margin-top: 28px;
+}
+.respostas app-respostas-da-conversa {
+  margin-top: 6px;
+}
+.responder {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  display: block;
+  margin: 28px calc(var(--pl-margem) * -1) 0;
+  padding: 12px var(--pl-margem) max(12px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--pl-linha);
+  background: var(--pl-fundo);
+}
+@media (min-width: 64rem) {
+  .responder {
+    margin: 28px 0 0;
+    padding: 12px 0 16px;
+  }
+}
+.responder.no-fio-aberto {
+  display: none;
+}
+.volta-ao-mural {
+  margin-top: 20px;
+}
+.outras ul {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.outras a {
+  display: grid;
+  gap: 4px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--pl-linha);
+  color: #fff;
+  text-decoration: none;
+}
+.outra-texto {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 15px;
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.outras a:hover .outra-texto {
+  text-decoration: underline;
+}
+.outra-dados {
+  color: var(--pl-texto-3);
+  font-size: 13px;
+}
+.leitura {
+  margin: 28px 0 0;
+}
+.abrindo {
+  display: grid;
+  gap: 16px;
+}
+.esqueleto-post {
+  height: 220px;
+}
+.esqueleto-respostas {
+  height: 140px;
+}

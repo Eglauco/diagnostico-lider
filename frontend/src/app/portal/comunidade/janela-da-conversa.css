@@ -1,0 +1,405 @@
+/* A janela da conversa: uma coluna só, para os textos longos. No computador, 880 px no meio da tela, da altura
+   da conversa (até 820 px); no celular, a tela inteira, com o campo de responder preso embaixo. A barra fica fixa
+   no topo e o resto rola: quem escreveu, o texto, o "Sobre o conteúdo" e as respostas. */
+.janela {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--pl-superficie);
+  color: #fff;
+  overflow: hidden;
+}
+.janela[open] {
+  display: flex;
+  animation: subir 220ms ease-out;
+}
+.janela::backdrop {
+  background: rgba(0, 0, 0, 0.75);
+}
+.janela[open]::backdrop {
+  animation: aparecer 220ms ease-out;
+}
+@keyframes subir {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+}
+@media (min-width: 64rem) {
+  .janela {
+    width: min(880px, 100vw - 96px);
+    /* fit-content, e não auto: a janela nativa fica presa no topo e no pé da tela, e o auto a esticaria. */
+    height: fit-content;
+    max-height: min(820px, 100dvh - 96px);
+    margin: auto;
+    border-radius: 12px;
+    box-shadow: 0 30px 90px rgba(0, 0, 0, 0.6);
+  }
+  .janela[open] {
+    animation-name: crescer;
+  }
+}
+@keyframes crescer {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+/* ——— A coluna ——— */
+.painel {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.barra {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  padding: max(4px, env(safe-area-inset-top)) 8px 4px 4px;
+  border-bottom: 1px solid var(--pl-linha);
+}
+@media (min-width: 64rem) {
+  .barra {
+    padding: 8px 16px 8px 32px;
+  }
+  .barra-titulo {
+    margin-left: 0;
+  }
+}
+.barra-titulo {
+  flex: 1;
+  margin: 0 0 0 4px;
+  font-size: 17px;
+  font-weight: 700;
+}
+.redondo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: #fff;
+  cursor: pointer;
+}
+.redondo:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+.seguir {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: #8ee8b0;
+  font: 700 14px/1 var(--pl-fonte);
+  cursor: pointer;
+}
+.seguir:hover {
+  background: rgba(47, 203, 107, 0.12);
+}
+.seguir.ligado {
+  color: var(--pl-texto-2);
+}
+.redondo:focus-visible,
+.seguir:focus-visible,
+.acao:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+/* Quem escreveu, no alto do que rola. */
+.autor {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.quem {
+  flex: 1;
+  min-width: 0;
+}
+.nome {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.linha {
+  margin: 2px 0 0;
+  overflow: hidden;
+  color: var(--pl-texto-3);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.icone-redondo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* O que rola: quem escreveu, o texto, o "Sobre o conteúdo", as reações, o campo e as respostas. */
+/* auto, e não 0: sem altura fixa (no computador), a janela fica do tamanho da conversa. */
+.corpo {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 14px 16px 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+@media (min-width: 64rem) {
+  .corpo {
+    padding: 18px 32px 32px;
+  }
+}
+.texto {
+  margin: 14px 0 0;
+  font-size: 16px;
+  line-height: 1.5;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.texto.grande {
+  font-family: var(--pl-fonte-titulo);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.contadores {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin: 10px -12px 0;
+  padding-bottom: 4px;
+}
+.acao {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--pl-texto-2);
+  font: 600 14px/1 var(--pl-fonte);
+  cursor: pointer;
+}
+.acao:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+.acao.marcada {
+  color: #8ee8b0;
+}
+.numero {
+  color: var(--pl-texto-3);
+  font-weight: 500;
+}
+.marcada .numero {
+  color: inherit;
+}
+.n-respostas {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 12px;
+  color: var(--pl-texto-3);
+  font-size: 14px;
+  font-weight: 600;
+}
+.campo-no-corpo {
+  margin: 6px 0 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--pl-linha);
+}
+.contadores + app-respostas-da-conversa,
+.contadores + .sr-only + app-respostas-da-conversa,
+.contadores + .vazio {
+  padding-top: 6px;
+  border-top: 1px solid var(--pl-linha);
+}
+.vazio {
+  margin: 10px 0 0;
+  padding-top: 14px;
+  color: var(--pl-texto-2);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 24px 0 0;
+  color: var(--pl-texto-3);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.aviso app-icone {
+  flex: none;
+  margin-top: 1px;
+}
+
+/* O campo preso embaixo (celular), acima da barra do sistema. Some enquanto o campo de um fio está aberto. */
+.preso.no-fio-aberto {
+  display: none;
+}
+.preso {
+  flex: none;
+  padding: 10px 12px max(10px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--pl-linha);
+  background: var(--pl-superficie);
+}
+
+/* O ⋯ do seu post, na barra. */
+.menu {
+  position: relative;
+  flex: none;
+}
+.menu-painel {
+  position: absolute;
+  top: 50px;
+  right: 0;
+  z-index: 5;
+  min-width: 200px;
+  padding: 6px;
+  border-radius: 12px;
+  background: #2a2c31;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+}
+.menu-painel button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #ffb3ab;
+  font: 500 15px/1.2 var(--pl-fonte);
+  text-align: left;
+  cursor: pointer;
+}
+.menu-painel button:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+.menu-painel button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+}
+.acao:disabled {
+  cursor: default;
+}
+.acao:disabled:hover {
+  background: none;
+  color: var(--pl-texto-2);
+}
+.falha {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0 0 8px;
+  color: #ffd2d2;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.falha app-icone {
+  flex: none;
+  margin-top: 1px;
+  color: #ff8a8a;
+}
+.leitura {
+  margin: 6px 0 10px;
+}
+.sumiu {
+  padding: 24px 0 8px;
+}
+.sumiu-titulo {
+  margin: 0;
+  font-family: var(--pl-fonte-titulo);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.25;
+}
+.sumiu .j-botao {
+  margin-top: 20px;
+}
+/* Abrindo: o lugar de quem escreveu e do texto. */
+.bola {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+}
+.risco {
+  width: min(60%, 14rem);
+  height: 18px;
+  border-radius: 6px;
+}
+.bloco {
+  height: 120px;
+  margin-top: 16px;
+  border-radius: 12px;
+}
+.c-erro .j-botao,
+.sumiu .j-botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font: 700 16px/1.1 var(--pl-fonte);
+  cursor: pointer;
+}
+.c-erro .j-botao:hover,
+.sumiu .j-botao:hover {
+  background: rgba(255, 255, 255, 0.17);
+}
+.c-erro .j-botao:focus-visible,
+.sumiu .j-botao:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .janela[open],
+  .janela[open]::backdrop {
+    animation: none;
+  }
+}

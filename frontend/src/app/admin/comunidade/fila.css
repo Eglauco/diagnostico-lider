@@ -1,0 +1,192 @@
+/* A fila das perguntas ao mentor: as perguntas de cada aula e a resposta de cada uma. */
+
+.aula-titulo {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-wrap: pretty;
+}
+@media (min-width: 640px) {
+  .aula-titulo {
+    font-size: 22px;
+  }
+}
+
+.texto-pergunta {
+  font-size: 16.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+.parecidas {
+  display: grid;
+  gap: 8px;
+}
+.parecidas > li {
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--color-nevoa-2);
+  box-shadow: inset 0 0 0 1px rgb(210 221 216 / 0.6);
+}
+.parecidas .texto-pergunta {
+  font-size: 15.5px;
+}
+
+/* A resposta: as perguntas que ela cobre, o campo e o contador. */
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+legend {
+  padding: 0;
+}
+.parecidas > li.com-caixa {
+  padding: 0;
+}
+.escolher {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 48px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  cursor: pointer;
+}
+.escolher input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin-top: 1px;
+  accent-color: var(--color-abeto);
+  cursor: pointer;
+}
+.escolher input:focus-visible {
+  outline: none;
+}
+.escolher:has(:focus-visible) {
+  outline: 2px solid var(--color-abeto);
+  outline-offset: 2px;
+}
+.escolher:has(input:not(:checked)) .texto-pergunta {
+  color: var(--color-abeto-2);
+}
+.compositor {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--color-linha);
+}
+.rotulo-campo {
+  display: block;
+  font-size: 15px;
+  font-weight: 700;
+}
+.resposta {
+  display: block;
+  margin-top: 10px;
+  min-height: 10em;
+  field-sizing: content;
+}
+.resposta[aria-invalid='true'] {
+  box-shadow: inset 0 0 0 2px var(--color-travada);
+}
+.sob-o-campo {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.sob-o-campo .erro-campo {
+  flex: 1;
+}
+.contador {
+  margin-top: 6px;
+  margin-left: auto;
+  color: var(--color-abeto-2);
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.publicar {
+  width: 100%;
+  margin-top: 14px;
+}
+@media (min-width: 640px) {
+  .publicar {
+    width: auto;
+  }
+}
+.botoes-da-resposta {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 14px;
+}
+@media (min-width: 640px) {
+  .botoes-da-resposta {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+}
+
+/* A resposta já publicada. */
+.resposta-dada {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--color-nevoa-2);
+  box-shadow:
+    inset 3px 0 0 var(--color-ascensao),
+    inset 0 0 0 1px rgb(210 221 216 / 0.6);
+}
+.resposta-dada .quem {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #17714a;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+.texto-dado {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.resposta-dada .destino {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  color: var(--color-abeto-2);
+  font-size: 13.5px;
+}
+
+/* A fila zerada. */
+.zerada {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 18px 20px;
+  border-radius: 22px;
+  background: var(--color-ascensao-suave);
+  color: #135c3d;
+}
+
+/* A contagem de "Sem resposta" no seletor, legível nos dois estados. */
+.segmentado .contagem {
+  display: inline-block;
+  margin-left: 6px;
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--color-abeto);
+  font-size: 12.5px;
+  font-weight: 700;
+  text-align: center;
+  opacity: 1;
+}
+.segmentado [aria-pressed='true'] .contagem {
+  background: var(--color-abeto);
+  color: #fff;
+}

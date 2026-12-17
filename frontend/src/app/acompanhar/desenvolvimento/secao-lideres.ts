@@ -14,7 +14,7 @@ import { impressoDoTime } from './time-impresso';
 
 /**
  * Líderes: cada líder numa linha (a situação no portal, as 12 semanas, o tempo no período e o plano),
- * com um sinal só quando há o que fazer (pode parar, prazo atrasado, desafio para validar, PDI
+ * com um sinal só quando há o que fazer (pode parar, prazo atrasado, PDI
  * atrasado). Filtra, busca, ordena e exporta: a planilha e o PDF da lista na tela (imprimir, abrir e
  * baixar, como os relatórios de cada líder). A linha abre o painel do líder.
  */
@@ -60,7 +60,8 @@ export class SecaoLideres {
     montar: () => this.relatorio(),
     chave: (r) => JSON.stringify(r),
     imprimir: (r) => this.impressao.imprimir(impressoDoTime(r, new Date())),
-    gerar: (r) => this.impressao.gerarPdf(impressoDoTime(r, new Date()), this.dados.urlDoRelatorioPdf()),
+    gerar: (r) =>
+      this.impressao.gerarPdf(impressoDoTime(r, new Date()), this.dados.urlDoRelatorioPdf()),
     oQue: () => 'a lista de líderes',
     avisar: (texto) => this.dados.avisar(texto),
     janela: () => this.documento.defaultView,
@@ -68,7 +69,11 @@ export class SecaoLideres {
 
   protected readonly anuncio = computed(() => {
     const estado = this.pdf.estado();
-    return estado === 'gerando' ? 'Gerando o PDF da lista de líderes…' : estado === 'baixado' ? 'Lista de líderes baixada em PDF.' : '';
+    return estado === 'gerando'
+      ? 'Gerando o PDF da lista de líderes…'
+      : estado === 'baixado'
+        ? 'Lista de líderes baixada em PDF.'
+        : '';
   });
 
   constructor() {
@@ -84,6 +89,10 @@ export class SecaoLideres {
   }
 
   protected baixarPlanilha(): void {
-    baixar(this.documento, nomeDoArquivo(this.dados.painel().empresa.nome, '', 'csv'), planilhaDoTime(this.dados.lista()));
+    baixar(
+      this.documento,
+      nomeDoArquivo(this.dados.painel().empresa.nome, '', 'csv'),
+      planilhaDoTime(this.dados.lista()),
+    );
   }
 }

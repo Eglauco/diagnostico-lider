@@ -3,12 +3,9 @@ package br.com.diagnosticolider.rh;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Set;
-import java.util.stream.Stream;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -68,14 +65,12 @@ class FichasDosLideres {
 			return null;
 		}
 		Estado e = atividade.estado();
-		// Os títulos em que mexeu: onde parou ou o desafio prático (as notas das avaliações ficam na aba Avaliações).
-		Set<String> slugs = new LinkedHashSet<>(e.progresso().keySet());
-		slugs.addAll(e.desafios().keySet());
+		// Os títulos em que mexeu: onde parou (as notas das avaliações ficam na aba Avaliações).
 		List<ConteudoFeito> conteudos = new ArrayList<>();
-		for (String slug : slugs) {
-			ConteudoNoMapa conteudo = mapa.get(slug);
+		for (Map.Entry<String, Progresso> onde : e.progresso().entrySet()) {
+			ConteudoNoMapa conteudo = mapa.get(onde.getKey());
 			if (conteudo != null) {
-				conteudos.add(conteudoFeito(conteudo, e.progresso().get(slug), instante(e.desafios().get(slug))));
+				conteudos.add(conteudoFeito(conteudo, onde.getValue()));
 			}
 		}
 		conteudos.sort(Comparator.comparing(ConteudoFeito::quando, Comparator.nullsLast(Comparator.reverseOrder())));
@@ -91,14 +86,11 @@ class FichasDosLideres {
 	 * Onde parou e quanto já fez: as aulas antes da atual contam como vistas (o portal segue em ordem)
 	 * e a atual entra pela parte assistida. Terminado é 100, mesmo revendo; antes disso, no máximo 99.
 	 */
-	static ConteudoFeito conteudoFeito(ConteudoNoMapa conteudo, Progresso p, Instant desafioEm) {
+	static ConteudoFeito conteudoFeito(ConteudoNoMapa conteudo, Progresso p) {
 		int total = conteudo.aulas().size();
-		Instant quando = Stream.of(p == null ? null : instante(p.quando()), desafioEm)
-			.filter(Objects::nonNull)
-			.max(Comparator.naturalOrder())
-			.orElse(null);
-		if (p == null || total == 0) {
-			return new ConteudoFeito(conteudo.nome(), conteudo.categoria(), null, 0, total, 0, false, null, quando, desafioEm);
+		Instant quando = instante(p.quando());
+		if (total == 0) {
+			return new ConteudoFeito(conteudo.nome(), conteudo.categoria(), null, 0, total, 0, false, null, quando);
 		}
 		int indice = 0;
 		for (int i = 0; i < total; i++) {
@@ -113,7 +105,7 @@ class FichasDosLideres {
 		double fracao = duracao > 0 ? Math.clamp(segundos / duracao, 0, 1) : 0;
 		int parte = concluido ? 100 : (int) Math.min(99, Math.round(100 * (indice + fracao) / total));
 		return new ConteudoFeito(conteudo.nome(), conteudo.categoria(), conteudo.aulas().get(indice).nome(), indice + 1, total, parte,
-				concluido, instante(p.dataDaConclusao()), quando, desafioEm);
+				concluido, instante(p.dataDaConclusao()), quando);
 	}
 
 	private static List<String> nomes(List<String> slugs, Map<String, ConteudoNoMapa> mapa) {

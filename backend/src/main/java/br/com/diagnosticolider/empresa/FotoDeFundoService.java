@@ -92,16 +92,14 @@ public class FotoDeFundoService {
 	}
 
 	/**
-	 * A foto para as telas (null sem foto). Com bucket, o endereço é assinado e o navegador baixa
-	 * direto dele; no disco (desenvolvimento), o backend serve.
+	 * A foto para as telas (null sem foto): o endereço assinado do bucket, que o navegador baixa direto.
 	 */
 	public MarcaEmpresa.Foto foto(Tipo tipo, Empresa empresa) {
 		if (empresa == null || !tipo.de(empresa).existe()) {
 			return null;
 		}
 		FotoDaEmpresa f = tipo.de(empresa);
-		String url = armazenamento.urlDireta(caminho(tipo, empresa.getId(), f.getVersao()))
-			.orElseGet(() -> "/api/public/empresas/" + empresa.getId() + "/" + tipo.nome + "-v" + f.getVersao() + ".jpg");
+		String url = armazenamento.urlDireta(caminho(tipo, empresa.getId(), f.getVersao()));
 		return new MarcaEmpresa.Foto(url, f.getLargura(), f.getAltura(), f.getFocoX(), f.getFocoY());
 	}
 
@@ -137,14 +135,6 @@ public class FotoDeFundoService {
 	@Transactional
 	public void remover(Tipo tipo, Long empresaId) {
 		apagarDepoisDoCommit(tipo, empresaId, tipo.de(buscar(empresaId)).remover());
-	}
-
-	/** Só a versão atual é servida: um endereço antigo responde 404. */
-	@Transactional(readOnly = true)
-	public Optional<byte[]> ler(Tipo tipo, Long empresaId, int versao) {
-		return empresas.findById(empresaId)
-			.filter(e -> tipo.de(e).existe() && tipo.de(e).getVersao() == versao)
-			.flatMap(e -> armazenamento.ler(caminho(tipo, empresaId, versao)));
 	}
 
 	private Empresa buscar(Long empresaId) {

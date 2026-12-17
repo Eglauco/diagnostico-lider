@@ -29,11 +29,12 @@ import br.com.diagnosticolider.conteudos.Conteudo;
  * e um próximo passo só.
  *
  * <p>
- * Segue o que a pesquisa encontrou sobre resumos que não cansam: semana vazia não gera e-mail, semana em
- * pausa também não, nada de destacar semana perdida nem de comparar com outras pessoas, e quem não entra há
+ * Segue o que a pesquisa encontrou sobre resumos que não cansam: semana vazia não gera e-mail, nada de
+ * destacar semana perdida nem de comparar com outras pessoas, e quem não entra há
  * 1 mês passa a receber o resumo uma vez por mês, com 2 meses recebe a pergunta "Ainda quer receber?" e com 3
- * meses o resumo para sozinho até a pessoa voltar. A primeira semana e a volta da pausa têm texto próprio, e o
- * e-mail não leva nota nem pista da faixa do diagnóstico (a caixa de e-mail corporativa é da empresa).
+ * meses o resumo para sozinho até a pessoa voltar. A primeira semana tem texto próprio, e o e-mail não leva
+ * nota nem pista da faixa do diagnóstico (a caixa de e-mail corporativa é da empresa). A meta da semana, as
+ * pausas e as semanas no ritmo saíram em 15/12/2026.
  */
 @Component
 public class ResumoSemanal {
@@ -78,8 +79,7 @@ public class ResumoSemanal {
 
 	/** O que o modelo do e-mail recebe (a variável "a" do sua-semana.html). */
 	public record Modelo(String assunto, String preheader, String primeiroNome, String periodo, String titulo, String subtitulo,
-			String comparacao, boolean estudo, int porcentagem, String barra, List<Dia> dias, String diasTexto, String constancia,
-			List<Item> feitos, List<Item> paraVoce, String maisNoSino, Acao acao, String horario, String dica, String aviso,
+			String comparacao, boolean estudo, List<Dia> dias, String diasTexto, List<Item> feitos, List<Item> paraVoce, String maisNoSino, Acao acao, String horario, String dica, String aviso,
 			boolean perguntar, String linkContinuar, String linkPausar, String linkJornada, String linkSino,
 			String linkPreferencias, String linkDescadastro, String portal) {
 	}
@@ -141,10 +141,8 @@ public class ResumoSemanal {
 		String jornada = urlPublica + ProdutoresDeAvisos.JORNADA;
 		String descadastro = portal + "/descadastro?t=" + sino.token();
 
-		// O número da semana: o tempo de estudo, a meta e os dias.
+		// O número da semana: o tempo de estudo e os dias.
 		int minutos = passada == null ? 0 : passada.minutosRedondos();
-		int meta = passada == null ? SemanasDoLider.META_PADRAO : passada.meta();
-		boolean cumpriu = passada != null && passada.situacao() == SemanasDoLider.Situacao.NO_RITMO;
 		boolean estudo = minutos > 0;
 		List<Dia> dias = new ArrayList<>(7);
 		List<String> comEstudo = new ArrayList<>();
@@ -163,20 +161,7 @@ public class ResumoSemanal {
 								+ CertificadosDoPortal.juntar(comEstudo) + ".";
 		String comparacao = estudo ? comparacao(ritmo, minutos) : null;
 
-		// A constância (se a pessoa não escondeu a contagem) e o marco que a semana cruzou.
-		boolean contagem = !r.estado().jornada().contagemOculta();
-		int antes = ritmo.noRitmoAntesDaPassada();
-		int ateDomingo = antes + (cumpriu ? 1 : 0);
-		String constancia = null;
-		Integer marco = null;
-		if (contagem && ateDomingo > 0) {
-			Integer proximo = SemanasDoLider.MARCOS.stream().filter(m -> m > ateDomingo).findFirst().orElse(null);
-			constancia = (ateDomingo == 1 ? "1 semana" : ateDomingo + " semanas") + " no ritmo"
-					+ (proximo == null ? "." : ". O próximo marco é " + proximo + " semanas.");
-			marco = SemanasDoLider.MARCOS.stream().filter(m -> m > antes && m <= ateDomingo).findFirst().orElse(null);
-		}
-
-		List<Item> feitos = feitos(r, inicio, fim, marco, jornada);
+		List<Item> feitos = feitos(r, inicio, fim, jornada);
 		List<Item> paraVoce = new ArrayList<>();
 		sino.paraVoce().forEach(a -> paraVoce.add(item(a)));
 		if (sino.novidade() != null && paraVoce.size() < AvisosDoPortal.NO_RESUMO) {
@@ -193,15 +178,10 @@ public class ResumoSemanal {
 			.max(Instant::compareTo)
 			.orElse(r.agora());
 		long semanasSemEntrar = ChronoUnit.DAYS.between(ultimaVez, r.agora()) / 7;
-		// A volta da pausa: a semana que acabou foi de pausa e hoje não é mais (o primeiro resumo depois dela).
-		boolean pausadoHoje = SemanasDoLider.pausaDe(r.estado().jornada().pausas(), hoje).isPresent();
-		boolean volta = !pausadoHoje && passada != null && passada.situacao() == SemanasDoLider.Situacao.PAUSA;
-		// A primeira semana: o primeiro resumo de uma conta nova (sem comparação nem contagem de antes).
-		boolean primeira = !volta && ultimo.isEmpty() && r.contaDesde() != null
-				&& !r.contaDesde().isBefore(inicio.minus(7, ChronoUnit.DAYS));
-		if (volta || primeira) {
+		// A primeira semana: o primeiro resumo de uma conta nova (sem comparação com antes).
+		boolean primeira = ultimo.isEmpty() && r.contaDesde() != null && !r.contaDesde().isBefore(inicio.minus(7, ChronoUnit.DAYS));
+		if (primeira) {
 			comparacao = null;
-			constancia = null;
 		}
 		// Sem entrar há 1 mês: o resumo passa a sair uma vez por mês.
 		boolean mensal = semanasSemEntrar >= SEMANAS_PARA_MENSAL && ultimo.isPresent()
@@ -210,42 +190,29 @@ public class ResumoSemanal {
 		if (!sino.ligado()) {
 			pular = ResumoSemanalPortal.Motivo.DESLIGADO;
 		}
-		else if (pausadoHoje) {
-			pular = ResumoSemanalPortal.Motivo.PAUSA;
-		}
 		else if (semanasSemEntrar >= SEMANAS_PARA_PAUSAR) {
 			pular = ResumoSemanalPortal.Motivo.INATIVA;
 		}
 		else if (mensal) {
 			pular = ResumoSemanalPortal.Motivo.MENSAL;
 		}
-		else if (!atividade && !novidade && !volta) {
+		else if (!atividade && !novidade) {
 			pular = ResumoSemanalPortal.Motivo.SEM_ATIVIDADE;
 		}
 
 		String titulo;
 		String subtitulo;
 		String assunto;
-		String recomece = "Recomece no seu ritmo: um passo curto já conta.";
-		if (volta) {
-			titulo = "Bom te ver de volta";
-			subtitulo = contagem && antes > 0
-					? "Suas " + (antes == 1 ? "1 semana" : antes + " semanas") + " no ritmo estão guardadas. " + recomece : recomece;
-			assunto = "Bom te ver de volta ao Portal do Líder";
-		}
-		else if (primeira) {
+		if (primeira) {
 			titulo = "Sua primeira semana no portal";
-			String suaMeta = "Sua meta é de " + ProdutoresDeAvisos.tempo(meta) + " por semana";
-			subtitulo = estudo && cumpriu ? "Meta cumprida logo na primeira semana."
-					: estudo ? "Um bom começo. " + suaMeta + ", no seu ritmo." : suaMeta + ". Comece quando puder, no seu ritmo.";
+			subtitulo = estudo ? "Um bom começo, no seu ritmo." : "Comece quando puder, no seu ritmo: uma aula curta já conta.";
 			assunto = estudo ? "Sua primeira semana: " + ProdutoresDeAvisos.tempo(minutos) + " de estudo"
 					: "Sua primeira semana no Portal do Líder";
 		}
 		else if (estudo) {
 			titulo = ProdutoresDeAvisos.tempo(minutos) + " de estudo";
-			subtitulo = cumpriu ? "Meta da semana cumprida: " + ProdutoresDeAvisos.tempo(meta) + "."
-					: "Sua meta é de " + ProdutoresDeAvisos.tempo(meta) + " por semana. Esta semana começa agora, no seu ritmo.";
-			assunto = "Sua semana: " + (cumpriu ? "meta cumprida, " : "") + ProdutoresDeAvisos.tempo(minutos) + " de estudo";
+			subtitulo = "Esta semana começa agora, no seu ritmo.";
+			assunto = "Sua semana: " + ProdutoresDeAvisos.tempo(minutos) + " de estudo";
 		}
 		else if (novidade) {
 			titulo = "Chegou algo para você";
@@ -277,11 +244,9 @@ public class ResumoSemanal {
 
 		Horario horario = horario(r.estado().jornada().horario());
 		Acao acao = proximoPasso(r, sino, jornada);
-		int porcentagem = estudo ? Math.max(6, Math.min(100, Math.round(minutos * 100f / Math.max(1, meta)))) : 0;
-		String barra = ProdutoresDeAvisos.tempo(minutos) + " de " + ProdutoresDeAvisos.tempo(meta) + (cumpriu ? ", meta cumprida" : "");
 
 		Modelo modelo = new Modelo(assunto, preheader, primeiroNome(pessoa.nome()), periodo(segunda, domingo), titulo, subtitulo,
-				comparacao, estudo, porcentagem, barra, List.copyOf(dias), diasTexto, constancia, feitos, List.copyOf(paraVoce),
+				comparacao, estudo, List.copyOf(dias), diasTexto, feitos, List.copyOf(paraVoce),
 				maisNoSino, acao, horario.texto(), estudo ? horario.dica() : null, aviso,
 				semanasSemEntrar >= SEMANAS_PARA_PERGUNTAR, descadastro + "&continuar=1", descadastro, jornada, portal + "/avisos",
 				portal + "/avisos/preferencias", descadastro, portal);
@@ -322,13 +287,9 @@ public class ResumoSemanal {
 		return null;
 	}
 
-	/** O que a pessoa fez na semana: o marco, os certificados abertos, o que concluiu e as avaliações. */
-	private static List<Item> feitos(RetratoDoLider.Retrato r, Instant inicio, Instant fim, Integer marco, String jornada) {
+	/** O que a pessoa fez na semana: os certificados abertos, o que concluiu e as avaliações. */
+	private static List<Item> feitos(RetratoDoLider.Retrato r, Instant inicio, Instant fim, String jornada) {
 		List<Item> feitos = new ArrayList<>();
-		if (marco != null) {
-			feitos.add(new Item("Marco", marco + " semanas no ritmo: " + ProdutoresDeAvisos.nomeDoMarco(marco) + " de constância.",
-					null));
-		}
 		for (CertificadosDoPortal.Certificado c : r.certificados()) {
 			if (c.codigo() != null && dentro(c.concluidoEm(), inicio, fim)) {
 				feitos.add(new Item("Certificado", c.nome(), null));
@@ -368,13 +329,15 @@ public class ResumoSemanal {
 	/**
 	 * Um aviso do sino no e-mail: o título leva ao lugar certo no portal. A caixa de e-mail corporativa é
 	 * administrada pela empresa: o e-mail não leva nota, questões erradas nem pista da faixa do diagnóstico (o
-	 * "Indicado para o seu diagnóstico" fica só no portal).
+	 * "Indicado para o seu diagnóstico" fica só no portal). Pelo mesmo motivo, o que se escreve na comunidade não
+	 * sai do portal: o e-mail leva só o título do aviso.
 	 */
 	private Item item(AvisosDoPortal.Aviso a) {
 		String link = a.link() != null ? urlPublica + a.link()
 				: a.conteudo() != null ? urlPublica + "/portal-lider?t=" + a.conteudo() : urlPublica + "/portal-lider/avisos";
 		return switch (TipoDeAviso.valueOf(a.tipo())) {
 			case NOVIDADE -> new Item("Novo no portal", a.titulo(), link);
+			case COMUNIDADE -> new Item(a.titulo(), "Entre na comunidade para ler.", link);
 			case REVISAO -> new Item(a.titulo(), "Uma revisão rápida, uns dias depois da avaliação, ajuda a fixar o que você estudou.",
 					link);
 			default -> new Item(a.titulo(), a.texto(), link);
@@ -484,7 +447,6 @@ public class ResumoSemanal {
 		}
 		return switch (pular) {
 			case DESLIGADO -> "O resumo está desligado: este e-mail não sai. É assim que ele ficaria.";
-			case PAUSA -> "Você está numa pausa da Minha jornada: o resumo não sai até a pausa acabar.";
 			case INATIVA -> "Como você não entra no portal há mais de 3 meses, o resumo está pausado. Ele volta sozinho quando você entrar.";
 			case MENSAL -> "Como você não entra no portal há mais de 1 mês, o resumo passou a sair uma vez por mês. Ele volta a ser semanal quando você entrar.";
 			case SEM_ATIVIDADE -> "Nesta semana não houve estudo nem novidades para você, então o resumo não sairia. Semanas assim não geram e-mail.";
@@ -514,7 +476,6 @@ public class ResumoSemanal {
 		linha(t, a.subtitulo());
 		linha(t, a.comparacao());
 		linha(t, a.diasTexto());
-		linha(t, a.constancia());
 		if (!a.feitos().isEmpty()) {
 			t.append("\nNA SUA SEMANA\n");
 			a.feitos().forEach(f -> t.append("- ").append(f.rotulo()).append(": ").append(f.texto()).append('\n'));
@@ -543,7 +504,7 @@ public class ResumoSemanal {
 			t.append("Prefiro pausar: ").append(a.linkPausar()).append('\n');
 		}
 		t.append("\n--\nEste resumo é só seu. Sua empresa acompanha o uso do portal (conteúdos, tempo de estudo e notas), ")
-			.append("mas não vê a sua meta, as suas pausas nem os seus avisos.\n");
+			.append("mas não vê o seu horário de estudo nem os seus avisos.\n");
 		t.append("Mudar avisos e e-mails: ").append(a.linkPreferencias()).append('\n');
 		t.append("Parar de receber este resumo: ").append(a.linkDescadastro()).append('\n');
 		return t.toString();

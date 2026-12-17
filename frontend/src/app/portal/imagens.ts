@@ -60,9 +60,15 @@ export function focoDaFoto(src: string | null | undefined): string | null {
   return src ? (REGISTRO.get(chaveDe(src))?.foco ?? null) : null;
 }
 
-/** As fotos e os vídeos do portal vêm de fora: a conexão já abre antes da primeira imagem. */
-export function preconectar(documento: Document): void {
-  for (const origem of ['https://images.unsplash.com', 'https://videos.pexels.com']) preconectarA(documento, origem);
+/**
+ * As capas dos conteúdos de exemplo do Portal do Gestor ("arquivo:exemplo-{id}"): a do conteúdo publicado
+ * com o mesmo id. Sem ele, a imagem fica vazia e o fundo do cartão aparece (nada vem de fora da S3).
+ */
+export function registrarExemplos(titulos: readonly { id: string; foto: string | null }[]): void {
+  for (const t of titulos) {
+    const real = t.foto ? REGISTRO.get(chaveDe(t.foto)) : undefined;
+    if (real) REGISTRO.set(`arquivo:exemplo-${t.id}`, real);
+  }
 }
 
 function preconectarA(documento: Document, origem: string): void {
@@ -80,8 +86,6 @@ const VAZIA = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAI
  * Carregador do NgOptimizedImage para o portal, pelo começo do endereço:
  * - "arquivo:…": as imagens enviadas no painel, no menor tamanho que cobre a tela. Num recorte mais
  *   estreito que a foto (o pôster 7:10 de uma capa 16:9), pede uma maior, porque o recorte usa a altura.
- * - "photo-…": as fotos de exemplo, do Unsplash no tamanho certo (aceita os parâmetros do imgix).
- * - miniaturas do Vimeo: troca o tamanho no próprio endereço.
  * - o resto (o logo em public/) passa direto.
  */
 export function carregarImagem(config: ImageLoaderConfig): string {
@@ -96,23 +100,12 @@ export function carregarImagem(config: ImageLoaderConfig): string {
     const escolhido = imagem.tamanhos.find(([largura]) => largura >= precisa) ?? imagem.tamanhos[imagem.tamanhos.length - 1];
     return escolhido[1];
   }
-  if (src.includes('vimeocdn.com/video/')) {
-    return src.replace(/-d_\d+(x\d+)?/, `-d_${Math.min(1920, width ?? 640)}`);
-  }
-  if (!src.startsWith('photo-')) return src;
-  const [id, extras = ''] = src.split('?');
-  const parametros = new URLSearchParams(extras);
-  parametros.set('auto', 'format');
-  if (!parametros.has('fit')) parametros.set('fit', 'crop');
-  if (!parametros.has('crop')) parametros.set('crop', 'entropy');
-  parametros.set('q', '72');
-  parametros.set('w', String(width ?? 960));
-  return `https://images.unsplash.com/${id}?${parametros}`;
+  return src;
 }
 
 /**
  * Põe o ponto de foco de uma imagem enviada no painel no recorte (object-position): a mesma capa
- * aparece em 16:9, 21:9 e 7:10 sem cortar o rosto. Nas fotos de exemplo, não faz nada.
+ * aparece em 16:9, 21:9 e 7:10 sem cortar o rosto.
  */
 @Directive({
   selector: 'img[focoDe]',

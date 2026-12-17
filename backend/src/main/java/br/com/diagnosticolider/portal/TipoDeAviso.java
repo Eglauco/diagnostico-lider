@@ -30,8 +30,11 @@ enum TipoDeAviso {
 	/** Faz 3 meses do diagnóstico: quando o convite chegar, vale medir a curva de novo. */
 	MEDIR(Categoria.RITMO, AoResolver.OCULTAR, Duration.ofDays(90)),
 
-	/** Um marco de semanas no ritmo (4, 12, 26, 52, 104). */
-	MARCO(Categoria.RITMO, AoResolver.NADA, Duration.ofDays(30)),
+	/**
+	 * Um marco de semanas no ritmo (4, 12, 26, 52, 104). Saiu com a meta da semana em 15/12/2026: fica para ler
+	 * os avisos que já estavam no sino, que se resolvem sozinhos (o produtor não deseja mais nenhum).
+	 */
+	MARCO(Categoria.RITMO, AoResolver.OCULTAR, Duration.ofDays(30)),
 
 	/** O resumo da semana que acabou (o mesmo do e-mail "Sua semana"); o da semana seguinte toma o lugar. */
 	SEMANA(Categoria.RITMO, AoResolver.OCULTAR, Duration.ofDays(7)),
@@ -46,12 +49,24 @@ enum TipoDeAviso {
 	NOVO_MODULO(Categoria.NOVIDADES, AoResolver.OCULTAR, Duration.ofDays(30)),
 
 	/** Um conteúdo que estreia em breve. Estreou: sai do sino (a novidade e a estreia tomam o lugar). */
-	EM_BREVE(Categoria.NOVIDADES, AoResolver.OCULTAR, null);
+	EM_BREVE(Categoria.NOVIDADES, AoResolver.OCULTAR, null),
+
+	/**
+	 * A Store: um pedido mudou (confirmado, a caminho, entregue, recusado) ou um item do "Avise-me" abriu. Nasce
+	 * de um fato, não do retrato do líder: nenhum produtor o resolve, ele só vence.
+	 */
+	LOJA(Categoria.ESSENCIAIS, AoResolver.NADA, Duration.ofDays(60)),
+
+	/**
+	 * A Comunidade: uma resposta numa conversa da pessoa ou numa que ela segue, ou uma conversa nova num conteúdo
+	 * que ela segue. Nasce de um fato (no máximo um por conversa e por dia): nenhum produtor o resolve, ele só vence.
+	 */
+	COMUNIDADE(Categoria.COMUNIDADE, AoResolver.NADA, Duration.ofDays(30));
 
 	/** O que a pessoa liga e desliga no sino. As essenciais aparecem sempre. */
 	enum Categoria {
 
-		ESSENCIAIS(false), REVISOES(true), RITMO(true), NOVIDADES(true);
+		ESSENCIAIS(false), REVISOES(true), RITMO(true), NOVIDADES(true), COMUNIDADE(true);
 
 		private final boolean opcional;
 

@@ -14,7 +14,7 @@ const ORDENS = [
 ];
 
 /**
- * Navegar por tema: os filtros (tema, categoria e ordem) ficam na URL e a grade mostra o resultado. Com
+ * Temas: os filtros (tema, categoria e ordem) ficam na URL e a grade mostra o resultado. Com
  * ?colecao=, mostra só os títulos daquela coleção em destaque (o "Ver tudo" da faixa).
  */
 @Component({
@@ -29,7 +29,7 @@ const ORDENS = [
           <button type="button" class="pl-escolha-botao" (click)="filtrar('colecao', '')">Ver todos os temas</button>
         </div>
       } @else {
-        <h1>Navegar por tema</h1>
+        <h1>Temas</h1>
       }
       <div class="pl-filtros">
         <label for="pl-filtro-tema">Escolha o que ver</label>

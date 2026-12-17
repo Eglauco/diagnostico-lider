@@ -1,28 +1,37 @@
 import { NgOptimizedImage } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
 import { Component, computed, DestroyRef, DOCUMENT, effect, ElementRef, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
 import { armazenamento, telaQueCombina, vibrar } from '../../compartilhado/util';
-import { TITULOS_DE_EXEMPLO } from '../catalogo-exemplo';
 import { Icone } from '../icone';
-import { preconectar } from '../imagens';
+import { ImagemDoCatalogo, registrarImagens } from '../imagens';
 import { ContaPortal, ConviteDoPortal } from './conta-portal';
 import { FluxoDeAcesso, ModoDeAcesso, SENHA_MINIMA } from './fluxo-de-acesso';
 import { destinoSeguro } from './guardas';
 
 export const ULTIMO_EMAIL = 'portal:email';
 
+/** As capas dos conteúdos publicados (na S3), que o portal entrega antes do login: só as imagens. */
+interface CapasDaEntrada {
+  capas: string[];
+  imagens: ImagemDoCatalogo[];
+}
+
 /**
- * O fundo: capas em fileiras, cada uma começando num ponto. As 11 capas aparecem duas vezes: a
- * fileira anda metade da largura e volta ao mesmo desenho, sem emenda (11 capas cobrem até uma tela
- * de 3.400 px). É só imagem, e quem ainda não entrou não lê o catálogo: são as fotos do exemplo.
+ * O fundo: capas em fileiras, cada uma começando num ponto. Cada fileira tem 11 capas (cobrem até uma
+ * tela de 3.400 px; com menos conteúdos, elas se repetem) e aparece duas vezes: anda metade da largura
+ * e volta ao mesmo desenho, sem emenda. Sem conteúdo publicado, fica só o fundo escuro.
  */
-const CAPAS = TITULOS_DE_EXEMPLO.filter((t) => t.selo !== 'Em breve').map((t) => t.foto);
-const MURAL = Array.from({ length: 7 }, (_, f) => {
-  const inicio = (f * 7) % CAPAS.length;
-  const fileira = [...CAPAS.slice(inicio), ...CAPAS.slice(0, inicio)].slice(0, 11);
-  return { fotos: [...fileira, ...fileira], segundos: 120 + f * 17 };
-});
+function montarMural(capas: readonly string[]): { fotos: string[]; segundos: number }[] {
+  if (!capas.length) return [];
+  return Array.from({ length: 7 }, (_, f) => {
+    const inicio = (f * 7) % capas.length;
+    const roda = [...capas.slice(inicio), ...capas.slice(0, inicio)];
+    const fileira = Array.from({ length: 11 }, (_, i) => roda[i % roda.length]);
+    return { fotos: [...fileira, ...fileira], segundos: 120 + f * 17 };
+  });
+}
 
 /**
  * A entrada do Portal do Líder, em três modos (o da rota): entrar com e-mail e senha; criar o acesso
@@ -68,7 +77,9 @@ export class AcessoPagina {
 
   /** No celular, a faixa do alto pede só cinco fileiras; no computador, o mural da tela toda, sete. */
   private readonly telaLarga = telaQueCombina('(min-width: 740px)');
-  protected readonly mural = computed(() => (this.telaLarga() ? MURAL : MURAL.slice(0, 5)));
+  private readonly capas = signal<string[]>([]);
+  private readonly muralInteiro = computed(() => montarMural(this.capas()));
+  protected readonly mural = computed(() => (this.telaLarga() ? this.muralInteiro() : this.muralInteiro().slice(0, 5)));
   protected readonly casas = [0, 1, 2, 3, 4, 5];
   protected readonly senhaMinima = SENHA_MINIMA;
 
@@ -87,7 +98,15 @@ export class AcessoPagina {
   protected readonly parametros = computed(() => ({ email: this.f.email().trim() || null, volta: this.volta() ?? null }));
 
   constructor() {
-    preconectar(this.documento);
+    inject(HttpClient)
+      .get<CapasDaEntrada>('/api/public/portal/capas')
+      .subscribe({
+        next: ({ capas, imagens }) => {
+          registrarImagens(imagens, this.documento);
+          this.capas.set(capas);
+        },
+        error: () => this.capas.set([]),
+      });
     // O fundo escuro vale para a página toda (inclusive além da rolagem), como no portal.
     const raiz = this.documento.documentElement;
     raiz.classList.add('portal-escuro');

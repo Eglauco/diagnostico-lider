@@ -14,6 +14,11 @@ Visão geral, estrutura, API e deploy: ver `README.md`. Regras do Angular: `fron
 - Contagens de líderes, diagnósticos, respostas e pessoas com ponto de milhar ("10.000"): na tela,
   o pipe `number` ou `numero()` de `frontend/src/app/compartilhado/formatos.ts`; no backend,
   `Numeros.milhar()` e, nos templates, `#numbers.formatInteger(n, 1, 'POINT')`.
+- **Todo arquivo fica na S3, nunca no banco** (decisão do dono, 16/12/2026). Imagens (capas, fotos, logomarcas,
+  fundos, perfis, as imagens dos itens da Store) e materiais das aulas vão para o bucket pelo `Armazenamento`
+  (`backend/.../arquivos/`); o banco guarda só a chave ou a versão do arquivo. Nada de bytes, base64 ou
+  `data:` no banco, nada de imagem servida de fora (Unsplash, Pexels, CDN do Vimeo) e nada de gravar no disco
+  do servidor. A exceção são os vídeos: as aulas e os trailers são links do Vimeo, que é quem toca o vídeo.
 
 ## Identidade visual
 
@@ -28,10 +33,32 @@ Visão geral, estrutura, API e deploy: ver `README.md`. Regras do Angular: `fron
   `frontend/src/app/compartilhado/entrada-telefone.ts` e `backend/.../compartilhado/Telefones.java`.
 - A regra do e-mail (o que falta: @, domínio, final `.com.br`) também: `frontend/src/app/compartilhado/email.ts`
   e `backend/.../compartilhado/Emails.java`.
-- As contas da semana da Minha jornada (meta, semanas no ritmo, marcos e o "1 h 20 min") também:
+- As contas da semana da Minha jornada (o tempo de estudo de cada dia e de cada semana e o "1 h 20 min") também:
   `frontend/src/app/portal/jornada/contas-da-jornada.ts` e `backend/.../portal/SemanasDoLider.java`
-  (com `tempo()` e `nomeDoMarco()` em `ProdutoresDeAvisos.java`), porque o sino e o e-mail "Sua semana"
-  saem do servidor e precisam dizer o mesmo que a tela.
+  (com `tempo()` em `ProdutoresDeAvisos.java`), porque o sino e o e-mail "Sua semana"
+  saem do servidor e precisam dizer o mesmo que a tela. A meta da semana saiu em 15/12/2026.
+- As larguras da foto do Meu perfil (128 e 480 px, JPEG) também: `LARGURAS_DA_FOTO` em
+  `frontend/src/app/portal/perfil/preparar-foto.ts` e em `backend/.../portal/PerfilDoPortal.java`, porque o
+  navegador recorta e reduz a foto e o servidor recusa qualquer outra largura.
+- As larguras das fotos dos itens da Store (480 e 1.200 px, JPEG 4:3) também: `LARGURAS_DA_FOTO_DA_LOJA` em
+  `frontend/src/app/admin/loja/fotos-do-item.ts` e `LARGURAS` em `backend/.../loja/ArquivosDaLoja.java`, pelo mesmo motivo
+  (e em `scripts/fotos-da-loja/gerar.mjs`, que gera as fotos iniciais dos itens a partir dos desenhos).
+- Os conteúdos que um post da comunidade pode citar (publicados, sem os em breve, com aulas) também: `conteudos` em
+  `frontend/src/app/portal/comunidade/comunidade-do-portal.ts` e `buscar()` em `backend/.../conteudos/CatalogoService.java`
+  (a busca do "Sobre qual conteúdo" do Escrever), com `citavel()` no mesmo arquivo (o servidor confere ao publicar).
+- As cores das iniciais (8 tons e a conta sobre o texto) também: `CORES` e `corDe()` em
+  `frontend/src/app/portal/ranking/dados-do-ranking.ts` e `CORES` e `cor()` em `backend/.../comunidade/RegrasDaComunidade.java`
+  (a comunidade manda a cor de cada líder, calculada sobre o código do perfil).
+- O crédito da Store (10 pontos do ranking = 1 crédito) também: `PONTOS_POR_CREDITO` em `backend/.../portal/ContasDosPontos.java` e o
+  texto "Cada 10 pontos viram 1 crédito" nas telas do ranking e da Store.
+- Os motivos de uma denúncia da comunidade (ids, nomes, prazo da revisão, os graves que escondem de todos na hora e o
+  "só para perfis") também: `MOTIVOS` em `frontend/src/app/portal/comunidade/motivos-da-denuncia.ts` e
+  `MotivoDaDenuncia` em `backend/.../comunidade/MotivoDaDenuncia.java` (e o check `motivo` de `comunidade_denuncia`).
+- O limite de 300 caracteres da Pergunta de segunda e da pergunta para começar de cada conteúdo também:
+  `LIMITE_DA_PERGUNTA_DE_SEGUNDA` em `frontend/src/app/admin/comunidade/dados-do-painel-da-comunidade.ts` e `TEXTO` em
+  `backend/.../comunidade/PerguntasDeSegunda.java`; `LIMITE_DA_PERGUNTA_PARA_COMECAR` em
+  `frontend/src/app/admin/conteudos/conteudos-api.ts` e `PERGUNTA_PARA_COMECAR` em `backend/.../conteudos/ConteudoAdminService.java`
+  (e as colunas `varchar(300)` da V39).
 
 ## Rodando nesta máquina
 
