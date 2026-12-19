@@ -63,7 +63,7 @@ class LojaAdminController {
 			@RequestParam(required = false) Long item, @RequestParam(required = false) Long empresa) {
 		return ResponseEntity.ok()
 			.contentType(XLSX)
-			.header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename("pedidos-da-store.xlsx").build().toString())
+			.header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename("pedidos-da-loja.xlsx").build().toString())
 			.body(planilha.gerar(situacao, busca, item, empresa));
 	}
 

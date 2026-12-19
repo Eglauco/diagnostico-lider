@@ -23,7 +23,7 @@ class RegrasDaLojaTest {
 		ItemDaLoja i = new ItemDaLoja("item-de-teste", AGORA);
 		i.atualizar(new ItemDaLoja.Cadastro("Item de teste", "Um item para o teste", preco, "livro", entrega,
 				List.of("O que chega"), "Em até 2 dias úteis", "A equipe", null, null, "Até a confirmação",
-				List.of("Troca feita", "Confirmado", "Enviado", "Entregue"), 0, aprovacao, null, null, null, null, null, null), AGORA);
+				List.of("Pedido feito", "Confirmado", "Enviado", "Entregue"), 0, aprovacao, null, null, null, null, null, null), AGORA);
 		return i;
 	}
 
@@ -34,7 +34,7 @@ class RegrasDaLojaTest {
 	@Test
 	void limiteDoTrimestreMostraQuandoAbreDeNovo() {
 		String texto = RegrasDaLoja.limite(ItemDaLoja.Periodo.TRIMESTRE, List.of(pedido(Instant.parse("2026-11-10T12:00:00Z"))), HOJE);
-		assertThat(texto).isEqualTo("Você já trocou neste trimestre. De novo a partir de 1º de janeiro.");
+		assertThat(texto).isEqualTo("Você já pediu este item neste trimestre. De novo a partir de 1º de janeiro.");
 		assertThat(RegrasDaLoja.limite(ItemDaLoja.Periodo.TRIMESTRE, List.of(pedido(Instant.parse("2026-09-30T12:00:00Z"))), HOJE))
 			.isNull();
 	}
@@ -43,8 +43,8 @@ class RegrasDaLojaTest {
 	void limiteDoAnoESempre() {
 		List<PedidoDaLoja> em2026 = List.of(pedido(Instant.parse("2026-03-02T12:00:00Z")));
 		assertThat(RegrasDaLoja.limite(ItemDaLoja.Periodo.ANO, em2026, HOJE))
-			.isEqualTo("Você já trocou neste ano. De novo a partir de 1º de janeiro.");
-		assertThat(RegrasDaLoja.limite(ItemDaLoja.Periodo.SEMPRE, em2026, HOJE)).isEqualTo("Você já trocou este item em 2 de março.");
+			.isEqualTo("Você já pediu este item neste ano. De novo a partir de 1º de janeiro.");
+		assertThat(RegrasDaLoja.limite(ItemDaLoja.Periodo.SEMPRE, em2026, HOJE)).isEqualTo("Você já pediu este item em 2 de março.");
 		assertThat(RegrasDaLoja.limite(null, em2026, HOJE)).isNull();
 		assertThat(RegrasDaLoja.limite(ItemDaLoja.Periodo.SEMPRE, List.of(), HOJE)).isNull();
 	}
@@ -60,7 +60,7 @@ class RegrasDaLojaTest {
 	@Test
 	void tresTrocasPorMes() {
 		assertThat(RegrasDaLoja.limiteDoMes(2, HOJE)).isNull();
-		assertThat(RegrasDaLoja.limiteDoMes(3, HOJE)).isEqualTo("Você já fez 3 trocas neste mês. De novo a partir de 1º de janeiro.");
+		assertThat(RegrasDaLoja.limiteDoMes(3, HOJE)).isEqualTo("Você já fez 3 pedidos neste mês. De novo a partir de 1º de janeiro.");
 	}
 
 	@Test

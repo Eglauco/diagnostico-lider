@@ -3,8 +3,8 @@ import { Component, computed, input } from '@angular/core';
 import { COR_DA_STORE } from './dados-da-loja';
 
 /**
- * A prévia da página da dedicatória do livro autografado, na confirmação da troca: o nome que o líder escreve
- * aparece na hora, à mão. É o único desenho da Store que fica na tela, porque muda com o que a pessoa digita;
+ * A prévia da página da dedicatória do livro autografado, na confirmação do pedido: o nome que o líder escreve
+ * aparece na hora, à mão. É o único desenho da Loja que fica na tela, porque muda com o que a pessoa digita;
  * as fotos dos itens são JPEG na S3 (scripts/fotos-da-loja gera as iniciais com o mesmo traço). Decorativa:
  * o texto ao lado explica o que ela mostra.
  */
@@ -65,7 +65,7 @@ import { COR_DA_STORE } from './dados-da-loja';
   `,
 })
 export class PreviaDaDedicatoria {
-  /** O tom do fundo: o da Store. */
+  /** O tom do fundo: o da Loja. */
   protected readonly cor = COR_DA_STORE;
   /** O nome que o líder escreveu. */
   readonly nome = input('');

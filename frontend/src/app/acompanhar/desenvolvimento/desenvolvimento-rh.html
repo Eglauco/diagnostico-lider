@@ -60,7 +60,7 @@
 </nav>
 
 <div #topo class="topo-secao">
-  <!-- O período e o cargo não valem no ranking (o filtro é o mês), na Store (desde o início) nem na Comunidade (o mês). -->
+  <!-- O período e o cargo não valem no ranking (o filtro é o mês), na Loja (desde o início) nem na Comunidade (o mês). -->
   @if (comFiltro()) {
     <div class="mt-4 flex flex-wrap items-center justify-between gap-3 lg:hidden">
       <ng-container
@@ -119,7 +119,7 @@
       @case ('ranking') {
         <app-secao-ranking />
       }
-      @case ('store') {
+      @case ('loja') {
         <app-secao-store />
       }
       @case ('comunidade') {

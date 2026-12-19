@@ -111,8 +111,8 @@ app:
       # Quantos resumos por dia, no máximo (0: sem teto). No plano gratuito do Resend (100 e-mails por dia),
       # um teto deixa cota para o código de acesso e os PDFs; o resto sai no dia seguinte.
       teto: ${RESUMO_SEMANAL_TETO:0}
-  # Os e-mails dos pedidos da Store (a troca confirmada, o envio, a recusa e o cancelamento pela equipe).
-  # LOJA_EMAILS=false desliga só esses e-mails (o sino continua avisando): para testar trocas sem enviar.
+  # Os e-mails dos pedidos da Loja (o pedido confirmado, o envio, a recusa e o cancelamento pela equipe).
+  # LOJA_EMAILS=false desliga só esses e-mails (o sino continua avisando): para testar pedidos sem enviar.
   loja:
     emails: ${LOJA_EMAILS:true}
   # Primeiro usuário do painel: criado na subida só se a tabela de usuários estiver vazia.

@@ -61,7 +61,7 @@ class AgendadorDaLoja {
 	void boasVindas() {
 		Integer novas = transacao.execute(s -> movimentos.darBoasVindas(null, CreditosDaLoja.BOAS_VINDAS));
 		if (novas != null && novas > 0) {
-			log.info("Store: boas-vindas para {} conta(s)", novas);
+			log.info("Loja: boas-vindas para {} conta(s)", novas);
 		}
 	}
 
@@ -74,7 +74,7 @@ class AgendadorDaLoja {
 				transacao.executeWithoutResult(s -> lembrar(id, agora));
 			}
 			catch (RuntimeException e) {
-				log.warn("Store: o lembrete do pedido {} falhou", id, e);
+				log.warn("Loja: o lembrete do pedido {} falhou", id, e);
 			}
 		}
 	}
@@ -118,7 +118,7 @@ class AgendadorDaLoja {
 			apagados++;
 		}
 		if (apagados > 0) {
-			log.info("Store: endereço apagado em {} pedido(s)", apagados);
+			log.info("Loja: endereço apagado em {} pedido(s)", apagados);
 		}
 	}
 

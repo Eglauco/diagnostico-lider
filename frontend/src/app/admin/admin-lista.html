@@ -25,7 +25,14 @@
       </div>
     </header>
   } @else {
-    <h2 class="sr-only">Diagnóstico da empresa</h2>
+    <!-- A avaliação (convites, prazo, participação) em cima; o que os líderes responderam embaixo. -->
+    @if (empresa(); as e) {
+      <app-avaliacao-da-empresa [empresaId]="e.id" />
+    }
+    <div class="mt-14 mb-5">
+      <h2 class="display text-[30px] leading-[1.05] font-bold sm:text-[36px]">Diagnósticos</h2>
+      <p class="mt-2 max-w-2xl text-[16px] text-abeto-2">O que os líderes responderam: onde o grupo está na curva, as faixas e cada diagnóstico.</p>
+    </div>
   }
 
   @if (painel.error() && !dadosPainel()) {
@@ -399,10 +406,10 @@
               </button>
             } @else {
               <p class="text-[17px] font-semibold">Ninguém começou o diagnóstico ainda.</p>
-              <p class="mt-1 text-[15px] text-abeto-2">Mande o link para os líderes, ou os convites pela aba Líderes.</p>
+              <p class="mt-1 text-[15px] text-abeto-2">Mande o link da empresa para os líderes ou envie os convites em Convites e participação, no topo desta aba.</p>
               <div class="mt-4 flex flex-col justify-center gap-2 sm:flex-row">
                 <button type="button" class="botao-secundario" (click)="copiarLink()">{{ copiado() ? 'Link copiado' : 'Copiar link da empresa' }}</button>
-                <a routerLink="../lideres" class="botao-secundario">Abrir Líderes</a>
+                <a routerLink="../lideres" class="botao-secundario">Ver os líderes</a>
               </div>
             }
           </div>

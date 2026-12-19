@@ -161,10 +161,10 @@ class LojaDoLider {
 		Contexto c = contexto(pessoa);
 		ItemDaLoja achado = itens.findBySlug(pedido.item() == null ? "" : pedido.item())
 			.filter(ItemDaLoja::isVisivelNoPortal)
-			.orElseThrow(() -> new NaoEncontradoException("Este item não está mais na Store."));
+			.orElseThrow(() -> new NaoEncontradoException("Este item não está mais na Loja."));
 		ItemDaLoja item = itens.travar(achado.getId()).orElseThrow();
 		if (item.getSituacao() == ItemDaLoja.Situacao.EM_BREVE) {
-			throw conflito("em-breve", "Este item ainda não abriu para trocas.");
+			throw conflito("em-breve", "Este item ainda não abriu para pedidos.");
 		}
 		if (!c.trocas().ligadas()) {
 			throw conflito("consulta", textoDaConsulta(c.trocas()));
@@ -280,8 +280,8 @@ class LojaDoLider {
 		item.baixarEstoque();
 		movimentos.save(new MovimentoDeCreditos(pessoa.contaId(), MovimentoDeCreditos.Tipo.TROCA, -item.getPreco(), item.getNome(),
 				"Pedido " + p.getNumero(), p.getId(), agora, null, null));
-		operacoes.evento(p, EventoDoPedido.Tipo.CRIADO, 0, aprovacao ? "Troca feita; créditos reservados até a equipe confirmar"
-				: "Troca feita", agora, PedidosDaLoja.Autor.SISTEMA);
+		operacoes.evento(p, EventoDoPedido.Tipo.CRIADO, 0, aprovacao ? "Pedido feito; créditos reservados até a equipe confirmar"
+				: "Pedido feito", agora, PedidosDaLoja.Autor.SISTEMA);
 		if (naHora) {
 			for (int etapa = 1; etapa < p.getEtapas().size(); etapa++) {
 				operacoes.evento(p, EventoDoPedido.Tipo.ETAPA, etapa, p.getEtapas().get(etapa), agora, PedidosDaLoja.Autor.SISTEMA);
@@ -301,7 +301,7 @@ class LojaDoLider {
 					"Seus créditos ficam reservados até a equipe confirmar, até " + FormatosDaLoja.diaEMes(p.getPrevistoEm()) + ".");
 		}
 		else {
-			notificacoes.sino(p, "criado", "Troca feita: " + item.getNome(), proximoPasso(item, p));
+			notificacoes.sino(p, "criado", "Pedido feito: " + item.getNome(), proximoPasso(item, p));
 			confirmacao(conta, p, item);
 		}
 		Map<Long, OpcaoDoItem> porOpcao = opcao == null ? Map.of() : Map.of(opcao.getId(), opcao);
@@ -310,7 +310,7 @@ class LojaDoLider {
 		return new LojaDtos.TrocaFeita(feito, creditos.saldo(pessoa.contaId()));
 	}
 
-	/** O e-mail da troca confirmada (na hora ou quando a equipe aprova). */
+	/** O e-mail do pedido confirmado (na hora ou quando a equipe aprova). */
 	void confirmacao(ContasDaLoja.Conta conta, PedidoDaLoja p, ItemDaLoja item) {
 		boolean comLink = p.getSituacao() == PedidoDaLoja.Situacao.CONCLUIDO && item.getEntrega() == ItemDaLoja.Entrega.NA_HORA
 				&& item.getLinkDeEntrega() != null;
@@ -318,8 +318,8 @@ class LojaDoLider {
 		linhas.add(FormatosDaLoja.creditos(p.getPreco()));
 		linhas.add(PedidosDaLoja.detalhe(p));
 		linhas.add(item.getQuando());
-		notificacoes.email(conta, p, "Troca confirmada: " + item.getNome(), "Troca confirmada",
-				comLink ? "Sua troca está feita e o item já está liberado para você." : "Sua troca está confirmada. " + proximoPasso(item, p),
+		notificacoes.email(conta, p, "Pedido confirmado: " + item.getNome(), "Pedido confirmado",
+				comLink ? "Seu pedido foi feito e o item já está liberado para você." : "Seu pedido está confirmado. " + proximoPasso(item, p),
 				linhas, comLink ? "Abrir " + item.getNome() : null, comLink ? item.getLinkDeEntrega() : null);
 	}
 
@@ -382,7 +382,7 @@ class LojaDoLider {
 		}
 		ItemDaLoja item = itens.findBySlug(slug)
 			.filter(ItemDaLoja::isVisivelNoPortal)
-			.orElseThrow(() -> new NaoEncontradoException("Este item não está mais na Store."));
+			.orElseThrow(() -> new NaoEncontradoException("Este item não está mais na Loja."));
 		contas.mudarMeta(pessoa.contaId(), item.getId());
 	}
 
@@ -391,7 +391,7 @@ class LojaDoLider {
 		exigirLider(pessoa);
 		ItemDaLoja item = itens.findBySlug(slug)
 			.filter(ItemDaLoja::isVisivelNoPortal)
-			.orElseThrow(() -> new NaoEncontradoException("Este item não está mais na Store."));
+			.orElseThrow(() -> new NaoEncontradoException("Este item não está mais na Loja."));
 		if (ligado) {
 			contas.pedirAviso(pessoa.contaId(), item.getId(), clock.instant());
 		}
@@ -438,9 +438,9 @@ class LojaDoLider {
 
 	private static String textoDaConsulta(LojaDtos.Trocas t) {
 		return switch (t.motivo() == null ? "" : t.motivo()) {
-			case "equipe" -> "Contas da equipe do painel só consultam a Store.";
-			case "empresa" -> "As trocas abrem quando a sua empresa liberar. Seus créditos ficam guardados até lá.";
-			default -> "As trocas ainda não abriram. Seus créditos ficam guardados até lá.";
+			case "equipe" -> "Contas da equipe do painel só consultam a Loja.";
+			case "empresa" -> "Os pedidos abrem quando a sua empresa liberar. Seus créditos ficam guardados até lá.";
+			default -> "Os pedidos ainda não abriram. Seus créditos ficam guardados até lá.";
 		};
 	}
 
@@ -559,7 +559,7 @@ class LojaDoLider {
 	/** A Store é dos líderes; a equipe do painel consulta (as trocas ficam desligadas para ela). */
 	private static void exigirLider(PortalService.Pessoa pessoa) {
 		if (!pessoa.lider() && !pessoa.equipe()) {
-			throw RegraNegocioException.comStatus(HttpStatus.FORBIDDEN, "A Store é dos líderes que fizeram o diagnóstico.");
+			throw RegraNegocioException.comStatus(HttpStatus.FORBIDDEN, "A Loja é dos líderes que fizeram o diagnóstico.");
 		}
 	}
 

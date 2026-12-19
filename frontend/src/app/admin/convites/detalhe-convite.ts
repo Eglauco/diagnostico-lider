@@ -5,9 +5,22 @@ import { firstValueFrom } from 'rxjs';
 
 import { problemaDe } from '../../api/diagnostico-api';
 import { problemaTelefone } from '../../compartilhado/entrada-telefone';
-import { quando } from '../../compartilhado/formatos';
-import { API_ADMIN, CargoOpcao, ConviteItem, EventoConvite, SituacaoEntrega, TipoEventoConvite } from '../admin-modelos';
-import { CLASSE_STATUS, LinhaRevisao, mascarar, OUTRO_CARGO, paraEnvio, problemas, ROTULO_EVENTO, ROTULO_STATUS } from './convites';
+import { numero, quando } from '../../compartilhado/formatos';
+import { tempo } from '../../acompanhar/desenvolvimento/historico-do-lider';
+import { API_ADMIN, CargoOpcao, ConviteItem, EventoConvite, PortalDoLider, SituacaoEntrega, TipoEventoConvite } from '../admin-modelos';
+import {
+  CLASSE_STATUS,
+  LinhaRevisao,
+  mascarar,
+  OUTRO_CARGO,
+  paraEnvio,
+  problemas,
+  ROTULO_EVENTO,
+  ROTULO_ORIGEM,
+  ROTULO_STATUS,
+  tomDaAtividade,
+  ultimaAtividade,
+} from './convites';
 
 /** Eventos que pedem atenção (vermelho) e os que marcam progresso do líder (verde). */
 const ALERTA: TipoEventoConvite[] = ['FALHA_ENVIO', 'EMAIL_DEVOLVIDO', 'EMAIL_SPAM', 'INATIVADO'];
@@ -42,8 +55,9 @@ const TOM_ENVIO = {
 } as const;
 
 /**
- * Um convite por dentro: o link pessoal (para suporte), os dados (editáveis), a linha do tempo
- * da auditoria (criado, enviado, abriu, confirmou ou corrigiu, concluiu) e inativar/reativar.
+ * A ficha do líder (aba Líderes): os dados (editáveis), o diagnóstico (situação, link pessoal para
+ * suporte e o envio do convite), o Portal do Líder (acesso, estudo, créditos e pedidos), a linha do
+ * tempo da auditoria (criado, enviado, abriu, confirmou ou corrigiu, concluiu) e inativar/reativar.
  */
 @Component({
   selector: 'app-detalhe-convite',
@@ -54,8 +68,8 @@ const TOM_ENVIO = {
       <div class="flex flex-col">
         <header class="flex items-start justify-between gap-4 border-b border-linha px-5 pt-5 pb-4 sm:px-7 sm:pt-6">
           <div class="min-w-0">
-            <span class="inline-flex min-h-7 items-center rounded-full px-2.5 text-[13px] font-semibold" [class]="classe()">{{ rotulo() }}</span>
-            <h2 id="convite-titulo" class="display mt-2 text-[26px] leading-tight font-bold break-words">{{ convite().nome }}</h2>
+            <p class="rotulo text-abeto-2">Ficha do líder</p>
+            <h2 id="convite-titulo" class="display mt-1.5 text-[26px] leading-tight font-bold break-words">{{ convite().nome }}</h2>
             <p class="mt-0.5 text-[14px] break-all text-abeto-2">{{ convite().email }}</p>
           </div>
           <button type="button" class="-mt-1 -mr-2 grid size-11 shrink-0 place-items-center rounded-full text-abeto-2 hover:bg-nevoa hover:text-abeto" aria-label="Fechar" (click)="fechar()">
@@ -70,34 +84,6 @@ const TOM_ENVIO = {
               <p class="text-abeto-2"><strong class="font-semibold text-abeto">Inativo:</strong> o link está fechado e o líder não entra em nenhum cálculo (painel, funil e relatório da empresa).</p>
             </div>
           }
-          @if (!inativo()) {
-            <section aria-labelledby="convite-link">
-              <h3 id="convite-link" class="text-[15px] font-semibold">Link pessoal</h3>
-              <p class="mt-1 text-[13px] text-abeto-2">O líder recebe este link por e-mail. Copie só para ajudar quem não achou o convite.</p>
-              <div class="mt-2 flex items-center gap-2 rounded-2xl bg-nevoa-2 py-1.5 pr-1.5 pl-4 ring-1 ring-linha/70">
-                <p class="min-w-0 flex-1 truncate text-[15px] font-semibold select-all">{{ convite().link }}</p>
-                <button type="button" class="botao-secundario min-h-12 lg:min-h-11 shrink-0 px-4 text-[14px]" (click)="copiar()">{{ copiado() ? 'Copiado' : 'Copiar' }}</button>
-              </div>
-              @if (podeEnviar()) {
-                @let situacao = situacaoEnvio();
-                <div class="mt-3 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-4">
-                  <button
-                    type="button"
-                    class="botao-primario min-h-12 w-full shrink-0 px-6 text-[16px] disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
-                    aria-describedby="convite-envio-situacao"
-                    [attr.aria-busy]="enviando()"
-                    [disabled]="envioBloqueado()"
-                    (click)="enviarConvite()"
-                  >
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6.5h16v11H4z" stroke-linejoin="round" /><path d="M4.5 7l7.5 6 7.5-6" stroke-linejoin="round" /></svg>
-                    {{ enviando() ? 'Enviando…' : 'Enviar convite por e-mail' }}
-                  </button>
-                  <p id="convite-envio-situacao" class="text-[13px] sm:text-[14px]" [class]="TOM_ENVIO[situacao.tom]" aria-live="polite">{{ situacao.texto }}</p>
-                </div>
-              }
-            </section>
-          }
-
           <section aria-labelledby="convite-dados">
             <div class="flex items-center justify-between gap-3">
               <h3 id="convite-dados" class="text-[15px] font-semibold">Dados</h3>
@@ -147,7 +133,84 @@ const TOM_ENVIO = {
               <dl class="mt-2 divide-y divide-linha rounded-2xl ring-1 ring-linha">
                 <div class="flex justify-between gap-4 px-4 py-3 text-[15px]"><dt class="text-abeto-2">WhatsApp</dt><dd class="text-right font-medium">{{ convite().whatsapp || '—' }}</dd></div>
                 <div class="flex justify-between gap-4 px-4 py-3 text-[15px]"><dt class="text-abeto-2">Cargo</dt><dd class="text-right font-medium">{{ convite().cargo || '—' }}</dd></div>
+                <div class="flex justify-between gap-4 px-4 py-3 text-[15px]"><dt class="text-abeto-2">Como entrou</dt><dd class="text-right font-medium">{{ ROTULO_ORIGEM[convite().origem] }}</dd></div>
               </dl>
+            }
+          </section>
+
+          <section aria-labelledby="convite-diagnostico">
+            <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+              <h3 id="convite-diagnostico" class="text-[15px] font-semibold">Diagnóstico</h3>
+              @if (convite().diagnosticoId; as diagnostico) {
+                <a [routerLink]="['/administrador/diagnosticos', diagnostico]" class="inline-flex min-h-12 items-center gap-1 text-[15px] font-semibold text-abeto hover:underline lg:min-h-11">
+                  Ver o diagnóstico <span aria-hidden="true">→</span>
+                </a>
+              }
+            </div>
+            <p class="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <span class="inline-flex min-h-7 items-center rounded-full px-2.5 text-[13px] font-semibold" [class]="classe()">{{ rotulo() }}</span>
+              <span class="text-[14px]" [class]="tomDaAtividade(convite())">{{ ultimaAtividade(convite()) }}</span>
+            </p>
+            @if (!inativo()) {
+              <div class="mt-4" role="group" aria-labelledby="convite-link">
+                <h4 id="convite-link" class="text-[14px] font-semibold">Link pessoal</h4>
+                <p class="mt-1 text-[13px] text-abeto-2">O líder recebe este link por e-mail. Copie só para ajudar quem não achou o convite.</p>
+                <div class="mt-2 flex items-center gap-2 rounded-2xl bg-nevoa-2 py-1.5 pr-1.5 pl-4 ring-1 ring-linha/70">
+                  <p class="min-w-0 flex-1 truncate text-[15px] font-semibold select-all">{{ convite().link }}</p>
+                  <button type="button" class="botao-secundario min-h-12 lg:min-h-11 shrink-0 px-4 text-[14px]" (click)="copiar()">{{ copiado() ? 'Copiado' : 'Copiar' }}</button>
+                </div>
+                @if (podeEnviar()) {
+                  @let situacao = situacaoEnvio();
+                  <div class="mt-3 flex flex-col gap-2.5 sm:flex-row sm:items-center sm:gap-4">
+                    <button
+                      type="button"
+                      class="botao-primario min-h-12 w-full shrink-0 px-6 text-[16px] disabled:cursor-not-allowed disabled:opacity-40 sm:w-auto"
+                      aria-describedby="convite-envio-situacao"
+                      [attr.aria-busy]="enviando()"
+                      [disabled]="envioBloqueado()"
+                      (click)="enviarConvite()"
+                    >
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6.5h16v11H4z" stroke-linejoin="round" /><path d="M4.5 7l7.5 6 7.5-6" stroke-linejoin="round" /></svg>
+                      {{ enviando() ? 'Enviando…' : 'Enviar convite por e-mail' }}
+                    </button>
+                    <p id="convite-envio-situacao" class="text-[13px] sm:text-[14px]" [class]="TOM_ENVIO[situacao.tom]" aria-live="polite">{{ situacao.texto }}</p>
+                  </div>
+                }
+              </div>
+            }
+          </section>
+
+          <section aria-labelledby="convite-portal">
+            <h3 id="convite-portal" class="text-[15px] font-semibold">Portal do Líder</h3>
+            @if (portal() === undefined) {
+              <div class="mt-2 h-24 animate-pulse rounded-2xl bg-nevoa-2" aria-hidden="true"></div>
+            } @else if (portal(); as p) {
+              <dl class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
+                <div class="rounded-2xl bg-nevoa-2 px-3.5 py-3"><dt class="text-[12.5px] font-semibold text-abeto-2">Último acesso</dt><dd class="mt-1 text-[15px] font-semibold">{{ quando(p.ultimoAcesso ?? p.desde) }}</dd></div>
+                <div class="rounded-2xl bg-nevoa-2 px-3.5 py-3"><dt class="text-[12.5px] font-semibold text-abeto-2">Tempo de estudo</dt><dd class="mt-1 text-[15px] font-semibold">{{ tempoDeEstudo(p.segundos) }}</dd></div>
+                <div class="rounded-2xl bg-nevoa-2 px-3.5 py-3"><dt class="text-[12.5px] font-semibold text-abeto-2">Conteúdos concluídos</dt><dd class="mt-1 text-[15px] font-semibold tabular-nums">{{ numero(p.concluidos) }}</dd></div>
+                <div class="rounded-2xl bg-nevoa-2 px-3.5 py-3"><dt class="text-[12.5px] font-semibold text-abeto-2">Certificados</dt><dd class="mt-1 text-[15px] font-semibold tabular-nums">{{ numero(p.certificados) }}</dd></div>
+                <div class="rounded-2xl bg-nevoa-2 px-3.5 py-3"><dt class="text-[12.5px] font-semibold text-abeto-2">Créditos para usar</dt><dd class="mt-1 text-[15px] font-semibold tabular-nums">{{ numero(p.creditos) }}</dd></div>
+                <div class="rounded-2xl bg-nevoa-2 px-3.5 py-3"><dt class="text-[12.5px] font-semibold text-abeto-2">Pedidos na Loja</dt><dd class="mt-1 text-[15px] font-semibold tabular-nums">{{ numero(p.pedidos) }}</dd></div>
+              </dl>
+              <div class="mt-1 flex flex-wrap items-center justify-between gap-x-4">
+                <p class="py-2 text-[13px] text-abeto-2">Acesso criado {{ quando(p.desde).toLowerCase() }}.</p>
+                @if (empresaId(); as empresa) {
+                  <a [routerLink]="['/administrador/empresas', empresa, 'desenvolvimento']" [queryParams]="{ lider: convite().id }" class="inline-flex min-h-12 items-center gap-1 text-[15px] font-semibold text-abeto hover:underline lg:min-h-11">
+                    Ver o desenvolvimento <span aria-hidden="true">→</span>
+                  </a>
+                }
+              </div>
+            } @else {
+              <p class="mt-1 text-[14px] text-abeto-2">
+                @if (convite().status === 'CONCLUIDO') {
+                  Ainda não criou o acesso ao Portal do Líder. Quando criar, o uso aparece aqui: último acesso, conteúdos, certificados, créditos e pedidos na Loja.
+                } @else if (inativo()) {
+                  Sem acesso ao Portal do Líder.
+                } @else {
+                  O Portal do Líder abre depois que o diagnóstico é concluído.
+                }
+              </p>
             }
           </section>
 
@@ -209,11 +272,6 @@ const TOM_ENVIO = {
               <button type="button" class="inline-flex min-h-12 lg:min-h-11 items-center text-[15px] font-semibold text-travada hover:underline" (click)="confirmandoInativacao.set(true)">
                 Inativar líder
               </button>
-              @if (convite().diagnosticoId; as diagnostico) {
-                <a [routerLink]="['/administrador/diagnosticos', diagnostico]" class="inline-flex min-h-12 lg:min-h-11 items-center gap-1 text-[15px] font-semibold text-abeto hover:underline">
-                  Ver o diagnóstico <span aria-hidden="true">→</span>
-                </a>
-              }
             </div>
           }
         </footer>
@@ -226,6 +284,10 @@ export class DetalheConvite {
   private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogo');
 
   readonly convite = input.required<ConviteItem>();
+  /** A empresa, para o atalho "Ver o desenvolvimento" (a ficha do líder na aba Desenvolvimento). */
+  readonly empresaId = input<string>();
+  /** O líder no Portal do Líder: undefined enquanto carrega, null sem conta. */
+  readonly portal = input<PortalDoLider | null | undefined>(undefined);
   readonly cargos = input<CargoOpcao[]>([]);
   /** O servidor envia e-mail de verdade (fora do modo log). */
   readonly emailAtivo = input(true);
@@ -237,6 +299,13 @@ export class DetalheConvite {
   protected readonly OUTRO = OUTRO_CARGO;
   protected readonly ROTULO_EVENTO = ROTULO_EVENTO;
   protected readonly quando = quando;
+  protected readonly numero = numero;
+  protected readonly ROTULO_ORIGEM = ROTULO_ORIGEM;
+  protected readonly ultimaAtividade = ultimaAtividade;
+  protected readonly tomDaAtividade = tomDaAtividade;
+  protected tempoDeEstudo(segundos: number): string {
+    return segundos < 60 ? (segundos ? 'menos de 1 min' : '0 min') : tempo(segundos / 60);
+  }
   protected readonly mascarar = mascarar;
   protected readonly ENTREGA = ENTREGA;
   protected readonly eventos = httpResource<EventoConvite[]>(() => `${API_ADMIN}/convites/${this.convite().id}/eventos`);

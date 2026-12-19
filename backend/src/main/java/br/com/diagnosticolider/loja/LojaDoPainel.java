@@ -234,7 +234,7 @@ class LojaDoPainel {
 		Instant agora = clock.instant();
 		ItemDaLoja item = itens.findById(p.getItemId()).orElseThrow();
 		p.aprovar();
-		operacoes.evento(p, EventoDoPedido.Tipo.APROVADO, p.getEtapa(), "Troca aprovada", agora, autor());
+		operacoes.evento(p, EventoDoPedido.Tipo.APROVADO, p.getEtapa(), "Pedido aprovado", agora, autor());
 		OpcaoDoItem opcao = p.getOpcaoId() == null ? null : opcoes.findById(p.getOpcaoId()).orElse(null);
 		if (item.getEntrega() == ItemDaLoja.Entrega.NA_HORA && item.getLinkDeEntrega() != null) {
 			p.concluirNaHora(agora);
@@ -245,7 +245,7 @@ class LojaDoPainel {
 		else {
 			p.prever(LojaDoLider.previsao(item, opcao, false, agora));
 		}
-		notificacoes.sino(p, "aprovado", "Troca confirmada: " + p.getItemNome(), LojaDoLider.proximoPasso(item, p));
+		notificacoes.sino(p, "aprovado", "Pedido confirmado: " + p.getItemNome(), LojaDoLider.proximoPasso(item, p));
 		loja.confirmacao(contas.conta(p.getContaId()).orElse(null), p, item);
 		return noPainel(p);
 	}
@@ -263,8 +263,8 @@ class LojaDoPainel {
 		operacoes.devolver(p, "Pedido " + p.getNumero() + " recusado", agora, autor());
 		notificacoes.sino(p, "recusado", "Pedido recusado: " + p.getItemNome(), "Seus créditos voltaram. " + m);
 		notificacoes.email(contas.conta(p.getContaId()).orElse(null), p, "Pedido recusado: " + p.getItemNome(), "Pedido recusado",
-				"A equipe não pôde confirmar esta troca, e os seus " + FormatosDaLoja.creditos(p.getPreco()) + " já voltaram para o seu saldo.",
-				List.of("Motivo: " + m), "Ver a Store", "/portal-lider/store");
+				"A equipe não pôde confirmar este pedido, e os seus " + FormatosDaLoja.creditos(p.getPreco()) + " já voltaram para o seu saldo.",
+				List.of("Motivo: " + m), "Ver a Loja", "/portal-lider/loja");
 		return noPainel(p);
 	}
 
@@ -366,7 +366,7 @@ class LojaDoPainel {
 		notificacoes.sino(p, "cancelado", "Pedido cancelado: " + p.getItemNome(), "Seus créditos voltaram. " + m);
 		notificacoes.email(contas.conta(p.getContaId()).orElse(null), p, "Pedido cancelado: " + p.getItemNome(), "Pedido cancelado",
 				"A equipe cancelou este pedido, e os seus " + FormatosDaLoja.creditos(p.getPreco()) + " já voltaram para o seu saldo.",
-				List.of("Motivo: " + m), "Ver a Store", "/portal-lider/store");
+				List.of("Motivo: " + m), "Ver a Loja", "/portal-lider/loja");
 		return noPainel(p);
 	}
 
@@ -544,14 +544,14 @@ class LojaDoPainel {
 		String cancelamento = texto(c.cancelamento(), "cancelamento", "Diga até quando dá para cancelar.", 240);
 		List<String> etapas = linhas(c.etapas());
 		if (etapas.size() < 2 || etapas.size() > 6) {
-			throw new RegraNegocioException("O pedido tem de 2 a 6 etapas, da troca à entrega (uma por linha).").noCampo("etapas");
+			throw new RegraNegocioException("Use de 2 a 6 etapas, do pedido à entrega (uma por linha).").noCampo("etapas");
 		}
 		int cancelaAte = c.cancelaAte() == null ? 0 : c.cancelaAte();
 		if (cancelaAte < -1 || cancelaAte >= etapas.size() - 1) {
 			throw new RegraNegocioException("Escolha até que etapa dá para cancelar.").noCampo("cancelaAte");
 		}
 		ItemDaLoja.Escolha escolha = c.escolha() == null || c.escolha().isBlank() ? null
-				: enumDe(ItemDaLoja.Escolha.class, c.escolha(), "escolha", "Escolha o que a pessoa escolhe na troca.");
+				: enumDe(ItemDaLoja.Escolha.class, c.escolha(), "escolha", "Escolha o que a pessoa escolhe no pedido.");
 		Integer edicao = c.edicaoTotal();
 		ItemDaLoja.PeriodoDaEdicao periodoDaEdicao = null;
 		if (edicao != null) {

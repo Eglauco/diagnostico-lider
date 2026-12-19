@@ -114,10 +114,13 @@ export const ROTAS_ADMIN: Routes = [
         loadChildren: () => import('./conteudos/conteudos.routes').then((m) => m.ROTAS_CONTEUDOS),
       },
       {
-        // A Store do Portal do Líder: os pedidos, o catálogo, os créditos e o ranking dos líderes.
-        path: 'store',
+        // A Loja do Portal do Líder: os pedidos, o catálogo, os créditos e o ranking dos líderes.
+        path: 'loja',
         loadChildren: () => import('./loja/loja.routes').then((m) => m.ROTAS_DA_LOJA),
       },
+      // Endereço antigo da Loja (/administrador/store…): o redirecionamento relativo troca só o primeiro
+      // pedaço e mantém o resto do caminho e a query (store/itens/12 → loja/itens/12, ?pedido=, ?conta=).
+      { path: 'store', redirectTo: 'loja' },
       {
         // A Comunidade (/api/admin/comunidade): a fila das perguntas ao mentor e as denúncias (?aba=denuncias).
         path: 'comunidade',

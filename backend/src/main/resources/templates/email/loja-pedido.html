@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<title th:text="${a.titulo}">Troca feita</title>
+<title th:text="${a.titulo}">Pedido feito</title>
 </head>
-<!-- Um pedido da Store mudou: a troca confirmada, o envio (com o rastreio), a recusa ou o cancelamento pela
+<!-- Um pedido da Loja mudou: a confirmação, o envio (com o rastreio), a recusa ou o cancelamento pela
      equipe. A mesma marca dos outros e-mails do portal; estilos inline e tabelas, que todo cliente entende. -->
 <body style="margin:0;padding:0;background:#EEF1F6;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0B2A55;">
 <span style="display:none;max-height:0;overflow:hidden;opacity:0;" th:text="${a.resumo}">Resumo.</span>
@@ -17,13 +17,13 @@
         <tr>
           <td style="padding:28px 32px 0;">
             <p style="margin:0;font-size:24px;line-height:1;letter-spacing:0.01em;color:#0B2A55;"><b style="font-weight:800;">ALÊ</b> <span style="font-weight:300;">PRATES</span></p>
-            <p style="margin:8px 0 0;font-size:12px;line-height:1.4;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#1E9E55;">Store do Portal do Líder</p>
+            <p style="margin:8px 0 0;font-size:12px;line-height:1.4;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#1E9E55;">Loja do Portal do Líder</p>
           </td>
         </tr>
 
         <tr>
           <td style="padding:24px 32px 0;">
-            <h1 style="margin:0;font-size:26px;line-height:1.2;font-weight:700;letter-spacing:-0.02em;" th:text="${a.titulo}">Troca feita</h1>
+            <h1 style="margin:0;font-size:26px;line-height:1.2;font-weight:700;letter-spacing:-0.02em;" th:text="${a.titulo}">Pedido feito</h1>
             <p style="margin:14px 0 0;font-size:15px;line-height:1.55;color:#4B5E7E;">
               <span th:text="${a.nome} != null ? |Olá, ${a.nome}.| : 'Olá.'">Olá, Ana.</span>
               <span th:text="${a.texto}">O que aconteceu com o pedido.</span>
@@ -52,7 +52,7 @@
         <tr>
           <td style="padding:28px 32px 28px;">
             <p style="margin:0;padding-top:18px;border-top:1px solid #DCE3EE;font-size:12px;line-height:1.5;color:#7A8AA6;">
-              Você recebe este e-mail porque fez uma troca na Store do Portal do Líder. Todos os seus pedidos ficam em
+              Você recebe este e-mail porque fez um pedido na Loja do Portal do Líder. Todos os seus pedidos ficam em
               <a th:href="${a.portal}" href="#" style="color:#0B2A55;">Meus pedidos</a>.
             </p>
           </td>

@@ -1,4 +1,4 @@
-/* A confirmação da troca. As janelas, as opções e os campos vêm da Minha jornada e do Meu perfil. */
+/* A confirmação do pedido. As janelas, as opções e os campos vêm da Minha jornada e do Meu perfil. */
 dialog {
   width: min(100vw - 32px, 520px);
 }

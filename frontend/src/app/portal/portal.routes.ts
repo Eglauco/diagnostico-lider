@@ -15,14 +15,14 @@ const tituloDoMentor: ResolveFn<string> = (rota) => {
 };
 
 /**
- * A aba do navegador com o nome do item da Store, quando a vitrine já foi lida (vindo da Store). Num link
- * direto, fica "Store" para não segurar a navegação.
+ * A aba do navegador com o nome do item da Loja, quando a vitrine já foi lida (vindo da Loja). Num link
+ * direto, fica "Loja" para não segurar a navegação.
  */
 const tituloDoItem: ResolveFn<string> = (rota) => {
   const injetor = inject(Injector);
   return import('./loja/loja-do-portal').then((m) => {
     const item = injetor.get(m.LojaDoPortal).item(rota.paramMap.get('item'));
-    return item ? `${item.nome} · Store · Portal do Líder` : 'Store · Portal do Líder';
+    return item ? `${item.nome} · Loja · Portal do Líder` : 'Loja · Portal do Líder';
   });
 };
 
@@ -161,26 +161,31 @@ export const ROTAS_PORTAL: Routes = [
             loadComponent: () => import('./ranking/ranking-pagina').then((m) => m.RankingPagina),
           },
           {
-            path: 'store',
-            title: 'Store · Portal do Líder',
+            path: 'loja',
+            title: 'Loja · Portal do Líder',
             loadComponent: () => import('./loja/loja-pagina').then((m) => m.LojaPagina),
           },
           {
-            path: 'store/pedidos',
-            title: 'Meus pedidos · Store · Portal do Líder',
+            path: 'loja/pedidos',
+            title: 'Meus pedidos · Loja · Portal do Líder',
             loadComponent: () => import('./loja/pedidos-pagina').then((m) => m.PedidosPagina),
           },
           {
-            path: 'store/extrato',
-            title: 'Extrato · Store · Portal do Líder',
+            path: 'loja/extrato',
+            title: 'Extrato · Loja · Portal do Líder',
             loadComponent: () => import('./loja/extrato-pagina').then((m) => m.ExtratoPagina),
           },
           {
-            path: 'store/:item',
+            path: 'loja/:item',
             title: tituloDoItem,
             loadComponent: () =>
               import('./loja/item-da-loja-pagina').then((m) => m.ItemDaLojaPagina),
           },
+          // A Loja se chamava Store até 18/12: os endereços antigos (/portal-lider/store, /store/pedidos,
+          // /store/extrato e /store/<item>), que e-mails e avisos já enviados ainda trazem, levam ao mesmo lugar
+          // na Loja. O redirecionamento relativo troca só o "store" e mantém o resto do caminho, a consulta (?) e
+          // o fragmento (#).
+          { path: 'store', redirectTo: 'loja' },
           {
             path: 'temas',
             title: 'Temas · Portal do Líder',

@@ -107,7 +107,7 @@ export interface EmpresaDetalhe {
   capa: FundoEmpresa | null;
   /** Os líderes da empresa veem o ranking (o Top 10 e a posição) no Portal do Líder. */
   rankingLigado: boolean;
-  /** As trocas da Store para os líderes desta empresa (valem junto com a chave geral da Store). */
+  /** Os pedidos da Loja para os líderes desta empresa (valem junto com a chave geral da Loja). */
   trocasLigadas: boolean;
 }
 
@@ -229,6 +229,22 @@ export interface ConviteItem {
   origem: OrigemLider;
   /** Já concluiu e está respondendo de novo pelo link aberto (a resposta concluída vale até esta terminar). */
   novaTentativa: { nome: string; iniciadoEm: string; respondidas: number; perguntas: number } | null;
+}
+
+/**
+ * O Portal do Líder de um líder, para a aba Líderes: só vem quem concluiu o diagnóstico e já criou o
+ * acesso. id: o do convite. segundos: todo o tempo assistido. creditos: o saldo para usar na Loja.
+ * pedidos: os pedidos na Loja que valem (sem os desfeitos).
+ */
+export interface PortalDoLider {
+  id: number;
+  desde: string;
+  ultimoAcesso: string | null;
+  segundos: number;
+  concluidos: number;
+  certificados: number;
+  creditos: number;
+  pedidos: number;
 }
 
 /**

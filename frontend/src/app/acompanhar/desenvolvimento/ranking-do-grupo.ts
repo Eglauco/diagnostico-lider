@@ -5,7 +5,7 @@ import { RouterLink } from '@angular/router';
 import { numero } from '../../compartilhado/formatos';
 import { capitalizar, estadoDasTrocas, LiderNoRanking, plural, RankingDoGrupo, soOMes, TIPOS_DE_PONTO } from './ranking-e-store';
 
-/** Onde se liga o ranking da empresa: o gestor pede à equipe; na aba do painel, o cartão do topo; na Store do painel, a página da empresa. */
+/** Onde se liga o ranking da empresa: o gestor pede à equipe; na aba do painel, o cartão do topo; na Loja do painel, a página da empresa. */
 export type OndeLigar = 'gestor' | 'aba' | 'store';
 
 /** Quantos aparecem de cada grupo grande antes do "Ver todos". */
@@ -18,10 +18,10 @@ const semAcento = (s: string) =>
     .toLocaleLowerCase('pt-BR');
 
 /**
- * O ranking de um grupo num mês: o que os líderes veem (as chaves do ranking e das trocas), os números do
+ * O ranking de um grupo num mês: o que os líderes veem (as chaves do ranking e dos pedidos), os números do
  * grupo, de onde vieram os pontos e a lista completa, com o nome de todos: o Top 10 (o que os líderes
  * veem), do 11º em diante, quem tem conta e não pontuou e, no fim, quem ainda não criou a conta. A
- * linha abre o líder quando dá (podeAbrir). A mesma peça na aba Desenvolvimento e na Store do painel.
+ * linha abre o líder quando dá (podeAbrir). A mesma peça na aba Desenvolvimento e na Loja do painel.
  */
 @Component({
   selector: 'app-ranking-do-grupo',
@@ -106,7 +106,7 @@ const semAcento = (s: string) =>
     @let trocas = estadoDasTrocas(r.trocasLigadas, r.geralLigada);
     @let mes = soOMes(r.nomeDoMes);
 
-    <!-- O que os líderes veem: as chaves do ranking e das trocas, com o que cada uma quer dizer. -->
+    <!-- O que os líderes veem: as chaves do ranking e dos pedidos, com o que cada uma quer dizer. -->
     <section class="cartao p-5 lg:p-6" aria-label="O que os líderes veem">
       <div class="flex flex-wrap gap-2">
         <span class="estado" [attr.data-tom]="r.rankingLigado ? 'ligado' : 'desligado'">{{ r.rankingLigado ? 'Ranking ligado para os líderes' : 'Ranking desligado para os líderes' }}</span>
@@ -194,7 +194,7 @@ const semAcento = (s: string) =>
           }
         </ul>
         <p class="texto-apoio mt-4">
-          Os pontos do ranking começam do zero todo mês. A cada 10 pontos, o líder ganha 1 crédito para a Store, e os créditos não vencem.
+          Os pontos do ranking começam do zero todo mês. A cada 10 pontos, o líder ganha 1 crédito para a Loja, e os créditos não vencem.
           Rever uma aula ou passar tempo no portal não vale pontos.
         </p>
       </section>
@@ -205,7 +205,7 @@ const semAcento = (s: string) =>
       <div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
         <div class="min-w-0">
           <h3 [id]="'lista-' + r.empresa" class="titulo-bloco">Todos os líderes</h3>
-          <p class="texto-apoio mt-1">Pontos de {{ mes }}; saldo e trocas, desde o início.{{ algumAbre() ? ' Abra um líder para ver o mês dia a dia e as trocas.' : '' }}</p>
+          <p class="texto-apoio mt-1">Pontos de {{ mes }}; saldo e pedidos, desde o início.{{ algumAbre() ? ' Abra um líder para ver o mês dia a dia e os pedidos.' : '' }}</p>
         </div>
         @if (r.lista.length >= 8) {
           <div class="relative w-full sm:w-64">
@@ -299,7 +299,7 @@ const semAcento = (s: string) =>
         }
         <span class="col-pontos">Pontos</span>
         <span class="col-saldo">Saldo</span>
-        <span class="col-trocas">Trocas</span>
+        <span class="col-trocas">Pedidos</span>
         <span></span>
       </div>
     </ng-template>
@@ -396,11 +396,11 @@ export class RankingDoGrupoVista {
     const r = this.ranking();
     switch (estadoDasTrocas(r.trocasLigadas, r.geralLigada).motivo) {
       case null:
-        return 'Na Store, eles trocam os créditos por itens.';
+        return 'Na Loja, eles usam os créditos para pedir itens.';
       case 'empresa':
-        return 'Na Store, por enquanto, eles só juntam os créditos: as trocas por itens estão desligadas para a empresa.';
+        return 'Na Loja, por enquanto, eles só juntam os créditos: os pedidos estão desligados para a empresa.';
       default:
-        return 'As trocas na Store ainda não abriram: os créditos ficam guardados até lá.';
+        return 'Os pedidos na Loja ainda não abriram: os créditos ficam guardados até lá.';
     }
   });
 
@@ -450,10 +450,10 @@ export class RankingDoGrupoVista {
   }
 
   protected saldoEmTexto(l: LiderNoRanking): string {
-    return `Saldo de ${plural(l.saldo, 'crédito', 'créditos')} · ${plural(l.trocas, 'troca', 'trocas')}`;
+    return `Saldo de ${plural(l.saldo, 'crédito', 'créditos')} · ${plural(l.trocas, 'pedido', 'pedidos')}`;
   }
 
-  /** O que o leitor de tela lê na linha: a posição, o nome, os pontos (por tipo), o saldo e as trocas. */
+  /** O que o leitor de tela lê na linha: a posição, o nome, os pontos (por tipo), o saldo e os pedidos. */
   protected resumo(l: LiderNoRanking): string {
     const mes = soOMes(this.ranking().nomeDoMes);
     const tipos = TIPOS_DE_PONTO.filter((t) => l.porTipo[t.id])

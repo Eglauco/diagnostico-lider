@@ -293,7 +293,7 @@ export class DadosDaAba {
     return leitura;
   }
 
-  // ---------------------------------------------------------------- o ranking e a Store de verdade
+  // ---------------------------------------------------------------- o ranking e a Loja de verdade
   /** O endereço da empresa na API: o do Portal do Gestor ou o do painel do administrador. */
   readonly baseDaEmpresa = computed(() => {
     const id = this.empresaId();
@@ -304,7 +304,7 @@ export class DadosDaAba {
    * mesmo mês; a seção volta para null quando sai da tela.
    */
   readonly mesDoRanking = signal<string | null>(null);
-  /** As leituras do ranking e da Store, guardadas por 1 minuto (trocar de mês e voltar não lê de novo). */
+  /** As leituras do ranking e da Loja, guardadas por 1 minuto (trocar de mês e voltar não lê de novo). */
   private readonly doRanking = new Map<string, { quando: number; leitura: Promise<unknown> }>();
 
   private lerGuardado<T>(caminho: string): Promise<T> {
@@ -326,14 +326,14 @@ export class DadosDaAba {
     );
   }
 
-  /** Um líder no ranking num mês (null: o atual): o dia a dia, o histórico, os créditos e as trocas. */
+  /** Um líder no ranking num mês (null: o atual): o dia a dia, o histórico, os créditos e os pedidos. */
   rankingDoLider(liderId: number, mes: string | null): Promise<RankingDoLider> {
     return this.lerGuardado<RankingDoLider>(
       `ranking/lideres/${liderId}${mes ? `?mes=${encodeURIComponent(mes)}` : ''}`,
     );
   }
 
-  /** A Store na empresa: os créditos, os itens mais trocados, cada líder e as trocas. */
+  /** A Loja na empresa: os créditos, os itens mais pedidos, cada líder e os pedidos. */
   lojaDaEmpresa(): Promise<LojaDaEmpresa> {
     return this.lerGuardado<LojaDaEmpresa>('store');
   }

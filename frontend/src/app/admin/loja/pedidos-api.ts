@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
-/** A Store no painel: o resumo, a chave geral, a fila de pedidos e os créditos (/api/admin/loja). */
+/** A Loja no painel: o resumo, a chave geral, a fila de pedidos e os créditos (/api/admin/loja). */
 export const API_DA_LOJA = '/api/admin/loja';
 
 export interface ResumoDaLoja {
@@ -12,7 +12,7 @@ export interface ResumoDaLoja {
   aguardando: number;
   emAndamento: number;
   concluidosNoMes: number;
-  /** Os créditos que todos os líderes têm para trocar. */
+  /** Os créditos que todos os líderes têm para usar. */
   passivo: number;
   trocadosNoMes: number;
   itensPublicados: number;
@@ -95,7 +95,7 @@ export interface SaldoDaConta {
 export interface MovimentoDaConta {
   id: string;
   quando: string;
-  /** ganho, boas-vindas, troca, devolucao ou ajuste. */
+  /** ganho, boas-vindas, troca (um pedido), devolucao ou ajuste. */
   tipo: string;
   valor: number;
   titulo: string;

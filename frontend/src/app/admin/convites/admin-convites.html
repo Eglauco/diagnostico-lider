@@ -1,9 +1,9 @@
 <main class="mx-auto max-w-pagina px-4 pt-6 pb-20 sm:px-6 lg:px-8">
   <header class="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
     <div class="min-w-0">
-      <h2 class="display text-[30px] leading-[1.05] font-bold sm:text-[36px]">Líderes da avaliação</h2>
+      <h2 class="display text-[30px] leading-[1.05] font-bold sm:text-[36px]">Líderes</h2>
       <p class="mt-2 max-w-2xl text-[16px] text-abeto-2">
-        Quem vem da planilha ou do cadastro manual recebe um link só dele, com os dados já preenchidos. Quem começa pelo link aberto da empresa entra aqui sozinho. Você acompanha todos num lugar só.
+        Os líderes {{ empresa.hasValue() ? 'da ' + empresa.value().nome : 'da empresa' }}: os dados de cada um, a situação no diagnóstico e o uso do Portal do Líder. Toque num nome para abrir a ficha.
       </p>
     </div>
     @if (convites.hasValue() && convites.value().convites.length) {
@@ -12,13 +12,9 @@
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke-linecap="round" /></svg>
           Adicionar líder
         </button>
-        <button type="button" class="botao-secundario" [attr.aria-busy]="lendo()" (click)="escolherArquivo()">
+        <button type="button" class="botao-primario" [attr.aria-busy]="lendo()" (click)="escolherArquivo()">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M12 15V4m0 0l-4.5 4.5M12 4l4.5 4.5M5 19.5h14" stroke-linecap="round" stroke-linejoin="round" /></svg>
-          {{ lendo() ? 'Lendo a planilha…' : 'Importar mais líderes' }}
-        </button>
-        <button type="button" class="botao-primario" [attr.aria-busy]="enviando()" [class.opacity-60]="!convites.value().emailAtivo" (click)="confirmarEnvio()">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M4 6.5h16v11H4z" stroke-linejoin="round" /><path d="M4.5 7l7.5 6 7.5-6" stroke-linejoin="round" /></svg>
-          Enviar convites{{ pendentesDeEnvio() ? ' (' + pendentesDeEnvio() + ')' : '' }}
+          {{ lendo() ? 'Lendo a planilha…' : 'Importar planilha' }}
         </button>
       </div>
     }
@@ -32,7 +28,12 @@
       [class]="a.tipo === 'ok' ? 'bg-ascensao-suave text-[#17714A]' : a.tipo === 'erro' ? 'bg-[#FDEDEF] text-travada' : 'bg-white text-abeto ring-1 ring-linha'"
       [attr.role]="a.tipo === 'erro' ? 'alert' : 'status'"
     >
-      <p class="flex-1">{{ a.texto }}</p>
+      <p class="flex-1">
+        {{ a.texto }}
+        @if (a.link; as l) {
+          <a [routerLink]="l.rota" class="font-semibold whitespace-nowrap underline decoration-current/40 underline-offset-4 hover:decoration-current">{{ l.texto }} <span aria-hidden="true">→</span></a>
+        }
+      </p>
       <button type="button" class="relative -my-1 -mr-1 grid size-9 shrink-0 place-items-center rounded-full before:absolute before:-inset-1.5 hover:bg-black/5" aria-label="Fechar aviso" (click)="aviso.set(null)">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round" /></svg>
       </button>
@@ -41,70 +42,11 @@
 
   @if (convites.error()) {
     <div class="cartao mt-6 p-8 text-center" role="alert">
-      <p class="text-[18px] font-semibold">Não foi possível carregar os convites.</p>
+      <p class="text-[18px] font-semibold">Não foi possível carregar os líderes.</p>
       <button type="button" class="botao-secundario mt-5" (click)="convites.reload()">Tentar de novo</button>
     </div>
   } @else if (convites.hasValue()) {
     @if (convites.value(); as d) {
-      <!-- Situação: encerramento e envio por e-mail. -->
-      <div class="mt-6 grid gap-3 lg:grid-cols-2">
-        @if (encerramento(); as enc) {
-          <div class="flex items-start gap-3 rounded-2xl px-4 py-3.5 text-[15px]" [class]="enc.encerrada ? 'bg-[#FDEDEF] text-travada' : 'bg-white ring-1 ring-linha'">
-            <svg class="mt-0.5 shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" stroke-linecap="round" /></svg>
-            <p class="flex-1">
-              @if (enc.encerrada) {
-                <strong class="font-semibold">Avaliação encerrada</strong> {{ enc.texto }}. Os links pessoais estão fechados e nenhum convite sai mais.
-              } @else {
-                Avaliação aberta até <strong class="font-semibold">{{ enc.texto }}</strong>. Depois disso os links fecham e o resultado da empresa fica final.
-              }
-            </p>
-            <a [routerLink]="['/administrador/empresas', id(), 'editar']" fragment="encerramento-secao" class="-my-1 inline-flex min-h-12 lg:min-h-11 shrink-0 items-center font-semibold underline decoration-current/30 underline-offset-4">Mudar</a>
-          </div>
-        } @else {
-          <div class="flex items-start gap-3 rounded-2xl bg-white px-4 py-3.5 text-[15px] ring-1 ring-linha">
-            <svg class="mt-0.5 shrink-0 text-abeto-2" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" stroke-linecap="round" /></svg>
-            <p class="flex-1 text-abeto-2">Sem data de encerramento: a avaliação fica aberta até você encerrar.</p>
-            <a [routerLink]="['/administrador/empresas', id(), 'editar']" fragment="encerramento-secao" class="-my-1 inline-flex min-h-12 lg:min-h-11 shrink-0 items-center font-semibold text-abeto underline decoration-linha underline-offset-4">Definir data</a>
-          </div>
-        }
-        @if (!d.emailAtivo) {
-          <div class="flex items-start gap-3 rounded-2xl bg-white px-4 py-3.5 text-[15px] ring-1 ring-linha">
-            <svg class="mt-0.5 shrink-0 text-abeto-2" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6.5h16v11H4z" stroke-linejoin="round" /><path d="M4.5 7l7.5 6 7.5-6" stroke-linejoin="round" /></svg>
-            <p class="flex-1 text-abeto-2">
-              <strong class="font-semibold text-abeto">Envio por e-mail desligado neste servidor.</strong>
-              Por enquanto nenhum convite chega aos líderes. Você já pode importar a lista e revisar o e-mail.
-            </p>
-          </div>
-        }
-      </div>
-
-      @if (naoSairam(); as falhas) {
-        @if (falhas.ids.length) {
-          <div class="aparecer mt-3 flex max-w-4xl flex-col gap-3 rounded-2xl bg-[#FDEDEF] px-4 py-3.5 text-[15px] text-travada sm:flex-row sm:items-center" role="alert">
-            <div class="flex flex-1 items-start gap-3">
-              <svg class="mt-0.5 shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6.5h16v11H4z" stroke-linejoin="round" /><path d="M4.5 7l7.5 6 7.5-6" stroke-linejoin="round" /><path d="M16.5 15.5l4 4m0-4l-4 4" stroke-linecap="round" /></svg>
-              <p class="flex-1">
-                <strong class="font-semibold">{{ falhas.ids.length === 1 ? 'O e-mail de 1 líder não chegou.' : 'O e-mail de ' + (falhas.ids.length | number) + ' líderes não chegou.' }}</strong>
-                {{ falhas.motivo }}
-              </p>
-            </div>
-            <button type="button" class="botao-secundario shrink-0 bg-white" [attr.aria-busy]="enviando()" (click)="enviar(falhas.ids)">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 0113-5.1M19.5 12a7.5 7.5 0 01-13 5.1" stroke-linecap="round" /><path d="M17.5 3.5v3.6h-3.6M6.5 20.5v-3.6h3.6" stroke-linecap="round" stroke-linejoin="round" /></svg>
-              {{ enviando() ? 'Enviando…' : 'Enviar de novo' }}
-            </button>
-          </div>
-        }
-        @if (falhas.bloqueados) {
-          <div class="aparecer mt-3 flex max-w-4xl items-start gap-3 rounded-2xl bg-[#FDEDEF] px-4 py-3.5 text-[15px] text-travada" role="status">
-            <svg class="mt-0.5 shrink-0" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6.5h16v11H4z" stroke-linejoin="round" /><path d="M4.5 7l7.5 6 7.5-6" stroke-linejoin="round" /><circle cx="18" cy="17" r="3.5" fill="#FDEDEF" /><path d="M15.6 19.4l4.8-4.8" stroke-linecap="round" /></svg>
-            <p class="flex-1">
-              <strong class="font-semibold">{{ falhas.bloqueados === 1 ? '1 líder precisa de outro caminho.' : (falhas.bloqueados | number) + ' líderes precisam de outro caminho.' }}</strong>
-              O e-mail voltou ou foi marcado como spam, e mandar de novo para o mesmo endereço prejudica a entrega de todos. Corrija o e-mail no nome do líder ou mande o link pessoal por WhatsApp.
-            </p>
-          </div>
-        }
-      }
-
       @if (!d.convites.length) {
         <!-- Começo: três passos, com a planilha no centro. -->
         <section
@@ -116,12 +58,12 @@
           (dragleave)="arrastando.set(false)"
           (drop)="aoSoltar($event)"
         >
-          <h2 id="titulo-comecar" class="text-[20px] font-semibold">Convide os líderes pela planilha</h2>
+          <h3 id="titulo-comecar" class="text-[20px] font-semibold">Cadastre os líderes pela planilha</h3>
           <ol class="mt-5 grid gap-4 sm:grid-cols-3">
             <li class="rounded-2xl bg-nevoa-2 p-4">
               <span class="grid size-8 place-items-center rounded-full bg-abeto text-[14px] font-bold text-white" aria-hidden="true">1</span>
               <p class="mt-3 font-semibold">Baixe a planilha modelo</p>
-              <p class="mt-1 text-[14px] text-abeto-2">Já vem com os cargos de {{ empresa.hasValue() ? empresa.value().nome : 'da empresa' }}.</p>
+              <p class="mt-1 text-[14px] text-abeto-2">Já vem com os cargos {{ empresa.hasValue() ? 'da ' + empresa.value().nome : 'da empresa' }}.</p>
             </li>
             <li class="rounded-2xl bg-nevoa-2 p-4">
               <span class="grid size-8 place-items-center rounded-full bg-abeto text-[14px] font-bold text-white" aria-hidden="true">2</span>
@@ -131,7 +73,7 @@
             <li class="rounded-2xl bg-nevoa-2 p-4">
               <span class="grid size-8 place-items-center rounded-full bg-abeto text-[14px] font-bold text-white" aria-hidden="true">3</span>
               <p class="mt-3 font-semibold">Importe e revise</p>
-              <p class="mt-1 text-[14px] text-abeto-2">Você confere tudo e corrige o que precisar antes de convidar.</p>
+              <p class="mt-1 text-[14px] text-abeto-2">Você confere tudo e corrige o que precisar. Os convites você envia depois, na aba Diagnóstico.</p>
             </li>
           </ol>
           <div class="mt-6 flex flex-col gap-2 sm:flex-row">
@@ -151,68 +93,9 @@
           </p>
         </section>
       } @else {
-        <!-- Funil -->
-        <dl class="mt-6 grid grid-cols-2 gap-3" [class]="funil().length > 4 ? 'lg:grid-cols-5' : 'lg:grid-cols-4'">
-          @for (f of funil(); track f.rotulo; let ultimo = $last) {
-            <div class="cartao kpi" [class]="ultimo && funil().length % 2 === 1 ? 'col-span-2 lg:col-span-1' : ''">
-              <dt>{{ f.rotulo }}</dt>
-              <dd>{{ f.valor | number }}</dd>
-              <p>{{ f.sub }}</p>
-            </div>
-          }
-        </dl>
-
-        <!-- Relatório para a empresa cobrar quem falta (a empresa não acessa o painel). -->
-        <section class="cartao mt-4 flex flex-col gap-4 p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between" aria-labelledby="titulo-exportar">
-          <div class="flex items-start gap-3.5">
-            <span class="grid size-11 shrink-0 place-items-center rounded-2xl bg-nevoa text-abeto" aria-hidden="true">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M7 3.5h7l4 4V20a.5.5 0 01-.5.5h-10.5a.5.5 0 01-.5-.5V4a.5.5 0 01.5-.5z" stroke-linejoin="round" /><path d="M14 3.5V8h4" stroke-linejoin="round" /><path d="M9.5 12.5h5M9.5 16h3.5" stroke-linecap="round" /></svg>
-            </span>
-            <div class="min-w-0">
-              <h2 id="titulo-exportar" class="text-[17px] leading-snug font-semibold">Relatório de participação</h2>
-              <p class="mt-1 max-w-2xl text-[14px] text-abeto-2">
-                @if (faltamResponder() > 0) {
-                  <strong class="font-semibold text-abeto">{{ faltamResponder() | number }} {{ faltamResponder() === 1 ? 'líder ainda não respondeu' : 'líderes ainda não responderam' }}.</strong>
-                  Mande para a empresa cobrar: vai a situação e o link pessoal de cada um, sem nenhuma resposta individual.
-                } @else {
-                  <strong class="font-semibold text-abeto">Todos já responderam.</strong> O relatório mostra a participação completa, sem nenhuma resposta individual.
-                }
-              </p>
-            </div>
-          </div>
-          <div class="flex flex-col gap-2 sm:flex-row lg:shrink-0">
-            <button type="button" class="botao-primario" [attr.aria-busy]="exportando() === 'pdf'" [disabled]="exportando() !== null" (click)="exportarPdf()">
-              @if (compartilhaPdf) {
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M12 15V4m0 0l-4 4m4-4l4 4" stroke-linecap="round" stroke-linejoin="round" /><path d="M8 11H6.5a1 1 0 00-1 1v7.5a1 1 0 001 1h11a1 1 0 001-1V12a1 1 0 00-1-1H16" stroke-linecap="round" /></svg>
-              } @else {
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19.5h14" stroke-linecap="round" stroke-linejoin="round" /></svg>
-              }
-              {{ exportando() === 'pdf' ? 'Gerando o PDF…' : compartilhaPdf ? 'Compartilhar PDF' : 'Baixar PDF' }}
-            </button>
-            <button type="button" class="botao-secundario" [attr.aria-busy]="exportando() === 'xlsx'" [disabled]="exportando() !== null" (click)="exportarExcel()">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M4 9.5h16M4 14.5h16M10 9.5v10.5" /></svg>
-              {{ exportando() === 'xlsx' ? 'Gerando a planilha…' : 'Baixar Excel' }}
-            </button>
-          </div>
-        </section>
-
-        <!-- O gestor da empresa recebe a participação todo dia útil e o resultado no fim. -->
-        <app-cartao-acompanhamento class="mt-4" [empresaId]="+id()" [atualizacao]="d" />
-
-        <div class="mt-6 flex flex-wrap items-center gap-3">
-          <button type="button" class="inline-flex min-h-12 lg:min-h-11 items-center gap-2 text-[15px] font-semibold text-abeto hover:underline" (click)="verEmail()">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12z" /><circle cx="12" cy="12" r="2.8" /></svg>
-            Ver o e-mail de convite
-          </button>
-          <button type="button" class="inline-flex min-h-12 lg:min-h-11 items-center gap-2 text-[15px] font-semibold text-abeto hover:underline" [attr.aria-busy]="baixando()" (click)="baixarModelo()">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19.5h14" stroke-linecap="round" stroke-linejoin="round" /></svg>
-            Baixar planilha modelo
-          </button>
-        </div>
-
         <!-- Filtros e busca -->
         @if (chipsOrigem().length) {
-          <div class="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:px-0" role="group" aria-label="Filtrar por origem">
+          <div class="-mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:px-0" role="group" aria-label="Filtrar por origem">
             @for (c of chipsOrigem(); track c.valor) {
               <button type="button" class="chip" [attr.aria-pressed]="filtroOrigem() === c.valor" (click)="filtroOrigem.set(c.valor); filtro.set('todos')">
                 {{ c.texto }} <span class="contagem">{{ c.total | number }}</span>
@@ -220,32 +103,48 @@
             }
           </div>
         }
-        <div class="mt-4 flex flex-col gap-3 lg:flex-row lg:items-center">
-          <div class="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:px-0" role="group" aria-label="Filtrar por situação">
-            @for (c of chips(); track c.valor) {
-              <button type="button" class="chip" [attr.aria-pressed]="filtro() === c.valor" (click)="filtro.set(c.valor)">
-                {{ c.texto }} <span class="contagem">{{ c.total | number }}</span>
-              </button>
-            }
-          </div>
-          <label class="campo flex items-center gap-2 lg:ml-auto lg:max-w-xs">
-            <svg class="shrink-0 text-abeto-3" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4.2-4.2" stroke-linecap="round" /></svg>
-            <span class="sr-only">Buscar por nome ou e-mail</span>
-            <input type="search" class="min-w-0 flex-1 bg-transparent text-[16px]" placeholder="Buscar nome ou e-mail" [value]="busca()" (input)="busca.set($any($event.target).value)" />
+        <div class="-mx-4 flex items-center gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] lg:mx-0 lg:px-0" [class]="chipsOrigem().length ? 'mt-3' : 'mt-6'" role="group" aria-labelledby="rotulo-diagnostico">
+          <span id="rotulo-diagnostico" class="rotulo mr-1 shrink-0 text-abeto-2">Diagnóstico</span>
+          @for (c of chips(); track c.valor) {
+            <button type="button" class="chip shrink-0" [attr.aria-pressed]="filtro() === c.valor" (click)="filtro.set(c.valor)">
+              {{ c.texto }} <span class="contagem">{{ c.total | number }}</span>
+            </button>
+          }
+        </div>
+        <div class="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
+          <label class="sm:w-72 sm:shrink-0">
+            <span class="sr-only">Filtrar pelo Portal do Líder</span>
+            <select class="campo min-h-12 w-full lg:min-h-11" [value]="filtroPortal()" (change)="filtroPortal.set($any($event.target).value)">
+              <option value="todos">Portal do Líder: todos</option>
+              <option value="entrou">Já entraram no portal ({{ contagemPortal().entrou | number }})</option>
+              <option value="nao-entrou">Ainda não entraram ({{ contagemPortal().naoEntrou | number }})</option>
+            </select>
           </label>
+          <label class="campo flex items-center gap-2 sm:flex-1 lg:max-w-sm">
+            <svg class="shrink-0 text-abeto-3" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M20 20l-4.2-4.2" stroke-linecap="round" /></svg>
+            <span class="sr-only">Buscar por nome, e-mail ou cargo</span>
+            <input type="search" class="min-w-0 flex-1 bg-transparent text-[16px]" placeholder="Buscar nome, e-mail ou cargo" [value]="busca()" (input)="busca.set($any($event.target).value)" />
+          </label>
+          <button type="button" class="inline-flex min-h-12 shrink-0 items-center gap-2 px-1 text-[15px] font-semibold text-abeto hover:underline sm:ml-auto lg:min-h-11" [attr.aria-busy]="baixando()" (click)="baixarModelo()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19.5h14" stroke-linecap="round" stroke-linejoin="round" /></svg>
+            {{ baixando() ? 'Gerando a planilha…' : 'Baixar planilha modelo' }}
+          </button>
         </div>
 
         <!-- Lista: cartões no celular, tabela no computador (com os títulos das colunas em cima). -->
-        <div class="mt-4 hidden items-center gap-4 px-4 text-[12.5px] font-semibold text-abeto-2 lg:flex" aria-hidden="true">
-          <div class="grid flex-1 grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)] gap-4"><span>Líder</span><span>Cargo</span><span>Última atividade</span></div>
-          <span class="w-[140px] shrink-0">Situação</span>
+        <div class="mt-5 hidden items-center gap-4 px-4 text-[12.5px] font-semibold text-abeto-2 lg:flex" aria-hidden="true">
+          <div class="grid flex-1 grid-cols-[minmax(0,1.5fr)_minmax(0,0.9fr)_minmax(0,1.1fr)_minmax(0,1.2fr)] gap-4">
+            <span>Líder</span><span>Cargo</span><span>Diagnóstico</span><span>Portal do Líder</span>
+          </div>
           <span class="w-[18px] shrink-0"></span>
         </div>
+        <p class="sr-only" aria-live="polite">{{ lista().length | number }} {{ lista().length === 1 ? 'líder na lista' : 'líderes na lista' }}</p>
         <ul class="mt-4 space-y-2 lg:mt-2">
           @for (c of lista(); track c.id) {
+            @let portal = situacaoNoPortal(c);
             <li>
               <button type="button" class="cartao flex w-full items-center gap-4 p-4 text-left transition-shadow hover:shadow-[inset_0_0_0_1.5px_var(--color-abeto-3)]" (click)="selecionado.set(c.id)">
-                <div class="min-w-0 flex-1 lg:grid lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)] lg:items-center lg:gap-4">
+                <div class="min-w-0 flex-1 lg:grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,0.9fr)_minmax(0,1.1fr)_minmax(0,1.2fr)] lg:items-center lg:gap-4">
                   <div class="min-w-0">
                     <p class="flex min-w-0 items-center gap-2">
                       <span class="truncate text-[16px] font-semibold" [class.text-abeto-2]="c.status === 'INATIVO'">{{ c.nome }}</span>
@@ -256,32 +155,43 @@
                     <p class="truncate text-[14px] text-abeto-2">{{ c.email }}</p>
                   </div>
                   <p class="mt-1 truncate text-[14px] text-abeto-2 lg:mt-0">{{ c.cargo || 'Sem cargo' }}</p>
-                  <p class="mt-1 truncate text-[13px] lg:mt-0 lg:text-[14px]" [class]="c.falhaEnvio || c.bloqueio ? 'font-semibold text-travada' : c.novaTentativa ? 'font-semibold text-[#7A4D00]' : 'text-abeto-2'">{{ ultimaAtividade(c) }}</p>
+                  <div class="mt-2.5 flex min-w-0 items-center gap-2 lg:mt-0 lg:flex-col lg:items-start lg:gap-1">
+                    <span class="inline-flex min-h-7 shrink-0 items-center rounded-full px-2.5 text-[13px] font-semibold whitespace-nowrap" [class]="CLASSE_STATUS[c.status]">{{ ROTULO_STATUS[c.status] }}</span>
+                    <span class="min-w-0 truncate text-[13px]" [class]="tomDaAtividade(c)">{{ quandoNaLista(c) }}</span>
+                  </div>
+                  <div class="mt-1.5 min-w-0 lg:mt-0">
+                    @if (carregandoPortal()) {
+                      <span class="block h-4 w-32 animate-pulse rounded-full bg-nevoa-2" aria-hidden="true"></span>
+                    } @else {
+                      <p class="truncate text-[14px]" [class]="portal.entrou ? 'font-medium text-abeto' : 'text-abeto-2'">
+                        <span class="text-abeto-2 lg:hidden">Portal: </span>{{ portal.texto }}
+                      </p>
+                      @if (portal.detalhe) {
+                        <p class="hidden truncate text-[13px] text-abeto-2 lg:block">{{ portal.detalhe }}</p>
+                      }
+                    }
+                  </div>
                 </div>
-                <!-- No computador, o selo fica numa vaga de largura fixa: as colunas de todas as linhas se alinham. -->
-                <span class="flex shrink-0 lg:w-[140px]">
-                  <span class="inline-flex min-h-7 items-center rounded-full px-2.5 text-[13px] font-semibold whitespace-nowrap" [class]="CLASSE_STATUS[c.status]">{{ ROTULO_STATUS[c.status] }}</span>
-                </span>
                 <svg class="hidden shrink-0 text-abeto-3 sm:block" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M9 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" /></svg>
               </button>
             </li>
           } @empty {
             <li class="cartao p-6 text-center text-[15px] text-abeto-2">
-              Nenhum líder com esse filtro.
-              <button type="button" class="botao-secundario mx-auto mt-4 flex" (click)="filtro.set('todos'); filtroOrigem.set('todas'); busca.set('')">Limpar filtros</button>
+              {{ filtrando() ? 'Nenhum líder com esse filtro.' : 'Nenhum líder ativo.' }}
+              @if (filtrando()) {
+                <button type="button" class="botao-secundario mx-auto mt-4 flex" (click)="limparFiltros()">Limpar filtros</button>
+              }
             </li>
           }
         </ul>
       }
     }
   } @else {
-    <div class="mt-6 space-y-3" aria-hidden="true">
-      <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        @for (i of [1, 2, 3, 4]; track i) {
-          <div class="cartao h-28 animate-pulse"></div>
-        }
-      </div>
-      <div class="cartao h-64 animate-pulse"></div>
+    <div class="mt-6 space-y-2" aria-hidden="true">
+      <div class="h-12 w-2/3 animate-pulse rounded-full bg-nevoa-2"></div>
+      @for (i of [1, 2, 3, 4, 5]; track i) {
+        <div class="cartao h-[76px] animate-pulse"></div>
+      }
     </div>
   }
 </main>
@@ -297,6 +207,8 @@
 @if (conviteSelecionado(); as c) {
   <app-detalhe-convite
     [convite]="c"
+    [empresaId]="id()"
+    [portal]="portalSelecionado()"
     [cargos]="convites.hasValue() ? convites.value().cargos : []"
     [emailAtivo]="convites.hasValue() && convites.value().emailAtivo"
     [encerrada]="convites.hasValue() && convites.value().encerrada"
@@ -304,37 +216,3 @@
     (fechou)="selecionado.set(null)"
   />
 }
-
-<dialog #dialogoEnvio class="dialogo" aria-labelledby="envio-titulo" aria-describedby="envio-texto">
-  <div class="px-5 pt-5 pb-[max(20px,env(safe-area-inset-bottom))] sm:px-7 sm:pt-6">
-    <h2 id="envio-titulo" class="display text-[26px] leading-tight font-bold">
-      {{ pendentesDeEnvio() === 1 ? 'Enviar 1 convite agora?' : 'Enviar ' + (pendentesDeEnvio() | number) + ' convites agora?' }}
-    </h2>
-    <p id="envio-texto" class="mt-2 text-[15px] text-abeto-2">
-      {{ pendentesDeEnvio() === 1 ? 'O líder recebe agora' : 'Cada líder recebe agora' }} o e-mail com o link pessoal. Depois de enviado, não dá para desfazer.
-    </p>
-    <div class="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-      <button type="button" class="botao-secundario" (click)="fecharEnvio()">Cancelar</button>
-      <button type="button" class="botao-primario" (click)="confirmouEnvio()">
-        {{ pendentesDeEnvio() === 1 ? 'Enviar 1 convite' : 'Enviar ' + (pendentesDeEnvio() | number) + ' convites' }}
-      </button>
-    </div>
-  </div>
-</dialog>
-
-<dialog #dialogoEmail class="dialogo dialogo-largo dialogo-medio" aria-labelledby="email-titulo" (close)="htmlEmail.set(null)">
-  <div class="flex flex-col">
-    <header class="flex items-start justify-between gap-4 border-b border-linha px-5 pt-5 pb-4 sm:px-7">
-      <div>
-        <h2 id="email-titulo" class="display text-[24px] leading-tight font-bold">E-mail de convite</h2>
-        <p class="mt-1 text-[14px] text-abeto-2">Como o líder recebe, com o link pessoal dele.</p>
-      </div>
-      <button type="button" class="-mt-1 -mr-2 grid size-11 shrink-0 place-items-center rounded-full text-abeto-2 hover:bg-nevoa hover:text-abeto" aria-label="Fechar" (click)="fecharEmail()">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round" /></svg>
-      </button>
-    </header>
-    @if (htmlEmail(); as html) {
-      <iframe class="min-h-0 w-full flex-1 bg-nevoa" title="Prévia do e-mail de convite" sandbox="" [srcdoc]="html"></iframe>
-    }
-  </div>
-</dialog>

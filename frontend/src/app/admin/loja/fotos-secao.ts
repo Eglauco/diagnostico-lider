@@ -50,7 +50,7 @@ const ESPERA_DA_ORDEM = 600;
       </div>
       <p class="ajuda mt-1">
         Deitadas (4:3), de preferência com 1.600 × 1.200 px ou mais. A primeira aparece no cartão da
-        Store; todas, na galeria do item. A legenda diz o que a foto mostra e é lida para quem não
+        Loja; todas, na galeria do item. A legenda diz o que a foto mostra e é lida para quem não
         enxerga.
       </p>
 
@@ -330,7 +330,7 @@ const ESPERA_DA_ORDEM = 600;
           </div>
         }
         <p id="texto-remover-foto" class="ajuda mt-4">
-          A foto sai da galeria do item na Store. Não dá para desfazer: para ter de volta, envie de
+          A foto sai da galeria do item na Loja. Não dá para desfazer: para ter de volta, envie de
           novo.
         </p>
         @if (erroDaRemocao(); as e) {

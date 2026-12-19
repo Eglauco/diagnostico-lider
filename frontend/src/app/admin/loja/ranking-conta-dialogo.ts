@@ -7,8 +7,8 @@ import { API_ADMIN } from '../admin-modelos';
 
 /**
  * Uma pessoa do ranking, pela conta do portal: o mesmo conteúdo da aba Conquistas do Portal do Gestor
- * (a posição e os pontos do mês, a curva dia a dia, as conquistas, o mês a mês, os créditos e as trocas,
- * com a escolha de cada troca). No celular, a folha sobe do rodapé; no computador, abre no meio. As setas
+ * (a posição e os pontos do mês, a curva dia a dia, as conquistas, o mês a mês, os créditos e os pedidos,
+ * com a escolha de cada pedido). No celular, a folha sobe do rodapé; no computador, abre no meio. As setas
  * passam para a pessoa de cima ou de baixo no ranking.
  */
 @Component({

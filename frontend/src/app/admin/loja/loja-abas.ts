@@ -1,7 +1,7 @@
 import { afterNextRender, Component, ElementRef, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-/** As telas da Store no painel: os pedidos, os itens do catálogo, os créditos dos líderes e o ranking. */
+/** As telas da Loja no painel: os pedidos, os itens do catálogo, os créditos dos líderes e o ranking. */
 @Component({
   selector: 'app-loja-abas',
   imports: [RouterLink],
@@ -50,11 +50,11 @@ import { RouterLink } from '@angular/router';
     }
   `,
   template: `
-    <nav class="abas" aria-label="Store e ranking">
-      <a routerLink="/administrador/store" [attr.aria-current]="atual() === 'pedidos' ? 'page' : null">Pedidos</a>
-      <a routerLink="/administrador/store/itens" [attr.aria-current]="atual() === 'itens' ? 'page' : null">Itens</a>
-      <a routerLink="/administrador/store/creditos" [attr.aria-current]="atual() === 'creditos' ? 'page' : null">Créditos</a>
-      <a routerLink="/administrador/store/ranking" [attr.aria-current]="atual() === 'ranking' ? 'page' : null">Ranking</a>
+    <nav class="abas" aria-label="Loja e ranking">
+      <a routerLink="/administrador/loja" [attr.aria-current]="atual() === 'pedidos' ? 'page' : null">Pedidos</a>
+      <a routerLink="/administrador/loja/itens" [attr.aria-current]="atual() === 'itens' ? 'page' : null">Itens</a>
+      <a routerLink="/administrador/loja/creditos" [attr.aria-current]="atual() === 'creditos' ? 'page' : null">Créditos</a>
+      <a routerLink="/administrador/loja/ranking" [attr.aria-current]="atual() === 'ranking' ? 'page' : null">Ranking</a>
     </nav>
   `,
 })

@@ -16,7 +16,7 @@ const NOME_DO_EVENTO: Record<string, string> = {
 };
 
 /**
- * Um pedido da Store, para a equipe: o líder, a escolha, o endereço (só aqui e na planilha de quem entrega),
+ * Um pedido da Loja, para a equipe: o líder, a escolha, o endereço (só aqui e na planilha de quem entrega),
  * as etapas e o histórico, com o que dá para fazer agora: aprovar ou recusar (os itens que passam pela
  * equipe), avançar a etapa com o rastreio e a previsão, anotar e cancelar. Recusar e cancelar pedem o motivo,
  * que o líder recebe; os créditos voltam na hora. No celular, folha de baixo para cima; no computador, no meio.
@@ -70,14 +70,14 @@ const NOME_DO_EVENTO: Record<string, string> = {
             <!-- O que fazer agora. -->
             @if (p.podeAprovar) {
               <section class="acao-agora" aria-labelledby="agora-titulo">
-                <h3 id="agora-titulo" class="text-[16px] font-semibold">Esta troca espera a sua confirmação</h3>
+                <h3 id="agora-titulo" class="text-[16px] font-semibold">Este pedido espera a sua confirmação</h3>
                 <p class="ajuda mt-1">
-                  Os {{ numero(r.preco) }} créditos estão reservados. Aprovar segue o pedido; recusar devolve os créditos na hora e o líder
-                  recebe o motivo.
+                  Os {{ numero(r.preco) }} créditos estão reservados. Se você aprovar, ele segue para a próxima etapa; se recusar, os
+                  créditos voltam na hora e o líder recebe o motivo.
                 </p>
                 <div class="mt-3 flex flex-col gap-2 sm:flex-row">
                   <button type="button" class="botao-primario" [attr.aria-busy]="fazendo() === 'aprovar'" [disabled]="!!fazendo()" (click)="aprovar()">
-                    {{ fazendo() === 'aprovar' ? 'Aprovando…' : 'Aprovar a troca' }}
+                    {{ fazendo() === 'aprovar' ? 'Aprovando…' : 'Aprovar o pedido' }}
                   </button>
                   <button type="button" class="botao-secundario" [disabled]="!!fazendo()" (click)="pedirMotivo('recusar')">Recusar</button>
                 </div>
@@ -113,7 +113,7 @@ const NOME_DO_EVENTO: Record<string, string> = {
             }
 
             <section aria-labelledby="lider-titulo">
-              <h3 id="lider-titulo" class="titulo-bloco">Quem trocou</h3>
+              <h3 id="lider-titulo" class="titulo-bloco">Quem pediu</h3>
               <dl class="dados mt-2">
                 <div><dt>Líder</dt><dd>{{ r.lider }}</dd></div>
                 @if (r.email) {
@@ -122,7 +122,7 @@ const NOME_DO_EVENTO: Record<string, string> = {
                 <div><dt>Empresa</dt><dd>{{ r.empresa ?? 'Sem empresa' }}</dd></div>
                 <div><dt>Saldo agora</dt><dd>{{ numero(p.saldoDoLider) }} créditos</dd></div>
               </dl>
-              <a class="botao-pequeno mt-3" [routerLink]="['/administrador/store/creditos']" [queryParams]="{ conta: r.contaId }">
+              <a class="botao-pequeno mt-3" [routerLink]="['/administrador/loja/creditos']" [queryParams]="{ conta: r.contaId }">
                 Ver os créditos de {{ primeiroNome(r.lider) }}
               </a>
             </section>
@@ -347,7 +347,7 @@ export class PedidoDetalhe {
   }
 
   protected aprovar(): void {
-    void this.fazer('aprovar', () => this.api.aprovar(this.numeroDoPedido()), 'Troca aprovada. O líder já foi avisado.');
+    void this.fazer('aprovar', () => this.api.aprovar(this.numeroDoPedido()), 'Pedido aprovado. O líder já foi avisado.');
   }
 
   protected avancar(): void {
@@ -403,7 +403,7 @@ export class PedidoDetalhe {
     const ok = await this.fazer(
       qual,
       () => (qual === 'recusar' ? this.api.recusar(this.numeroDoPedido(), m) : this.api.cancelar(this.numeroDoPedido(), m)),
-      qual === 'recusar' ? 'Troca recusada. Os créditos voltaram para o líder.' : 'Pedido cancelado. Os créditos voltaram para o líder.',
+      qual === 'recusar' ? 'Pedido recusado. Os créditos voltaram para o líder.' : 'Pedido cancelado. Os créditos voltaram para o líder.',
     );
     if (ok) this.desfazer.set(null);
   }

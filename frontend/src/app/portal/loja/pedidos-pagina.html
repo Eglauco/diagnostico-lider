@@ -1,9 +1,9 @@
 
-<a class="voltar" routerLink="/portal-lider/store"><app-icone nome="voltar" [tamanho]="20" />Store</a>
+<a class="voltar" routerLink="/portal-lider/loja"><app-icone nome="voltar" [tamanho]="20" />Loja</a>
 
 <header class="cabeca">
   <h1>Meus pedidos</h1>
-  <p>Acompanhe cada troca, do pedido à entrega. Enquanto o pedido não avança, dá para cancelar, e os créditos voltam na hora.</p>
+  <p>Acompanhe cada pedido até a entrega. Enquanto ele não avança, dá para cancelar, e os créditos voltam na hora.</p>
 </header>
 
 @if (cancelado(); as c) {
@@ -27,15 +27,15 @@
 } @else if (!loja.pedidos().length) {
   <div class="vazio">
     <app-icone nome="sacola" [tamanho]="40" [espessura]="1.6" />
-    <p class="j-titulo">Você ainda não trocou nada</p>
+    <p class="j-titulo">Você ainda não fez nenhum pedido</p>
     <p class="j-texto">
       @if (loja.proximoDegrau(); as p) {
-        Seu saldo é de {{ creditos(loja.saldo()) }}. O primeiro item da Store custa {{ creditos(loja.maisBarato()?.preco ?? p.preco) }}.
+        Seu saldo é de {{ creditos(loja.saldo()) }}. O primeiro item da Loja custa {{ creditos(loja.maisBarato()?.preco ?? p.preco) }}.
       } @else {
-        Seu saldo já alcança todos os itens da Store.
+        Seu saldo já alcança todos os itens da Loja.
       }
     </p>
-    <a class="j-botao j-botao-verde" routerLink="/portal-lider/store">Ver a Store</a>
+    <a class="j-botao j-botao-verde" routerLink="/portal-lider/loja">Ver a Loja</a>
   </div>
 } @else {
   @for (grupo of [{ titulo: 'Em andamento', lista: abertos() }, { titulo: 'Concluídos e cancelados', lista: fechados() }]; track grupo.titulo) {
@@ -50,7 +50,7 @@
                 <app-miniatura-do-item [item]="p" [tamanho]="52" />
                 <div class="pedido-nome">
                   @if (p.item) {
-                    <a [routerLink]="['/portal-lider/store', p.item]">{{ p.nome }}</a>
+                    <a [routerLink]="['/portal-lider/loja', p.item]">{{ p.nome }}</a>
                   } @else {
                     <strong>{{ p.nome }}</strong>
                   }
@@ -142,7 +142,7 @@
 @if (loja.endereco(); as e) {
   <section class="j-cartao guardado" aria-labelledby="guardado-titulo">
     <h2 id="guardado-titulo" class="j-sobre"><app-icone nome="caminhao" [tamanho]="16" />Endereço guardado</h2>
-    <p class="j-texto">{{ e.rua }}, {{ e.numero }} · {{ e.cidade }}/{{ e.uf }}. Ele vem preenchido nas próximas trocas de itens físicos.</p>
+    <p class="j-texto">{{ e.rua }}, {{ e.numero }} · {{ e.cidade }}/{{ e.uf }}. Ele vem preenchido nos próximos pedidos de itens físicos.</p>
     <div class="j-acoes">
       <button type="button" class="j-botao j-botao-cinza" (click)="esquecerEndereco()">Apagar o endereço guardado</button>
     </div>
@@ -156,7 +156,7 @@
 <p class="quem">
   <app-icone nome="cadeado" [tamanho]="16" />
   O endereço vai só para quem entrega e é apagado 90 dias depois da entrega, a menos que você peça para guardar. A sua
-  empresa vê o que você trocou e quando, nunca o endereço.
+  empresa vê o que você pediu e quando, nunca o endereço.
 </p>
 
 <dialog #confirmar aria-labelledby="cancelar-titulo" (click)="fecharPeloFundo($event)" (close)="devolverOFoco()">
@@ -169,7 +169,7 @@
         </button>
       </div>
       <p class="j-texto">
-        {{ p.nome }}. Os {{ creditos(p.preco) }} voltam para o seu saldo na hora, e você pode trocar de novo quando
+        {{ p.nome }}. Os {{ creditos(p.preco) }} voltam para o seu saldo na hora, e você pode pedir de novo quando
         quiser.
       </p>
       @if (falha(); as f) {

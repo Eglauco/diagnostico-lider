@@ -23,7 +23,7 @@ import br.com.diagnosticolider.portal.AvisosDoPortal;
 
 /**
  * O que o líder fica sabendo de cada pedido. O sino avisa toda mudança; o e-mail sai em quatro momentos:
- * a troca confirmada (na hora ou quando a equipe aprova), o envio de um item físico (com o rastreio), a
+ * o pedido confirmado (na hora ou quando a equipe aprova), o envio de um item físico (com o rastreio), a
  * recusa e o cancelamento pela equipe. O e-mail sai depois do commit, em segundo plano: um problema no envio
  * não desfaz a troca. app.loja.emails=false desliga só os e-mails (para testar trocas sem enviar).
  */
@@ -32,7 +32,7 @@ class NotificacoesDaLoja {
 
 	private static final Logger log = LoggerFactory.getLogger(NotificacoesDaLoja.class);
 
-	static final String PEDIDOS = "/portal-lider/store/pedidos";
+	static final String PEDIDOS = "/portal-lider/loja/pedidos";
 
 	/** O e-mail pronto, publicado na transação e enviado depois do commit. */
 	record EmailPronto(String para, String assunto, EmailDaLoja modelo, Long pedido) {
@@ -67,8 +67,8 @@ class NotificacoesDaLoja {
 
 	/** O sino do "Avise-me": o item abriu (ou chegou mais). */
 	void itemAbriu(Long conta, ItemDaLoja item, String quando) {
-		avisos.daLoja(conta, "loja:item:" + item.getId() + ":" + quando, "Já dá para trocar: " + item.getNome(),
-				"Você pediu para ser avisado quando ele abrisse. Os créditos que você já tem valem para ele.", "/portal-lider/store/" + item.getSlug());
+		avisos.daLoja(conta, "loja:item:" + item.getId() + ":" + quando, "Já dá para pedir: " + item.getNome(),
+				"Você pediu para ser avisado quando ele abrisse. Os créditos que você já tem valem para ele.", "/portal-lider/loja/" + item.getSlug());
 	}
 
 	/** Publica o e-mail do pedido (sai depois do commit). link: o caminho do portal do botão (nulo: Meus pedidos). */
@@ -96,7 +96,7 @@ class NotificacoesDaLoja {
 			correio.enviar(new EmailSender.Mensagem(e.para(), e.assunto(), html, List.of()), origem);
 		}
 		catch (RuntimeException ex) {
-			log.warn("O e-mail do pedido {} da Store não saiu", e.pedido(), ex);
+			log.warn("O e-mail do pedido {} da Loja não saiu", e.pedido(), ex);
 			try {
 				correio.naoSaiu(origem, ex.getMessage() == null ? ex.getClass().getSimpleName() : ex.getMessage());
 			}

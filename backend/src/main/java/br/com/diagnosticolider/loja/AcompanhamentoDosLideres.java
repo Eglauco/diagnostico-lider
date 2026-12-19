@@ -27,6 +27,7 @@ import br.com.diagnosticolider.empresa.Empresa;
 import br.com.diagnosticolider.empresa.EmpresaRepository;
 import br.com.diagnosticolider.portal.ContasDosPontos;
 import br.com.diagnosticolider.portal.RankingDoPortal;
+import br.com.diagnosticolider.rh.LojaDosLideres;
 
 /**
  * O ranking e a Store vistos de fora: o painel do administrador (todas as empresas e os líderes sem empresa)
@@ -35,7 +36,7 @@ import br.com.diagnosticolider.portal.RankingDoPortal;
  * da carta (o FAQ da Store e o texto do ranking avisam os líderes disso).
  */
 @Service
-class AcompanhamentoDosLideres {
+class AcompanhamentoDosLideres implements LojaDosLideres {
 
 	private static final Locale PT_BR = Locale.forLanguageTag("pt-BR");
 
@@ -229,7 +230,7 @@ class AcompanhamentoDosLideres {
 		pessoas.stream().filter(p -> p.conta() != null).forEach(p -> porConta.putIfAbsent(p.conta(), p));
 		List<PedidoDaLoja> lista = pedidos.findByEmpresaIdOrderByFeitoEmDescIdDesc(empresaId);
 
-		// Quem trocou e já não está na lista (mudou de empresa) entra pelo nome da conta.
+		// Quem pediu e já não está na lista (mudou de empresa) entra pelo nome da conta.
 		List<Long> semPessoa = lista.stream().map(PedidoDaLoja::getContaId).filter(c -> !porConta.containsKey(c)).distinct().toList();
 		contas.contas(semPessoa).values().forEach(c -> porConta.put(c.id(), new Pessoa(null, c.id(), c.nome(), c.email())));
 
@@ -285,6 +286,28 @@ class AcompanhamentoDosLideres {
 				(int) lista.stream().filter(PedidoDaLoja::isAberto).count(),
 				(int) lista.stream().filter(p -> p.getSituacao() == PedidoDaLoja.Situacao.CONCLUIDO).count(), maisTrocados,
 				List.copyOf(lideres), trocas);
+	}
+
+	/** O saldo e os pedidos de cada líder da empresa que já criou o acesso ao portal (a aba Líderes do painel). */
+	@Override
+	@Transactional(readOnly = true)
+	public Map<Long, LojaDosLideres.Creditos> creditosDosLideres(long empresaId) {
+		Map<Long, Long> contaDoLider = new HashMap<>();
+		daEmpresa(empresaId).stream()
+			.filter(p -> p.conta() != null && p.lider() != null)
+			.forEach(p -> contaDoLider.putIfAbsent(p.lider(), p.conta()));
+		if (contaDoLider.isEmpty()) {
+			return Map.of();
+		}
+		Map<Long, ContasDaLoja.Saldos> saldos = contas.saldosDasContas(contaDoLider.values().stream().distinct().toList(),
+				ContasDosPontos.PONTOS_POR_CREDITO);
+		Map<Long, Long> pedidosDaConta = pedidos.findByEmpresaIdOrderByFeitoEmDescIdDesc(empresaId).stream()
+			.filter(p -> !p.isDesfeito())
+			.collect(Collectors.groupingBy(PedidoDaLoja::getContaId, Collectors.counting()));
+		Map<Long, LojaDosLideres.Creditos> resultado = new HashMap<>();
+		contaDoLider.forEach((lider, conta) -> resultado.put(lider, new LojaDosLideres.Creditos(
+				ContasDasLojaSoma.de(saldos.get(conta)).saldo(), pedidosDaConta.getOrDefault(conta, 0L).intValue())));
+		return resultado;
 	}
 
 	/** Os créditos de uma conta, com zero quando a conta não tem pontos nem movimentos. */

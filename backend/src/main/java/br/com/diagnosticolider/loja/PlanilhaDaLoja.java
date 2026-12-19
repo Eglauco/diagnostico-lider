@@ -70,7 +70,7 @@ class PlanilhaDaLoja {
 			milhar.setDataFormat(livro.createDataFormat().getFormat("#,##0"));
 
 			Row titulo = aba.createRow(0);
-			titulo.createCell(0).setCellValue("Pedidos da Store · exportado em "
+			titulo.createCell(0).setCellValue("Pedidos da Loja · exportado em "
 					+ FormatosDaLoja.diaComHora(clock.instant()) + " · " + fila.size() + (fila.size() == 1 ? " pedido" : " pedidos"));
 			Row topo = aba.createRow(2);
 			for (int c = 0; c < COLUNAS.length; c++) {

@@ -25,7 +25,7 @@ export type Secao =
   | 'metas'
   | 'engajamento'
   | 'ranking'
-  | 'store'
+  | 'loja'
   | 'comunidade'
   | 'impacto';
 
@@ -36,10 +36,19 @@ export const SECOES: { id: Secao; nome: string }[] = [
   { id: 'metas', nome: 'Metas e PDI' },
   { id: 'engajamento', nome: 'Engajamento' },
   { id: 'ranking', nome: 'Ranking' },
-  { id: 'store', nome: 'Store' },
+  { id: 'loja', nome: 'Loja' },
   { id: 'comunidade', nome: 'Comunidade' },
   { id: 'impacto', nome: 'Impacto' },
 ];
+
+/** Os ids antigos que ainda chegam em links salvos: ?secao=store (de antes de a Store virar Loja) abre a Loja. */
+export const SECOES_ANTIGAS: ReadonlyMap<string, Secao> = new Map<string, Secao>([['store', 'loja']]);
+
+/** A seção pedida no endereço (?secao=), já com o id antigo trocado pelo novo; sem uma válida, a visão geral. */
+export function secaoDoEndereco(pedida: string | undefined): Secao {
+  const id = (pedida && SECOES_ANTIGAS.get(pedida)) || pedida;
+  return SECOES.find((s) => s.id === id)?.id ?? 'visao';
+}
 
 /** Indicar com um foco (os conteúdos que fecham uma lacuna de competência, no lugar da dimensão do grupo). */
 export interface FocoDaIndicacao {

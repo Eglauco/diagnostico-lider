@@ -45,6 +45,15 @@ final class DesenvolvimentoDtos {
 	}
 
 	/**
+	 * O Portal do Líder de um líder, para a aba Líderes do painel (o id é o do convite, o mesmo da lista).
+	 * desde: quando criou o acesso; segundos: todo o tempo assistido; concluidos: os conteúdos concluídos;
+	 * certificados: os que ganhou; creditos: o saldo para usar na Loja; pedidos: os pedidos que valem.
+	 */
+	record PortalDoLider(Long id, Instant desde, Instant ultimoAcesso, long segundos, int concluidos, int certificados, int creditos,
+			int pedidos) {
+	}
+
+	/**
 	 * O histórico de um líder, para ver o uso por dia, semana, mês, semestre e ano: desde que criou o
 	 * acesso ao portal, até {@value UsoDosLideres#DIAS_DO_HISTORICO} dias atrás. hoje: a data de hoje em
 	 * Brasília (os "dias atrás" contam a partir dela). desde: quando criou o acesso (nulo: ainda não

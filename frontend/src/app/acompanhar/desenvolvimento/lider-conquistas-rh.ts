@@ -8,7 +8,7 @@ import { RankingDoLiderDetalhe } from './ranking-do-lider';
 
 /**
  * A aba "Conquistas" do painel de um líder: o ranking de verdade, num mês (a posição no grupo, os
- * pontos por tipo, a curva do mês, as conquistas e o mês a mês) e os créditos com as trocas. Abre no mês
+ * pontos por tipo, a curva do mês, as conquistas e o mês a mês) e os créditos com os pedidos. Abre no mês
  * que a seção Ranking mostra (ou no atual); trocar de mês vale ao passar de um líder para outro.
  */
 @Component({

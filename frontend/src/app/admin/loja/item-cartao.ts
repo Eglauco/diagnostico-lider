@@ -16,7 +16,7 @@ export interface ItemDaLista {
 
 /**
  * Um item na lista do painel: a imagem como o líder vê, a entrega, o nome, o preço, a situação
- * (com "Esgotado" à parte) e o movimento (trocas, pedidos abertos, "Avise-me", estoque ou edição). O cartão
+ * (com "Esgotado" à parte) e o movimento (pedidos, os em andamento, "Avise-me", estoque ou edição). O cartão
  * inteiro abre o editor.
  */
 @Component({
@@ -24,7 +24,7 @@ export interface ItemDaLista {
   imports: [Icone, ItemSituacao, MiniaturaDoItem, RouterLink],
   template: `
     @let i = dados().item;
-    <a [routerLink]="['/administrador/store/itens', i.id]" class="cartao-item">
+    <a [routerLink]="['/administrador/loja/itens', i.id]" class="cartao-item">
       <app-miniatura-do-item class="mini" [item]="dados().miniatura" [tamanho]="64" />
       <span class="topo">
         <span
@@ -126,24 +126,24 @@ export class ItemCartao {
   protected readonly numero = numero;
   protected readonly entrega = computed(() => entregaPorExtenso(this.dados().item.entrega));
 
-  /** O movimento do item, só o que tem algo a dizer (as trocas sempre). */
+  /** O movimento do item, só o que tem algo a dizer (os pedidos sempre). */
   protected readonly fatos = computed(() => {
     const i = this.dados().item;
     const fatos: { texto: string; destaque: boolean }[] = [
       {
         texto:
           i.trocas === 0
-            ? 'Nenhuma troca'
+            ? 'Nenhum pedido'
             : i.trocas === 1
-              ? '1 troca'
-              : `${numero(i.trocas)} trocas`,
+              ? '1 pedido'
+              : `${numero(i.trocas)} pedidos`,
         destaque: false,
       },
     ];
     if (i.abertos > 0)
       fatos.push({
         texto:
-          i.abertos === 1 ? '1 pedido em andamento' : `${numero(i.abertos)} pedidos em andamento`,
+          i.abertos === 1 ? '1 em andamento' : `${numero(i.abertos)} em andamento`,
         destaque: true,
       });
     if (i.avisos > 0)

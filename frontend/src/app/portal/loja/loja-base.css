@@ -1,4 +1,4 @@
-/* O que as telas da Store dividem: o dourado dos créditos (o mesmo do ranking), o rótulo do estado do
+/* O que as telas da Loja dividem: o dourado dos créditos (o mesmo do ranking), o rótulo do estado do
    item (sempre com ícone e texto, nunca só cor), a barra de progresso e o preço. */
 :host {
   display: block;
@@ -96,7 +96,7 @@
   color: #fff;
 }
 
-/* Abrindo a página (a primeira leitura da Store) ou a falha, com o "Tentar de novo". */
+/* Abrindo a página (a primeira leitura da Loja) ou a falha, com o "Tentar de novo". */
 .estado-da-pagina {
   margin: 24px 0;
 }

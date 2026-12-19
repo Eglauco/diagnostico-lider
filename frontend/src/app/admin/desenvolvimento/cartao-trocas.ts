@@ -7,9 +7,9 @@ import { API_ADMIN, EmpresaDetalhe } from '../admin-modelos';
 import { EmpresaAtual } from '../empresa/empresa-atual';
 
 /**
- * A chave das trocas da Store para os líderes da empresa. Começa desligada: os líderes juntam créditos e veem
- * o catálogo, mas ainda não trocam. As trocas abrem quando esta chave e a chave geral da Store (no painel,
- * Store › Pedidos) estão ligadas.
+ * A chave dos pedidos da Loja para os líderes da empresa. Começa desligada: os líderes juntam créditos e veem
+ * o catálogo, mas ainda não fazem pedidos. Os pedidos abrem quando esta chave e a chave geral da Loja (no painel,
+ * Loja › Pedidos) estão ligadas.
  */
 @Component({
   selector: 'app-cartao-trocas',
@@ -42,7 +42,7 @@ import { EmpresaAtual } from '../empresa/empresa-atual';
           <div class="min-w-0 flex-1">
             <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
               <h2 id="titulo-trocas" class="text-[17px] leading-snug font-semibold">
-                Trocas na Store
+                Pedidos na Loja
               </h2>
               <span
                 class="inline-flex min-h-7 items-center rounded-full px-2.5 text-[13px] font-semibold"
@@ -52,17 +52,17 @@ import { EmpresaAtual } from '../empresa/empresa-atual';
                     : 'bg-nevoa-2 text-abeto-2 ring-1 ring-linha'
                 "
               >
-                {{ ligado() ? 'Ligadas' : 'Desligadas' }}
+                {{ ligado() ? 'Ligados' : 'Desligados' }}
               </span>
             </div>
             <p class="mt-1 max-w-3xl text-[14px] text-abeto-2">
               @if (ligado()) {
-                Os líderes da {{ e.nome }} trocam créditos pelos itens da Store quando a chave geral
-                também está ligada. A empresa acompanha as trocas de cada líder no Portal do Gestor,
+                Os líderes da {{ e.nome }} usam os créditos para pedir itens da Loja quando a chave geral
+                também está ligada. A empresa acompanha os pedidos de cada líder no Portal do Gestor,
                 sem ver endereço, pergunta ou dedicatória.
               } @else {
-                Os líderes da {{ e.nome }} juntam créditos e veem o catálogo, mas ainda não trocam.
-                Ligue quando a empresa aprovar as trocas.
+                Os líderes da {{ e.nome }} juntam créditos e veem o catálogo, mas ainda não fazem pedidos.
+                Ligue quando a empresa autorizar os pedidos.
               }
             </p>
           </div>
@@ -137,7 +137,7 @@ export class CartaoTrocas {
       );
       this.atual.empresa.set(empresa);
     } catch (e) {
-      this.erro.set(problemaDe(e).detail ?? 'Não deu para mudar as trocas agora. Tente de novo.');
+      this.erro.set(problemaDe(e).detail ?? 'Não deu para mudar a chave agora. Tente de novo.');
     } finally {
       this.escolhido.set(null);
       this.salvando.set(false);

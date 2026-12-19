@@ -1,6 +1,6 @@
 @if (!loja.pronta()) {
   <header class="cabeca">
-    <h1>Store</h1>
+    <h1>Loja</h1>
   </header>
   @if (loja.erro(); as e) {
     <div class="j-cartao estado-da-pagina" role="alert">
@@ -13,16 +13,16 @@
     </div>
   } @else {
     <p class="estado-da-pagina carregando" role="status">
-      <span class="girando" aria-hidden="true"></span>Abrindo a Store…
+      <span class="girando" aria-hidden="true"></span>Abrindo a Loja…
     </p>
   }
 } @else {
   <header class="cabeca">
     <p class="j-sobre">{{ loja.empresa() ?? 'Portal do Líder' }}</p>
-    <h1>Store</h1>
+    <h1>Loja</h1>
     <p>
-      Troque seus créditos por tempo com os mentores, aulas e livros. Eles vêm do seu estudo e
-      não vencem.
+      Use seus créditos em tempo com os mentores, aulas e livros. Eles vêm do seu estudo e não
+      vencem.
     </p>
   </header>
 
@@ -52,7 +52,7 @@
         <p class="aviso boas-vindas">
           <app-icone nome="presente" [tamanho]="20" />
           <span
-            ><strong>Boas-vindas à Store!</strong> Você ganhou {{ creditos(b.valor) }} por concluir
+            ><strong>Boas-vindas à Loja!</strong> Você ganhou {{ creditos(b.valor) }} por concluir
             o seu primeiro conteúdo.</span
           >
         </p>
@@ -74,10 +74,10 @@
       }
 
       <nav class="atalhos" aria-label="Seus créditos e pedidos">
-        <a class="atalho" routerLink="/portal-lider/store/extrato"
+        <a class="atalho" routerLink="/portal-lider/loja/extrato"
           ><app-icone nome="arquivo" [tamanho]="20" />Extrato</a
         >
-        <a class="atalho" routerLink="/portal-lider/store/pedidos">
+        <a class="atalho" routerLink="/portal-lider/loja/pedidos">
           <app-icone nome="sacola" [tamanho]="20" />Meus pedidos
           @if (loja.emAndamento(); as n) {
             <span class="contagem">{{ n }}<span class="sr-only"> em andamento</span></span>
@@ -93,7 +93,7 @@
         @if (loja.itemDaMeta(); as m) {
           @let conta = contaDaMeta()!;
           @let e = loja.estado(m);
-          <a class="meta-item" [routerLink]="['/portal-lider/store', m.id]">
+          <a class="meta-item" [routerLink]="['/portal-lider/loja', m.id]">
             <app-miniatura-do-item [item]="m" [tamanho]="64" />
             <span>
               <strong>{{ m.nome }}</strong>
@@ -123,10 +123,10 @@
                 class="j-botao j-botao-verde"
                 (click)="troca.abrir(m, $event.currentTarget)"
               >
-                Trocar por {{ creditos(m.preco) }}
+                Usar {{ creditos(m.preco) }}
               </button>
             } @else {
-              <a class="j-botao j-botao-cinza" [routerLink]="['/portal-lider/store', m.id]"
+              <a class="j-botao j-botao-cinza" [routerLink]="['/portal-lider/loja', m.id]"
                 >Ver o item</a
               >
             }
@@ -155,10 +155,10 @@
         }
       </section>
     } @else {
-      <!-- Trocas desligadas: o saldo continua valendo e o catálogo fica só para consulta. -->
+      <!-- Pedidos desligados: o saldo continua valendo e o catálogo fica só para consulta. -->
       <section class="j-cartao fechada" aria-labelledby="fechada-titulo">
         <h2 id="fechada-titulo" class="j-sobre">
-          <app-icone nome="cadeado" [tamanho]="16" />Trocas
+          <app-icone nome="cadeado" [tamanho]="16" />Pedidos
         </h2>
         <p class="j-titulo">{{ fechada().titulo }}</p>
         <p class="j-texto">{{ fechada().texto }}</p>
@@ -166,7 +166,7 @@
     }
   </div>
 
-  <!-- O catálogo: os filtros (com quantos itens cada um mostra; só com as trocas abertas), a ordem e os cartões. -->
+  <!-- O catálogo: os filtros (com quantos itens cada um mostra; só com os pedidos abertos), a ordem e os cartões. -->
   <section class="secao-loja catalogo" aria-labelledby="catalogo-titulo">
     <div class="catalogo-topo">
       <h2 id="catalogo-titulo">Catálogo</h2>
@@ -210,7 +210,7 @@
       </ul>
     } @else {
       <div class="vazio">
-        <p class="j-titulo">Nenhum item dá para trocar ainda</p>
+        <p class="j-titulo">Nenhum item dá para pedir ainda</p>
         <p class="j-texto">{{ textoDaEscada() }}</p>
         <button type="button" class="j-botao j-botao-cinza" (click)="filtro.set('todos')">
           Ver todos os itens
@@ -221,24 +221,24 @@
 
   <!-- Como funciona: as regras que o regulamento vai detalhar. -->
   <section class="secao-loja como" aria-labelledby="como-titulo">
-    <h2 id="como-titulo">Como a Store funciona</h2>
+    <h2 id="como-titulo">Como a Loja funciona</h2>
     <div class="perguntas">
       @if (!loja.trocasLigadas()) {
         <details open>
-          <summary>Por que eu não consigo trocar?</summary>
+          <summary>Por que eu não consigo fazer um pedido?</summary>
           @if (loja.trocas().motivo === 'empresa') {
             <p>
-              Quem decide quando abrir as trocas é a sua empresa. Até lá, seus créditos continuam
+              Quem decide quando abrir os pedidos é a sua empresa. Até lá, seus créditos continuam
               juntando e não vencem.
             </p>
           } @else if (loja.trocas().motivo === 'equipe') {
             <p>
-              As trocas são dos líderes. As contas da equipe do painel veem a Store só para
+              Só os líderes fazem pedidos. As contas da equipe do painel veem a Loja só para
               consulta.
             </p>
           } @else {
             <p>
-              As trocas abrem depois que o regulamento da Store sair. Até lá, seus créditos
+              Os pedidos abrem depois que o regulamento da Loja sair. Até lá, seus créditos
               continuam juntando e não vencem.
             </p>
           }
@@ -265,13 +265,13 @@
       <details>
         <summary>Quanto tempo demora para chegar?</summary>
         <p>
-          O prazo aparece no item antes de você trocar: os digitais abrem na hora, as vagas com os
+          O prazo aparece no item antes de você pedir: os digitais abrem na hora, as vagas com os
           mentores têm data marcada e os itens pelo correio chegam em até 10 dias úteis depois do
           envio.
         </p>
       </details>
       <details>
-        <summary>Posso cancelar uma troca?</summary>
+        <summary>Posso cancelar um pedido?</summary>
         <p>
           Pode, até o pedido entrar em separação ou até 2 dias antes de um encontro, e os créditos
           voltam na hora. Os itens que abrem na hora não têm cancelamento.
@@ -281,27 +281,27 @@
         <summary>Por que alguns itens têm limite?</summary>
         <p>
           Para que as vagas com os mentores cheguem a mais gente: 1 mentoria em grupo por trimestre
-          e 1 sessão individual por ano, por exemplo. O limite aparece no item antes de você trocar.
+          e 1 sessão individual por ano, por exemplo. O limite aparece no item antes de você pedir.
         </p>
         <p>
           Alguns itens físicos têm edição limitada, como o livro autografado: o mentor assina 30
           exemplares por trimestre. Quando restam poucos, o item mostra quantos.
         </p>
-        <p>Cada pessoa faz até {{ loja.limiteDoMes() }} trocas por mês.</p>
+        <p>Cada pessoa faz até {{ loja.limiteDoMes() }} pedidos por mês.</p>
       </details>
       <details>
         <summary>Por que alguns pedidos esperam a equipe confirmar?</summary>
         <p>
-          Os itens físicos, os que custam a partir de 1.200 créditos e a sua primeira troca passam
+          Os itens físicos, os que custam a partir de 1.200 créditos e o seu primeiro pedido passam
           pela equipe, que confirma em até 2 dias úteis. Até lá, os créditos ficam reservados; se
           não der, eles voltam na hora.
         </p>
       </details>
       <details>
-        <summary>Quem vê as minhas trocas?</summary>
+        <summary>Quem vê os meus pedidos?</summary>
         <p>
-          A equipe da Store, que entrega os pedidos. Se você faz parte de uma empresa, quem
-          acompanha o desenvolvimento dos líderes nela também vê o que você trocou e quando, e o seu
+          A equipe da Loja, que entrega os pedidos. Se você faz parte de uma empresa, quem
+          acompanha o desenvolvimento dos líderes nela também vê o que você pediu e quando, e o seu
           saldo.
         </p>
         <p>
@@ -312,15 +312,15 @@
     </div>
     @if (!loja.trocasLigadas() && loja.trocas().motivo === 'geral') {
       <p class="regulamento">
-        <app-icone nome="arquivo" [tamanho]="16" />O regulamento da Store está em preparação e sai
-        antes da primeira troca.
+        <app-icone nome="arquivo" [tamanho]="16" />O regulamento da Loja está em preparação e sai
+        antes de os pedidos abrirem.
       </p>
     }
   </section>
 
   <p class="quem">
     <app-icone nome="cadeado" [tamanho]="16" />
-    A sua empresa vê o que você trocou e quando. O endereço, a pergunta para o mentor, a dedicatória
+    A sua empresa vê o que você pediu e quando. O endereço, a pergunta para o mentor, a dedicatória
     e para quem vai a carta ficam só com a equipe que entrega.
   </p>
 

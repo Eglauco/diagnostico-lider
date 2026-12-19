@@ -1,4 +1,4 @@
-/* A vitrine da Store. No celular, o saldo, a meta e o catálogo em uma coluna (itens em linhas, com a
+/* A vitrine da Loja. No celular, o saldo, a meta e o catálogo em uma coluna (itens em linhas, com a
    miniatura de 72 px); no computador, o saldo e a meta lado a lado e o catálogo em 2, 3 ou 4 colunas. */
 .cabeca h1 {
   font-size: clamp(34px, 3.4vw, 46px);

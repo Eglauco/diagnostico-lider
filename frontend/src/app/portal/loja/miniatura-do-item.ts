@@ -11,7 +11,7 @@ export interface ParaMiniatura {
 }
 
 /**
- * A miniatura do item: o ícone no tom da Store, sobre um fundo tingido do mesmo tom. Os itens com imagem
+ * A miniatura do item: o ícone no tom da Loja, sobre um fundo tingido do mesmo tom. Os itens com imagem
  * mostram a primeira foto.
  */
 @Component({

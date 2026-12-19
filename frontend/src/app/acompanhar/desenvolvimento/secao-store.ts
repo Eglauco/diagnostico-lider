@@ -6,10 +6,10 @@ import { DadosDaAba } from './dados-da-aba';
 import { estadoDasTrocas, LiderNaLoja, plural, SITUACOES_DA_TROCA, TrocaDoLider, TrocaNaEmpresa } from './ranking-e-store';
 
 /**
- * Store: os créditos e as trocas dos líderes da empresa, desde o início. O que os líderes podem fazer
- * na Store (a chave das trocas), os números, os itens mais trocados, cada líder e as trocas mais recentes. A empresa vê o que cada um trocou e quando, nunca o
+ * Loja: os créditos e os pedidos dos líderes da empresa, desde o início. O que os líderes podem fazer
+ * na Loja (a chave dos pedidos), os números, os itens mais pedidos, cada líder e os pedidos mais recentes. A empresa vê o que cada um pediu e quando, nunca o
  * endereço, a pergunta, a dedicatória ou o destinatário (o servidor já tira). Um líder abre o painel dele
- * na aba Conquistas, onde estão as trocas dele.
+ * na aba Conquistas, onde estão os pedidos dele.
  */
 @Component({
   selector: 'app-secao-store',
@@ -61,38 +61,38 @@ import { estadoDasTrocas, LiderNaLoja, plural, SITUACOES_DA_TROCA, TrocaDoLider,
   `,
   template: `
     <div class="min-w-0">
-      <h2 class="display text-[26px] leading-[1.08] font-bold lg:text-[30px]">Store</h2>
+      <h2 class="display text-[26px] leading-[1.08] font-bold lg:text-[30px]">Loja</h2>
       <p class="texto-apoio mt-1">
-        Os créditos e as trocas dos líderes, desde o início. Você vê o que cada um trocou e quando; o endereço, a pergunta e a dedicatória ficam só com o
-        líder e com a equipe da Store.
+        Os créditos e os pedidos dos líderes, desde o início. Você vê o que cada um pediu e quando; o endereço, a pergunta e a dedicatória ficam só com o
+        líder e com a equipe da Loja.
       </p>
     </div>
 
     @if (leitura.error()) {
       <div class="cartao mt-5 px-5 py-10 text-center" role="alert">
-        <p class="text-[16px] font-semibold">Não deu para carregar a Store.</p>
+        <p class="text-[16px] font-semibold">Não deu para carregar a Loja.</p>
         <p class="mt-1 text-[14.5px] text-abeto-2">Confira a sua conexão e tente de novo.</p>
         <button type="button" class="botao-texto mt-2" (click)="leitura.reload()">Tentar de novo</button>
       </div>
     } @else if (leitura.hasValue()) {
       @let s = leitura.value();
       @let trocas = estadoDasTrocas(s.trocasLigadas, s.geralLigada);
-      <!-- O que os líderes podem fazer na Store agora. -->
-      <section class="cartao mt-5 p-5 lg:p-6" aria-label="O que os líderes podem fazer na Store">
+      <!-- O que os líderes podem fazer na Loja agora. -->
+      <section class="cartao mt-5 p-5 lg:p-6" aria-label="O que os líderes podem fazer na Loja">
         <span class="estado" [attr.data-tom]="trocas.tom">{{ trocas.rotulo }}</span>
         <p class="mt-3 max-w-[72ch] text-[14.5px] leading-snug">{{ textoDasTrocas() }}</p>
         @if (trocas.tom !== 'ligado') {
           <p class="texto-apoio mt-1">
             @if (dados.doPainel()) {
-              {{ s.trocasLigadas ? 'A chave geral fica no painel, em Store › Pedidos.' : 'Para ligar, use o cartão "Trocas na Store", no topo desta página.' }}
+              {{ s.trocasLigadas ? 'A chave geral fica no painel, em Loja › Pedidos.' : 'Para ligar, use o cartão "Pedidos na Loja", no topo desta página.' }}
             } @else {
-              A equipe do Diagnóstico do Líder abre as trocas quando a empresa aprovar.
+              A equipe do Diagnóstico do Líder libera os pedidos quando a empresa autorizar.
             }
           </p>
         }
       </section>
 
-      <!-- Os números da Store na empresa. -->
+      <!-- Os números da Loja na empresa. -->
       <dl class="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 xl:grid-cols-6">
         <div class="numero">
           <dt>Líderes com créditos</dt>
@@ -100,9 +100,9 @@ import { estadoDasTrocas, LiderNaLoja, plural, SITUACOES_DA_TROCA, TrocaDoLider,
           <dd class="detalhe">ganharam pelo menos 1</dd>
         </div>
         <div class="numero">
-          <dt>Trocaram</dt>
+          <dt>Pediram</dt>
           <dd class="valor">{{ numero(s.lideresQueTrocaram) }}</dd>
-          <dd class="detalhe">{{ s.lideresQueTrocaram === 1 ? 'líder fez' : 'líderes fizeram' }} pelo menos 1 troca</dd>
+          <dd class="detalhe">{{ s.lideresQueTrocaram === 1 ? 'líder fez' : 'líderes fizeram' }} pelo menos 1 pedido</dd>
         </div>
         <div class="numero">
           <dt>Créditos ganhos</dt>
@@ -110,7 +110,7 @@ import { estadoDasTrocas, LiderNaLoja, plural, SITUACOES_DA_TROCA, TrocaDoLider,
           <dd class="detalhe">pontos, boas-vindas e ajustes</dd>
         </div>
         <div class="numero">
-          <dt>Créditos trocados</dt>
+          <dt>Créditos usados</dt>
           <dd class="valor">{{ numero(s.creditosTrocados) }}</dd>
           <dd class="detalhe">em itens</dd>
         </div>
@@ -126,9 +126,9 @@ import { estadoDasTrocas, LiderNaLoja, plural, SITUACOES_DA_TROCA, TrocaDoLider,
         </div>
       </dl>
 
-      <!-- Os itens mais trocados: no celular, uma lista; no computador, lado a lado, do 1º ao 5º, com os números alinhados embaixo. -->
+      <!-- Os itens mais pedidos: no celular, uma lista; no computador, lado a lado, do 1º ao 5º, com os números alinhados embaixo. -->
       <section class="cartao mt-4 p-5 lg:p-6" aria-labelledby="store-itens">
-        <h3 id="store-itens" class="titulo-bloco">Itens mais trocados</h3>
+        <h3 id="store-itens" class="titulo-bloco">Itens mais pedidos</h3>
         @if (s.maisTrocados.length) {
           <ol class="mt-3 divide-y divide-linha/70 lg:mt-4 lg:grid lg:auto-cols-fr lg:grid-flow-col lg:divide-x lg:divide-y-0">
             @for (i of s.maisTrocados; track i.item; let n = $index) {
@@ -136,29 +136,29 @@ import { estadoDasTrocas, LiderNaLoja, plural, SITUACOES_DA_TROCA, TrocaDoLider,
                 <span class="posicao" [class.podio]="n === 0" aria-hidden="true">{{ n + 1 }}</span>
                 <span class="min-w-0 flex-1 text-[15px] leading-snug font-semibold break-words lg:flex-none">{{ i.item }}</span>
                 <span class="shrink-0 text-right lg:mt-auto lg:text-left">
-                  <strong class="block text-[15px] tabular-nums">{{ plural(i.trocas, 'troca', 'trocas') }}</strong>
+                  <strong class="block text-[15px] tabular-nums">{{ plural(i.trocas, 'pedido', 'pedidos') }}</strong>
                   <span class="block text-[12.5px] text-abeto-2 tabular-nums">{{ plural(i.creditos, 'crédito', 'créditos') }}</span>
                 </span>
               </li>
             }
           </ol>
         } @else {
-          <p class="texto-apoio mt-3">Nenhuma troca ainda. Quando os líderes trocarem, os itens mais procurados aparecem aqui.</p>
+          <p class="texto-apoio mt-3">Nenhum pedido ainda. Quando os líderes fizerem pedidos, os itens mais procurados aparecem aqui.</p>
         }
       </section>
 
-      <!-- Cada líder com créditos ou trocas. -->
+      <!-- Cada líder com créditos ou pedidos. -->
       <section class="mt-10" aria-labelledby="store-lideres">
         <h3 id="store-lideres" class="titulo-bloco">Cada líder</h3>
-        <p class="texto-apoio mt-1">Quem já ganhou créditos ou trocou, de quem trocou mais para quem trocou menos.</p>
+        <p class="texto-apoio mt-1">Quem já ganhou créditos ou fez pedidos, de quem usou mais créditos para quem usou menos.</p>
         @if (s.lideres.length) {
           <div class="cabecalho mt-4" aria-hidden="true">
             <span>Líder</span>
             <span class="col-num">Saldo</span>
             <span class="col-num">Ganhos</span>
-            <span class="col-num">Trocados</span>
+            <span class="col-num">Usados</span>
             <span class="col-num">Pedidos</span>
-            <span class="col-num">Última troca</span>
+            <span class="col-num">Último pedido</span>
             <span></span>
           </div>
           <ul class="cartao mt-3 divide-y divide-linha/70 overflow-hidden lg:mt-2">
@@ -186,9 +186,9 @@ import { estadoDasTrocas, LiderNaLoja, plural, SITUACOES_DA_TROCA, TrocaDoLider,
         }
       </section>
 
-      <!-- As trocas, da mais recente. -->
+      <!-- Os pedidos, do mais recente. -->
       <section class="mt-10" aria-labelledby="store-trocas">
-        <h3 id="store-trocas" class="titulo-bloco">Trocas recentes</h3>
+        <h3 id="store-trocas" class="titulo-bloco">Pedidos recentes</h3>
         @if (s.trocas.length) {
           <ul class="cartao mt-3 divide-y divide-linha/70 overflow-hidden">
             @for (t of trocasNaTela(); track t.troca.numero) {
@@ -211,7 +211,7 @@ import { estadoDasTrocas, LiderNaLoja, plural, SITUACOES_DA_TROCA, TrocaDoLider,
             </button>
           }
         } @else {
-          <p class="cartao mt-3 px-5 py-8 text-center text-[15px] text-abeto-2">Nenhuma troca ainda.</p>
+          <p class="cartao mt-3 px-5 py-8 text-center text-[15px] text-abeto-2">Nenhum pedido ainda.</p>
         }
       </section>
 
@@ -219,9 +219,9 @@ import { estadoDasTrocas, LiderNaLoja, plural, SITUACOES_DA_TROCA, TrocaDoLider,
         <span class="min-w-0 flex-1" aria-hidden="true">
           <span class="nome block text-[15.5px] leading-snug font-semibold break-words">{{ l.nome }}</span>
           <span class="so-celular block text-[13px] leading-snug text-abeto-2">
-            Ganhou {{ numero(l.ganhos) }} · trocou {{ numero(l.trocados) }} · {{ pedidosEmTexto(l) }}
+            Ganhou {{ numero(l.ganhos) }} · usou {{ numero(l.trocados) }} · {{ pedidosEmTexto(l) }}
           </span>
-          <span class="so-celular block text-[13px] leading-snug text-abeto-2">{{ l.ultimaTroca ? 'Última troca: ' + quando(l.ultimaTroca) : 'Ainda não trocou' }}</span>
+          <span class="so-celular block text-[13px] leading-snug text-abeto-2">{{ l.ultimaTroca ? 'Último pedido: ' + quando(l.ultimaTroca) : 'Ainda não pediu' }}</span>
         </span>
         <span class="so-celular shrink-0 text-right" aria-hidden="true">
           <strong class="block text-[16px] tabular-nums">{{ numero(l.saldo) }}</strong>
@@ -269,7 +269,7 @@ import { estadoDasTrocas, LiderNaLoja, plural, SITUACOES_DA_TROCA, TrocaDoLider,
         }
       </ng-template>
     } @else {
-      <div class="mt-5 space-y-3" aria-busy="true" aria-label="Carregando a Store">
+      <div class="mt-5 space-y-3" aria-busy="true" aria-label="Carregando a Loja">
         <div class="esqueleto h-[112px]"></div>
         <div class="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
           @for (x of [1, 2, 3, 4, 5, 6]; track x) {
@@ -305,11 +305,11 @@ export class SecaoStore {
     const empresa = this.dados.painel().empresa.nome;
     switch (estadoDasTrocas(s.trocasLigadas, s.geralLigada).motivo) {
       case null:
-        return `Os líderes da ${empresa} trocam os créditos por itens da Store: conversas com mentores, conteúdos e reconhecimentos.`;
+        return `Os líderes da ${empresa} usam os créditos para pedir itens da Loja: conversas com mentores, conteúdos e reconhecimentos.`;
       case 'empresa':
-        return `As trocas por itens estão desligadas na ${empresa}: os líderes juntam créditos e veem o catálogo, mas ainda não trocam.`;
+        return `Os pedidos na Loja estão desligados na ${empresa}: os líderes juntam créditos e veem o catálogo, mas ainda não fazem pedidos.`;
       default:
-        return 'As trocas na Store ainda não abriram: os líderes juntam créditos e veem o catálogo, e os créditos ficam guardados até lá.';
+        return 'Os pedidos na Loja ainda não abriram: os líderes juntam créditos e veem o catálogo, e os créditos ficam guardados até lá.';
     }
   });
 
@@ -330,7 +330,7 @@ export class SecaoStore {
     return lider !== null && this.naAba().has(lider);
   }
 
-  /** O painel do líder na aba Conquistas, onde estão os créditos e as trocas dele; as setas seguem a lista "Cada líder". */
+  /** O painel do líder na aba Conquistas, onde estão os créditos e os pedidos dele; as setas seguem a lista "Cada líder". */
   protected abrir(lider: number | null): void {
     if (!this.podeAbrir(lider)) return;
     const naAba = this.naAba();
@@ -348,7 +348,7 @@ export class SecaoStore {
   }
 
   protected resumoDoLider(l: LiderNaLoja): string {
-    const ultima = l.ultimaTroca ? `última troca ${quando(l.ultimaTroca)}` : 'ainda não trocou';
-    return `${l.nome}: saldo de ${plural(l.saldo, 'crédito', 'créditos')}, ganhou ${numero(l.ganhos)}, trocou ${numero(l.trocados)}, ${this.pedidosEmTexto(l)}, ${ultima}.`;
+    const ultima = l.ultimaTroca ? `último pedido ${quando(l.ultimaTroca)}` : 'ainda não pediu';
+    return `${l.nome}: saldo de ${plural(l.saldo, 'crédito', 'créditos')}, ganhou ${numero(l.ganhos)}, usou ${numero(l.trocados)}, ${this.pedidosEmTexto(l)}, ${ultima}.`;
   }
 }

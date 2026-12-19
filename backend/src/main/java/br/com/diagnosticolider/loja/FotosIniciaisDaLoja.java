@@ -56,12 +56,12 @@ class FotosIniciaisDaLoja {
 				enviadas++;
 			}
 			catch (IOException | RuntimeException e) {
-				log.warn("Foto inicial da Store {} (item {}): o envio para a S3 falhou e tenta de novo na próxima subida",
+				log.warn("Foto inicial da Loja {} (item {}): o envio para a S3 falhou e tenta de novo na próxima subida",
 						foto.getVista(), foto.getItemId(), e);
 			}
 		}
 		if (enviadas > 0) {
-			log.info("Fotos iniciais da Store enviadas para a S3: {}", enviadas);
+			log.info("Fotos iniciais da Loja enviadas para a S3: {}", enviadas);
 		}
 		return enviadas;
 	}

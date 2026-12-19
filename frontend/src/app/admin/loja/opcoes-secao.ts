@@ -33,7 +33,7 @@ interface FormularioDaOpcao {
 }
 
 const VAZIO: FormularioDaOpcao = { inicio: '', vagas: '', linkDaSala: '' };
-/** As trocas de uma turma fecham um dia antes do início (RegrasDaLoja.TURMA_FECHA_ANTES). */
+/** Os pedidos de uma turma fecham um dia antes do início (RegrasDaLoja.TURMA_FECHA_ANTES). */
 const FECHA_ANTES = 24 * 60 * 60 * 1000;
 
 interface OpcaoNaTela {
@@ -62,7 +62,7 @@ function plural(n: number, um: string, muitos: string): string {
 }
 
 /**
- * As turmas e horários, quando o líder escolhe uma turma na troca (as datas, com vagas e o link da sala):
+ * As turmas e horários, quando o líder escolhe uma turma no pedido (as datas, com vagas e o link da sala):
  * criar, editar, desativar e remover. Uma turma que já tem pedidos não some ao remover: fica inativa, e os
  * pedidos continuam mostrando a turma.
  */
@@ -90,7 +90,7 @@ function plural(n: number, um: string, muitos: string): string {
         </button>
       </div>
       <p class="ajuda mt-1">
-        O líder escolhe uma das turmas ativas com vaga. As trocas de cada turma fecham um dia antes
+        O líder escolhe uma das turmas ativas com vaga. Os pedidos de cada turma fecham um dia antes
         do início, e o link da sala aparece para quem reservou a partir de um dia antes.
       </p>
 
@@ -160,7 +160,7 @@ function plural(n: number, um: string, muitos: string): string {
         } @empty {
           <li class="rounded-2xl bg-[#FBF0DC] px-4 py-3 text-[14.5px] leading-snug text-[#6b4300]">
             Nenhuma turma ainda: sem turmas, o cartão diz “Sem datas abertas” e ninguém consegue
-            trocar.
+            fazer o pedido.
           </li>
         }
       </ul>
@@ -256,7 +256,7 @@ function plural(n: number, um: string, muitos: string): string {
                 ? 'Uma pessoa já reservou'
                 : numero(editando()!.ocupadas) + ' pessoas já reservaram'
             }}
-            esta turma. A Store não avisa a mudança de data: combine com elas antes.
+            esta turma. A Loja não avisa a mudança de data: combine com elas antes.
           </p>
         }
 
@@ -391,7 +391,7 @@ export class OpcoesSecao {
           : inicio <= agora
             ? { rotulo: 'Já aconteceu', aberta: false }
             : inicio - FECHA_ANTES <= agora
-              ? { rotulo: 'Trocas encerradas', aberta: false }
+              ? { rotulo: 'Pedidos encerrados', aberta: false }
               : lotada
                 ? { rotulo: 'Lotada', aberta: false }
                 : { rotulo: 'Aberta', aberta: true };

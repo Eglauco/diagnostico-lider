@@ -20,11 +20,11 @@ const TITULO_ABA: Record<Aba, string> = {
   editar: 'Marca e cargos',
 };
 
-const ABAS: readonly string[] = ['diagnostico', 'lideres', 'resultado', 'desenvolvimento', 'palco', 'editar'];
+const ABAS: readonly string[] = ['lideres', 'diagnostico', 'resultado', 'desenvolvimento', 'palco', 'editar'];
 
 /**
  * /administrador/empresas/:id — tudo da empresa num lugar só. O cabeçalho (marca, prazo, quantos
- * responderam, link) fica parado; as abas trocam embaixo: Visão geral, Diagnóstico, Líderes,
+ * responderam, link) fica parado; as abas trocam embaixo: Visão geral, Líderes, Diagnóstico,
  * Resultado, Desenvolvimento, Palco e Marca e cargos. No celular, as abas rolam de lado e grudam no
  * topo ao rolar a página.
  */
@@ -171,16 +171,16 @@ const ABAS: readonly string[] = ['diagnostico', 'lideres', 'resultado', 'desenvo
       <nav class="sticky top-16 z-20 mt-5 border-b border-linha/80 bg-nevoa/90 backdrop-blur-md" aria-label="Seções da empresa">
         <div #abas class="mx-auto flex max-w-pagina gap-1 overflow-x-auto px-0.5 [scrollbar-width:none] sm:px-2.5 lg:px-[18px]">
           <a class="aba-empresa" [routerLink]="['/administrador/empresas', id()]" routerLinkActive [routerLinkActiveOptions]="{ exact: true }" ariaCurrentWhenActive="page">Visão geral</a>
-          <a class="aba-empresa" [routerLink]="['/administrador/empresas', id(), 'diagnostico']" routerLinkActive ariaCurrentWhenActive="page">
-            Diagnóstico
-            @if (dados(); as e) {
-              <span class="contagem">{{ e.indicadores.total | number }}</span>
-            }
-          </a>
           <a class="aba-empresa" [routerLink]="['/administrador/empresas', id(), 'lideres']" routerLinkActive ariaCurrentWhenActive="page">
             Líderes
             @if (dados(); as e) {
               <span class="contagem">{{ e.indicadores.lideres | number }}</span>
+            }
+          </a>
+          <a class="aba-empresa" [routerLink]="['/administrador/empresas', id(), 'diagnostico']" routerLinkActive ariaCurrentWhenActive="page">
+            Diagnóstico
+            @if (dados(); as e) {
+              <span class="contagem">{{ e.indicadores.total | number }}</span>
             }
           </a>
           <a class="aba-empresa" [routerLink]="['/administrador/empresas', id(), 'resultado']" routerLinkActive ariaCurrentWhenActive="page">Resultado</a>

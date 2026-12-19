@@ -25,7 +25,7 @@ export const comCatalogo: CanActivateFn = async () => {
 };
 
 /**
- * A equipe do painel escolhe a empresa que quer ver antes de o portal abrir (a Comunidade, o Ranking e a Store mostram
+ * A equipe do painel escolhe a empresa que quer ver antes de o portal abrir (a Comunidade, o Ranking e a Loja mostram
  * o que os líderes dela veem); depois da escolha, volta para onde ia.
  */
 export const comVisao: CanActivateFn = async (_rota, estado) => {

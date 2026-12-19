@@ -82,9 +82,9 @@ import { Grupo, NAO_VALE, Regra, REGRAS, ValoresDasRegras } from './dados-do-ran
 
         <h3>Créditos</h3>
         <p class="j-texto">
-          Créditos são a moeda da Store. A cada {{ valores().pontosPorCredito }} pontos, você ganha
-          1 crédito. Os pontos recomeçam todo mês; os créditos, não: ficam com você até a troca, na
-          Store.
+          Créditos são a moeda da Loja. A cada {{ valores().pontosPorCredito }} pontos, você ganha
+          1 crédito. Os pontos recomeçam todo mês; os créditos, não: ficam guardados até você usá-los
+          na Loja.
         </p>
 
         <div class="j-acoes">

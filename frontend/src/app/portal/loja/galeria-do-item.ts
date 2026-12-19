@@ -15,7 +15,7 @@ export function arranjoDasFotos(n: number): ArranjoDasFotos {
 }
 
 /**
- * As fotos de um item da Store (até 5). No celular, uma galeria de deslizar para o lado, com as miniaturas embaixo;
+ * As fotos de um item da Loja (até 5). No celular, uma galeria de deslizar para o lado, com as miniaturas embaixo;
  * a partir de 600 px, o mosaico com a foto grande e as próximas ao lado, cada uma no seu quadro e sempre inteira.
  *
  * As fotos trocam sozinhas a cada 5 s (a barra embaixo mostra o tempo). Quem pede menos movimento ao sistema começa

@@ -11,7 +11,7 @@ import { LojaAbas } from './loja-abas';
 import { RankingContaDialogo } from './ranking-conta-dialogo';
 
 /**
- * Store › Ranking: o ranking do mês de cada grupo (cada empresa e os líderes sem empresa), com o nome de
+ * Loja › Ranking: o ranking do mês de cada grupo (cada empresa e os líderes sem empresa), com o nome de
  * todos. O grupo, o mês e a pessoa aberta ficam no endereço (?empresa=, ?mes=, ?conta=): recarregar e
  * voltar funcionam. Abrir uma pessoa mostra o mesmo que a aba Conquistas do Portal do Gestor, num diálogo.
  */
@@ -53,8 +53,8 @@ import { RankingContaDialogo } from './ranking-conta-dialogo';
       <app-loja-abas atual="ranking" />
       <h1 class="display mt-6 text-[40px] leading-none font-bold">Ranking</h1>
       <p class="mt-3 max-w-2xl text-[16px] text-abeto-2">
-        O ranking do mês de cada empresa e dos líderes sem empresa, com o nome de todos. Abra uma pessoa para ver os pontos dia a dia, o mês a mês e as
-        trocas.
+        O ranking do mês de cada empresa e dos líderes sem empresa, com o nome de todos. Abra uma pessoa para ver os pontos dia a dia, o mês a mês e os
+        pedidos na Loja.
       </p>
 
       <!-- O grupo e o mês. -->

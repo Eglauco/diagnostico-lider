@@ -24,7 +24,7 @@ export interface DadosDaPrevia {
 /**
  * O cartão do item como o líder vê no celular (o portal é escuro, cartao-do-item.ts): a miniatura e, no meio
  * da altura dela, o nome e o preço com o selo "Novo"; embaixo, a situação. O saldo de cada líder muda o texto
- * de baixo; aqui fica o caso de quem já pode trocar.
+ * de baixo; aqui fica o caso de quem já pode pedir.
  */
 @Component({
   selector: 'app-item-previa',
@@ -202,13 +202,13 @@ export class ItemPrevia {
     if (d.esgotado || d.edicao?.restam === 0) {
       return { titulo: 'Esgotado', texto: 'Chega mais em breve.', icone: 'alerta', pronto: false };
     }
-    return { titulo: 'Dá para trocar', texto: null, icone: 'ok', pronto: true };
+    return { titulo: 'Dá para pedir', texto: null, icone: 'ok', pronto: true };
   });
 
   /** "Restam N" só quando é escassez de verdade, como no portal. */
   protected readonly restam = computed(() => {
     const e = this.dados().edicao;
-    if (!e || !restamPoucos(e) || this.estado().titulo !== 'Dá para trocar') return null;
+    if (!e || !restamPoucos(e) || !this.estado().pronto) return null;
     return `Restam ${numero(e.restam)} dos ${numero(e.total)} ${e.periodo === 'ano' ? 'deste ano' : 'deste trimestre'}`;
   });
 }

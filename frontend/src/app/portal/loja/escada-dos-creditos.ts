@@ -12,7 +12,7 @@ interface Degrau {
 }
 
 /**
- * A escada dos créditos: os itens da Store em degraus, do mais barato ao mais caro. Os que o seu saldo
+ * A escada dos créditos: os itens da Loja em degraus, do mais barato ao mais caro. Os que o seu saldo
  * alcança ficam dourados; o próximo enche aos poucos e leva o "Você". O texto ao lado diz o mesmo (a escada
  * é escondida do leitor de tela).
  */

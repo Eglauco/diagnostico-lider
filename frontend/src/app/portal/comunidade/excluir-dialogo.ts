@@ -15,7 +15,7 @@ import { Icone } from '../icone';
 
 /**
  * A confirmação de excluir o seu post ou a sua resposta, no molde das janelas do portal (a do cancelamento de um pedido
- * da Store): o que vai acontecer, o botão de excluir e o de manter. Não tem "Desfazer": por isso a pergunta vem antes.
+ * da Loja): o que vai acontecer, o botão de excluir e o de manter. Não tem "Desfazer": por isso a pergunta vem antes.
  * Abre sozinha ao entrar na tela; quem usa passa a ação (`excluir`), que devolve nulo ou o que deu errado, e a janela
  * fica aberta com a mensagem até dar certo ou a pessoa desistir.
  */

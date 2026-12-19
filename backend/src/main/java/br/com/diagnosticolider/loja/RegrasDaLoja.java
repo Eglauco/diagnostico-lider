@@ -75,13 +75,13 @@ final class RegrasDaLoja {
 		PedidoDaLoja ultimo = doItem.stream().max(java.util.Comparator.comparing(PedidoDaLoja::getFeitoEm)).orElseThrow();
 		LocalDate feito = dia(ultimo.getFeitoEm());
 		return switch (periodo) {
-			case SEMPRE -> "Você já trocou este item em " + FormatosDaLoja.diaEMes(feito) + ".";
+			case SEMPRE -> "Você já pediu este item em " + FormatosDaLoja.diaEMes(feito) + ".";
 			case ABERTO -> doItem.stream().anyMatch(PedidoDaLoja::isAberto) ? "Você já tem um pedido deste item em andamento." : null;
 			case TRIMESTRE -> inicioDoTrimestre(feito).equals(inicioDoTrimestre(hoje))
-					? "Você já trocou neste trimestre. De novo a partir de " + FormatosDaLoja.diaEMes(inicioDoTrimestre(hoje).plusMonths(3)) + "."
+					? "Você já pediu este item neste trimestre. De novo a partir de " + FormatosDaLoja.diaEMes(inicioDoTrimestre(hoje).plusMonths(3)) + "."
 					: null;
 			case ANO -> feito.getYear() == hoje.getYear()
-					? "Você já trocou neste ano. De novo a partir de " + FormatosDaLoja.diaEMes(inicioDoAno(hoje).plusYears(1)) + "."
+					? "Você já pediu este item neste ano. De novo a partir de " + FormatosDaLoja.diaEMes(inicioDoAno(hoje).plusYears(1)) + "."
 					: null;
 		};
 	}
@@ -91,7 +91,7 @@ final class RegrasDaLoja {
 		if (trocasNoMes < TROCAS_POR_MES) {
 			return null;
 		}
-		return "Você já fez " + TROCAS_POR_MES + " trocas neste mês. De novo a partir de "
+		return "Você já fez " + TROCAS_POR_MES + " pedidos neste mês. De novo a partir de "
 				+ FormatosDaLoja.diaEMes(YearMonth.from(hoje).plusMonths(1).atDay(1)) + ".";
 	}
 

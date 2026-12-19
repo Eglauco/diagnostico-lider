@@ -29,14 +29,17 @@ class AdminDesenvolvimentoController {
 
 	private final UsoDosLideres uso;
 
+	private final PortalDosLideres portal;
+
 	private final EmpresaRepository empresas;
 
 	private final PdfDaPagina pdf;
 
-	AdminDesenvolvimentoController(FichasDosLideres fichas, UsoDosLideres uso, EmpresaRepository empresas,
+	AdminDesenvolvimentoController(FichasDosLideres fichas, UsoDosLideres uso, PortalDosLideres portal, EmpresaRepository empresas,
 			PdfDaPagina pdf) {
 		this.fichas = fichas;
 		this.uso = uso;
+		this.portal = portal;
 		this.empresas = empresas;
 		this.pdf = pdf;
 	}
@@ -53,6 +56,13 @@ class AdminDesenvolvimentoController {
 	DesenvolvimentoDtos.UsoDaEmpresa uso(@PathVariable Long id) {
 		conferir(id);
 		return uso.daEmpresa(id);
+	}
+
+	/** O Portal do Líder de cada líder, para a aba Líderes: só quem já criou o acesso, com o id do convite. */
+	@GetMapping("/lideres/portal")
+	List<DesenvolvimentoDtos.PortalDoLider> portal(@PathVariable Long id) {
+		conferir(id);
+		return portal.daEmpresa(id);
 	}
 
 	/** O histórico de um líder (até 3 anos), como no Portal do Gestor (DesenvolvimentoRhController). */

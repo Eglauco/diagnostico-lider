@@ -1,7 +1,7 @@
-/* Um item da Store. No celular, uma coluna (fotos, nome, preço e detalhes), com o botão preso embaixo (com a
+/* Um item da Loja. No celular, uma coluna (fotos, nome, preço e detalhes), com o botão preso embaixo (com a
    safe area). No computador, as fotos à esquerda, com o que você recebe e os detalhes embaixo; à direita, o nome, o
    preço e o botão, que acompanham a rolagem. A coluna das fotos tem a largura exata do mosaico (calculada da altura
-   que cabe na tela): as fotos nunca ficam pequenas dentro de um quadro maior. Tudo o que decide a troca aparece sem
+   que cabe na tela): as fotos nunca ficam pequenas dentro de um quadro maior. Tudo o que decide o pedido aparece sem
    rolar. */
 :host(.com-barra) {
   padding-bottom: calc(92px + env(safe-area-inset-bottom));

@@ -15,7 +15,7 @@ export interface EmpresaAcompanhada {
 }
 
 /**
- * A empresa que a equipe do painel escolheu ver no portal: a Comunidade, o Ranking e a Store mostram o que os líderes
+ * A empresa que a equipe do painel escolheu ver no portal: a Comunidade, o Ranking e a Loja mostram o que os líderes
  * dela veem. empresaId e empresa nulos: os líderes sem empresa (e a comunidade aberta).
  */
 export interface Visao {

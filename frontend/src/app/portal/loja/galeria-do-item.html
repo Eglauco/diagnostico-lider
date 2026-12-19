@@ -37,7 +37,7 @@
         }
       </div>
       @if (fotos().length > 1) {
-        <button type="button" class="tocar" [attr.aria-label]="tocando() ? 'Pausar a troca das fotos' : 'Trocar as fotos sozinhas'" (click)="tocando.set(!tocando())">
+        <button type="button" class="tocar" [attr.aria-label]="tocando() ? 'Pausar as fotos' : 'Passar as fotos sozinhas'" (click)="tocando.set(!tocando())">
           <app-icone [nome]="tocando() ? 'pausa' : 'play'" [tamanho]="16" />
         </button>
       }
@@ -96,7 +96,7 @@
       <span class="contador">{{ fotoAtual() + 1 }} de {{ fotos().length }}</span>{{ fotos()[fotoAtual()]?.legenda }}
     </p>
     @if (fotos().length > 1) {
-      <button type="button" class="tocar" [attr.aria-label]="tocando() ? 'Pausar a troca das fotos' : 'Trocar as fotos sozinhas'" (click)="tocando.set(!tocando())">
+      <button type="button" class="tocar" [attr.aria-label]="tocando() ? 'Pausar as fotos' : 'Passar as fotos sozinhas'" (click)="tocando.set(!tocando())">
         <app-icone [nome]="tocando() ? 'pausa' : 'play'" [tamanho]="16" />
       </button>
     }

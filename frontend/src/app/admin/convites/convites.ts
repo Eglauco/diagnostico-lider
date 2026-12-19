@@ -1,6 +1,7 @@
 import { problemaEmail } from '../../compartilhado/email';
+import { numero, quando } from '../../compartilhado/formatos';
 import { mascararTelefone, problemaTelefone } from '../../compartilhado/entrada-telefone';
-import { LinhaImportada, NovoConvite, OrigemLider, StatusConvite, TipoEventoConvite } from '../admin-modelos';
+import { ConviteItem, LinhaImportada, NovoConvite, OrigemLider, PortalDoLider, StatusConvite, TipoEventoConvite } from '../admin-modelos';
 
 export const OUTRO_CARGO = 'outro';
 
@@ -48,6 +49,52 @@ export const ROTULO_EVENTO: Record<TipoEventoConvite, string> = {
   CONTATO_EMAIL: 'Mensagem pelo e-mail do RH',
   CONTATO_WHATSAPP: 'Mensagem pelo WhatsApp do RH',
 };
+
+/** A última coisa que aconteceu no convite, por extenso (a ficha do líder). */
+export function ultimaAtividade(c: ConviteItem): string {
+  if (c.bloqueio === 'SPAM') return 'Marcou o convite como spam';
+  if (c.bloqueio) return 'O e-mail voltou';
+  if (c.falhaEnvio) return 'O e-mail não chegou';
+  if (c.novaTentativa) return `Respondendo de novo · ${c.novaTentativa.respondidas} de ${c.novaTentativa.perguntas}`;
+  if (c.concluidoEm) return `Concluiu ${quando(c.concluidoEm).toLowerCase()}`;
+  if (c.ultimoAcessoEm) return `Abriu ${quando(c.ultimoAcessoEm).toLowerCase()}`;
+  if (c.enviadoEm) return `E-mail ${quando(c.enviadoEm).toLowerCase()}`;
+  return `Criado ${quando(c.criadoEm).toLowerCase()}`;
+}
+
+/**
+ * Ao lado do selo, na lista: o selo já diz a situação, então aqui vai só quando aconteceu (ou o problema
+ * do e-mail, que o selo não diz).
+ */
+export function quandoNaLista(c: ConviteItem): string {
+  if (c.bloqueio || c.falhaEnvio || c.novaTentativa) return ultimaAtividade(c);
+  if (c.concluidoEm) return quando(c.concluidoEm);
+  if (c.ultimoAcessoEm) return quando(c.ultimoAcessoEm);
+  if (c.enviadoEm) return quando(c.enviadoEm);
+  return `Criado ${quando(c.criadoEm).toLowerCase()}`;
+}
+
+/** A cor do texto da atividade: vermelho no e-mail que não chegou, âmbar em quem responde de novo. */
+export function tomDaAtividade(c: ConviteItem): string {
+  if (c.falhaEnvio || c.bloqueio) return 'font-semibold text-travada';
+  if (c.novaTentativa) return 'font-semibold text-[#7A4D00]';
+  return 'text-abeto-2';
+}
+
+/**
+ * O líder no Portal do Líder, numa linha: quando entrou pela última vez e o que já fez; sem conta, por
+ * quê (o portal abre depois do diagnóstico concluído).
+ */
+export function situacaoNoPortal(c: ConviteItem, p: PortalDoLider | undefined): { texto: string; detalhe: string | null; entrou: boolean } {
+  if (p) {
+    const conteudos = `${numero(p.concluidos)} ${p.concluidos === 1 ? 'conteúdo' : 'conteúdos'}`;
+    const creditos = `${numero(p.creditos)} ${p.creditos === 1 ? 'crédito' : 'créditos'}`;
+    return { texto: `Entrou ${quando(p.ultimoAcesso ?? p.desde).toLowerCase()}`, detalhe: `${conteudos} · ${creditos}`, entrou: true };
+  }
+  if (c.status === 'INATIVO') return { texto: '—', detalhe: null, entrou: false };
+  if (c.status === 'CONCLUIDO') return { texto: 'Ainda não entrou', detalhe: null, entrou: false };
+  return { texto: 'Abre depois do diagnóstico', detalhe: null, entrou: false };
+}
 
 export const ROTULO_ORIGEM: Record<OrigemLider, string> = {
   PLANILHA: 'Planilha',

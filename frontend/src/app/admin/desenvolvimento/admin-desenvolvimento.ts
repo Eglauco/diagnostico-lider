@@ -1,7 +1,8 @@
 import { httpResource } from '@angular/common/http';
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, effect, inject, input, untracked } from '@angular/core';
 import { Router } from '@angular/router';
 
+import { SECOES_ANTIGAS } from '../../acompanhar/desenvolvimento/copiloto';
 import { DesenvolvimentoRh } from '../../acompanhar/desenvolvimento/desenvolvimento-rh';
 import { PainelRh, ResultadoRh } from '../../acompanhar/rh-api';
 import { MANTER_ROLAGEM } from '../../compartilhado/rolagem';
@@ -145,6 +146,22 @@ export class AdminDesenvolvimento {
   /** Abriu o painel de um líder por aqui (e não por um endereço colado): fechar volta no histórico. */
   private abriuAqui = false;
   private abriuConteudoAqui = false;
+
+  constructor() {
+    // Link antigo de uma seção (?secao=store): troca pelo id novo (?secao=loja) sem sair do lugar.
+    effect(() => {
+      const nova = SECOES_ANTIGAS.get(this.secao() ?? '');
+      if (!nova) return;
+      untracked(() =>
+        this.router.navigate([], {
+          queryParams: { secao: nova },
+          queryParamsHandling: 'merge',
+          replaceUrl: true,
+          state: MANTER_ROLAGEM,
+        }),
+      );
+    });
+  }
 
   protected fichaDe(id: number): FichaDoLider | null {
     return this.fichasPorLider().get(id) ?? null;

@@ -41,9 +41,9 @@ import { iniciais, ROTA_ENTRAR, SessaoPainel } from './sessao';
         </div>
         <ul class="border-t border-linha py-1.5">
           <li class="sm:hidden">
-            <a routerLink="/administrador/store" class="flex min-h-12 items-center gap-3 px-4 text-[15px] font-medium hover:bg-nevoa-2" (click)="fechar()">
+            <a routerLink="/administrador/loja" class="flex min-h-12 items-center gap-3 px-4 text-[15px] font-medium hover:bg-nevoa-2" (click)="fechar()">
               <svg class="text-abeto-2" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8z" stroke-linejoin="round" /><path d="M9 8V6.5a3 3 0 0 1 6 0V8" stroke-linecap="round" /></svg>
-              Store e ranking
+              Loja e ranking
             </a>
           </li>
           <li class="sm:hidden">

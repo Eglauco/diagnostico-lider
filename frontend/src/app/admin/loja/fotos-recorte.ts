@@ -69,7 +69,7 @@ const PASSO_DO_ZOOM = 0.1;
           />
         </div>
         <figcaption class="mt-1.5 text-[12.5px] leading-snug text-abeto-2">
-          No cartão da Store (o meio da foto)
+          No cartão da Loja (o meio da foto)
         </figcaption>
       </figure>
     </div>

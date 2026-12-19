@@ -18,8 +18,8 @@ const FILTROS: { id: FiltroDaFila; nome: string }[] = [
 ];
 
 /**
- * Store › Pedidos: o resumo (o que espera a equipe, o que está em andamento, os créditos em aberto), a chave
- * geral das trocas, e a fila com filtro por situação, busca (número, líder, e-mail, item ou empresa) e item.
+ * Loja › Pedidos: o resumo (o que espera a equipe, o que está em andamento, os créditos em aberto), a chave
+ * geral dos pedidos, e a fila com filtro por situação, busca (número, líder, e-mail, item ou empresa) e item.
  * Cada pedido abre o detalhe com as ações (?pedido=). A planilha da fila filtrada leva o endereço completo
  * para quem entrega.
  */
@@ -33,9 +33,9 @@ const FILTROS: { id: FiltroDaFila; nome: string }[] = [
 
       <div class="mt-6 max-w-2xl">
         <p class="rotulo-secao">Portal do Líder</p>
-        <h1 class="display mt-2 text-[40px] leading-none font-bold sm:text-[52px]">Store</h1>
+        <h1 class="display mt-2 text-[40px] leading-none font-bold sm:text-[52px]">Loja</h1>
         <p class="mt-3 text-[16px] leading-snug text-abeto-2">
-          Os pedidos dos líderes, do pedido à entrega. Os itens físicos, os de 1.200 créditos ou mais e a primeira troca de cada
+          Os pedidos dos líderes, do começo à entrega. Os itens físicos, os de 1.200 créditos ou mais e o primeiro pedido de cada
           pessoa esperam a sua confirmação; o resto anda sozinho.
         </p>
       </div>
@@ -53,7 +53,7 @@ const FILTROS: { id: FiltroDaFila; nome: string }[] = [
           <div class="cartao kpi">
             <dt>Concluídos no mês</dt>
             <dd>{{ numero(r.concluidosNoMes) }}</dd>
-            <p>{{ numero(r.trocadosNoMes) }} créditos trocados no mês</p>
+            <p>{{ numero(r.trocadosNoMes) }} créditos usados no mês</p>
           </div>
           <div class="cartao kpi">
             <dt>Créditos em aberto</dt>
@@ -62,12 +62,12 @@ const FILTROS: { id: FiltroDaFila; nome: string }[] = [
           </div>
         </dl>
 
-        <!-- A chave geral: sem ela, ninguém troca. -->
+        <!-- A chave geral: sem ela, ninguém faz pedidos. -->
         <section class="cartao mt-4 p-5 sm:p-6" aria-labelledby="titulo-chave">
           <div class="flex items-start gap-3.5">
             <div class="min-w-0 flex-1">
               <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                <h2 id="titulo-chave" class="text-[17px] leading-snug font-semibold">Trocas na Store (chave geral)</h2>
+                <h2 id="titulo-chave" class="text-[17px] leading-snug font-semibold">Pedidos na Loja (chave geral)</h2>
                 <span
                   class="inline-flex min-h-7 items-center rounded-full px-2.5 text-[13px] font-semibold"
                   [class]="r.trocasLigadas ? 'bg-ascensao-suave text-[#17714A]' : 'bg-nevoa-2 text-abeto-2 ring-1 ring-linha'"
@@ -77,10 +77,10 @@ const FILTROS: { id: FiltroDaFila; nome: string }[] = [
               </div>
               <p class="mt-1 max-w-3xl text-[14px] text-abeto-2">
                 @if (r.trocasLigadas) {
-                  Os líderes sem empresa trocam; nas empresas, só onde a chave da empresa também está ligada (na aba Desenvolvimento
-                  de cada empresa). Nas outras, os líderes juntam créditos e veem o catálogo, mas ainda não trocam.
+                  Os líderes sem empresa fazem pedidos; nas empresas, só onde a chave da empresa também está ligada (na aba Desenvolvimento
+                  de cada empresa). Nas outras, os líderes juntam créditos e veem o catálogo, mas ainda não fazem pedidos.
                 } @else {
-                  Ninguém troca. Os líderes continuam juntando créditos e veem o catálogo para consulta.
+                  Ninguém faz pedidos. Os líderes continuam juntando créditos e veem o catálogo para consulta.
                 }
                 @if (r.alteradaPor && r.alteradaEm) {
                   <span class="block mt-1">Mudada por {{ r.alteradaPor }} em {{ diaEHora(r.alteradaEm) }}.</span>
@@ -103,7 +103,7 @@ const FILTROS: { id: FiltroDaFila; nome: string }[] = [
         </section>
       } @else if (erroDoResumo()) {
         <div class="bloco mt-6" role="alert">
-          <p class="text-[16px] font-semibold">Não deu para carregar o resumo da Store.</p>
+          <p class="text-[16px] font-semibold">Não deu para carregar o resumo da Loja.</p>
           <button type="button" class="botao-pequeno mt-3" (click)="carregarResumo()">Tentar de novo</button>
         </div>
       }
@@ -211,14 +211,14 @@ const FILTROS: { id: FiltroDaFila; nome: string }[] = [
     <dialog #dialogoChave class="dialogo" aria-labelledby="chave-titulo">
       <div class="dialogo-corpo">
         <h2 id="chave-titulo" class="display text-[24px] leading-tight font-bold">
-          {{ novaChave() ? 'Ligar as trocas da Store?' : 'Desligar as trocas da Store?' }}
+          {{ novaChave() ? 'Ligar os pedidos na Loja?' : 'Desligar os pedidos na Loja?' }}
         </h2>
         <p class="mt-2 text-[15px] text-abeto-2">
           @if (novaChave()) {
-            Os líderes sem empresa passam a trocar na hora. Nas empresas, as trocas abrem só onde a chave da empresa também estiver
+            Os líderes sem empresa passam a fazer pedidos na hora. Nas empresas, os pedidos abrem só onde a chave da empresa também estiver
             ligada; nas outras, os líderes continuam juntando créditos e veem o catálogo.
           } @else {
-            Ninguém troca até você ligar de novo, mas os líderes continuam juntando créditos. Os pedidos que já existem seguem
+            Ninguém faz pedidos até você ligar de novo, mas os líderes continuam juntando créditos. Os pedidos já feitos seguem
             normalmente.
           }
         </p>
@@ -227,7 +227,7 @@ const FILTROS: { id: FiltroDaFila; nome: string }[] = [
         }
         <div class="mt-5 flex flex-col gap-2 sm:flex-row-reverse">
           <button type="button" class="botao-primario" [attr.aria-busy]="mudandoChave()" [disabled]="mudandoChave()" (click)="mudarChave()">
-            {{ novaChave() ? 'Ligar as trocas' : 'Desligar as trocas' }}
+            {{ novaChave() ? 'Ligar os pedidos' : 'Desligar os pedidos' }}
           </button>
           <button type="button" class="botao-secundario" (click)="dialogoChave.close()">Voltar</button>
         </div>
@@ -247,7 +247,7 @@ export class PedidosDaStorePagina {
   protected readonly diaEHora = diaEHora;
   protected readonly situacao = situacaoDoPedido;
   protected readonly filtros = FILTROS;
-  /** O tom do ícone de cada pedido: a Store tem uma cor só. */
+  /** O tom do ícone de cada pedido: a Loja tem uma cor só. */
   protected readonly corDaStore = COR_DA_STORE;
 
   protected readonly resumo = signal<ResumoDaLoja | null>(null);

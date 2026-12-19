@@ -12,16 +12,16 @@ type Sentido = 'dar' | 'tirar';
 const TIPO: Record<string, string> = {
   ganho: 'Ganho',
   'boas-vindas': 'Boas-vindas',
-  troca: 'Troca',
+  troca: 'Pedido',
   devolucao: 'Devolução',
   ajuste: 'Ajuste da equipe',
 };
 
 /**
- * Store › Créditos: o saldo de cada pessoa (busca por nome ou e-mail) e, aberta uma conta (?conta=), o extrato,
+ * Loja › Créditos: o saldo de cada pessoa (busca por nome ou e-mail) e, aberta uma conta (?conta=), o extrato,
  * os pedidos e o ajuste da equipe. O ajuste entra no extrato do líder com o motivo e o nome de quem fez; o
  * saldo nunca fica negativo. Os créditos são 1 a cada 10 pontos do ranking, mais as boas-vindas e os ajustes,
- * menos as trocas.
+ * menos os pedidos.
  */
 @Component({
   selector: 'app-creditos-pagina',
@@ -33,7 +33,7 @@ const TIPO: Record<string, string> = {
 
       @if (!conta()) {
         <div class="mt-6 max-w-2xl">
-          <p class="rotulo-secao">Store</p>
+          <p class="rotulo-secao">Loja</p>
           <h1 class="display mt-2 text-[40px] leading-none font-bold sm:text-[52px]">Créditos</h1>
           <p class="mt-3 text-[16px] leading-snug text-abeto-2">
             Cada 10 pontos do ranking viram 1 crédito, e os créditos não vencem. Abra uma pessoa para ver o extrato, os pedidos e
@@ -125,7 +125,7 @@ const TIPO: Record<string, string> = {
               <dd>{{ numero(c.ganhos) }}</dd>
             </div>
             <div class="cartao kpi">
-              <dt>Trocados</dt>
+              <dt>Usados</dt>
               <dd>{{ numero(c.trocados) }}</dd>
             </div>
           </dl>
@@ -146,7 +146,7 @@ const TIPO: Record<string, string> = {
                             {{ tipo(m) }}{{ diaEHora(m.quando) }}{{ m.detalhe ? ' · ' + m.detalhe : '' }}
                           </p>
                           @if (m.pedido) {
-                            <a class="mt-1 inline-flex min-h-11 items-center text-[14px] font-semibold underline" [routerLink]="['/administrador/store']" [queryParams]="{ pedido: m.pedido }">
+                            <a class="mt-1 inline-flex min-h-11 items-center text-[14px] font-semibold underline" [routerLink]="['/administrador/loja']" [queryParams]="{ pedido: m.pedido }">
                               Pedido {{ m.pedido }}
                             </a>
                           }
@@ -167,7 +167,7 @@ const TIPO: Record<string, string> = {
                     @for (p of c.pedidos; track p.numero) {
                       @let s = situacao(p);
                       <li>
-                        <a class="pedido-linha pedido-simples" [routerLink]="['/administrador/store']" [queryParams]="{ pedido: p.numero }">
+                        <a class="pedido-linha pedido-simples" [routerLink]="['/administrador/loja']" [queryParams]="{ pedido: p.numero }">
                           <span class="min-w-0">
                             <span class="block truncate text-[15px] font-semibold">{{ p.item }}</span>
                             <span class="block truncate text-[13.5px] text-abeto-2">nº {{ p.numero }} · {{ diaEHora(p.feitoEm) }} · {{ numero(p.preco) }} créditos</span>

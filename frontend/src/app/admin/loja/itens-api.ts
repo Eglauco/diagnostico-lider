@@ -7,7 +7,7 @@ import { API_ADMIN } from '../admin-modelos';
 import { LarguraDaFoto } from './fotos-do-item';
 
 /*
- * Os itens da Store no painel: os tipos da API (/api/admin/loja/itens…, LojaAdminController e LojaDtos),
+ * Os itens da Loja no painel: os tipos da API (/api/admin/loja/itens…, LojaAdminController e LojaDtos),
  * os rótulos de cada escolha do cadastro e as chamadas. As regras e as mensagens ficam no servidor
  * (LojaDoPainel); aqui só o que ajuda a tela a avisar antes.
  */
@@ -133,7 +133,7 @@ export const ENTREGAS: { valor: EntregaDoItem; rotulo: string; descricao: string
   {
     valor: 'na-hora',
     rotulo: 'Na hora',
-    descricao: 'Digital: abre assim que a troca é feita. Precisa do link de entrega.',
+    descricao: 'Digital: abre assim que o pedido é feito. Precisa do link de entrega.',
   },
   {
     valor: 'agendado',
@@ -158,7 +158,7 @@ export function entregaPorExtenso(entrega: EntregaDoItem): string {
 }
 
 export const ESCOLHAS: { valor: EscolhaDoItem | null; rotulo: string; descricao: string }[] = [
-  { valor: null, rotulo: 'Nada', descricao: 'O líder só confirma a troca.' },
+  { valor: null, rotulo: 'Nada', descricao: 'O líder só confirma o pedido.' },
   {
     valor: 'turma',
     rotulo: 'Uma turma ou horário',
@@ -270,9 +270,9 @@ const PADRAO_DA_ENTREGA: Record<
   >
 > = {
   'na-hora': {
-    quando: 'Na hora: abre assim que você troca',
+    quando: 'Na hora: abre assim que você faz o pedido',
     quem: 'A plataforma',
-    etapas: ['Troca feita', 'Liberado'],
+    etapas: ['Pedido feito', 'Liberado'],
     cancelaAte: -1,
     cancelamento: 'Itens que abrem na hora não têm cancelamento.',
     aprovacao: false,
@@ -281,7 +281,7 @@ const PADRAO_DA_ENTREGA: Record<
   agendado: {
     quando: 'Na data marcada',
     quem: 'A equipe da plataforma',
-    etapas: ['Troca feita', 'Confirmada', 'Realizada'],
+    etapas: ['Pedido feito', 'Confirmado', 'Realizado'],
     cancelaAte: 0,
     cancelamento: 'Dá para cancelar até a equipe confirmar.',
     aprovacao: false,
@@ -290,7 +290,7 @@ const PADRAO_DA_ENTREGA: Record<
   fisico: {
     quando: 'Em até 10 dias úteis',
     quem: 'Um fornecedor parceiro, no seu endereço',
-    etapas: ['Troca feita', 'Em separação', 'A caminho', 'Entregue'],
+    etapas: ['Pedido feito', 'Em separação', 'A caminho', 'Entregue'],
     cancelaAte: 0,
     cancelamento: 'Dá para cancelar até o pedido entrar em separação.',
     aprovacao: true,

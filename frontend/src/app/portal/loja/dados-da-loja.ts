@@ -1,11 +1,11 @@
 /*
- * A Store do Portal do Líder: os tipos que a API devolve (/api/portal/loja) e as contas da tela.
+ * A Loja do Portal do Líder: os tipos que a API devolve (/api/portal/loja) e as contas da tela.
  * O catálogo vem do painel do administrador; as regras (limites, aprovação, tiragem, vagas) ficam no servidor.
  */
 import { numero } from '../../compartilhado/formatos';
 import { NomeDoIcone } from '../icone';
 
-/** O tom único da Store: o ícone das miniaturas sem foto e o fundo da prévia da dedicatória. */
+/** O tom único da Loja: o ícone das miniaturas sem foto e o fundo da prévia da dedicatória. */
 export const COR_DA_STORE = '#6cc4ff';
 
 /** Como o item chega: na hora (digital), com data marcada ou pelo correio. */
@@ -46,7 +46,7 @@ export interface Opcao {
   restam: number | null;
 }
 
-/** Por que o item não dá para trocar agora (o servidor decide). */
+/** Por que o item não dá para pedir agora (o servidor decide). */
 export interface Bloqueio {
   situacao: 'em-breve' | 'esgotado' | 'limite' | 'consulta';
   titulo: string;
@@ -71,11 +71,11 @@ export interface ItemDaLoja {
   limite: string | null;
   /** Até quando dá para cancelar, em texto. */
   cancelamento: string;
-  /** As etapas do pedido, da troca à entrega. */
+  /** As etapas do pedido, do começo à entrega. */
   etapas: string[];
   /** Até que etapa (índice) dá para cancelar; -1: não dá (abre na hora). */
   cancelaAte: number;
-  /** Esta troca, para você, passa pela equipe (os créditos ficam reservados até a confirmação). */
+  /** Este pedido, para você, passa pela equipe (os créditos ficam reservados até a confirmação). */
   aprovacao: boolean;
   escolha: Escolha | null;
   /** As turmas (ou os horários) com vaga. */
@@ -84,7 +84,7 @@ export interface ItemDaLoja {
   fotos: Foto[];
   /** A tiragem limitada, quando há. */
   edicao: Edicao | null;
-  /** Quantas trocas já teve (para "Mais trocados"). */
+  /** Quantos pedidos já teve (para "Mais pedidos"). */
   trocas: number;
   bloqueio: Bloqueio | null;
 }
@@ -93,7 +93,7 @@ export interface ItemDaLoja {
 
 export type TipoDeMovimento = 'ganho' | 'boas-vindas' | 'troca' | 'devolucao' | 'ajuste';
 
-/** Uma linha do extrato. As trocas aparecem negativas; os ganhos e as devoluções, positivos. */
+/** Uma linha do extrato. Os pedidos aparecem negativos; os ganhos e as devoluções, positivos. */
 export interface Movimento {
   id: string;
   quando: Date;
@@ -101,7 +101,7 @@ export interface Movimento {
   valor: number;
   titulo: string;
   detalhe: string | null;
-  /** Número do pedido (nas trocas e devoluções). */
+  /** Número do pedido (nas linhas de pedido e de devolução). */
   pedido: string | null;
 }
 
@@ -127,7 +127,7 @@ export interface Pedido {
   /** Quando foi cancelado ou recusado. */
   cancelado: Date | null;
   situacao: SituacaoDoPedido;
-  /** A escolha feita na troca: a turma, a pergunta, o endereço. */
+  /** A escolha feita no pedido: a turma, a pergunta, o endereço. */
   detalhe: string | null;
   rastreio: string | null;
   /** Créditos reservados até a equipe confirmar. */

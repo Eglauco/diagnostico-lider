@@ -17,7 +17,7 @@ interface ItemDoMenu {
 }
 
 /**
- * O menu do alto, nesta ordem. Comunidade, Ranking e Store são dos líderes (quem fez o diagnóstico) e da equipe do
+ * O menu do alto, nesta ordem. Comunidade, Ranking e Loja são dos líderes (quem fez o diagnóstico) e da equipe do
  * painel, que vê os da empresa escolhida. As categorias (Trilhas, Palestras…) ficam no rodapé e nas fileiras do Início.
  */
 const INICIO: ItemDoMenu = { rotulo: 'Início', link: '/portal-lider', exato: true };
@@ -29,7 +29,7 @@ const ANTES: ItemDoMenu[] = [
 const DOS_LIDERES: ItemDoMenu[] = [
   { rotulo: 'Comunidade', link: '/portal-lider/comunidade', exato: false },
   { rotulo: 'Ranking', link: '/portal-lider/ranking', exato: false },
-  { rotulo: 'Store', link: '/portal-lider/store', exato: false },
+  { rotulo: 'Loja', link: '/portal-lider/loja', exato: false },
 ];
 const JORNADA: ItemDoMenu = {
   rotulo: 'Minha jornada',

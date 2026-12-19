@@ -15,7 +15,7 @@ import {
 } from '@angular/core';
 
 import { PainelRh, ResultadoRh } from '../rh-api';
-import { Secao, SECOES } from './copiloto';
+import { Secao, SECOES, secaoDoEndereco } from './copiloto';
 import { DadosDaAba, FichaDoPainel, ModoDaAba, Periodo } from './dados-da-aba';
 import { EscolhasRh } from './escolhas-rh';
 import { FolhasRh } from './folhas-rh';
@@ -31,9 +31,9 @@ import { SecaoVisaoGeral } from './secao-visao-geral';
 
 /**
  * A aba Desenvolvimento do Portal do Gestor: como os líderes estão se desenvolvendo no Portal do
- * Líder, em nove seções (visão geral, líderes, conteúdos, metas e PDI, engajamento, ranking, Store,
+ * Líder, em nove seções (visão geral, líderes, conteúdos, metas e PDI, engajamento, ranking, Loja,
  * comunidade e impacto) com um filtro de período e cargo que vale para quase todas (o ranking tem o mês;
- * a Store conta desde o início; a Comunidade, ainda protótipo, mostra o mês). A seção fica no endereço
+ * a Loja conta desde o início; a Comunidade, ainda protótipo, mostra o mês). A seção fica no endereço
  * (?secao=), e o painel de um líder (?lider=) e o de um conteúdo (?conteudo=) também. O uso do portal é
  * de verdade (o que o player mede); metas e PDI, engajamento e impacto ainda são de exemplo e levam o
  * selo; a Comunidade leva o dela.
@@ -42,7 +42,7 @@ const EXEMPLO_NAS_SECOES: Partial<Record<Secao, string>> = {
   metas:
     'O PDI e os conteúdos obrigatórios ainda são de exemplo. A meta do mês já conta o tempo de verdade no portal.',
   engajamento:
-    'Os pontos, os níveis, as medalhas, o ranking do período e as mentorias desta seção ainda são de exemplo. O ranking e a Store de verdade estão nas seções Ranking e Store.',
+    'Os pontos, os níveis, as medalhas, o ranking do período e as mentorias desta seção ainda são de exemplo. O ranking e a Loja de verdade estão nas seções Ranking e Loja.',
   impacto: 'Avaliações, pesquisa com a equipe e o novo diagnóstico ainda são de exemplo.',
 };
 
@@ -97,16 +97,15 @@ export class DesenvolvimentoRh {
 
   protected readonly secoes = SECOES;
   protected readonly periodos: Periodo[] = [7, 30, 90];
-  protected readonly secaoAtual = computed<Secao>(
-    () => SECOES.find((s) => s.id === this.secao())?.id ?? 'visao',
-  );
+  /** O link antigo (?secao=store) abre a Loja. */
+  protected readonly secaoAtual = computed<Secao>(() => secaoDoEndereco(this.secao()));
 
   /**
-   * O período e o cargo não valem no ranking (o filtro é o mês), na Store (desde o início) nem na Comunidade
+   * O período e o cargo não valem no ranking (o filtro é o mês), na Loja (desde o início) nem na Comunidade
    * (o mês, só números da empresa inteira): ali o filtro some.
    */
   protected readonly comFiltro = computed(
-    () => !['ranking', 'store', 'comunidade'].includes(this.secaoAtual()),
+    () => !['ranking', 'loja', 'comunidade'].includes(this.secaoAtual()),
   );
 
   /** As seções que ainda não medem: o selo diz o que é de exemplo nelas. */

@@ -1,11 +1,11 @@
-// Pedidos de exemplo da Store, só no banco LOCAL (localhost), para testar a tela de pedidos do painel
+// Pedidos de exemplo da Loja, só no banco LOCAL (localhost), para testar a tela de pedidos do painel
 // (/administrador/store) com bastante coisa: esperando confirmação (alguns já atrasados), em andamento (em separação,
 // a caminho com rastreio, turmas e horários reservados, perguntas esperando a live), concluídos desde outubro,
 // cancelados (pelo líder e pela equipe) e recusados.
 //
 //   node scripts/dados-de-teste/store-local.mjs criar   -> 68 pedidos dos líderes fictícios (e-mails @exemplo.com), com a
-//        linha do tempo de cada um, os créditos trocados e devolvidos, o estoque e os exemplares das edições, e um
-//        ajuste da equipe ("Créditos de exemplo") por líder, para o saldo cobrir as trocas. Vai direto no banco:
+//        linha do tempo de cada um, os créditos usados e devolvidos, o estoque e os exemplares das edições, e um
+//        ajuste da equipe ("Créditos de exemplo") por líder, para o saldo cobrir os pedidos. Vai direto no banco:
 //        nada de e-mail nem de sino.
 //   node scripts/dados-de-teste/store-local.mjs apagar  -> apaga os pedidos (com o que a tela fez neles depois:
 //        eventos, devoluções e avisos do sino), os ajustes de exemplo, e devolve o estoque.
@@ -21,7 +21,7 @@ import { fileURLToPath } from 'node:url';
 const PASTA = dirname(fileURLToPath(import.meta.url));
 const ESTADO = join(PASTA, 'store-local-criados.json');
 const PSQL = process.env.PSQL ?? 'C:/Program Files/PostgreSQL/18/bin/psql.exe';
-const EQUIPE = 'Equipe da Store';
+const EQUIPE = 'Equipe da Loja';
 const HORA = 3600e3;
 const DIA = 24 * HORA;
 const AGORA = new Date();
@@ -108,7 +108,7 @@ const PEDIDOS = [
     motivo: 'O mentor remarcou a turma de 12 de janeiro e o líder preferiu os créditos de volta.',
   },
   { item: 'livro', estado: 'recusado', dias: 23, motivo: 'O CEP informado não existe. Peça de novo com o endereço completo.' },
-  { item: 'edicao-numerada', estado: 'recusado', dias: 47, motivo: 'O endereço é de fora do Brasil, e a Store entrega só no país.' },
+  { item: 'edicao-numerada', estado: 'recusado', dias: 47, motivo: 'O endereço é de fora do Brasil, e a Loja entrega só no país.' },
   {
     item: 'sessao-individual', estado: 'recusado', dias: 8, opcao: 2,
     motivo: 'O mentor não tem agenda para sessões individuais neste horário. Escolha outro, se quiser.',
@@ -210,7 +210,7 @@ function diaComHora(d) {
   return `${SEMANA[l.semana]}, ${diaEMes(d)}, às ${l.hora}h${l.minuto ? String(l.minuto).padStart(2, '0') : ''}`;
 }
 
-/** A live da pergunta: a quinta-feira às 19h que vem pelo menos 2 dias depois da troca. */
+/** A live da pergunta: a quinta-feira às 19h que vem pelo menos 2 dias depois do pedido. */
 function proximaLive(d) {
   let x = mais(d, 48);
   while (local(x).semana !== 4) x = mais(x, 24);
@@ -306,7 +306,7 @@ function criar() {
     p.primeiraTroca = lider.pedidos.length === 1;
   }
 
-  // Os exemplares das edições numeradas: o menor número livre no dia da troca.
+  // Os exemplares das edições numeradas: o menor número livre no dia do pedido.
   for (const item of [...itens.values()].filter((i) => i.edicao)) {
     const doItem = pedidos.filter((p) => p.item === item);
     for (const p of doItem) {
@@ -327,7 +327,7 @@ function criar() {
     const valor = total + entre(0, 30) * 10;
     const quando = mais(l.pedidos[0].feito, -entre(20, 70));
     ajustes.push(`insert into loja_movimento (conta_id, tipo, valor, titulo, detalhe, pedido_id, em, usuario_id, usuario_nome)
-      values (${l.id}, 'AJUSTE', ${valor}, 'Ajuste da equipe', 'Créditos de exemplo para testar a Store', null, ${sql(quando)}, null, ${sql(EQUIPE)})
+      values (${l.id}, 'AJUSTE', ${valor}, 'Ajuste da equipe', 'Créditos de exemplo para testar a Loja', null, ${sql(quando)}, null, ${sql(EQUIPE)})
       returning id into mid; insert into criados values ('ajuste', mid);`);
   }
 
@@ -363,7 +363,7 @@ function criar() {
   for (const [estado, n] of Object.entries(resumo)) console.log(`  ${n} ${nomes[estado]}`);
 }
 
-/** O SQL de um pedido: a linha do pedido, a troca no extrato, a linha do tempo e, se voltou, a devolução. */
+/** O SQL de um pedido: a linha do pedido, o débito no extrato, a linha do tempo e, se voltou, a devolução. */
 function pedidoEmSql(p, opcoes) {
   const { item, lider, feito } = p;
   const ultima = item.etapas.length - 1;
@@ -405,7 +405,7 @@ function pedidoEmSql(p, opcoes) {
   }
 
   // A linha do tempo.
-  evento('CRIADO', 0, pedeAprovacao ? 'Troca feita; créditos reservados até a equipe confirmar' : 'Troca feita', feito, false);
+  evento('CRIADO', 0, pedeAprovacao ? 'Pedido feito; créditos reservados até a equipe confirmar' : 'Pedido feito', feito, false);
   let t = feito;
   let etapa = 0;
   let situacao = 'ABERTO';
@@ -420,7 +420,7 @@ function pedidoEmSql(p, opcoes) {
   const aprovar = () => {
     if (!pedeAprovacao) return;
     t = mais(t, entre(2, 26));
-    evento('APROVADO', 0, 'Troca aprovada', t, true);
+    evento('APROVADO', 0, 'Pedido aprovado', t, true);
   };
   const avancar = (ate) => {
     while (etapa < ate) {
@@ -495,7 +495,7 @@ function pedidoEmSql(p, opcoes) {
     evento('NOTA', etapa, p.nota, mais(ultimo, entre(1, 6)), true);
   }
 
-  // Nada no futuro: se a linha do tempo passou de agora, ela é comprimida entre a troca e meia hora atrás.
+  // Nada no futuro: se a linha do tempo passou de agora, ela é comprimida entre o pedido e meia hora atrás.
   const limite = new Date(AGORA.getTime() - 30 * 60e3);
   const fim = Math.max(...eventos.map((e) => e.quando.getTime()));
   if (fim > limite.getTime()) {

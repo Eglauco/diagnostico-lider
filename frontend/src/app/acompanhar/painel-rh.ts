@@ -9,6 +9,7 @@ import { CreditoDiagnostico, MarcaEmpresaCabecalho } from '../compartilhado/marc
 import { MANTER_ROLAGEM } from '../compartilhado/rolagem';
 import { aplicarTema, MarcaEmpresa } from '../compartilhado/tema-marca';
 import { CapaEmpresaRh } from './capa-empresa-rh';
+import { SECOES_ANTIGAS, Secao, secaoDoEndereco } from './desenvolvimento/copiloto';
 import { DesenvolvimentoRh } from './desenvolvimento/desenvolvimento-rh';
 import { EntrarRh } from './entrar-rh';
 import { ParticipacaoRhComponente } from './participacao-rh';
@@ -27,13 +28,13 @@ const NOME_DA_ABA: Record<Aba, string> = {
 };
 
 /** As seções da aba Desenvolvimento no título da página (a visão geral fica só com o nome da aba). */
-const NOME_DA_SECAO: Record<string, string> = {
+const NOME_DA_SECAO: Record<Exclude<Secao, 'visao'>, string> = {
   lideres: 'Líderes',
   conteudos: 'Conteúdos',
   metas: 'Metas e PDI',
   engajamento: 'Engajamento',
   ranking: 'Ranking',
-  store: 'Store',
+  loja: 'Loja',
   comunidade: 'Comunidade',
   impacto: 'Impacto',
 };
@@ -190,6 +191,16 @@ export class PainelRhPagina {
       }
     });
 
+    // Link antigo de uma seção (?secao=store): troca pelo id novo (?secao=loja) sem sair do lugar.
+    effect(() => {
+      const nova = SECOES_ANTIGAS.get(this.secao() ?? '');
+      if (nova) {
+        untracked(() =>
+          this.router.navigate([], { queryParams: { secao: nova }, queryParamsHandling: 'merge', replaceUrl: true, state: MANTER_ROLAGEM }),
+        );
+      }
+    });
+
     // O título da aba do navegador acompanha a seção (o roteador repõe o da rota a cada navegação).
     effect(() => {
       const estado = this.estado();
@@ -199,7 +210,8 @@ export class PainelRhPagina {
         return;
       }
       const aba = this.abaAtual();
-      const nomeDaSecao = aba === 'desenvolvimento' ? NOME_DA_SECAO[this.secao() ?? ''] : undefined;
+      const idDaSecao = secaoDoEndereco(this.secao());
+      const nomeDaSecao = aba === 'desenvolvimento' && idDaSecao !== 'visao' ? NOME_DA_SECAO[idDaSecao] : undefined;
       const secao = nomeDaSecao ? `${nomeDaSecao} · ${NOME_DA_ABA[aba]}` : NOME_DA_ABA[aba];
       // Com o painel de um líder aberto (linha do tempo ou desenvolvimento), o nome dele vem na frente.
       // Abrir ou fechar um conteúdo também navega: lê o endereço dele para repor o título depois.

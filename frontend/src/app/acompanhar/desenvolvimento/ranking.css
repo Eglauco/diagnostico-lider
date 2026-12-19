@@ -1,4 +1,4 @@
-/* As peças do ranking e da Store (aba Desenvolvimento e painel do administrador): cartões, números, barras, linhas e avisos. */
+/* As peças do ranking e da Loja (aba Desenvolvimento e painel do administrador): cartões, números, barras, linhas e avisos. */
 
 :host {
   display: block;
@@ -82,7 +82,7 @@
   min-width: 0;
 }
 
-/* As chaves do ranking e das trocas: o selo diz o estado em texto; a cor só ajuda. */
+/* As chaves do ranking e dos pedidos: o selo diz o estado em texto; a cor só ajuda. */
 .estado {
   display: inline-flex;
   min-height: 28px;

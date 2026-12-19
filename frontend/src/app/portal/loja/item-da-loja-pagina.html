@@ -1,5 +1,5 @@
 
-<a class="voltar" routerLink="/portal-lider/store"><app-icone nome="voltar" [tamanho]="20" />Store</a>
+<a class="voltar" routerLink="/portal-lider/loja"><app-icone nome="voltar" [tamanho]="20" />Loja</a>
 
 @if (item(); as it) {
   @let e = estado()!;
@@ -28,7 +28,7 @@
       <!-- A ação: o preço, o estado e o botão (preso embaixo no celular). -->
       <aside class="acao" aria-labelledby="acao-titulo">
         <div class="acao-cartao j-cartao">
-          <h2 id="acao-titulo" class="sr-only">Trocar</h2>
+          <h2 id="acao-titulo" class="sr-only">Pedir este item</h2>
           <p class="preco grande"><app-icone nome="credito" [tamanho]="26" />{{ creditos(it.preco) }}</p>
           <p class="situacao {{ e.situacao }}"><app-icone [nome]="icone()" [tamanho]="18" />{{ e.titulo }}</p>
           @if (restam(); as ed) {
@@ -51,7 +51,7 @@
           <p class="saldo-linha">
             Seu saldo: <strong>{{ creditos(loja.saldo()) }}</strong>
             @if (e.situacao === 'trocar') {
-              <span> · depois da troca, {{ fmt(loja.saldo() - it.preco) }}</span>
+              <span> · depois do pedido, {{ fmt(loja.saldo() - it.preco) }}</span>
             }
           </p>
           @if (eMeta() && e.situacao !== 'trocar') {
@@ -66,7 +66,7 @@
             @switch (e.situacao) {
               @case ('trocar') {
                 <button type="button" class="j-botao j-botao-verde" (click)="troca.abrir(it, $event.currentTarget)">
-                  Trocar por {{ creditos(it.preco) }}
+                  Usar {{ creditos(it.preco) }}
                 </button>
               }
               @case ('esgotado') {
@@ -96,7 +96,7 @@
           </div>
           @if (e.situacao === 'quase' || e.situacao === 'adiante') {
             <p class="nota">
-              {{ loja.meta() && !eMeta() ? 'Fixar este item troca a sua meta atual.' : 'A meta aparece no topo da Store, com quanto falta.' }}
+              {{ loja.meta() && !eMeta() ? 'Fixar este item substitui a sua meta atual.' : 'A meta aparece no topo da Loja, com quanto falta.' }}
             </p>
           }
         </div>
@@ -182,6 +182,6 @@
 } @else {
   <div class="falha">
     <p>Não achamos esse item. Ele pode ter saído do catálogo.</p>
-    <a class="j-botao j-botao-verde" routerLink="/portal-lider/store">Ver a Store</a>
+    <a class="j-botao j-botao-verde" routerLink="/portal-lider/loja">Ver a Loja</a>
   </div>
 }

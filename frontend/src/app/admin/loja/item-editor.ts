@@ -189,7 +189,7 @@ function texto(campo: SchemaPath<string>, mensagem: string, maximo: number): voi
 }
 
 /**
- * O editor de um item da Store: o cadastro em blocos (o que é; preço e regras; entrega; escolha do líder;
+ * O editor de um item da Loja: o cadastro em blocos (o que é; preço e regras; entrega; escolha do líder;
  * datas), salvo de uma vez pela barra de baixo; à parte, a situação no catálogo (com confirmação), o
  * estoque, as fotos e as turmas, que salvam na hora; e a prévia do cartão como o líder vê.
  */
@@ -299,7 +299,7 @@ export class ItemEditor {
     texto(c.cancelamento, 'Diga até quando dá para cancelar.', 240);
     validate(c.etapas, ({ value }) =>
       value().length < MINIMO_DE_ETAPAS || value().length > MAXIMO_DE_ETAPAS
-        ? { kind: 'etapas', message: 'O pedido tem de 2 a 6 etapas, da troca à entrega.' }
+        ? { kind: 'etapas', message: 'Use de 2 a 6 etapas, do pedido à entrega.' }
         : value().some((e) => !e.trim())
           ? { kind: 'etapa-vazia', message: 'Escreva o nome de cada etapa (ou remova a vazia).' }
           : null,
@@ -449,7 +449,7 @@ export class ItemEditor {
     const titulo = inject(Title);
     effect(() => {
       const i = this.item();
-      if (i) titulo.setTitle(`${i.nome} · Itens da Store · Administrador`);
+      if (i) titulo.setTitle(`${i.nome} · Itens da Loja · Administrador`);
     });
   }
 
@@ -639,7 +639,7 @@ export class ItemEditor {
         case 'em-breve':
           return 'Anunciar';
         case 'rascunho':
-          return atual === 'arquivado' ? 'Desarquivar' : 'Tirar da Store';
+          return atual === 'arquivado' ? 'Desarquivar' : 'Tirar da Loja';
         case 'arquivado':
           return 'Arquivar';
         default:

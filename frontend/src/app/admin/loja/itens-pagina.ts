@@ -55,8 +55,8 @@ function miniaturaDe(i: ItemNaLista): ParaMiniatura {
 }
 
 /**
- * Os itens da Store no painel: um cartão por item (a imagem, o preço, a situação, as trocas, os pedidos
- * abertos, quem pediu "Avise-me" e o estoque), filtros por situação com a contagem, busca, ordem e o item
+ * Os itens da Loja no painel: um cartão por item (a imagem, o preço, a situação, os pedidos, os em
+ * andamento, quem pediu "Avise-me" e o estoque), filtros por situação com a contagem, busca, ordem e o item
  * novo, que nasce como rascunho e abre no editor.
  */
 @Component({
@@ -69,10 +69,10 @@ function miniaturaDe(i: ItemNaLista): ParaMiniatura {
 
       <div class="mt-6 flex flex-wrap items-end justify-between gap-4">
         <div class="max-w-2xl">
-          <p class="rotulo text-brasa-escura">Store do Portal do Líder</p>
+          <p class="rotulo text-brasa-escura">Loja do Portal do Líder</p>
           <h1 class="display mt-2 text-[40px] leading-none font-bold sm:text-[52px]">Itens</h1>
           <p class="mt-3 text-[16px] leading-snug text-abeto-2">
-            O que os líderes trocam pelos créditos. Eles veem só os itens publicados e os "Em
+            O que os líderes pedem com os créditos. Eles veem só os itens publicados e os "Em
             breve"; os rascunhos e os arquivados ficam aqui no painel.
           </p>
         </div>
@@ -110,7 +110,7 @@ function miniaturaDe(i: ItemNaLista): ParaMiniatura {
         </div>
       } @else if (todos().length === 0) {
         <section class="bloco mt-8 max-w-3xl" aria-labelledby="titulo-vazio">
-          <h2 id="titulo-vazio" class="bloco-titulo">A Store ainda não tem itens</h2>
+          <h2 id="titulo-vazio" class="bloco-titulo">A Loja ainda não tem itens</h2>
           <p class="ajuda mt-2">
             Crie o primeiro: ele nasce como rascunho, e você completa a entrega, as fotos e as
             regras antes de publicar.
@@ -153,7 +153,7 @@ function miniaturaDe(i: ItemNaLista): ParaMiniatura {
                   Maior preço primeiro
                 </option>
                 <option value="mais-trocados" [selected]="ordem() === 'mais-trocados'">
-                  Mais trocados primeiro
+                  Os mais pedidos primeiro
                 </option>
               </select>
             </div>
@@ -229,9 +229,9 @@ function miniaturaDe(i: ItemNaLista): ParaMiniatura {
           <p id="nome-novo-erro" class="erro-campo">{{ m }}</p>
         }
 
-        <label for="slug-novo" class="campo-rotulo mt-5">Endereço na Store</label>
+        <label for="slug-novo" class="campo-rotulo mt-5">Endereço na Loja</label>
         <div class="campo flex items-center gap-1 pr-2!">
-          <span class="shrink-0 text-[15px] text-abeto-3" aria-hidden="true">/store/</span>
+          <span class="shrink-0 text-[15px] text-abeto-3" aria-hidden="true">/loja/</span>
           <input
             #campoSlug
             id="slug-novo"
@@ -513,7 +513,7 @@ export class ItensPagina {
         }),
       );
       this.dialogo().nativeElement.close();
-      void this.router.navigate(['/administrador/store/itens', item.id], {
+      void this.router.navigate(['/administrador/loja/itens', item.id], {
         state: { criado: true },
       });
     } catch (erro) {

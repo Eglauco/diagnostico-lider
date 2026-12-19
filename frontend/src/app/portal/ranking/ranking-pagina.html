@@ -299,25 +299,25 @@
     }
 
     <div class="coluna c3">
-      <!-- Os créditos: a moeda da loja, que fica com você. -->
+      <!-- Os créditos: a moeda da Loja, que fica com você. -->
       <section id="creditos" class="j-cartao creditos" aria-labelledby="creditos-titulo">
         <h2 id="creditos-titulo" class="j-sobre">Seus créditos</h2>
         <p class="saldo">
           <app-icone nome="credito" [tamanho]="34" />
           <strong>{{ fmt(c.creditos.saldo) }}</strong>
-          <span>{{ c.creditos.saldo === 1 ? 'crédito' : 'créditos' }} para trocar na Store</span>
+          <span>{{ c.creditos.saldo === 1 ? 'crédito' : 'créditos' }} para usar na Loja</span>
         </p>
         @if (c.creditos.noMes) {
           <p class="no-mes">+{{ fmt(c.creditos.noMes) }} em {{ c.mes }}</p>
         }
         <p class="j-texto">
-          Créditos são a moeda da Store. Cada {{ c.regras.pontosPorCredito }} pontos viram 1
+          Créditos são a moeda da Loja. Cada {{ c.regras.pontosPorCredito }} pontos viram 1
           crédito, e eles não zeram: os pontos recomeçam todo mês, os créditos vão se acumulando até
-          você trocar.
+          você usá-los.
         </p>
 
         @if (itensDaStore().length) {
-          <h3 class="loja-titulo">Perto do seu saldo na Store</h3>
+          <h3 class="loja-titulo">Perto do seu saldo na Loja</h3>
           <ul class="itens-store">
             @for (i of itensDaStore(); track i.id) {
               <li>
@@ -345,8 +345,8 @@
           </ul>
         }
         <div class="j-acoes">
-          <a class="j-botao j-botao-cinza" routerLink="/portal-lider/store"
-            ><app-icone nome="sacola" [tamanho]="18" />Ver a Store</a
+          <a class="j-botao j-botao-cinza" routerLink="/portal-lider/loja"
+            ><app-icone nome="sacola" [tamanho]="18" />Ver a Loja</a
           >
         </div>
         <p class="j-quem">

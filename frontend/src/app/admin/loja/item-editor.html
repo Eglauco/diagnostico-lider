@@ -2,7 +2,7 @@
   <main class="mx-auto max-w-3xl px-4 pt-10 pb-24 sm:px-6">
     <div class="bloco" role="alert">
       <p class="text-[17px] font-semibold">{{ erro }}</p>
-      <a routerLink="/administrador/store/itens" class="botao-pequeno mt-4">Voltar aos itens</a>
+      <a routerLink="/administrador/loja/itens" class="botao-pequeno mt-4">Voltar aos itens</a>
     </div>
   </main>
 } @else if (item(); as i) {
@@ -11,7 +11,7 @@
     <app-loja-abas atual="itens" />
 
     <a
-      routerLink="/administrador/store/itens"
+      routerLink="/administrador/loja/itens"
       class="mt-4 inline-flex min-h-12 items-center gap-2 rounded-full pr-3 text-[15px] font-semibold text-abeto-2 hover:text-abeto lg:min-h-11"
     >
       <svg
@@ -37,10 +37,10 @@
         <span>Atualizado {{ quando(i.atualizadoEm).toLowerCase() }}</span>
         <span>{{
           i.trocas === 0
-            ? 'Nenhuma troca'
+            ? 'Nenhum pedido'
             : i.trocas === 1
-              ? '1 troca'
-              : numero(i.trocas) + ' trocas'
+              ? '1 pedido'
+              : numero(i.trocas) + ' pedidos'
         }}</span>
         @if (i.avisos > 0) {
           <span
@@ -76,15 +76,15 @@
           <p class="ajuda mt-2">
             @switch (i.situacao) {
               @case ('publicado') {
-                Na Store: os líderes veem e trocam.
+                Na Loja: os líderes veem e fazem pedidos.
               }
               @case ('em-breve') {
-                Na Store com o selo “Em breve”{{
+                Na Loja com o selo “Em breve”{{
                   i.abreEm ? ' e “Abre em ' + diaPorExtenso(i.abreEm) + '”' : ''
-                }}: os líderes veem e pedem “Avise-me”, mas ainda não trocam.
+                }}: os líderes veem e pedem “Avise-me”, mas ainda não fazem pedidos.
               }
               @case ('arquivado') {
-                Fora da Store e da lista principal do painel. Os pedidos já feitos continuam.
+                Fora da Loja e da lista principal do painel. Os pedidos já feitos continuam.
               }
               @default {
                 Rascunho: só aparece aqui no painel.
@@ -127,7 +127,7 @@
                     ? 'Publicar de novo'
                     : i.situacao === 'em-breve'
                       ? 'Publicar agora'
-                      : 'Publicar na Store'
+                      : 'Publicar na Loja'
                 }}
               </button>
             }
@@ -151,7 +151,7 @@
                 {{
                   i.situacao === 'arquivado'
                     ? 'Desarquivar (volta a rascunho)'
-                    : 'Tirar da Store (volta a rascunho)'
+                    : 'Tirar da Loja (volta a rascunho)'
                 }}
               </button>
             }
@@ -166,15 +166,15 @@
             }
           </div>
           <p class="mt-4 text-[13px] leading-snug text-abeto-2">
-            Endereço na Store:
-            <span class="font-semibold break-all text-abeto">/portal-lider/store/{{ i.slug }}</span>
+            Endereço na Loja:
+            <span class="font-semibold break-all text-abeto">/portal-lider/loja/{{ i.slug }}</span>
           </p>
         </section>
 
         <section class="bloco" aria-labelledby="titulo-estoque">
           <h2 id="titulo-estoque" class="bloco-titulo">Estoque</h2>
           <p class="ajuda mt-1">
-            Cada troca tira uma unidade; um pedido cancelado ou recusado devolve. Com 0, o item
+            Cada pedido tira uma unidade; se for cancelado ou recusado, ela volta. Com 0, o item
             aparece como “Esgotado” e o líder pode pedir “Avise-me”.
           </p>
           <div class="segmentado mt-4" role="group" aria-label="Controle do estoque">
@@ -289,7 +289,7 @@
                   "
                 ></textarea>
                 <p id="item-resumo-ajuda" class="ajuda mt-1 flex justify-between gap-3">
-                  <span>Uma frase: aparece no cartão da Store e no topo da página do item.</span>
+                  <span>Uma frase: aparece no cartão da Loja e no topo da página do item.</span>
                   <span class="shrink-0 tabular-nums">{{ m.resumo.length }}/240</span>
                 </p>
                 @if (erro('resumo'); as e) {
@@ -456,11 +456,11 @@
                     [formField]="formulario.aprovacao"
                     aria-describedby="item-aprovacao-ajuda"
                   />
-                  Toda troca passa pela equipe antes
+                  Todo pedido passa pela equipe antes
                 </label>
                 <p id="item-aprovacao-ajuda" class="ajuda">
                   Até a equipe confirmar, os créditos ficam reservados. Mesmo sem marcar, passam
-                  pela equipe a primeira troca de cada pessoa, os itens pelo correio e os de 1.200
+                  pela equipe o primeiro pedido de cada pessoa, os itens pelo correio e os de 1.200
                   créditos ou mais.
                   @if (aprovacaoSempre(); as a) {
                     <strong class="font-semibold text-abeto">{{ a }}</strong>
@@ -622,7 +622,7 @@
               <fieldset id="item-etapas" tabindex="-1" aria-describedby="item-etapas-ajuda">
                 <legend class="campo-rotulo">Etapas do pedido</legend>
                 <p id="item-etapas-ajuda" class="ajuda -mt-1 mb-3">
-                  Da troca à entrega, de 2 a 6. O líder acompanha o pedido por elas, e a equipe
+                  Do pedido à entrega, de 2 a 6. O líder acompanha cada passo por elas, e a equipe
                   avança uma a uma.
                 </p>
                 <ol class="grid gap-2 grid-cols-1">
@@ -645,11 +645,11 @@
                           (n + 1) +
                           ' de ' +
                           m.etapas.length +
-                          (primeira ? ', a troca' : ultima ? ', a entrega' : '')
+                          (primeira ? ', o pedido' : ultima ? ', a entrega' : '')
                         "
                         [placeholder]="
                           primeira
-                            ? 'Ex.: Troca feita'
+                            ? 'Ex.: Pedido feito'
                             : ultima
                               ? 'Ex.: Entregue'
                               : 'Ex.: Em separação'
@@ -771,7 +771,7 @@
                   />
                   <p id="item-linkDeEntrega-ajuda" class="ajuda mt-1.5">
                     O que o item abre: um link https:// ou uma página do portal (/portal-lider/…).
-                    Chega ao líder na hora da troca, ou quando a equipe aprova, se a troca passar
+                    Chega ao líder na hora do pedido, ou quando a equipe aprova, se o pedido passar
                     por ela.
                   </p>
                   @if (erro('linkDeEntrega'); as e) {
@@ -786,7 +786,7 @@
           <section class="bloco" aria-labelledby="titulo-escolha">
             <h2 id="titulo-escolha" class="bloco-titulo">Escolha do líder</h2>
             <fieldset id="item-escolha" tabindex="-1" class="mt-5">
-              <legend class="campo-rotulo">Na troca, o líder escolhe ou escreve</legend>
+              <legend class="campo-rotulo">No pedido, o líder escolhe ou escreve</legend>
               <div class="grid gap-2 sm:grid-cols-2 grid-cols-1">
                 @for (e of escolhas; track e.rotulo) {
                   <!-- "Nada" ocupa a linha toda: as quatro escolhas de verdade ficam em pares. -->
@@ -916,7 +916,7 @@
         <div class="bloco lg:sticky lg:top-24">
           <h2 id="titulo-previa" class="bloco-titulo">Como o líder vê</h2>
           <p class="ajuda mt-1">
-            O cartão na Store, no celular, com o que está na tela agora (mesmo antes de salvar).
+            O cartão na Loja, no celular, com o que está na tela agora (mesmo antes de salvar).
           </p>
           @if (previa(); as p) {
             <app-item-previa class="mt-4" [dados]="p" />
@@ -942,7 +942,7 @@
             Publicar “{{ i.nome }}”?
           </h2>
           <div id="texto-mudar-situacao" class="ajuda mt-3 space-y-2 text-[15px]!">
-            <p>O item aparece na Store para todos os líderes e já dá para trocar.</p>
+            <p>O item aparece na Loja para todos os líderes, que já podem fazer pedidos.</p>
             @if (i.avisos > 0) {
               <p>
                 {{
@@ -964,9 +964,9 @@
           </h2>
           <div id="texto-mudar-situacao" class="ajuda mt-3 space-y-2 text-[15px]!">
             <p>
-              O item aparece na Store com o selo “Em breve”{{
+              O item aparece na Loja com o selo “Em breve”{{
                 m.abreEm ? ' e “Abre em ' + diaPorExtenso(m.abreEm) + '”' : ''
-              }}, sem dar para trocar. Os líderes podem pedir “Avise-me”: quando você publicar, eles
+              }}, mas ainda sem receber pedidos. Os líderes podem pedir “Avise-me”: quando você publicar, eles
               recebem o aviso.
             </p>
             @if (!m.abreEm) {
@@ -976,14 +976,14 @@
         }
         @case ('rascunho') {
           <h2 id="titulo-mudar-situacao" class="display text-[24px] leading-tight font-bold">
-            {{ i.situacao === 'arquivado' ? 'Desarquivar o item?' : 'Tirar o item da Store?' }}
+            {{ i.situacao === 'arquivado' ? 'Desarquivar o item?' : 'Tirar o item da Loja?' }}
           </h2>
           <div id="texto-mudar-situacao" class="ajuda mt-3 space-y-2 text-[15px]!">
             <p>
               {{
                 i.situacao === 'arquivado'
-                  ? 'Ele volta para a lista como rascunho e continua fora da Store até você publicar.'
-                  : 'Ele some da Store e fica como rascunho, só aqui no painel.'
+                  ? 'Ele volta para a lista como rascunho e continua fora da Loja até você publicar.'
+                  : 'Ele some da Loja e fica como rascunho, só aqui no painel.'
               }}
             </p>
             <p>Os pedidos já feitos continuam normalmente.</p>
@@ -995,7 +995,7 @@
           </h2>
           <div id="texto-mudar-situacao" class="ajuda mt-3 space-y-2 text-[15px]!">
             <p>
-              O item sai da Store e da lista principal do painel (fica no filtro “Arquivados”). Dá
+              O item sai da Loja e da lista principal do painel (fica no filtro “Arquivados”). Dá
               para desarquivar quando quiser.
             </p>
             <p>Os pedidos já feitos continuam normalmente.</p>

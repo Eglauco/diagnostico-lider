@@ -10,8 +10,8 @@ import { MiniaturaDoItem } from './miniatura-do-item';
 import { TrocaDialogo } from './troca-dialogo';
 
 /**
- * Um item da Store: o que você recebe, quando chega, quem entrega, o limite e o cancelamento,
- * tudo antes do clique. A ação (trocar, fixar como meta ou "Avise-me") fica numa barra presa embaixo no
+ * Um item da Loja: o que você recebe, quando chega, quem entrega, o limite e o cancelamento,
+ * tudo antes do clique. A ação (pedir, fixar como meta ou "Avise-me") fica numa barra presa embaixo no
  * celular e num cartão fixo ao lado no computador. Os itens abrem com as fotos (a galeria, que no computador tem a
  * coluna da largura exata do mosaico).
  */
@@ -23,7 +23,7 @@ import { TrocaDialogo } from './troca-dialogo';
   host: { '[class.com-barra]': 'temBarra()' },
 })
 export class ItemDaLojaPagina {
-  /** O id do item, da rota (/portal-lider/store/:item). */
+  /** O id do item, da rota (/portal-lider/loja/:item). */
   readonly id = input.required<string>({ alias: 'item' });
   protected readonly loja = inject(LojaDoPortal);
   protected readonly fmt = fmt;
@@ -45,7 +45,7 @@ export class ItemDaLojaPagina {
     const s = this.estado()?.situacao;
     return !!s && s !== 'limite' && s !== 'consulta';
   });
-  /** A tiragem limitada no cartão da ação: só quando restam poucos e dá para trocar ou juntar créditos. */
+  /** A tiragem limitada no cartão da ação: só quando restam poucos e dá para pedir ou juntar créditos. */
   protected readonly restam = computed<Edicao | null>(() => {
     const ed = this.item()?.edicao;
     const s = this.estado()?.situacao;

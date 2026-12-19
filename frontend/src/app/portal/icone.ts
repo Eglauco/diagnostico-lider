@@ -100,7 +100,7 @@ const DESENHOS = {
     tracos: ['M3.5 16.5c2.6 0 3.7-2.4 5.7-4s4.3-1.5 6.3-2.5 2.7-2.5 3.7-3.5'],
     cheios: ['M19.6 4.3a2.1 2.1 0 1 0 0 4.2 2.1 2.1 0 0 0 0-4.2z'],
   },
-  /** O ranking (protótipo): o troféu, o crédito (a moeda da loja) e o presente (os brindes). */
+  /** O ranking (protótipo): o troféu, o crédito (a moeda da Loja) e o presente (os brindes). */
   trofeu: {
     tracos: [
       'M7.5 4h9v5.5a4.5 4.5 0 0 1-9 0z',
@@ -118,7 +118,7 @@ const DESENHOS = {
   presente: {
     tracos: ['M4.5 9.5h15v3h-15z', 'M5.5 12.5h13V20h-13z', 'M12 9.5V20', 'M12 9.5C10.5 6 7 5.5 7 7.5s3 2 5 2', 'M12 9.5c1.5-3.5 5-4 5-2s-3 2-5 2'],
   },
-  /** A Store (protótipo): a sacola, a meta, os itens do catálogo, a entrega e o relógio dos prazos. */
+  /** A Loja (protótipo): a sacola, a meta, os itens do catálogo, a entrega e o relógio dos prazos. */
   sacola: { tracos: ['M5.5 8h13l-1 12.5h-11z', 'M9 8V6.5a3 3 0 0 1 6 0V8'] },
   alvo: {
     tracos: ['M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17z', 'M12 7.8a4.2 4.2 0 1 0 0 8.4 4.2 4.2 0 0 0 0-8.4z'],

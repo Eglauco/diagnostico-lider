@@ -21,8 +21,8 @@ let proximoId = 0;
 
 /**
  * Um líder no ranking, num mês: a posição no grupo e os pontos, a curva do mês dia a dia, de onde vieram
- * os pontos, o extrato, o mês a mês (tocar num mês abre o mês) e os créditos com as trocas (desde o
- * início). A mesma peça na aba Conquistas do painel do líder e no ranking da Store, no painel.
+ * os pontos, o extrato, o mês a mês (tocar num mês abre o mês) e os créditos com os pedidos (desde o
+ * início). A mesma peça na aba Conquistas do painel do líder e no ranking da Loja, no painel.
  */
 @Component({
   selector: 'app-ranking-do-lider',
@@ -201,15 +201,15 @@ let proximoId = 0;
         }
       </section>
 
-      <!-- Os créditos e as trocas: desde o início, não só no mês. -->
+      <!-- Os créditos e os pedidos: desde o início, não só no mês. -->
       @let c = d.creditos;
       <section class="mt-6 mb-2" [attr.aria-labelledby]="id + '-creditos'">
-        <h3 [id]="id + '-creditos'" class="sobretitulo">Créditos e trocas, desde o início</h3>
+        <h3 [id]="id + '-creditos'" class="sobretitulo">Créditos e pedidos, desde o início</h3>
         <dl class="mt-3 grid grid-cols-3 gap-2">
           <div class="numero">
             <dt>Saldo</dt>
             <dd class="valor">{{ numero(c.saldo) }}</dd>
-            <dd class="detalhe">para trocar</dd>
+            <dd class="detalhe">para usar</dd>
           </div>
           <div class="numero">
             <dt>Ganhos</dt>
@@ -217,13 +217,13 @@ let proximoId = 0;
             <dd class="detalhe">pontos, boas-vindas e ajustes</dd>
           </div>
           <div class="numero">
-            <dt>Trocados</dt>
+            <dt>Usados</dt>
             <dd class="valor">{{ numero(c.trocados) }}</dd>
-            <dd class="detalhe">na Store</dd>
+            <dd class="detalhe">na Loja</dd>
           </div>
         </dl>
         @if (c.reservado) {
-          <p class="mt-2 text-[13.5px] leading-snug text-abeto-2">{{ plural(c.reservado, 'crédito está reservado', 'créditos estão reservados') }} em trocas que aguardam aprovação.</p>
+          <p class="mt-2 text-[13.5px] leading-snug text-abeto-2">{{ plural(c.reservado, 'crédito está reservado', 'créditos estão reservados') }} em pedidos que aguardam aprovação.</p>
         }
         @if (c.trocas.length) {
           <ul class="bloco lista mt-3 divide-y divide-linha/70">
@@ -254,11 +254,11 @@ let proximoId = 0;
           </ul>
           @if (c.trocas.length > 5) {
             <button type="button" class="botao-texto mt-1" [attr.aria-expanded]="todasAsTrocas()" (click)="todasAsTrocas.set(!todasAsTrocas())">
-              {{ todasAsTrocas() ? 'Mostrar só as 5 mais recentes' : 'Ver as ' + numero(c.trocas.length) + ' trocas' }}
+              {{ todasAsTrocas() ? 'Mostrar só os 5 mais recentes' : 'Ver os ' + numero(c.trocas.length) + ' pedidos' }}
             </button>
           }
         } @else {
-          <p class="bloco mt-3 text-[14px] text-abeto-2">{{ primeiro() }} ainda não trocou nada na Store.</p>
+          <p class="bloco mt-3 text-[14px] text-abeto-2">{{ primeiro() }} ainda não fez nenhum pedido na Loja.</p>
         }
       </section>
     }

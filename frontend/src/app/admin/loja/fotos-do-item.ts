@@ -1,5 +1,5 @@
 /**
- * As fotos dos itens da Store, preparadas no navegador antes do envio: o painel recorta em 4:3 no
+ * As fotos dos itens da Loja, preparadas no navegador antes do envio: o painel recorta em 4:3 no
  * enquadramento que a equipe escolhe e gera um JPEG em cada largura, com a orientação da câmera aplicada e
  * sem ampliar (ampliar só borra). O servidor recebe só os JPEGs prontos.
  */

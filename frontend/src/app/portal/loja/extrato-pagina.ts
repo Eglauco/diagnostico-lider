@@ -22,7 +22,7 @@ const ICONES: Record<string, NomeDoIcone> = {
 
 /**
  * O extrato dos créditos: o disponível, o reservado em pedidos e o que entrou no mês; a lista por mês, com
- * os ganhos, as trocas (reservadas ou debitadas), as devoluções e os ajustes da equipe. Sem coluna de
+ * os ganhos, os pedidos (reservados ou debitados), as devoluções e os ajustes da equipe. Sem coluna de
  * validade, porque os créditos não vencem.
  */
 @Component({
@@ -52,7 +52,7 @@ export class ExtratoPagina {
   protected readonly abas: { id: Aba; nome: string }[] = [
     { id: 'tudo', nome: 'Tudo' },
     { id: 'ganhos', nome: 'Ganhos' },
-    { id: 'trocas', nome: 'Trocas' },
+    { id: 'trocas', nome: 'Pedidos' },
   ];
 
   /** Os movimentos da aba, agrupados por mês (o mais recente primeiro). */
@@ -94,7 +94,7 @@ export class ExtratoPagina {
     return `${m.valor < 0 ? '−' : '+'}${fmt(Math.abs(m.valor))}`;
   }
 
-  /** O selo da troca: reservada (esperando a confirmação) ou cancelada. */
+  /** O selo do pedido: reservado (esperando a confirmação) ou cancelado. */
   protected selo(m: Movimento): string | null {
     if (m.tipo === 'devolucao') return 'Devolvido';
     if (m.tipo !== 'troca' || !m.pedido) return null;

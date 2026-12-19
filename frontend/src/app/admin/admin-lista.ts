@@ -10,6 +10,7 @@ import { quando } from '../compartilhado/formatos';
 import { MANTER_ROLAGEM } from '../compartilhado/rolagem';
 import { telaDeComputador } from '../compartilhado/util';
 import { API_ADMIN, EncontradoEmEmpresa, ItemLista, OrigemLider, Pagina, Painel } from './admin-modelos';
+import { AvaliacaoDaEmpresa } from './convites/avaliacao-da-empresa';
 import { EmpresaAtual } from './empresa/empresa-atual';
 import { SeloFaixa, SeloStatus } from './selos';
 
@@ -47,7 +48,7 @@ function semVazios(valores: Record<string, string | number | null | undefined>):
  */
 @Component({
   selector: 'app-admin-lista',
-  imports: [Curva, DecimalPipe, RouterLink, SeloFaixa, SeloStatus],
+  imports: [AvaliacaoDaEmpresa, Curva, DecimalPipe, RouterLink, SeloFaixa, SeloStatus],
   templateUrl: './admin-lista.html',
   styleUrl: './admin.css',
   host: { class: 'block', '(document:keydown)': 'atalho($event)' },

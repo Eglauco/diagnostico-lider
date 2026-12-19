@@ -17,7 +17,7 @@ type Escolha = number | 'sem-empresa';
 
 /**
  * A equipe do painel escolhe qual empresa quer ver no Portal do Líder (ou os líderes sem empresa): a Comunidade, o
- * Ranking e a Store passam a mostrar o que os líderes dela veem. Aparece logo depois de entrar (o portal só abre
+ * Ranking e a Loja passam a mostrar o que os líderes dela veem. Aparece logo depois de entrar (o portal só abre
  * depois da escolha) e no "Trocar" da faixa do alto do portal. Escolher leva de volta para onde a pessoa ia (?volta=).
  */
 @Component({

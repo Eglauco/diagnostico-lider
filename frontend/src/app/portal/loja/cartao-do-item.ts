@@ -17,7 +17,7 @@ import { MiniaturaDoItem } from './miniatura-do-item';
   imports: [RouterLink, Icone, MiniaturaDoItem],
   template: `
     @let e = estado();
-    <a class="cartao" [routerLink]="['/portal-lider/store', item().id]" [class.e-meta]="eMeta()">
+    <a class="cartao" [routerLink]="['/portal-lider/loja', item().id]" [class.e-meta]="eMeta()">
       <app-miniatura-do-item class="mini" [item]="item()" [tamanho]="72" />
       <span class="texto">
         <strong class="nome">{{ item().nome }}</strong>

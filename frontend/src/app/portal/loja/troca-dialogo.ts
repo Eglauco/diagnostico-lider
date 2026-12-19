@@ -76,12 +76,12 @@ const TITULO_DA_FALHA: Record<string, string> = {
   acabou: 'Este item acabou enquanto você confirmava',
   'sem-saldo': 'Seu saldo não basta para este item',
   limite: 'Você chegou ao limite deste item',
-  consulta: 'As trocas fecharam',
+  consulta: 'Os pedidos fecharam',
   'em-breve': 'Este item ainda não abriu',
 };
 
 /**
- * A confirmação da troca, sem carrinho: o preço, o saldo antes e depois, a escolha do item (a turma, a
+ * A confirmação do pedido, sem carrinho: o preço, o saldo antes e depois, a escolha do item (a turma, a
  * pergunta, para quem vai a carta, a dedicatória), o endereço no item físico (a rua, o bairro e a
  * cidade vêm do CEP, e dá para corrigir), o que acontece agora e a saída que não gasta nada. Depois, o
  * sucesso com as próximas metas, ou a falha sem crédito usado. No celular sobe de baixo; no computador fica
@@ -198,7 +198,7 @@ export class TrocaDialogo {
   protected readonly tamanhoDaDedicatoria = computed(() => this.modelo().dedicatoria.trim().length);
   /** As turmas de um encontro individual são "horários". */
   protected readonly horario = computed(() => !!this.item()?.etapas[0]?.startsWith('Horário'));
-  protected readonly tituloDaFalha = computed(() => TITULO_DA_FALHA[this.falha()?.codigo ?? ''] ?? 'Não deu para trocar agora');
+  protected readonly tituloDaFalha = computed(() => TITULO_DA_FALHA[this.falha()?.codigo ?? ''] ?? 'Não deu para fazer o pedido agora');
 
   protected erro(campo: Campo): string | null {
     const s = this.erroDoServidor();
@@ -211,7 +211,7 @@ export class TrocaDialogo {
     const it = this.item();
     if (!it) return [];
     const confirma = it.aprovacao
-      ? ['A equipe confirma esta troca em até 2 dias úteis. Até lá, os créditos ficam reservados; se não der, eles voltam na hora.']
+      ? ['A equipe confirma este pedido em até 2 dias úteis. Até lá, os créditos ficam reservados; se não der, eles voltam na hora.']
       : [];
     switch (it.entrega) {
       case 'na-hora':
@@ -257,10 +257,10 @@ export class TrocaDialogo {
     const it = this.item();
     const p = this.pedido();
     if (!it || !p) return '';
-    if (p.reservado) return `Pedido ${p.numero}. A equipe confirma em até 2 dias úteis e avisa você aqui no sino e por e-mail.`;
+    if (p.reservado) return `O número é ${p.numero}. A equipe confirma em até 2 dias úteis e avisa você aqui no sino e por e-mail.`;
     if (p.link) return 'Pronto: o acesso já está em Meus pedidos, e o link foi para o seu e-mail.';
-    if (it.entrega === 'fisico') return `Pedido ${p.numero}. Avisamos você aqui no sino e por e-mail a cada etapa.`;
-    return `Pedido ${p.numero}. ${p.detalhe ?? ''}`.trim();
+    if (it.entrega === 'fisico') return `O número é ${p.numero}. Avisamos você aqui no sino e por e-mail a cada etapa.`;
+    return `O número é ${p.numero}. ${p.detalhe ?? ''}`.trim();
   });
 
   protected readonly proximas = computed(() => (this.fase() === 'feito' ? this.loja.sugestoes(this.item()?.id ?? null) : []));
@@ -287,7 +287,7 @@ export class TrocaDialogo {
     this.modelo.set({
       ...VAZIO,
       opcao: item.opcoes.length === 1 ? item.opcoes[0].id : '',
-      // A dedicatória já vem com o seu primeiro nome; dá para trocar ou pedir só o autógrafo.
+      // A dedicatória já vem com o seu primeiro nome; dá para mudar ou pedir só o autógrafo.
       dedicatoria: (this.conta.pessoa()?.nome ?? '').split(' ')[0],
       nome: salvo?.nome ?? this.conta.pessoa()?.nome ?? '',
       cep: salvo?.cep ?? '',

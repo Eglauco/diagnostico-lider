@@ -51,7 +51,7 @@ const DIAS_VISIVEIS = 4;
 /**
  * O Ranking do Portal do Líder: a sua posição e a sua curva do mês, o Top 10 do seu grupo (a sua empresa ou
  * os líderes sem empresa), como você chegou aos seus pontos, o que ainda dá para ganhar, os créditos da
- * loja e quem vê o quê. Com o ranking da empresa desligado, só os seus pontos e créditos.
+ * Loja e quem vê o quê. Com o ranking da empresa desligado, só os seus pontos e créditos.
  */
 @Component({
   selector: 'app-ranking-pagina',
@@ -310,7 +310,7 @@ export class RankingPagina {
     return `${numero(n)} ${n === 1 ? um : varios}`;
   }
 
-  /** Os três itens da Store logo acima do seu saldo (ou os três mais caros, se o saldo já alcança todos). */
+  /** Os três itens da Loja logo acima do seu saldo (ou os três mais caros, se o saldo já alcança todos). */
   protected readonly itensDaStore = computed(() => {
     const saldo = this.dados()?.creditos.saldo ?? 0;
     const itens = this.loja.escada();

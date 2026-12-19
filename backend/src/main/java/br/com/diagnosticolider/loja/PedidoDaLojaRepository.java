@@ -43,7 +43,7 @@ interface PedidoDaLojaRepository extends JpaRepository<PedidoDaLoja, Long> {
 			""")
 	List<Object[]> ocupadas(Collection<Long> opcoes);
 
-	/** Quantas trocas valem de cada item (para "Mais trocados"). Cada linha: item_id, quantas. */
+	/** Quantos pedidos valem de cada item (para "Mais pedidos"). Cada linha: item_id, quantas. */
 	@Query("""
 			select p.itemId, count(p) from PedidoDaLoja p
 			where p.situacao in ('ABERTO', 'CONCLUIDO')

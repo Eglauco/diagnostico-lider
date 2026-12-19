@@ -16,12 +16,12 @@ const ORDENS: { id: Ordem; nome: string }[] = [
   { id: 'menor', nome: 'Menor custo' },
   { id: 'maior', nome: 'Maior custo' },
   { id: 'novos', nome: 'Novidades' },
-  { id: 'trocados', nome: 'Mais trocados' },
+  { id: 'trocados', nome: 'Mais pedidos' },
 ];
 
 /**
- * A vitrine da Store: o saldo com a escada dos itens, a Minha meta, o catálogo com filtros e ordem, e como a
- * Store funciona. Com as trocas desligadas (a chave geral, a da empresa ou a conta da equipe), o catálogo fica
+ * A vitrine da Loja: o saldo com a escada dos itens, a Minha meta, o catálogo com filtros e ordem, e como a
+ * Loja funciona. Com os pedidos desligados (a chave geral, a da empresa ou a conta da equipe), o catálogo fica
  * só para consulta e os créditos continuam juntando.
  */
 @Component({
@@ -45,7 +45,7 @@ export class LojaPagina {
   }
 
   /**
-   * Os filtros, com quantos itens cada um mostra: "Todos" e "Dá para trocar". Com as trocas desligadas, só
+   * Os filtros, com quantos itens cada um mostra: "Todos" e "Dá para pedir". Com os pedidos desligados, só
    * sobraria o "Todos", e aí os filtros somem.
    */
   protected readonly filtros = computed(() => {
@@ -53,7 +53,7 @@ export class LojaPagina {
     const itens = this.loja.itens();
     return [
       { id: 'todos' as const, nome: 'Todos', n: itens.length },
-      { id: 'trocar' as const, nome: 'Dá para trocar', n: itens.filter((i) => this.loja.estado(i).situacao === 'trocar').length },
+      { id: 'trocar' as const, nome: 'Dá para pedir', n: itens.filter((i) => this.loja.estado(i).situacao === 'trocar').length },
     ];
   });
 
@@ -75,11 +75,11 @@ export class LojaPagina {
     }
   });
 
-  /** "12 itens", "3 itens em Dá para trocar". */
+  /** "12 itens", "3 itens em Dá para pedir". */
   protected readonly contagem = computed(() => {
     const n = this.itens().length;
     const itens = n === 1 ? '1 item' : `${fmt(n)} itens`;
-    return this.filtroNaTela() === 'trocar' ? `${itens} em Dá para trocar` : itens;
+    return this.filtroNaTela() === 'trocar' ? `${itens} em Dá para pedir` : itens;
   });
 
   /** O que a escada mostra, em texto (a escada é só desenho). */
@@ -87,33 +87,33 @@ export class LojaPagina {
     const n = this.loja.alcancados();
     const p = this.loja.proximoDegrau();
     const total = this.total();
-    if (!p) return `Seu saldo alcança os ${total} itens da Store.`;
+    if (!p) return `Seu saldo alcança os ${total} itens da Loja.`;
     if (!n) return `Seu primeiro item está a ${creditos(p.preco)}: ${p.nome}.`;
     return `Seu saldo alcança ${n} dos ${total} itens. O próximo é ${p.nome}, a ${creditos(p.preco)}.`;
   });
 
-  /** Por que as trocas estão fechadas para você, com o que dá para fazer. */
+  /** Por que os pedidos estão fechados para você, com o que dá para fazer. */
   protected readonly fechada = computed(() => {
     const t = this.loja.trocas();
     switch (t.motivo) {
       case 'empresa':
         return {
-          titulo: `As trocas ainda não abriram na ${t.empresa ?? 'sua empresa'}`,
+          titulo: `Os pedidos ainda não abriram na ${t.empresa ?? 'sua empresa'}`,
           texto:
-            'Seus créditos continuam juntando e não vencem. Enquanto a sua empresa não libera as trocas, você já pode conhecer o catálogo.',
+            'Seus créditos continuam juntando e não vencem. Enquanto a sua empresa não libera os pedidos, você já pode conhecer o catálogo.',
         };
       case 'equipe':
         return {
           titulo: 'Sua conta é da equipe do painel',
-          texto: `Contas da equipe só consultam a Store: as trocas são dos líderes. O catálogo aparece como os líderes ${
+          texto: `Contas da equipe só consultam a Loja: quem faz pedidos são os líderes. O catálogo aparece como os líderes ${
             t.empresa ? `da ${t.empresa}` : 'sem empresa'
           } veem.`,
         };
       default:
         return {
-          titulo: 'As trocas da Store abrem em breve',
+          titulo: 'Os pedidos da Loja abrem em breve',
           texto:
-            'Seus créditos já estão juntando e não vencem. Quando o regulamento sair, as trocas abrem e avisamos você aqui no sino.',
+            'Seus créditos já estão juntando e não vencem. Quando o regulamento sair, os pedidos abrem e avisamos você aqui no sino.',
         };
     }
   });
@@ -125,7 +125,7 @@ export class LojaPagina {
     const saldo = this.loja.saldo();
     const faltam = Math.max(0, m.preco - saldo);
     const juntou = Math.min(saldo, m.preco);
-    if (!faltam) return { titulo: 'Seus créditos já bastam', prazo: 'A meta está pronta para trocar.', juntou };
+    if (!faltam) return { titulo: 'Seus créditos já bastam', prazo: 'Já dá para fazer o pedido.', juntou };
     const titulo = juntou / m.preco < 0.5 ? `Você já juntou ${fmt(juntou)} de ${fmt(m.preco)}` : `Faltam ${creditos(faltam)}`;
     const quando = prazo(faltam, this.loja.porSemana());
     return { titulo, prazo: `${quando.charAt(0).toUpperCase()}${quando.slice(1)}.`, juntou };

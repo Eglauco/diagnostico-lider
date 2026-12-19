@@ -32,7 +32,7 @@ export interface EstadoDoItem {
   barra: boolean;
 }
 
-/** O que a confirmação manda junto com a troca. */
+/** O que a confirmação manda junto com o pedido. */
 export interface EscolhaDaTroca {
   /** A turma ou o horário (o id da opção). */
   opcao?: string;
@@ -44,12 +44,12 @@ export interface EscolhaDaTroca {
   guardarEndereco?: boolean;
 }
 
-/** O que a troca deu: o pedido feito, ou a falha (nada gasto) com o motivo e o campo, se houver. */
+/** O resultado da confirmação: o pedido feito, ou a falha (nada gasto) com o motivo e o campo, se houver. */
 export type ResultadoDaTroca =
   | { tipo: 'feito'; pedido: Pedido }
   | { tipo: 'falha'; codigo: string; texto: string; campo: string | null };
 
-/** As trocas para você: ligadas, ou o motivo (a chave geral, a da empresa ou a conta da equipe). */
+/** Os pedidos para você: ligados, ou o motivo (a chave geral, a da empresa ou a conta da equipe). */
 export interface Trocas {
   ligadas: boolean;
   motivo: 'geral' | 'empresa' | 'equipe' | null;
@@ -104,9 +104,9 @@ function pedido(p: PedidoDaApi): Pedido {
 }
 
 /**
- * A Store do Portal do Líder (/api/portal/loja): a vitrine com o seu saldo e o estado de cada item (o servidor
- * diz o que bloqueia a troca), a meta, o "Avise-me", a troca, os pedidos e o extrato. As páginas chamam
- * `carregar()` ao abrir; a troca e o cancelamento atualizam tudo.
+ * A Loja do Portal do Líder (/api/portal/loja): a vitrine com o seu saldo e o estado de cada item (o servidor
+ * diz o que bloqueia o pedido), a meta, o "Avise-me", os pedidos e o extrato. As páginas chamam
+ * `carregar()` ao abrir; um pedido novo e o cancelamento atualizam tudo.
  */
 @Service()
 export class LojaDoPortal {
@@ -114,7 +114,7 @@ export class LojaDoPortal {
   private readonly conta = inject(ContaPortal);
 
   private readonly vitrine = signal<Vitrine | null>(null);
-  /** A empresa que a equipe via na última leitura: se ela trocou, a vitrine é lida de novo. */
+  /** A empresa que a equipe via na última leitura: se ela mudou, a vitrine é lida de novo. */
   private visaoLida: number | null | undefined;
   readonly carregando = signal(false);
   readonly erro = signal<string | null>(null);
@@ -156,7 +156,7 @@ export class LojaDoPortal {
   readonly alcancados = computed(() => this.itens().filter((i) => i.preco <= this.saldo()).length);
   /** O primeiro item acima do seu saldo. */
   readonly proximoDegrau = computed(() => this.escada().find((i) => i.preco > this.saldo()) ?? null);
-  /** O item mais barato (o "primeiro item da Store"). */
+  /** O item mais barato (o "primeiro item da Loja"). */
   readonly maisBarato = computed(() => this.escada()[0] ?? null);
 
   item(id: string | null | undefined): ItemDaLoja | null {
@@ -173,7 +173,7 @@ export class LojaDoPortal {
       this.visaoLida = visao;
       this.erro.set(null);
     } catch (e) {
-      this.erro.set(problemaDe(e).detail ?? 'Não deu para abrir a Store agora.');
+      this.erro.set(problemaDe(e).detail ?? 'Não deu para abrir a Loja agora.');
     } finally {
       this.carregando.set(false);
     }
@@ -212,7 +212,7 @@ export class LojaDoPortal {
     const base = { faltam, progresso, barra: false };
     const b = item.bloqueio;
     if (b) return { ...base, situacao: b.situacao, titulo: b.titulo, texto: b.texto };
-    if (!faltam) return { ...base, situacao: 'trocar', titulo: 'Dá para trocar', texto: 'Seu saldo já basta.', progresso: 1 };
+    if (!faltam) return { ...base, situacao: 'trocar', titulo: 'Dá para pedir', texto: 'Seu saldo já basta.', progresso: 1 };
     const semanas = semanasAte(faltam, this.porSemana());
     const quase = faltam <= item.preco * 0.2 || semanas <= 4;
     return {
@@ -249,7 +249,7 @@ export class LojaDoPortal {
     }
   }
 
-  /** Troca o item. Feito ou não, a vitrine é lida de novo (o saldo, as vagas, a tiragem). */
+  /** Faz o pedido do item. Feito ou não, a vitrine é lida de novo (o saldo, as vagas, a tiragem). */
   async trocar(item: ItemDaLoja, e: EscolhaDaTroca): Promise<ResultadoDaTroca> {
     try {
       const r = await firstValueFrom(
@@ -276,7 +276,7 @@ export class LojaDoPortal {
       return {
         tipo: 'falha',
         codigo: p.codigo ?? (campo ? 'campo' : 'erro'),
-        texto: p.detail ?? 'Não deu para trocar agora. Nenhum crédito foi usado.',
+        texto: p.detail ?? 'Não deu para fazer o pedido agora. Nenhum crédito foi usado.',
         campo,
       };
     }
@@ -297,13 +297,13 @@ export class LojaDoPortal {
     }
   }
 
-  /** Apaga o endereço guardado para as próximas trocas. */
+  /** Apaga o endereço guardado para os próximos pedidos. */
   async esquecerEndereco(): Promise<void> {
     await firstValueFrom(this.http.delete(`${API}/endereco`));
     this.mudar((v) => ({ ...v, endereco: null }));
   }
 
-  /** Itens para a próxima meta: os primeiros acima do saldo que ainda dá para trocar (menos `exceto`). */
+  /** Itens para a próxima meta: os primeiros acima do saldo que ainda dá para pedir (menos `exceto`). */
   sugestoes(exceto: string | null, quantos = 2): ItemDaLoja[] {
     return this.escada()
       .filter((i) => i.id !== exceto && i.preco > this.saldo() && !i.bloqueio)

@@ -7,7 +7,7 @@ import { LojaDoPortal } from './loja-do-portal';
 import { MiniaturaDoItem } from './miniatura-do-item';
 
 /**
- * Meus pedidos: cada troca com a sua linha do tempo (físico: troca, separação, a caminho,
+ * Meus pedidos: cada pedido com a sua linha do tempo (físico: pedido, separação, a caminho,
  * entregue; vaga: reservada, confirmada, realizada), o rastreio, os créditos
  * reservados, o motivo de uma recusa, a sala do encontro (de um dia antes até o fim) e o cancelamento, que
  * devolve os créditos na hora.

@@ -1,7 +1,7 @@
 import { numero } from '../../compartilhado/formatos';
 
 /**
- * O ranking e a Store vistos de fora (o Portal do Gestor e o painel do administrador): os contratos da
+ * O ranking e a Loja vistos de fora (o Portal do Gestor e o painel do administrador): os contratos da
  * API (espelham a seção "o acompanhamento" de LojaDtos no backend) e os nomes que as telas mostram.
  */
 
@@ -69,7 +69,7 @@ export interface MesDoLider {
 
 export type SituacaoDaTroca = 'aguardando' | 'aberto' | 'concluido' | 'cancelado' | 'recusado';
 
-/** Uma troca de um líder, como a empresa vê: nunca o endereço, a pergunta ou a dedicatória. opcao: só no painel. */
+/** Um pedido de um líder, como a empresa vê: nunca o endereço, a pergunta ou a dedicatória. opcao: só no painel. */
 export interface TrocaDoLider {
   numero: string;
   feitoEm: string;
@@ -88,7 +88,7 @@ export interface CreditosETrocas {
   trocas: TrocaDoLider[];
 }
 
-/** O desenvolvimento de um líder no ranking: o mês dia a dia, os meses anteriores, os créditos e as trocas. */
+/** O desenvolvimento de um líder no ranking: o mês dia a dia, os meses anteriores, os créditos e os pedidos. */
 export interface RankingDoLider {
   lider: number | null;
   conta: number | null;
@@ -113,7 +113,7 @@ export interface RankingDoLider {
   corte: number | null;
 }
 
-/** A Store numa empresa. lider: o id do convite (nulo: quem trocou e já não está na lista da empresa). */
+/** A Loja numa empresa. lider: o id do convite (nulo: quem pediu e já não está na lista da empresa). */
 export interface LiderNaLoja {
   lider: number | null;
   nome: string;
@@ -198,16 +198,16 @@ export const NOME_DO_TIPO = Object.fromEntries(TIPOS_DE_PONTO.map((t) => [t.id, 
   (typeof TIPOS_DE_PONTO)[number]
 >;
 
-/** A situação de uma troca: o texto e as cores do selo (o texto diz tudo; a cor só ajuda). */
+/** A situação de um pedido: o texto e as cores do selo (o texto diz tudo; a cor só ajuda). */
 export const SITUACOES_DA_TROCA: Record<
   SituacaoDaTroca,
   { rotulo: string; fundo: string; cor: string }
 > = {
   aguardando: { rotulo: 'Aguardando aprovação', fundo: '#FBF0DC', cor: '#7A4D00' },
   aberto: { rotulo: 'Em andamento', fundo: '#E7EEF7', cor: '#2D4F7C' },
-  concluido: { rotulo: 'Concluída', fundo: '#E2F2EA', cor: '#17714A' },
-  cancelado: { rotulo: 'Cancelada', fundo: '#EDF2EF', cor: '#4A635C' },
-  recusado: { rotulo: 'Recusada', fundo: '#F8E6E9', cor: '#A52B40' },
+  concluido: { rotulo: 'Concluído', fundo: '#E2F2EA', cor: '#17714A' },
+  cancelado: { rotulo: 'Cancelado', fundo: '#EDF2EF', cor: '#4A635C' },
+  recusado: { rotulo: 'Recusado', fundo: '#F8E6E9', cor: '#A52B40' },
 };
 
 // ------------------------------------------------------------------ apoio
@@ -241,16 +241,16 @@ export function diaDoMes(mes: string, dia: number): string {
 }
 
 /**
- * O que acontece com as trocas para os líderes do grupo: abertas, fechadas pela chave geral ou desligadas na
- * empresa. Fechadas, os líderes juntam créditos e veem o catálogo, mas não trocam.
+ * O que acontece com os pedidos para os líderes do grupo: liberados, fechados pela chave geral ou desligados na
+ * empresa. Fechados, os líderes juntam créditos e veem o catálogo, mas não fazem pedidos.
  */
 export function estadoDasTrocas(
   trocasLigadas: boolean,
   geralLigada: boolean,
 ): { rotulo: string; tom: 'ligado' | 'desligado'; motivo: 'geral' | 'empresa' | null } {
-  if (!geralLigada) return { rotulo: 'Trocas ainda fechadas', tom: 'desligado', motivo: 'geral' };
-  if (!trocasLigadas) return { rotulo: 'Trocas desligadas na empresa', tom: 'desligado', motivo: 'empresa' };
-  return { rotulo: 'Trocas abertas', tom: 'ligado', motivo: null };
+  if (!geralLigada) return { rotulo: 'Pedidos ainda fechados', tom: 'desligado', motivo: 'geral' };
+  if (!trocasLigadas) return { rotulo: 'Pedidos desligados na empresa', tom: 'desligado', motivo: 'empresa' };
+  return { rotulo: 'Pedidos liberados', tom: 'ligado', motivo: null };
 }
 
 /** Uma linha do extrato do mês: as aulas do mesmo conteúdo no mesmo dia viram uma linha só. */
