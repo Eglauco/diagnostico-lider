@@ -49,9 +49,9 @@ function acaoDe(o: Oportunidade): string {
 const DIAS_VISIVEIS = 4;
 
 /**
- * O Ranking do Portal do Líder: a sua posição e a sua curva do mês, o Top 10 do seu grupo (a sua empresa ou
- * os líderes sem empresa), como você chegou aos seus pontos, o que ainda dá para ganhar, os créditos da
- * Loja e quem vê o quê. Com o ranking da empresa desligado, só os seus pontos e créditos.
+ * O Ranking do Portal do Líder: a sua posição e a sua curva do mês, o Top 10 de todos os líderes (das empresas e
+ * os sem empresa, num ranking só, com a empresa ao lado de quem mostra o nome), como você chegou aos seus pontos, o
+ * que ainda dá para ganhar, os créditos da Loja e quem vê o quê.
  */
 @Component({
   selector: 'app-ranking-pagina',
@@ -98,15 +98,30 @@ export class RankingPagina {
     }
   }
 
-  /** Mostrar o seu nome no Top 10 (desligado: "Líder da Vale Norte"). */
+  /** Mostrar o seu nome (e a empresa, se não a escondeu) no Top 10. Desligado: "Líder". */
   protected readonly comNome = computed(
     () => this.nomeEscolhido() ?? this.dados()?.mostrarNome ?? false,
   );
 
-  /** "Líder da Vale Norte" ou "Líder sem empresa": como aparece no Top 10 quem não mostra o nome. */
-  protected readonly anonimo = computed(() => {
+  /** Como aparece no Top 10 quem não mostra o nome: sem nome e sem empresa. */
+  protected readonly anonimo = 'Líder';
+
+  /** A sua empresa ao lado do seu nome no Top 10 (nula: sem empresa ou escondida no Meu perfil). */
+  private readonly minhaEmpresa = computed(() => {
     const d = this.dados();
-    return d?.grupo === 'empresa' ? `Líder da ${d.nomeDoGrupo}` : 'Líder sem empresa';
+    return d?.empresaVisivel ? d.empresa : null;
+  });
+
+  /** O que a chave do nome muda, com a sua empresa quando ela aparece. */
+  protected readonly textoDoNome = computed(() => {
+    const d = this.dados();
+    const desligado =
+      'Desligado, você continua pontuando e vendo a sua posição, mas no Top 10 aparece só como "Líder".';
+    if (!d?.empresa)
+      return `Ligado, aparecem o seu primeiro nome e a inicial do sobrenome. ${desligado}`;
+    return d.empresaVisivel
+      ? `Ligado, aparecem o seu primeiro nome, a inicial do sobrenome e a sua empresa (${d.empresa}). ${desligado}`
+      : `Ligado, aparecem o seu primeiro nome e a inicial do sobrenome (a sua empresa está escondida no Meu perfil). ${desligado}`;
   });
 
   /** Você, para o avatar: o seu nome e a sua foto. */
@@ -161,9 +176,6 @@ export class RankingPagina {
   protected readonly cabecaTexto = computed(() => {
     const d = this.dados();
     if (!d) return '';
-    if (!d.ligado) {
-      return `O ranking da ${d.nomeDoGrupo} ainda não está ligado. Seus pontos e créditos já contam e ficam no seu histórico.`;
-    }
     const quantos = d.participantes ?? 0;
     const quem =
       quantos === 0
@@ -199,7 +211,7 @@ export class RankingPagina {
     const meta = `${passo.acao}: vale ${numero(passo.vale)} pontos`;
     if (this.conta.equipe()) {
       return {
-        titulo: `Você está vendo o ranking ${d.grupo === 'empresa' ? `da ${d.nomeDoGrupo}` : 'dos líderes sem empresa'}`,
+        titulo: 'Você está vendo o ranking de todos os líderes',
         texto:
           'A equipe do painel não entra no ranking: aqui você vê o Top 10 como os líderes veem. Seus pontos e créditos contam do mesmo jeito.',
       };
@@ -207,15 +219,14 @@ export class RankingPagina {
     if (!v) {
       return {
         titulo: `Você ainda não pontuou em ${d.mes}`,
-        texto: `Sua primeira aula concluída já vale ${d.regras.aula} pontos${d.ligado ? ' e coloca você no ranking' : ''}.`,
+        texto: `Sua primeira aula concluída já vale ${d.regras.aula} pontos e coloca você no ranking.`,
       };
     }
-    if (!d.ligado) return { titulo: 'Seu próximo passo', texto: `${meta}.` };
     if (v.posicao === null) {
       return {
         titulo: 'Você não entra neste ranking',
         texto:
-          'A equipe do painel e os gestores da empresa não aparecem no ranking dos líderes. Seus pontos e créditos contam do mesmo jeito.',
+          'A equipe do painel e os gestores das empresas não aparecem no ranking dos líderes. Seus pontos e créditos contam do mesmo jeito.',
       };
     }
     if (v.posicao === 1) {
@@ -280,13 +291,8 @@ export class RankingPagina {
   );
 
   /** Quem vê o quê, sem rodeio. */
-  protected readonly quemVe = computed(() => {
-    const d = this.dados();
-    if (!d) return '';
-    return d.grupo === 'empresa'
-      ? `Os líderes da ${d.nomeDoGrupo} veem o Top 10. Quem acompanha os líderes na ${d.nomeDoGrupo} vê o ranking completo, com a sua posição, os seus pontos e o seu nome, mesmo com o nome escondido aqui.`
-      : 'Os líderes sem empresa veem o Top 10. A equipe do Portal do Líder vê o ranking completo, com a sua posição e os seus pontos.';
-  });
+  protected readonly quemVe =
+    'Os líderes de todas as empresas e os que vieram sem empresa veem o Top 10. A equipe do Portal do Líder vê o ranking completo, com a sua posição e os seus pontos. Nenhuma empresa vê o ranking nem os seus pontos.';
 
   protected dia(dia: number): string {
     const d = this.dados();
@@ -338,7 +344,11 @@ export class RankingPagina {
             mostrarNome: mostrar,
             top: d.top.map((c) =>
               c.voce
-                ? { ...c, nome: mostrar ? nomeCurto(this.conta.pessoa()?.nome ?? '') : null }
+                ? {
+                    ...c,
+                    nome: mostrar ? nomeCurto(this.conta.pessoa()?.nome ?? '') : null,
+                    empresa: mostrar && d.empresaVisivel ? d.empresa : null,
+                  }
                 : c,
             ),
           },
@@ -355,12 +365,12 @@ export class RankingPagina {
     if (c.voce) {
       const eu = this.eu();
       return this.comNome()
-        ? { ...eu, posicao: c.posicao, pontos: c.pontos }
+        ? { ...eu, posicao: c.posicao, pontos: c.pontos, empresa: this.minhaEmpresa() }
         : {
             ...eu,
             posicao: c.posicao,
             pontos: c.pontos,
-            nome: this.anonimo(),
+            nome: this.anonimo,
             foto: null,
             inicial: 'L',
             cor: COR_ANONIMA,
@@ -369,7 +379,7 @@ export class RankingPagina {
     if (!c.nome) {
       return {
         posicao: c.posicao,
-        nome: this.anonimo(),
+        nome: this.anonimo,
         pontos: c.pontos,
         voce: false,
         inicial: 'L',
@@ -380,6 +390,7 @@ export class RankingPagina {
     return {
       posicao: c.posicao,
       nome: c.nome,
+      empresa: c.empresa,
       pontos: c.pontos,
       voce: false,
       inicial: c.nome[0].toUpperCase(),

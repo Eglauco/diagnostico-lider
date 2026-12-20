@@ -58,10 +58,10 @@ class PlantaoDaModeracaoTest {
 	@Test
 	void vaiParaATitularEASubstitutaSoComOMotivoAComunidadeEOPrazo() {
 		when(plantoes.findById(1)).thenReturn(Optional.of(new PlantaoDaComunidade("ana@exemplo.test", "bia@exemplo.test")));
-		DenunciaDaComunidade d = new DenunciaDaComunidade(90L, Alvo.POST, 31L, DadosDeTeste.VALE, 8L, MotivoDaDenuncia.VIDA,
+		DenunciaDaComunidade d = new DenunciaDaComunidade(90L, Alvo.POST, 31L, DadosDeTeste.COMUNIDADE, 8L, MotivoDaDenuncia.VIDA,
 				"Texto que ninguém do plantão lê por e-mail", AGORA);
 
-		plantao.avisar(d, "Comunidade da Vale Norte");
+		plantao.avisar(d, RegrasDaComunidade.TITULO);
 
 		ArgumentCaptor<PlantaoDaModeracao.EmailUrgente> evento = ArgumentCaptor.forClass(PlantaoDaModeracao.EmailUrgente.class);
 		verify(eventos).publishEvent(evento.capture());
@@ -78,7 +78,7 @@ class PlantaoDaModeracaoTest {
 		verify(correio).enviar(mensagem.capture(), origem.capture());
 		assertThat(origem.getValue().tipo()).isEqualTo(EmailEnviado.Tipo.COMUNIDADE);
 		String texto = mensagem.getValue().html().replaceAll("<[^>]+>", " ").replaceAll("\\s+", " ");
-		assertThat(texto).contains("Alguém pode estar correndo risco de vida", "Comunidade da Vale Norte", "15 de dezembro, às 14h", "Abrir as denúncias")
+		assertThat(texto).contains("Alguém pode estar correndo risco de vida", RegrasDaComunidade.TITULO, "15 de dezembro, às 14h", "Abrir as denúncias")
 			.doesNotContain("Texto que ninguém");
 		assertThat(mensagem.getValue().para()).containsExactly("ana@exemplo.test", "bia@exemplo.test");
 	}

@@ -9,8 +9,6 @@ import { CreditoDiagnostico, MarcaEmpresaCabecalho } from '../compartilhado/marc
 import { MANTER_ROLAGEM } from '../compartilhado/rolagem';
 import { aplicarTema, MarcaEmpresa } from '../compartilhado/tema-marca';
 import { CapaEmpresaRh } from './capa-empresa-rh';
-import { SECOES_ANTIGAS, Secao, secaoDoEndereco } from './desenvolvimento/copiloto';
-import { DesenvolvimentoRh } from './desenvolvimento/desenvolvimento-rh';
 import { EntrarRh } from './entrar-rh';
 import { ParticipacaoRhComponente } from './participacao-rh';
 import { ResultadoRhComponente } from './resultado-rh';
@@ -19,31 +17,19 @@ import { API_RH, PainelRh, ResultadoRh, SessaoRh } from './rh-api';
 /** A cada minuto, enquanto a tela está à vista: a participação muda ao longo do dia. */
 const ATUALIZAR_A_CADA = 60_000;
 
-type Aba = 'participacao' | 'resultado' | 'desenvolvimento';
+type Aba = 'participacao' | 'resultado';
 
 const NOME_DA_ABA: Record<Aba, string> = {
   participacao: 'Participação',
   resultado: 'Resultado do grupo',
-  desenvolvimento: 'Desenvolvimento',
-};
-
-/** As seções da aba Desenvolvimento no título da página (a visão geral fica só com o nome da aba). */
-const NOME_DA_SECAO: Record<Exclude<Secao, 'visao'>, string> = {
-  lideres: 'Líderes',
-  conteudos: 'Conteúdos',
-  metas: 'Metas e PDI',
-  engajamento: 'Engajamento',
-  ranking: 'Ranking',
-  loja: 'Loja',
-  comunidade: 'Comunidade',
-  impacto: 'Impacto',
 };
 
 /**
  * /portal-gestor/:empresa — a página do RH de uma empresa (pelo código do link dela, /portal-gestor/demo;
  * o número antigo, /portal-gestor/1, leva ao código): participação ao vivo e o resultado do grupo
  * (anônimo, em lotes). Quem chega sem ter entrado pede o código aqui mesmo, com a marca da empresa,
- * e fica no mesmo endereço.
+ * e fica no mesmo endereço. Desde 19/12/2026 o gestor não acompanha o Portal do Líder: a antiga aba
+ * Desenvolvimento saiu, e os links antigos (?aba=desenvolvimento) voltam para a Participação.
  */
 @Component({
   selector: 'app-painel-rh',
@@ -51,7 +37,6 @@ const NOME_DA_SECAO: Record<Exclude<Secao, 'visao'>, string> = {
     CapaEmpresaRh,
     MarcaEmpresaCabecalho,
     CreditoDiagnostico,
-    DesenvolvimentoRh,
     EntrarRh,
     ParticipacaoRhComponente,
     ResultadoRhComponente,
@@ -77,24 +62,15 @@ export class PainelRhPagina {
   readonly aba = input<string>();
   /** ?lider=: a linha do tempo aberta de um líder (o "voltar" do navegador fecha). */
   readonly lider = input<string>();
-  /** ?secao=: a seção da aba Desenvolvimento. */
-  readonly secao = input<string>();
-  /** ?conteudo=: o painel de um conteúdo aberto na aba Desenvolvimento (o "voltar" do navegador fecha). */
-  readonly conteudo = input<string>();
 
   protected readonly liderId = computed(() => {
     const id = Number(this.lider());
     return Number.isInteger(id) && id > 0 ? id : null;
   });
-  protected readonly conteudoAberto = computed(() => this.conteudo()?.trim() || null);
   /** Abriu o painel por aqui (e não por um endereço colado): fechar volta no histórico. */
   private abriuAqui = false;
-  private abriuConteudoAqui = false;
 
-  protected readonly abaAtual = computed<Aba>(() => {
-    const aba = this.aba();
-    return aba === 'resultado' || aba === 'desenvolvimento' ? aba : 'participacao';
-  });
+  protected readonly abaAtual = computed<Aba>(() => (this.aba() === 'resultado' ? 'resultado' : 'participacao'));
 
   /** A empresa do endereço entre as que esta pessoa acompanha (undefined: não acompanha ou não entrou). */
   protected readonly alvo = computed(() => {
@@ -191,12 +167,15 @@ export class PainelRhPagina {
       }
     });
 
-    // Link antigo de uma seção (?secao=store): troca pelo id novo (?secao=loja) sem sair do lugar.
+    // Link antigo da aba Desenvolvimento (?aba=desenvolvimento&secao=...): a aba saiu, fica a Participação.
     effect(() => {
-      const nova = SECOES_ANTIGAS.get(this.secao() ?? '');
-      if (nova) {
+      if (this.aba() === 'desenvolvimento') {
         untracked(() =>
-          this.router.navigate([], { queryParams: { secao: nova }, queryParamsHandling: 'merge', replaceUrl: true, state: MANTER_ROLAGEM }),
+          this.router.navigate([], {
+            queryParams: { aba: null, secao: null, conteudo: null, lider: null },
+            queryParamsHandling: 'merge',
+            replaceUrl: true,
+          }),
         );
       }
     });
@@ -209,13 +188,8 @@ export class PainelRhPagina {
         this.titulo.setTitle(nome ? `Entrar · Portal do Gestor · ${nome}` : 'Entrar · Portal do Gestor');
         return;
       }
-      const aba = this.abaAtual();
-      const idDaSecao = secaoDoEndereco(this.secao());
-      const nomeDaSecao = aba === 'desenvolvimento' && idDaSecao !== 'visao' ? NOME_DA_SECAO[idDaSecao] : undefined;
-      const secao = nomeDaSecao ? `${nomeDaSecao} · ${NOME_DA_ABA[aba]}` : NOME_DA_ABA[aba];
-      // Com o painel de um líder aberto (linha do tempo ou desenvolvimento), o nome dele vem na frente.
-      // Abrir ou fechar um conteúdo também navega: lê o endereço dele para repor o título depois.
-      this.conteudoAberto();
+      const secao = NOME_DA_ABA[this.abaAtual()];
+      // Com a linha do tempo de um líder aberta, o nome dele vem na frente.
       const id = this.liderId();
       const lider = id ? this.painel.value()?.participacao.grupos.flatMap((g) => g.lideres).find((l) => l.id === id) : undefined;
       if (nome && estado === 'ok') this.titulo.setTitle(lider ? `${lider.nome} · ${secao} · ${nome}` : `${secao} · ${nome}`);
@@ -267,36 +241,6 @@ export class PainelRhPagina {
   protected abrirLider(id: number) {
     this.abriuAqui = true;
     void this.router.navigate([], { queryParams: { lider: id }, queryParamsHandling: 'merge', state: MANTER_ROLAGEM });
-  }
-
-  protected abrirConteudo(id: string) {
-    this.abriuConteudoAqui = true;
-    void this.router.navigate([], { queryParams: { conteudo: id }, queryParamsHandling: 'merge', state: MANTER_ROLAGEM });
-  }
-
-  protected trocarConteudo(id: string) {
-    void this.router.navigate([], { queryParams: { conteudo: id }, queryParamsHandling: 'merge', replaceUrl: true, state: MANTER_ROLAGEM });
-  }
-
-  protected fecharConteudo() {
-    if (this.abriuConteudoAqui) {
-      this.abriuConteudoAqui = false;
-      history.back();
-      return;
-    }
-    void this.router.navigate([], { queryParams: { conteudo: null }, queryParamsHandling: 'merge', replaceUrl: true, state: MANTER_ROLAGEM });
-  }
-
-  /** Troca a seção da aba Desenvolvimento (e fecha o painel de um líder ou de um conteúdo, se estiver aberto). */
-  protected trocarSecao(secao: string) {
-    this.abriuAqui = false;
-    this.abriuConteudoAqui = false;
-    void this.router.navigate([], {
-      queryParams: { secao: secao === 'visao' ? null : secao, lider: null, conteudo: null },
-      queryParamsHandling: 'merge',
-      replaceUrl: true,
-      state: MANTER_ROLAGEM,
-    });
   }
 
   protected trocarLider(id: number) {

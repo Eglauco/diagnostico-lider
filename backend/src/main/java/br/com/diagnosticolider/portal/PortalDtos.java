@@ -30,8 +30,8 @@ final class PortalDtos {
 	/**
 	 * papeis: LIDER (concluiu o diagnóstico), GESTOR (acompanha alguma empresa), EQUIPE (painel).
 	 * faixa e dimensaoFraca (o nome e o código, que liga aos temas): do diagnóstico mais recente (null
-	 * para quem não fez). empresaDoLider: a empresa desse diagnóstico, que acompanha o uso do portal
-	 * (o aviso da conta). indicados: os conteúdos que o gestor indicou (slugs, o mais recente primeiro).
+	 * para quem não fez). empresaDoLider: a empresa desse diagnóstico, de onde o líder veio
+	 * (nenhuma empresa vê o uso do portal). indicados: os conteúdos indicados à pessoa (slugs, o mais recente primeiro).
 	 * foto: o endereço da foto de perfil pequena (null sem foto). visao: só para a equipe, a empresa que escolheu ver
 	 * neste aparelho (null: ainda não escolheu; empresaId e empresa nulos: os líderes sem empresa).
 	 */

@@ -3,13 +3,17 @@ import { computed, DOCUMENT, inject, Service, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import {
+  AulaAchada,
   buscar,
+  buscarAulas,
+  buscarMateriais,
   Categoria,
   Colecao,
   disponivel,
   emAlta,
   FileiraPersonalizada,
   idDaRotaDoMentor,
+  MaterialAchado,
   Mentor,
   nomeDaCategoria,
   normalizar,
@@ -163,6 +167,14 @@ export class CatalogoDoPortal {
 
   buscar(termo: string): Titulo[] {
     return buscar(termo, this.titulos());
+  }
+
+  buscarAulas(termo: string): AulaAchada[] {
+    return buscarAulas(termo, this.titulos());
+  }
+
+  buscarMateriais(termo: string): MaterialAchado[] {
+    return buscarMateriais(termo, this.titulos());
   }
 
   /**

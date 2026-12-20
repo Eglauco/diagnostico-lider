@@ -76,8 +76,8 @@ import { prepararFoto } from './preparar-foto';
       </p>
       <p class="j-quem">
         <app-icone nome="cadeado" [tamanho]="16" />Ela aparece no topo do portal, no lugar da sua
-        inicial, e na comunidade, para os líderes da sua comunidade e a equipe que cuida dela. O RH
-        não vê.
+        inicial, e na comunidade, para os líderes do portal e a equipe que cuida dela. Nenhuma
+        empresa vê.
       </p>
     </section>
   `,

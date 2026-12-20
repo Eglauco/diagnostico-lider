@@ -147,9 +147,12 @@ cabeçalho (marca, prazo, progresso, copiar o link) fica parado e as abas trocam
 | Diagnóstico | `/empresas/:id/diagnostico` | Indicadores (o índice comparado à média geral), a curva, faixas, filtro por cargo, o relatório consolidado e a lista de respostas com a origem de cada líder (planilha, cadastro manual, link) |
 | Líderes | `/empresas/:id/lideres` | O cadastro de líderes, convites, participação e o acompanhamento do gestor (`/convites` redireciona para cá) |
 | Resultado | `/empresas/:id/resultado` | O resultado do grupo com as ações e a apresentação para a diretoria |
-| Desenvolvimento | `/empresas/:id/desenvolvimento` | A aba do gestor só para olhar e, em cada líder, a ficha com contato, diagnóstico e Portal do Líder |
 | Palco | `/empresas/:id/palco` | As palestras na empresa (Modo Palco) |
 | Marca e cargos | `/empresas/:id/editar` | Nome, logo, cores, cargos, encerramento e gestores |
+
+O desenvolvimento dos líderes no Portal do Líder não fica em cada empresa: desde 20/12/2026 é um item do menu do
+painel, **Desenvolvimento** (`/administrador/desenvolvimento`), com todos os líderes juntos (ver **Desenvolvimento no
+painel**). O endereço antigo `/empresas/:id/desenvolvimento` abre essa tela já filtrada na empresa.
 
 O **Diagnóstico Geral** (`/administrador/geral`) mostra só quem respondeu pelo link geral, sem
 empresa. A busca de lá avisa quando a pessoa aparece numa empresa ("também aparece em: Empresa X")
@@ -281,11 +284,18 @@ todo usuário acessa tudo, inclusive a gestão de usuários em `/administrador/u
 | GET    | `/api/admin/empresas/{id}/acesso-rh/convite-previa`   | Esse e-mail em HTML                                      |
 | GET    | `/api/admin/empresas/{id}/resultado`                  | O resultado do grupo (o do gestor, com as ações)         |
 | GET    | `/api/admin/empresas/{id}/painel-rh`                  | O topo da página do RH: marca, prazo e participação      |
-| GET    | `/api/admin/empresas/{id}/desenvolvimento`            | A ficha de cada líder que respondeu: diagnóstico e Portal do Líder (só o painel) |
-| GET    | `/api/admin/empresas/{id}/desenvolvimento/uso`        | O uso do Portal do Líder da aba (o mesmo do gestor)      |
-| POST   | `/api/admin/empresas/{id}/desenvolvimento/relatorio.pdf` | O relatório de um líder em PDF (o mesmo do gestor)    |
-| GET    | `/api/admin/empresas/{id}/desenvolvimento/lideres/{lider}/avaliacoes` | As tentativas das avaliações dos módulos com as respostas, pergunta a pergunta e com o gabarito (só o painel; o gestor recebe só as notas) |
-| GET    | `/api/admin/empresas/{id}/desenvolvimento/conteudos/{conteudo}` | Um conteúdo na equipe, para o painel do conteúdo: o mesmo do gestor e, só aqui, as respostas da 1ª tentativa de cada módulo, com as perguntas como os líderes viram |
+| GET    | `/api/admin/empresas/{id}/lideres/portal`             | Quem da empresa já criou o acesso ao Portal do Líder (a aba Líderes) |
+| GET    | `/api/admin/todos/painel-rh`                          | O topo do Desenvolvimento: todos os líderes que responderam, cada um com a empresa de onde veio (`empresaId`, `empresa`; null: sem empresa) |
+| GET    | `/api/admin/todos/dimensoes`                          | A média de cada dimensão em todos os líderes (o ponto mais frágil) |
+| GET    | `/api/admin/todos/desenvolvimento`                    | A ficha de cada líder: diagnóstico e Portal do Líder (só o painel) |
+| GET    | `/api/admin/todos/desenvolvimento/uso`                | O uso do Portal do Líder de todos os líderes (só o painel vê) |
+| POST   | `/api/admin/todos/indicacoes`                         | Indica um conteúdo (`{ lideres, conteudo }`; 204)        |
+| DELETE | `/api/admin/todos/indicacoes/{lider}/{conteudo}`      | Tira a indicação (204)                                   |
+| POST   | `/api/admin/todos/desenvolvimento/relatorio.pdf`      | O relatório de um líder em PDF                           |
+| GET    | `/api/admin/todos/desenvolvimento/lideres/{lider}/historico` | O histórico do líder (semanas, horas e conteúdos)  |
+| GET    | `/api/admin/todos/desenvolvimento/lideres/{lider}/avaliacoes` | As tentativas das avaliações dos módulos com as respostas, pergunta a pergunta e com o gabarito (só o painel) |
+| GET    | `/api/admin/todos/desenvolvimento/conteudos/{conteudo}` | Um conteúdo entre os líderes, para o painel do conteúdo, com as respostas da 1ª tentativa de cada módulo |
+| GET    | `/api/admin/todos/desenvolvimento/ranking` · `/ranking/lideres/{lider}` · `/store` · `/comunidade` | O ranking, a Loja e os números da comunidade de todos os líderes |
 | GET    | `/api/admin/apresentador`                             | A marca de quem apresenta (nome e logo)                  |
 | PUT    | `/api/admin/apresentador`                             | Muda o nome e o site (`{ nome, site }`)                  |
 | PUT    | `/api/admin/apresentador/logo`                        | Envia a logo (PNG já preparado pelo painel)              |
@@ -667,15 +677,13 @@ resto (os e-mails já enviados continuam valendo); a API ficou em `/api/acompanh
 | GET    | `/api/acompanhar/empresas/{id}/resultado`        | A foto do resultado (AGUARDANDO, PARCIAL ou FINAL)      |
 | GET    | `/api/acompanhar/empresas/{id}/resultado.pdf`    | O consolidado da foto em PDF                            |
 | GET    | `/api/acompanhar/empresas/{id}/participacao.pdf` | Participação em PDF (também `.xlsx`)                    |
-| GET    | `/api/acompanhar/empresas/{id}/desenvolvimento`  | O uso do Portal do Líder de cada líder que respondeu (91 dias) e as indicações |
-| GET    | `/api/acompanhar/empresas/{id}/desenvolvimento/lideres/{lider}/historico` | O tempo de um líder dia a dia, do acesso até hoje (o ritmo de estudo) |
-| GET    | `/api/acompanhar/empresas/{id}/desenvolvimento/lideres/{lider}/avaliacoes` | As tentativas das avaliações dos módulos de um líder (`{ hoje, tentativas }`: só as notas) |
-| GET    | `/api/acompanhar/empresas/{id}/desenvolvimento/conteudos/{conteudo}` | Um conteúdo na equipe, para o painel do conteúdo: quando cada líder começou, a última vez, o tempo no total e em cada aula e as notas (`respostas` e `perguntas` nulos: só o painel vê) |
-| POST   | `/api/acompanhar/empresas/{id}/desenvolvimento/relatorio.pdf` | O PDF de um líder: o relatório, o ritmo ou as avaliações (`{ titulo, rodape, html, css }`: a página que o navegador montou) |
-| POST   | `/api/acompanhar/empresas/{id}/indicacoes`       | Indica um conteúdo (`{ lideres, conteudo }`; 204)             |
-| DELETE | `/api/acompanhar/empresas/{id}/indicacoes/{lider}/{conteudo}` | Tira a indicação (204)                        |
 
-### Desenvolvimento dos líderes (aba do Portal do Gestor)
+### Desenvolvimento dos líderes (os componentes da aba)
+
+> **Desde 19/12/2026 a aba saiu do Portal do Gestor:** o gestor não vê mais o uso do Portal do Líder, e as rotas
+> `/api/acompanhar/empresas/{id}/desenvolvimento...` e `/indicacoes` foram apagadas (`?aba=desenvolvimento` volta
+> para a Participação). Os componentes de `acompanhar/desenvolvimento/` seguem vivos para a aba Desenvolvimento do
+> painel do administrador (ver **Desenvolvimento no painel**); o que abaixo fala do gestor descreve o desenho antigo.
 
 A terceira aba do Portal do Gestor (`?aba=desenvolvimento`) mostra como os líderes da empresa se
 desenvolvem no Portal do Líder. **O uso do portal é de verdade** (o que o player mede, ver **O uso de
@@ -736,13 +744,10 @@ dias) e de cargo que vale para todas:
   mensal anônima, média de um líder só com 3 respostas), a carreira andou (novo diagnóstico, só do grupo,
   abre com 3 que refizeram) e o negócio sentiu (saída das equipes e a comparação com outras empresas).
 
-- **Privacidade:** o gestor vê o uso de cada líder, com as notas das avaliações dos módulos (só as notas:
-  as respostas, pergunta a pergunta e com o gabarito, só o painel do administrador vê); o diagnóstico, só do
-  grupo. O plano indicado pelo
-  diagnóstico aparece só em porcentagem e o novo diagnóstico, só o fato de ter refeito. As competências vêm
-  das avaliações das trilhas, não do diagnóstico. A tela de criar acesso do portal avisa o líder disso, e o
-  portal mostra uma vez o aviso "{empresa} acompanha o seu uso do portal" (a mesma frase fica no menu do
-  perfil).
+- **Privacidade:** desde 19/12/2026 nenhuma empresa vê o uso do portal: só o painel do administrador vê o uso
+  de cada líder, as notas e as respostas das avaliações dos módulos; o gestor vê o diagnóstico só do grupo. A
+  tela de criar acesso, o menu do perfil, a Minha jornada ("Quem vê o quê") e o aviso único da mudança dizem
+  isso ao líder.
 - **Ações:** mensagens prontas pelo WhatsApp ou pelo e-mail do gestor (lembrar, parabenizar, convidar,
   indicar, prazo, mentoria e a pauta do 1:1; vários de uma vez vão em cópia oculta); indicar e tirar a
   indicação de uma trilha (no servidor: o líder vê no topo do portal); a planilha do time (CSV para o
@@ -759,9 +764,8 @@ dias) e de cargo que vale para todas:
   máximo 120 s por aviso e 3.600 s por hora) e as visitas (`portal_visita`: 30 min sem sinal começam outra).
   Tabelas da `V27`. A aula entrou na `V30`: o tempo gravado antes fica com a aula vazia e conta só no
   conteúdo.
-- **A aba:** `GET /api/acompanhar/empresas/{id}/desenvolvimento` (`rh/UsoDosLideres`; no painel,
-  `GET /api/admin/empresas/{id}/desenvolvimento/uso`) traz cada líder que respondeu o diagnóstico (o id é
-  o do convite), a conta do portal pelo e-mail do diagnóstico, os minutos de cada um dos últimos 91 dias,
+- **A aba:** `GET /api/admin/todos/desenvolvimento/uso` (`rh/UsoDosLideres`) traz cada líder que respondeu o
+  diagnóstico (o id é o do convite; nos sem empresa, o número do diagnóstico negativo), a conta do portal pelo e-mail do diagnóstico, os minutos de cada um dos últimos 91 dias,
   as horas por dia, hora e aparelho, os dias com acesso, onde parou em cada conteúdo, as curtidas e as
   indicações. Período, cargo, situação e horários são contas do front.
 - **Situação:** **sem acesso** (sem conta no portal); **parou** (21 dias ou mais sem assistir, ou nunca
@@ -770,9 +774,10 @@ dias) e de cargo que vale para todas:
 - **Risco de parar** (`riscoPeloUso`), só de quem tem acesso e não parou: dias sem entrar (7 ou mais),
   queda do tempo no mês (25% ou mais), sequência de semanas quebrada e trilha parada (10 dias ou mais).
   Alto a partir de 60 pontos ("Pode parar"), médio a partir de 30 (só na ficha).
-- **Indicações:** `POST /api/acompanhar/empresas/{id}/indicacoes` (`{ lideres, conteudo }`) e
+- **Indicações:** `POST /api/admin/empresas/{id}/indicacoes` (`{ lideres, conteudo }`) e
   `DELETE .../indicacoes/{lider}/{conteudo}` (`portal/IndicacoesDoPortal`, tabela `portal_indicacao`). Ficam
-  no e-mail do líder, então a indicação espera ele criar a conta; quem indicou fica gravado.
+  no e-mail do líder, então a indicação espera ele criar a conta; quem indicou fica gravado (as 26 de demonstração
+  em produção vieram dos gestores, antes de 19/12/2026).
 
 #### O relatório do líder
 
@@ -1014,15 +1019,24 @@ o arquivo com `--limpar`.
 
 ### Desenvolvimento no painel (a ficha de cada líder)
 
-A aba **Desenvolvimento** da empresa (`/administrador/empresas/{id}/desenvolvimento`, com `?secao=` e
-`?lider=` como no Portal do Gestor) é a mesma aba do gestor, só para olhar: `DesenvolvimentoRh` com
-`modo="painel"` esconde as ações do gestor (copiloto, lembretes, validar, PDI, indicar, regras) e troca o
-"você" por "o gestor". O uso é o de verdade (`GET /api/admin/empresas/{id}/desenvolvimento/uso`, a mesma
-resposta do gestor) e a página avisa que o que é de exemplo tem o selo. Na aba Avaliações de cada líder,
+O **Desenvolvimento** do painel (`/administrador/desenvolvimento`, no menu do painel) é, desde 19/12/2026, o único
+lugar que acompanha o uso do Portal do Líder e, desde 20/12/2026, uma tela só com todos os líderes: os das empresas e
+os que vieram sem empresa juntos, para a equipe não precisar entrar empresa por empresa. `DesenvolvimentoRh` mostra
+só as seções de verdade e deixa o painel agir por todos (lembrar, parabenizar, convidar e indicar), com a API em
+`/api/admin/todos` (`rh/AdminTodosController`). Cada líder leva o selo da empresa de onde veio ("Sem empresa", só
+com o contorno, para quem fez pelo link geral; no painel do líder, também a empresa que ele digitou). O filtro
+"Empresa de onde o líder veio" (todas, cada empresa ou sem empresa) fica no endereço (`?empresa=`: o id; `0`: sem
+empresa) junto com `?secao=`, `?lider=` e `?conteudo=`; "De onde eles vêm", na visão geral, conta cada empresa e
+leva ao filtro. Na lista de todos, um e-mail aparece uma vez só, com o diagnóstico concluído mais recente
+(`ParticipacaoService.deTodos`), e a equipe do painel fica de fora; o id do líder é o do convite e, nos sem empresa,
+o número do diagnóstico negativo (`idNaListaDeTodos`). Os endereços antigos (`/administrador/empresas/{id}/desenvolvimento`
+e `/administrador/geral/desenvolvimento`) abrem esta tela já filtrada. No menu do painel, o celular mostra Empresas e
+Desenvolvimento (Diagnóstico Geral, Conteúdos, Loja e Comunidade ficam no menu da conta até caberem).
+As chaves de ranking e de Loja de cada empresa saíram: o ranking é um só para todos e a Loja segue a chave geral.
+Na aba Avaliações de cada líder,
 o painel recebe também as respostas, pergunta a pergunta (ver **As avaliações dos módulos**).
-Na barra das seções, o celular
-deixa a barra rolar com a página (já há o cabeçalho e as abas da empresa presos) e o computador prende
-embaixo das abas (variáveis `--secoes-*` em `navegacao.css` e `secoes.css`; o gestor fica como era).
+Na barra das seções, a barra prende logo embaixo do cabeçalho do painel, no celular e no computador (variáveis
+`--secoes-*` em `navegacao.css` e `secoes.css`).
 
 No painel de cada líder vem, antes de "Como o gestor vê", a **Ficha do painel** (`admin/desenvolvimento/`),
 com dados de verdade, para acompanhar o líder e para a SDR ligar oferecendo o portal quando a empresa não
@@ -1030,7 +1044,7 @@ compra: WhatsApp, ligar e e-mail; o diagnóstico individual (faixa, pontuação,
 link para o diagnóstico completo); e o Portal do Líder (conta desde, último acesso, cada conteúdo com a parte
 feita e onde parou, desafio, Minha lista e do que gostou; as notas ficam na aba Avaliações). O gestor nunca vê.
 
-- `GET /api/admin/empresas/{id}/desenvolvimento` (`rh/FichasDosLideres`) junta os líderes que responderam
+- `GET /api/admin/todos/desenvolvimento` (`rh/FichasDosLideres`) junta os líderes que responderam
   (`ParticipacaoService.responderam`, o mesmo id do líder na aba), a conta ativa do portal pelo e-mail do
   diagnóstico com o estado guardado (`portal/AtividadeNoPortal`) e os nomes dos conteúdos e aulas
   (`CatalogoService.mapa()`). A parte feita conta as aulas antes da atual mais o pedaço visto dela; 100%
@@ -1171,6 +1185,22 @@ digita nome, e-mail ou WhatsApp, e o palco não cria líderes, contatos nem even
 
 ### Portal do Líder
 
+**Um portal só para todos os líderes (desde 19/12/2026).** A comunidade, o ranking e a Loja juntam os líderes de
+todas as empresas e os que vieram sem empresa (migração V46). A empresa de onde o líder veio é a do diagnóstico mais
+recente e aparece ao lado do nome na comunidade (posts, respostas, perfil, busca) e no Top 10, quando o nome está
+ligado; o líder esconde em Meu perfil, "Mostrar minha empresa" (`portal_conta.empresa_visivel`,
+`PUT /api/portal/perfil/empresa`). No Top 10, quem não ligou o nome aparece só como "Líder", sem empresa, e a V46
+zerou `nome_no_ranking` (o público mudou, cada um escolhe de novo). Nenhuma empresa vê o uso do portal: o Portal do
+Gestor ficou só com o diagnóstico (participação e resultado do grupo) e o Desenvolvimento existe só no painel do
+administrador (uma tela só com todos os líderes), que vê e age por todos os líderes (lembrar, parabenizar, convidar e indicar). As indicações aparecem
+como "Indicados para você". A comunidade é uma só (`comunidade = 'aberta'`, `RegrasDaComunidade.ABERTA`, título
+"Comunidade do Portal do Líder"); `comunidade_membro.empresa_id` guarda de onde o líder veio e acompanha a empresa a
+cada acesso. As regras e o Escrever lembram que salários, reajustes, benefícios e planos da empresa ficam fora (há
+líderes de várias empresas lendo). O ranking é um só (`PontoPortalRepository.colocados`), sem gestores de nenhuma
+empresa e sem a equipe; as chaves de ranking e de Loja de cada empresa saíram (`empresa.ranking_ligado` e
+`empresa.trocas_ligadas` apagadas): a Loja segue só a chave geral. Na primeira visita depois da mudança, o líder vê
+uma vez o aviso "Agora o portal junta os líderes de todas as empresas" (chave `portal-unico` no estado da conta).
+
 A plataforma de desenvolvimento para quem fez o diagnóstico, com as trilhas e palestras da Alê Prates e
 de mentores, no formato de streaming, em `/portal-lider`. Os conteúdos vêm do painel (ver **Conteúdos do
 portal**, logo abaixo): o portal lê os publicados e os "em breve" em `GET /api/portal/catalogo`, todos
@@ -1217,9 +1247,9 @@ telas de entrada, o player e a avaliação já nasceram para o celular).
   painel ligou a ela (aba Temas), pelo código da dimensão (`dimensaoFracaCodigo`), que não muda quando o
   nome muda. Sem nenhum tema ligado à dimensão, a fileira não aparece. Quem não fez o diagnóstico (o
   gestor, a equipe) vê primeiro "Para quem lidera líderes".
-- **Indicados pelo seu gestor:** os conteúdos que o gestor indicou (aba Desenvolvimento) abrem o Início,
+- **Indicados para você:** os conteúdos que o painel indicou (aba Desenvolvimento; os antigos, dos gestores) abrem o Início,
   antes de qualquer fileira, sem os que a pessoa já concluiu (o campo `indicados` da pessoa na sessão).
-- **O uso é medido** para a aba Desenvolvimento da empresa (`portal/uso-do-portal.ts`): só o tempo com o
+- **O uso é medido** para a aba Desenvolvimento do painel (`portal/uso-do-portal.ts`): só o tempo com o
   vídeo tocando (entre dois sinais do Vimeo conta no máximo 5 s; pular para a frente não conta), enviado em
   `POST /api/portal/uso` a cada 30 s assistidos, ao pausar, trocar de aula, sair do player e esconder a
   página (`keepalive`), com o conteúdo, a aula e o aparelho (celular: tela de toque com o lado menor abaixo de 600 px;
@@ -1377,7 +1407,7 @@ telas de entrada, o player e a avaliação já nasceram para o celular).
 
 | Método | Caminho                          | O que faz                                                          |
 |--------|----------------------------------|--------------------------------------------------------------------|
-| GET    | `/api/portal/sessao`             | Quem está conectado (`{ pessoa }`: papéis, faixa, dimensão mais fraca com o nome e o código, empresas, a empresa que acompanha o uso e os conteúdos indicados pelo gestor) e o cookie CSRF |
+| GET    | `/api/portal/sessao`             | Quem está conectado (`{ pessoa }`: papéis, faixa, dimensão mais fraca com o nome e o código, empresas, a empresa de onde veio e os conteúdos indicados para ela) e o cookie CSRF |
 | POST   | `/api/portal/codigo`             | Manda o código (`{ email, finalidade: CADASTRO \| SENHA }`); 204, 409 se a conta já existe; para a equipe do painel, o e-mail que explica que ela entra com a senha do painel |
 | POST   | `/api/portal/cadastro`           | `{ email, codigo, senha, nome }`: cria a conta e já entra (409 para a equipe do painel) |
 | POST   | `/api/portal/entrar`             | `{ email, senha }` (a equipe do painel usa a senha do painel; a conta nasce no primeiro acesso) |

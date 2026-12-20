@@ -51,7 +51,6 @@ import br.com.diagnosticolider.rh.DesenvolvimentoDtos.HistoricoDoLider;
 import br.com.diagnosticolider.rh.DesenvolvimentoDtos.LiderNoConteudo;
 import br.com.diagnosticolider.rh.DesenvolvimentoDtos.PerguntaDoConteudo;
 import br.com.diagnosticolider.rh.DesenvolvimentoDtos.RespostaNaPrimeira;
-import br.com.diagnosticolider.rh.DesenvolvimentoDtos.AvaliacoesDoLider;
 import br.com.diagnosticolider.rh.DesenvolvimentoDtos.AvaliacoesNoDetalhe;
 import br.com.diagnosticolider.rh.DesenvolvimentoDtos.RespostaNoDetalhe;
 import br.com.diagnosticolider.rh.DesenvolvimentoDtos.TentativaDoLider;
@@ -195,31 +194,6 @@ class UsoDosLideresTest {
 		lideres.tirar(3L, 11L, "visibilidade");
 
 		verify(indicacoes).tirar(3L, " Bruno@ValeNorte.example", "visibilidade");
-	}
-
-	@Test
-	void asAvaliacoesTrazemCadaTentativaDoLiderSoComANota() {
-		assertThatThrownBy(() -> lideres.avaliacoes(3L, 99L)).isInstanceOf(NaoEncontradoException.class);
-		when(tentativas.dosEmails(List.of("ana@valenorte.example"))).thenReturn(Map.of("ana@valenorte.example",
-				List.of(prova(1, 1, 6), prova(1, 2, 9), prova(2, 1, 8))));
-
-		AvaliacoesDoLider ana = lideres.avaliacoes(3L, 10L);
-
-		assertThat(ana.hoje()).isEqualTo(LocalDate.of(2026, 12, 5));
-		assertThat(ana.tentativas()).extracting(TentativaDoLider::modulo, TentativaDoLider::numero, TentativaDoLider::acertos,
-				TentativaDoLider::total, TentativaDoLider::aparelho)
-			.containsExactly(tuple(1, 1, 6, 10, "CELULAR"), tuple(1, 2, 9, 10, "CELULAR"), tuple(2, 1, 8, 10, "CELULAR"));
-		// quem não criou o acesso (ou nunca fez uma avaliação) vem sem tentativas
-		assertThat(lideres.avaliacoes(3L, 11L).tentativas()).isEmpty();
-	}
-
-	@Test
-	void oPortalDoGestorRecebeSoAsNotasSemNenhumaResposta() {
-		when(tentativas.dosEmails(List.of("ana@valenorte.example"))).thenReturn(Map.of("ana@valenorte.example", List.of(prova(1, 1, 6))));
-
-		String resposta = JsonMapper.builder().build().writeValueAsString(lideres.avaliacoes(3L, 10L));
-
-		assertThat(resposta).contains("\"acertos\":6").doesNotContain("respostas", "enunciado", "alternativas", "marcada", "explicacao");
 	}
 
 	@Test

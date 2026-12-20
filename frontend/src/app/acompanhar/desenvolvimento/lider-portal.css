@@ -1,5 +1,5 @@
 /*
- * O painel de um líder, a peça principal da aba: o gestor abre e passa de um em um. No celular ocupa
+ * O painel de um líder, a peça principal da aba: o painel do administrador abre e passa de um em um. No celular ocupa
  * a tela inteira (quem é em cima, passar de líder embaixo, perto do polegar); do tablet em diante abre
  * no meio da tela, grande; no computador se divide em duas colunas, cada uma com a sua rolagem: o
  * resumo sempre à vista e o detalhe em abas.
@@ -90,13 +90,18 @@
   line-height: 1.1;
   overflow-wrap: anywhere;
 }
+/* O cargo e a empresa de onde veio: no celular, até duas linhas (a empresa digitada não some nas reticências). */
 .lider-cargo {
+  display: -webkit-box;
   margin-top: 2px;
   overflow: hidden;
   color: var(--color-abeto-2);
   font-size: 13px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 .lider-setas {
   display: none;
@@ -271,7 +276,9 @@
   font-weight: 600;
   line-height: 1.15;
   text-align: center;
-  transition: background-color 160ms, box-shadow 160ms;
+  transition:
+    background-color 160ms,
+    box-shadow 160ms;
 }
 .acao-rapida:hover,
 .acao-rapida[aria-expanded='true'] {
@@ -344,30 +351,6 @@
   border-radius: 12px;
   outline: 2px solid var(--color-acao);
   outline-offset: -5px;
-}
-
-/* O selo das abas que ainda são de exemplo. */
-.selo-exemplo {
-  width: fit-content;
-  max-width: 100%;
-  margin-top: 20px;
-  padding: 10px 14px;
-  border-radius: 14px;
-  background: #fbf0dc;
-  color: #6b4300;
-  font-size: 13.5px;
-  line-height: 1.375;
-}
-.selo-exemplo strong {
-  margin-right: 6px;
-  padding: 2px 8px;
-  border-radius: 999px;
-  background: #855300;
-  color: #fff;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
 }
 
 /* A categoria do conteúdo, em cima do nome (Trilha, Palestra…). */

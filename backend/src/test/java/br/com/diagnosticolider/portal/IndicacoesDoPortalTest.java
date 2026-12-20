@@ -63,4 +63,31 @@ class IndicacoesDoPortalTest {
 		assertThat(indicacoes.conteudosDoEmail(" ")).isEmpty();
 	}
 
+	@Test
+	void oPainelIndicaAosLideresSemEmpresaComAEmpresaNula() {
+		when(repositorio.findByEmpresaIdIsNullAndEmailAndConteudo(any(), any())).thenReturn(Optional.empty());
+
+		indicacoes.indicar(IndicacoesDoPortal.SEM_EMPRESA, List.of(" Rita@Exemplo.example"), "visibilidade", "equipe@exemplo.example");
+
+		ArgumentCaptor<IndicacaoPortal> nova = ArgumentCaptor.forClass(IndicacaoPortal.class);
+		verify(repositorio).save(nova.capture());
+		assertThat(nova.getValue().getEmpresaId()).isNull();
+		assertThat(nova.getValue().getEmail()).isEqualTo("rita@exemplo.example");
+		verify(repositorio, never()).findByEmpresaIdAndEmailAndConteudo(any(), any(), any());
+	}
+
+	@Test
+	void osLideresSemEmpresaLeemETiramSoAsIndicacoesSemEmpresa() {
+		when(repositorio.findByEmpresaIdIsNull()).thenReturn(List.of(
+				new IndicacaoPortal(null, "rita@exemplo.example", "conversas", "equipe@exemplo.example", AGORA)));
+
+		assertThat(indicacoes.daEmpresa(IndicacoesDoPortal.SEM_EMPRESA)).extracting(IndicacoesDoPortal.Indicada::conteudo)
+			.containsExactly("conversas");
+		indicacoes.tirar(IndicacoesDoPortal.SEM_EMPRESA, " Rita@exemplo.example", "conversas");
+
+		verify(repositorio).deleteByEmpresaIdIsNullAndEmailAndConteudo("rita@exemplo.example", "conversas");
+		verify(repositorio, never()).findByEmpresaId(any());
+		verify(repositorio, never()).deleteByEmpresaIdAndEmailAndConteudo(any(), any(), any());
+	}
+
 }

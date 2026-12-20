@@ -1,13 +1,12 @@
 package br.com.diagnosticolider.comunidade;
 
 import static br.com.diagnosticolider.comunidade.DadosDeTeste.AGORA;
-import static br.com.diagnosticolider.comunidade.DadosDeTeste.VALE;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import java.time.Clock;
@@ -25,15 +24,15 @@ import br.com.diagnosticolider.comunidade.NumerosDaComunidade.Mes;
 import br.com.diagnosticolider.compartilhado.NaoEncontradoException;
 import br.com.diagnosticolider.conteudos.CatalogoService;
 import br.com.diagnosticolider.empresa.EmpresaRepository;
-import br.com.diagnosticolider.rh.AcessoRhService;
 
-/** Os números da comunidade no Portal do Gestor: o mês de Brasília, só a partir de 5 e os conteúdos mais conversados. */
+/**
+ * Os números dos líderes de uma empresa na comunidade de todos (a aba Desenvolvimento do painel): o mês de Brasília, só a
+ * partir de 5 e os conteúdos mais conversados.
+ */
 class NumerosDaComunidadeTest {
 
 	/** 1º de dezembro de 2026, 0h em Brasília. */
 	private static final Instant DEZEMBRO = Instant.parse("2026-12-01T03:00:00Z");
-
-	private final ConsultasDaComunidade consultas = mock(ConsultasDaComunidade.class);
 
 	private final ConsultasDosNumeros numeros = mock(ConsultasDosNumeros.class);
 
@@ -41,7 +40,7 @@ class NumerosDaComunidadeTest {
 
 	private final EmpresaRepository empresas = mock(EmpresaRepository.class);
 
-	private final NumerosDaComunidade numerosDaComunidade = new NumerosDaComunidade(consultas, numeros, catalogo, empresas,
+	private final NumerosDaComunidade numerosDaComunidade = new NumerosDaComunidade(numeros, catalogo, empresas,
 			Clock.fixed(AGORA, ZoneOffset.UTC));
 
 	@Test
@@ -57,12 +56,12 @@ class NumerosDaComunidadeTest {
 	}
 
 	@Test
-	void cadaNumeroSoAPartirDe5ESoNoMesDaComunidadeDaEmpresa() {
+	void cadaNumeroSoAPartirDe5ESoNoMesDosLideresDaEmpresa() {
 		when(empresas.existsById(12L)).thenReturn(true);
-		when(consultas.lideres(VALE)).thenReturn(5L);
-		when(numeros.ativos(VALE, DEZEMBRO, AGORA)).thenReturn(4L);
-		when(numeros.conversas(VALE, DEZEMBRO, AGORA)).thenReturn(new long[] { 12, 4 });
-		when(numeros.perguntas(VALE, DEZEMBRO, AGORA)).thenReturn(new long[] { 5, 3 });
+		when(numeros.lideres(12L)).thenReturn(5L);
+		when(numeros.ativos(12L, DEZEMBRO, AGORA)).thenReturn(4L);
+		when(numeros.conversas(12L, DEZEMBRO, AGORA)).thenReturn(new long[] { 12, 4 });
+		when(numeros.perguntas(12L, DEZEMBRO, AGORA)).thenReturn(new long[] { 5, 3 });
 		Map<String, Long> porConteudo = new LinkedHashMap<>();
 		porConteudo.put("reunioes-que-rendem", 9L);
 		porConteudo.put("feedback-que-move", 7L);
@@ -70,7 +69,7 @@ class NumerosDaComunidadeTest {
 		porConteudo.put("delegar-sem-medo", 5L);
 		porConteudo.put("a-curva-da-carreira", 5L);
 		porConteudo.put("conversas-dificeis", 5L);
-		when(numeros.conversasPorConteudo(VALE, DEZEMBRO, AGORA, 5)).thenReturn(porConteudo);
+		when(numeros.conversasPorConteudo(12L, DEZEMBRO, AGORA, 5)).thenReturn(porConteudo);
 		when(catalogo.nomes(porConteudo.keySet())).thenReturn(Map.of("reunioes-que-rendem", "Reuniões que rendem", "feedback-que-move",
 				"Feedback que move", "delegar-sem-medo", "Delegar sem medo", "a-curva-da-carreira", "A curva da carreira",
 				"conversas-dificeis", "Conversas difíceis"));
@@ -86,22 +85,24 @@ class NumerosDaComunidadeTest {
 	@Test
 	void comMenosDe5LideresNaComunidadeNenhumNumeroAparece() {
 		when(empresas.existsById(12L)).thenReturn(true);
-		when(consultas.lideres(VALE)).thenReturn(4L);
-		when(numeros.conversas(VALE, DEZEMBRO, AGORA)).thenReturn(new long[] { 17, 9 });
-		when(numeros.perguntas(VALE, DEZEMBRO, AGORA)).thenReturn(new long[] { 6, 5 });
+		when(numeros.lideres(12L)).thenReturn(4L);
+		when(numeros.conversas(12L, DEZEMBRO, AGORA)).thenReturn(new long[] { 17, 9 });
+		when(numeros.perguntas(12L, DEZEMBRO, AGORA)).thenReturn(new long[] { 6, 5 });
 
 		ComunidadeDaEmpresa c = numerosDaComunidade.daEmpresa(12L);
 
 		assertThat(c).isEqualTo(new ComunidadeDaEmpresa("dezembro de 2026", null, null, null, null, null, null, List.of()));
-		verifyNoInteractions(numeros, catalogo);
+		verify(numeros).lideres(12L);
+		verifyNoMoreInteractions(numeros);
+		verifyNoInteractions(catalogo);
 	}
 
 	@Test
 	void comunidadeVaziaNaoMostraNumeroNenhum() {
 		when(empresas.existsById(12L)).thenReturn(true);
-		when(numeros.conversas(VALE, DEZEMBRO, AGORA)).thenReturn(new long[] { 0, 0 });
-		when(numeros.perguntas(VALE, DEZEMBRO, AGORA)).thenReturn(new long[] { 0, 0 });
-		when(numeros.conversasPorConteudo(VALE, DEZEMBRO, AGORA, 5)).thenReturn(Map.of());
+		when(numeros.conversas(12L, DEZEMBRO, AGORA)).thenReturn(new long[] { 0, 0 });
+		when(numeros.perguntas(12L, DEZEMBRO, AGORA)).thenReturn(new long[] { 0, 0 });
+		when(numeros.conversasPorConteudo(12L, DEZEMBRO, AGORA, 5)).thenReturn(Map.of());
 
 		ComunidadeDaEmpresa c = numerosDaComunidade.daEmpresa(12L);
 
@@ -132,25 +133,7 @@ class NumerosDaComunidadeTest {
 		Throwable e = catchThrowable(() -> numerosDaComunidade.daEmpresa(99L));
 
 		assertThat(e).isInstanceOf(NaoEncontradoException.class);
-		verifyNoInteractions(numeros, consultas);
-	}
-
-	@Test
-	void oGestorSoVeAEmpresaQueAcompanha() {
-		ComunidadeNoDesenvolvimentoController controller = new ComunidadeNoDesenvolvimentoController(numerosDaComunidade);
-		AcessoRhService.Gestor gestor = new AcessoRhService.Gestor(1L, "gestor@exemplo.test",
-				List.of(new AcessoRhService.EmpresaDoGestor(12L, "Vale Norte", "vale-norte")), false, false);
-
-		assertThat(catchThrowable(() -> controller.doGestor(7L, gestor))).isInstanceOf(NaoEncontradoException.class);
-		verifyNoInteractions(empresas, numeros);
-
-		when(empresas.existsById(12L)).thenReturn(true);
-		when(numeros.conversas(VALE, DEZEMBRO, AGORA)).thenReturn(new long[] { 0, 0 });
-		when(numeros.perguntas(VALE, DEZEMBRO, AGORA)).thenReturn(new long[] { 0, 0 });
-		when(numeros.conversasPorConteudo(VALE, DEZEMBRO, AGORA, 5)).thenReturn(Map.of());
-		assertThat(controller.doGestor(12L, gestor).mes()).isEqualTo("dezembro de 2026");
-		verify(empresas).existsById(12L);
-		verify(empresas, never()).existsById(7L);
+		verifyNoInteractions(numeros);
 	}
 
 }

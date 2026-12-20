@@ -18,7 +18,8 @@ class IndicacaoPortal {
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
 
-	@Column(name = "empresa_id", nullable = false)
+	/** Nula: indicação do painel a um líder sem empresa. */
+	@Column(name = "empresa_id")
 	private Long empresaId;
 
 	@Column(nullable = false)
@@ -48,6 +49,11 @@ class IndicacaoPortal {
 	void deNovo(String por, Instant agora) {
 		this.indicadaPor = por;
 		this.indicadaEm = agora;
+	}
+
+	/** Nula: indicação do painel a um líder sem empresa. */
+	Long getEmpresaId() {
+		return empresaId;
 	}
 
 	String getEmail() {

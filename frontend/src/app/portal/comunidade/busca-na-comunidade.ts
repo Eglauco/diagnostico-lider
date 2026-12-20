@@ -3,14 +3,9 @@ import { computed, inject, linkedSignal, Service, Signal, signal } from '@angula
 
 import { normalizar } from '../catalogo';
 import { ContaPortal } from '../conta/conta-portal';
+import { destacar, Pedaco, posicoes, termosDe } from '../texto-achado';
 import { API_DA_COMUNIDADE, BuscaNaApi, ComunidadeDoPortal } from './comunidade-do-portal';
 import { ConteudoLigado, Membro, PostResumo, TIPOS } from './dados-da-comunidade';
-
-/** Um pedaço de texto, marcado quando é o que a pessoa digitou. */
-export interface Pedaco {
-  texto: string;
-  marcado: boolean;
-}
 
 export interface LiderAchado {
   membro: Membro;
@@ -232,31 +227,6 @@ interface Campo {
   texto: string;
 }
 
-/** As palavras digitadas, sem acento nem caixa. */
-export function termosDe(termo: string): string[] {
-  return normalizar(termo).split(/\s+/).filter(Boolean);
-}
-
-/**
- * Onde a palavra aparece no texto (os dois já sem acento nem caixa). Sem a palavra exata, vale o começo de uma palavra
- * com a mesma raiz, para o singular achar o plural e o contrário ("difícil" acha "Conversas difíceis", "turnos" acha
- * "turno"): a raiz é a palavra sem as 2 últimas letras (no mínimo 4), e o trecho marcado vai até o fim da palavra.
- */
-function posicoes(texto: string, termo: string): [number, number][] {
-  const achadas: [number, number][] = [];
-  for (let i = texto.indexOf(termo); i >= 0; i = texto.indexOf(termo, i + termo.length))
-    achadas.push([i, i + termo.length]);
-  if (achadas.length || termo.length < 5) return achadas;
-  const raiz = termo.slice(0, Math.max(4, termo.length - 2));
-  const palavra = new RegExp(`(?<![\\p{L}\\p{N}])${escapar(raiz)}[\\p{L}\\p{N}]*`, 'gu');
-  for (const m of texto.matchAll(palavra)) achadas.push([m.index, m.index + m[0].length]);
-  return achadas;
-}
-
-function escapar(texto: string): string {
-  return texto.replace(/[.*+?^${}()|[\]\\]/g, (c) => '\\' + c);
-}
-
 function contem(texto: string, termo: string): boolean {
   return posicoes(texto, termo).length > 0;
 }
@@ -275,47 +245,7 @@ function pontuar(campos: Campo[], termos: string[]): number | null {
   return total;
 }
 
-/** Cada letra sem acento nem caixa, uma por uma (o texto plano tem o mesmo tamanho do original). */
-function plano(letras: string[]): string {
-  return letras.map((l) => normalizar(l).charAt(0) || l).join('');
-}
-
 /** O texto em pedaços, com as palavras digitadas marcadas, sem ligar para acentos nem maiúsculas. */
-/**
- * O trecho começando perto da primeira palavra achada, para listas que mostram só 2 linhas (o menu da busca): com mais de
- * `antes` letras antes dela, o começo vira "…" e o corte cai num espaço. Sem palavra achada, fica como está.
- */
-export function pertoDaPalavra(pedacos: Pedaco[], antes = 30): Pedaco[] {
-  const primeiro = pedacos.findIndex((p) => p.marcado);
-  if (primeiro <= 0) return pedacos;
-  const comeco = pedacos
-    .slice(0, primeiro)
-    .map((p) => p.texto)
-    .join('');
-  if (comeco.length <= antes + 1) return pedacos;
-  const resto = comeco.slice(comeco.length - antes);
-  const espaco = resto.indexOf(' ');
-  const corte = (espaco >= 0 ? resto.slice(espaco + 1) : resto).replace(/^[…\s]+/, '');
-  return [{ texto: '…' + corte, marcado: false }, ...pedacos.slice(primeiro)];
-}
-
-export function destacar(texto: string, termos: string[] | string): Pedaco[] {
-  const partes = typeof termos === 'string' ? termosDe(termos) : termos;
-  const letras = [...texto];
-  const simples = plano(letras);
-  const marcadas = letras.map(() => false);
-  for (const parte of partes) {
-    for (const [inicio, fim] of posicoes(simples, parte)) marcadas.fill(true, inicio, fim);
-  }
-  const pedacos: Pedaco[] = [];
-  letras.forEach((letra, i) => {
-    const ultimo = pedacos.at(-1);
-    if (ultimo && ultimo.marcado === marcadas[i]) ultimo.texto += letra;
-    else pedacos.push({ texto: letra, marcado: marcadas[i] });
-  });
-  return pedacos;
-}
-
 /** Os recentes guardados nesta aba, se forem da conta que entrou (os de outra conta não aparecem). */
 function lerGuardado(dono: string | null): { recentes: string[]; vistos: Visto[] } {
   try {

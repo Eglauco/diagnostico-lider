@@ -130,12 +130,11 @@ final class ProdutoresDeAvisos {
 	}
 
 	/**
-	 * O conteúdo que a empresa indicou e a pessoa ainda não começou. Indicar de novo cria outro aviso (a
-	 * data entra na chave); começar o conteúdo deixa o aviso lido.
+	 * O conteúdo indicado à pessoa (pela equipe do Portal do Líder; as indicações antigas vieram dos gestores) que ela
+	 * ainda não começou. Indicar de novo cria outro aviso (a data entra na chave); começar o conteúdo deixa o aviso lido.
 	 */
 	static List<Desejado> indicacoes(RetratoDoLider.Retrato r) {
 		Instant limite = r.agora().minus(Duration.ofDays(DIAS_DE_INDICACAO));
-		String quem = vazio(r.pessoa().empresaDoLider()) ? "Sua empresa" : r.pessoa().empresaDoLider().strip();
 		List<Desejado> lista = new ArrayList<>();
 		for (JornadaDoLider.Indicacao i : r.jornada().indicacoes()) {
 			ConteudoDoAviso c = r.catalogo().get(i.conteudo());
@@ -144,7 +143,7 @@ final class ProdutoresDeAvisos {
 				continue;
 			}
 			LocalDate dia = i.em().atZone(Datas.FUSO).toLocalDate();
-			lista.add(new Desejado(TipoDeAviso.INDICACAO, "indicacao:" + i.conteudo() + ":" + dia, quem + " indicou para você",
+			lista.add(new Desejado(TipoDeAviso.INDICACAO, "indicacao:" + i.conteudo() + ":" + dia, "Indicado para você",
 					c.nome() + " · " + c.categoria(), null, i.conteudo(), i.em()));
 		}
 		return lista;

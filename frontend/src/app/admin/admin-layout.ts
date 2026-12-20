@@ -9,7 +9,16 @@ import { DialogoMinhaSenha } from './acesso/dialogo-minha-senha';
 import { MenuConta } from './acesso/menu-conta';
 import { SessaoPainel } from './acesso/sessao';
 
-type Secao = 'empresas' | 'geral' | 'marca' | 'usuarios' | null | 'conteudos' | 'loja' | 'comunidade';
+type Secao =
+  | 'empresas'
+  | 'geral'
+  | 'desenvolvimento'
+  | 'marca'
+  | 'usuarios'
+  | null
+  | 'conteudos'
+  | 'loja'
+  | 'comunidade';
 
 @Component({
   selector: 'app-admin-layout',
@@ -36,7 +45,7 @@ type Secao = 'empresas' | 'geral' | 'marca' | 'usuarios' | null | 'conteudos' | 
     }
     .aba:hover { color: var(--color-abeto); }
     .aba[aria-current='page'] { background: var(--color-abeto); color: #fff; }
-    /* Celular bem estreito (abaixo de 360 px): um pouco mais justo para as três seções caberem. */
+    /* Celular bem estreito (abaixo de 360 px): um pouco mais justo para as duas seções caberem. */
     @media (width < 22.5rem) {
       .aba { padding: 0 8px; font-size: 13px; }
     }
@@ -54,21 +63,23 @@ type Secao = 'empresas' | 'geral' | 'marca' | 'usuarios' | null | 'conteudos' | 
         </a>
 
         <!--
-          O menu cabe em qualquer largura: no celular, Empresas, Geral e Conteúdos (Loja, Comunidade, Sua
-          marca e Usuários ficam no menu da conta); do tablet pequeno em diante, as sete seções; o nome da marca
+          O menu cabe em qualquer largura: no celular, Empresas e Desenvolvimento; Geral e Conteúdos entram a partir
+          de 640 px, Loja e Comunidade a partir de 1.024 px e Sua marca e Usuários a partir de 1.280 px (até lá, ficam
+          no menu da conta, onde Sua marca e Usuários estão sempre); o nome da marca
           entra a partir de 768 px, o selo Admin no computador e o "Diagnóstico Geral" por extenso a partir de
           1.280 px. Se ainda faltar espaço (letra maior, por exemplo), o menu rola de lado em vez de empurrar a página.
         -->
         <nav class="flex min-w-0 items-center gap-0.5 overflow-x-auto rounded-full bg-white/70 p-1.5 ring-1 ring-linha [scrollbar-width:none]" aria-label="Seções do painel">
           <a routerLink="/administrador/empresas" class="aba inline-flex" [attr.aria-current]="secao() === 'empresas' ? 'page' : null">Empresas</a>
-          <a routerLink="/administrador/geral" class="aba inline-flex" aria-label="Diagnóstico Geral" [attr.aria-current]="secao() === 'geral' ? 'page' : null">
+          <a routerLink="/administrador/geral" class="aba hidden sm:inline-flex" aria-label="Diagnóstico Geral" [attr.aria-current]="secao() === 'geral' ? 'page' : null">
             <span class="xl:hidden">Geral</span><span class="hidden xl:inline">Diagnóstico Geral</span>
           </a>
-          <a routerLink="/administrador/conteudos" class="aba inline-flex" [attr.aria-current]="secao() === 'conteudos' ? 'page' : null">Conteúdos</a>
-          <a routerLink="/administrador/loja" class="aba hidden sm:inline-flex" [attr.aria-current]="secao() === 'loja' ? 'page' : null">Loja</a>
-          <a routerLink="/administrador/comunidade" class="aba hidden sm:inline-flex" [attr.aria-current]="secao() === 'comunidade' ? 'page' : null">Comunidade</a>
-          <a routerLink="/administrador/sua-marca" class="aba hidden sm:inline-flex" [attr.aria-current]="secao() === 'marca' ? 'page' : null">Sua marca</a>
-          <a routerLink="/administrador/usuarios" class="aba hidden sm:inline-flex" [attr.aria-current]="secao() === 'usuarios' ? 'page' : null">Usuários</a>
+          <a routerLink="/administrador/desenvolvimento" class="aba inline-flex" [attr.aria-current]="secao() === 'desenvolvimento' ? 'page' : null">Desenvolvimento</a>
+          <a routerLink="/administrador/conteudos" class="aba hidden sm:inline-flex" [attr.aria-current]="secao() === 'conteudos' ? 'page' : null">Conteúdos</a>
+          <a routerLink="/administrador/loja" class="aba hidden lg:inline-flex" [attr.aria-current]="secao() === 'loja' ? 'page' : null">Loja</a>
+          <a routerLink="/administrador/comunidade" class="aba hidden lg:inline-flex" [attr.aria-current]="secao() === 'comunidade' ? 'page' : null">Comunidade</a>
+          <a routerLink="/administrador/sua-marca" class="aba hidden xl:inline-flex" [attr.aria-current]="secao() === 'marca' ? 'page' : null">Sua marca</a>
+          <a routerLink="/administrador/usuarios" class="aba hidden xl:inline-flex" [attr.aria-current]="secao() === 'usuarios' ? 'page' : null">Usuários</a>
         </nav>
 
         <app-menu-conta class="shrink-0 lg:justify-self-end" (trocarSenha)="dialogoSenha().abrir()" />
@@ -94,6 +105,7 @@ export class AdminLayout {
   protected readonly secao = computed<Secao>(() => {
     const url = this.url();
     if (url.startsWith('/administrador/geral')) return 'geral';
+    if (url.startsWith('/administrador/desenvolvimento')) return 'desenvolvimento';
     if (url.startsWith('/administrador/usuarios')) return 'usuarios';
     if (url.startsWith('/administrador/sua-marca')) return 'marca';
     if (url.startsWith('/administrador/conteudos')) return 'conteudos';

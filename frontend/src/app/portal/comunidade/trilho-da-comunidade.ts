@@ -59,9 +59,9 @@ const PAGINAS: Record<string, Pagina> = {
         @if (eu.linha) {
           <p class="papel">{{ eu.linha }}</p>
         }
-        <!-- Na comunidade aberta a empresa não aparece: fica o momento de liderança. -->
-        @if (estado.empresa(); as empresa) {
-          <p class="onde"><app-icone nome="predio" [tamanho]="16" /> {{ empresa }}</p>
+        <!-- A empresa de onde você veio (se não a escondeu); sem ela, o momento de liderança. -->
+        @if (eu.empresa) {
+          <p class="onde"><app-icone nome="predio" [tamanho]="16" /> {{ eu.empresa }}</p>
         } @else if (eu.momento) {
           <p class="onde"><app-icone nome="pessoas" [tamanho]="16" /> {{ momentos[eu.momento] }}</p>
         }

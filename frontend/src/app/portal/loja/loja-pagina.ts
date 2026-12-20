@@ -21,7 +21,7 @@ const ORDENS: { id: Ordem; nome: string }[] = [
 
 /**
  * A vitrine da Loja: o saldo com a escada dos itens, a Minha meta, o catálogo com filtros e ordem, e como a
- * Loja funciona. Com os pedidos desligados (a chave geral, a da empresa ou a conta da equipe), o catálogo fica
+ * Loja funciona. Com os pedidos desligados (a chave geral ou a conta da equipe), o catálogo fica
  * só para consulta e os créditos continuam juntando.
  */
 @Component({
@@ -96,18 +96,11 @@ export class LojaPagina {
   protected readonly fechada = computed(() => {
     const t = this.loja.trocas();
     switch (t.motivo) {
-      case 'empresa':
-        return {
-          titulo: `Os pedidos ainda não abriram na ${t.empresa ?? 'sua empresa'}`,
-          texto:
-            'Seus créditos continuam juntando e não vencem. Enquanto a sua empresa não libera os pedidos, você já pode conhecer o catálogo.',
-        };
       case 'equipe':
         return {
           titulo: 'Sua conta é da equipe do painel',
-          texto: `Contas da equipe só consultam a Loja: quem faz pedidos são os líderes. O catálogo aparece como os líderes ${
-            t.empresa ? `da ${t.empresa}` : 'sem empresa'
-          } veem.`,
+          texto:
+            'Contas da equipe só consultam a Loja: quem faz pedidos são os líderes. O catálogo é o mesmo para todos eles.',
         };
       default:
         return {

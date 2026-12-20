@@ -357,8 +357,12 @@ export function semelhantes(t: Titulo, lista: Titulo[], quantos = 9): Titulo[] {
 export const normalizar = (texto: string) =>
   texto.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
+/** As palavras buscadas, sem acento nem caixa. */
+const palavrasDe = (termo: string) => normalizar(termo).split(/\s+/).filter(Boolean);
+
+/** Os títulos com todas as palavras no nome, no resumo, nos temas, em quem ensina, nas aulas ou nos materiais de apoio. */
 export function buscar(termo: string, lista: Titulo[]): Titulo[] {
-  const partes = normalizar(termo).split(/\s+/).filter(Boolean);
+  const partes = palavrasDe(termo);
   if (!partes.length) return [];
   return lista
     .filter((t) => {
@@ -369,12 +373,86 @@ export function buscar(termo: string, lista: Titulo[]): Titulo[] {
           ...t.temas,
           ...t.clima,
           ...t.mentores,
-          ...aulasDe(t).map((a) => a.nome),
+          ...aulasDe(t).flatMap((a) => [a.nome, ...(a.materiais ?? []).map((m) => m.nome)]),
         ].join(' '),
       );
       return partes.every((p) => texto.includes(p));
     })
     .sort((a, b) => b.popularidade - a.popularidade);
+}
+
+/** Uma aula que a busca achou. */
+export interface AulaAchada {
+  titulo: Titulo;
+  aula: Aula;
+}
+
+/** Um material de apoio que a busca achou, com a aula em que ele está. */
+export interface MaterialAchado {
+  titulo: Titulo;
+  aula: Aula;
+  material: Material;
+}
+
+/**
+ * Cada palavra em algum dos textos e ao menos uma no próprio item (o nome do conteúdo ajuda a achar, "feedback pergunta"
+ * acha "A pergunta certa" em Feedback que move, mas sozinho não traz todas as aulas dele). Devolve a nota (2: tudo no
+ * nome do item; 1: o resto) ou nula quando não acha.
+ */
+function notaDoAchado(
+  partes: string[],
+  nome: string,
+  doItem: string,
+  emVolta: string,
+): number | null {
+  const doNome = normalizar(nome);
+  const proprio = normalizar(`${nome} ${doItem}`);
+  const tudo = `${proprio} ${normalizar(emVolta)}`;
+  if (!partes.every((p) => tudo.includes(p)) || !partes.some((p) => proprio.includes(p)))
+    return null;
+  return partes.every((p) => doNome.includes(p)) ? 2 : 1;
+}
+
+/** Na ordem da nota, depois dos conteúdos mais vistos; no mesmo conteúdo, na ordem das aulas. */
+function ordenar<T extends { titulo: Titulo }>(achados: { item: T; nota: number }[]): T[] {
+  return achados
+    .sort((a, b) => b.nota - a.nota || b.item.titulo.popularidade - a.item.titulo.popularidade)
+    .map(({ item }) => item);
+}
+
+/**
+ * As aulas com as palavras no nome ou no resumo (o nome do conteúdo ajuda), para a busca mostrar onde o termo apareceu.
+ * Ficam de fora os conteúdos de um vídeo só (o próprio conteúdo já aparece na busca) e os que ainda vão estrear.
+ */
+export function buscarAulas(termo: string, lista: Titulo[]): AulaAchada[] {
+  const partes = palavrasDe(termo);
+  if (!partes.length) return [];
+  const achadas: { item: AulaAchada; nota: number }[] = [];
+  for (const titulo of lista) {
+    if (!disponivel(titulo) || umVideoSo(titulo)) continue;
+    for (const aula of aulasDe(titulo)) {
+      const nota = notaDoAchado(partes, aula.nome, aula.resumo, titulo.nome);
+      if (nota !== null) achadas.push({ item: { titulo, aula }, nota });
+    }
+  }
+  return ordenar(achadas);
+}
+
+/** Os materiais de apoio com as palavras no nome (o nome da aula e o do conteúdo ajudam). */
+export function buscarMateriais(termo: string, lista: Titulo[]): MaterialAchado[] {
+  const partes = palavrasDe(termo);
+  if (!partes.length) return [];
+  const achados: { item: MaterialAchado; nota: number }[] = [];
+  for (const titulo of lista) {
+    if (!disponivel(titulo)) continue;
+    for (const aula of aulasDe(titulo)) {
+      for (const material of aula.materiais ?? []) {
+        const nota = notaDoAchado(partes, material.nome, '', `${aula.nome} ${titulo.nome}`);
+        if (nota !== null) achados.push({ item: { titulo, aula, material }, nota });
+      }
+    }
+  }
+  return ordenar(achados);
 }
 
 /** O formato de um material pelo tipo do arquivo: "PDF", "Word", "Excel" ou "PowerPoint". */
@@ -383,6 +461,13 @@ export function formatoDo(material: Material): string {
   if (material.tipo.includes('sheet')) return 'Excel';
   if (material.tipo.includes('presentation')) return 'PowerPoint';
   return 'Word';
+}
+
+const SIGLAS: Record<string, string> = { PDF: 'PDF', Word: 'DOC', Excel: 'XLS', PowerPoint: 'PPT' };
+
+/** A sigla do selo de um material: "PDF", "DOC", "XLS" ou "PPT". */
+export function siglaDo(material: Material): string {
+  return SIGLAS[formatoDo(material)] ?? 'DOC';
 }
 
 /** "2,4 MB" ou "380 KB". */

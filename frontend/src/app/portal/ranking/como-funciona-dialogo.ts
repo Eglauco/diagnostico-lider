@@ -1,7 +1,7 @@
 import { Component, ElementRef, input, viewChild } from '@angular/core';
 
 import { Icone } from '../icone';
-import { Grupo, NAO_VALE, Regra, REGRAS, ValoresDasRegras } from './dados-do-ranking';
+import { NAO_VALE, Regra, REGRAS, ValoresDasRegras } from './dados-do-ranking';
 
 /**
  * Como o ranking funciona: o que vale pontos (e quanto), o que não vale, quando zera, o empate, quem
@@ -56,19 +56,10 @@ import { Grupo, NAO_VALE, Regra, REGRAS, ValoresDasRegras } from './dados-do-ran
 
         <h3>Quem participa</h3>
         <p class="j-texto">
-          @if (grupo() === 'empresa') {
-            Os líderes da {{ nomeDoGrupo() }} que pontuaram no mês. Cada empresa tem o seu ranking e
-            ninguém de fora vê.
-            @if (!ligado()) {
-              O ranking da {{ nomeDoGrupo() }} ainda não foi ligado: até lá, você vê só os seus
-              pontos e créditos, que já contam.
-            }
-          } @else {
-            Os líderes que entraram no portal sem uma empresa (pelo link geral do diagnóstico ou de
-            uma palestra). Os líderes das empresas têm rankings próprios.
-          }
-          Você entra no ranking com o primeiro ponto do mês. Os gestores e a equipe do painel não
-          entram.
+          Os líderes de todas as empresas e os que vieram sem empresa, num ranking só. Ao lado do
+          nome de quem escolheu mostrar aparece a empresa de onde veio (dá para esconder no Meu
+          perfil). Você entra no ranking com o primeiro ponto do mês. Os gestores e a equipe do
+          painel não entram, e nenhuma empresa vê o ranking.
         </p>
 
         <h3>Quando recomeça</h3>
@@ -173,9 +164,6 @@ import { Grupo, NAO_VALE, Regra, REGRAS, ValoresDasRegras } from './dados-do-ran
   `,
 })
 export class ComoFuncionaDialogo {
-  readonly grupo = input.required<Grupo>();
-  readonly nomeDoGrupo = input.required<string>();
-  readonly ligado = input(true);
   /** Quanto vale cada conquista, como o servidor conta. */
   readonly valores = input.required<ValoresDasRegras>();
   readonly mes = input.required<string>();

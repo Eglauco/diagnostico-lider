@@ -21,7 +21,7 @@ interface PassoNaTela {
 
 /**
  * O próximo passo (um só, grande, com a capa) e os dois de depois, numa lista curta. A ordem vem de
- * proximosPassos: o que está em andamento, a avaliação de um módulo assistido, o que o gestor indicou,
+ * proximosPassos: o que está em andamento, a avaliação de um módulo assistido, o que foi indicado para a pessoa,
  * o que o diagnóstico pede e o mais visto do portal.
  */
 @Component({
@@ -163,7 +163,7 @@ export class ProximoPassoCartao {
         const quando = dias === 0 ? 'hoje' : dias === 1 ? 'ontem' : `há ${dias} dias`;
         return {
           passo,
-          sobre: `Indicado pelo seu gestor ${quando}`,
+          sobre: `Indicado para você ${quando}`,
           nome: t.nome,
           linha: sobreOConteudo,
           botao: 'Começar',

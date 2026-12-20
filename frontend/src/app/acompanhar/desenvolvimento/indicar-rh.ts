@@ -1,5 +1,15 @@
 import { IMAGE_LOADER, NgOptimizedImage, NgTemplateOutlet } from '@angular/common';
-import { afterNextRender, Component, computed, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  ElementRef,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
 
 import { numero } from '../../compartilhado/formatos';
 import { buscar, disponivel, duracao, nomeDaCategoria, Titulo } from '../../portal/catalogo';
@@ -13,7 +23,8 @@ import { Indicacao } from './mensagens-portal';
 import { haQuanto, porcentagem } from './situacoes';
 import { usoDe } from './uso-real';
 
-const porPopularidade = (lista: Titulo[]) => [...lista].sort((a, b) => b.popularidade - a.popularidade);
+const porPopularidade = (lista: Titulo[]) =>
+  [...lista].sort((a, b) => b.popularidade - a.popularidade);
 
 /**
  * Indicar um conteúdo do Portal do Líder a um líder (ou a vários). Abre com as sugestões para a
@@ -26,22 +37,57 @@ const porPopularidade = (lista: Titulo[]) => [...lista].sort((a, b) => b.popular
   providers: [{ provide: IMAGE_LOADER, useValue: carregarImagem }],
   styleUrls: ['../acompanhar.css', './folha.css'],
   template: `
-    <dialog #folha class="folha folha-centro" aria-labelledby="indicar-titulo" (close)="fechar.emit()" (click)="cliqueFora($event)">
+    <dialog
+      #folha
+      class="folha folha-centro"
+      aria-labelledby="indicar-titulo"
+      (close)="fechar.emit()"
+      (click)="cliqueFora($event)"
+    >
       <div class="flex max-h-[inherit] flex-col">
         <div class="flex items-start justify-between gap-3 px-5 pt-4 lg:px-7 lg:pt-6">
           <div class="min-w-0 pt-2">
             <p class="secao-titulo">Portal do Líder</p>
-            <h2 id="indicar-titulo" class="display mt-1 text-[26px] leading-tight font-bold">{{ titulo() }}</h2>
+            <h2 id="indicar-titulo" class="display mt-1 text-[26px] leading-tight font-bold">
+              {{ titulo() }}
+            </h2>
           </div>
-          <button type="button" class="folha-fechar -mr-2 shrink-0" (click)="folha.close()" aria-label="Fechar">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke-linecap="round" /></svg>
+          <button
+            type="button"
+            class="folha-fechar -mr-2 shrink-0"
+            (click)="folha.close()"
+            aria-label="Fechar"
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.4"
+              aria-hidden="true"
+            >
+              <path d="M6 6l12 12M18 6L6 18" stroke-linecap="round" />
+            </svg>
           </button>
         </div>
 
         <div class="px-5 pt-3 lg:px-7">
           <label for="indicar-busca" class="sr-only">Buscar conteúdo</label>
           <div class="relative">
-            <svg class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-abeto-3" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" stroke-linecap="round" /></svg>
+            <svg
+              class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-abeto-3"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              aria-hidden="true"
+            >
+              <circle cx="11" cy="11" r="6.5" />
+              <path d="M16 16l4.5 4.5" stroke-linecap="round" />
+            </svg>
             <input
               #campo
               id="indicar-busca"
@@ -56,22 +102,34 @@ const porPopularidade = (lista: Titulo[]) => [...lista].sort((a, b) => b.popular
           </div>
         </div>
 
-        <div class="min-h-0 flex-1 overflow-y-auto px-5 pt-2 pb-[max(24px,env(safe-area-inset-bottom))] lg:px-7 lg:pb-7">
+        <div
+          class="min-h-0 flex-1 overflow-y-auto px-5 pt-2 pb-[max(24px,env(safe-area-inset-bottom))] lg:px-7 lg:pb-7"
+        >
           @if (busca().trim()) {
             <ul class="mt-2" aria-label="Resultado da busca">
               @for (t of encontrados(); track t.id) {
-                <ng-container [ngTemplateOutlet]="item" [ngTemplateOutletContext]="{ $implicit: t }" />
+                <ng-container
+                  [ngTemplateOutlet]="item"
+                  [ngTemplateOutletContext]="{ $implicit: t }"
+                />
               } @empty {
-                <li class="py-8 text-center text-[15px] text-abeto-2">Nada com “{{ busca() }}”. Tente outro tema.</li>
+                <li class="py-8 text-center text-[15px] text-abeto-2">
+                  Nada com “{{ busca() }}”. Tente outro tema.
+                </li>
               }
             </ul>
           } @else {
             @if (sugeridos().length) {
               <section class="mt-3" aria-labelledby="indicar-sugestoes">
-                <h3 id="indicar-sugestoes" class="text-[15px] font-semibold">{{ rotuloDasSugestoes() }}</h3>
+                <h3 id="indicar-sugestoes" class="text-[15px] font-semibold">
+                  {{ rotuloDasSugestoes() }}
+                </h3>
                 <ul class="mt-1">
                   @for (t of sugeridos(); track t.id) {
-                    <ng-container [ngTemplateOutlet]="item" [ngTemplateOutletContext]="{ $implicit: t }" />
+                    <ng-container
+                      [ngTemplateOutlet]="item"
+                      [ngTemplateOutletContext]="{ $implicit: t }"
+                    />
                   }
                 </ul>
               </section>
@@ -81,7 +139,10 @@ const porPopularidade = (lista: Titulo[]) => [...lista].sort((a, b) => b.popular
                 <h3 [id]="'indicar-categoria-' + g.id" class="secao-titulo">{{ g.titulo }}</h3>
                 <ul class="mt-1">
                   @for (t of g.titulos; track t.id) {
-                    <ng-container [ngTemplateOutlet]="item" [ngTemplateOutletContext]="{ $implicit: t }" />
+                    <ng-container
+                      [ngTemplateOutlet]="item"
+                      [ngTemplateOutletContext]="{ $implicit: t }"
+                    />
                   }
                 </ul>
               </section>
@@ -95,10 +156,18 @@ const porPopularidade = (lista: Titulo[]) => [...lista].sort((a, b) => b.popular
     <ng-template #item let-t>
       @let estado = estadoDe(t);
       <li class="flex items-center gap-3 border-b border-linha/60 py-3 last:border-0">
-        <img [ngSrc]="t.foto + '?ar=16:9'" width="96" height="54" alt="" class="block shrink-0 rounded-xl bg-abeto/10 object-cover" />
+        <img
+          [ngSrc]="t.foto + '?ar=16:9'"
+          width="96"
+          height="54"
+          alt=""
+          class="block shrink-0 rounded-xl bg-abeto/10 object-cover"
+        />
         <span class="min-w-0 flex-1">
           <span class="block text-[15.5px] leading-snug font-semibold">{{ t.nome }}</span>
-          <span class="block text-[13px] text-abeto-2">{{ categoriaDe(t) }} · {{ duracao(t) }}{{ estado ? ' · ' + estado : '' }}</span>
+          <span class="block text-[13px] text-abeto-2"
+            >{{ categoriaDe(t) }} · {{ duracao(t) }}{{ estado ? ' · ' + estado : '' }}</span
+          >
         </span>
         <button
           type="button"
@@ -118,7 +187,7 @@ export class IndicarRh {
   readonly lideres = input.required<EvolucaoDoLider[]>();
   /** A dimensão mais frágil do grupo (as sugestões do topo). */
   readonly dimensao = input.required<string>();
-  /** Um foco no lugar da dimensão do grupo (os conteúdos que fecham uma lacuna de competência). */
+  /** Um foco no lugar da dimensão do grupo (o conteúdo aberto no painel do conteúdo). */
   readonly foco = input<FocoDaIndicacao | null>(null);
   /** O que já foi indicado ao líder (com um líder só). */
   readonly indicacoes = input<Indicacao[]>([]);
@@ -131,36 +200,53 @@ export class IndicarRh {
 
   protected readonly titulo = computed(() => {
     const lideres = this.lideres();
-    return lideres.length === 1 ? `Indicar para ${primeiroNome(lideres[0].lider.nome)}` : `Indicar para ${numero(lideres.length)} líderes`;
+    return lideres.length === 1
+      ? `Indicar para ${primeiroNome(lideres[0].lider.nome)}`
+      : `Indicar para ${numero(lideres.length)} líderes`;
   });
   /** Os títulos do portal de verdade (o servidor só aceita indicar o que está publicado lá). */
   private readonly dados = inject(DadosDaAba);
   private readonly todos = computed(() => this.dados.titulosDoPortal());
-  /** Os do foco (a lacuna de competência) que estão no portal; sem eles, vale a dimensão mais frágil. */
+  /** Os do foco que estão no portal; sem eles, vale a dimensão mais frágil. */
   private readonly doFoco = computed(() => {
     const doPortal = new Set(this.todos().map((t) => t.id));
     return (this.foco()?.titulos ?? []).filter((t) => doPortal.has(t.id));
   });
   protected readonly rotuloDasSugestoes = computed(() =>
-    this.doFoco().length && this.foco() ? this.foco()!.rotulo : `Para ${this.dimensao()}, o ponto mais frágil do grupo`,
+    this.doFoco().length && this.foco()
+      ? this.foco()!.rotulo
+      : `Para ${this.dimensao()}, o ponto mais frágil do grupo`,
   );
   protected readonly sugeridos = computed(() => {
     const doFoco = this.doFoco();
     if (doFoco.length) return doFoco.slice(0, 4);
-    return porPopularidade(this.todos().filter((t) => this.dados.dimensaoDoTitulo(t) === this.dimensao())).slice(0, 4);
+    return porPopularidade(
+      this.todos().filter((t) => this.dados.dimensaoDoTitulo(t) === this.dimensao()),
+    ).slice(0, 4);
   });
   /** Os conteúdos de cada categoria, na ordem do painel (os de uma categoria que não veio ficam no fim, em "Outros conteúdos"). */
   protected readonly grupos = computed(() => {
     const categorias = this.dados.categorias();
     const todos = this.todos();
     const grupos = categorias
-      .map((c) => ({ id: c.id, titulo: c.plural, titulos: porPopularidade(todos.filter((t) => t.categoria === c.id)) }))
+      .map((c) => ({
+        id: c.id,
+        titulo: c.plural,
+        titulos: porPopularidade(todos.filter((t) => t.categoria === c.id)),
+      }))
       .filter((g) => g.titulos.length);
     const semCategoria = todos.filter((t) => !categorias.some((c) => c.id === t.categoria));
-    if (semCategoria.length) grupos.push({ id: '-outros', titulo: grupos.length ? 'Outros conteúdos' : 'Conteúdos', titulos: porPopularidade(semCategoria) });
+    if (semCategoria.length)
+      grupos.push({
+        id: '-outros',
+        titulo: grupos.length ? 'Outros conteúdos' : 'Conteúdos',
+        titulos: porPopularidade(semCategoria),
+      });
     return grupos;
   });
-  protected readonly encontrados = computed(() => buscar(this.busca(), this.todos()).filter(disponivel));
+  protected readonly encontrados = computed(() =>
+    buscar(this.busca(), this.todos()).filter(disponivel),
+  );
 
   constructor() {
     afterNextRender(() => this.folha().nativeElement.showModal());
@@ -174,7 +260,9 @@ export class IndicarRh {
     if (feito?.concluido) return 'concluído';
     if (feito) return `em andamento, ${porcentagem(feito.parte)}`;
     const indicacao = this.indicacoes().find((i) => i.tituloId === t.id);
-    return indicacao ? `indicado ${haQuanto(Math.floor((Date.now() - indicacao.quando) / 86_400_000))}` : null;
+    return indicacao
+      ? `indicado ${haQuanto(Math.floor((Date.now() - indicacao.quando) / 86_400_000))}`
+      : null;
   }
 
   protected categoriaDe(t: Titulo): string {

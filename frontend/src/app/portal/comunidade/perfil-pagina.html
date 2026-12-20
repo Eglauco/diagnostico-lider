@@ -376,16 +376,18 @@
       @if (eu()) {
         <section class="cartao" aria-labelledby="perfil-quem-ve">
           <h2 id="perfil-quem-ve" class="secao-titulo pequeno">Quem vê o seu perfil</h2>
-          @if (estado.empresa(); as e) {
-            <p class="cartao-texto">
-              Os líderes da {{ e }} e a equipe que cuida da comunidade. O RH não vê.
-            </p>
-          } @else {
-            <p class="cartao-texto">
-              Os líderes da comunidade aberta, de várias empresas, e a equipe que cuida da
-              comunidade. Por isso a sua empresa não aparece.
-            </p>
-          }
+          <p class="cartao-texto">
+            Os líderes de todas as empresas, os que vieram sem empresa e a equipe que cuida da
+            comunidade. Nenhuma empresa vê.
+          </p>
+          <p class="cartao-texto">
+            @if (empresa(); as e) {
+              Sua empresa ({{ e }}) aparece ao lado do seu nome.
+            } @else {
+              Nenhuma empresa aparece ao lado do seu nome.
+            }
+            <a routerLink="/portal-lider/meu-perfil">Mudar no Meu perfil</a>
+          </p>
           <p class="c-aviso">
             <app-icone nome="cadeado" [tamanho]="16" /> Nunca aparecem: a sua faixa no diagnóstico,
             a sua posição no ranking, o seu e-mail e o seu WhatsApp.

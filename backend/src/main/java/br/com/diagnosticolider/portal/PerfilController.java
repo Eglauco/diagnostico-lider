@@ -64,6 +64,15 @@ class PerfilController {
 		return salvo(perfis.trocarFoto(pessoa, Map.of(128, pequena.getBytes(), 480, grande.getBytes())));
 	}
 
+	/** Mostrar (ou esconder) a empresa de onde veio, na comunidade e no ranking. */
+	@PutMapping("/empresa")
+	PerfilSalvo mostrarEmpresa(@RequestBody MostrarEmpresa pedido, PortalService.Pessoa pessoa) {
+		return salvo(perfis.mostrarEmpresa(pessoa, pedido.mostrar()));
+	}
+
+	record MostrarEmpresa(boolean mostrar) {
+	}
+
 	@DeleteMapping("/foto")
 	PerfilSalvo tirarFoto(PortalService.Pessoa pessoa) {
 		return salvo(perfis.tirarFoto(pessoa));

@@ -196,7 +196,7 @@ const TOM_ENVIO = {
               <div class="mt-1 flex flex-wrap items-center justify-between gap-x-4">
                 <p class="py-2 text-[13px] text-abeto-2">Acesso criado {{ quando(p.desde).toLowerCase() }}.</p>
                 @if (empresaId(); as empresa) {
-                  <a [routerLink]="['/administrador/empresas', empresa, 'desenvolvimento']" [queryParams]="{ lider: convite().id }" class="inline-flex min-h-12 items-center gap-1 text-[15px] font-semibold text-abeto hover:underline lg:min-h-11">
+                  <a routerLink="/administrador/desenvolvimento" [queryParams]="{ empresa, lider: convite().id }" class="inline-flex min-h-12 items-center gap-1 text-[15px] font-semibold text-abeto hover:underline lg:min-h-11">
                     Ver o desenvolvimento <span aria-hidden="true">→</span>
                   </a>
                 }
@@ -284,7 +284,7 @@ export class DetalheConvite {
   private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogo');
 
   readonly convite = input.required<ConviteItem>();
-  /** A empresa, para o atalho "Ver o desenvolvimento" (a ficha do líder na aba Desenvolvimento). */
+  /** A empresa, para o atalho "Ver o desenvolvimento" (a ficha do líder no Desenvolvimento do painel, filtrado nela). */
   readonly empresaId = input<string>();
   /** O líder no Portal do Líder: undefined enquanto carrega, null sem conta. */
   readonly portal = input<PortalDoLider | null | undefined>(undefined);

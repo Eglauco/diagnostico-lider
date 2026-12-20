@@ -37,9 +37,25 @@ export interface LiderNoConteudoDoServidor {
   /** Os segundos de cada aula ("a" + id); a aula vazia ("") é o tempo de antes de o portal guardar a aula. */
   aulas: Record<string, number>;
   /** Da mais antiga para a mais nova, só com a nota. */
-  tentativas: { modulo: number; numero: number; iniciadaEm: string; terminadaEm: string; acertos: number; total: number; aparelho: string }[];
+  tentativas: {
+    modulo: number;
+    numero: number;
+    iniciadaEm: string;
+    terminadaEm: string;
+    acertos: number;
+    total: number;
+    aparelho: string;
+  }[];
   /** Só no painel do administrador: as respostas da primeira tentativa de cada módulo. */
-  respostas: { modulo: number; pergunta: string; marcada: string | null; acertou: boolean; segundos: number }[] | null;
+  respostas:
+    | {
+        modulo: number;
+        pergunta: string;
+        marcada: string | null;
+        acertou: boolean;
+        segundos: number;
+      }[]
+    | null;
 }
 
 export interface PerguntaDoServidor {
@@ -56,15 +72,51 @@ export interface PerguntaDoServidor {
 export type EstadoNoConteudo = 'parou' | 'andamento' | 'concluiu' | 'naoComecou' | 'semAcesso';
 
 /** A ordem da lista (quem precisa de atenção primeiro) e das contagens. */
-export const ORDEM_DOS_ESTADOS: EstadoNoConteudo[] = ['parou', 'andamento', 'concluiu', 'naoComecou', 'semAcesso'];
+export const ORDEM_DOS_ESTADOS: EstadoNoConteudo[] = [
+  'parou',
+  'andamento',
+  'concluiu',
+  'naoComecou',
+  'semAcesso',
+];
 
 /** As mesmas famílias de cor das situações: verde concluiu, vermelho parou, cinza o resto. */
 export const ESTADOS_NO_CONTEUDO: Record<EstadoNoConteudo, EstiloSituacao & { plural: string }> = {
-  parou: { rotulo: 'Parou', plural: 'Pararam', cor: 'var(--color-travada)', fundo: '#FDEDEF', texto: '#A52B40' },
-  andamento: { rotulo: 'Em andamento', plural: 'Em andamento', cor: 'var(--color-abeto-2)', fundo: 'var(--color-nevoa-2)', texto: 'var(--color-abeto)' },
-  concluiu: { rotulo: 'Concluiu', plural: 'Concluíram', cor: 'var(--color-ascensao)', fundo: '#E2F2EA', texto: '#17714A' },
-  naoComecou: { rotulo: 'Não começou', plural: 'Não começaram', cor: 'var(--color-linha)', fundo: 'var(--color-nevoa)', texto: 'var(--color-abeto-2)' },
-  semAcesso: { rotulo: 'Sem acesso ao portal', plural: 'Sem acesso ao portal', cor: 'var(--color-nevoa)', fundo: 'var(--color-nevoa)', texto: 'var(--color-abeto-2)' },
+  parou: {
+    rotulo: 'Parou',
+    plural: 'Pararam',
+    cor: 'var(--color-travada)',
+    fundo: '#FDEDEF',
+    texto: '#A52B40',
+  },
+  andamento: {
+    rotulo: 'Em andamento',
+    plural: 'Em andamento',
+    cor: 'var(--color-abeto-2)',
+    fundo: 'var(--color-nevoa-2)',
+    texto: 'var(--color-abeto)',
+  },
+  concluiu: {
+    rotulo: 'Concluiu',
+    plural: 'Concluíram',
+    cor: 'var(--color-ascensao)',
+    fundo: '#E2F2EA',
+    texto: '#17714A',
+  },
+  naoComecou: {
+    rotulo: 'Não começou',
+    plural: 'Não começaram',
+    cor: 'var(--color-linha)',
+    fundo: 'var(--color-nevoa)',
+    texto: 'var(--color-abeto-2)',
+  },
+  semAcesso: {
+    rotulo: 'Sem acesso ao portal',
+    plural: 'Sem acesso ao portal',
+    cor: 'var(--color-nevoa)',
+    fundo: 'var(--color-nevoa)',
+    texto: 'var(--color-abeto-2)',
+  },
 };
 
 /** Sem avançar por tantos dias (e sem concluir), o líder parou no conteúdo: a mesma conta dos cartões. */
@@ -130,7 +182,7 @@ export interface LiderNoPainel {
   curtida: Curtida | null;
   /** A média dos módulos feitos: a nota da 1ª tentativa e a melhor de cada um. */
   notas: { primeira: number; melhor: number; tentativas: number; modulos: number } | null;
-  /** Há quantos dias o gestor indicou este conteúdo (null: não indicou). */
+  /** Há quantos dias a equipe indicou este conteúdo (null: não indicou). */
   indicadoHa: number | null;
 }
 
@@ -212,12 +264,18 @@ export interface PainelDoConteudo {
   lideresNoPeriodo: number;
   /** A mediana dos dias do primeiro play à conclusão (null: nenhuma conclusão com o começo guardado). */
   diasParaConcluir: number | null;
-  /** Indicados pelo gestor e, deles, quantos começaram e concluíram. */
+  /** Indicados pela equipe e, deles, quantos começaram e concluíram. */
   indicacoes: { total: number; comecaram: number; concluiram: number };
   /** As últimas 12 semanas (a última é a atual): minutos, quantos começaram e quantos concluíram. */
   semanas: { minutos: number[]; comecos: number[]; conclusoes: number[] };
   /** Quando assistem no período: minutos por dia da semana (linhas) e bloco do dia (colunas). */
-  horarios: { celulas: number[][]; maximo: number; minutos: number; pico: { dia: number; bloco: number } | null; celular: number };
+  horarios: {
+    celulas: number[][];
+    maximo: number;
+    minutos: number;
+    pico: { dia: number; bloco: number } | null;
+    celular: number;
+  };
   /** Há tempo guardado por aula (o portal passou a guardar a aula; o tempo de antes conta só no total). */
   comTempoPorAula: boolean;
   /** O tempo de antes de o portal guardar a aula, em segundos. */
@@ -237,7 +295,7 @@ export interface FontesDoConteudo {
   periodo: number;
   /** null enquanto o servidor não responde. */
   servidor: ConteudoDoServidor | null;
-  /** Quando o gestor indicou este conteúdo ao líder (milissegundos; null: não indicou). */
+  /** Quando a equipe indicou este conteúdo ao líder (milissegundos; null: não indicou). */
   indicadoEm: (liderId: number) => number | null;
   /** Os conteúdos que o time começou (a comparação). */
   doTime: readonly ConteudoNoTime[];
@@ -255,16 +313,30 @@ export function pontoDoVideo(segundos: number): string {
 }
 
 /** O que o relatório do conteúdo quer dizer com cada coisa: no fim do PDF e da planilha. */
-export function comoLerOConteudo(periodo: number, cargo: string | null, conteudo: { umVideo: boolean; comNotas: boolean }): string[] {
+export function comoLerOConteudo(
+  periodo: number,
+  cargo: string | null,
+  conteudo: { umVideo: boolean; comNotas: boolean },
+): string[] {
   const { umVideo, comNotas } = conteudo;
   return [
     `Parou: começou, não concluiu e não avança há ${PAROU_HA} dias ou mais. Em andamento: avançou nos últimos ${PAROU_HA} dias.`,
     `Concluir é ver ${umVideo ? 'o vídeo até o fim' : 'todas as aulas'}. Rever depois de concluir não tira a conclusão.`,
-    ...(umVideo ? [] : ['Chegaram a uma aula: os que começaram e já estão nela ou depois dela. A queda é quantos a menos que na aula anterior.']),
-    umVideo ? 'Reviu: o tempo no vídeo passou da duração dele (assistiu de novo uma parte).' : 'Reviu: o tempo na aula passou da duração dela (assistiu de novo uma parte).',
+    ...(umVideo
+      ? []
+      : [
+          'Chegaram a uma aula: os que começaram e já estão nela ou depois dela. A queda é quantos a menos que na aula anterior.',
+        ]),
+    umVideo
+      ? 'Reviu: o tempo no vídeo passou da duração dele (assistiu de novo uma parte).'
+      : 'Reviu: o tempo na aula passou da duração dela (assistiu de novo uma parte).',
     'Gostaram: de quem avaliou o conteúdo no portal (Amei, Gostei ou Não gostei), a parte que amou ou gostou.',
     'Tempo até concluir: a mediana, do primeiro play à conclusão. Metade dos que concluíram levou até isso.',
-    ...(comNotas ? [`As notas vão de 0 a 10 e passam com ${NOTA_DE_APROVACAO},0. A 1ª tentativa mostra o que o líder já sabia; a melhor, se passou.`] : []),
+    ...(comNotas
+      ? [
+          `As notas vão de 0 a 10 e passam com ${NOTA_DE_APROVACAO},0. A 1ª tentativa mostra o que o líder já sabia; a melhor, se passou.`,
+        ]
+      : []),
     `O tempo assistido e os horários cobrem os últimos ${periodo} dias; as semanas, as últimas 12. Datas e horas no horário de Brasília.`,
     ...(cargo ? [`Só os líderes de ${cargo}, o cargo escolhido na aba.`] : []),
   ];
@@ -279,12 +351,19 @@ export function ondeEstaNoConteudo(l: LiderNoPainel, umVideo: boolean): string {
     case 'andamento': {
       // "na Aula 2 do Módulo 1" ou "no vídeo", com o ponto do vídeo em que está.
       const aula = umVideo || !l.aula ? 'no vídeo' : naAula(l.aula.rotulo);
-      const video = l.noVideo ? `, em ${pontoDoVideo(l.noVideo.segundos)} de ${pontoDoVideo(l.noVideo.duracao)}` : '';
-      const inicio = l.estado === 'parou' ? `Parou ${aula}` : aula.charAt(0).toLocaleUpperCase('pt-BR') + aula.slice(1);
+      const video = l.noVideo
+        ? `, em ${pontoDoVideo(l.noVideo.segundos)} de ${pontoDoVideo(l.noVideo.duracao)}`
+        : '';
+      const inicio =
+        l.estado === 'parou'
+          ? `Parou ${aula}`
+          : aula.charAt(0).toLocaleUpperCase('pt-BR') + aula.slice(1);
       return `${inicio}${video} · ${l.estado === 'parou' ? 'sem avançar ' : 'última vez '}${haQuanto(l.ultimaHa)}`;
     }
     case 'naoComecou':
-      return l.indicadoHa !== null ? `Não começou · indicado ${haQuanto(l.indicadoHa)}` : 'Ainda não começou';
+      return l.indicadoHa !== null
+        ? `Não começou · indicado ${haQuanto(l.indicadoHa)}`
+        : 'Ainda não começou';
     case 'semAcesso':
       return 'Ainda não criou o acesso ao portal';
   }
@@ -315,7 +394,9 @@ export function painelDoConteudo(f: FontesDoConteudo): PainelDoConteudo {
   const n = Math.max(1, doCatalogo.length);
   const indicePorId = new Map(doCatalogo.map((a, i) => [a.id, i]));
   const doServidor = new Map((f.servidor?.lideres ?? []).map((x) => [x.lider, x]));
-  const moduloDaAula = new Map(t.modulos?.flatMap((m) => m.aulas.map((a) => [a.id, m.numero] as const)) ?? []);
+  const moduloDaAula = new Map(
+    t.modulos?.flatMap((m) => m.aulas.map((a) => [a.id, m.numero] as const)) ?? [],
+  );
 
   // ---------------------------------------------------------------- cada líder
   const lideres = f.linhas.map(({ e }): LiderNoPainel & { indice: number | null } => {
@@ -324,14 +405,28 @@ export function painelDoConteudo(f: FontesDoConteudo): PainelDoConteudo {
     const c = e.conteudos.find((x) => x.titulo.id === t.id) ?? null;
     const s = doServidor.get(e.lider.id) ?? null;
     const estado: EstadoNoConteudo =
-      e.contaHa === null ? 'semAcesso' : !c ? 'naoComecou' : c.concluidoHa !== null ? 'concluiu' : c.ultimaHa >= PAROU_HA ? 'parou' : 'andamento';
-    const indice = c && c.concluidoHa === null ? Math.min(n - 1, Math.floor(c.progresso * n)) : null;
+      e.contaHa === null
+        ? 'semAcesso'
+        : !c
+          ? 'naoComecou'
+          : c.concluidoHa !== null
+            ? 'concluiu'
+            : c.ultimaHa >= PAROU_HA
+              ? 'parou'
+              : 'andamento';
+    const indice =
+      c && c.concluidoHa === null ? Math.min(n - 1, Math.floor(c.progresso * n)) : null;
     const noVideo =
-      indice !== null && p?.aula === doCatalogo[indice]?.id && p.duracao && p.duracao > 0 ? { segundos: p.segundos ?? 0, duracao: p.duracao } : null;
+      indice !== null && p?.aula === doCatalogo[indice]?.id && p.duracao && p.duracao > 0
+        ? { segundos: p.segundos ?? 0, duracao: p.duracao }
+        : null;
     const comecouHa = s?.comecou ? diasAtras(s.comecou, f.hoje) : null;
     const concluidoHa = c?.concluidoHa ?? null;
     const noConteudo = (uso?.horas ?? []).filter((h) => h.conteudo === t.id);
-    const porModulo = new Map<number, { primeira: number | null; melhor: number; tentativas: number }>();
+    const porModulo = new Map<
+      number,
+      { primeira: number | null; melhor: number; tentativas: number }
+    >();
     for (const x of s?.tentativas ?? []) {
       const nota = notaDe(x.acertos, x.total);
       const atual = porModulo.get(x.modulo) ?? { primeira: null, melhor: 0, tentativas: 0 };
@@ -353,13 +448,16 @@ export function painelDoConteudo(f: FontesDoConteudo): PainelDoConteudo {
       ultimaHa: c?.ultimaHa ?? null,
       comecouHa,
       concluidoHa,
-      diasParaConcluir: comecouHa !== null && concluidoHa !== null ? Math.max(0, comecouHa - concluidoHa) : null,
+      diasParaConcluir:
+        comecouHa !== null && concluidoHa !== null ? Math.max(0, comecouHa - concluidoHa) : null,
       segundos: s ? s.segundos : soma(noConteudo.map((h) => h.segundos)),
       curtida: curtida === 'amei' || curtida === 'gostei' || curtida === 'nao' ? curtida : null,
       notas: modulos.length
         ? {
-            primeira: Math.round(soma(modulos.map((m) => m.primeira ?? m.melhor)) * 10 / modulos.length) / 10,
-            melhor: Math.round(soma(modulos.map((m) => m.melhor)) * 10 / modulos.length) / 10,
+            primeira:
+              Math.round((soma(modulos.map((m) => m.primeira ?? m.melhor)) * 10) / modulos.length) /
+              10,
+            melhor: Math.round((soma(modulos.map((m) => m.melhor)) * 10) / modulos.length) / 10,
             tentativas: soma(modulos.map((m) => m.tentativas)),
             modulos: modulos.length,
           }
@@ -368,7 +466,9 @@ export function painelDoConteudo(f: FontesDoConteudo): PainelDoConteudo {
     };
   });
 
-  const comecados = lideres.filter((l) => l.estado === 'parou' || l.estado === 'andamento' || l.estado === 'concluiu');
+  const comecados = lideres.filter(
+    (l) => l.estado === 'parou' || l.estado === 'andamento' || l.estado === 'concluiu',
+  );
   const alcance = comecados.map((l) => (l.estado === 'concluiu' ? n : (l.indice ?? 0) + 1));
 
   // ---------------------------------------------------------------- o tempo em cada aula
@@ -399,7 +499,11 @@ export function painelDoConteudo(f: FontesDoConteudo): PainelDoConteudo {
     return {
       indice: i,
       id: a.id,
-      rotulo: umVideo ? 'O vídeo' : variosModulos ? `Módulo ${modulo} · Aula ${a.numero}` : `Aula ${a.numero}`,
+      rotulo: umVideo
+        ? 'O vídeo'
+        : variosModulos
+          ? `Módulo ${modulo} · Aula ${a.numero}`
+          : `Aula ${a.numero}`,
       nome: a.nome,
       modulo,
       duracao: duracaoDa(a),
@@ -418,24 +522,53 @@ export function painelDoConteudo(f: FontesDoConteudo): PainelDoConteudo {
     const aula = aulas[l.indice];
     if (!aula) continue;
     l.aula = aula;
-    if (l.estado === 'parou') aula.parados.push({ e: l.e, ha: l.ultimaHa ?? PAROU_HA, segundos: l.noVideo?.segundos ?? null, duracao: l.noVideo?.duracao ?? null });
+    if (l.estado === 'parou')
+      aula.parados.push({
+        e: l.e,
+        ha: l.ultimaHa ?? PAROU_HA,
+        segundos: l.noVideo?.segundos ?? null,
+        duracao: l.noVideo?.duracao ?? null,
+      });
     else aula.agora++;
   }
   for (const a of aulas) a.parados.sort((x, y) => (x.segundos ?? 0) - (y.segundos ?? 0));
-  const ondeParam = aulas.reduce<AulaNoPainel | null>((melhor, a) => (a.parados.length && (!melhor || a.parados.length > melhor.parados.length) ? a : melhor), null);
-  const maiorQueda = aulas.reduce<AulaNoPainel | null>((melhor, a) => (a.queda > 0 && (!melhor || a.queda > melhor.queda) ? a : melhor), null);
+  const ondeParam = aulas.reduce<AulaNoPainel | null>(
+    (melhor, a) =>
+      a.parados.length && (!melhor || a.parados.length > melhor.parados.length) ? a : melhor,
+    null,
+  );
+  const maiorQueda = aulas.reduce<AulaNoPainel | null>(
+    (melhor, a) => (a.queda > 0 && (!melhor || a.queda > melhor.queda) ? a : melhor),
+    null,
+  );
 
   // ---------------------------------------------------------------- as avaliações dos módulos
   const fimDoModulo = new Map<number, number>();
   aulas.forEach((a) => fimDoModulo.set(a.modulo, a.indice + 1));
   const perguntasDoServidor = f.servidor?.perguntas ?? null;
   const avaliacoes: AvaliacaoNaEquipe[] = (t.modulos ?? [])
-    .filter((m) => (m.perguntas?.length ?? 0) > 0 || f.servidor?.lideres.some((s) => s.tentativas.some((x) => x.modulo === m.numero)))
+    .filter(
+      (m) =>
+        (m.perguntas?.length ?? 0) > 0 ||
+        f.servidor?.lideres.some((s) => s.tentativas.some((x) => x.modulo === m.numero)),
+    )
     .map((m) => {
-      // O catálogo do gestor pode vir sem as perguntas: vale o total das tentativas.
-      const totais = (f.servidor?.lideres ?? []).flatMap((s) => s.tentativas.filter((x) => x.modulo === m.numero).map((x) => x.total));
+      // O catálogo pode vir sem as perguntas: vale o total das tentativas.
+      const totais = (f.servidor?.lideres ?? []).flatMap((s) =>
+        s.tentativas.filter((x) => x.modulo === m.numero).map((x) => x.total),
+      );
       const perguntas = m.perguntas?.length || Math.max(0, ...totais);
-      return avaliacaoDoModulo(m.numero, m.nome, perguntas, fimDoModulo.get(m.numero) ?? n, lideres, alcance, comecados, doServidor, perguntasDoServidor);
+      return avaliacaoDoModulo(
+        m.numero,
+        m.nome,
+        perguntas,
+        fimDoModulo.get(m.numero) ?? n,
+        lideres,
+        alcance,
+        comecados,
+        doServidor,
+        perguntasDoServidor,
+      );
     });
   const avaliacaoPorModulo = new Map(avaliacoes.map((a) => [a.modulo, a]));
   const modulos: ModuloNoPainel[] = (t.modulos ?? []).map((m) => ({
@@ -446,7 +579,11 @@ export function painelDoConteudo(f: FontesDoConteudo): PainelDoConteudo {
   }));
 
   // ---------------------------------------------------------------- o tempo: período, semanas e horários
-  const semanas = { minutos: Array<number>(12).fill(0), comecos: Array<number>(12).fill(0), conclusoes: Array<number>(12).fill(0) };
+  const semanas = {
+    minutos: Array<number>(12).fill(0),
+    comecos: Array<number>(12).fill(0),
+    conclusoes: Array<number>(12).fill(0),
+  };
   const celulas = Array.from({ length: 7 }, () => Array<number>(7).fill(0));
   let segundosNoPeriodo = 0;
   let noCelular = 0;
@@ -472,10 +609,17 @@ export function painelDoConteudo(f: FontesDoConteudo): PainelDoConteudo {
   semanas.minutos = semanas.minutos.map(Math.round);
   const redondas = celulas.map((linha) => linha.map((m) => Math.round(m)));
   let pico: { dia: number; bloco: number } | null = null;
-  redondas.forEach((linha, d) => linha.forEach((v, b) => v > 0 && (!pico || v > redondas[pico.dia][pico.bloco]) && (pico = { dia: d, bloco: b })));
+  redondas.forEach((linha, d) =>
+    linha.forEach(
+      (v, b) =>
+        v > 0 && (!pico || v > redondas[pico.dia][pico.bloco]) && (pico = { dia: d, bloco: b }),
+    ),
+  );
 
   // ---------------------------------------------------------------- as contas do resumo
-  const contagem = Object.fromEntries(ORDEM_DOS_ESTADOS.map((s) => [s, lideres.filter((l) => l.estado === s).length])) as Record<EstadoNoConteudo, number>;
+  const contagem = Object.fromEntries(
+    ORDEM_DOS_ESTADOS.map((s) => [s, lideres.filter((l) => l.estado === s).length]),
+  ) as Record<EstadoNoConteudo, number>;
   const comAcesso = lideres.length - contagem.semAcesso;
   const taxa = comecados.length ? contagem.concluiu / comecados.length : null;
   const outros = f.doTime.filter((c) => c.titulo.id !== t.id);
@@ -502,14 +646,23 @@ export function painelDoConteudo(f: FontesDoConteudo): PainelDoConteudo {
     taxaDoTime: comecaramOutros ? soma(outros.map((c) => c.concluiram)) / comecaramOutros : null,
     ondeParam,
     maiorQueda,
-    curtidas: { ...curtidas, total: totalDeCurtidas, parte: totalDeCurtidas ? (curtidas.amei + curtidas.gostei) / totalDeCurtidas : null },
-    gostaramDoTime: avaliaramOutros ? soma(outros.map((c) => (c.gostaram ?? 0) * c.avaliacoes)) / avaliaramOutros : null,
+    curtidas: {
+      ...curtidas,
+      total: totalDeCurtidas,
+      parte: totalDeCurtidas ? (curtidas.amei + curtidas.gostei) / totalDeCurtidas : null,
+    },
+    gostaramDoTime: avaliaramOutros
+      ? soma(outros.map((c) => (c.gostaram ?? 0) * c.avaliacoes)) / avaliaramOutros
+      : null,
     minutosNoPeriodo: Math.round(segundosNoPeriodo / 60),
     lideresNoPeriodo,
-    diasParaConcluir: mediana(lideres.flatMap((l) => (l.diasParaConcluir !== null ? [l.diasParaConcluir] : []))),
+    diasParaConcluir: mediana(
+      lideres.flatMap((l) => (l.diasParaConcluir !== null ? [l.diasParaConcluir] : [])),
+    ),
     indicacoes: {
       total: indicados.length,
-      comecaram: indicados.filter((l) => l.estado !== 'naoComecou' && l.estado !== 'semAcesso').length,
+      comecaram: indicados.filter((l) => l.estado !== 'naoComecou' && l.estado !== 'semAcesso')
+        .length,
       concluiram: indicados.filter((l) => l.estado === 'concluiu').length,
     },
     semanas,
@@ -535,7 +688,9 @@ function ordenar<T extends LiderNoPainel>(lideres: T[]): T[] {
     (a, b) =>
       ORDEM_DOS_ESTADOS.indexOf(a.estado) - ORDEM_DOS_ESTADOS.indexOf(b.estado) ||
       (a.estado === 'parou' ? (b.ultimaHa ?? 0) - (a.ultimaHa ?? 0) : 0) ||
-      (a.estado === 'concluiu' ? (a.concluidoHa ?? 0) - (b.concluidoHa ?? 0) : b.progresso - a.progresso) ||
+      (a.estado === 'concluiu'
+        ? (a.concluidoHa ?? 0) - (b.concluidoHa ?? 0)
+        : b.progresso - a.progresso) ||
       a.e.lider.nome.localeCompare(b.e.lider.nome, 'pt-BR'),
   );
 }
@@ -552,7 +707,11 @@ function avaliacaoDoModulo(
   perguntasDoServidor: PerguntaDoServidor[] | null,
 ): AvaliacaoNaEquipe {
   // Terminou as aulas do módulo: já está numa aula depois dele ou concluiu o conteúdo.
-  const viram = new Set(comecados.filter((l, i) => l.estado === 'concluiu' || alcance[i] > fim).map((l) => l.e.lider.id));
+  const viram = new Set(
+    comecados
+      .filter((l, i) => l.estado === 'concluiu' || alcance[i] > fim)
+      .map((l) => l.e.lider.id),
+  );
   const primeiras: number[] = [];
   const melhores: number[] = [];
   const tentativas: number[] = [];
@@ -562,7 +721,8 @@ function avaliacaoDoModulo(
   let passaramDepois = 0;
   const fizeram = new Set<number>();
   for (const l of lideres) {
-    const feitas = doServidor.get(l.e.lider.id)?.tentativas.filter((x) => x.modulo === numero) ?? [];
+    const feitas =
+      doServidor.get(l.e.lider.id)?.tentativas.filter((x) => x.modulo === numero) ?? [];
     if (!feitas.length) continue;
     fizeram.add(l.e.lider.id);
     const notas = feitas.map((x) => notaDe(x.acertos, x.total));
@@ -577,7 +737,9 @@ function avaliacaoDoModulo(
     else if (melhor >= NOTA_DE_APROVACAO) passaramDepois++;
     else abaixo.push(l.e);
   }
-  const faltam = lideres.filter((l) => viram.has(l.e.lider.id) && !fizeram.has(l.e.lider.id)).map((l) => l.e);
+  const faltam = lideres
+    .filter((l) => viram.has(l.e.lider.id) && !fizeram.has(l.e.lider.id))
+    .map((l) => l.e);
   return {
     modulo: numero,
     nome,
@@ -592,7 +754,9 @@ function avaliacaoDoModulo(
     mediaMelhor: media(melhores),
     tentativasPorLider: media(tentativas),
     faixas,
-    detalhe: perguntasDoServidor ? perguntasDoModulo(numero, lideres, doServidor, perguntasDoServidor) : null,
+    detalhe: perguntasDoServidor
+      ? perguntasDoModulo(numero, lideres, doServidor, perguntasDoServidor)
+      : null,
   };
 }
 
@@ -603,15 +767,25 @@ function perguntasDoModulo(
   doServidor: ReadonlyMap<number, LiderNoConteudoDoServidor>,
   perguntas: PerguntaDoServidor[],
 ): PerguntaNaEquipe[] {
-  const respostas = lideres.flatMap((l) => doServidor.get(l.e.lider.id)?.respostas?.filter((r) => r.modulo === modulo) ?? []);
+  const respostas = lideres.flatMap(
+    (l) => doServidor.get(l.e.lider.id)?.respostas?.filter((r) => r.modulo === modulo) ?? [],
+  );
   return perguntas
     .filter((p) => p.modulo === modulo)
     .map((p, i) => {
       const dela = respostas.filter((r) => r.pergunta === p.id);
       const marcadas = new Map<string, number>();
-      for (const r of dela) if (r.marcada) marcadas.set(r.marcada, (marcadas.get(r.marcada) ?? 0) + 1);
-      const alternativas = p.alternativas.map((a, j) => ({ letra: letraDa(j), texto: a.texto, certa: a.certa, vezes: marcadas.get(a.id) ?? 0 }));
-      const erro = alternativas.filter((a) => !a.certa && a.vezes > 0).sort((a, b) => b.vezes - a.vezes)[0] ?? null;
+      for (const r of dela)
+        if (r.marcada) marcadas.set(r.marcada, (marcadas.get(r.marcada) ?? 0) + 1);
+      const alternativas = p.alternativas.map((a, j) => ({
+        letra: letraDa(j),
+        texto: a.texto,
+        certa: a.certa,
+        vezes: marcadas.get(a.id) ?? 0,
+      }));
+      const erro =
+        alternativas.filter((a) => !a.certa && a.vezes > 0).sort((a, b) => b.vezes - a.vezes)[0] ??
+        null;
       const comResposta = dela.filter((r) => r.marcada);
       return {
         id: p.id,
@@ -621,7 +795,9 @@ function perguntasDoModulo(
         responderam: dela.length,
         acertaram: dela.filter((r) => r.acertou).length,
         emBranco: dela.length - comResposta.length,
-        segundos: comResposta.length ? Math.round(soma(comResposta.map((r) => r.segundos)) / comResposta.length) : null,
+        segundos: comResposta.length
+          ? Math.round(soma(comResposta.map((r) => r.segundos)) / comResposta.length)
+          : null,
         alternativas,
         erro: erro ? { letra: erro.letra, texto: erro.texto, vezes: erro.vezes } : null,
       };
@@ -642,7 +818,9 @@ export function textoDasCurtidas(c: { amei: number; gostei: number; nao: number 
     c.gostei ? `${numero(c.gostei)} ${c.gostei === 1 ? 'gostou' : 'gostaram'}` : '',
     c.nao ? `${numero(c.nao)} ${c.nao === 1 ? 'não gostou' : 'não gostaram'}` : '',
   ].filter(Boolean);
-  return partes.length > 1 ? `${partes.slice(0, -1).join(', ')} e ${partes.at(-1)}` : (partes[0] ?? '');
+  return partes.length > 1
+    ? `${partes.slice(0, -1).join(', ')} e ${partes.at(-1)}`
+    : (partes[0] ?? '');
 }
 
 /** O conteúdo numa frase: quantos concluíram, onde param e quanto gostaram. */
@@ -650,10 +828,14 @@ function fraseDoConteudo(p: PainelDoConteudo): string {
   const { contagem: c } = p;
   if (!p.comecaram) {
     if (!p.comAcesso) return 'Ninguém aqui criou o acesso ao portal ainda.';
-    const indicados = p.indicacoes.total ? ` Foi indicado para ${p.indicacoes.total === 1 ? '1 líder' : `${numero(p.indicacoes.total)} líderes`}.` : '';
+    const indicados = p.indicacoes.total
+      ? ` Foi indicado para ${p.indicacoes.total === 1 ? '1 líder' : `${numero(p.indicacoes.total)} líderes`}.`
+      : '';
     return `Ninguém começou este conteúdo ainda.${indicados}`;
   }
-  const partes = [`${numero(c.concluiu)} de ${numero(p.comecaram)} que começaram ${c.concluiu === 1 ? 'concluiu' : 'concluíram'} (${porcentagem(p.taxa ?? 0)}).`];
+  const partes = [
+    `${numero(c.concluiu)} de ${numero(p.comecaram)} que começaram ${c.concluiu === 1 ? 'concluiu' : 'concluíram'} (${porcentagem(p.taxa ?? 0)}).`,
+  ];
   if (p.ondeParam && !p.umVideo) {
     const quantos = p.ondeParam.parados.length;
     partes.push(
@@ -664,8 +846,11 @@ function fraseDoConteudo(p: PainelDoConteudo): string {
           : `${numero(c.parou)} pararam, a maior parte ${naAula(p.ondeParam.rotulo)}.`,
     );
   } else if (c.parou) {
-    partes.push(c.parou === 1 ? '1 parou no meio do vídeo.' : `${numero(c.parou)} pararam no meio do vídeo.`);
+    partes.push(
+      c.parou === 1 ? '1 parou no meio do vídeo.' : `${numero(c.parou)} pararam no meio do vídeo.`,
+    );
   }
-  if (p.curtidas.parte !== null) partes.push(`${porcentagem(p.curtidas.parte)} de quem avaliou gostou.`);
+  if (p.curtidas.parte !== null)
+    partes.push(`${porcentagem(p.curtidas.parte)} de quem avaliou gostou.`);
   return partes.join(' ');
 }

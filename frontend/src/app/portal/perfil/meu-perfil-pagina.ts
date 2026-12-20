@@ -1,17 +1,19 @@
 import { Component, inject, signal } from '@angular/core';
 
 import { DadosDoPerfil } from './dados-do-perfil';
+import { EmpresaDoPerfil } from './empresa-do-perfil';
 import { FotoDoPerfil } from './foto-do-perfil';
 import { Perfil, PerfilDoPortal } from './perfil-do-portal';
 import { SenhaDoPerfil } from './senha-do-perfil';
 
 /**
- * Meu perfil (/portal-lider/meu-perfil): a foto, o nome, o WhatsApp e a senha da conta. No celular, um
- * cartão embaixo do outro; no computador, a foto à esquerda e os formulários à direita.
+ * Meu perfil (/portal-lider/meu-perfil): a foto, o nome, o WhatsApp, a empresa de onde você veio (mostrar ou
+ * esconder) e a senha da conta. No celular, um cartão embaixo do outro; no computador, a foto à esquerda e os
+ * formulários à direita.
  */
 @Component({
   selector: 'app-meu-perfil-pagina',
-  imports: [DadosDoPerfil, FotoDoPerfil, SenhaDoPerfil],
+  imports: [DadosDoPerfil, EmpresaDoPerfil, FotoDoPerfil, SenhaDoPerfil],
   template: `
     <header class="cabeca">
       <h1>Meu perfil</h1>
@@ -19,9 +21,12 @@ import { SenhaDoPerfil } from './senha-do-perfil';
     </header>
 
     @if (perfil(); as p) {
-      <div class="perfil">
+      <div class="perfil" [class.com-empresa]="!!p.empresa">
         <app-foto-do-perfil class="area-foto" [perfil]="p" (mudou)="perfil.set($event)" />
         <app-dados-do-perfil class="area-dados" [perfil]="p" (mudou)="perfil.set($event)" />
+        @if (p.empresa) {
+          <app-empresa-do-perfil class="area-empresa" [perfil]="p" (mudou)="perfil.set($event)" />
+        }
         <app-senha-do-perfil class="area-senha" [email]="p.email" />
       </div>
     } @else if (erro()) {
@@ -62,6 +67,15 @@ import { SenhaDoPerfil } from './senha-do-perfil';
       }
       .area-senha {
         grid-area: senha;
+      }
+      .perfil.com-empresa {
+        grid-template-areas:
+          'foto dados'
+          'foto empresa'
+          'foto senha';
+      }
+      .area-empresa {
+        grid-area: empresa;
       }
     }
   `,

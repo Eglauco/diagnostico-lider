@@ -1,11 +1,12 @@
-import { Component, computed, input } from '@angular/core';
+import { Component, input } from '@angular/core';
 
 import { Icone } from '../icone';
 
 /**
- * Quem vê o quê: o que fica só com a pessoa, o que a empresa acompanha e o que a equipe da plataforma
- * vê. É a verdade do que cada um recebe (o painel do gestor e o do administrador), dita antes de a
- * pessoa precisar perguntar.
+ * Quem vê o quê: o que fica só com a pessoa, o que os outros líderes veem (a comunidade e o ranking, que são de
+ * todos) e o que a equipe da plataforma vê. Desde 19/12/2026 nenhuma empresa vê o uso do portal: o gestor vê só
+ * o resultado do grupo no diagnóstico, somado. É a verdade do que cada um recebe, dita antes de a pessoa precisar
+ * perguntar.
  */
 @Component({
   selector: 'app-quem-ve',
@@ -15,13 +16,8 @@ import { Icone } from '../icone';
     <section class="quem-ve" aria-labelledby="quem-ve-titulo">
       <h2 id="quem-ve-titulo" class="titulo">Quem vê o quê</h2>
       <p class="intro">
-        Sua jornada é sua.
-        @if (empresa) {
-          {{ empresa }} acompanha parte dela para apoiar o seu desenvolvimento. Veja o que cada um
-          vê.
-        } @else {
-          Veja o que fica só com você e o que a equipe da plataforma vê.
-        }
+        Sua jornada é sua: nenhuma empresa vê o seu uso do portal. Veja o que fica só com você, o
+        que os outros líderes veem e o que a equipe da plataforma vê.
       </p>
       <div class="colunas">
         <div class="coluna">
@@ -32,29 +28,24 @@ import { Icone } from '../icone';
             <li>Seus avisos e o resumo semanal por e-mail</li>
           </ul>
         </div>
-        @if (empresa) {
-          <div class="coluna">
-            <h3><app-icone nome="olho" [tamanho]="20" />Você e {{ empresa }}</h3>
-            <ul>
-              <li>Seu tempo assistindo às aulas, com os dias e os horários</li>
-              <li>Os conteúdos que você começou e concluiu</li>
-              <li>O que você curtiu</li>
-              <li>A nota de cada tentativa das avaliações</li>
-            </ul>
-          </div>
-        }
+        <div class="coluna">
+          <h3><app-icone nome="pessoas" [tamanho]="20" />Os outros líderes</h3>
+          <ul>
+            <li>O que você escreve na comunidade e o seu perfil de lá</li>
+            <li>Seu nome no Top 10 do ranking, se você escolher mostrar</li>
+            @if (empresa) {
+              <li>
+                Sua empresa ({{ empresa }}) ao lado do seu nome, se você não esconder no Meu perfil
+              </li>
+            }
+          </ul>
+        </div>
         <div class="coluna">
           <h3><app-icone nome="globo" [tamanho]="20" />Você e a equipe da plataforma</h3>
           <ul>
-            <li>
-              {{
-                empresa
-                  ? 'Tudo o que ' + empresa + ' vê'
-                  : 'O seu uso do portal e as notas das avaliações'
-              }}
-            </li>
+            <li>O seu uso do portal: conteúdos, tempo, dias e horários</li>
             <li>O resultado do seu diagnóstico</li>
-            <li>As respostas das avaliações</li>
+            <li>As notas e as respostas das avaliações</li>
           </ul>
         </div>
       </div>
@@ -62,13 +53,12 @@ import { Icone } from '../icone';
         <p class="nunca">
           <app-icone nome="cadeado" [tamanho]="18" />
           <span
-            ><strong>{{ empresa }} não vê o resultado do seu diagnóstico.</strong> Ela vê só o do
-            grupo, somado.</span
+            ><strong
+              >{{ empresa }} não vê o seu uso do portal nem o resultado do seu diagnóstico.</strong
+            >
+            Ela vê só o resultado do grupo no diagnóstico, somado.</span
           >
         </p>
-      }
-      @if (outras().length) {
-        <p class="outras">Também acompanham o seu uso: {{ outras().join(', ') }}.</p>
       }
     </section>
   `,
@@ -151,6 +141,6 @@ import { Icone } from '../icone';
   `,
 })
 export class QuemVe {
+  /** As empresas dos diagnósticos da pessoa (a mais recente primeiro): de onde ela veio. */
   readonly empresas = input<string[]>([]);
-  protected readonly outras = computed(() => this.empresas().slice(1));
 }

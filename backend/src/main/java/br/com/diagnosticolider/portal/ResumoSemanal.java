@@ -503,8 +503,7 @@ public class ResumoSemanal {
 			t.append("Sim, quero continuar: ").append(a.linkContinuar()).append('\n');
 			t.append("Prefiro pausar: ").append(a.linkPausar()).append('\n');
 		}
-		t.append("\n--\nEste resumo é só seu. Sua empresa acompanha o uso do portal (conteúdos, tempo de estudo e notas), ")
-			.append("mas não vê o seu horário de estudo nem os seus avisos.\n");
+		t.append("\n--\nEste resumo é só seu. Nenhuma empresa vê o seu uso do portal, o seu horário de estudo ou os seus avisos.\n");
 		t.append("Mudar avisos e e-mails: ").append(a.linkPreferencias()).append('\n');
 		t.append("Parar de receber este resumo: ").append(a.linkDescadastro()).append('\n');
 		return t.toString();

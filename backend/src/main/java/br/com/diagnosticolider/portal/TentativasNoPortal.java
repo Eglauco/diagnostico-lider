@@ -23,10 +23,10 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * As tentativas das avaliações dos módulos: o portal manda as respostas ao terminar e aqui elas são
- * corrigidas com o gabarito do conteúdo (a nota que o gestor vê não depende do aparelho de ninguém) e
+ * corrigidas com o gabarito do conteúdo (a nota que o painel vê não depende do aparelho de ninguém) e
  * guardadas com o tempo, o aparelho e cada pergunta como o líder viu. Refazer é outra tentativa. O líder
- * vê só a nota final e o Portal do Gestor, só as notas ({@link #dosEmails}, {@link #noConteudo}); as
- * respostas, pergunta a pergunta, só o painel do administrador vê ({@link #doEmailNoDetalhe},
+ * vê só a nota final; o painel do administrador vê as notas ({@link #dosEmails}, {@link #noConteudo}) e as
+ * respostas, pergunta a pergunta ({@link #doEmailNoDetalhe},
  * {@link #primeirasNoConteudo}).
  */
 @Service
@@ -140,7 +140,7 @@ public class TentativasNoPortal {
 
 	/**
 	 * As tentativas das contas ativas destes e-mails, pela chave de {@link AtividadeNoPortal#chave}, da
-	 * mais antiga para a mais nova, só com a nota (o que o Portal do Gestor vê). Quem não criou a conta (ou
+	 * mais antiga para a mais nova, só com a nota. Quem não criou a conta (ou
 	 * nunca fez uma avaliação) fica de fora.
 	 */
 	@Transactional(readOnly = true)

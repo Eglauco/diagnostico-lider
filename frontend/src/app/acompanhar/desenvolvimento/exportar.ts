@@ -12,7 +12,7 @@ function celula(valor: string | number | null): string {
 }
 
 /**
- * A planilha do time para a reunião: uma linha por líder. CSV com ponto e vírgula e BOM, que o Excel
+ * A planilha do grupo: uma linha por líder. CSV com ponto e vírgula e BOM, que o Excel
  * em português abre direto, com os acentos certos.
  */
 export function planilhaDoTime(lista: LiderCompleto[]): string {
@@ -32,9 +32,6 @@ export function planilhaDoTime(lista: LiderCompleto[]): string {
     'Risco de parar',
     'Pontos (exemplo)',
     'Nível (exemplo)',
-    'PDI: ações feitas (exemplo)',
-    'PDI: ações atrasadas (exemplo)',
-    'Conteúdos obrigatórios atrasados (exemplo)',
     'Nota média nas avaliações (exemplo)',
   ];
   const linhas = lista.map(({ e, x }) => [
@@ -53,12 +50,6 @@ export function planilhaDoTime(lista: LiderCompleto[]): string {
     x.risco ? { alto: 'Alto', medio: 'Médio', baixo: 'Baixo' }[x.risco.nivel] : '',
     e.contaHa === null ? '' : x.pontos,
     e.contaHa === null ? '' : nivelDosPontos(x.pontos).atual.nome,
-    x.pdi ? x.pdi.feitas + ' de ' + x.pdi.total : '',
-    x.pdi ? x.pdi.atrasadas : '',
-    x.obrigatorias
-      .filter((o) => o.estado === 'atrasado')
-      .map((o) => o.obrigatoria.titulo.nome)
-      .join(', '),
     x.avaliacoes.length
       ? (x.avaliacoes.reduce((t, a) => t + a.nota, 0) / x.avaliacoes.length).toLocaleString(
           'pt-BR',

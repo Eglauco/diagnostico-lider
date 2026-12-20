@@ -1,7 +1,7 @@
 package br.com.diagnosticolider.comunidade;
 
 import static br.com.diagnosticolider.comunidade.DadosDeTeste.AGORA;
-import static br.com.diagnosticolider.comunidade.DadosDeTeste.VALE;
+import static br.com.diagnosticolider.comunidade.DadosDeTeste.COMUNIDADE;
 import static br.com.diagnosticolider.comunidade.DadosDeTeste.conversa;
 import static br.com.diagnosticolider.comunidade.DadosDeTeste.erro;
 import static br.com.diagnosticolider.comunidade.DadosDeTeste.lider;
@@ -63,8 +63,7 @@ class MuralDaComunidadeTest {
 
 	private final AvisosDaComunidade avisos = mock(AvisosDaComunidade.class);
 
-	private final EntradaNaComunidade entrada = new EntradaNaComunidade(membros, consultas, ranking, mock(EmpresaRepository.class),
-			Clock.fixed(AGORA, ZoneOffset.UTC));
+	private final EntradaNaComunidade entrada = new EntradaNaComunidade(membros, consultas, ranking, Clock.fixed(AGORA, ZoneOffset.UTC));
 
 	private final CatalogoService catalogo = mock(CatalogoService.class);
 
@@ -77,9 +76,9 @@ class MuralDaComunidadeTest {
 		when(vale.getId()).thenReturn(12L);
 		when(vale.getNome()).thenReturn("Vale Norte");
 		when(ranking.empresaDoLider(anyString())).thenReturn(vale);
-		when(membros.findById(7L)).thenReturn(Optional.of(membro(7, "simone-cardoso-ab12", VALE, true)));
-		when(consultas.cartoes(any())).thenReturn(Map.of(8L, new Cartao(8L, "juliana-rocha-k3f9", "Juliana Rocha", "Coordenadora", "primeira", null),
-				9L, new Cartao(9L, "bruno-carvalho-a1b2", "Bruno Carvalho", "", null, "00112233aabbccdd")));
+		when(membros.findById(7L)).thenReturn(Optional.of(membro(7, "simone-cardoso-ab12", COMUNIDADE, true)));
+		when(consultas.cartoes(any())).thenReturn(Map.of(8L, new Cartao(8L, "juliana-rocha-k3f9", "Juliana Rocha", "Coordenadora", "primeira", null, null),
+				9L, new Cartao(9L, "bruno-carvalho-a1b2", "Bruno Carvalho", "", null, "00112233aabbccdd", null)));
 	}
 
 	@Test
@@ -107,9 +106,9 @@ class MuralDaComunidadeTest {
 	void aPrimeiraPaginaDoMuralInteiroTemOFixadoEAsEmAlta() {
 		PostDaComunidade fixado = ritualFixado(1, 50);
 		List<PostDaComunidade> lidos = List.of(conversa(5, 8L, 1), conversa(4, 9L, 2), conversa(3, 8L, 3), conversa(2, 9L, 4));
-		when(consultas.fixados(VALE, 7L)).thenReturn(List.of(fixado));
-		when(consultas.mural(eq(VALE), eq(7L), eq(new Filtro(null, null, false)), eq(true), isNull(), eq(4))).thenReturn(lidos);
-		when(consultas.candidatosEmAlta(VALE, 7L, AGORA.minus(Duration.ofDays(30)), 3 + 4))
+		when(consultas.fixados(COMUNIDADE, 7L)).thenReturn(List.of(fixado));
+		when(consultas.mural(eq(COMUNIDADE), eq(7L), eq(new Filtro(null, null, false)), eq(true), isNull(), eq(4))).thenReturn(lidos);
+		when(consultas.candidatosEmAlta(COMUNIDADE, 7L, AGORA.minus(Duration.ofDays(30)), 3 + 4))
 			.thenReturn(List.of(quente(4, 9L, 2, 3, 0), quente(9, 8L, 30, 2, 1)));
 		when(consultas.seguidos(eq(7L), any())).thenReturn(Set.of(5L));
 
@@ -130,8 +129,8 @@ class MuralDaComunidadeTest {
 	@Test
 	void aPaginaDoConteudoTrazAPerguntaParaComecarDoEditor() {
 		when(catalogo.perguntaParaComecar("feedback-que-move")).thenReturn("Qual feedback você está devendo?");
-		when(consultas.conversasDoConteudo(VALE, "feedback-que-move", 7L)).thenReturn(new long[] { 6, 2 });
-		when(consultas.lideresNoConteudo(VALE, "feedback-que-move")).thenReturn(4L);
+		when(consultas.conversasDoConteudo(COMUNIDADE, "feedback-que-move", 7L)).thenReturn(new long[] { 6, 2 });
+		when(consultas.lideresNoConteudo(COMUNIDADE, "feedback-que-move")).thenReturn(4L);
 
 		SobreOConteudo sobre = mural.sobreOConteudo(lider(7, "Simone Cardoso"), null, " feedback-que-move ");
 
@@ -148,14 +147,14 @@ class MuralDaComunidadeTest {
 	@Test
 	void asProximasPaginasSeguemOCursorSemFixadoNemEmAlta() {
 		PostDaComunidade ultimo = conversa(3, 8L, 3);
-		when(consultas.mural(eq(VALE), eq(7L), any(), eq(true), any(), eq(7))).thenReturn(List.of(conversa(2, 9L, 4)));
+		when(consultas.mural(eq(COMUNIDADE), eq(7L), any(), eq(true), any(), eq(7))).thenReturn(List.of(conversa(2, 9L, 4)));
 
 		Mural m = mural.mural(lider(7, "Simone Cardoso"), null, null, null, null, MuralDaComunidade.cursor(ultimo), null);
 
 		assertThat(m.posts()).extracting(PostResumo::id).containsExactly("2");
 		assertThat(m.emAlta()).isEmpty();
 		assertThat(m.cursor()).isNull();
-		verify(consultas).mural(VALE, 7L, new Filtro(null, null, false), true, new Cursor(ultimo.getCriadoEm(), 3L), 7);
+		verify(consultas).mural(COMUNIDADE, 7L, new Filtro(null, null, false), true, new Cursor(ultimo.getCriadoEm(), 3L), 7);
 		verify(consultas, never()).fixados(anyString(), anyLong());
 		verify(consultas, never()).candidatosEmAlta(anyString(), anyLong(), any(), anyInt());
 	}
@@ -165,8 +164,8 @@ class MuralDaComunidadeTest {
 		mural.mural(lider(7, "Simone Cardoso"), null, "minhas", null, null, null, null);
 		mural.mural(lider(7, "Simone Cardoso"), null, null, "feedback-que-move", "sem-resposta", null, null);
 
-		verify(consultas).mural(VALE, 7L, new Filtro("minhas", null, false), false, null, 7);
-		verify(consultas).mural(VALE, 7L, new Filtro(null, "feedback-que-move", true), false, null, 7);
+		verify(consultas).mural(COMUNIDADE, 7L, new Filtro("minhas", null, false), false, null, 7);
+		verify(consultas).mural(COMUNIDADE, 7L, new Filtro(null, "feedback-que-move", true), false, null, 7);
 		verify(consultas, never()).fixados(anyString(), anyLong());
 		verify(consultas, never()).candidatosEmAlta(anyString(), anyLong(), any(), anyInt());
 

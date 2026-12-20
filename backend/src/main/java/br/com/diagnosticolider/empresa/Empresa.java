@@ -87,20 +87,6 @@ public class Empresa {
 	@Column(name = "gestor_diario_em")
 	private Instant gestorDiarioEm;
 
-	/**
-	 * Os líderes da empresa veem o ranking (o Top 10 e a posição) no Portal do Líder. Começa desligado: a
-	 * equipe do painel liga quando o cliente aceitar. Desligado, eles veem só os próprios pontos e créditos.
-	 */
-	@Column(name = "ranking_ligado", nullable = false)
-	private boolean rankingLigado;
-
-	/**
-	 * Os líderes da empresa trocam créditos na Store (se a chave geral da Store também estiver ligada).
-	 * Começa desligado: até ligar, eles só consultam o catálogo e doam.
-	 */
-	@Column(name = "trocas_ligadas", nullable = false)
-	private boolean trocasLigadas;
-
 	/** Quando o consolidado final saiu; volta a nulo se a avaliação reabrir (prazo novo, líder novo). */
 	@Column(name = "gestor_final_em")
 	private Instant gestorFinalEm;
@@ -197,22 +183,6 @@ public class Empresa {
 
 	public void pausarGestor(boolean pausado) {
 		this.gestorPausado = pausado;
-	}
-
-	public boolean isRankingLigado() {
-		return rankingLigado;
-	}
-
-	public void ligarRanking(boolean ligado) {
-		this.rankingLigado = ligado;
-	}
-
-	public boolean isTrocasLigadas() {
-		return trocasLigadas;
-	}
-
-	public void ligarTrocas(boolean ligadas) {
-		this.trocasLigadas = ligadas;
 	}
 
 	public Instant getGestorDiarioEm() {

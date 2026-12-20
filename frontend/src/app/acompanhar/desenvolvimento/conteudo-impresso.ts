@@ -2,11 +2,22 @@ import { Component, computed, input } from '@angular/core';
 
 import { numero } from '../../compartilhado/formatos';
 import { AVISO_DO_GABARITO, duracaoDe, textoDaNota } from './avaliacoes-do-lider';
-import { comoLerOConteudo, ESTADOS_NO_CONTEUDO, naAula, textoDasCurtidas } from './conteudo-na-equipe';
+import {
+  comoLerOConteudo,
+  ESTADOS_NO_CONTEUDO,
+  naAula,
+  textoDasCurtidas,
+} from './conteudo-na-equipe';
 import type { RelatorioDoConteudo } from './relatorio-do-conteudo';
 import { haQuanto, horas, porcentagem } from './situacoes';
 
-const TOM_DO_ESTADO = { concluiu: 'bom', andamento: 'neutro', parou: 'alerta', naoComecou: 'atencao', semAcesso: 'neutro' } as const;
+const TOM_DO_ESTADO = {
+  concluiu: 'bom',
+  andamento: 'neutro',
+  parou: 'alerta',
+  naoComecou: 'atencao',
+  semAcesso: 'neutro',
+} as const;
 
 /**
  * O relatório de um conteúdo na equipe em A4: o conteúdo, a frase e os números, aula a aula (até onde
@@ -32,16 +43,25 @@ const TOM_DO_ESTADO = { concluiu: 'bom', andamento: 'neutro', parou: 'alerta', n
       <ul class="selos">
         <li class="selo selo-neutro">{{ plural(r.comecaram, 'começou', 'começaram') }}</li>
         @if (r.contagem.concluiu) {
-          <li class="selo" data-tom="bom"><span class="ponto"></span>{{ plural(r.contagem.concluiu, 'concluiu', 'concluíram') }}</li>
+          <li class="selo" data-tom="bom">
+            <span class="ponto"></span>{{ plural(r.contagem.concluiu, 'concluiu', 'concluíram') }}
+          </li>
         }
         @if (r.contagem.parou) {
-          <li class="selo" data-tom="alerta"><span class="ponto"></span>{{ plural(r.contagem.parou, 'parou', 'pararam') }}</li>
+          <li class="selo" data-tom="alerta">
+            <span class="ponto"></span>{{ plural(r.contagem.parou, 'parou', 'pararam') }}
+          </li>
         }
         @if (r.contagem.naoComecou) {
-          <li class="selo" data-tom="atencao"><span class="ponto"></span>{{ plural(r.contagem.naoComecou, 'não começou', 'não começaram') }}</li>
+          <li class="selo" data-tom="atencao">
+            <span class="ponto"></span
+            >{{ plural(r.contagem.naoComecou, 'não começou', 'não começaram') }}
+          </li>
         }
         @if (r.contagem.semAcesso) {
-          <li class="selo selo-neutro">{{ plural(r.contagem.semAcesso, 'sem acesso ao portal', 'sem acesso ao portal') }}</li>
+          <li class="selo selo-neutro">
+            {{ plural(r.contagem.semAcesso, 'sem acesso ao portal', 'sem acesso ao portal') }}
+          </li>
         }
       </ul>
     </section>
@@ -60,18 +80,25 @@ const TOM_DO_ESTADO = { concluiu: 'bom', andamento: 'neutro', parou: 'alerta', n
 
     <section class="bloco">
       <div class="cabeca">
-        <h2 class="titulo">{{ r.conteudo.umVideo ? 'O vídeo' : 'Aula a aula' }} <span class="conta">{{ numero(r.aulas.length) }}</span></h2>
+        <h2 class="titulo">
+          {{ r.conteudo.umVideo ? 'O vídeo' : 'Aula a aula' }}
+          <span class="conta">{{ numero(r.aulas.length) }}</span>
+        </h2>
         <p class="sub">
-          Até onde os que começaram chegaram, quantos estão em cada aula, quem parou nela e o tempo assistido.
+          Até onde os que começaram chegaram, quantos estão em cada aula, quem parou nela e o tempo
+          assistido.
           @if (r.maiorQueda; as q) {
-            A maior queda é {{ naAula(q.rotulo) }}, “{{ q.nome }}”: de {{ numero(q.de) }} para {{ numero(q.para) }} líderes.
+            A maior queda é {{ naAula(q.rotulo) }}, “{{ q.nome }}”: de {{ numero(q.de) }} para
+            {{ numero(q.para) }} líderes.
           }
         </p>
         @if (r.completo && (!r.comTempoPorAula || r.minutosSemAula)) {
           <p class="observacao">
             {{
               r.comTempoPorAula
-                ? 'O portal passou a guardar o tempo de cada aula há pouco: ' + horas(r.minutosSemAula) + ' assistidos antes disso contam só no total do conteúdo.'
+                ? 'O portal passou a guardar o tempo de cada aula há pouco: ' +
+                  horas(r.minutosSemAula) +
+                  ' assistidos antes disso contam só no total do conteúdo.'
                 : 'O tempo de cada aula aparece a partir de agora: o portal passou a guardar em que aula está cada minuto assistido.'
             }}
           </p>
@@ -115,8 +142,13 @@ const TOM_DO_ESTADO = { concluiu: 'bom', andamento: 'neutro', parou: 'alerta', n
     @if (parados().length) {
       <section class="bloco">
         <div class="cabeca">
-          <h2 class="titulo">Quem parou <span class="conta">{{ numero(parados().length) }}</span></h2>
-          <p class="sub">Começaram, não concluíram e não avançam há 14 dias ou mais: o ponto do vídeo em que pararam. Um lembrete com o conteúdo costuma bastar.</p>
+          <h2 class="titulo">
+            Quem parou <span class="conta">{{ numero(parados().length) }}</span>
+          </h2>
+          <p class="sub">
+            Começaram, não concluíram e não avançam há 14 dias ou mais: o ponto do vídeo em que
+            pararam. Um lembrete com o conteúdo costuma bastar.
+          </p>
         </div>
         <table class="tabela">
           <thead>
@@ -129,7 +161,9 @@ const TOM_DO_ESTADO = { concluiu: 'bom', andamento: 'neutro', parou: 'alerta', n
           <tbody>
             @for (x of parados(); track x.nome) {
               <tr>
-                <td><strong>{{ x.nome }}</strong></td>
+                <td>
+                  <strong>{{ x.nome }}</strong>
+                </td>
                 <td>{{ x.aula }}</td>
                 <td>{{ x.onde }}</td>
               </tr>
@@ -141,11 +175,14 @@ const TOM_DO_ESTADO = { concluiu: 'bom', andamento: 'neutro', parou: 'alerta', n
 
     <section class="bloco">
       <div class="cabeca">
-        <h2 class="titulo">Cada líder <span class="conta">{{ numero(r.lideres.length) }}</span></h2>
+        <h2 class="titulo">
+          Cada líder <span class="conta">{{ numero(r.lideres.length) }}</span>
+        </h2>
         <p class="sub">
           {{
             naTabela().length
-              ? 'Quem precisa de atenção primeiro: os que pararam, os que estão fazendo e os que concluíram.' + (foraDaTabela().length ? ' Quem não começou vem só pelo nome, no fim.' : '')
+              ? 'Quem precisa de atenção primeiro: os que pararam, os que estão fazendo e os que concluíram.' +
+                (foraDaTabela().length ? ' Quem não começou vem só pelo nome, no fim.' : '')
               : 'Ninguém começou este conteúdo ainda.'
           }}
         </p>
@@ -171,7 +208,9 @@ const TOM_DO_ESTADO = { concluiu: 'bom', andamento: 'neutro', parou: 'alerta', n
                   <span class="linha2">{{ l.cargo ?? 'Sem cargo' }}</span>
                 </td>
                 <td>
-                  <span class="situacao" [attr.data-tom]="tom[l.estado]"><span class="ponto"></span>{{ l.situacao }}</span>
+                  <span class="situacao" [attr.data-tom]="tom[l.estado]"
+                    ><span class="ponto"></span>{{ l.situacao }}</span
+                  >
                 </td>
                 <td class="num">{{ porcentagem(l.progresso) }}</td>
                 <td>
@@ -184,7 +223,9 @@ const TOM_DO_ESTADO = { concluiu: 'bom', andamento: 'neutro', parou: 'alerta', n
                 <td>{{ l.curtida ?? '—' }}</td>
                 <td class="num">
                   @if (l.notaMelhor !== null) {
-                    <span class="nota" [class.baixa]="l.notaMelhor < 7">{{ nota(l.notaMelhor) }}</span>
+                    <span class="nota" [class.baixa]="l.notaMelhor < 7">{{
+                      nota(l.notaMelhor)
+                    }}</span>
                     @if (l.notaPrimeira !== null && l.notaPrimeira !== l.notaMelhor) {
                       <span class="linha2">1ª: {{ nota(l.notaPrimeira) }}</span>
                     }
@@ -200,7 +241,9 @@ const TOM_DO_ESTADO = { concluiu: 'bom', andamento: 'neutro', parou: 'alerta', n
       <!-- Quem não começou e quem está sem acesso: só os nomes (uma linha por líder seria uma página de traços). -->
       @for (g of foraDaTabela(); track g.estado) {
         <p class="nomes-fora">
-          <span class="situacao" [attr.data-tom]="tom[g.estado]"><span class="ponto"></span>{{ g.titulo }} · {{ numero(g.nomes.length) }}</span>
+          <span class="situacao" [attr.data-tom]="tom[g.estado]"
+            ><span class="ponto"></span>{{ g.titulo }} · {{ numero(g.nomes.length) }}</span
+          >
           {{ juntar(g.nomes) }}.
         </p>
       }
@@ -209,7 +252,9 @@ const TOM_DO_ESTADO = { concluiu: 'bom', andamento: 'neutro', parou: 'alerta', n
     @if (r.avaliacoes.length) {
       <section class="bloco">
         <div class="cabeca">
-          <h2 class="titulo">Avaliações dos módulos <span class="conta">{{ numero(r.avaliacoes.length) }}</span></h2>
+          <h2 class="titulo">
+            Avaliações dos módulos <span class="conta">{{ numero(r.avaliacoes.length) }}</span>
+          </h2>
           <p class="sub">
             {{
               r.completo
@@ -240,29 +285,45 @@ const TOM_DO_ESTADO = { concluiu: 'bom', andamento: 'neutro', parou: 'alerta', n
                   <td class="num">{{ numero(a.fizeram) }} de {{ numero(a.viram) }}</td>
                   <td class="num">
                     @if (a.mediaPrimeira !== null) {
-                      <span class="nota" [class.baixa]="a.mediaPrimeira < 7">{{ nota(a.mediaPrimeira) }}</span>
+                      <span class="nota" [class.baixa]="a.mediaPrimeira < 7">{{
+                        nota(a.mediaPrimeira)
+                      }}</span>
                     } @else {
                       —
                     }
                   </td>
                   <td class="num">
                     @if (a.mediaMelhor !== null) {
-                      <span class="nota" [class.baixa]="a.mediaMelhor < 7">{{ nota(a.mediaMelhor) }}</span>
+                      <span class="nota" [class.baixa]="a.mediaMelhor < 7">{{
+                        nota(a.mediaMelhor)
+                      }}</span>
                     } @else {
                       —
                     }
                   </td>
-                  <td class="num">{{ a.fizeram ? numero(a.passaramDePrimeira) + ' de ' + numero(a.fizeram) : '—' }}</td>
-                  <td class="num">{{ a.tentativasPorLider !== null ? nota(a.tentativasPorLider) : '—' }}</td>
+                  <td class="num">
+                    {{
+                      a.fizeram ? numero(a.passaramDePrimeira) + ' de ' + numero(a.fizeram) : '—'
+                    }}
+                  </td>
+                  <td class="num">
+                    {{ a.tentativasPorLider !== null ? nota(a.tentativasPorLider) : '—' }}
+                  </td>
                 </tr>
                 @if (a.abaixo.length || a.faltam.length) {
                   <tr class="nomes-do-modulo">
                     <td colspan="6">
                       @if (a.abaixo.length) {
-                        <span class="linha2"><strong class="ruim">Abaixo de 7,0 na melhor:</strong> {{ juntar(a.abaixo) }}</span>
+                        <span class="linha2"
+                          ><strong class="ruim">Abaixo de 7,0 na melhor:</strong>
+                          {{ juntar(a.abaixo) }}</span
+                        >
                       }
                       @if (a.faltam.length) {
-                        <span class="linha2"><strong>Terminaram as aulas e não fizeram:</strong> {{ juntar(a.faltam) }}</span>
+                        <span class="linha2"
+                          ><strong>Terminaram as aulas e não fizeram:</strong>
+                          {{ juntar(a.faltam) }}</span
+                        >
                       }
                     </td>
                   </tr>
@@ -277,7 +338,10 @@ const TOM_DO_ESTADO = { concluiu: 'bom', andamento: 'neutro', parou: 'alerta', n
       @if (comRespostas().length) {
         <section class="bloco secao-perguntas">
           <h2 class="titulo">Pergunta a pergunta · 1ª tentativa</h2>
-          <p class="sub">O que cada um marcou na 1ª tentativa (o que já sabia antes de refazer), com a alternativa certa.</p>
+          <p class="sub">
+            O que cada um marcou na 1ª tentativa (o que já sabia antes de refazer), com a
+            alternativa certa.
+          </p>
           <p class="aviso-gabarito">{{ aviso }}</p>
           @for (a of comRespostas(); track a.rotulo) {
             <div class="modulo-perguntas">
@@ -287,15 +351,31 @@ const TOM_DO_ESTADO = { concluiu: 'bom', andamento: 'neutro', parou: 'alerta', n
                   <li class="pergunta">
                     <p class="enunciado">
                       <strong>{{ q.numero }}.</strong> {{ q.enunciado }}
-                      <span class="acerto" [class.ruim]="q.responderam && q.acertaram / q.responderam < 0.5">
-                        {{ q.responderam ? porcentagem(q.acertaram / q.responderam) + ' acertaram (' + numero(q.acertaram) + ' de ' + numero(q.responderam) + ')' : 'ninguém respondeu' }}
+                      <span
+                        class="acerto"
+                        [class.ruim]="q.responderam && q.acertaram / q.responderam < 0.5"
+                      >
+                        {{
+                          q.responderam
+                            ? porcentagem(q.acertaram / q.responderam) +
+                              ' acertaram (' +
+                              numero(q.acertaram) +
+                              ' de ' +
+                              numero(q.responderam) +
+                              ')'
+                            : 'ninguém respondeu'
+                        }}
                       </span>
                     </p>
                     <ul class="alternativas">
                       @for (alt of q.alternativas; track alt.letra) {
                         <li [class.certa]="alt.certa">
-                          <span>{{ alt.letra }}) {{ alt.texto }}{{ alt.certa ? ' (certa)' : '' }}</span>
-                          <span class="vezes">{{ alt.vezes === 1 ? '1 marcou' : numero(alt.vezes) + ' marcaram' }}</span>
+                          <span
+                            >{{ alt.letra }}) {{ alt.texto }}{{ alt.certa ? ' (certa)' : '' }}</span
+                          >
+                          <span class="vezes">{{
+                            alt.vezes === 1 ? '1 marcou' : numero(alt.vezes) + ' marcaram'
+                          }}</span>
                         </li>
                       }
                     </ul>
@@ -313,7 +393,10 @@ const TOM_DO_ESTADO = { concluiu: 'bom', andamento: 'neutro', parou: 'alerta', n
 
     <section class="bloco inteiro">
       <h2 class="titulo">Semana a semana</h2>
-      <p class="sub">O tempo assistido neste conteúdo e quantos começaram e concluíram em cada uma das últimas 12 semanas.</p>
+      <p class="sub">
+        O tempo assistido neste conteúdo e quantos começaram e concluíram em cada uma das últimas 12
+        semanas.
+      </p>
       <table class="tabela tabela-semanas">
         <thead>
           <tr>
@@ -362,7 +445,12 @@ export class ConteudoImpresso {
   protected readonly gerado = computed(() => {
     const [dia, hora] = this.relatorio().geradoEm.split('T');
     const [a, m, d] = dia.split('-').map(Number);
-    const data = new Date(Date.UTC(a, m - 1, d, 12)).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+    const data = new Date(Date.UTC(a, m - 1, d, 12)).toLocaleDateString('pt-BR', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'UTC',
+    });
     return `gerado em ${data}, ${hora}`;
   });
 
@@ -373,13 +461,24 @@ export class ConteudoImpresso {
       {
         rotulo: 'Concluíram',
         valor: `${numero(r.contagem.concluiu)} de ${numero(r.comecaram)}`,
-        detalhe: r.taxa !== null ? `${porcentagem(r.taxa)} dos que começaram${r.taxaDoTime !== null ? ` (nos outros conteúdos, ${porcentagem(r.taxaDoTime)})` : ''}` : 'Ninguém começou ainda',
+        detalhe:
+          r.taxa !== null
+            ? `${porcentagem(r.taxa)} dos que começaram${r.taxaDoTime !== null ? ` (nos outros conteúdos, ${porcentagem(r.taxaDoTime)})` : ''}`
+            : 'Ninguém começou ainda',
         texto: false,
       },
       {
         rotulo: r.conteudo.umVideo ? 'Pararam no meio' : 'Onde mais param',
-        valor: r.ondeParam ? (r.conteudo.umVideo ? numero(r.ondeParam.quantos) : r.ondeParam.rotulo) : '—',
-        detalhe: r.ondeParam ? (r.conteudo.umVideo ? 'há 14 dias ou mais' : `${this.plural(r.ondeParam.quantos, 'parou', 'pararam')}: ${r.ondeParam.nome}`) : 'Ninguém parado há 14 dias ou mais',
+        valor: r.ondeParam
+          ? r.conteudo.umVideo
+            ? numero(r.ondeParam.quantos)
+            : r.ondeParam.rotulo
+          : '—',
+        detalhe: r.ondeParam
+          ? r.conteudo.umVideo
+            ? 'há 14 dias ou mais'
+            : `${this.plural(r.ondeParam.quantos, 'parou', 'pararam')}: ${r.ondeParam.nome}`
+          : 'Ninguém parado há 14 dias ou mais',
         texto: !!r.ondeParam && !r.conteudo.umVideo,
       },
       {
@@ -396,21 +495,31 @@ export class ConteudoImpresso {
       },
       {
         rotulo: 'Tempo até concluir',
-        valor: r.diasParaConcluir !== null ? `${numero(r.diasParaConcluir)} ${r.diasParaConcluir === 1 ? 'dia' : 'dias'}` : '—',
-        detalhe: r.diasParaConcluir !== null ? 'a mediana, do 1º play à conclusão' : 'Aparece com a primeira conclusão',
+        valor:
+          r.diasParaConcluir !== null
+            ? `${numero(r.diasParaConcluir)} ${r.diasParaConcluir === 1 ? 'dia' : 'dias'}`
+            : '—',
+        detalhe:
+          r.diasParaConcluir !== null
+            ? 'a mediana, do 1º play à conclusão'
+            : 'Aparece com a primeira conclusão',
         texto: false,
       },
       {
-        rotulo: r.comRespostas ? 'Indicados pelo gestor' : 'Indicados por você',
+        rotulo: 'Indicados pela equipe',
         valor: numero(r.indicacoes.total),
-        detalhe: r.indicacoes.total ? `${this.plural(r.indicacoes.comecaram, 'começou', 'começaram')} e ${this.plural(r.indicacoes.concluiram, 'concluiu', 'concluíram')}` : 'Nenhuma indicação deste conteúdo',
+        detalhe: r.indicacoes.total
+          ? `${this.plural(r.indicacoes.comecaram, 'começou', 'começaram')} e ${this.plural(r.indicacoes.concluiram, 'concluiu', 'concluíram')}`
+          : 'Nenhuma indicação deste conteúdo',
         texto: false,
       },
     ];
   });
 
   /** Na tabela "Cada líder", só quem começou; quem não começou e quem está sem acesso vêm pelo nome, depois. */
-  protected readonly naTabela = computed(() => this.relatorio().lideres.filter((l) => l.estado !== 'naoComecou' && l.estado !== 'semAcesso'));
+  protected readonly naTabela = computed(() =>
+    this.relatorio().lideres.filter((l) => l.estado !== 'naoComecou' && l.estado !== 'semAcesso'),
+  );
   protected readonly foraDaTabela = computed(() =>
     (['naoComecou', 'semAcesso'] as const)
       .map((estado) => ({
@@ -418,18 +527,33 @@ export class ConteudoImpresso {
         titulo: ESTADOS_NO_CONTEUDO[estado].plural,
         nomes: this.relatorio()
           .lideres.filter((l) => l.estado === estado)
-          .map((l) => (l.indicadoHa !== null ? `${l.nome} (indicado ${haQuanto(l.indicadoHa)})` : l.nome)),
+          .map((l) =>
+            l.indicadoHa !== null ? `${l.nome} (indicado ${haQuanto(l.indicadoHa)})` : l.nome,
+          ),
       }))
       .filter((g) => g.nomes.length),
   );
   /** Os que pararam, aula a aula (a ordem das aulas). */
-  protected readonly parados = computed(() => this.relatorio().aulas.flatMap((a) => a.parados.map((x) => ({ nome: x.nome, aula: this.relatorio().conteudo.umVideo ? 'O vídeo' : `${a.rotulo}: ${a.nome}`, onde: x.onde }))));
-  protected readonly comRespostas = computed(() => this.relatorio().avaliacoes.filter((a) => a.detalhe?.length));
+  protected readonly parados = computed(() =>
+    this.relatorio().aulas.flatMap((a) =>
+      a.parados.map((x) => ({
+        nome: x.nome,
+        aula: this.relatorio().conteudo.umVideo ? 'O vídeo' : `${a.rotulo}: ${a.nome}`,
+        onde: x.onde,
+      })),
+    ),
+  );
+  protected readonly comRespostas = computed(() =>
+    this.relatorio().avaliacoes.filter((a) => a.detalhe?.length),
+  );
   /** As semanas da mais recente para a mais antiga. */
   protected readonly semanas = computed(() => [...this.relatorio().semanas].reverse());
   protected readonly comoLer = computed(() => {
     const r = this.relatorio();
-    return comoLerOConteudo(r.periodo, r.cargo, { umVideo: r.conteudo.umVideo, comNotas: r.avaliacoes.length > 0 });
+    return comoLerOConteudo(r.periodo, r.cargo, {
+      umVideo: r.conteudo.umVideo,
+      comNotas: r.avaliacoes.length > 0,
+    });
   });
 
   protected plural(n: number, um: string, varios: string): string {
@@ -448,6 +572,8 @@ export class ConteudoImpresso {
 
   /** "a, b e c". */
   protected juntar(nomes: string[]): string {
-    return nomes.length > 1 ? `${nomes.slice(0, -1).join(', ')} e ${nomes.at(-1)}` : (nomes[0] ?? '');
+    return nomes.length > 1
+      ? `${nomes.slice(0, -1).join(', ')} e ${nomes.at(-1)}`
+      : (nomes[0] ?? '');
   }
 }

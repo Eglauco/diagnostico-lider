@@ -1,30 +1,41 @@
 import { Component, computed, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 import { ContaPortal } from '../conta/conta-portal';
 import { Icone } from '../icone';
 import { PortalEstado } from '../portal-estado';
 
+/** A chave do aviso no estado da conta: a do portal único (19/12/2026). O aviso antigo, "uso", já não aparece. */
+const CHAVE = 'portal-unico';
+
 /**
- * O aviso de privacidade da primeira visita: a empresa do diagnóstico acompanha o uso do portal (o que
- * a pessoa assiste, por quanto tempo e as notas das avaliações dos módulos), não o resultado individual
- * do diagnóstico. Some com o "Entendi" e não volta
- * (fica guardado na conta, vale no celular e no computador); a mesma frase fica no menu do perfil.
+ * O aviso, uma vez, da mudança de 19/12/2026: a comunidade, o ranking e a Loja passaram a juntar os líderes de
+ * todas as empresas e os que vieram sem empresa; a empresa de onde a pessoa veio aparece ao lado do nome (dá para
+ * esconder no Meu perfil); o nome no Top 10 voltou a ficar escondido (o público mudou, a escolha é pedida de novo);
+ * e nenhuma empresa vê o uso do portal. Só para líderes. Some com o "Entendi" e não volta (fica guardado na conta,
+ * vale no celular e no computador).
  */
 @Component({
   selector: 'app-aviso-do-uso',
-  imports: [Icone],
+  imports: [Icone, RouterLink],
   template: `
-    @if (empresa(); as empresa) {
+    @if (aberto()) {
+      @let empresa = conta.pessoa()?.empresaDoLider;
       <section class="aviso" aria-labelledby="aviso-uso-titulo" animate.enter="aviso-entra">
-        <app-icone nome="olho" [tamanho]="22" class="aviso-icone" />
+        <app-icone nome="pessoas" [tamanho]="22" class="aviso-icone" />
         <div class="aviso-texto">
-          <h2 id="aviso-uso-titulo">{{ empresa }} acompanha o seu uso do portal</h2>
+          <h2 id="aviso-uso-titulo">Agora o portal junta os líderes de todas as empresas</h2>
           <p>
-            Ela vê o que você assiste, por quanto tempo e as notas das avaliações, para apoiar o seu desenvolvimento. O
-            resultado individual do seu diagnóstico ela não vê.
+            A comunidade, o ranking e a Loja são um só para todos, com e sem empresa.
+            @if (empresa) {
+              Ao lado do seu nome aparece de onde você veio ({{ empresa }}); dá para esconder no
+              <a routerLink="/portal-lider/meu-perfil" (click)="fechar()">Meu perfil</a>.
+            }
+            Seu nome no Top 10 fica escondido até você escolher mostrar, no Ranking. E nenhuma empresa
+            vê o seu uso do portal.
           </p>
         </div>
-        <button type="button" class="pl-botao pl-botao-claro aviso-ok" (click)="estado.fecharAviso('uso')">Entendi</button>
+        <button type="button" class="pl-botao pl-botao-claro aviso-ok" (click)="fechar()">Entendi</button>
       </section>
     }
   `,
@@ -59,6 +70,11 @@ import { PortalEstado } from '../portal-estado';
       margin: 0;
       font-size: 14px;
       line-height: 1.45;
+    }
+    p a {
+      color: #fff;
+      text-decoration: underline;
+      text-underline-offset: 3px;
     }
     .aviso-ok {
       grid-column: 2;
@@ -97,12 +113,18 @@ import { PortalEstado } from '../portal-estado';
   `,
 })
 export class AvisoDoUso {
-  protected readonly estado = inject(PortalEstado);
-  private readonly conta = inject(ContaPortal);
+  private readonly estado = inject(PortalEstado);
+  protected readonly conta = inject(ContaPortal);
 
-  /** A empresa que acompanha, enquanto o aviso não foi fechado (e só depois de ler a conta, para não piscar). */
-  protected readonly empresa = computed(() => {
-    const empresa = this.conta.pessoa()?.empresaDoLider;
-    return empresa && this.estado.carregado() && !this.estado.avisoVisto('uso') ? empresa : null;
-  });
+  /** Só para líderes, enquanto o aviso não foi fechado (e só depois de ler a conta, para não piscar). */
+  protected readonly aberto = computed(
+    () =>
+      (this.conta.pessoa()?.papeis.includes('LIDER') ?? false) &&
+      this.estado.carregado() &&
+      !this.estado.avisoVisto(CHAVE),
+  );
+
+  protected fechar(): void {
+    this.estado.fecharAviso(CHAVE);
+  }
 }

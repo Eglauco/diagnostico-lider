@@ -26,7 +26,7 @@ export interface FontesDoPdf<R> {
   /** O relatório com o que a aba mostra agora (montado na hora do toque). */
   montar: () => R;
   /**
-   * O que o relatório diz, menos a hora em que foi montado. O Portal do Gestor se atualiza sozinho e traz
+   * O que o relatório diz, menos a hora em que foi montado. Reler o uso (ao voltar à aba, por exemplo) traz
    * os mesmos dados em objetos novos: pelo conteúdo, o PDF guardado só sai de cena quando o relatório
    * muda de verdade.
    */
@@ -51,7 +51,10 @@ export class PdfDoRelatorio<R> {
   private relogio: ReturnType<typeof setTimeout> | undefined;
 
   constructor(private readonly f: FontesDoPdf<R>) {
-    this.estado = linkedSignal<number, EstadoDoPdf>({ source: f.lider, computation: () => 'parado' });
+    this.estado = linkedSignal<number, EstadoDoPdf>({
+      source: f.lider,
+      computation: () => 'parado',
+    });
   }
 
   escolher(escolha: EscolhaDoPdf): void {
@@ -65,7 +68,12 @@ export class PdfDoRelatorio<R> {
     const relatorio = this.f.montar();
     const chave = this.f.chave(relatorio);
     if (this.gerado && this.valeAinda(this.gerado, chave)) return this.gerado.arquivo;
-    const gerado: PdfGerado = { chave, desde: Date.now(), pronto: null, arquivo: this.f.gerar(relatorio) };
+    const gerado: PdfGerado = {
+      chave,
+      desde: Date.now(),
+      pronto: null,
+      arquivo: this.f.gerar(relatorio),
+    };
     gerado.arquivo.then(
       (arquivo) => (gerado.pronto = arquivo),
       () => {

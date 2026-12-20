@@ -2,7 +2,6 @@ package br.com.diagnosticolider.comunidade;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -20,7 +19,6 @@ import br.com.diagnosticolider.comunidade.ComunidadeDtos.Comunidade;
 import br.com.diagnosticolider.comunidade.ComunidadeDtos.Inicio;
 import br.com.diagnosticolider.comunidade.ComunidadeDtos.Membro;
 import br.com.diagnosticolider.comunidade.ComunidadeDtos.MeuPerfil;
-import br.com.diagnosticolider.comunidade.ComunidadeDtos.OpcaoDeComunidade;
 import br.com.diagnosticolider.comunidade.ComunidadeDtos.PerfilDoLider;
 import br.com.diagnosticolider.comunidade.ComunidadeDtos.PerfilPedido;
 import br.com.diagnosticolider.comunidade.ComunidadeDtos.PostResumo;
@@ -28,8 +26,6 @@ import br.com.diagnosticolider.comunidade.ComunidadeDtos.Resposta;
 import br.com.diagnosticolider.comunidade.ComunidadeDtos.RespostaNoPerfil;
 import br.com.diagnosticolider.comunidade.EntradaNaComunidade.Contexto;
 import br.com.diagnosticolider.conteudos.CatalogoService;
-import br.com.diagnosticolider.empresa.Empresa;
-import br.com.diagnosticolider.empresa.EmpresaRepository;
 import br.com.diagnosticolider.portal.CertificadosDoPortal;
 import br.com.diagnosticolider.portal.PerfilDoPortal;
 import br.com.diagnosticolider.portal.PortalService;
@@ -52,8 +48,6 @@ class PerfisDaComunidade {
 
 	private final PostDaComunidadeRepository posts;
 
-	private final EmpresaRepository empresas;
-
 	private final CertificadosDoPortal certificados;
 
 	private final PerfilDoPortal perfis;
@@ -61,14 +55,13 @@ class PerfisDaComunidade {
 	private final CatalogoService catalogo;
 
 	PerfisDaComunidade(EntradaNaComunidade entrada, CartoesDaComunidade cartoes, ConsultasDaComunidade consultas,
-			MembroDaComunidadeRepository membros, PostDaComunidadeRepository posts, EmpresaRepository empresas,
+			MembroDaComunidadeRepository membros, PostDaComunidadeRepository posts,
 			CertificadosDoPortal certificados, PerfilDoPortal perfis, CatalogoService catalogo) {
 		this.entrada = entrada;
 		this.cartoes = cartoes;
 		this.consultas = consultas;
 		this.membros = membros;
 		this.posts = posts;
-		this.empresas = empresas;
 		this.certificados = certificados;
 		this.perfis = perfis;
 		this.catalogo = catalogo;
@@ -137,7 +130,7 @@ class PerfisDaComunidade {
 				: null;
 		List<PostResumo> conversas = cartoes.resumos(
 				consultas.doAutor(c.comunidade(), alvo.getContaId(), c.contaId(), RegrasDaComunidade.NO_PERFIL), c);
-		return new PerfilDoLider(membro, c.empresa(), alvo.desde(), alvo.getSobre(), JsonDoPerfil.temas(alvo.getTemas()),
+		return new PerfilDoLider(membro, membro.empresa(), alvo.desde(), alvo.getSobre(), JsonDoPerfil.temas(alvo.getTemas()),
 				JsonDoPerfil.trajetoria(alvo.getTrajetoria()), lista, conversas, respostasDoPerfil(c, alvo));
 	}
 
@@ -202,36 +195,22 @@ class PerfisDaComunidade {
 	// ------------------------------------------------------------------ apoio
 
 	private Inicio inicio(Contexto c) {
-		Comunidade comunidade = new Comunidade(c.comunidade(), RegrasDaComunidade.titulo(c.empresa()), c.empresa(),
-				RegrasDaComunidade.quemLe(c.empresa()), RegrasDaComunidade.contagem(consultas.lideres(c.comunidade())),
+		Comunidade comunidade = new Comunidade(c.comunidade(), RegrasDaComunidade.TITULO, RegrasDaComunidade.QUEM_LE,
+				RegrasDaComunidade.contagem(consultas.lideres(c.comunidade())),
 				RegrasDaComunidade.contagem(consultas.ativos(c.comunidade(), entrada.agora().minus(RegrasDaComunidade.JANELA_DOS_ATIVOS))),
 				RegrasDaComunidade.REGRAS);
 		if (c.equipe()) {
-			return new Inicio(comunidade, null, true, true, opcoesDaEquipe(), List.of(), List.of(), null, null);
+			return new Inicio(comunidade, null, true, true, List.of(), List.of(), List.of(), null, null);
 		}
 		MembroDaComunidade m = c.membro();
-		Membro voce = CartoesDaComunidade.membro(m.getCodigo(), c.nome(), m.getLinha(), m.getMomento(), c.foto());
+		Membro voce = cartoes.mapaDeMembros(List.of(c.contaId())).get(c.contaId());
+		if (voce == null) {
+			voce = CartoesDaComunidade.membro(m.getCodigo(), c.nome(), m.getLinha(), m.getMomento(), c.foto(), null);
+		}
 		MeuPerfil meuPerfil = new MeuPerfil(m.getLinha(), m.getSobre(), JsonDoPerfil.temas(m.getTemas()),
 				JsonDoPerfil.trajetoria(m.getTrajetoria()), m.getMomento(), m.isMostrarCertificados());
 		return new Inicio(comunidade, voce, m.aceitouRegras(), false, List.of(), consultas.conteudosQueSegue(c.contaId()),
 				consultas.dispensadas(c.contaId()), meuPerfil, m.desde());
-	}
-
-	/** As comunidades que a equipe pode ler: a aberta e as das empresas que têm membros, por nome. */
-	private List<OpcaoDeComunidade> opcoesDaEquipe() {
-		List<Long> ids = new ArrayList<>();
-		for (String chave : consultas.comunidadesComMembros()) {
-			if (!RegrasDaComunidade.ABERTA.equals(chave)) {
-				ids.add(RegrasDaComunidade.empresaDaChave(chave));
-			}
-		}
-		List<OpcaoDeComunidade> lista = new ArrayList<>();
-		lista.add(new OpcaoDeComunidade(RegrasDaComunidade.ABERTA, RegrasDaComunidade.titulo(null)));
-		empresas.findAllById(ids)
-			.stream()
-			.sorted(Comparator.comparing(Empresa::getNome, String.CASE_INSENSITIVE_ORDER))
-			.forEach(e -> lista.add(new OpcaoDeComunidade(RegrasDaComunidade.chave(e.getId()), RegrasDaComunidade.titulo(e.getNome()))));
-		return List.copyOf(lista);
 	}
 
 	/**

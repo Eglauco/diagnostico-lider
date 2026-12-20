@@ -3,9 +3,8 @@ import { computed, DOCUMENT, inject, Injectable, signal, Signal, TemplateRef } f
 import { firstValueFrom } from 'rxjs';
 
 import { disponivel, Titulo } from '../../portal/catalogo';
-import { tituloDeExemplo } from '../../portal/catalogo-exemplo';
 import { registrarExemplos, registrarImagens } from '../../portal/imagens';
-import { API_RH, LiderRh, PainelRh, ResultadoRh } from '../rh-api';
+import { LiderRh, PainelRh, ResultadoRh } from '../rh-api';
 import {
   acoesDoCopiloto,
   ContextoDoCopiloto,
@@ -18,38 +17,19 @@ import {
 import {
   dimensaoMaisFraca,
   EvolucaoDoLider,
-  evolucaoDoGrupo,
   evolucaoDoLider,
   ORDEM_SITUACAO,
   resumoDoTime,
-  SituacaoNoPortal,
   soma,
 } from './dados-exemplo';
-import { extrasDoLider, Mentoria, novoCheckIn, RISCOS, valeParaOLider } from './dados-lider';
+import { extrasDoLider, RISCOS } from './dados-lider';
+import { isoEm, LiderCompleto, ondeParam, ranking } from './dados-time';
 import {
-  agendaDoTime,
-  avaliacoesDoTime,
-  competenciasDoTime,
-  dataPorExtenso,
-  IdRegra,
-  impactoDoTime,
-  isoEm,
-  LiderCompleto,
-  maioresLacunas,
-  medalhasRecentes,
-  metaDoMes,
-  niveisDoTime,
-  obrigatoriasAtivas,
-  obrigatoriasDeExemplo,
-  obrigatoriasDoTime,
-  ondeParam,
-  pdiDoTime,
-  pesquisaDoTime,
-  ranking,
-  REGRAS,
-  situacaoDasRegras,
-} from './dados-time';
-import { EscolhasDaEmpresa, EscolhasRh, Humor } from './escolhas-rh';
+  chaveDaOrigem,
+  OrigemDosLideres,
+  origensDosLideres,
+  SEM_EMPRESA,
+} from './origens-dos-lideres';
 import { AvaliacoesDoServidor } from './avaliacoes-do-lider';
 import { ConteudoDoServidor } from './conteudo-na-equipe';
 import { HistoricoDoServidor } from './historico-do-lider';
@@ -68,9 +48,11 @@ import {
 export type Periodo = 7 | 30 | 90;
 export const SEMANAS_DO_PERIODO: Record<Periodo, number> = { 7: 1, 30: 4, 90: 12 };
 
-/** As abas do painel de um líder. A ficha (contato, diagnóstico e portal de verdade) só existe no painel do administrador. */
-export type AbaDoLider =
-  'ficha' | 'conteudos' | 'avaliacoes' | 'ritmo' | 'pdi' | 'competencias' | 'conquistas';
+/**
+ * As abas do painel de um líder: a ficha do painel (contato, diagnóstico e portal de verdade), os conteúdos, as
+ * avaliações, o ritmo de estudo e as conquistas. O PDI e as competências eram de exemplo e saíram em 19/12/2026.
+ */
+export type AbaDoLider = 'ficha' | 'conteudos' | 'avaliacoes' | 'ritmo' | 'conquistas';
 
 /** As abas do painel de um conteúdo. A de avaliações só aparece no conteúdo que tem avaliação nos módulos. */
 export type AbaDoConteudo = 'visao' | 'aulas' | 'lideres' | 'avaliacoes';
@@ -110,7 +92,7 @@ const NO_FILTRO: Record<Filtro, (l: LiderCompleto) => boolean> = {
 const plano = (e: EvolucaoDoLider) => (e.contaHa === null ? -1 : e.plano.feitos / e.plano.total);
 
 /**
- * A comunidade dos líderes da empresa no mês corrente, do dia 1º até agora (GET …/desenvolvimento/comunidade). Cada
+ * Os líderes do grupo na comunidade de todos, no mês corrente, do dia 1º até agora (GET …/desenvolvimento/comunidade). Cada
  * número só vem com 5 ou mais; null quer dizer "menos de 5" (nunca zero). Nunca vêm textos, nomes ou denúncias.
  */
 export interface ComunidadeDaEmpresa {
@@ -131,28 +113,42 @@ export interface ComunidadeDaEmpresa {
   conteudos: { nome: string; conversas: number }[];
 }
 
-/** Quem abre a aba: o gestor (com as ações) ou o painel do administrador (só olha; cada líder ganha a ficha). */
-export type ModoDaAba = 'gestor' | 'painel';
-
 /** O que o painel do administrador mostra no topo do painel de cada líder (o líder vai no contexto). */
 export type FichaDoPainel = TemplateRef<{ $implicit: LiderRh }>;
 
+/**
+ * De onde a aba lê. Quem abre a aba é só o painel do administrador, no Desenvolvimento (desde 20/12/2026 uma tela só
+ * com todos os líderes, das empresas e os sem empresa): o painel age por todos (lembra, parabeniza, convida e indica),
+ * cada líder ganha a ficha e a empresa de onde veio, e só as seções de verdade aparecem.
+ */
 interface Fontes {
   painel: Signal<PainelRh>;
+  /** A foto anônima do resultado (null: a de todos os líderes não existe; o ponto mais frágil vem das dimensões). */
   resultado: Signal<ResultadoRh | undefined>;
+  /** Só para as sementes dos números de exemplo que ainda restam (0 em todos os líderes). */
   empresaId: Signal<number>;
-  modo?: Signal<ModoDaAba>;
   fichaDoLider?: Signal<FichaDoPainel | null>;
+  /** O endereço do grupo na API (/api/admin/todos). */
+  base: Signal<string>;
+  /** A média de cada dimensão em todos os líderes (aponta o ponto mais frágil). */
+  dimensoes?: Signal<MediaDaDimensao[] | null>;
+}
+
+/** A média de uma dimensão nos líderes (GET /api/admin/todos/dimensoes). */
+export interface MediaDaDimensao {
+  codigo: string;
+  nome: string;
+  media: number;
+  lideres: number;
 }
 
 /**
  * Tudo o que as seções da aba Desenvolvimento compartilham: os líderes com o uso de verdade, o filtro
- * de período e cargo, os números de cada seção, as folhas abertas (mensagem, indicar, pauta, PDF) e
- * as escolhas do gestor. Uma instância por aba (fica nos providers do componente da aba).
+ * de período e cargo, os números de cada seção e as folhas abertas (mensagem, indicar, PDF). Uma
+ * instância por aba (fica nos providers do componente da aba).
  */
 @Injectable()
 export class DadosDaAba {
-  private readonly escolhasRh = inject(EscolhasRh);
   private readonly http = inject(HttpClient);
   private readonly documento = inject(DOCUMENT);
   readonly indicacoes = inject(IndicacoesRh);
@@ -166,17 +162,19 @@ export class DadosDaAba {
   readonly painel = computed(() => this.fontes()!.painel());
   readonly empresaId = computed(() => this.fontes()?.empresaId() ?? 0);
   /**
-   * No painel do administrador, a aba só mostra: as ações do gestor (lembrar, indicar, validar,
-   * PDI, regras e metas) somem, porque são dele e ficam no aparelho dele.
+   * Como os textos chamam os líderes: "time" com uma empresa escolhida no filtro; "grupo" em todos e nos sem empresa,
+   * que não trabalham juntos.
    */
-  readonly doPainel = computed(() => this.fontes()?.modo?.() === 'painel');
-  /** Onde o servidor gera o relatório de um líder em PDF (o do gestor ou o do painel). */
-  readonly urlDoRelatorioPdf = computed(() => {
-    const id = this.empresaId();
-    return this.doPainel()
-      ? `/api/admin/empresas/${id}/desenvolvimento/relatorio.pdf`
-      : `${API_RH}/empresas/${id}/desenvolvimento/relatorio.pdf`;
+  readonly time = computed(() => {
+    const chave = this.origemEscolhida()?.chave;
+    return chave && chave !== SEM_EMPRESA ? 'time' : 'grupo';
   });
+  /** Os líderes não são um time (as mensagens para vários falam com "vocês"). */
+  readonly semTime = computed(() => this.time() === 'grupo');
+  /** Onde o servidor gera os relatórios em PDF (o do grupo, no /api/admin). */
+  readonly urlDoRelatorioPdf = computed(
+    () => `${this.baseDaEmpresa()}/desenvolvimento/relatorio.pdf`,
+  );
   readonly fichaDoLider = computed(() => this.fontes()?.fichaDoLider?.() ?? null);
   private readonly dados = computed(() => this.fontes()?.resultado()?.dados ?? null);
 
@@ -221,7 +219,7 @@ export class DadosDaAba {
   // ---------------------------------------------------------------- o histórico de cada líder
   /**
    * O histórico de um líder (até 3 anos), lido quando o painel dele pede: um por líder, guardado por 2
-   * minutos (passar de líder e voltar não lê de novo; o Portal do Gestor se atualiza a cada minuto).
+   * minutos (passar de líder e voltar não lê de novo).
    */
   private readonly historicos = new Map<
     number,
@@ -231,8 +229,7 @@ export class DadosDaAba {
   historicoDe(liderId: number): Promise<HistoricoDoServidor> {
     const guardado = this.historicos.get(liderId);
     if (guardado && Date.now() - guardado.quando < 2 * 60_000) return guardado.leitura;
-    const id = this.empresaId();
-    const base = this.doPainel() ? `/api/admin/empresas/${id}` : `${API_RH}/empresas/${id}`;
+    const base = this.baseDaEmpresa();
     const leitura = firstValueFrom(
       this.http.get<HistoricoDoServidor>(`${base}/desenvolvimento/lideres/${liderId}/historico`),
     );
@@ -245,8 +242,7 @@ export class DadosDaAba {
 
   /**
    * As tentativas das avaliações dos módulos de um líder, lidas quando a aba Avaliações abre: guardadas
-   * por 2 minutos, como o histórico. O gestor recebe só as notas; o painel do administrador, também as
-   * respostas, pergunta a pergunta.
+   * por 2 minutos, como o histórico. Vêm com as notas e as respostas, pergunta a pergunta.
    */
   private readonly tentativas = new Map<
     number,
@@ -256,8 +252,7 @@ export class DadosDaAba {
   avaliacoesDe(liderId: number): Promise<AvaliacoesDoServidor> {
     const guardado = this.tentativas.get(liderId);
     if (guardado && Date.now() - guardado.quando < 2 * 60_000) return guardado.leitura;
-    const id = this.empresaId();
-    const base = this.doPainel() ? `/api/admin/empresas/${id}` : `${API_RH}/empresas/${id}`;
+    const base = this.baseDaEmpresa();
     const leitura = firstValueFrom(
       this.http.get<AvaliacoesDoServidor>(`${base}/desenvolvimento/lideres/${liderId}/avaliacoes`),
     );
@@ -269,8 +264,8 @@ export class DadosDaAba {
 
   /**
    * Um conteúdo na equipe, lido quando o painel dele abre: quando cada líder começou, o tempo em cada
-   * aula desde sempre e as notas das avaliações (no painel do administrador, também as respostas da 1ª
-   * tentativa e as perguntas com o gabarito). Guardado por 2 minutos, como o histórico.
+   * aula desde sempre e as notas das avaliações, com as respostas da 1ª tentativa e as perguntas com o
+   * gabarito. Guardado por 2 minutos, como o histórico.
    */
   private readonly detalhes = new Map<
     string,
@@ -280,8 +275,7 @@ export class DadosDaAba {
   detalheDoConteudo(conteudo: string): Promise<ConteudoDoServidor> {
     const guardado = this.detalhes.get(conteudo);
     if (guardado && Date.now() - guardado.quando < 2 * 60_000) return guardado.leitura;
-    const id = this.empresaId();
-    const base = this.doPainel() ? `/api/admin/empresas/${id}` : `${API_RH}/empresas/${id}`;
+    const base = this.baseDaEmpresa();
     const leitura = firstValueFrom(
       this.http.get<ConteudoDoServidor>(
         `${base}/desenvolvimento/conteudos/${encodeURIComponent(conteudo)}`,
@@ -294,11 +288,9 @@ export class DadosDaAba {
   }
 
   // ---------------------------------------------------------------- o ranking e a Loja de verdade
-  /** O endereço da empresa na API: o do Portal do Gestor ou o do painel do administrador. */
-  readonly baseDaEmpresa = computed(() => {
-    const id = this.empresaId();
-    return this.doPainel() ? `/api/admin/empresas/${id}` : `${API_RH}/empresas/${id}`;
-  });
+  /** O endereço dos líderes na API (/api/admin/todos). */
+  readonly baseDaEmpresa = computed(() => this.fontes()?.base() ?? '');
+  private readonly temGrupo = computed(() => !!this.baseDaEmpresa());
   /**
    * O mês que a seção Ranking mostra (null: o atual). Quem abre um líder dali vê a aba Conquistas no
    * mesmo mês; a seção volta para null quando sai da tela.
@@ -319,7 +311,7 @@ export class DadosDaAba {
     return leitura;
   }
 
-  /** O ranking da empresa num mês (null: o atual), com o nome de todos. */
+  /** Os líderes do grupo no ranking de todos, num mês (null: o atual), com o nome de todos. */
   rankingDoGrupo(mes: string | null): Promise<RankingDoGrupo> {
     return this.lerGuardado<RankingDoGrupo>(
       `ranking${mes ? `?mes=${encodeURIComponent(mes)}` : ''}`,
@@ -333,32 +325,29 @@ export class DadosDaAba {
     );
   }
 
-  /** A Loja na empresa: os créditos, os itens mais pedidos, cada líder e os pedidos. */
+  /** A Loja no grupo: os créditos, os itens mais pedidos, cada líder e os pedidos. */
   lojaDaEmpresa(): Promise<LojaDaEmpresa> {
     return this.lerGuardado<LojaDaEmpresa>('store');
   }
 
-  /** A comunidade dos líderes da empresa no mês corrente: só números de grupos com 5 ou mais. */
+  /** Os líderes do grupo na comunidade, no mês corrente: só números de grupos com 5 ou mais. */
   comunidadeDaEmpresa(): Promise<ComunidadeDaEmpresa> {
     return this.lerGuardado<ComunidadeDaEmpresa>('comunidade');
   }
 
-  /** Lê (ou relê) o uso: o gestor pela página dele; o painel do administrador, pelo /api/admin. */
+  /** Lê (ou relê) o uso do Portal do Líder no grupo, com as indicações de cada líder. */
   async carregarUso(): Promise<void> {
-    const id = this.empresaId();
-    if (!id) return;
+    if (!this.temGrupo()) return;
+    const base = this.baseDaEmpresa();
     const leitura = ++this.leitura;
     this.carregando.set(true);
     this.falhou.set(false);
-    const url = this.doPainel()
-      ? `/api/admin/empresas/${id}/desenvolvimento/uso`
-      : `${API_RH}/empresas/${id}/desenvolvimento`;
     try {
-      const uso = await firstValueFrom(this.http.get<UsoDaEmpresa>(url));
+      const uso = await firstValueFrom(this.http.get<UsoDaEmpresa>(`${base}/desenvolvimento/uso`));
       if (leitura !== this.leitura) return;
       registrarImagens(uso.catalogo.imagens ?? [], this.documento);
       registrarExemplos(uso.catalogo.titulos ?? []);
-      this.indicacoes.usar(this.doPainel() ? null : `${API_RH}/empresas/${id}`, uso.lideres);
+      this.indicacoes.usar(base, uso.lideres);
       this.uso.set(uso);
     } catch {
       if (leitura === this.leitura) this.falhou.set(true);
@@ -371,35 +360,28 @@ export class DadosDaAba {
   readonly periodo = signal<Periodo>(30);
   readonly semanas = computed(() => SEMANAS_DO_PERIODO[this.periodo()]);
   readonly cargo = signal<string | null>(null);
+  /** A empresa escolhida no filtro (a chave de chaveDaOrigem: o id da empresa, "0" sem empresa; null: todas). */
+  readonly origem = signal<string | null>(null);
 
   // ---------------------------------------------------------------- os líderes
-  readonly escolhas = this.escolhasRh.atual;
-  readonly obrigatorias = computed(() => obrigatoriasAtivas(this.escolhas().obrigatorias));
-  readonly metaMinutos = computed(() => this.escolhas().metaMinutos ?? 120);
-
   private readonly daEmpresa = computed(() =>
     this.painel().participacao.grupos.flatMap((g) => g.lideres),
   );
 
   /**
-   * Quem respondeu o diagnóstico (o portal libera para eles): o uso de verdade (e), e os blocos que
-   * ainda não medem (PDI, competências, pontos, medalhas, avaliações) do exemplo de sempre
-   * (x), com o horário e o risco de parar já pelo uso de verdade.
+   * Quem respondeu o diagnóstico (o portal libera para eles): o uso de verdade (e) e o que ainda não
+   * mede (x: os pontos e as notas de exemplo, que só a ordem "Mais pontos" e a planilha usam), com o
+   * horário e o risco de parar já pelo uso de verdade.
    */
   readonly todos = computed<LiderCompleto[]>(() => {
     const empresa = this.empresaId();
-    const obrigatorias = this.obrigatorias();
-    const escolhas = this.escolhas();
     const uso = this.uso();
     const hoje = this.hoje();
     const porId = new Map((uso?.lideres ?? []).map((l) => [l.id, l]));
     return this.daEmpresa()
       .filter((l) => l.situacao === 'RESPONDEU')
       .map((lider) => {
-        const valem = obrigatorias
-          .filter((o) => !o.cargo || o.cargo === lider.cargo)
-          .map((o) => ({ titulo: o.titulo, desdeHa: o.desdeHa }));
-        const exemplo = evolucaoDoLider(empresa, lider, valem);
+        const exemplo = evolucaoDoLider(empresa, lider);
         const e = evolucaoReal(
           lider,
           porId.get(lider.id),
@@ -410,7 +392,7 @@ export class DadosDaAba {
           exemplo,
         );
         const x = {
-          ...extrasDoLider(empresa, exemplo, obrigatorias, escolhas),
+          ...extrasDoLider(empresa, exemplo),
           horario: horarioDe(e, hoje),
           risco: riscoPeloUso(e),
         };
@@ -422,10 +404,38 @@ export class DadosDaAba {
       (a, b) => a.localeCompare(b, 'pt-BR'),
     ),
   );
-  /** Os líderes do cargo escolhido (todos, sem cargo escolhido). */
+  /**
+   * De onde vêm os líderes: a empresa de cada um (ou "Sem empresa"), com quantos fizeram o diagnóstico e quantos já
+   * estão no portal.
+   */
+  readonly origens = computed<OrigemDosLideres[]>(() =>
+    origensDosLideres(
+      this.todos().map((l) => ({ lider: l.e.lider, noPortal: l.e.contaHa !== null })),
+    ),
+  );
+  /** O nome do grupo na tela, nos PDFs e nas planilhas: a empresa escolhida no filtro ou "Todos os líderes". */
+  readonly nomeDoGrupo = computed(() => {
+    const o = this.origemEscolhida();
+    return o
+      ? o.chave === SEM_EMPRESA
+        ? 'Líderes sem empresa'
+        : o.nome
+      : this.painel().empresa.nome;
+  });
+  /** A empresa escolhida no filtro, se ainda existe na lista. */
+  readonly origemEscolhida = computed(() => {
+    const chave = this.origem();
+    return chave === null ? null : (this.origens().find((o) => o.chave === chave) ?? null);
+  });
+  /** Os líderes do cargo e da empresa escolhidos; sem escolha, todos. */
   readonly linhas = computed(() => {
     const cargo = this.cargo();
-    return cargo === null ? this.todos() : this.todos().filter((l) => l.e.lider.cargo === cargo);
+    const origem = this.origemEscolhida()?.chave ?? null;
+    return this.todos().filter(
+      (l) =>
+        (cargo === null || l.e.lider.cargo === cargo) &&
+        (origem === null || chaveDaOrigem(l.e.lider) === origem),
+    );
   });
   readonly evolucoes = computed(() => this.linhas().map((l) => l.e));
   private readonly semDiagnostico = computed(() => {
@@ -449,10 +459,13 @@ export class DadosDaAba {
   readonly resumo = computed(() =>
     resumoDoTime(this.evolucoes(), this.semDiagnostico(), this.conteudosDoTime()),
   );
-  readonly grupo = computed(() =>
-    evolucaoDoGrupo(this.empresaId(), this.resumo().refizeram, this.dados()),
-  );
-  readonly dimensaoFraca = computed(() => dimensaoMaisFraca(this.dados()));
+  /** O ponto mais frágil: da média de todos os líderes em cada dimensão (ou, se houver, da foto do resultado). */
+  readonly dimensaoFraca = computed(() => {
+    const doGrupo = this.fontes()?.dimensoes?.() ?? [];
+    return doGrupo.length
+      ? [...doGrupo].sort((a, b) => a.media - b.media)[0].nome
+      : dimensaoMaisFraca(this.dados());
+  });
   readonly parteDaFraca = computed(
     () => this.resumo().porDimensao.find((d) => d.nome === this.dimensaoFraca())?.parte ?? 0,
   );
@@ -484,23 +497,8 @@ export class DadosDaAba {
     Math.round(minutosEntre(e, 0, this.periodo()));
 
   // ---------------------------------------------------------------- as seções
-  readonly obrigatoriasDoTime = computed(() =>
-    obrigatoriasDoTime(this.linhas(), this.obrigatorias()),
-  );
-  readonly meta = computed(() => metaDoMes(this.linhas(), this.metaMinutos()));
-  readonly pdi = computed(() => pdiDoTime(this.linhas()));
-  readonly competencias = computed(() => competenciasDoTime(this.linhas()));
-  readonly lacunas = computed(() => maioresLacunas(this.competencias()));
+  /** Os pontos de exemplo no período, para a ordem "Mais pontos (exemplo)" da lista. */
   readonly ranking = computed(() => ranking(this.linhas(), this.semanas()));
-  readonly niveis = computed(() => niveisDoTime(this.linhas()));
-  readonly medalhas = computed(() => medalhasRecentes(this.linhas(), this.semanas() * 7));
-  readonly agenda = computed(() => agendaDoTime(this.linhas()));
-  readonly regras = computed(() =>
-    situacaoDasRegras(this.linhas(), this.obrigatoriasDoTime(), this.agenda()),
-  );
-  readonly avaliacoes = computed(() => avaliacoesDoTime(this.linhas()));
-  readonly pesquisa = computed(() => pesquisaDoTime(this.linhas(), this.empresaId()));
-  readonly impacto = computed(() => impactoDoTime(this.linhas(), this.empresaId()));
   readonly conteudos = computed(() => ondeParam(this.linhas()));
   readonly horarios = computed(() => this.conteudosDoTime().horarios);
   readonly podemParar = computed(() =>
@@ -515,16 +513,11 @@ export class DadosDaAba {
     linhas: this.linhas(),
     resumo: this.resumo(),
     podemParar: this.podemParar(),
-    obrigatorias: this.obrigatoriasDoTime(),
-    pdi: this.pdi(),
-    agenda: this.agenda(),
-    lacunas: this.lacunas(),
-    avaliacoes: this.avaliacoes(),
-    pesquisa: this.pesquisa(),
-    impacto: this.impacto(),
     dimensaoFraca: this.dimensaoFraca(),
     parteDaFraca: this.parteDaFraca(),
+    time: this.time(),
   }));
+  /** O copiloto fala só do que mede de verdade: o uso do portal e o diagnóstico. */
   readonly acoesDoCopiloto = computed(() => acoesDoCopiloto(this.contexto()));
   readonly resumoDoCopiloto = computed(() => resumoDoCopiloto(this.contexto()));
   readonly perguntas = computed(() => perguntasDoCopiloto(this.contexto()));
@@ -587,7 +580,7 @@ export class DadosDaAba {
   readonly aberto = computed(
     () => this.todos().find((l) => l.e.lider.id === this.liderAberto()) ?? null,
   );
-  /** A aba escolhida no painel do líder; sem escolha, a primeira (a ficha no painel do administrador, os conteúdos no do gestor). */
+  /** A aba escolhida no painel do líder; sem escolha, a primeira (a ficha do painel; sem ela, os conteúdos). */
   readonly abaDoLider = signal<AbaDoLider | null>(null);
   readonly abaAtual = computed<AbaDoLider>(() => {
     const aba = this.abaDoLider();
@@ -641,12 +634,6 @@ export class DadosDaAba {
   readonly indicando = signal<{ lideres: EvolucaoDoLider[]; foco: FocoDaIndicacao | null } | null>(
     null,
   );
-  private readonly pautaDe = signal<number | null>(null);
-  readonly pauta = computed(
-    () => this.todos().find((l) => l.e.lider.id === this.pautaDe()) ?? null,
-  );
-  readonly novaObrigatoria = signal(false);
-  readonly resumoSemanal = signal(false);
   readonly aviso = signal<{ texto: string; desfazer: (() => void) | null } | null>(null);
   private relogioDoAviso: ReturnType<typeof setTimeout> | undefined;
   /**
@@ -658,6 +645,14 @@ export class DadosDaAba {
 
   /** Ligados pela aba: abrir um líder ou um conteúdo e trocar de seção mudam o endereço (o "voltar" funciona). */
   aoAbrirLider: (id: number) => void = () => undefined;
+  /** Quem liga a aba grava a empresa escolhida no endereço (?empresa=). */
+  aoTrocarOrigem: (chave: string | null) => void = () => undefined;
+
+  /** Escolhe a empresa do filtro (null: todas) e avisa a página, que guarda no endereço. */
+  escolherOrigem(chave: string | null): void {
+    this.origem.set(chave);
+    this.aoTrocarOrigem(chave);
+  }
   aoAbrirConteudo: (id: string) => void = () => undefined;
   aoIrPara: (secao: Secao, ancora?: string) => void = () => undefined;
 
@@ -689,31 +684,9 @@ export class DadosDaAba {
     if (lideres.length) this.indicando.set({ lideres, foco });
   }
 
-  convidarParaMentoria(m: Mentoria, lideres: EvolucaoDoLider[]): void {
-    this.escrever('mentoria', lideres, {
-      mentoria: {
-        titulo: m.titulo,
-        mentor: m.mentor,
-        quando: `${dataPorExtenso(m.emDias, true)}, às ${m.hora}`,
-        resumo: m.resumo,
-      },
-    });
-  }
-
   fazer(f: FazDoCopiloto): void {
-    if (f.tipo === 'secao') this.irPara(f.secao, f.ancora);
-    else if (f.tipo === 'indicar') this.indicar(f.lideres, f.foco ?? null);
-    else if (f.mensagem === 'mentoria' && f.mentoria)
-      this.convidarParaMentoria(f.mentoria, f.lideres);
-    else this.escrever(f.mensagem, f.lideres, { titulo: f.titulo, prazo: f.prazo });
-  }
-
-  abrirPauta(id: number): void {
-    this.pautaDe.set(id);
-  }
-
-  fecharPauta(): void {
-    this.pautaDe.set(null);
+    if (f.tipo === 'indicar') this.indicar(f.lideres);
+    else this.escrever(f.mensagem, f.lideres);
   }
 
   avisar(texto: string, desfazer: (() => void) | null = null): void {
@@ -726,97 +699,5 @@ export class DadosDaAba {
   abrirLugarDoAviso(lugar: object, daPagina: boolean): () => void {
     this.lugaresDoAviso.update((l) => (daPagina ? [lugar, ...l] : [...l, lugar]));
     return () => this.lugaresDoAviso.update((l) => l.filter((x) => x !== lugar));
-  }
-
-  // ---------------------------------------------------------------- as escolhas do gestor
-  private mudar(mudanca: (atual: EscolhasDaEmpresa) => EscolhasDaEmpresa): void {
-    this.escolhasRh.mudar(mudanca);
-  }
-
-  private desfazendo(antes: EscolhasDaEmpresa): () => void {
-    return () => {
-      this.mudar(() => antes);
-      this.aviso.set(null);
-    };
-  }
-
-  regraLigada(id: IdRegra | 'resumo'): boolean {
-    return (
-      this.escolhas().regras?.[id] ??
-      (id === 'resumo' ? true : (REGRAS.find((r) => r.id === id)?.padrao ?? false))
-    );
-  }
-
-  alternarRegra(id: IdRegra | 'resumo'): void {
-    const ligada = !this.regraLigada(id);
-    this.mudar((e) => ({ ...e, regras: { ...e.regras, [id]: ligada } }));
-  }
-
-  mudarMeta(minutos: number): void {
-    this.mudar((e) => ({ ...e, metaMinutos: minutos }));
-  }
-
-  adicionarObrigatoria(tituloId: string, prazo: string, cargo: string | null): void {
-    const antes = this.escolhas();
-    const atuais = antes.obrigatorias ?? obrigatoriasDeExemplo();
-    this.mudar((e) => ({
-      ...e,
-      obrigatorias: [
-        ...atuais.filter((o) => o.tituloId !== tituloId),
-        { tituloId, desde: isoEm(0), prazo, cargo },
-      ],
-    }));
-    this.avisar(
-      `${tituloDeExemplo(tituloId)?.nome ?? 'O conteúdo'} entrou nos conteúdos obrigatórios${cargo ? ` para ${cargo}` : ''}`,
-      this.desfazendo(antes),
-    );
-  }
-
-  removerObrigatoria(tituloId: string): void {
-    const antes = this.escolhas();
-    const atuais = antes.obrigatorias ?? obrigatoriasDeExemplo();
-    this.mudar((e) => ({ ...e, obrigatorias: atuais.filter((o) => o.tituloId !== tituloId) }));
-    this.avisar(
-      `${tituloDeExemplo(tituloId)?.nome ?? 'O conteúdo'} saiu dos conteúdos obrigatórios`,
-      this.desfazendo(antes),
-    );
-  }
-
-  marcarAcao(id: string, feita: boolean): void {
-    this.mudar((e) => ({ ...e, acoes: { ...e.acoes, [id]: feita } }));
-  }
-
-  registrarCheckIn(liderId: number, humor: Humor, nota: string): void {
-    const antes = this.escolhas();
-    this.mudar((e) => ({
-      ...e,
-      checkins: {
-        ...e.checkins,
-        [liderId]: [...(e.checkins?.[liderId] ?? []), novoCheckIn(humor, nota)],
-      },
-    }));
-    this.avisar(
-      'Check-in registrado. O próximo fica para daqui a 2 semanas.',
-      this.desfazendo(antes),
-    );
-  }
-
-  montarPdi(liderId: number, objetivo: number): void {
-    const antes = this.escolhas();
-    this.mudar((e) => ({ ...e, pdis: { ...e.pdis, [liderId]: { objetivo, quando: Date.now() } } }));
-    this.avisar('PDI montado. Combine as datas no próximo 1:1.', this.desfazendo(antes));
-  }
-
-  alternarRankingParaLideres(): void {
-    this.mudar((e) => ({ ...e, rankingParaLideres: !e.rankingParaLideres }));
-  }
-
-  /** As obrigatórias que valem para um líder (para o painel dele). */
-  obrigatoriasDe(e: EvolucaoDoLider) {
-    return this.obrigatorias().filter((o) => valeParaOLider(o, e));
-  }
-
-  situacaoNaLista(s: SituacaoNoPortal): number {
-    return ORDEM_SITUACAO.indexOf(s);
   }
 }

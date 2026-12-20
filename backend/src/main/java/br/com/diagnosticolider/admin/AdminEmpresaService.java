@@ -117,22 +117,7 @@ public class AdminEmpresaService {
 		return new EmpresaDetalhe(empresa.getId(), empresa.getNome(), empresa.getCriadoEm(),
 				link(linksPrincipais(List.of(id)).get(id)), indicadores, RelatorioEmpresaService.MINIMO_LIDERES,
 				cores(empresa), empresa.tema(), logomarcas.logo(empresa), cargos.itens(id), encerramento(empresa),
-				empresa.getGestores(), fundos.fundo(empresa), fundos.capa(empresa), empresa.isRankingLigado(),
-				empresa.isTrocasLigadas());
-	}
-
-	/** Liga ou desliga o ranking dos líderes da empresa no Portal do Líder. */
-	@Transactional
-	public EmpresaDetalhe ligarRanking(Long id, boolean ligado) {
-		empresas.findById(id).orElseThrow(() -> new NaoEncontradoException("Empresa não encontrada.")).ligarRanking(ligado);
-		return detalhe(id);
-	}
-
-	/** As trocas da Store para os líderes da empresa (valem só com a chave geral da Store ligada). */
-	@Transactional
-	public EmpresaDetalhe ligarTrocas(Long id, boolean ligadas) {
-		empresas.findById(id).orElseThrow(() -> new NaoEncontradoException("Empresa não encontrada.")).ligarTrocas(ligadas);
-		return detalhe(id);
+				empresa.getGestores(), fundos.fundo(empresa), fundos.capa(empresa));
 	}
 
 	private Encerramento encerramento(Empresa empresa) {

@@ -60,7 +60,6 @@
                 <span class="sr-only">(ainda fechado)</span>
               }
             </button>
-            <button type="button" role="tab" class="aba-topo" [attr.aria-selected]="abaAtual() === 'desenvolvimento'" (click)="trocarAba('desenvolvimento')">Desenvolvimento</button>
           </div>
         </nav>
 
@@ -130,32 +129,6 @@
             [agora]="agora()"
           />
         }
-        @case ('desenvolvimento') {
-          <!-- O catálogo do Portal do Líder só carrega quando a aba abre. -->
-          @defer (on immediate) {
-            <app-desenvolvimento-rh
-              [painel]="p"
-              [resultado]="resultado.value()"
-              [empresaId]="empresaId()"
-              [liderAberto]="liderId()"
-              [conteudoAberto]="conteudoAberto()"
-              (abrirLider)="abrirLider($event)"
-              (trocarLider)="trocarLider($event)"
-              (fecharLider)="fecharLider()"
-              (abrirConteudo)="abrirConteudo($event)"
-              (trocarConteudo)="trocarConteudo($event)"
-              (fecharConteudo)="fecharConteudo()"
-              (verParticipacao)="trocarAba('participacao')"
-              [secao]="secao()"
-              (trocarSecao)="trocarSecao($event)"
-            />
-          } @placeholder {
-            <div class="grid min-h-[50dvh] place-items-center" aria-busy="true">
-              <span class="size-8 animate-spin rounded-full border-[3px] border-linha border-t-abeto" aria-hidden="true"></span>
-              <span class="sr-only">Carregando o desenvolvimento…</span>
-            </div>
-          }
-        }
       }
 
       <footer class="mt-14 flex flex-col items-center gap-3 text-center">
@@ -163,18 +136,14 @@
           <app-credito-diagnostico class="inline-flex" />
         }
         <p class="max-w-sm text-[13px] leading-snug text-abeto-2">
-          @if (abaAtual() === 'desenvolvimento') {
-            Você vê o uso do Portal do Líder de cada líder. O resultado do diagnóstico continua só do grupo.
-          } @else {
-            Só números do grupo: o resultado e as respostas de cada líder ficam com ele.
-          }
+          Só números do grupo: o resultado e as respostas de cada líder ficam com ele, e o uso do Portal do Líder também.
         </p>
       </footer>
     </main>
 
     <!-- Abas no polegar (celular). -->
     <nav class="abas-rodape sticky bottom-0 z-30 lg:hidden" aria-label="Seções">
-      <div class="grid grid-cols-3" role="tablist">
+      <div class="grid grid-cols-2" role="tablist">
         <button type="button" role="tab" class="aba-rodape" [attr.aria-selected]="abaAtual() === 'participacao'" (click)="trocarAba('participacao')">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <circle cx="9" cy="8" r="3.2" /><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5" stroke-linecap="round" />
@@ -191,13 +160,6 @@
           @if (resultado.value()?.estado === 'AGUARDANDO') {
             <span class="sr-only">(ainda fechado)</span>
           }
-        </button>
-        <button type="button" role="tab" class="aba-rodape" [attr.aria-selected]="abaAtual() === 'desenvolvimento'" (click)="trocarAba('desenvolvimento')">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <path d="M3.5 17.5l5-5 3.5 3 8-8.5" stroke-linecap="round" stroke-linejoin="round" />
-            <path d="M15 7h5v5" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-          Desenvolvimento
         </button>
       </div>
     </nav>

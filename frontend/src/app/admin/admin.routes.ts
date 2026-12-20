@@ -1,8 +1,25 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { Params, Router, Routes } from '@angular/router';
 
 import { exigeLogin, soVisitante } from './acesso/sessao';
 import { AdminLayout } from './admin-layout';
 import { EmpresaLayout } from './empresa/empresa-layout';
+
+/**
+ * Os endereços antigos do Desenvolvimento (a aba de cada empresa e a do Diagnóstico Geral, até 20/12/2026) abrem a
+ * tela única com a empresa já escolhida no filtro, mantendo a seção, o líder e o conteúdo abertos. Os líderes sem
+ * empresa tinham o número do diagnóstico como id; na tela única, o id é o número negativo.
+ */
+function paraODesenvolvimento(empresa: string, queryParams: Params, liderNegativo = false) {
+  const lider = Number(queryParams['lider']);
+  return inject(Router).createUrlTree(['/administrador/desenvolvimento'], {
+    queryParams: {
+      ...queryParams,
+      empresa,
+      ...(liderNegativo && lider > 0 ? { lider: -lider } : {}),
+    },
+  });
+}
 
 export const ROTAS_ADMIN: Routes = [
   {
@@ -36,6 +53,22 @@ export const ROTAS_ADMIN: Routes = [
         title: 'Diagnóstico Geral · Administrador',
         data: { modo: 'geral' },
         loadComponent: () => import('./admin-lista').then((m) => m.AdminLista),
+      },
+      {
+        // O Portal do Líder de todos os líderes numa tela só (?empresa=, ?secao=, ?lider=, ?conteudo=).
+        path: 'desenvolvimento',
+        title: 'Desenvolvimento · Administrador',
+        loadComponent: () =>
+          import('./desenvolvimento/admin-desenvolvimento').then((m) => m.AdminDesenvolvimento),
+      },
+      // Endereços antigos: a aba dos líderes sem empresa e a de cada empresa.
+      {
+        path: 'geral/desenvolvimento',
+        redirectTo: ({ queryParams }) => paraODesenvolvimento('0', queryParams, true),
+      },
+      {
+        path: 'empresas/:id/desenvolvimento',
+        redirectTo: ({ params, queryParams }) => paraODesenvolvimento(params['id'], queryParams),
       },
       {
         path: 'diagnosticos/:id',
@@ -81,13 +114,6 @@ export const ROTAS_ADMIN: Routes = [
             title: 'Resultado · Administrador',
             loadComponent: () =>
               import('./resultado/admin-resultado').then((m) => m.AdminResultado),
-          },
-          {
-            // A aba Desenvolvimento do gestor, só para olhar, com a ficha de verdade de cada líder (?secao=, ?lider=).
-            path: 'desenvolvimento',
-            title: 'Desenvolvimento · Administrador',
-            loadComponent: () =>
-              import('./desenvolvimento/admin-desenvolvimento').then((m) => m.AdminDesenvolvimento),
           },
           {
             // Modo Palco: as palestras na empresa, o telão ao vivo e o resumo anônimo da sala.

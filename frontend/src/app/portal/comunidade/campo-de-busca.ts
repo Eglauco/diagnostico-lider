@@ -21,6 +21,7 @@ import { numero } from '../../compartilhado/formatos';
 import { MANTER_ROLAGEM } from '../../compartilhado/rolagem';
 import { normalizar } from '../catalogo';
 import { Icone } from '../icone';
+import { pertoDaPalavra } from '../texto-achado';
 import { ABRIR_ESCREVER_DE_FORA } from './abrir-escrever';
 import { AvatarDaComunidade } from './avatar-da-comunidade';
 import {
@@ -28,7 +29,6 @@ import {
   ConversaAchada,
   LiderAchado,
   MINIMO,
-  pertoDaPalavra,
   RodaAchada,
 } from './busca-na-comunidade';
 import { CapaDoConteudo } from './capa-do-conteudo';

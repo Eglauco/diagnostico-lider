@@ -1,7 +1,7 @@
 @if (dados(); as c) {
   <header class="cabeca">
-    <p class="j-sobre">{{ c.nomeDoGrupo }}</p>
-    <h1>{{ c.ligado ? 'Ranking de ' + c.mes : 'Seus pontos de ' + c.mes }}</h1>
+    <p class="j-sobre">Um ranking para todos os líderes</p>
+    <h1>Ranking de {{ c.mes }}</h1>
     <p class="cabeca-texto">{{ cabecaTexto() }}</p>
     <button
       type="button"
@@ -12,11 +12,11 @@
     </button>
   </header>
 
-  <div class="grade" [class.desligado]="!c.ligado">
+  <div class="grade">
     <div class="coluna c1">
-      <!-- Você: a posição (ou só os pontos, com o ranking desligado), a curva do mês e o próximo passo. -->
+      <!-- Você: a posição (ou só os pontos, para a equipe), a curva do mês e o próximo passo. -->
       <section class="j-cartao voce" [class.no-top]="noTop()" aria-labelledby="voce-titulo">
-        <h2 id="voce-titulo" class="j-sobre">{{ c.ligado ? 'Sua posição' : 'Seus pontos' }}</h2>
+        <h2 id="voce-titulo" class="j-sobre">Sua posição</h2>
         @if (c.voce; as v) {
           <div class="placar">
             <app-avatar-do-ranking class="placar-avatar" [lider]="eu()" [tamanho]="56" />
@@ -57,7 +57,7 @@
             class="curva"
             [acumulado]="c.acumulado"
             [diasNoMes]="c.diasNoMes"
-            [corte]="c.ligado ? c.corte : null"
+            [corte]="c.corte"
             [mesCurto]="c.mesCurto"
           />
         } @else {
@@ -224,79 +224,87 @@
       </section>
     </div>
 
-    @if (c.ligado) {
-      <div class="coluna c2">
-        <!-- O Top 10: o pódio, do 4º ao 10º, e você embaixo se estiver fora. -->
-        <section class="j-cartao top" aria-labelledby="top-titulo">
-          <h2 id="top-titulo" class="j-sobre">Top 10 de {{ c.mes }}</h2>
-          <p class="j-titulo">{{ c.nomeDoGrupo }}</p>
+    <div class="coluna c2">
+      <!-- O Top 10: o pódio, do 4º ao 10º, e você embaixo se estiver fora. -->
+      <section class="j-cartao top" aria-labelledby="top-titulo">
+        <h2 id="top-titulo" class="j-sobre">Top 10 de {{ c.mes }}</h2>
+        <p class="j-titulo">Todos os líderes do portal</p>
 
-          @if (top().length) {
-            <ol class="podio">
-              @for (l of podio(); track l.posicao) {
-                <li [class]="'lugar-' + l.posicao" [class.voce]="l.voce">
-                  <span class="podio-avatar">
-                    <app-avatar-do-ranking [lider]="l" [tamanho]="l.posicao === 1 ? 72 : 56" />
-                    <span class="medalha" aria-hidden="true">{{ l.posicao }}</span>
-                  </span>
-                  <span class="podio-nome">
-                    <span class="sr-only">{{ l.posicao }}º lugar: </span
-                    ><span class="corta" [attr.title]="l.nome">{{ l.nome }}</span>
+        @if (top().length) {
+          <ol class="podio">
+            @for (l of podio(); track l.posicao) {
+              <li [class]="'lugar-' + l.posicao" [class.voce]="l.voce">
+                <span class="podio-avatar">
+                  <app-avatar-do-ranking [lider]="l" [tamanho]="l.posicao === 1 ? 72 : 56" />
+                  <span class="medalha" aria-hidden="true">{{ l.posicao }}</span>
+                </span>
+                <span class="podio-nome">
+                  <span class="sr-only">{{ l.posicao }}º lugar: </span
+                  ><span class="corta" [attr.title]="l.nome">{{ l.nome }}</span>
+                  @if (l.voce) {
+                    <span class="voce-tag">você</span>
+                  }
+                  @if (l.empresa) {
+                    <span class="empresa-do-lider corta" [attr.title]="l.empresa"
+                      ><span class="sr-only">, </span>{{ l.empresa }}</span
+                    >
+                  }
+                </span>
+                <span class="podio-pontos">{{ fmt(l.pontos) }} pontos</span>
+                <span class="degrau" aria-hidden="true"></span>
+              </li>
+            }
+          </ol>
+
+          @if (resto().length) {
+            <ol class="lista" start="4">
+              @for (l of resto(); track l.posicao) {
+                <li [class.voce]="l.voce">
+                  <span class="lista-posicao">{{ l.posicao }}º</span>
+                  <app-avatar-do-ranking [lider]="l" [tamanho]="36" />
+                  <span class="lista-nome">
+                    <span class="corta" [attr.title]="l.nome">{{ l.nome }}</span>
                     @if (l.voce) {
                       <span class="voce-tag">você</span>
                     }
+                    @if (l.empresa) {
+                      <span class="empresa-do-lider corta" [attr.title]="l.empresa"
+                        ><span class="sr-only">, </span>{{ l.empresa }}</span
+                      >
+                    }
                   </span>
-                  <span class="podio-pontos">{{ fmt(l.pontos) }} pontos</span>
-                  <span class="degrau" aria-hidden="true"></span>
+                  <span class="lista-pontos"
+                    >{{ fmt(l.pontos) }}<span class="un"> pontos</span></span
+                  >
                 </li>
               }
             </ol>
-
-            @if (resto().length) {
-              <ol class="lista" start="4">
-                @for (l of resto(); track l.posicao) {
-                  <li [class.voce]="l.voce">
-                    <span class="lista-posicao">{{ l.posicao }}º</span>
-                    <app-avatar-do-ranking [lider]="l" [tamanho]="36" />
-                    <span class="lista-nome">
-                      <span class="corta" [attr.title]="l.nome">{{ l.nome }}</span>
-                      @if (l.voce) {
-                        <span class="voce-tag">você</span>
-                      }
-                    </span>
-                    <span class="lista-pontos"
-                      >{{ fmt(l.pontos) }}<span class="un"> pontos</span></span
-                    >
-                  </li>
-                }
-              </ol>
-            }
-          } @else {
-            <p class="lista-fora">
-              Ninguém pontuou ainda em {{ c.mes }}. A primeira aula concluída abre o ranking.
-            </p>
           }
-
-          @if (foraDoTop(); as f) {
-            <p class="entre" aria-hidden="true"><span></span><span></span><span></span></p>
-            <p class="lista-voce">
-              <span class="lista-posicao">{{ fmt(f.posicao) }}º</span>
-              <app-avatar-do-ranking [lider]="eu()" [tamanho]="36" />
-              <span class="lista-nome">Você</span>
-              <span class="lista-pontos">{{ fmt(f.pontos) }}<span class="un"> pontos</span></span>
-            </p>
-          } @else if (!c.voce && top().length) {
-            <p class="lista-fora">Você aparece aqui com o primeiro ponto do mês.</p>
-          }
-
-          <p class="j-quem">
-            <app-icone nome="olho" [tamanho]="16" />
-            Aqui aparecem só o Top 10, com o primeiro nome e a inicial de quem escolheu mostrar. Os
-            pontos de quem está fora dele os outros líderes não veem.
+        } @else {
+          <p class="lista-fora">
+            Ninguém pontuou ainda em {{ c.mes }}. A primeira aula concluída abre o ranking.
           </p>
-        </section>
-      </div>
-    }
+        }
+
+        @if (foraDoTop(); as f) {
+          <p class="entre" aria-hidden="true"><span></span><span></span><span></span></p>
+          <p class="lista-voce">
+            <span class="lista-posicao">{{ fmt(f.posicao) }}º</span>
+            <app-avatar-do-ranking [lider]="eu()" [tamanho]="36" />
+            <span class="lista-nome">Você</span>
+            <span class="lista-pontos">{{ fmt(f.pontos) }}<span class="un"> pontos</span></span>
+          </p>
+        } @else if (!c.voce && top().length) {
+          <p class="lista-fora">Você aparece aqui com o primeiro ponto do mês.</p>
+        }
+
+        <p class="j-quem">
+          <app-icone nome="olho" [tamanho]="16" />
+          Aqui aparecem só o Top 10, com o primeiro nome, a inicial e a empresa de quem escolheu
+          mostrar. Os pontos de quem está fora dele os outros líderes não veem.
+        </p>
+      </section>
+    </div>
 
     <div class="coluna c3">
       <!-- Os créditos: a moeda da Loja, que fica com você. -->
@@ -356,45 +364,43 @@
         </p>
       </section>
 
-      @if (c.ligado) {
-        <!-- Sua participação: o nome no Top 10 e quem vê o quê. -->
-        <section class="j-cartao participa" aria-labelledby="participa-titulo">
-          <h2 id="participa-titulo" class="j-sobre">Sua participação</h2>
-          <label class="chave">
-            <span class="chave-texto">
-              <strong>Mostrar meu nome no Top 10</strong>
-              <span>
-                Desligado, você continua pontuando e vendo a sua posição, mas no Top 10 aparece como
-                "{{ anonimo() }}".
-              </span>
-            </span>
-            <input
-              type="checkbox"
-              role="switch"
-              [checked]="comNome()"
-              [disabled]="salvandoNome()"
-              (change)="escolherNome($any($event.target).checked)"
-            />
-          </label>
-          @if (erroDoNome(); as erro) {
-            <p class="erro-nome" role="alert">
-              <app-icone nome="alerta" [tamanho]="16" />{{ erro }}
-            </p>
-          }
-          <p class="j-quem">
-            <app-icone nome="olho" [tamanho]="16" />
-            {{ quemVe() }}
+      <!-- Sua participação: o nome (e a empresa) no Top 10 e quem vê o quê. -->
+      <section class="j-cartao participa" aria-labelledby="participa-titulo">
+        <h2 id="participa-titulo" class="j-sobre">Sua participação</h2>
+        <label class="chave">
+          <span class="chave-texto">
+            <strong>Mostrar meu nome no Top 10</strong>
+            <span>{{ textoDoNome() }}</span>
+          </span>
+          <input
+            type="checkbox"
+            role="switch"
+            [checked]="comNome()"
+            [disabled]="salvandoNome()"
+            (change)="escolherNome($any($event.target).checked)"
+          />
+        </label>
+        @if (erroDoNome(); as erro) {
+          <p class="erro-nome" role="alert">
+            <app-icone nome="alerta" [tamanho]="16" />{{ erro }}
           </p>
-        </section>
-      }
+        }
+        @if (c.empresa) {
+          <a class="j-link empresa-link" routerLink="/portal-lider/meu-perfil">
+            {{ c.empresaVisivel ? 'Esconder a minha empresa' : 'Mostrar a minha empresa' }}
+            <app-icone nome="seta-direita" [tamanho]="18" />
+          </a>
+        }
+        <p class="j-quem">
+          <app-icone nome="olho" [tamanho]="16" />
+          {{ quemVe }}
+        </p>
+      </section>
     </div>
   </div>
 
   <app-como-funciona-dialogo
     #regras
-    [grupo]="c.grupo"
-    [nomeDoGrupo]="c.nomeDoGrupo"
-    [ligado]="c.ligado"
     [valores]="c.regras"
     [mes]="c.mes"
     [diasNoMes]="c.diasNoMes"

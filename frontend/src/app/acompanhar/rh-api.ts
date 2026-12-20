@@ -50,6 +50,11 @@ export interface LiderRh {
   origem: 'PLANILHA' | 'MANUAL' | 'LINK';
   /** Já respondeu e começou de novo (respondidas e perguntas são da tentativa nova). */
   respondendoDeNovo: boolean;
+  /** Só nos líderes sem empresa: a empresa que o líder digitou no diagnóstico (texto livre; null se deixou em branco). */
+  empresaDigitada?: string | null;
+  /** Só no Desenvolvimento do painel (todos os líderes): a empresa de onde o líder veio (null: sem empresa). */
+  empresaId?: number | null;
+  empresa?: string | null;
 }
 
 export interface GrupoRh {

@@ -81,7 +81,6 @@ const LIMITE_DA_NOTA = 500;
             }}
           </span>
         }
-        <span class="tag">{{ d.comunidade }}</span>
         <span>{{
           d.pessoas === 1 ? '1 pessoa denunciou' : numero(d.pessoas) + ' pessoas denunciaram'
         }}</span>

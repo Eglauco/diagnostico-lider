@@ -1,52 +1,101 @@
 @let r = dados.resumo();
 @let h = dados.horarios();
-<div class="grid gap-8 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start xl:grid-cols-[minmax(0,1fr)_440px]">
+<div
+  class="grid gap-8 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_400px] lg:items-start xl:grid-cols-[minmax(0,1fr)_440px]"
+>
   <!-- Onde os líderes param: um conteúdo por cartão; tocar abre o painel do conteúdo (aula a aula, cada líder, as avaliações e o relatório). -->
   <section aria-labelledby="titulo-param">
     <h2 id="titulo-param" class="titulo-secao">Onde os líderes param</h2>
     <p class="texto-apoio mt-1">
-      Cada conteúdo que o time começou: quantos concluíram, a aula em que mais param e quantos gostaram. Abra um conteúdo para ver aula a aula, cada líder e as
-      avaliações.
+      Cada conteúdo que o {{ dados.time() }} começou: quantos concluíram, a aula em que mais param e
+      quantos gostaram. Abra um conteúdo para ver aula a aula, cada líder e as avaliações.
     </p>
     <!-- A partir de 1.280 px, dois conteúdos por linha: o cartão não vira uma faixa de 900 px. -->
     <ul class="mt-4 space-y-3 xl:grid xl:grid-cols-2 xl:gap-3 xl:space-y-0">
       @for (t of dados.conteudos(); track t.titulo.id; let i = $index) {
         <li class="cartao overflow-hidden surgir" [style.--i]="i">
-          <button type="button" class="trilha-resumo trilha-botao" (click)="dados.abrirConteudo(t.titulo.id)">
-            <ng-container [ngTemplateOutlet]="resumoDoConteudo" [ngTemplateOutletContext]="{ $implicit: t }" />
-            <svg class="mt-1 shrink-0 self-center text-abeto-3" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+          <button
+            type="button"
+            class="trilha-resumo trilha-botao"
+            (click)="dados.abrirConteudo(t.titulo.id)"
+          >
+            <ng-container
+              [ngTemplateOutlet]="resumoDoConteudo"
+              [ngTemplateOutletContext]="{ $implicit: t }"
+            />
+            <svg
+              class="mt-1 shrink-0 self-center text-abeto-3"
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.2"
+              aria-hidden="true"
+            >
               <path d="M9 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" />
             </svg>
           </button>
         </li>
       } @empty {
-        <li class="cartao px-5 py-8 text-center text-[15px] text-abeto-2 xl:col-span-2">Quando os líderes começarem os conteúdos, eles aparecem aqui.</li>
+        <li class="cartao px-5 py-8 text-center text-[15px] text-abeto-2 xl:col-span-2">
+          Quando os líderes começarem os conteúdos, eles aparecem aqui.
+        </li>
       }
     </ul>
   </section>
 
   <!-- O resumo de um conteúdo no cartão: a categoria em cima do nome, quantos começaram e concluíram, quantos gostaram e onde param. -->
   <ng-template #resumoDoConteudo let-t>
-    <img [ngSrc]="t.titulo.foto + '?ar=16:9'" width="88" height="50" alt="" class="mt-0.5 block shrink-0 self-start rounded-lg bg-abeto/10 object-cover" />
+    <img
+      [ngSrc]="t.titulo.foto + '?ar=16:9'"
+      width="88"
+      height="50"
+      alt=""
+      class="mt-0.5 block shrink-0 self-start rounded-lg bg-abeto/10 object-cover"
+    />
     <span class="min-w-0 flex-1">
       <span class="categoria-do-conteudo">{{ t.categoria.nome }}</span>
       <span class="block text-[15.5px] leading-snug font-semibold">{{ t.titulo.nome }}</span>
       <span class="mt-0.5 flex flex-wrap items-center gap-x-2 text-[13px] text-abeto-2">
-        <span>{{ t.comecaram === 1 ? '1 começou' : (t.comecaram | number) + ' começaram' }}&nbsp;· <span class="whitespace-nowrap">{{ t.concluiram === 1 ? '1 concluiu' : (t.concluiram | number) + ' concluíram' }}</span></span>
+        <span
+          >{{ t.comecaram === 1 ? '1 começou' : (t.comecaram | number) + ' começaram' }}&nbsp;·
+          <span class="whitespace-nowrap">{{
+            t.concluiram === 1 ? '1 concluiu' : (t.concluiram | number) + ' concluíram'
+          }}</span></span
+        >
         @if (t.gostaram !== null) {
-          <span class="inline-flex items-center gap-1 font-semibold text-abeto" [attr.aria-label]="porcentagem(t.gostaram) + ' gostaram, em ' + (t.avaliacoes === 1 ? '1 avaliação' : t.avaliacoes + ' avaliações')">
-            <app-icone-dev class="text-[#1F8A5B]" nome="polegar" [tamanho]="14" [traco]="2.2" />{{ porcentagem(t.gostaram) }} gostaram
+          <span
+            class="inline-flex items-center gap-1 font-semibold text-abeto"
+            [attr.aria-label]="
+              porcentagem(t.gostaram) +
+              ' gostaram, em ' +
+              (t.avaliacoes === 1 ? '1 avaliação' : t.avaliacoes + ' avaliações')
+            "
+          >
+            <app-icone-dev class="text-[#1F8A5B]" nome="polegar" [tamanho]="14" [traco]="2.2" />{{
+              porcentagem(t.gostaram)
+            }}
+            gostaram
           </span>
         }
       </span>
-      <span class="trilho mt-2 block" aria-hidden="true"><span [style.width.%]="t.comecaram ? (t.concluiram / t.comecaram) * 100 : 0"></span></span>
+      <span class="trilho mt-2 block" aria-hidden="true"
+        ><span [style.width.%]="t.comecaram ? (t.concluiram / t.comecaram) * 100 : 0"></span
+      ></span>
       @if (t.ondeParam; as o) {
         <span class="mt-2 block text-[13.5px] leading-snug">
           @if (o.rotulo) {
-            <strong class="font-semibold">{{ o.quantos === 1 ? '1 parou' : (o.quantos | number) + ' pararam' }} {{ naAula(o.rotulo) }}</strong>
+            <strong class="font-semibold"
+              >{{ o.quantos === 1 ? '1 parou' : (o.quantos | number) + ' pararam' }}
+              {{ naAula(o.rotulo) }}</strong
+            >
             <span class="text-abeto-2">: {{ o.aula }}</span>
           } @else {
-            <strong class="font-semibold">{{ o.quantos === 1 ? '1 parou' : (o.quantos | number) + ' pararam' }} antes do fim</strong>
+            <strong class="font-semibold"
+              >{{ o.quantos === 1 ? '1 parou' : (o.quantos | number) + ' pararam' }} antes do
+              fim</strong
+            >
           }
         </span>
       }
@@ -55,35 +104,62 @@
 
   <div class="space-y-4">
     <article class="cartao p-5 lg:p-6" aria-labelledby="titulo-assiste">
-      <p class="sobretitulo">O que o time assiste · {{ dados.periodo() }} dias</p>
+      <p class="sobretitulo">O que o {{ dados.time() }} assiste · {{ dados.periodo() }} dias</p>
       <h3 id="titulo-assiste" class="titulo-cartao mt-1">Os mais assistidos</h3>
       <!-- Cada um abre o painel do conteúdo, como os cartões de "Onde os líderes param". -->
       <ol class="mt-3 space-y-1">
         @for (m of r.maisAssistidos; track m.titulo.id) {
           <li>
             <button type="button" class="mais-assistido" (click)="dados.abrirConteudo(m.titulo.id)">
-              <img [ngSrc]="m.titulo.foto + '?ar=16:9'" width="72" height="41" alt="" class="block shrink-0 rounded-lg bg-abeto/10 object-cover" />
+              <img
+                [ngSrc]="m.titulo.foto + '?ar=16:9'"
+                width="72"
+                height="41"
+                alt=""
+                class="block shrink-0 rounded-lg bg-abeto/10 object-cover"
+              />
               <span class="block min-w-0 flex-1">
                 <span class="flex items-baseline justify-between gap-2">
-                  <span class="line-clamp-2 text-[14.5px] leading-snug font-semibold">{{ m.titulo.nome }}</span>
-                  <span class="shrink-0 text-[13px] text-abeto-2">{{ formatarLideres(m.lideres) }}</span>
+                  <span class="line-clamp-2 text-[14.5px] leading-snug font-semibold">{{
+                    m.titulo.nome
+                  }}</span>
+                  <span class="shrink-0 text-[13px] text-abeto-2">{{
+                    formatarLideres(m.lideres)
+                  }}</span>
                 </span>
-                <span class="trilho mt-1.5 block" aria-hidden="true"><span [style.width.%]="(m.lideres / maisAssistido()) * 100"></span></span>
+                <span class="trilho mt-1.5 block" aria-hidden="true"
+                  ><span [style.width.%]="(m.lideres / maisAssistido()) * 100"></span
+                ></span>
               </span>
-              <svg class="shrink-0 text-abeto-3" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+              <svg
+                class="shrink-0 text-abeto-3"
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                aria-hidden="true"
+              >
                 <path d="M9 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" />
               </svg>
             </button>
           </li>
         } @empty {
-          <li class="text-[14.5px] text-abeto-2">Ninguém assistiu nos últimos {{ dados.periodo() }} dias.</li>
+          <li class="text-[14.5px] text-abeto-2">
+            Ninguém assistiu nos últimos {{ dados.periodo() }} dias.
+          </li>
         }
       </ol>
     </article>
 
     <article class="cartao p-5 lg:p-6" aria-labelledby="titulo-dimensao">
-      <p class="sobretitulo">O que o time assistiu, por dimensão · {{ dados.periodo() }} dias</p>
-      <h3 id="titulo-dimensao" class="titulo-cartao mt-1">{{ dados.dimensaoFraca() }} é o ponto mais frágil</h3>
+      <p class="sobretitulo">
+        O que o {{ dados.time() }} assistiu, por dimensão · {{ dados.periodo() }} dias
+      </p>
+      <h3 id="titulo-dimensao" class="titulo-cartao mt-1">
+        {{ dados.dimensaoFraca() }} é o ponto mais frágil
+      </h3>
       <ul class="mt-4 space-y-3">
         @for (d of r.porDimensao; track d.nome) {
           <li>
@@ -91,34 +167,57 @@
               <span class="font-semibold">
                 {{ d.nome }}
                 @if (d.nome === dados.dimensaoFraca()) {
-                  <span class="ml-1 text-[12.5px] font-semibold text-[#A52B40]">a mais frágil do grupo</span>
+                  <span class="ml-1 text-[12.5px] font-semibold text-[#A52B40]"
+                    >a mais frágil do grupo</span
+                  >
                 }
               </span>
               <strong class="tabular-nums">{{ porcentagem(d.parte) }}</strong>
             </div>
             <div class="trilho mt-1.5" aria-hidden="true">
-              <span [style.width.%]="d.parte * 100" [style.background]="d.nome === dados.dimensaoFraca() ? 'var(--color-acao)' : 'var(--color-abeto-3)'"></span>
+              <span
+                [style.width.%]="d.parte * 100"
+                [style.background]="
+                  d.nome === dados.dimensaoFraca() ? 'var(--color-acao)' : 'var(--color-abeto-3)'
+                "
+              ></span>
             </div>
           </li>
         }
       </ul>
-      @if (!dados.doPainel()) {
-        <button type="button" class="botao-leve mt-5" (click)="dados.indicar(dados.evolucoes())">Indicar um conteúdo de {{ dados.dimensaoFraca() }}</button>
-      }
+      <button type="button" class="botao-leve mt-5" (click)="dados.indicar(dados.evolucoes())">
+        Indicar um conteúdo de {{ dados.dimensaoFraca() }}
+      </button>
     </article>
   </div>
 </div>
 
 <div class="mt-10 grid gap-4 grid-cols-[minmax(0,1fr)] lg:grid-cols-2 lg:gap-6">
-  <!-- Quando o time estuda: dia da semana por horário (um tom só, do claro ao escuro). -->
+  <!-- Quando o grupo estuda: dia da semana por horário (um tom só, do claro ao escuro). -->
   <article class="cartao p-5 lg:p-6" aria-labelledby="titulo-horarios">
     <p class="sobretitulo">Horários de estudo · {{ dados.periodo() }} dias</p>
-    <h3 id="titulo-horarios" class="titulo-cartao mt-1">{{ h.minutos ? 'O time estuda mais ' + pico() : 'Sem aulas assistidas no período' }}</h3>
-    <p class="texto-apoio mt-1">Bom horário para a próxima mentoria ao vivo e para os lembretes.</p>
+    <h3 id="titulo-horarios" class="titulo-cartao mt-1">
+      {{
+        h.minutos
+          ? 'O ' + dados.time() + ' estuda mais ' + pico()
+          : 'Sem aulas assistidas no período'
+      }}
+    </h3>
+    <p class="texto-apoio mt-1">Bom horário para mandar os lembretes.</p>
 
     <div class="mapa-horas mt-5">
       <table>
-        <caption class="sr-only">Tempo assistido pelo time por dia da semana e horário, nos últimos {{ dados.periodo() }} dias</caption>
+        <caption class="sr-only">
+          Tempo assistido pelo
+          {{
+            dados.time()
+          }}
+          por dia da semana e horário, nos últimos
+          {{
+            dados.periodo()
+          }}
+          dias
+        </caption>
         <thead>
           <tr>
             <td></td>
@@ -146,7 +245,10 @@
                     <span class="sr-only">{{ dias[d] }}, {{ blocos[b] }}: {{ horas(v) }}</span>
                     @let ativa = celulaAtiva();
                     @if (ativa && ativa.dia === d && ativa.bloco === b) {
-                      <span class="dica-hora" aria-hidden="true"><strong>{{ horas(v) }}</strong>{{ dias[d] }}, {{ blocos[b] }}</span>
+                      <span class="dica-hora" aria-hidden="true"
+                        ><strong>{{ horas(v) }}</strong
+                        >{{ dias[d] }}, {{ blocos[b] }}</span
+                      >
                     }
                   </span>
                 </td>
@@ -162,7 +264,13 @@
 
     <h4 class="mt-6 text-[15px] font-semibold">Onde assistem</h4>
     @if (h.minutos) {
-      <div class="aparelhos mt-3" role="img" [attr.aria-label]="'No celular ' + porcentagem(h.celular) + ', no computador ' + porcentagem(h.computador)">
+      <div
+        class="aparelhos mt-3"
+        role="img"
+        [attr.aria-label]="
+          'No celular ' + porcentagem(h.celular) + ', no computador ' + porcentagem(h.computador)
+        "
+      >
         <span [style.flex-grow]="h.celular" class="bg-abeto">
           <app-icone-dev nome="celular" [tamanho]="15" /> {{ porcentagem(h.celular) }}
         </span>
@@ -171,13 +279,23 @@
         </span>
       </div>
     } @else {
-      <p class="mt-3 text-[14px] text-abeto-2">Aparece quando o time assistir no período.</p>
+      <p class="mt-3 text-[14px] text-abeto-2">
+        Aparece quando o {{ dados.time() }} assistir no período.
+      </p>
     }
     <p class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-abeto-2">
-      <span class="inline-flex items-center gap-1.5"><i class="block size-2.5 rounded-sm bg-abeto" aria-hidden="true"></i>Celular</span>
-      <span class="inline-flex items-center gap-1.5"><i class="block size-2.5 rounded-sm bg-abeto-3" aria-hidden="true"></i>Computador</span>
+      <span class="inline-flex items-center gap-1.5"
+        ><i class="block size-2.5 rounded-sm bg-abeto" aria-hidden="true"></i>Celular</span
+      >
+      <span class="inline-flex items-center gap-1.5"
+        ><i class="block size-2.5 rounded-sm bg-abeto-3" aria-hidden="true"></i>Computador</span
+      >
       @if (h.sessao !== null) {
-        <span>Cada visita dura {{ h.sessao === 1 ? '1 minuto' : h.sessao + ' minutos' }}, em média{{ h.sessao <= 20 ? ': aulas curtas funcionam' : '' }}.</span>
+        <span
+          >Cada visita dura {{ h.sessao === 1 ? '1 minuto' : h.sessao + ' minutos' }}, em média{{
+            h.sessao <= 20 ? ': aulas curtas funcionam' : ''
+          }}.</span
+        >
       }
     </p>
   </article>
@@ -186,7 +304,13 @@
     <p class="sobretitulo">Últimas 12 semanas</p>
     <h3 id="titulo-atividade" class="titulo-cartao mt-1">Líderes no portal por semana</h3>
     <div class="mt-8">
-      <app-grafico-semanas [valores]="ativosPorSemana()" [formatar]="formatarLideres" [detalhe]="detalheDaSemana" [altura]="150" descricao="Líderes que entraram no portal por semana, nas últimas 12 semanas" />
+      <app-grafico-semanas
+        [valores]="ativosPorSemana()"
+        [formatar]="formatarLideres"
+        [detalhe]="detalheDaSemana"
+        [altura]="150"
+        descricao="Líderes que entraram no portal por semana, nas últimas 12 semanas"
+      />
     </div>
   </article>
 </div>

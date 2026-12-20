@@ -1,8 +1,10 @@
 import { numero } from '../../compartilhado/formatos';
 
 /**
- * O ranking e a Loja vistos de fora (o Portal do Gestor e o painel do administrador): os contratos da
- * API (espelham a seção "o acompanhamento" de LojaDtos no backend) e os nomes que as telas mostram.
+ * O ranking e a Loja vistos do painel do administrador: os contratos da API (espelham a seção "o
+ * acompanhamento" de LojaDtos no backend) e os nomes que as telas mostram. Desde 19/12/2026 o ranking e a
+ * Loja são um só para todos os líderes (de todas as empresas e os sem empresa): a posição de cada um é a do
+ * ranking de todos, e só a chave geral da Loja abre ou fecha os pedidos.
  */
 
 /** Um mês para escolher: aaaa-mm e o nome ("dezembro de 2026"). */
@@ -14,8 +16,9 @@ export interface MesDoRanking {
 export type TipoDePonto = 'aula' | 'conteudo' | 'avaliacao' | 'certificado';
 
 /**
- * Um líder no ranking do grupo. lider: o id do convite, como na aba Desenvolvimento (nulo nos sem
- * empresa); conta: a conta do portal (nula: ainda não entrou); posicao: nula sem pontos no mês.
+ * Um líder do grupo no ranking de todos. lider: o id do convite, como na aba Desenvolvimento (nulo nos sem
+ * empresa); conta: a conta do portal (nula: ainda não entrou); posicao: a do ranking de todos (nula sem
+ * pontos no mês); empresa: de onde veio (nula: sem empresa).
  */
 export interface LiderNoRanking {
   lider: number | null;
@@ -28,18 +31,23 @@ export interface LiderNoRanking {
   porTipo: Record<TipoDePonto, number>;
   saldo: number;
   trocas: number;
+  empresa: string | null;
 }
 
-/** O ranking de um grupo num mês (empresa 0: os líderes sem empresa). */
+/**
+ * Os líderes de um grupo no ranking de todos, num mês. empresa: o id da empresa, 0 para os sem empresa ou
+ * nulo para todos; geralLigada: a chave geral da Loja (os pedidos); noRanking: quantos pontuaram no ranking
+ * de todos; lideres: quem respondeu o diagnóstico (nos sem empresa e em todos, quem pontuou); pontuaram:
+ * quantos do grupo têm pontos no mês; corte: os pontos do 10º do ranking de todos.
+ */
 export interface RankingDoGrupo {
   grupo: string;
-  empresa: number;
+  empresa: number | null;
   mes: string;
   nomeDoMes: string;
   meses: MesDoRanking[];
-  rankingLigado: boolean;
-  trocasLigadas: boolean;
   geralLigada: boolean;
+  noRanking: number;
   lideres: number;
   comConta: number;
   pontuaram: number;
@@ -58,7 +66,7 @@ export interface LancamentoDoLider {
   pontos: number;
 }
 
-/** Um mês do líder: os pontos e a posição no grupo (nula sem pontos). */
+/** Um mês do líder: os pontos e a posição no ranking de todos (nula sem pontos), entre quantos pontuaram. */
 export interface MesDoLider {
   mes: string;
   nome: string;
@@ -69,7 +77,7 @@ export interface MesDoLider {
 
 export type SituacaoDaTroca = 'aguardando' | 'aberto' | 'concluido' | 'cancelado' | 'recusado';
 
-/** Um pedido de um líder, como a empresa vê: nunca o endereço, a pergunta ou a dedicatória. opcao: só no painel. */
+/** Um pedido de um líder, como o painel acompanha: nunca o endereço, a pergunta ou a dedicatória. */
 export interface TrocaDoLider {
   numero: string;
   feitoEm: string;
@@ -98,6 +106,7 @@ export interface RankingDoLider {
   mes: string;
   nomeDoMes: string;
   meses: MesDoRanking[];
+  /** A posição no ranking de todos (nula sem pontos no mês), entre os participantes (quantos pontuaram). */
   posicao: number | null;
   participantes: number;
   nomeVisivel: boolean;
@@ -109,11 +118,11 @@ export interface RankingDoLider {
   diasNoMes: number;
   historico: MesDoLider[];
   creditos: CreditosETrocas;
-  /** Os pontos do 10º lugar do grupo no mês (nulo com menos de 10 pontuando): a linha tracejada da curva. */
+  /** Os pontos do 10º lugar do ranking de todos no mês (nulo com menos de 10 pontuando): a linha tracejada da curva. */
   corte: number | null;
 }
 
-/** A Loja numa empresa. lider: o id do convite (nulo: quem pediu e já não está na lista da empresa). */
+/** Um líder do grupo na Loja. lider: o id do convite (nulo: quem pediu e já não está na lista do grupo). */
 export interface LiderNaLoja {
   lider: number | null;
   nome: string;
@@ -138,8 +147,8 @@ export interface TrocaNaEmpresa {
   troca: TrocaDoLider;
 }
 
+/** A Loja num grupo (uma empresa ou os sem empresa). geralLigada: a chave geral, que abre os pedidos para todos. */
 export interface LojaDaEmpresa {
-  trocasLigadas: boolean;
   geralLigada: boolean;
   lideresComCreditos: number;
   lideresQueTrocaram: number;
@@ -241,16 +250,16 @@ export function diaDoMes(mes: string, dia: number): string {
 }
 
 /**
- * O que acontece com os pedidos para os líderes do grupo: liberados, fechados pela chave geral ou desligados na
- * empresa. Fechados, os líderes juntam créditos e veem o catálogo, mas não fazem pedidos.
+ * O que acontece com os pedidos para todos os líderes: liberados ou ainda fechados pela chave geral da Loja (a
+ * única desde 19/12/2026). Fechados, os líderes juntam créditos e veem o catálogo, mas não fazem pedidos.
  */
-export function estadoDasTrocas(
-  trocasLigadas: boolean,
-  geralLigada: boolean,
-): { rotulo: string; tom: 'ligado' | 'desligado'; motivo: 'geral' | 'empresa' | null } {
-  if (!geralLigada) return { rotulo: 'Pedidos ainda fechados', tom: 'desligado', motivo: 'geral' };
-  if (!trocasLigadas) return { rotulo: 'Pedidos desligados na empresa', tom: 'desligado', motivo: 'empresa' };
-  return { rotulo: 'Pedidos liberados', tom: 'ligado', motivo: null };
+export function estadoDosPedidos(geralLigada: boolean): {
+  rotulo: string;
+  tom: 'ligado' | 'desligado';
+} {
+  return geralLigada
+    ? { rotulo: 'Pedidos liberados', tom: 'ligado' }
+    : { rotulo: 'Pedidos ainda fechados', tom: 'desligado' };
 }
 
 /** Uma linha do extrato do mês: as aulas do mesmo conteúdo no mesmo dia viram uma linha só. */

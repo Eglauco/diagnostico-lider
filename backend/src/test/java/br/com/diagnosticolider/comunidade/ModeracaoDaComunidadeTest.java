@@ -1,7 +1,7 @@
 package br.com.diagnosticolider.comunidade;
 
 import static br.com.diagnosticolider.comunidade.DadosDeTeste.AGORA;
-import static br.com.diagnosticolider.comunidade.DadosDeTeste.VALE;
+import static br.com.diagnosticolider.comunidade.DadosDeTeste.COMUNIDADE;
 import static br.com.diagnosticolider.comunidade.DadosDeTeste.conversa;
 import static br.com.diagnosticolider.comunidade.DadosDeTeste.denuncia;
 import static br.com.diagnosticolider.comunidade.DadosDeTeste.equipe;
@@ -91,10 +91,10 @@ class ModeracaoDaComunidadeTest {
 
 	private final CatalogoService catalogo = mock(CatalogoService.class);
 
-	private final EntradaNaComunidade entrada = new EntradaNaComunidade(membros, consultas, ranking, empresas, RELOGIO);
+	private final EntradaNaComunidade entrada = new EntradaNaComunidade(membros, consultas, ranking, RELOGIO);
 
 	private final ModeracaoDaComunidade moderacao = new ModeracaoDaComunidade(entrada, consultas, sql, denuncias, contestacoes, plantoes,
-			posts, respostas, membros, catalogo, avisos, plantao, new NomesDasComunidades(empresas), equipe, usuarios);
+			posts, respostas, membros, catalogo, avisos, plantao, new NomesDasComunidades(), equipe, usuarios);
 
 	private final PortalService.Pessoa simone = lider(7, "Simone Cardoso");
 
@@ -105,7 +105,7 @@ class ModeracaoDaComunidadeTest {
 		when(vale.getNome()).thenReturn("Vale Norte");
 		when(ranking.empresaDoLider(anyString())).thenReturn(vale);
 		when(empresas.findAllById(List.of(12L))).thenReturn(List.of(vale));
-		when(membros.findById(7L)).thenReturn(Optional.of(membro(7, "simone-cardoso-ab12", VALE, true)));
+		when(membros.findById(7L)).thenReturn(Optional.of(membro(7, "simone-cardoso-ab12", COMUNIDADE, true)));
 		when(equipe.agora()).thenReturn(new QuemDaEquipe.Autor(5L, "Ana da Equipe"));
 	}
 
@@ -114,7 +114,7 @@ class ModeracaoDaComunidadeTest {
 	@Test
 	void variasPessoasViramUmaDenunciaComOMotivoEOPrazoDoMaisGrave() {
 		Instant t0 = AGORA;
-		DenunciaDaComunidade d = new DenunciaDaComunidade(1L, Alvo.POST, 31L, VALE, 8L, MotivoDaDenuncia.VENDA, "Trecho", t0);
+		DenunciaDaComunidade d = new DenunciaDaComunidade(1L, Alvo.POST, 31L, COMUNIDADE, 8L, MotivoDaDenuncia.VENDA, "Trecho", t0);
 		assertThat(d.getPrazoEm()).isEqualTo(t0.plus(Duration.ofHours(24)));
 
 		// Uma hora depois, assédio: mais grave, o mesmo prazo de 24 horas (conta o mais cedo).
@@ -147,7 +147,7 @@ class ModeracaoDaComunidadeTest {
 		when(posts.findById(31L)).thenReturn(Optional.of(post));
 		DenunciaDaComunidade d = aberta(90L, post, MotivoDaDenuncia.VENDA);
 		when(sql.ocultarPara(7L, "POST", 31L, AGORA)).thenReturn(true);
-		when(sql.abrirDenuncia("POST", 31L, VALE, 8L, MotivoDaDenuncia.VENDA, "Conversa 31", AGORA)).thenReturn(90L);
+		when(sql.abrirDenuncia("POST", 31L, COMUNIDADE, 8L, MotivoDaDenuncia.VENDA, "Conversa 31", AGORA)).thenReturn(90L);
 		when(sql.somarPessoa(90L, 7L, MotivoDaDenuncia.VENDA, "Vende curso no direct.", AGORA)).thenReturn(true);
 		when(sql.pessoas(90L)).thenReturn(1);
 
@@ -166,7 +166,7 @@ class ModeracaoDaComunidadeTest {
 		// Já havia uma denúncia de venda aberta: a de risco de vida soma nela e a torna grave.
 		DenunciaDaComunidade d = aberta(90L, post, MotivoDaDenuncia.VENDA);
 		when(sql.ocultarPara(7L, "POST", 31L, AGORA)).thenReturn(true);
-		when(sql.abrirDenuncia(eq("POST"), eq(31L), eq(VALE), eq(8L), eq(MotivoDaDenuncia.VIDA), anyString(), eq(AGORA))).thenReturn(90L);
+		when(sql.abrirDenuncia(eq("POST"), eq(31L), eq(COMUNIDADE), eq(8L), eq(MotivoDaDenuncia.VIDA), anyString(), eq(AGORA))).thenReturn(90L);
 		when(sql.somarPessoa(90L, 7L, MotivoDaDenuncia.VIDA, null, AGORA)).thenReturn(true);
 		when(sql.pessoas(90L)).thenReturn(2);
 
@@ -177,7 +177,7 @@ class ModeracaoDaComunidadeTest {
 		assertThat(d.getPessoas()).isEqualTo(2);
 		assertThat(post.visivel()).isFalse();
 		assertThat(post.getOcultoPor()).isEqualTo("SISTEMA");
-		verify(plantao).avisar(d, "Comunidade da Vale Norte");
+		verify(plantao).avisar(d, RegrasDaComunidade.TITULO);
 	}
 
 	@Test
@@ -187,7 +187,7 @@ class ModeracaoDaComunidadeTest {
 		when(posts.findById(31L)).thenReturn(Optional.of(post));
 		when(respostas.findById(40L)).thenReturn(Optional.of(r));
 		when(sql.ocultarPara(7L, "RESPOSTA", 40L, AGORA)).thenReturn(true);
-		when(sql.abrirDenuncia(eq("RESPOSTA"), eq(40L), eq(VALE), eq(9L), eq(MotivoDaDenuncia.INTIMO), anyString(), eq(AGORA))).thenReturn(91L);
+		when(sql.abrirDenuncia(eq("RESPOSTA"), eq(40L), eq(COMUNIDADE), eq(9L), eq(MotivoDaDenuncia.INTIMO), anyString(), eq(AGORA))).thenReturn(91L);
 		when(denuncias.travar(91L)).thenReturn(Optional.of(denuncia(91, Alvo.RESPOSTA, 40, 9, MotivoDaDenuncia.INTIMO, 0)));
 		when(sql.somarPessoa(91L, 7L, MotivoDaDenuncia.INTIMO, null, AGORA)).thenReturn(true);
 
@@ -196,7 +196,7 @@ class ModeracaoDaComunidadeTest {
 		assertThat(r.visivel()).isFalse();
 		verify(respostas).flush();
 		verify(consultas).recontarRespostas(31L);
-		verify(plantao).avisar(any(), eq("Comunidade da Vale Norte"));
+		verify(plantao).avisar(any(), eq(RegrasDaComunidade.TITULO));
 	}
 
 	@Test
@@ -244,20 +244,20 @@ class ModeracaoDaComunidadeTest {
 
 	@Test
 	void umPerfilFalsoDenunciadoGuardaONomeEALinhaNoTrecho() {
-		MembroDaComunidade juliana = membro(8, "juliana-rocha-k3f9", VALE, true);
+		MembroDaComunidade juliana = membro(8, "juliana-rocha-k3f9", COMUNIDADE, true);
 		juliana.salvarPerfil("Coordenadora de logística", "", "[]", "[]", null, false, "", AGORA);
 		when(membros.findByCodigo("juliana-rocha-k3f9")).thenReturn(Optional.of(juliana));
 		when(consultas.cartoes(List.of(8L)))
-			.thenReturn(Map.of(8L, new ConsultasDaComunidade.Cartao(8L, "juliana-rocha-k3f9", "Juliana Rocha", "", null, null)));
+			.thenReturn(Map.of(8L, new ConsultasDaComunidade.Cartao(8L, "juliana-rocha-k3f9", "Juliana Rocha", "", null, null, null)));
 		when(sql.ocultarPara(7L, "PERFIL", 8L, AGORA)).thenReturn(true);
-		when(sql.abrirDenuncia("PERFIL", 8L, VALE, 8L, MotivoDaDenuncia.FALSO, "Juliana Rocha · Coordenadora de logística", AGORA))
+		when(sql.abrirDenuncia("PERFIL", 8L, COMUNIDADE, 8L, MotivoDaDenuncia.FALSO, "Juliana Rocha · Coordenadora de logística", AGORA))
 			.thenReturn(92L);
 		when(denuncias.travar(92L)).thenReturn(Optional.of(denuncia(92, Alvo.PERFIL, 8, 8, MotivoDaDenuncia.FALSO, 0)));
 		when(sql.somarPessoa(92L, 7L, MotivoDaDenuncia.FALSO, null, AGORA)).thenReturn(true);
 
 		moderacao.denunciar(simone, new Denunciar("perfil", "juliana-rocha-k3f9", "falso", null));
 
-		verify(sql).abrirDenuncia("PERFIL", 8L, VALE, 8L, MotivoDaDenuncia.FALSO, "Juliana Rocha · Coordenadora de logística", AGORA);
+		verify(sql).abrirDenuncia("PERFIL", 8L, COMUNIDADE, 8L, MotivoDaDenuncia.FALSO, "Juliana Rocha · Coordenadora de logística", AGORA);
 		assertThat(juliana.visivel()).isTrue();
 	}
 
@@ -267,11 +267,11 @@ class ModeracaoDaComunidadeTest {
 	void oQueVoceDenunciouSomeParaVoceNoMuralNoPerfilENosAvisos() {
 		MuralDaComunidade mural = new MuralDaComunidade(entrada, new CartoesDaComunidade(consultas), consultas, posts, respostas, catalogo,
 				avisos);
-		PerfisDaComunidade perfis = new PerfisDaComunidade(entrada, new CartoesDaComunidade(consultas), consultas, membros, posts, empresas,
+		PerfisDaComunidade perfis = new PerfisDaComunidade(entrada, new CartoesDaComunidade(consultas), consultas, membros, posts,
 				mock(CertificadosDoPortal.class), mock(PerfilDoPortal.class), catalogo);
 		when(posts.findById(31L)).thenReturn(Optional.of(conversa(31, 8L, 5)));
 		when(consultas.ocultoPara(7L, "POST", 31L)).thenReturn(true);
-		MembroDaComunidade juliana = membro(8, "juliana-rocha-k3f9", VALE, true);
+		MembroDaComunidade juliana = membro(8, "juliana-rocha-k3f9", COMUNIDADE, true);
 		when(membros.findByCodigo("juliana-rocha-k3f9")).thenReturn(Optional.of(juliana));
 		when(consultas.ocultoPara(7L, "PERFIL", 8L)).thenReturn(true);
 
@@ -279,12 +279,12 @@ class ModeracaoDaComunidadeTest {
 		erro(catchThrowable(() -> perfis.perfil(simone, null, "juliana-rocha-k3f9")), 404, "Este líder não está nesta comunidade.");
 
 		// Um perfil escondido de todos some para os colegas, mas o dono ainda vê o seu.
-		MembroDaComunidade bruno = membro(9, "bruno-carvalho-a1b2", VALE, true);
+		MembroDaComunidade bruno = membro(9, "bruno-carvalho-a1b2", COMUNIDADE, true);
 		bruno.ocultar("MODERACAO", AGORA);
 		when(membros.findByCodigo("bruno-carvalho-a1b2")).thenReturn(Optional.of(bruno));
 		when(membros.findById(9L)).thenReturn(Optional.of(bruno));
 		when(consultas.cartoes(any()))
-			.thenReturn(Map.of(9L, new ConsultasDaComunidade.Cartao(9L, "bruno-carvalho-a1b2", "Bruno Carvalho", "", null, null)));
+			.thenReturn(Map.of(9L, new ConsultasDaComunidade.Cartao(9L, "bruno-carvalho-a1b2", "Bruno Carvalho", "", null, null, null)));
 		erro(catchThrowable(() -> perfis.perfil(simone, null, "bruno-carvalho-a1b2")), 404, "Este líder não está nesta comunidade.");
 		assertThat(perfis.perfil(lider(9, "Bruno Carvalho"), null, "bruno-carvalho-a1b2").membro().codigo()).isEqualTo("bruno-carvalho-a1b2");
 
@@ -294,7 +294,7 @@ class ModeracaoDaComunidadeTest {
 		PostDaComunidade post = conversa(31, 8L, 5);
 		when(consultas.seguidores(31L)).thenReturn(List.of(7L, 9L));
 		when(consultas.quemOcultou("POST", 31L)).thenReturn(java.util.Set.of(7L));
-		when(consultas.naComunidade(java.util.Set.of(8L, 9L), VALE)).thenReturn(java.util.Set.of(8L, 9L));
+		when(consultas.naComunidade(java.util.Set.of(8L, 9L), COMUNIDADE)).thenReturn(java.util.Set.of(8L, 9L));
 		deVerdade.respostaNova(post, 10L);
 		verify(sino).daComunidade(eq(8L), anyString(), anyString(), anyString(), anyString(), any());
 		verify(sino).daComunidade(eq(9L), anyString(), anyString(), anyString(), anyString(), any());
@@ -482,7 +482,7 @@ class ModeracaoDaComunidadeTest {
 		when(posts.findAllById(any())).thenReturn(List.of(post, conversa(32, 8L, 9)));
 		when(catalogo.mapa()).thenReturn(Map.of("delegar-sem-medo", new CatalogoService.ConteudoNoMapa("Delegar sem medo", "Trilha", List.of())));
 		when(consultas.cartoes(List.of(8L, 9L))).thenReturn(Map.of(8L, new ConsultasDaComunidade.Cartao(8L, "juliana-rocha-k3f9", "Juliana Rocha",
-				"", null, null), 9L, new ConsultasDaComunidade.Cartao(9L, "bruno-carvalho-a1b2", "Bruno Carvalho", "", null, null)));
+				"", null, null, null), 9L, new ConsultasDaComunidade.Cartao(9L, "bruno-carvalho-a1b2", "Bruno Carvalho", "", null, null, null)));
 		when(sql.notas(List.of(90L, 91L))).thenReturn(Map.of(91L, List.of("Expôs um colega pelo nome.")));
 
 		List<DenunciaNoPainel> lista = moderacao.denuncias(null);
@@ -494,7 +494,7 @@ class ModeracaoDaComunidadeTest {
 		assertThat(primeira.tipo()).isEqualTo("post");
 		assertThat(primeira.onde()).isEqualTo("em Delegar sem medo");
 		assertThat(primeira.ocultoNaHora()).isTrue();
-		assertThat(primeira.comunidade()).isEqualTo("Comunidade da Vale Norte");
+		assertThat(primeira.comunidade()).isEqualTo(RegrasDaComunidade.TITULO);
 		assertThat(primeira.autor().nome()).isEqualTo("Juliana Rocha");
 		assertThat(primeira.prazo()).isEqualTo(AGORA.minus(Duration.ofHours(1)).plus(Duration.ofHours(2)));
 		assertThat(primeira.situacao()).isEqualTo("aberta");

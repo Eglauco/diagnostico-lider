@@ -1,0 +1,177 @@
+@if (mentores().length) {
+  <section class="pl-busca-mentores" aria-labelledby="pl-busca-mentores-titulo">
+    <h2 id="pl-busca-mentores-titulo" class="pl-busca-titulo">Mentores</h2>
+    <ul class="pl-busca-lista" role="list">
+      @for (m of mentores(); track m.id) {
+        <li>
+          <a class="pl-busca-mentor" [routerLink]="rotaDoMentor(m)">
+            <span class="pl-busca-foto" aria-hidden="true">
+              @if (m.foto) {
+                <img
+                  [ngSrc]="m.foto"
+                  [focoDe]="m.foto"
+                  fill
+                  ngSrcset="240w, 640w"
+                  sizes="56px"
+                  alt=""
+                />
+              } @else {
+                {{ iniciais(m.nome) }}
+              }
+            </span>
+            <span class="pl-busca-texto">
+              <b>{{ m.nome }}</b>
+              <small>{{ m.especialidade || 'Ver a página' }}</small>
+            </span>
+            <app-icone nome="seta-direita" class="pl-busca-seta" [tamanho]="20" [espessura]="2.4" />
+          </a>
+        </li>
+      }
+    </ul>
+  </section>
+}
+
+@if (resultados().length) {
+  <section class="pl-busca-conteudos" aria-labelledby="pl-busca-conteudos-titulo">
+    <div class="pl-busca-topo">
+      <h2 id="pl-busca-conteudos-titulo" class="pl-busca-titulo">
+        Conteúdos <span class="pl-busca-conta">{{ fmt(resultados().length) }}</span>
+      </h2>
+      @if (atalho()) {
+        <p class="pl-busca-atalho">
+          Também em
+          @if (aulas().length) {
+            <button type="button" (click)="irPara('aulas')">
+              {{ contar(aulas().length, 'aula', 'aulas') }}
+            </button>
+          }
+          @if (aulas().length && materiais().length) {
+            e
+          }
+          @if (materiais().length) {
+            <button type="button" (click)="irPara('materiais')">
+              {{ contar(materiais().length, 'material de apoio', 'materiais de apoio') }}
+            </button>
+          }
+        </p>
+      }
+    </div>
+    <p class="pl-busca-sugestoes">
+      Explore títulos relacionados a:
+      @for (tema of temas(); track tema) {
+        <span
+          ><a routerLink="/portal-lider/temas" [queryParams]="{ tema }">{{ tema }}</a></span
+        >
+      }
+    </p>
+    <app-portal-grade [itens]="resultados()" />
+  </section>
+}
+
+@if (aulas().length) {
+  <section #secaoAulas class="pl-busca-secao" aria-labelledby="pl-busca-aulas-titulo">
+    <h2 id="pl-busca-aulas-titulo" class="pl-busca-titulo" tabindex="-1">
+      Aulas <span class="pl-busca-conta">{{ fmt(aulas().length) }}</span>
+    </h2>
+    <ul #listaAulas class="pl-busca-achados" role="list">
+      @for (a of aulasVisiveis(); track a.chave) {
+        <li>
+          <a
+            class="pl-busca-achado"
+            [routerLink]="['/portal-lider/assistir', a.titulo.id]"
+            [queryParams]="{ aula: a.aula.id }"
+          >
+            <span class="pl-busca-capa">
+              <img
+                [ngSrc]="a.foto"
+                [focoDe]="a.titulo.foto"
+                fill
+                sizes="(min-width: 1200px) 12vw, (min-width: 700px) 22vw, 34vw"
+                alt=""
+              />
+              <span class="pl-busca-play" aria-hidden="true"
+                ><app-icone nome="play" [tamanho]="18"
+              /></span>
+              @if (a.aula.minutos) {
+                <span class="pl-busca-duracao">{{ a.aula.minutos }} min</span>
+              }
+            </span>
+            <span class="pl-busca-achado-texto">
+              <small class="pl-busca-onde">{{ a.onde }}</small>
+              <b class="pl-busca-nome"><app-texto-marcado [pedacos]="a.nome" /></b>
+              @if (a.aula.resumo) {
+                <span class="pl-busca-resumo"><app-texto-marcado [pedacos]="a.resumo" /></span>
+              }
+            </span>
+          </a>
+        </li>
+      }
+    </ul>
+    @if (aulas().length > primeiras && !todasAsAulas()) {
+      <button type="button" class="pl-busca-mais" (click)="verTodas('aulas', listaAulas)">
+        Ver todas as {{ fmt(aulas().length) }} aulas
+      </button>
+    }
+  </section>
+}
+
+@if (materiais().length) {
+  <section #secaoMateriais class="pl-busca-secao" aria-labelledby="pl-busca-materiais-titulo">
+    <h2 id="pl-busca-materiais-titulo" class="pl-busca-titulo" tabindex="-1">
+      Materiais de apoio <span class="pl-busca-conta">{{ fmt(materiais().length) }}</span>
+    </h2>
+    <ul #listaMateriais class="pl-busca-achados" role="list">
+      @for (m of materiaisVisiveis(); track m.material.url) {
+        <li>
+          <a
+            class="pl-busca-achado pl-busca-material"
+            [href]="m.material.url"
+            target="_blank"
+            rel="noopener"
+            [attr.aria-label]="m.rotulo"
+          >
+            <span class="pl-busca-formato" [attr.data-formato]="m.formato" aria-hidden="true">{{
+              m.sigla
+            }}</span>
+            <span class="pl-busca-achado-texto">
+              <small class="pl-busca-onde">{{ m.onde }}</small>
+              <b class="pl-busca-nome"><app-texto-marcado [pedacos]="m.nome" /></b>
+              <span class="pl-busca-resumo">{{ m.detalhe }}</span>
+            </span>
+            <app-icone nome="baixar" class="pl-busca-baixar" [tamanho]="20" />
+          </a>
+        </li>
+      }
+    </ul>
+    @if (materiais().length > primeiras && !todosOsMateriais()) {
+      <button type="button" class="pl-busca-mais" (click)="verTodas('materiais', listaMateriais)">
+        Ver todos os {{ fmt(materiais().length) }} materiais de apoio
+      </button>
+    }
+  </section>
+}
+
+@if (nada()) {
+  <div class="pl-sem-resultado" role="status">
+    <p>Sua busca por "{{ q() }}" não encontrou nenhum título, aula ou material de apoio.</p>
+    <p>Sugestões:</p>
+    <ul>
+      <li>Tente outras palavras.</li>
+      <li>Busque por um tema, como Comunicação ou Carreira.</li>
+      <li>Busque pelo nome de quem ensina, como Alê Prates.</li>
+      <li>Busque pelo nome de uma aula ou de um material de apoio.</li>
+    </ul>
+  </div>
+}
+
+@if (q()?.trim()) {
+  <p class="pl-busca-comunidade">
+    <app-icone nome="pessoas" [tamanho]="20" />
+    <span>
+      Procurando um colega ou uma conversa?
+      <a routerLink="/portal-lider/comunidade/busca" [queryParams]="{ q: q()?.trim() }"
+        >Buscar "{{ q()?.trim() }}" na comunidade</a
+      >
+    </span>
+  </p>
+}

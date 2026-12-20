@@ -1,7 +1,6 @@
 /**
- * Os tipos do painel da Comunidade como a API os manda (/api/admin/comunidade): ids como texto, datas em ISO-8601. Cada
- * empresa tem a sua comunidade e os líderes sem empresa têm a Comunidade aberta; `comunidade` chega já como o título
- * ("Comunidade da Vale Norte", "Comunidade aberta").
+ * Os tipos do painel da Comunidade como a API os manda (/api/admin/comunidade): ids como texto, datas em ISO-8601. Desde
+ * 19/12/2026 há uma só comunidade, a de todos os líderes; `comunidade` ainda chega com o título dela.
  */
 
 // ——— Perguntas ao mentor: a fila ———
@@ -155,9 +154,9 @@ export function nomeDoAutor(autor: ContestacaoNoPainel['autor'] | null | undefin
   return typeof autor === 'string' ? autor : autor.nome;
 }
 
-/** "na Comunidade aberta" ou "na Comunidade da Vale Norte" (o título já vem com "Comunidade"). */
-export function naComunidade(comunidade: string): string {
-  return comunidade ? `na ${comunidade}` : 'na comunidade';
+/** Onde o post fica: há uma só comunidade, a de todos os líderes do portal. */
+export function naComunidade(_comunidade?: string): string {
+  return 'na comunidade';
 }
 
 /** "1 h 20 min", "45 min", "22 h": um tempo em minutos. */

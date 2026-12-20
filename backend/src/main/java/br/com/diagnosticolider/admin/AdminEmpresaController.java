@@ -32,8 +32,6 @@ import br.com.diagnosticolider.admin.EmpresaDtos.EmpresaResumo;
 import br.com.diagnosticolider.admin.EmpresaDtos.FocoFundo;
 import br.com.diagnosticolider.admin.EmpresaDtos.NovaEmpresa;
 import br.com.diagnosticolider.admin.EmpresaDtos.PreviaTema;
-import br.com.diagnosticolider.admin.EmpresaDtos.RankingDaEmpresa;
-import br.com.diagnosticolider.admin.EmpresaDtos.TrocasDaEmpresa;
 import br.com.diagnosticolider.empresa.FotoDeFundoService;
 import br.com.diagnosticolider.empresa.LogomarcaService;
 import br.com.diagnosticolider.relatorio.RelatorioEmpresaDados;
@@ -83,17 +81,6 @@ class AdminEmpresaController {
 	@PutMapping("/{id}")
 	EmpresaDetalhe editar(@PathVariable Long id, @RequestBody @Validated EditarEmpresa pedido) {
 		return service.editar(id, pedido);
-	}
-
-	/** O ranking dos líderes da empresa no Portal do Líder (começa desligado). */
-	@PutMapping("/{id}/ranking")
-	EmpresaDetalhe ligarRanking(@PathVariable Long id, @RequestBody RankingDaEmpresa pedido) {
-		return service.ligarRanking(id, pedido.ligado());
-	}
-
-	@PutMapping("/{id}/trocas")
-	EmpresaDetalhe ligarTrocas(@PathVariable Long id, @RequestBody TrocasDaEmpresa pedido) {
-		return service.ligarTrocas(id, pedido.ligadas());
 	}
 
 	/** Logomarca: o painel envia um PNG já preparado (reduzido e sem bordas sobrando). */

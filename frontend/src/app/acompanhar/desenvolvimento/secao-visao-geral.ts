@@ -2,15 +2,15 @@ import { DecimalPipe } from '@angular/common';
 import { Component, computed, DestroyRef, DOCUMENT, inject, signal } from '@angular/core';
 
 import { numero } from '../../compartilhado/formatos';
-import { Secao } from './copiloto';
 import { DadosDaAba } from './dados-da-aba';
-import { dataPorExtenso } from './dados-time';
 import { IconeDev } from './icone-dev';
 import { horas, porcentagem, SITUACOES, variacao } from './situacoes';
 
 /**
- * Visão geral: o copiloto (o resumo do mês, as próximas ações já com o botão e as perguntas prontas),
- * a janela do Portal do Líder (quantos entraram no período e o funil) e um atalho para cada seção.
+ * Visão geral: o copiloto (o resumo do mês, as próximas ações já com o botão e as perguntas prontas) e
+ * a janela do Portal do Líder (quantos entraram no período e o funil). Nos líderes sem empresa, também
+ * de onde eles vêm (a empresa que cada um digitou). Os atalhos para Metas e PDI, Engajamento e Impacto
+ * saíram com essas seções de exemplo (19/12/2026): a navegação da aba já leva às outras.
  */
 @Component({
   selector: 'app-secao-visao-geral',
@@ -57,79 +57,25 @@ export class SecaoVisaoGeral {
     ];
   });
 
-  /** Um atalho para cada seção, com o número que mais importa nela agora. */
-  protected readonly atalhos = computed<
-    {
-      secao: Secao;
-      nome: string;
-      numero: string;
-      texto: string;
-      detalhe: string;
-      exemplo?: boolean;
-    }[]
-  >(() => {
-    const conteudos = this.dados.conteudos();
-    const comecaram = conteudos.reduce((t, x) => t + x.comecaram, 0);
-    const concluiram = conteudos.reduce((t, x) => t + x.concluiram, 0);
-    const meta = this.dados.meta();
-    const pdi = this.dados.pdi();
-    const proxima = this.dados
-      .agenda()
-      .filter((a) => a.m.emDias >= 0)
-      .sort((a, b) => a.m.emDias - b.m.emDias)[0];
-    const primeiro = this.dados.ranking()[0];
-    const avaliacoes = this.dados.avaliacoes();
-    return [
-      {
-        secao: 'conteudos',
-        nome: 'Conteúdos',
-        numero: comecaram ? porcentagem(concluiram / comecaram) : '—',
-        texto: 'dos conteúdos começados já foram concluídos',
-        detalhe: conteudos[0]
-          ? `O mais feito: ${conteudos[0].titulo.nome}`
-          : 'Nenhum conteúdo começado',
-      },
-      {
-        secao: 'metas',
-        nome: 'Metas e PDI',
-        exemplo: true,
-        numero: `${numero(meta.bateram)}/${numero(meta.total)}`,
-        texto: `bateram a meta de ${horas(this.dados.metaMinutos())} no mês`,
-        detalhe:
-          pdi.atrasadas === 1
-            ? '1 ação de PDI atrasada'
-            : `${numero(pdi.atrasadas)} ações de PDI atrasadas`,
-      },
-      {
-        secao: 'engajamento',
-        nome: 'Engajamento',
-        exemplo: true,
-        numero: proxima ? numero(proxima.inscritos.length) : '—',
-        texto: proxima
-          ? `inscritos na mentoria de ${dataPorExtenso(proxima.m.emDias)}`
-          : 'sem mentoria marcada',
-        detalhe: primeiro
-          ? `${primeiro.e.lider.nome.split(' ')[0]} lidera o ranking`
-          : 'Ranking vazio',
-      },
-      {
-        secao: 'impacto',
-        nome: 'Impacto',
-        exemplo: true,
-        numero:
-          avaliacoes.media === null
-            ? '—'
-            : avaliacoes.media.toLocaleString('pt-BR', {
-                minimumFractionDigits: 1,
-                maximumFractionDigits: 1,
-              }),
-        texto: 'de nota média nas avaliações dos conteúdos',
-        detalhe: avaliacoes.total
-          ? `${porcentagem(avaliacoes.aprovados / avaliacoes.total)} com 7 ou mais`
-          : 'Nenhuma avaliação ainda',
-      },
-    ];
+  // ---------------------------------------------------------------- de onde vêm (a empresa de cada líder)
+  /** Quantas empresas aparecem antes do "Ver todas". */
+  protected readonly limiteDeOrigens = 8;
+  protected readonly todasAsOrigens = signal(false);
+  protected readonly origensNaTela = computed(() => {
+    const origens = this.dados.origens();
+    return this.todasAsOrigens() ? origens : origens.slice(0, this.limiteDeOrigens);
   });
+  protected diagnosticosDe(n: number): string {
+    return n === 1 ? '1 diagnóstico' : `${numero(n)} diagnósticos`;
+  }
+  protected noPortalDe(n: number): string {
+    return n === 0 ? 'ninguém no portal' : n === 1 ? '1 no portal' : `${numero(n)} no portal`;
+  }
+  /** Mostra os líderes que vieram dessa empresa (ou sem empresa), na seção Líderes. */
+  protected verOrigem(chave: string): void {
+    this.dados.escolherOrigem(chave);
+    this.dados.irPara('lideres');
+  }
 
   // ---------------------------------------------------------------- perguntas ao copiloto
   protected readonly aberta = signal<number | null>(null);

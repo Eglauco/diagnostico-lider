@@ -198,7 +198,6 @@ const LIMITE = 4000;
 
     <ng-template #detalhes let-p>
       <span class="detalhes mt-1.5">
-        <span class="tag">{{ p.comunidade }}</span>
         <span>{{ quando(p.criadoEm) }}</span>
         @if (p.noVideo !== null && p.noVideo !== undefined) {
           <span class="com-icone"

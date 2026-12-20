@@ -39,7 +39,7 @@ export interface OpcoesDeVisao {
 /**
  * Quem está conectado ao portal. faixa e dimensaoFraca (o nome e o código, que liga aos temas) vêm do
  * diagnóstico mais recente (null para quem não fez). empresaDoLider: a empresa desse diagnóstico, que
- * acompanha o uso do portal (o aviso de privacidade). indicados: os conteúdos que o gestor indicou (os
+ * é a de onde a pessoa veio (nenhuma empresa vê o uso do portal). indicados: os conteúdos indicados à pessoa (os
  * endereços, o mais recente primeiro). foto: o endereço da foto de perfil pequena (null sem foto; só a
  * própria pessoa consegue abrir). visao: só para a equipe do painel, a empresa que escolheu ver neste aparelho (null:
  * ainda não escolheu, e o portal pede a escolha antes de abrir).

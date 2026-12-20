@@ -40,7 +40,6 @@ import br.com.diagnosticolider.portal.UsoNoPortal;
 import br.com.diagnosticolider.portal.UsoNoPortal.UsoDaConta;
 import br.com.diagnosticolider.portal.UsoNoPortal.UsoNoConteudo;
 import br.com.diagnosticolider.rh.DesenvolvimentoDtos.AlternativaDaPergunta;
-import br.com.diagnosticolider.rh.DesenvolvimentoDtos.AvaliacoesDoLider;
 import br.com.diagnosticolider.rh.DesenvolvimentoDtos.AvaliacoesNoDetalhe;
 import br.com.diagnosticolider.rh.DesenvolvimentoDtos.Conta;
 import br.com.diagnosticolider.rh.DesenvolvimentoDtos.ConteudoNaEquipe;
@@ -167,23 +166,6 @@ class UsoDosLideres {
 		}
 		visitas.sort(Comparator.<int[]>comparingInt(v -> -v[0]).thenComparingInt(v -> v[1]));
 		return new HistoricoDoLider(hoje, u.contaDesde(), List.copyOf(indices.keySet()), horas, visitas);
-	}
-
-	/**
-	 * As avaliações dos módulos de um líder da empresa (o id da participação), para a aba Avaliações do
-	 * Portal do Gestor: todas as tentativas, da mais antiga para a mais nova, só com a nota, o tempo e o
-	 * aparelho (as respostas ficam de fora). Só de quem respondeu o diagnóstico da empresa; quem não criou
-	 * o acesso (ou não fez nenhuma) vem sem tentativas.
-	 */
-	@Transactional(readOnly = true)
-	AvaliacoesDoLider avaliacoes(Long empresaId, Long liderId) {
-		String email = emailDoLider(empresaId, liderId);
-		List<TentativaDoLider> doLider = tentativas.dosEmails(List.of(email))
-			.getOrDefault(AtividadeNoPortal.chave(email), List.of())
-			.stream()
-			.map(UsoDosLideres::soANota)
-			.toList();
-		return new AvaliacoesDoLider(hoje(), doLider);
 	}
 
 	private static TentativaDoLider soANota(Tentativa t) {
@@ -342,7 +324,8 @@ class UsoDosLideres {
 
 	/**
 	 * Indica o conteúdo aos líderes da empresa (só a quem respondeu o diagnóstico; o conteúdo precisa estar
-	 * no portal). Indicar de novo traz a indicação para a frente.
+	 * no portal). Indicar de novo traz a indicação para a frente. Na lista de todos os líderes (empresaId nulo), cada
+	 * um recebe a indicação no grupo de onde veio.
 	 */
 	@Transactional
 	void indicar(Long empresaId, Collection<Long> ids, String conteudo, String por) {
@@ -350,18 +333,31 @@ class UsoDosLideres {
 		if (!noPortal.contains(conteudo)) {
 			throw new NaoEncontradoException("Este conteúdo não está no portal.");
 		}
-		Map<Long, String> emails = emailsDosLideres(empresaId);
-		List<String> escolhidos = ids.stream().distinct().map(emails::get).toList();
+		Map<Long, Respondeu> lideres = new LinkedHashMap<>();
+		participacao.responderam(empresaId).forEach(l -> lideres.put(l.id(), l));
+		List<Respondeu> escolhidos = ids.stream().distinct().map(lideres::get).toList();
 		if (escolhidos.contains(null)) {
 			throw RegraNegocioException.conflito("Só dá para indicar a quem já respondeu o diagnóstico.");
 		}
-		indicacoes.indicar(empresaId, escolhidos, conteudo, por);
+		if (empresaId != null) {
+			indicacoes.indicar(empresaId, escolhidos.stream().map(Respondeu::email).toList(), conteudo, por);
+			return;
+		}
+		escolhidos.stream()
+			.collect(Collectors.groupingBy(Respondeu::grupo, LinkedHashMap::new, Collectors.mapping(Respondeu::email, Collectors.toList())))
+			.forEach((grupo, emails) -> indicacoes.indicar(grupo, emails, conteudo, por));
 	}
 
+	/** Tira a indicação; na lista de todos os líderes (empresaId nulo), a de qualquer grupo. */
 	@Transactional
 	void tirar(Long empresaId, Long lider, String conteudo) {
 		String email = emailDoLider(empresaId, lider);
-		indicacoes.tirar(empresaId, email, conteudo);
+		if (empresaId == null) {
+			indicacoes.tirarDoEmail(email, conteudo);
+		}
+		else {
+			indicacoes.tirar(empresaId, email, conteudo);
+		}
 	}
 
 	private Map<Long, String> emailsDosLideres(Long empresaId) {

@@ -37,7 +37,7 @@ function perguntas(n: number): string {
 
 /**
  * Perguntas ao mentor: a fila (GET /api/admin/comunidade/fila). A equipe responde em nome do mentor, no seu tempo, o que
- * os líderes perguntaram nas aulas, de todas as comunidades. As perguntas vêm agrupadas pela aula; uma resposta pode
+ * os líderes perguntaram nas aulas. As perguntas vêm agrupadas pela aula; uma resposta pode
  * cobrir várias da mesma aula (cada pessoa recebe o aviso). Publicar tira as perguntas de "Sem resposta" (a confirmação
  * fica no lugar) e "Respondidas" mostra as dos últimos 90 dias, onde dá para corrigir uma resposta.
  */
@@ -198,7 +198,7 @@ export class FilaDoMentor {
     return [...porAula.values()];
   });
 
-  /** O resumo do alto: quantas perguntas e de quantas comunidades (ou quantas respostas). */
+  /** O resumo do alto: quantas perguntas sem resposta (ou quantas respostas). */
   protected readonly resumo = computed(() => {
     const itens = this.itens();
     const total = itens.reduce((t, i) => t + i.perguntas.length, 0);
@@ -206,9 +206,8 @@ export class FilaDoMentor {
       const respostas = itens.length === 1 ? '1 resposta' : `${numero(itens.length)} respostas`;
       return `${respostas} para ${perguntas(total)} nos últimos 90 dias`;
     }
-    const comunidades = new Set(itens.flatMap((i) => i.perguntas.map((p) => p.comunidade))).size;
     if (!total) return 'Nenhuma pergunta sem resposta';
-    return `${perguntas(total)} sem resposta, de ${comunidades === 1 ? '1 comunidade' : numero(comunidades) + ' comunidades'}`;
+    return `${perguntas(total)} sem resposta`;
   });
 
   constructor() {

@@ -44,7 +44,7 @@ import br.com.diagnosticolider.portal.RegraDoCertificado.Nota;
  * código, na primeira vez que ela abre ({@link #emitir}), com o retrato daquele dia. Qualquer pessoa
  * com o código confere na verificação pública ({@link #publico}) e baixa o PDF ({@link #noPapel}, com
  * o QR Code da verificação). A verificação mostra o nome, o conteúdo e as datas; o e-mail, nunca. O
- * Portal do Gestor vê em quais conteúdos cada líder ganhou ({@link #ganhosDosEmails}).
+ * painel do administrador vê em quais conteúdos cada líder ganhou ({@link #ganhosDosEmails}); nenhuma empresa vê.
  */
 @Service
 public class CertificadosDoPortal {

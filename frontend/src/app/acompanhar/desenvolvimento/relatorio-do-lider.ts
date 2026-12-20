@@ -7,7 +7,7 @@ import { fraseDaSituacao, haQuanto, porcentagem, SITUACOES, variacao } from './s
 import { dataDiasAtras, diasAtras, usoDe } from './uso-real';
 
 /**
- * O relatório de um líder na aba Conteúdos, para o gestor decidir: o que a aba mostra (a situação, o
+ * O relatório de um líder na aba Conteúdos, para a equipe decidir: o que a aba mostra (a situação, o
  * risco, os números do mês e os conteúdos) e o que só cabe num arquivo (o tempo em cada conteúdo, as
  * indicações e os próximos passos sugeridos). Cada aba tem o relatório dela: o tempo semana a semana, o
  * dia a dia e os horários ficam no ritmo de estudo (ritmo-do-lider.ts); as notas e as tentativas das
@@ -173,9 +173,11 @@ export function montarRelatorio(e: EvolucaoDoLider, c: ContextoDoRelatorio): Rel
   const dataDe = (ms: number) => data(diasAtras(ms, c.hoje));
 
   const minutosPorConteudo = new Map<string, number>();
-  for (const h of uso?.horas ?? []) minutosPorConteudo.set(h.conteudo, (minutosPorConteudo.get(h.conteudo) ?? 0) + h.segundos / 60);
+  for (const h of uso?.horas ?? [])
+    minutosPorConteudo.set(h.conteudo, (minutosPorConteudo.get(h.conteudo) ?? 0) + h.segundos / 60);
   const indicadoEm = new Map<string, number>();
-  for (const i of c.indicacoes) if (!indicadoEm.has(i.tituloId)) indicadoEm.set(i.tituloId, i.quando);
+  for (const i of c.indicacoes)
+    if (!indicadoEm.has(i.tituloId)) indicadoEm.set(i.tituloId, i.quando);
 
   const emAndamento = e.conteudos.filter((t) => t.concluidoHa === null);
   const concluidos = e.conteudos.filter((t) => t.concluidoHa !== null);
@@ -224,8 +226,17 @@ export function montarRelatorio(e: EvolucaoDoLider, c: ContextoDoRelatorio): Rel
     geradoEm: emBrasilia(c.agora),
     hoje: c.hoje,
     empresa: c.empresa,
-    lider: { nome: e.lider.nome, primeiroNome: primeiroNome(e.lider.nome), cargo: e.lider.cargo, email: e.lider.email },
-    situacao: { codigo: e.situacao, rotulo: SITUACOES[e.situacao].rotulo, frase: fraseDaSituacao(e) },
+    lider: {
+      nome: e.lider.nome,
+      primeiroNome: primeiroNome(e.lider.nome),
+      cargo: e.lider.cargo,
+      email: e.lider.email,
+    },
+    situacao: {
+      codigo: e.situacao,
+      rotulo: SITUACOES[e.situacao].rotulo,
+      frase: fraseDaSituacao(e),
+    },
     risco: c.risco ? { nivel: c.risco.nivel, motivos: c.risco.motivos } : null,
     temConta: e.contaHa !== null,
     uso: {
@@ -240,10 +251,14 @@ export function montarRelatorio(e: EvolucaoDoLider, c: ContextoDoRelatorio): Rel
       diasAtivos: e.diasAtivos,
       sequencia: e.sequencia,
       visitasMes: doMes.length,
-      visitaMedia: duracoes.length ? Math.max(1, Math.round(duracoes.reduce((t, s) => t + s, 0) / duracoes.length / 60)) : null,
+      visitaMedia: duracoes.length
+        ? Math.max(1, Math.round(duracoes.reduce((t, s) => t + s, 0) / duracoes.length / 60))
+        : null,
       celular: c.horario ? c.horario.celular : null,
       horario: c.horario ? textoDoHorario(c.horario) : null,
-      quando: c.horario ? { dia: DIAS_DA_SEMANA[c.horario.dia], faixa: faixaDoBloco(c.horario.bloco) } : null,
+      quando: c.horario
+        ? { dia: DIAS_DA_SEMANA[c.horario.dia], faixa: faixaDoBloco(c.horario.bloco) }
+        : null,
       emAndamento: emAndamento.length,
       concluidos: concluidos.length,
       concluidosNoMes: concluidos.filter((t) => (t.concluidoHa ?? 99) < 30).length,
@@ -252,7 +267,13 @@ export function montarRelatorio(e: EvolucaoDoLider, c: ContextoDoRelatorio): Rel
     indicacoes,
   };
   const ultimoVideo = (uso?.dias ?? []).findIndex((m) => m > 0);
-  return { ...semPassos, passos: passosSugeridos(semPassos, { contaHa: e.contaHa, ultimoVideoHa: ultimoVideo < 0 ? null : ultimoVideo }) };
+  return {
+    ...semPassos,
+    passos: passosSugeridos(semPassos, {
+      contaHa: e.contaHa,
+      ultimoVideoHa: ultimoVideo < 0 ? null : ultimoVideo,
+    }),
+  };
 }
 
 /**
@@ -261,10 +282,19 @@ export function montarRelatorio(e: EvolucaoDoLider, c: ContextoDoRelatorio): Rel
  * reconhecer quem avança. Os passos das notas (reforçar, pedir as avaliações que faltam) ficam no
  * relatório da aba Avaliações.
  */
-function passosSugeridos(r: Omit<RelatorioDoLider, 'passos'>, dias: { contaHa: number | null; ultimoVideoHa: number | null }): PassoSugerido[] {
+function passosSugeridos(
+  r: Omit<RelatorioDoLider, 'passos'>,
+  dias: { contaHa: number | null; ultimoVideoHa: number | null },
+): PassoSugerido[] {
   const nome = r.lider.primeiroNome;
   if (!r.temConta) {
-    return [{ tom: 'atencao', titulo: `Convide ${nome} para o portal`, detalhe: `${nome} respondeu o diagnóstico, mas ainda não criou o acesso ao Portal do Líder.` }];
+    return [
+      {
+        tom: 'atencao',
+        titulo: `Convide ${nome} para o portal`,
+        detalhe: `${nome} respondeu o diagnóstico, mas ainda não criou o acesso ao Portal do Líder.`,
+      },
+    ];
   }
   const passos: PassoSugerido[] = [];
   const s = r.situacao.codigo;
@@ -279,12 +309,22 @@ function passosSugeridos(r: Omit<RelatorioDoLider, 'passos'>, dias: { contaHa: n
     const volta = andamento
       ? ` Combine a volta por ${andamento.nome}, que ficou em ${porcentagem(andamento.progresso)}.`
       : ' Combine um horário e indique um conteúdo para começar.';
-    passos.push({ tom: 'alerta', titulo: `Converse com ${nome} esta semana`, detalhe: parado + volta });
+    passos.push({
+      tom: 'alerta',
+      titulo: `Converse com ${nome} esta semana`,
+      detalhe: parado + volta,
+    });
   } else if (s === 'DESACELEROU' || r.risco?.nivel === 'alto') {
     const motivos = r.risco?.motivos.slice(0, 2) ?? [];
     motivosUsados.push(...motivos);
-    const porque = motivos.length ? juntar(motivos.map((m, i) => (i ? minuscula(m) : m))) : 'O ritmo caiu nas últimas semanas';
-    passos.push({ tom: 'atencao', titulo: `Mande um lembrete para ${nome}`, detalhe: `${porque}. Um lembrete agora costuma bastar.` });
+    const porque = motivos.length
+      ? juntar(motivos.map((m, i) => (i ? minuscula(m) : m)))
+      : 'O ritmo caiu nas últimas semanas';
+    passos.push({
+      tom: 'atencao',
+      titulo: `Mande um lembrete para ${nome}`,
+      detalhe: `${porque}. Um lembrete agora costuma bastar.`,
+    });
   }
 
   const parado = r.conteudos.find((t) => t.estado === 'Em andamento' && t.ultimaHa >= 10);
@@ -296,9 +336,15 @@ function passosSugeridos(r: Omit<RelatorioDoLider, 'passos'>, dias: { contaHa: n
     });
   }
 
-  const esquecidas = r.indicacoes.filter((i) => i.estado === 'Ainda não começou' && i.indicadoHa >= 7);
+  const esquecidas = r.indicacoes.filter(
+    (i) => i.estado === 'Ainda não começou' && i.indicadoHa >= 7,
+  );
   if (esquecidas.length === 1) {
-    passos.push({ tom: 'neutro', titulo: `Lembre ${nome} de ${esquecidas[0].conteudo}`, detalhe: `Foi indicado ${haQuanto(esquecidas[0].indicadoHa)} e ainda não começou.` });
+    passos.push({
+      tom: 'neutro',
+      titulo: `Lembre ${nome} de ${esquecidas[0].conteudo}`,
+      detalhe: `Foi indicado ${haQuanto(esquecidas[0].indicadoHa)} e ainda não começou.`,
+    });
   } else if (esquecidas.length > 1) {
     passos.push({
       tom: 'neutro',
@@ -312,13 +358,24 @@ function passosSugeridos(r: Omit<RelatorioDoLider, 'passos'>, dias: { contaHa: n
 
   if (s !== 'PAROU' && s !== 'DESACELEROU' && (s === 'ACELERANDO' || r.uso.concluidosNoMes >= 2)) {
     const fatos: string[] = [];
-    if (r.uso.concluidosNoMes) fatos.push(`${r.uso.concluidosNoMes} ${r.uso.concluidosNoMes === 1 ? 'conteúdo concluído' : 'conteúdos concluídos'} nos últimos 30 dias`);
+    if (r.uso.concluidosNoMes)
+      fatos.push(
+        `${r.uso.concluidosNoMes} ${r.uso.concluidosNoMes === 1 ? 'conteúdo concluído' : 'conteúdos concluídos'} nos últimos 30 dias`,
+      );
     if (s === 'ACELERANDO') fatos.push('mais tempo no portal a cada semana');
-    passos.push({ tom: 'bom', titulo: `Reconheça o avanço de ${nome}`, detalhe: `${maiuscula(juntar(fatos))}.` });
+    passos.push({
+      tom: 'bom',
+      titulo: `Reconheça o avanço de ${nome}`,
+      detalhe: `${maiuscula(juntar(fatos))}.`,
+    });
   }
 
   if (!passos.length) {
-    passos.push({ tom: 'neutro', titulo: `Indique o próximo conteúdo para ${nome}`, detalhe: `${nome} está em dia. Uma indicação ajuda a manter o ritmo.` });
+    passos.push({
+      tom: 'neutro',
+      titulo: `Indique o próximo conteúdo para ${nome}`,
+      detalhe: `${nome} está em dia. Uma indicação ajuda a manter o ritmo.`,
+    });
   }
   return passos.sort((a, b) => TONS[a.tom] - TONS[b.tom]).slice(0, 5);
 }

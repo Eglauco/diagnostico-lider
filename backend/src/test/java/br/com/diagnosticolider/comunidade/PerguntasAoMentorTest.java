@@ -1,7 +1,7 @@
 package br.com.diagnosticolider.comunidade;
 
 import static br.com.diagnosticolider.comunidade.DadosDeTeste.AGORA;
-import static br.com.diagnosticolider.comunidade.DadosDeTeste.VALE;
+import static br.com.diagnosticolider.comunidade.DadosDeTeste.COMUNIDADE;
 import static br.com.diagnosticolider.comunidade.DadosDeTeste.equipe;
 import static br.com.diagnosticolider.comunidade.DadosDeTeste.erro;
 import static br.com.diagnosticolider.comunidade.DadosDeTeste.gestor;
@@ -77,8 +77,8 @@ class PerguntasAoMentorTest {
 
 	private final QuemDaEquipe equipe = mock(QuemDaEquipe.class);
 
-	private final PerguntasAoMentor servico = new PerguntasAoMentor(new EntradaNaComunidade(membros, consultas, ranking, empresas, RELOGIO),
-			perguntas, respostas, euTambem, catalogo, new AvisosDaComunidade(sino, consultas, RELOGIO), new NomesDasComunidades(empresas),
+	private final PerguntasAoMentor servico = new PerguntasAoMentor(new EntradaNaComunidade(membros, consultas, ranking, RELOGIO),
+			perguntas, respostas, euTambem, catalogo, new AvisosDaComunidade(sino, consultas, RELOGIO), new NomesDasComunidades(),
 			equipe);
 
 	@BeforeEach
@@ -88,7 +88,7 @@ class PerguntasAoMentorTest {
 		when(vale.getNome()).thenReturn("Vale Norte");
 		when(ranking.empresaDoLider(anyString())).thenReturn(vale);
 		when(empresas.findAllById(List.of(12L))).thenReturn(List.of(vale));
-		when(membros.findById(7L)).thenReturn(Optional.of(membro(7, "simone-cardoso-ab12", VALE, true)));
+		when(membros.findById(7L)).thenReturn(Optional.of(membro(7, "simone-cardoso-ab12", COMUNIDADE, true)));
 		when(equipe.agora()).thenReturn(new QuemDaEquipe.Autor(5L, "Ana da Equipe"));
 		when(catalogo.mapa()).thenReturn(Map.of("feedback-que-move", new CatalogoService.ConteudoNoMapa("Feedback que move", "Trilha",
 				List.of(new CatalogoService.AulaNoMapa("a11", "Por que feedback"), new CatalogoService.AulaNoMapa("a12", "Situação e impacto"),
@@ -148,7 +148,7 @@ class PerguntasAoMentorTest {
 
 		ArgumentCaptor<PerguntaDaAula> salva = ArgumentCaptor.forClass(PerguntaDaAula.class);
 		verify(perguntas).save(salva.capture());
-		assertThat(salva.getValue().getComunidade()).isEqualTo(VALE);
+		assertThat(salva.getValue().getComunidade()).isEqualTo(COMUNIDADE);
 		assertThat(salva.getValue().getContaId()).isEqualTo(7L);
 		assertThat(salva.getValue().getBusca()).isEqualTo("como dou feedback a quem foi meu chefe");
 		assertThat(feita.id()).isEqualTo("60");
@@ -187,7 +187,7 @@ class PerguntasAoMentorTest {
 
 	@Test
 	void perguntaMesmoAntesDeAceitarOsCombinadosDaComunidade() {
-		when(membros.findById(7L)).thenReturn(Optional.of(membro(7, "simone-cardoso-ab12", VALE, false)));
+		when(membros.findById(7L)).thenReturn(Optional.of(membro(7, "simone-cardoso-ab12", COMUNIDADE, false)));
 		when(catalogo.aulaCitavel("feedback-que-move", "a12"))
 			.thenReturn(Optional.of(new CatalogoService.AulaCitavel("feedback-que-move", "Feedback que move", "a12", 2, "Situação e impacto")));
 		when(perguntas.save(any())).thenAnswer(inv -> inv.getArgument(0));
@@ -289,7 +289,7 @@ class PerguntasAoMentorTest {
 		assertThat(item.aula()).isEqualTo(new AulaDaFila("feedback-que-move", "Feedback que move", 2, "Situação e impacto", "a12"));
 		assertThat(item.resposta().id()).isEqualTo("70");
 		assertThat(item.resposta().respondidaPor()).isEqualTo("Ana da Equipe");
-		assertThat(item.perguntas()).extracting(PerguntaNaFila::comunidade).containsOnly("Comunidade da Vale Norte");
+		assertThat(item.perguntas()).extracting(PerguntaNaFila::comunidade).containsOnly(RegrasDaComunidade.TITULO);
 	}
 
 	@Test
@@ -312,7 +312,6 @@ class PerguntasAoMentorTest {
 		PerguntaDaAula a = pergunta(1, 8, 50, 1, null);
 		PerguntaDaAula b = pergunta(2, 9, "a13", 40, 0, null);
 		PerguntaDaAula c = pergunta(3, 10, 30, 6, null);
-		ReflectionTestUtils.setField(c, "comunidade", "aberta");
 		ReflectionTestUtils.setField(c, "noVideo", 151);
 		when(perguntas.findByRespostaIdIsNullAndApagadaEmIsNullOrderByCriadoEmAscIdAsc()).thenReturn(List.of(a, b, c));
 
@@ -324,7 +323,7 @@ class PerguntasAoMentorTest {
 		assertThat(primeira.resposta()).isNull();
 		// A mais marcada primeiro.
 		assertThat(primeira.perguntas()).extracting(PerguntaNaFila::id).containsExactly("3", "1");
-		assertThat(primeira.perguntas()).extracting(PerguntaNaFila::comunidade).containsExactly("Comunidade aberta", "Comunidade da Vale Norte");
+		assertThat(primeira.perguntas()).extracting(PerguntaNaFila::comunidade).containsExactly(RegrasDaComunidade.TITULO, RegrasDaComunidade.TITULO);
 		assertThat(primeira.perguntas().getFirst().noVideo()).isEqualTo(151);
 
 		RespostaDoMentor nova = respostaDoMentor(71, "a12", 1);

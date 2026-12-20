@@ -30,6 +30,24 @@
         }
       </select>
     }
+    <!-- A empresa de onde cada líder veio (ou "Sem empresa"). -->
+    @if (dados.origens().length > 1) {
+      <label [for]="'origem-' + onde" class="sr-only">Empresa de onde o líder veio</label>
+      <select
+        #campoOrigem
+        [id]="'origem-' + onde"
+        class="cargo-aba"
+        [value]="dados.origemEscolhida()?.chave ?? '*'"
+        (change)="mudarOrigem(campoOrigem.value)"
+      >
+        <option value="*">Todas as empresas</option>
+        @for (o of dados.origens(); track o.chave) {
+          <option [value]="o.chave" [selected]="o.chave === dados.origemEscolhida()?.chave">
+            {{ o.nome }}
+          </option>
+        }
+      </select>
+    }
   </div>
 </ng-template>
 
@@ -69,6 +87,19 @@
       />
     </div>
   }
+  @if (comFiltro() && dados.origemEscolhida(); as o) {
+    <p class="mt-3 flex flex-wrap items-center gap-x-2 text-[14px] text-abeto-2 lg:mt-4">
+      Mostrando só {{ o.chave === '0' ? 'quem veio sem empresa' : o.nome }}:
+      {{ dados.linhas().length === 1 ? '1 líder' : (dados.linhas().length | number) + ' líderes' }}.
+      <button
+        type="button"
+        class="inline-flex min-h-12 lg:min-h-11 items-center font-semibold text-abeto underline decoration-linha underline-offset-4 hover:decoration-abeto"
+        (click)="dados.escolherOrigem(null)"
+      >
+        Ver todas as empresas
+      </button>
+    </p>
+  }
   @if (comFiltro() && dados.cargo(); as c) {
     <p class="mt-3 flex flex-wrap items-center gap-x-2 text-[14px] text-abeto-2 lg:mt-4">
       Mostrando só {{ c }}:
@@ -100,21 +131,12 @@
       }
     </div>
   } @else {
-    @if (exemploDaSecao(); as texto) {
-      <p class="selo-secao"><strong>Exemplo</strong> {{ texto }}</p>
-    }
     @switch (secaoAtual()) {
       @case ('lideres') {
         <app-secao-lideres (verParticipacao)="verParticipacao.emit()" />
       }
       @case ('conteudos') {
         <app-secao-conteudos />
-      }
-      @case ('metas') {
-        <app-secao-metas />
-      }
-      @case ('engajamento') {
-        <app-secao-engajamento />
       }
       @case ('ranking') {
         <app-secao-ranking />
@@ -125,9 +147,6 @@
       @case ('comunidade') {
         <app-secao-comunidade />
       }
-      @case ('impacto') {
-        <app-secao-impacto />
-      }
       @default {
         <app-secao-visao-geral />
       }
@@ -135,7 +154,7 @@
   }
 </div>
 
-<!-- As folhas (painel do líder, mensagem, indicar, pauta, obrigatória, resumo), o aviso e o relatório impresso. -->
+<!-- As folhas (painel do conteúdo, painel do líder, mensagem e indicar) e o aviso. -->
 <app-folhas-rh
   (fecharLider)="fecharLider.emit()"
   (trocarLider)="trocarLider.emit($event)"

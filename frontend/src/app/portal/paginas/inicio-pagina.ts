@@ -35,7 +35,7 @@ const maisVistos = (a: Titulo, b: Titulo) => b.popularidade - a.popularidade;
 
 /**
  * O início: o destaque (o do painel; sem ele, o mais visto entre os indicados para a faixa de quem
- * entrou), os conteúdos que o gestor indicou e as fileiras na ordem do painel, das pessoais (continuar, indicados para a faixa e para a
+ * entrou), os conteúdos indicados para a pessoa e as fileiras na ordem do painel, das pessoais (continuar, indicados para a faixa e para a
  * dimensão mais fraca) às gerais. Fileira sem título não aparece. Antes do primeiro conteúdo publicado,
  * a página diz que os conteúdos estão a caminho (e mostra os já anunciados).
  */
@@ -108,12 +108,17 @@ export class InicioPagina {
       : [...FILEIRAS_PADRAO, ...this.catalogo.categorias().map((c) => CATEGORIA + c.id)];
 
     const fileiras: Fileira[] = [];
-    // O que o gestor indicou abre a página, em qualquer ordem do painel (o que a pessoa já concluiu sai).
+    // O que foi indicado para a pessoa abre a página, em qualquer ordem do painel (o que ela já concluiu sai). Quem
+    // indica é a equipe do painel (as indicações antigas vieram dos gestores).
     const publicados = new Set(disponiveis.map((t) => t.id));
     const concluidos = new Set(this.estado.concluidos().map((t) => t.id));
     const indicados = (pessoa?.indicados ?? []).filter((id) => publicados.has(id) && !concluidos.has(id));
     if (indicados.length) {
-      fileiras.push({ chave: 'GESTOR', nome: 'Indicados pelo seu gestor', itens: this.catalogo.titulosDe(indicados) });
+      fileiras.push({
+        chave: 'GESTOR',
+        nome: 'Indicados para você',
+        itens: this.catalogo.titulosDe(indicados),
+      });
     }
     for (const codigo of codigos) {
       if (codigo.startsWith('COLECAO:')) {

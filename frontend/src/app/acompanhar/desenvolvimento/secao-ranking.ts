@@ -1,4 +1,12 @@
-import { Component, computed, DestroyRef, inject, linkedSignal, resource, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  linkedSignal,
+  resource,
+  signal,
+} from '@angular/core';
 
 import { DadosDaAba } from './dados-da-aba';
 import { LiderNoRanking, RankingDoGrupo } from './ranking-e-store';
@@ -6,10 +14,11 @@ import { RankingDoGrupoVista } from './ranking-do-grupo';
 import { SeletorDoMes } from './seletor-do-mes';
 
 /**
- * Ranking: o ranking de verdade da empresa no mês (os pontos zeram todo mês; o primeiro é dezembro de
- * 2026), com o nome de todos, mesmo de quem escondeu o nome dos colegas. O período e o cargo da aba não
- * valem aqui: o mês é o filtro. Abrir um líder abre o painel dele na aba Conquistas, no mesmo mês, e as
- * setas do painel seguem a ordem do ranking.
+ * Ranking: os líderes do grupo no ranking de todos do mês (um só para todos os líderes desde 19/12/2026; os
+ * pontos zeram todo mês; o primeiro é dezembro de 2026), com o nome de todos, mesmo de quem escondeu o nome dos
+ * colegas, e a posição de cada um no ranking de todos. O período e o cargo da aba não valem aqui: o mês é o
+ * filtro. Abrir um líder abre o painel dele na aba Conquistas, no mesmo mês, e as setas do painel seguem a
+ * ordem do ranking.
  */
 @Component({
   selector: 'app-secao-ranking',
@@ -20,8 +29,14 @@ import { SeletorDoMes } from './seletor-do-mes';
     @let r = grupo();
     <div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
       <div class="min-w-0">
-        <h2 class="display text-[26px] leading-[1.08] font-bold lg:text-[30px]">Ranking{{ r ? ' de ' + r.nomeDoMes : ' do mês' }}</h2>
-        <p class="texto-apoio mt-1">Os pontos que os líderes ganham no Portal do Líder estudando, concluindo e mantendo o ritmo. Todo mês o ranking começa do zero.</p>
+        <h2 class="display text-[26px] leading-[1.08] font-bold lg:text-[30px]">
+          Ranking{{ r ? ' de ' + r.nomeDoMes : ' do mês' }}
+        </h2>
+        <p class="texto-apoio mt-1">
+          Os pontos que os líderes ganham no Portal do Líder assistindo às aulas, concluindo
+          conteúdos, passando nas avaliações e tirando certificados, no ranking de todos os líderes.
+          Todo mês o ranking começa do zero.
+        </p>
       </div>
       @if (r) {
         <app-seletor-do-mes [meses]="r.meses" [mes]="r.mes" (mudar)="escolherMes($event)" />
@@ -33,13 +48,20 @@ import { SeletorDoMes } from './seletor-do-mes';
       <div class="cartao mt-5 px-5 py-10 text-center" role="alert">
         <p class="text-[16px] font-semibold">Não deu para carregar o ranking.</p>
         <p class="mt-1 text-[14.5px] text-abeto-2">Confira a sua conexão e tente de novo.</p>
-        <button type="button" class="botao-texto mt-2" (click)="leitura.reload()">Tentar de novo</button>
+        <button type="button" class="botao-texto mt-2" (click)="leitura.reload()">
+          Tentar de novo
+        </button>
       </div>
     } @else if (r) {
       @if (leitura.error()) {
-        <p class="mt-4 flex flex-wrap items-center gap-x-3 rounded-[16px] bg-[#FDEDEF] px-4 py-2 text-[14.5px] text-[#A52B40]" role="alert">
+        <p
+          class="mt-4 flex flex-wrap items-center gap-x-3 rounded-[16px] bg-[#FDEDEF] px-4 py-2 text-[14.5px] text-[#A52B40]"
+          role="alert"
+        >
           Não deu para trocar de mês agora.
-          <button type="button" class="botao-texto" (click)="leitura.reload()">Tentar de novo</button>
+          <button type="button" class="botao-texto" (click)="leitura.reload()">
+            Tentar de novo
+          </button>
         </p>
       }
       <app-ranking-do-grupo
@@ -47,7 +69,6 @@ import { SeletorDoMes } from './seletor-do-mes';
         [class.opacity-60]="leitura.isLoading()"
         [attr.aria-busy]="leitura.isLoading()"
         [ranking]="r"
-        [ondeLigar]="dados.doPainel() ? 'aba' : 'gestor'"
         [podeAbrir]="podeAbrir"
         (abrir)="abrir($event)"
       />
@@ -82,12 +103,15 @@ export class SecaoRanking {
 
   protected readonly anuncio = computed(() => {
     const r = this.grupo();
-    return this.leitura.isLoading() || !r ? '' : `Ranking de ${r.nomeDoMes}: ${r.pontuaram === 1 ? '1 líder pontuou' : r.pontuaram + ' líderes pontuaram'}.`;
+    return this.leitura.isLoading() || !r
+      ? ''
+      : `Ranking de ${r.nomeDoMes}: ${r.pontuaram === 1 ? '1 líder pontuou' : r.pontuaram + ' líderes pontuaram'}.`;
   });
 
   /** Os líderes que a aba conhece (quem respondeu o diagnóstico): só eles abrem o painel. */
   private readonly naAba = computed(() => new Set(this.dados.todos().map((l) => l.e.lider.id)));
-  protected readonly podeAbrir = (l: LiderNoRanking): boolean => l.lider !== null && this.naAba().has(l.lider);
+  protected readonly podeAbrir = (l: LiderNoRanking): boolean =>
+    l.lider !== null && this.naAba().has(l.lider);
 
   constructor() {
     inject(DestroyRef).onDestroy(() => {
@@ -105,7 +129,9 @@ export class SecaoRanking {
   protected abrir(l: LiderNoRanking): void {
     if (l.lider === null) return;
     const naAba = this.naAba();
-    const ordem = (this.grupo()?.lista ?? []).flatMap((x) => (x.lider !== null && naAba.has(x.lider) ? [x.lider] : []));
+    const ordem = (this.grupo()?.lista ?? []).flatMap((x) =>
+      x.lider !== null && naAba.has(x.lider) ? [x.lider] : [],
+    );
     this.dados.ordemPedida.set(ordem);
     this.dados.abrirLider(l.lider, l.conta === null ? null : 'conquistas');
   }

@@ -1,12 +1,33 @@
 import { IMAGE_LOADER, NgOptimizedImage, NgTemplateOutlet } from '@angular/common';
-import { afterNextRender, afterRenderEffect, Component, computed, DestroyRef, DOCUMENT, ElementRef, inject, Injector, input, linkedSignal, output, resource, signal, viewChild } from '@angular/core';
+import {
+  afterNextRender,
+  afterRenderEffect,
+  Component,
+  computed,
+  DestroyRef,
+  DOCUMENT,
+  ElementRef,
+  inject,
+  Injector,
+  input,
+  linkedSignal,
+  output,
+  resource,
+  signal,
+  viewChild,
+} from '@angular/core';
 
 import { numero } from '../../compartilhado/formatos';
 import { telaDeComputador } from '../../compartilhado/util';
 import { Titulo } from '../../portal/catalogo';
 import { carregarImagem } from '../../portal/imagens';
 import { primeiroNome } from '../rh-api';
-import { AVISO_DO_GABARITO, duracaoDe, NOTA_DE_APROVACAO, textoDaNota } from './avaliacoes-do-lider';
+import {
+  AVISO_DO_GABARITO,
+  duracaoDe,
+  NOTA_DE_APROVACAO,
+  textoDaNota,
+} from './avaliacoes-do-lider';
 import { AvisoDaAba } from './aviso-da-aba';
 import {
   AulaNoPainel,
@@ -29,7 +50,11 @@ import { IconeDev } from './icone-dev';
 import { ImpressaoDoRelatorio } from './impressao-do-relatorio';
 import { AbreMenuDoPdf, MenuDoPdf } from './menu-do-pdf';
 import { PdfDoRelatorio } from './pdf-do-relatorio';
-import { impressoDoConteudo, montarRelatorioDoConteudo, RelatorioDoConteudo } from './relatorio-do-conteudo';
+import {
+  impressoDoConteudo,
+  montarRelatorioDoConteudo,
+  RelatorioDoConteudo,
+} from './relatorio-do-conteudo';
 import { nomeDaPlanilhaDoConteudo, planilhaDoConteudo } from './planilha-do-conteudo';
 import { salvarBlob } from '../../compartilhado/download';
 import { decimal, haQuanto, horas, iniciais, porcentagem } from './situacoes';
@@ -37,7 +62,7 @@ import { decimal, haQuanto, horas, iniciais, porcentagem } from './situacoes';
 type FiltroDosLideres = 'todos' | EstadoNoConteudo;
 type OrdemDosLideres = 'atencao' | 'progresso' | 'tempo' | 'nota' | 'nome';
 
-/** O que o gestor pode fazer daqui: lembrar quem parou, indicar a quem não começou, parabenizar e convidar. */
+/** O que o painel pode fazer daqui: lembrar quem parou, indicar a quem não começou, parabenizar e convidar. */
 interface AcaoDoConteudo {
   tipo: 'lembrar' | 'indicar' | 'reconhecer' | 'convidar';
   icone: string;
@@ -59,28 +84,48 @@ const NOMES_DAS_ORDENS: Record<OrdemDosLideres, string> = {
 const CURTIDAS = { amei: 'Amei', gostei: 'Gostei', nao: 'Não gostei' } as const;
 
 /** Sem acento e em minúsculas: a busca acha "Joao" em "João". */
-const semAcento = (texto: string) => texto.toLocaleLowerCase('pt-BR').normalize('NFD').replace(/\p{Diacritic}/gu, '');
+const semAcento = (texto: string) =>
+  texto
+    .toLocaleLowerCase('pt-BR')
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '');
 
 /** Um número por conteúdo, para o botão do PDF voltar ao normal ao passar de conteúdo. */
-const numeroDoConteudo = (id: string) => [...id].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7);
+const numeroDoConteudo = (id: string) =>
+  [...id].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7);
 
 /**
- * Um conteúdo na equipe, como o painel do líder: o gestor abre pelo cartão da seção Conteúdos e passa de
+ * Um conteúdo no grupo, como o painel do líder: o painel do administrador abre pelo cartão da seção Conteúdos e passa de
  * um em um (pelas setas da tela ou do teclado). No celular ocupa a tela inteira; do tablet em diante abre
  * no meio, grande; no computador se divide em dois: à esquerda o resumo sempre à vista (a frase, quem
  * concluiu, está fazendo, parou ou não começou, as ações e os números), à direita o detalhe em abas: a
  * visão geral (o relatório, a comparação com os outros conteúdos, as semanas e os horários), aula a aula
  * (até onde chegam, quem parou e em que ponto do vídeo, o tempo e quem reviu), os líderes (um por linha;
- * tocar abre o painel do líder) e as avaliações dos módulos (no painel do administrador, também pergunta
- * a pergunta). Tudo respeita o cargo escolhido na aba.
+ * tocar abre o painel do líder) e as avaliações dos módulos (as notas e, pergunta a pergunta, a 1ª
+ * tentativa). Tudo respeita o cargo escolhido na aba.
  */
 @Component({
   selector: 'app-conteudo-portal-rh',
-  imports: [AbreMenuDoPdf, AvisoDaAba, GraficoSemanas, IconeDev, MenuDoPdf, NgOptimizedImage, NgTemplateOutlet],
+  imports: [
+    AbreMenuDoPdf,
+    AvisoDaAba,
+    GraficoSemanas,
+    IconeDev,
+    MenuDoPdf,
+    NgOptimizedImage,
+    NgTemplateOutlet,
+  ],
   providers: [{ provide: IMAGE_LOADER, useValue: carregarImagem }],
   host: { '(document:keydown)': 'tecla($event)' },
   templateUrl: './conteudo-portal-rh.html',
-  styleUrls: ['../acompanhar.css', './folha.css', './lider-portal.css', './secoes.css', './conteudos.css', './conteudo-portal.css'],
+  styleUrls: [
+    '../acompanhar.css',
+    './folha.css',
+    './lider-portal.css',
+    './secoes.css',
+    './conteudos.css',
+    './conteudo-portal.css',
+  ],
 })
 export class ConteudoPortalRh {
   readonly titulo = input.required<Titulo>();
@@ -128,7 +173,10 @@ export class ConteudoPortalRh {
   /** O que o servidor manda quando o painel abre (guardado por 2 minutos): o começo, o tempo de cada aula e as notas. */
   protected readonly doServidor = resource({
     params: () => this.titulo().id,
-    loader: async ({ params }) => ({ id: params, dados: await this.dados.detalheDoConteudo(params) }),
+    loader: async ({ params }) => ({
+      id: params,
+      dados: await this.dados.detalheDoConteudo(params),
+    }),
   });
   private readonly servidor = computed(() => {
     const v = this.doServidor.hasValue() ? this.doServidor.value() : undefined;
@@ -136,7 +184,9 @@ export class ConteudoPortalRh {
   });
   /** O servidor já respondeu por este conteúdo: o começo de cada um, o tempo por aula e as notas estão na tela. */
   protected readonly servidorPronto = computed(() => this.servidor() !== null);
-  private readonly usos = computed(() => new Map((this.dados.uso()?.lideres ?? []).map((l) => [l.id, l])));
+  private readonly usos = computed(
+    () => new Map((this.dados.uso()?.lideres ?? []).map((l) => [l.id, l])),
+  );
 
   protected readonly painel = computed(() => {
     const t = this.titulo();
@@ -148,7 +198,8 @@ export class ConteudoPortalRh {
       hoje: this.dados.hoje(),
       periodo: this.dados.periodo(),
       servidor: this.servidor(),
-      indicadoEm: (id) => this.dados.indicacoes.de(id).find((i) => i.tituloId === t.id)?.quando ?? null,
+      indicadoEm: (id) =>
+        this.dados.indicacoes.de(id).find((i) => i.tituloId === t.id)?.quando ?? null,
       doTime: this.dados.conteudos(),
     });
   });
@@ -158,20 +209,21 @@ export class ConteudoPortalRh {
     const p = this.painel();
     const abas: { id: AbaDoConteudo; nome: string; curto: string }[] = [
       { id: 'visao', nome: 'Visão geral', curto: 'Visão geral' },
-      p.umVideo ? { id: 'aulas', nome: 'Onde param', curto: 'Onde param' } : { id: 'aulas', nome: 'Aula a aula', curto: 'Aulas' },
+      p.umVideo
+        ? { id: 'aulas', nome: 'Onde param', curto: 'Onde param' }
+        : { id: 'aulas', nome: 'Aula a aula', curto: 'Aulas' },
       { id: 'lideres', nome: 'Líderes', curto: 'Líderes' },
     ];
-    if (p.avaliacoes.length) abas.push({ id: 'avaliacoes', nome: 'Avaliações', curto: 'Avaliações' });
+    if (p.avaliacoes.length)
+      abas.push({ id: 'avaliacoes', nome: 'Avaliações', curto: 'Avaliações' });
     return abas;
   });
   /** O que o relatório traz (o de um vídeo só não tem aula a aula; sem avaliação, não fala de notas). */
   protected readonly sobreORelatorio = computed(() => {
     const p = this.painel();
-    const doPainel = this.dados.doPainel();
     const partes = ['Os números', p.umVideo ? 'onde param no vídeo' : 'aula a aula', 'cada líder'];
-    if (p.avaliacoes.length) partes.push(doPainel ? 'as avaliações, com as respostas pergunta a pergunta' : 'as notas das avaliações');
-    const lista = `${partes.slice(0, -1).join(', ')} e ${partes.at(-1)}`;
-    return doPainel ? `${lista}.` : `${lista}, para a reunião ou para guardar.`;
+    if (p.avaliacoes.length) partes.push('as avaliações, com as respostas pergunta a pergunta');
+    return `${partes.slice(0, -1).join(', ')} e ${partes.at(-1)}.`;
   });
   protected readonly aba = computed<AbaDoConteudo>(() => {
     const aba = this.dados.abaDoConteudo();
@@ -179,29 +231,39 @@ export class ConteudoPortalRh {
   });
 
   // ---------------------------------------------------------------- o resumo
-  protected readonly anuncio = computed(() => [this.titulo().nome, this.posicao()].filter(Boolean).join(', '));
+  protected readonly anuncio = computed(() =>
+    [this.titulo().nome, this.posicao()].filter(Boolean).join(', '),
+  );
   /** "8 aulas em 3 módulos · 1 h 20 min". */
   protected readonly sobre = computed(() => {
     const p = this.painel();
-    const aulas = p.umVideo ? 'Um vídeo' : `${p.aulas.length} aulas${p.variosModulos ? ` em ${p.modulos.length} módulos` : ''}`;
+    const aulas = p.umVideo
+      ? 'Um vídeo'
+      : `${p.aulas.length} aulas${p.variosModulos ? ` em ${p.modulos.length} módulos` : ''}`;
     return p.duracao ? `${aulas} · ${duracaoDe(p.duracao)}` : aulas;
   });
   /** A barra de quem concluiu, está fazendo, parou e não começou (quem não tem acesso fica de fora). */
   protected readonly barra = computed(() => {
     const p = this.painel();
     const ordem: EstadoNoConteudo[] = ['concluiu', 'andamento', 'parou', 'naoComecou'];
-    return ordem.map((estado) => ({ estado, quantos: p.contagem[estado], parte: p.comAcesso ? p.contagem[estado] / p.comAcesso : 0 }));
+    return ordem.map((estado) => ({
+      estado,
+      quantos: p.contagem[estado],
+      parte: p.comAcesso ? p.contagem[estado] / p.comAcesso : 0,
+    }));
   });
   protected readonly descricaoDaBarra = computed(() =>
     this.barra()
       .filter((b) => b.quantos)
-      .map((b) => `${b.quantos} ${b.quantos === 1 ? ESTADOS_NO_CONTEUDO[b.estado].rotulo.toLocaleLowerCase('pt-BR') : ESTADOS_NO_CONTEUDO[b.estado].plural.toLocaleLowerCase('pt-BR')}`)
+      .map(
+        (b) =>
+          `${b.quantos} ${b.quantos === 1 ? ESTADOS_NO_CONTEUDO[b.estado].rotulo.toLocaleLowerCase('pt-BR') : ESTADOS_NO_CONTEUDO[b.estado].plural.toLocaleLowerCase('pt-BR')}`,
+      )
       .join(', '),
   );
 
-  /** As ações do gestor, a mais urgente primeiro (no painel do administrador, nenhuma: ele só olha). */
+  /** As ações do painel, a mais urgente primeiro. */
   protected readonly acoes = computed<AcaoDoConteudo[]>(() => {
-    if (this.dados.doPainel()) return [];
     const p = this.painel();
     const periodo = this.dados.periodo();
     const de = (filtro: (l: LiderNoPainel) => boolean) => p.lideres.filter(filtro).map((l) => l.e);
@@ -209,7 +271,16 @@ export class ConteudoPortalRh {
     const lista: AcaoDoConteudo[] = [];
     const parados = de((l) => l.estado === 'parou');
     if (parados.length)
-      lista.push({ tipo: 'lembrar', icone: 'sino', curto: 'Lembrar', lideres: parados, rotulo: parados.length === 1 ? `Lembrar ${um(parados)}, que parou` : `Lembrar os ${numero(parados.length)} que pararam` });
+      lista.push({
+        tipo: 'lembrar',
+        icone: 'sino',
+        curto: 'Lembrar',
+        lideres: parados,
+        rotulo:
+          parados.length === 1
+            ? `Lembrar ${um(parados)}, que parou`
+            : `Lembrar os ${numero(parados.length)} que pararam`,
+      });
     const naoComecaram = de((l) => l.estado === 'naoComecou');
     if (naoComecaram.length)
       lista.push({
@@ -217,7 +288,10 @@ export class ConteudoPortalRh {
         icone: 'indicar',
         curto: 'Indicar',
         lideres: naoComecaram,
-        rotulo: naoComecaram.length === 1 ? `Indicar a ${um(naoComecaram)}` : `Indicar aos ${numero(naoComecaram.length)} que não começaram`,
+        rotulo:
+          naoComecaram.length === 1
+            ? `Indicar a ${um(naoComecaram)}`
+            : `Indicar aos ${numero(naoComecaram.length)} que não começaram`,
       });
     const concluiram = de((l) => l.estado === 'concluiu' && (l.concluidoHa ?? periodo) < periodo);
     if (concluiram.length)
@@ -226,11 +300,23 @@ export class ConteudoPortalRh {
         icone: 'conquista',
         curto: 'Parabenizar',
         lideres: concluiram,
-        rotulo: concluiram.length === 1 ? `Parabenizar ${um(concluiram)}` : `Parabenizar os ${numero(concluiram.length)} que concluíram`,
+        rotulo:
+          concluiram.length === 1
+            ? `Parabenizar ${um(concluiram)}`
+            : `Parabenizar os ${numero(concluiram.length)} que concluíram`,
       });
     const semAcesso = de((l) => l.estado === 'semAcesso');
     if (semAcesso.length)
-      lista.push({ tipo: 'convidar', icone: 'convite', curto: 'Convidar', lideres: semAcesso, rotulo: semAcesso.length === 1 ? `Convidar ${um(semAcesso)} para o portal` : `Convidar os ${numero(semAcesso.length)} sem acesso` });
+      lista.push({
+        tipo: 'convidar',
+        icone: 'convite',
+        curto: 'Convidar',
+        lideres: semAcesso,
+        rotulo:
+          semAcesso.length === 1
+            ? `Convidar ${um(semAcesso)} para o portal`
+            : `Convidar os ${numero(semAcesso.length)} sem acesso`,
+      });
     return lista;
   });
 
@@ -265,21 +351,41 @@ export class ConteudoPortalRh {
     const s = this.painel().semanas;
     const comecaram = s.comecos.reduce((a, b) => a + b, 0);
     const concluiram = s.conclusoes.reduce((a, b) => a + b, 0);
-    if (!comecaram && !concluiram) return 'Ninguém começou nem concluiu nas últimas 12 semanas. Escolha uma coluna para ver a semana.';
+    if (!comecaram && !concluiram)
+      return 'Ninguém começou nem concluiu nas últimas 12 semanas. Escolha uma coluna para ver a semana.';
     return `Nas últimas 12 semanas, ${comecaram === 1 ? '1 começou' : `${numero(comecaram)} começaram`} e ${concluiram === 1 ? '1 concluiu' : `${numero(concluiram)} concluíram`}. Escolha uma coluna para ver a semana.`;
   });
   /** A comparação com os outros conteúdos que o time começou (só com base para comparar). */
   protected readonly comparacao = computed(() => {
     const p = this.painel();
     const linhas: { rotulo: string; aqui: number; time: number; texto: string }[] = [];
-    if (p.taxa !== null && p.taxaDoTime !== null) linhas.push({ rotulo: 'Concluíram', aqui: p.taxa, time: p.taxaDoTime, texto: 'dos que começaram' });
-    if (p.curtidas.parte !== null && p.gostaramDoTime !== null) linhas.push({ rotulo: 'Gostaram', aqui: p.curtidas.parte, time: p.gostaramDoTime, texto: 'de quem avaliou' });
+    if (p.taxa !== null && p.taxaDoTime !== null)
+      linhas.push({
+        rotulo: 'Concluíram',
+        aqui: p.taxa,
+        time: p.taxaDoTime,
+        texto: 'dos que começaram',
+      });
+    if (p.curtidas.parte !== null && p.gostaramDoTime !== null)
+      linhas.push({
+        rotulo: 'Gostaram',
+        aqui: p.curtidas.parte,
+        time: p.gostaramDoTime,
+        texto: 'de quem avaliou',
+      });
     return linhas;
   });
   protected readonly formatarMinutos = (v: number) => horas(v);
   protected readonly detalheDaSemana = (i: number) => {
     const s = this.painel().semanas;
-    const partes = [s.comecos[i] ? (s.comecos[i] === 1 ? '1 começou' : `${s.comecos[i]} começaram`) : '', s.conclusoes[i] ? (s.conclusoes[i] === 1 ? '1 concluiu' : `${s.conclusoes[i]} concluíram`) : ''];
+    const partes = [
+      s.comecos[i] ? (s.comecos[i] === 1 ? '1 começou' : `${s.comecos[i]} começaram`) : '',
+      s.conclusoes[i]
+        ? s.conclusoes[i] === 1
+          ? '1 concluiu'
+          : `${s.conclusoes[i]} concluíram`
+        : '',
+    ];
     return partes.filter(Boolean).join(' · ') || 'Ninguém começou nem concluiu';
   };
   protected readonly celulaAtiva = signal<{ dia: number; bloco: number } | null>(null);
@@ -293,36 +399,60 @@ export class ConteudoPortalRh {
 
   // ---------------------------------------------------------------- aula a aula
   protected readonly chegaram = computed(() => this.painel().aulas.map((a) => a.chegaram));
-  protected readonly rotulosDasAulas = computed(() => this.painel().aulas.map((a) => (this.painel().variosModulos ? `M${a.modulo} · A${a.indice + 1}` : `Aula ${a.indice + 1}`)));
-  protected readonly formatarLideres = (v: number) => (v === 1 ? '1 líder' : `${numero(v)} líderes`);
+  protected readonly rotulosDasAulas = computed(() =>
+    this.painel().aulas.map((a) =>
+      this.painel().variosModulos ? `M${a.modulo} · A${a.indice + 1}` : `Aula ${a.indice + 1}`,
+    ),
+  );
+  protected readonly formatarLideres = (v: number) =>
+    v === 1 ? '1 líder' : `${numero(v)} líderes`;
   protected readonly detalheDaAula = (i: number) => this.painel().aulas[i]?.nome ?? '';
   /** Os parados do vídeo único (o conteúdo de um vídeo só). */
   protected readonly paradosNoVideo = computed(() => this.painel().aulas[0]?.parados ?? []);
 
   // ---------------------------------------------------------------- os líderes
-  protected readonly filtro = linkedSignal<string, FiltroDosLideres>({ source: () => this.titulo().id, computation: () => 'todos' });
-  protected readonly busca = linkedSignal({ source: () => this.titulo().id, computation: () => '' });
+  protected readonly filtro = linkedSignal<string, FiltroDosLideres>({
+    source: () => this.titulo().id,
+    computation: () => 'todos',
+  });
+  protected readonly busca = linkedSignal({
+    source: () => this.titulo().id,
+    computation: () => '',
+  });
   protected readonly ordem = signal<OrdemDosLideres>('atencao');
   protected readonly chips = computed(() => {
     const p = this.painel();
     return [
       { valor: 'todos' as FiltroDosLideres, texto: 'Todos', total: p.lideres.length },
-      ...ORDEM_DOS_ESTADOS.filter((s) => p.contagem[s] > 0).map((s) => ({ valor: s as FiltroDosLideres, texto: s === 'semAcesso' ? 'Sem acesso' : ESTADOS_NO_CONTEUDO[s].plural, total: p.contagem[s] })),
+      ...ORDEM_DOS_ESTADOS.filter((s) => p.contagem[s] > 0).map((s) => ({
+        valor: s as FiltroDosLideres,
+        texto: s === 'semAcesso' ? 'Sem acesso' : ESTADOS_NO_CONTEUDO[s].plural,
+        total: p.contagem[s],
+      })),
     ];
   });
-  protected readonly filtroAtual = computed<FiltroDosLideres>(() => (this.chips().some((c) => c.valor === this.filtro()) ? this.filtro() : 'todos'));
+  protected readonly filtroAtual = computed<FiltroDosLideres>(() =>
+    this.chips().some((c) => c.valor === this.filtro()) ? this.filtro() : 'todos',
+  );
   protected readonly lista = computed(() => {
     const termo = semAcento(this.busca().trim());
     const filtro = this.filtroAtual();
-    const porNome = (a: LiderNoPainel, b: LiderNoPainel) => a.e.lider.nome.localeCompare(b.e.lider.nome, 'pt-BR');
-    const lideres = this.painel().lideres.filter((l) => (filtro === 'todos' || l.estado === filtro) && (!termo || semAcento(l.e.lider.nome).includes(termo)));
+    const porNome = (a: LiderNoPainel, b: LiderNoPainel) =>
+      a.e.lider.nome.localeCompare(b.e.lider.nome, 'pt-BR');
+    const lideres = this.painel().lideres.filter(
+      (l) =>
+        (filtro === 'todos' || l.estado === filtro) &&
+        (!termo || semAcento(l.e.lider.nome).includes(termo)),
+    );
     switch (this.ordem()) {
       case 'progresso':
         return [...lideres].sort((a, b) => b.progresso - a.progresso || porNome(a, b));
       case 'tempo':
         return [...lideres].sort((a, b) => b.segundos - a.segundos || porNome(a, b));
       case 'nota':
-        return [...lideres].sort((a, b) => (b.notas?.melhor ?? -1) - (a.notas?.melhor ?? -1) || porNome(a, b));
+        return [...lideres].sort(
+          (a, b) => (b.notas?.melhor ?? -1) - (a.notas?.melhor ?? -1) || porNome(a, b),
+        );
       case 'nome':
         return [...lideres].sort(porNome);
       default:
@@ -332,10 +462,21 @@ export class ConteudoPortalRh {
   /** A ação da lista filtrada (lembrar os que pararam, indicar aos que não começaram…). */
   protected readonly acaoDaLista = computed(() => {
     const filtro = this.filtroAtual();
-    const tipo = filtro === 'parou' ? 'lembrar' : filtro === 'naoComecou' ? 'indicar' : filtro === 'concluiu' ? 'reconhecer' : filtro === 'semAcesso' ? 'convidar' : null;
+    const tipo =
+      filtro === 'parou'
+        ? 'lembrar'
+        : filtro === 'naoComecou'
+          ? 'indicar'
+          : filtro === 'concluiu'
+            ? 'reconhecer'
+            : filtro === 'semAcesso'
+              ? 'convidar'
+              : null;
     return tipo ? (this.acoes().find((a) => a.tipo === tipo) ?? null) : null;
   });
-  protected readonly ordensQueValem = computed(() => this.ordens.filter(([valor]) => valor !== 'nota' || this.painel().avaliacoes.length > 0));
+  protected readonly ordensQueValem = computed(() =>
+    this.ordens.filter(([valor]) => valor !== 'nota' || this.painel().avaliacoes.length > 0),
+  );
 
   // ---------------------------------------------------------------- o relatório (PDF e Excel)
   protected readonly pdf = new PdfDoRelatorio<RelatorioDoConteudo>({
@@ -349,7 +490,10 @@ export class ConteudoPortalRh {
     janela: () => this.documento.defaultView,
   });
   /** A planilha acabou de baixar: o botão confirma por alguns segundos (passar de conteúdo zera). */
-  protected readonly baixou = linkedSignal({ source: () => this.titulo().id, computation: () => false });
+  protected readonly baixou = linkedSignal({
+    source: () => this.titulo().id,
+    computation: () => false,
+  });
   private relogioDoDownload: ReturnType<typeof setTimeout> | undefined;
   protected readonly anuncioDoArquivo = computed(() => {
     const nome = this.titulo().nome;
@@ -376,19 +520,19 @@ export class ConteudoPortalRh {
       const inicio = botao.offsetLeft - 16;
       const fim = botao.offsetLeft + botao.offsetWidth + 16;
       if (inicio < barra.scrollLeft) barra.scrollLeft = inicio;
-      else if (fim > barra.scrollLeft + barra.clientWidth) barra.scrollLeft = fim - barra.clientWidth;
+      else if (fim > barra.scrollLeft + barra.clientWidth)
+        barra.scrollLeft = fim - barra.clientWidth;
     });
   }
 
   /** O relatório com o que o painel mostra agora (montado na hora do toque). */
   private relatorio(): RelatorioDoConteudo {
     return montarRelatorioDoConteudo(this.painel(), {
-      empresa: this.dados.painel().empresa.nome,
+      empresa: this.dados.nomeDoGrupo(),
       cargo: this.dados.cargo(),
       periodo: this.dados.periodo(),
       hoje: this.dados.hoje(),
       agora: new Date(),
-      doPainel: this.dados.doPainel(),
       completo: this.servidor() !== null,
     });
   }
@@ -417,7 +561,9 @@ export class ConteudoPortalRh {
   }
 
   protected rotuloDosParados(a: AulaNoPainel): string {
-    return a.parados.length === 1 ? `Lembrar ${primeiroNome(a.parados[0].e.lider.nome)}` : `Lembrar os ${a.parados.length}`;
+    return a.parados.length === 1
+      ? `Lembrar ${primeiroNome(a.parados[0].e.lider.nome)}`
+      : `Lembrar os ${a.parados.length}`;
   }
 
   protected paradosDe(a: AulaNoPainel): EvolucaoDoLider[] {
@@ -438,18 +584,25 @@ export class ConteudoPortalRh {
   ];
 
   protected descricaoDasFaixas(quantos: number[]): string {
-    return this.faixas.map((f, i) => `${f.rotulo}: ${quantos[i] === 1 ? '1 líder' : `${quantos[i]} líderes`}`).join('; ');
+    return this.faixas
+      .map((f, i) => `${f.rotulo}: ${quantos[i] === 1 ? '1 líder' : `${quantos[i]} líderes`}`)
+      .join('; ');
   }
 
   /** A barra do acerto de uma pergunta: verde de 70% para cima, âmbar de 40% a 69%, vermelho abaixo. */
   protected corDoAcerto(parte: number): string {
-    return parte >= 0.7 ? 'var(--color-ascensao)' : parte >= 0.4 ? 'var(--color-plato)' : 'var(--color-travada)';
+    return parte >= 0.7
+      ? 'var(--color-ascensao)'
+      : parte >= 0.4
+        ? 'var(--color-plato)'
+        : 'var(--color-travada)';
   }
 
   // ---------------------------------------------------------------- ações
   protected fazer(a: AcaoDoConteudo): void {
     const t = this.titulo();
-    if (a.tipo === 'indicar') this.dados.indicar(a.lideres, { rotulo: 'O conteúdo que você está vendo', titulos: [t] });
+    if (a.tipo === 'indicar')
+      this.dados.indicar(a.lideres, { rotulo: 'O conteúdo que você está vendo', titulos: [t] });
     else if (a.tipo === 'convidar') this.dados.escrever('convidar', a.lideres);
     else this.dados.escrever(a.tipo, a.lideres, { titulo: t });
   }
@@ -459,7 +612,11 @@ export class ConteudoPortalRh {
   }
 
   /** Abre o painel do líder por cima deste; as setas dele passam pela lista de onde ele saiu. */
-  protected abrirLider(e: EvolucaoDoLider, aba: AbaDoLider = 'conteudos', sequencia: readonly EvolucaoDoLider[] = this.painel().lideres.map((l) => l.e)): void {
+  protected abrirLider(
+    e: EvolucaoDoLider,
+    aba: AbaDoLider = 'conteudos',
+    sequencia: readonly EvolucaoDoLider[] = this.painel().lideres.map((l) => l.e),
+  ): void {
     this.dados.ordemPedida.set(sequencia.map((x) => x.lider.id));
     this.dados.abrirLider(e.lider.id, aba);
   }
@@ -510,11 +667,21 @@ export class ConteudoPortalRh {
     const abas = this.abas();
     const i = abas.findIndex((a) => a.id === this.aba());
     const destino =
-      evento.key === 'ArrowRight' ? (i + 1) % abas.length : evento.key === 'ArrowLeft' ? (i - 1 + abas.length) % abas.length : evento.key === 'Home' ? 0 : evento.key === 'End' ? abas.length - 1 : null;
+      evento.key === 'ArrowRight'
+        ? (i + 1) % abas.length
+        : evento.key === 'ArrowLeft'
+          ? (i - 1 + abas.length) % abas.length
+          : evento.key === 'Home'
+            ? 0
+            : evento.key === 'End'
+              ? abas.length - 1
+              : null;
     if (destino === null) return;
     evento.preventDefault();
     this.escolherAba(abas[destino].id);
-    this.documento.getElementById(`aba-conteudo-${abas[destino].id}`)?.focus({ preventScroll: true });
+    this.documento
+      .getElementById(`aba-conteudo-${abas[destino].id}`)
+      ?.focus({ preventScroll: true });
   }
 
   protected cliqueFora(evento: MouseEvent): void {
@@ -526,10 +693,22 @@ export class ConteudoPortalRh {
    * de um líder aberto daqui passa de líder com as mesmas setas).
    */
   protected tecla(evento: KeyboardEvent): void {
-    if (evento.defaultPrevented || evento.altKey || evento.ctrlKey || evento.metaKey || evento.shiftKey) return;
+    if (
+      evento.defaultPrevented ||
+      evento.altKey ||
+      evento.ctrlKey ||
+      evento.metaKey ||
+      evento.shiftKey
+    )
+      return;
     const alvo = evento.target as HTMLElement | null;
     if (alvo?.closest('input, textarea, select, [contenteditable], [role="tablist"]')) return;
-    if (this.documento.querySelector('dialog.folha-centro[open], dialog.folha-lider[open]:not(.folha-conteudo)')) return;
+    if (
+      this.documento.querySelector(
+        'dialog.folha-centro[open], dialog.folha-lider[open]:not(.folha-conteudo)',
+      )
+    )
+      return;
     if (evento.key === 'ArrowLeft' && this.temAnterior()) this.passar(-1);
     if (evento.key === 'ArrowRight' && this.temProximo()) this.passar(1);
   }
@@ -537,7 +716,9 @@ export class ConteudoPortalRh {
   // ---------------------------------------------------------------- os horários
   protected corDa(v: number): string {
     const parte = v / this.painel().horarios.maximo;
-    return v === 0 ? 'var(--color-nevoa-2)' : `color-mix(in oklab, var(--color-abeto) ${Math.round(10 + parte * 88)}%, var(--color-nevoa))`;
+    return v === 0
+      ? 'var(--color-nevoa-2)'
+      : `color-mix(in oklab, var(--color-abeto) ${Math.round(10 + parte * 88)}%, var(--color-nevoa))`;
   }
 
   protected blocoCurto(b: number): string {

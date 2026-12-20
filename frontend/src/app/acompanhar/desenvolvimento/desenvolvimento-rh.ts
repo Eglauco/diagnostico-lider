@@ -16,36 +16,24 @@ import {
 
 import { PainelRh, ResultadoRh } from '../rh-api';
 import { Secao, SECOES, secaoDoEndereco } from './copiloto';
-import { DadosDaAba, FichaDoPainel, ModoDaAba, Periodo } from './dados-da-aba';
-import { EscolhasRh } from './escolhas-rh';
+import { DadosDaAba, FichaDoPainel, MediaDaDimensao, Periodo } from './dados-da-aba';
 import { FolhasRh } from './folhas-rh';
 import { SecaoComunidade } from './secao-comunidade';
 import { SecaoConteudos } from './secao-conteudos';
-import { SecaoEngajamento } from './secao-engajamento';
-import { SecaoImpacto } from './secao-impacto';
 import { SecaoLideres } from './secao-lideres';
-import { SecaoMetas } from './secao-metas';
 import { SecaoRanking } from './secao-ranking';
 import { SecaoStore } from './secao-store';
 import { SecaoVisaoGeral } from './secao-visao-geral';
 
 /**
- * A aba Desenvolvimento do Portal do Gestor: como os líderes estão se desenvolvendo no Portal do
- * Líder, em nove seções (visão geral, líderes, conteúdos, metas e PDI, engajamento, ranking, Loja,
- * comunidade e impacto) com um filtro de período e cargo que vale para quase todas (o ranking tem o mês;
- * a Loja conta desde o início; a Comunidade, ainda protótipo, mostra o mês). A seção fica no endereço
- * (?secao=), e o painel de um líder (?lider=) e o de um conteúdo (?conteudo=) também. O uso do portal é
- * de verdade (o que o player mede); metas e PDI, engajamento e impacto ainda são de exemplo e levam o
- * selo; a Comunidade leva o dela.
+ * O Desenvolvimento do painel do administrador: como os líderes estão se desenvolvendo no Portal do Líder, todos
+ * juntos (desde 20/12/2026: das empresas e os sem empresa, cada um com a empresa de onde veio), em seis seções de
+ * verdade (visão geral, líderes, conteúdos, ranking, Loja e comunidade), com um filtro de período, cargo e empresa que
+ * vale para as três primeiras (o ranking tem o mês; a Loja conta desde o início; a Comunidade mostra o mês). A seção
+ * fica no endereço (?secao=), e a empresa (?empresa=), o painel de um líder (?lider=) e o de um conteúdo (?conteudo=)
+ * também. Só o painel acompanha e age por todos os líderes (lembra, parabeniza, convida e indica): o Portal do Gestor
+ * não tem esta aba desde 19/12/2026.
  */
-const EXEMPLO_NAS_SECOES: Partial<Record<Secao, string>> = {
-  metas:
-    'O PDI e os conteúdos obrigatórios ainda são de exemplo. A meta do mês já conta o tempo de verdade no portal.',
-  engajamento:
-    'Os pontos, os níveis, as medalhas, o ranking do período e as mentorias desta seção ainda são de exemplo. O ranking e a Loja de verdade estão nas seções Ranking e Loja.',
-  impacto: 'Avaliações, pesquisa com a equipe e o novo diagnóstico ainda são de exemplo.',
-};
-
 @Component({
   selector: 'app-desenvolvimento-rh',
   imports: [
@@ -55,12 +43,9 @@ const EXEMPLO_NAS_SECOES: Partial<Record<Secao, string>> = {
     SecaoVisaoGeral,
     SecaoLideres,
     SecaoConteudos,
-    SecaoMetas,
-    SecaoEngajamento,
     SecaoRanking,
     SecaoStore,
     SecaoComunidade,
-    SecaoImpacto,
   ],
   providers: [DadosDaAba],
   host: { class: 'block' },
@@ -70,16 +55,22 @@ const EXEMPLO_NAS_SECOES: Partial<Record<Secao, string>> = {
 export class DesenvolvimentoRh {
   readonly painel = input.required<PainelRh>();
   readonly resultado = input<ResultadoRh | undefined>();
-  readonly empresaId = input.required<number>();
+  /** Só para as sementes dos números de exemplo que ainda restam (0 em todos os líderes). */
+  readonly empresaId = input(0);
+  /** ?empresa=: a empresa escolhida no filtro (o id; "0": sem empresa; nada: todas). */
+  readonly empresa = input<string | undefined>();
   /** ?lider=: o painel de um líder aberto (o "voltar" do navegador fecha). */
   readonly liderAberto = input<number | null>(null);
   /** ?conteudo=: o painel de um conteúdo aberto (o "voltar" do navegador fecha). */
   readonly conteudoAberto = input<string | null>(null);
   /** ?secao=: a seção aberta (sem nada, a visão geral). */
   readonly secao = input<string | undefined>();
-  /** O painel do administrador abre a aba só para olhar, com a ficha dele no topo de cada líder. */
-  readonly modo = input<ModoDaAba>('gestor');
+  /** A ficha do painel, a primeira aba de cada líder (contato, diagnóstico e o que fez no portal). */
   readonly fichaDoLider = input<FichaDoPainel | null>(null);
+  /** O endereço dos líderes na API (/api/admin/todos). */
+  readonly base = input.required<string>();
+  /** A média de cada dimensão em todos os líderes (aponta o ponto mais frágil). */
+  readonly dimensoes = input<MediaDaDimensao[] | null>(null);
 
   readonly abrirLider = output<number>();
   readonly trocarLider = output<number>();
@@ -89,6 +80,8 @@ export class DesenvolvimentoRh {
   readonly fecharConteudo = output<void>();
   readonly verParticipacao = output<void>();
   readonly trocarSecao = output<Secao>();
+  /** Trocou a empresa do filtro (null: todas): a página guarda no endereço. */
+  readonly trocarEmpresa = output<string | null>();
 
   private readonly documento = inject(DOCUMENT);
   private readonly injector = inject(Injector);
@@ -97,41 +90,42 @@ export class DesenvolvimentoRh {
 
   protected readonly secoes = SECOES;
   protected readonly periodos: Periodo[] = [7, 30, 90];
-  /** O link antigo (?secao=store) abre a Loja. */
+  /** O link antigo (?secao=store) abre a Loja; uma seção que não existe mais (metas, engajamento, impacto) abre a visão geral. */
   protected readonly secaoAtual = computed<Secao>(() => secaoDoEndereco(this.secao()));
 
   /**
    * O período e o cargo não valem no ranking (o filtro é o mês), na Loja (desde o início) nem na Comunidade
-   * (o mês, só números da empresa inteira): ali o filtro some.
+   * (o mês, só números do grupo inteiro): ali o filtro some.
    */
   protected readonly comFiltro = computed(
     () => !['ranking', 'loja', 'comunidade'].includes(this.secaoAtual()),
   );
 
-  /** As seções que ainda não medem: o selo diz o que é de exemplo nelas. */
-  protected readonly exemploDaSecao = computed(() => EXEMPLO_NAS_SECOES[this.secaoAtual()] ?? null);
-
   private destino: { secao: Secao; ancora?: string } | null = null;
 
   constructor() {
-    const escolhas = inject(EscolhasRh);
     this.dados.ligar({
       painel: this.painel,
       resultado: this.resultado,
       empresaId: this.empresaId,
-      modo: this.modo,
       fichaDoLider: this.fichaDoLider,
+      base: this.base,
+      dimensoes: this.dimensoes,
     });
     this.dados.aoAbrirLider = (id) => this.abrirLider.emit(id);
+    this.dados.aoTrocarOrigem = (chave) => this.trocarEmpresa.emit(chave);
     this.dados.aoAbrirConteudo = (id) => this.abrirConteudo.emit(id);
     this.dados.aoIrPara = (secao, ancora) => this.irPara(secao, ancora);
 
     effect(() => {
-      const id = this.empresaId();
-      untracked(() => {
-        escolhas.usar(id);
-        void this.dados.carregarUso();
-      });
+      this.base();
+      untracked(() => void this.dados.carregarUso());
+    });
+    // A empresa do filtro segue o endereço (ao abrir e no "voltar"); trocar no filtro ou em "De onde eles vêm" passa
+    // por dados.escolherOrigem, que avisa a página para gravar no endereço.
+    effect(() => {
+      const doEndereco = this.empresa()?.trim() || null;
+      untracked(() => this.dados.origem.set(doEndereco));
     });
     effect(() => this.dados.liderAberto.set(this.liderAberto()));
     effect(() => this.dados.conteudoAberto.set(this.conteudoAberto()));
@@ -183,5 +177,10 @@ export class DesenvolvimentoRh {
 
   protected mudarCargo(valor: string): void {
     this.dados.cargo.set(valor || null);
+  }
+
+  /** "*" é "Todas as empresas" ("0" é quem veio sem empresa). */
+  protected mudarOrigem(valor: string): void {
+    this.dados.escolherOrigem(valor === '*' ? null : valor);
   }
 }

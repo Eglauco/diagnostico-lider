@@ -13,7 +13,7 @@ import { PainelDaComunidade } from './painel-da-comunidade';
 import { PlantaoDaComunidade } from './plantao-da-comunidade';
 
 /**
- * Denúncias: de todas as comunidades, do prazo mais curto para o mais longo (GET /api/admin/comunidade/denuncias). Nos
+ * Denúncias: do prazo mais curto para o mais longo (GET /api/admin/comunidade/denuncias). Nos
  * motivos graves (conteúdo íntimo e risco de vida, 2 h; crime contra a mulher, 6 h) o alvo some na hora e a revisão vem
  * depois; nos outros (24 h) fica visível até a decisão. "Para decidir" traz também as contestações de quem teve algo
  * removido; "Decididas", o registro do que já foi decidido. Ao lado, os prazos e o plantão (quem recebe o e-mail das

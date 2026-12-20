@@ -99,6 +99,32 @@
   }
 }
 
+/*
+ * A empresa de onde o líder veio, na lista: um selo neutro (sem empresa, só o contorno). No celular a coluna é
+ * estreita: o nome quebra em até duas linhas em vez de sumir nas reticências.
+ */
+.selo-origem {
+  display: -webkit-box;
+  max-width: 100%;
+  overflow: hidden;
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: rgb(15 43 38 / 0.07);
+  color: var(--color-abeto);
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.selo-origem.sem-empresa {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--color-linha);
+  color: var(--color-abeto-2);
+}
+
 .pilula {
   display: inline-flex;
   flex: none;

@@ -61,11 +61,11 @@ export function oQueFalta(p: CertificadoPendente): string {
   return `Falta a nota 7,0 no módulo ${f.modulo} (a sua melhor é ${textoDaNota(f.melhorEmDecimos / 10)}).`;
 }
 
-/** Quem vê os certificados: a pessoa, quem tiver o link de cada um e a empresa (só quais ganhou). */
+/** Quem vê os certificados: a pessoa e quem tiver o link de cada um. A empresa só vê se receber o link. */
 export function quemVeOsCertificados(empresas: string[]): string {
   const empresa = empresas[0];
   return empresa
-    ? `Você e quem tiver o link de cada certificado (ele não mostra o seu e-mail). ${empresa} vê quais conteúdos deram certificado.`
+    ? `Você e quem tiver o link de cada certificado (ele não mostra o seu e-mail). ${empresa} só vê se você mandar o link.`
     : 'Você e quem tiver o link de cada certificado. O link não mostra o seu e-mail.';
 }
 

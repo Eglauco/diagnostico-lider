@@ -2,6 +2,7 @@ import { DecimalPipe } from '@angular/common';
 import { Component, computed, DestroyRef, DOCUMENT, inject, output } from '@angular/core';
 
 import { DadosDaAba } from './dados-da-aba';
+import { empresaDoLider } from './origens-dos-lideres';
 import { baixar, nomeDoArquivo, planilhaDoTime } from './exportar';
 import { GraficoSemanas } from './grafico-semanas';
 import { IconeDev } from './icone-dev';
@@ -14,8 +15,7 @@ import { impressoDoTime } from './time-impresso';
 
 /**
  * Líderes: cada líder numa linha (a situação no portal, as 12 semanas, o tempo no período e o plano),
- * com um sinal só quando há o que fazer (pode parar, prazo atrasado, PDI
- * atrasado). Filtra, busca, ordena e exporta: a planilha e o PDF da lista na tela (imprimir, abrir e
+ * com um sinal só quando há o que fazer (pode parar). Filtra, busca, ordena e exporta: a planilha e o PDF da lista na tela (imprimir, abrir e
  * baixar, como os relatórios de cada líder). A linha abre o painel do líder.
  */
 @Component({
@@ -37,11 +37,12 @@ export class SecaoLideres {
   protected readonly porcentagem = porcentagem;
   protected readonly iniciais = iniciais;
   protected readonly situacoes = SITUACOES;
+  protected readonly empresaDoLider = empresaDoLider;
 
   /** A lista como está na tela (período, cargo, filtro, busca e ordem), pronta para o PDF. */
   private readonly relatorio = computed(() =>
     relatorioDoTime({
-      empresa: this.dados.painel().empresa.nome,
+      empresa: this.dados.nomeDoGrupo(),
       hoje: this.dados.hoje(),
       periodo: this.dados.periodo(),
       cargo: this.dados.cargo(),
@@ -91,7 +92,7 @@ export class SecaoLideres {
   protected baixarPlanilha(): void {
     baixar(
       this.documento,
-      nomeDoArquivo(this.dados.painel().empresa.nome, '', 'csv'),
+      nomeDoArquivo(this.dados.nomeDoGrupo(), '', 'csv'),
       planilhaDoTime(this.dados.lista()),
     );
   }

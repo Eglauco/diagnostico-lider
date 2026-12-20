@@ -142,3 +142,221 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+/* Os títulos das seções (Conteúdos, Aulas, Materiais de apoio) com quantos a busca achou, mais apagado. */
+.pl-busca-conta {
+  margin-left: 4px;
+  color: var(--pl-texto-3);
+  font-weight: 500;
+}
+.pl-busca-titulo[tabindex='-1']:focus {
+  outline: none;
+}
+.pl-busca-conteudos {
+  margin-top: 4px;
+}
+.pl-busca-topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 24px;
+  margin: 0 var(--pl-margem);
+}
+.pl-busca-topo .pl-busca-titulo {
+  margin: 0;
+}
+.pl-busca-conteudos .pl-busca-sugestoes {
+  margin-top: 4px;
+}
+
+/* O atalho do topo para as aulas e os materiais, quando a grade de conteúdos é longa. */
+.pl-busca-atalho {
+  margin: 0;
+  color: var(--pl-texto-2);
+  font-size: 15px;
+}
+.pl-busca-atalho button {
+  min-height: 48px;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* As aulas e os materiais achados: uma coluna no celular; na tela larga, quantas couberem. A capa da aula (16:9) ou o
+   selo do formato à esquerda; onde está (conteúdo e aula), o nome com o termo em destaque e o resumo à direita. */
+.pl-busca-secao {
+  margin-top: 36px;
+  scroll-margin-top: 96px;
+}
+.pl-busca-achados {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 400px), 1fr));
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0 calc(var(--pl-margem) - 8px);
+  list-style: none;
+}
+.pl-busca-achados li {
+  min-width: 0;
+}
+.pl-busca-achado {
+  display: flex;
+  min-height: 72px;
+  align-items: center;
+  gap: 14px;
+  padding: 8px;
+  border-radius: 10px;
+  color: #fff;
+  text-decoration: none;
+  transition: background-color 150ms;
+}
+.pl-busca-achado:hover {
+  background: #24262a;
+}
+.pl-busca-achado:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 0;
+}
+.pl-busca-capa {
+  position: relative;
+  width: 152px;
+  flex: none;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #2a2c30;
+}
+.pl-busca-capa img {
+  object-fit: cover;
+}
+.pl-busca-play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  width: 34px;
+  height: 34px;
+  place-items: center;
+  border: 1.5px solid rgb(255 255 255 / 0.8);
+  border-radius: 50%;
+  background: rgb(0 0 0 / 0.5);
+  transform: translate(-50%, -50%);
+  transition: background-color 150ms;
+}
+.pl-busca-achado:hover .pl-busca-play,
+.pl-busca-achado:focus-visible .pl-busca-play {
+  background: rgb(0 0 0 / 0.75);
+}
+.pl-busca-duracao {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  padding: 2px 5px;
+  border-radius: 4px;
+  background: rgb(0 0 0 / 0.78);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.pl-busca-formato {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  flex: none;
+  place-items: center;
+  border-radius: 8px;
+  background: #3a3c41;
+  font: 800 12px/1 var(--pl-fonte);
+  letter-spacing: 0.04em;
+}
+.pl-busca-formato[data-formato='PDF'] {
+  background: #b4233c;
+}
+.pl-busca-formato[data-formato='Word'] {
+  background: #2b5797;
+}
+.pl-busca-formato[data-formato='Excel'] {
+  background: #1e7145;
+}
+.pl-busca-formato[data-formato='PowerPoint'] {
+  background: #c1501f;
+}
+.pl-busca-achado-texto {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+  gap: 3px;
+}
+.pl-busca-onde {
+  overflow: hidden;
+  color: var(--pl-texto-2);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pl-busca-nome {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.pl-busca-resumo {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--pl-texto-2);
+  font-size: 14px;
+  line-height: 1.4;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.pl-busca-baixar {
+  flex: none;
+  color: var(--pl-texto-2);
+}
+.pl-busca-material:hover .pl-busca-baixar {
+  color: #fff;
+}
+.pl-busca-mais {
+  min-height: 48px;
+  margin: 12px var(--pl-margem) 0;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--pl-linha);
+  color: #fff;
+  font: 600 15px/1 var(--pl-fonte);
+  cursor: pointer;
+  transition: background-color 150ms;
+}
+.pl-busca-mais:hover {
+  background: #24262a;
+}
+
+@media (max-width: 699px) {
+  .pl-busca-capa {
+    width: 120px;
+  }
+  .pl-busca-achado {
+    gap: 12px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pl-busca-achado,
+  .pl-busca-play,
+  .pl-busca-mais {
+    transition: none;
+  }
+}

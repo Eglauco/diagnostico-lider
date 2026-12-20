@@ -48,7 +48,7 @@ const NO_PAINEL = 8;
           {{
             avisos.filtro() === 'naoLidos'
               ? 'Você está em dia: nenhum aviso não lido.'
-              : 'Nada por aqui ainda. Quando o seu certificado ficar pronto, sua empresa indicar um conteúdo ou estrear algo novo, aparece aqui.'
+              : 'Nada por aqui ainda. Quando o seu certificado ficar pronto, um conteúdo for indicado para você ou estrear algo novo, aparece aqui.'
           }}
         </p>
       }

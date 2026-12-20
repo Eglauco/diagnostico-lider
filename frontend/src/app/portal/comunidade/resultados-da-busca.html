@@ -267,7 +267,9 @@
     @if (!curto()) {
       <section class="c-cartao cartao-lado" aria-labelledby="busca-portal">
         <h2 id="busca-portal" class="c-titulo-pequeno">Procurando um conteúdo para assistir?</h2>
-        <p class="lado-texto">A busca do portal acha conteúdos, aulas e mentores.</p>
+        <p class="lado-texto">
+          A busca do portal acha conteúdos, aulas, materiais de apoio e mentores.
+        </p>
         <a class="j-link" routerLink="/portal-lider/busca" [queryParams]="{ q: termo() }"
           >Buscar "{{ termo() }}" nos conteúdos <app-icone nome="seta-direita" [tamanho]="18"
         /></a>

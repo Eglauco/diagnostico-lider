@@ -412,9 +412,8 @@ class LojaDoLider {
 		exigirLider(pessoa);
 		Instant agora = clock.instant();
 		LocalDate hoje = RegrasDaLoja.dia(agora);
-		// A equipe do painel vê a Store como os líderes da empresa que escolheu ver no portal.
-		Long empresaId = pessoa.equipe() && pessoa.visao() != null ? pessoa.visao().empresaId()
-				: contas.empresaDoEmail(pessoa.email());
+		// A Loja é uma só para todos; a empresa de onde o líder veio só fica guardada no pedido.
+		Long empresaId = pessoa.equipe() ? null : contas.empresaDoEmail(pessoa.email());
 		Empresa empresa = empresaId == null ? null : empresas.findById(empresaId).orElse(null);
 		boolean geral = configuracao.findById(ConfiguracaoDaLoja.UNICA).map(ConfiguracaoDaLoja::isTrocasLigadas).orElse(false);
 		LojaDtos.Trocas trocas;
@@ -423,9 +422,6 @@ class LojaDoLider {
 		}
 		else if (!geral) {
 			trocas = new LojaDtos.Trocas(false, "geral", empresa == null ? null : empresa.getNome());
-		}
-		else if (empresa != null && !empresa.isTrocasLigadas()) {
-			trocas = new LojaDtos.Trocas(false, "empresa", empresa.getNome());
 		}
 		else {
 			trocas = new LojaDtos.Trocas(true, null, empresa == null ? null : empresa.getNome());
@@ -439,7 +435,6 @@ class LojaDoLider {
 	private static String textoDaConsulta(LojaDtos.Trocas t) {
 		return switch (t.motivo() == null ? "" : t.motivo()) {
 			case "equipe" -> "Contas da equipe do painel só consultam a Loja.";
-			case "empresa" -> "Os pedidos abrem quando a sua empresa liberar. Seus créditos ficam guardados até lá.";
 			default -> "Os pedidos ainda não abriram. Seus créditos ficam guardados até lá.";
 		};
 	}

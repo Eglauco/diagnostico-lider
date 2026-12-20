@@ -4,11 +4,11 @@ import { RouterLink } from '@angular/router';
 import { Icone } from '../icone';
 import { AvaliacoesDaJornada, ModuloAvaliado, textoDaNota } from './contas-da-jornada';
 
-/** Quem vê as notas: a empresa vê a nota de cada tentativa; a equipe da plataforma também as respostas. */
+/** Quem vê as notas: você e a equipe da plataforma (que também vê as respostas). Nenhuma empresa vê. */
 export function quemVeAsNotas(empresas: string[]): string {
   const empresa = empresas[0];
   return empresa
-    ? `${empresa} vê a nota de cada tentativa. A equipe da plataforma também vê as respostas.`
+    ? `Você e a equipe da plataforma, que também vê as respostas. ${empresa} não vê as suas notas.`
     : 'Você e a equipe da plataforma, que também vê as respostas.';
 }
 

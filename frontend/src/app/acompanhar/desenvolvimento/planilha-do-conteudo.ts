@@ -1,7 +1,20 @@
 import { numero } from '../../compartilhado/formatos';
-import { AbaDaPlanilha, Celula, EstiloDaCelula, letraDaColuna, planilhaXlsx, TIPO_XLSX } from '../../compartilhado/xlsx';
+import {
+  AbaDaPlanilha,
+  Celula,
+  EstiloDaCelula,
+  letraDaColuna,
+  planilhaXlsx,
+  TIPO_XLSX,
+} from '../../compartilhado/xlsx';
 import { AVISO_DO_GABARITO } from './avaliacoes-do-lider';
-import { comoLerOConteudo, ESTADOS_NO_CONTEUDO, EstadoNoConteudo, PAROU_HA, textoDasCurtidas } from './conteudo-na-equipe';
+import {
+  comoLerOConteudo,
+  ESTADOS_NO_CONTEUDO,
+  EstadoNoConteudo,
+  PAROU_HA,
+  textoDasCurtidas,
+} from './conteudo-na-equipe';
 import { tabela } from './planilha-do-lider';
 import { nomeDaPlanilhaDoConteudo, RelatorioDoConteudo } from './relatorio-do-conteudo';
 import { porcentagem } from './situacoes';
@@ -15,20 +28,46 @@ import { porcentagem } from './situacoes';
 
 export { nomeDaPlanilhaDoConteudo };
 
-const texto = (valor: string | null | undefined, estilo: EstiloDaCelula = 'texto'): Celula => ({ valor: valor || null, estilo });
-const inteiro = (valor: number | null, estilo: EstiloDaCelula = 'inteiro'): Celula => ({ valor, estilo });
+const texto = (valor: string | null | undefined, estilo: EstiloDaCelula = 'texto'): Celula => ({
+  valor: valor || null,
+  estilo,
+});
+const inteiro = (valor: number | null, estilo: EstiloDaCelula = 'inteiro'): Celula => ({
+  valor,
+  estilo,
+});
 const parte = (valor: number | null): Celula => ({ valor, estilo: 'porcentagem' });
-const data = (iso: string | null): Celula => ({ valor: iso ? { data: iso } : null, estilo: 'data' });
-const nota = (valor: number | null): Celula => (valor === null ? texto('—') : { valor, estilo: valor >= 7 ? 'notaBoa' : 'notaBaixa' });
-const cabecalho = (titulos: string[]): Celula[] => titulos.map((valor) => ({ valor, estilo: 'cabecalho' }));
+const data = (iso: string | null): Celula => ({
+  valor: iso ? { data: iso } : null,
+  estilo: 'data',
+});
+const nota = (valor: number | null): Celula =>
+  valor === null ? texto('—') : { valor, estilo: valor >= 7 ? 'notaBoa' : 'notaBaixa' };
+const cabecalho = (titulos: string[]): Celula[] =>
+  titulos.map((valor) => ({ valor, estilo: 'cabecalho' }));
 /** Uma conta ligada às outras abas: a fórmula, com o resultado já calculado para quem abre sem recalcular. */
-const conta = (valor: number | null, formula: string, estilo: EstiloDaCelula = 'inteiro'): Celula => ({ valor, estilo, formula });
+const conta = (
+  valor: number | null,
+  formula: string,
+  estilo: EstiloDaCelula = 'inteiro',
+): Celula => ({ valor, estilo, formula });
 const plural = (n: number, um: string, varios: string) => `${numero(n)} ${n === 1 ? um : varios}`;
 /** A aba Perguntas (e o aviso do gabarito no Resumo): só no painel do administrador, com as respostas em mãos. */
-const comPerguntas = (r: RelatorioDoConteudo) => r.comRespostas && r.completo && r.avaliacoes.some((a) => a.detalhe?.length);
+const comPerguntas = (r: RelatorioDoConteudo) =>
+  r.completo && r.avaliacoes.some((a) => a.detalhe?.length);
 
-const CHIP_DO_ESTADO: Record<EstadoNoConteudo, EstiloDaCelula> = { concluiu: 'verde', andamento: 'cinza', parou: 'vermelho', naoComecou: 'ambar', semAcesso: 'cinza' };
-const CHIP_DA_CURTIDA: Record<string, EstiloDaCelula> = { Amei: 'verde', Gostei: 'verde', 'Não gostei': 'vermelho' };
+const CHIP_DO_ESTADO: Record<EstadoNoConteudo, EstiloDaCelula> = {
+  concluiu: 'verde',
+  andamento: 'cinza',
+  parou: 'vermelho',
+  naoComecou: 'ambar',
+  semAcesso: 'cinza',
+};
+const CHIP_DA_CURTIDA: Record<string, EstiloDaCelula> = {
+  Amei: 'verde',
+  Gostei: 'verde',
+  'Não gostei': 'vermelho',
+};
 
 /** A linha (do Excel) do primeiro líder, da primeira aula...: depois do título, da explicação e do cabeçalho. */
 const PRIMEIRA_LINHA = 4;
@@ -66,7 +105,8 @@ const COLUNAS_DOS_LIDERES = [
 ] as const satisfies readonly (readonly [string, number])[];
 
 type ColunaDoLider = (typeof COLUNAS_DOS_LIDERES)[number][0];
-const letra = (c: ColunaDoLider) => letraDaColuna(COLUNAS_DOS_LIDERES.findIndex(([nome]) => nome === c));
+const letra = (c: ColunaDoLider) =>
+  letraDaColuna(COLUNAS_DOS_LIDERES.findIndex(([nome]) => nome === c));
 
 function lideres(r: RelatorioDoConteudo): AbaDaPlanilha {
   return tabela(
@@ -82,7 +122,9 @@ function lideres(r: RelatorioDoConteudo): AbaDaPlanilha {
         texto(l.situacao, CHIP_DO_ESTADO[l.estado]),
         parte(comecou ? l.progresso : null),
         texto(l.onde),
-        texto(l.aula ?? (comecou && l.estado !== 'concluiu' && r.conteudo.umVideo ? 'O vídeo' : null)),
+        texto(
+          l.aula ?? (comecou && l.estado !== 'concluiu' && r.conteudo.umVideo ? 'O vídeo' : null),
+        ),
         data(diasAntes(r.hoje, l.comecouHa)),
         data(diasAntes(r.hoje, l.ultimaHa)),
         inteiro(l.ultimaHa),
@@ -126,7 +168,14 @@ function aulas(r: RelatorioDoConteudo): AbaDaPlanilha {
     colunas,
     r.aulas.map((a) => {
       const ondeParam = !!r.ondeParam && r.ondeParam.rotulo === a.rotulo;
-      const destaque = a.maiorQueda && ondeParam ? 'Maior queda e onde mais param' : a.maiorQueda ? 'Maior queda' : ondeParam ? 'Onde mais param' : null;
+      const destaque =
+        a.maiorQueda && ondeParam
+          ? 'Maior queda e onde mais param'
+          : a.maiorQueda
+            ? 'Maior queda'
+            : ondeParam
+              ? 'Onde mais param'
+              : null;
       return [
         inteiro(a.posicao),
         ...(varios ? [texto(a.modulo)] : []),
@@ -189,7 +238,9 @@ function avaliacoes(r: RelatorioDoConteudo): AbaDaPlanilha {
           texto(a.faltam.join(', '), a.faltam.length ? 'ambar' : 'texto'),
         ])
       : [],
-    r.completo ? 'Nenhuma avaliação feita ainda.' : 'As notas não chegaram a tempo desta planilha. Baixe de novo em instantes.',
+    r.completo
+      ? 'Nenhuma avaliação feita ainda.'
+      : 'As notas não chegaram a tempo desta planilha. Baixe de novo em instantes.',
   );
 }
 
@@ -233,7 +284,11 @@ function perguntas(r: RelatorioDoConteudo): AbaDaPlanilha {
           texto(q.erro?.letra ?? '—'),
           texto(q.erro?.texto ?? null, q.erro ? 'vermelho' : 'texto'),
           inteiro(q.erro?.vezes ?? null),
-          texto(q.alternativas.map((x) => `${x.letra}: ${numero(x.vezes)}${x.certa ? ' (certa)' : ''}`).join(' · ')),
+          texto(
+            q.alternativas
+              .map((x) => `${x.letra}: ${numero(x.vezes)}${x.certa ? ' (certa)' : ''}`)
+              .join(' · '),
+          ),
           texto(q.explicacao),
         ];
       }),
@@ -259,7 +314,14 @@ function semanas(r: RelatorioDoConteudo): AbaDaPlanilha {
     r.semanas
       .map((s, i) => {
         const atras = (total - 1 - i) * 7;
-        return [texto(s.nome, 'textoForte'), data(diasAntes(r.hoje, atras + 6)), data(diasAntes(r.hoje, atras)), inteiro(s.minutos), inteiro(s.comecos), inteiro(s.conclusoes)];
+        return [
+          texto(s.nome, 'textoForte'),
+          data(diasAntes(r.hoje, atras + 6)),
+          data(diasAntes(r.hoje, atras)),
+          inteiro(s.minutos),
+          inteiro(s.comecos),
+          inteiro(s.conclusoes),
+        ];
       })
       .reverse(),
     'Nenhuma semana ainda.',
@@ -274,14 +336,26 @@ function resumo(r: RelatorioDoConteudo): AbaDaPlanilha {
   const c = r.contagem;
 
   alturas[linha(texto(`${r.conteudo.nome} na equipe`, 'titulo'))] = 28;
-  const oQue = r.avaliacoes.length ? 'quem concluiu, onde param, o que acharam e as notas' : 'quem concluiu, onde param e o que acharam';
+  const oQue = r.avaliacoes.length
+    ? 'quem concluiu, onde param, o que acharam e as notas'
+    : 'quem concluiu, onde param e o que acharam';
   if (comPerguntas(r)) {
-    linha(texto(`Como os líderes de ${r.empresa} estão neste conteúdo do Portal do Líder: ${oQue}, com as respostas pergunta a pergunta (aba ${PERGUNTAS}).`, 'subtitulo'));
+    linha(
+      texto(
+        `Como os líderes de ${r.empresa} estão neste conteúdo do Portal do Líder: ${oQue}, com as respostas pergunta a pergunta (aba ${PERGUNTAS}).`,
+        'subtitulo',
+      ),
+    );
     const aviso = linha(texto(AVISO_DO_GABARITO, 'ambar'), texto(null), texto(null));
     mesclar.push([aviso, 0, 3]);
     alturas[aviso] = 30;
   } else {
-    linha(texto(`Como os líderes de ${r.empresa} estão neste conteúdo do Portal do Líder: ${oQue}.`, 'subtitulo'));
+    linha(
+      texto(
+        `Como os líderes de ${r.empresa} estão neste conteúdo do Portal do Líder: ${oQue}.`,
+        'subtitulo',
+      ),
+    );
   }
   linha();
   const identidade: [string, Celula][] = [
@@ -291,8 +365,13 @@ function resumo(r: RelatorioDoConteudo): AbaDaPlanilha {
     ['Empresa', texto(r.empresa)],
     ['Líderes', texto(r.cargo ? `Só os de ${r.cargo}` : 'Todos os cargos')],
   ];
-  for (const [rotulo, valor] of identidade) mesclar.push([linha(texto(rotulo, 'rotulo'), valor, texto(null)), 1, 2]);
-  linha(texto('Gerado em', 'rotulo'), { valor: { data: r.geradoEm }, estilo: 'dataHora' }, texto('Horário de Brasília', 'rotulo'));
+  for (const [rotulo, valor] of identidade)
+    mesclar.push([linha(texto(rotulo, 'rotulo'), valor, texto(null)), 1, 2]);
+  linha(
+    texto('Gerado em', 'rotulo'),
+    { valor: { data: r.geradoEm }, estilo: 'dataHora' },
+    texto('Horário de Brasília', 'rotulo'),
+  );
 
   linha();
   alturas[linha(texto('Em resumo', 'secao'))] = 24;
@@ -304,41 +383,89 @@ function resumo(r: RelatorioDoConteudo): AbaDaPlanilha {
   // As contas olham a aba Líderes: quem filtrar ou corrigir uma linha lá vê o número mudar aqui.
   const n = r.lideres.length;
   const ate = PRIMEIRA_LINHA + Math.max(n, 1) - 1;
-  const faixa = (coluna: ColunaDoLider) => `'${LIDERES}'!${letra(coluna)}${PRIMEIRA_LINHA}:${letra(coluna)}${ate}`;
-  const naSituacao = (estado: EstadoNoConteudo) => `COUNTIF(${faixa('Situação')},"${ESTADOS_NO_CONTEUDO[estado].rotulo}")`;
+  const faixa = (coluna: ColunaDoLider) =>
+    `'${LIDERES}'!${letra(coluna)}${PRIMEIRA_LINHA}:${letra(coluna)}${ate}`;
+  const naSituacao = (estado: EstadoNoConteudo) =>
+    `COUNTIF(${faixa('Situação')},"${ESTADOS_NO_CONTEUDO[estado].rotulo}")`;
   const naCurtida = (curtida: string) => `COUNTIF(${faixa('O que achou')},"${curtida}")`;
   /** Com líderes, a conta; sem nenhum, só o número (a aba Líderes tem o aviso de vazia). */
-  const ligado = (valor: number, formula: string, estilo: EstiloDaCelula = 'inteiro') => (n ? conta(valor, formula, estilo) : inteiro(valor, estilo));
-  const indicador = (rotulo: string, valor: Celula, explica: string) => linha(texto(rotulo, 'rotulo'), valor, texto(explica)) + 1;
+  const ligado = (valor: number, formula: string, estilo: EstiloDaCelula = 'inteiro') =>
+    n ? conta(valor, formula, estilo) : inteiro(valor, estilo);
+  const indicador = (rotulo: string, valor: Celula, explica: string) =>
+    linha(texto(rotulo, 'rotulo'), valor, texto(explica)) + 1;
 
-  indicador('Líderes', ligado(n, `COUNTA(${faixa('Líder')})`), r.cargo ? `Os líderes de ${r.cargo} na empresa.` : 'Os líderes da empresa, de todos os cargos.');
-  indicador('Com acesso ao portal', ligado(r.comAcesso, `COUNTA(${faixa('Líder')})-${naSituacao('semAcesso')}`), `${plural(c.semAcesso, 'líder ainda não criou', 'líderes ainda não criaram')} a conta do Portal do Líder.`);
+  indicador(
+    'Líderes',
+    ligado(n, `COUNTA(${faixa('Líder')})`),
+    r.cargo ? `Os líderes de ${r.cargo} na empresa.` : 'Os líderes da empresa, de todos os cargos.',
+  );
+  indicador(
+    'Com acesso ao portal',
+    ligado(r.comAcesso, `COUNTA(${faixa('Líder')})-${naSituacao('semAcesso')}`),
+    `${plural(c.semAcesso, 'líder ainda não criou', 'líderes ainda não criaram')} a conta do Portal do Líder.`,
+  );
   const comecaram = indicador(
     'Começaram',
-    ligado(r.comecaram, `${naSituacao('concluiu')}+${naSituacao('andamento')}+${naSituacao('parou')}`, 'inteiroForte'),
+    ligado(
+      r.comecaram,
+      `${naSituacao('concluiu')}+${naSituacao('andamento')}+${naSituacao('parou')}`,
+      'inteiroForte',
+    ),
     'Deram o play pelo menos uma vez.',
   );
-  const concluiram = indicador('Concluíram', ligado(c.concluiu, naSituacao('concluiu'), 'inteiroForte'), r.conteudo.umVideo ? 'Viram o vídeo até o fim.' : 'Viram todas as aulas.');
+  const concluiram = indicador(
+    'Concluíram',
+    ligado(c.concluiu, naSituacao('concluiu'), 'inteiroForte'),
+    r.conteudo.umVideo ? 'Viram o vídeo até o fim.' : 'Viram todas as aulas.',
+  );
   indicador(
     'Taxa de conclusão',
-    r.taxa === null ? texto('—') : conta(r.taxa, `IF(B${comecaram}=0,0,B${concluiram}/B${comecaram})`, 'porcentagem'),
+    r.taxa === null
+      ? texto('—')
+      : conta(r.taxa, `IF(B${comecaram}=0,0,B${concluiram}/B${comecaram})`, 'porcentagem'),
     `Dos que começaram.${r.taxaDoTime !== null ? ` Nos outros conteúdos da equipe: ${porcentagem(r.taxaDoTime)}.` : ''}`,
   );
-  indicador('Em andamento', ligado(c.andamento, naSituacao('andamento')), `Avançaram nos últimos ${PAROU_HA} dias.`);
-  indicador('Pararam', ligado(c.parou, naSituacao('parou')), `Começaram, não concluíram e não avançam há ${PAROU_HA} dias ou mais. Um lembrete com o conteúdo costuma bastar.`);
-  indicador('Não começaram', ligado(c.naoComecou, naSituacao('naoComecou')), 'Têm acesso ao portal e ainda não deram o play.');
+  indicador(
+    'Em andamento',
+    ligado(c.andamento, naSituacao('andamento')),
+    `Avançaram nos últimos ${PAROU_HA} dias.`,
+  );
+  indicador(
+    'Pararam',
+    ligado(c.parou, naSituacao('parou')),
+    `Começaram, não concluíram e não avançam há ${PAROU_HA} dias ou mais. Um lembrete com o conteúdo costuma bastar.`,
+  );
+  indicador(
+    'Não começaram',
+    ligado(c.naoComecou, naSituacao('naoComecou')),
+    'Têm acesso ao portal e ainda não deram o play.',
+  );
   if (r.conteudo.umVideo) {
-    indicador('Pararam no meio do vídeo', inteiro(r.ondeParam?.quantos ?? 0), r.ondeParam ? 'O ponto do vídeo de cada um está na aba Líderes.' : 'Ninguém parado agora.');
+    indicador(
+      'Pararam no meio do vídeo',
+      inteiro(r.ondeParam?.quantos ?? 0),
+      r.ondeParam ? 'O ponto do vídeo de cada um está na aba Líderes.' : 'Ninguém parado agora.',
+    );
   } else {
     indicador(
       'Onde mais param',
-      texto(r.ondeParam ? `${r.ondeParam.rotulo}: ${r.ondeParam.nome}` : '—', r.ondeParam ? 'textoForte' : 'texto'),
-      r.ondeParam ? `${plural(r.ondeParam.quantos, 'líder parado', 'líderes parados')} nela. Os nomes e o ponto do vídeo estão na aba ${AULAS}.` : 'Ninguém parado agora.',
+      texto(
+        r.ondeParam ? `${r.ondeParam.rotulo}: ${r.ondeParam.nome}` : '—',
+        r.ondeParam ? 'textoForte' : 'texto',
+      ),
+      r.ondeParam
+        ? `${plural(r.ondeParam.quantos, 'líder parado', 'líderes parados')} nela. Os nomes e o ponto do vídeo estão na aba ${AULAS}.`
+        : 'Ninguém parado agora.',
     );
     indicador(
       'Maior queda',
-      texto(r.maiorQueda ? `${r.maiorQueda.rotulo}: ${r.maiorQueda.nome}` : '—', r.maiorQueda ? 'textoForte' : 'texto'),
-      r.maiorQueda ? `De ${numero(r.maiorQueda.de)} para ${numero(r.maiorQueda.para)} líderes, em relação à aula anterior.` : 'Quem começou chegou a todas as aulas até agora.',
+      texto(
+        r.maiorQueda ? `${r.maiorQueda.rotulo}: ${r.maiorQueda.nome}` : '—',
+        r.maiorQueda ? 'textoForte' : 'texto',
+      ),
+      r.maiorQueda
+        ? `De ${numero(r.maiorQueda.de)} para ${numero(r.maiorQueda.para)} líderes, em relação à aula anterior.`
+        : 'Quem começou chegou a todas as aulas até agora.',
     );
   }
   const k = r.curtidas;
@@ -346,13 +473,21 @@ function resumo(r: RelatorioDoConteudo): AbaDaPlanilha {
     'Gostaram',
     k.parte === null
       ? texto('—')
-      : conta(k.parte, `IF((${naCurtida('Amei')}+${naCurtida('Gostei')}+${naCurtida('Não gostei')})=0,0,(${naCurtida('Amei')}+${naCurtida('Gostei')})/(${naCurtida('Amei')}+${naCurtida('Gostei')}+${naCurtida('Não gostei')}))`, 'porcentagem'),
+      : conta(
+          k.parte,
+          `IF((${naCurtida('Amei')}+${naCurtida('Gostei')}+${naCurtida('Não gostei')})=0,0,(${naCurtida('Amei')}+${naCurtida('Gostei')})/(${naCurtida('Amei')}+${naCurtida('Gostei')}+${naCurtida('Não gostei')}))`,
+          'porcentagem',
+        ),
     k.total
       ? `${textoDasCurtidas(k)}, de quem avaliou.${r.gostaramDoTime !== null ? ` Nos outros conteúdos: ${porcentagem(r.gostaramDoTime)}.` : ''}`
       : 'Ninguém avaliou o conteúdo ainda.',
   );
   const minutos = r.lideres.reduce((t, l) => t + l.minutos, 0);
-  indicador('Minutos assistidos, desde o começo', ligado(minutos, `SUM(${faixa('Minutos no conteúdo')})`), 'A soma de todos os líderes, desde o primeiro play.');
+  indicador(
+    'Minutos assistidos, desde o começo',
+    ligado(minutos, `SUM(${faixa('Minutos no conteúdo')})`),
+    'A soma de todos os líderes, desde o primeiro play.',
+  );
   indicador(
     `Minutos assistidos nos últimos ${r.periodo} dias`,
     inteiro(r.minutosNoPeriodo),
@@ -360,28 +495,55 @@ function resumo(r: RelatorioDoConteudo): AbaDaPlanilha {
   );
   indicador(
     'Dias até concluir (mediana)',
-    r.diasParaConcluir === null ? texto('—') : ligado(r.diasParaConcluir, `ROUND(MEDIAN(${faixa('Dias até concluir')}),0)`),
-    r.diasParaConcluir === null ? 'Aparece com a primeira conclusão.' : 'Do primeiro play à conclusão. Metade dos que concluíram levou até isso.',
+    r.diasParaConcluir === null
+      ? texto('—')
+      : ligado(r.diasParaConcluir, `ROUND(MEDIAN(${faixa('Dias até concluir')}),0)`),
+    r.diasParaConcluir === null
+      ? 'Aparece com a primeira conclusão.'
+      : 'Do primeiro play à conclusão. Metade dos que concluíram levou até isso.',
   );
   const i = r.indicacoes;
-  const quem = r.comRespostas ? 'pelo gestor' : 'por você';
-  indicador(`Indicados ${quem}`, ligado(i.total, `COUNT(${faixa('Indicado em')})`), i.total ? 'Líderes a quem este conteúdo foi indicado no Portal do Gestor.' : 'Nenhuma indicação deste conteúdo.');
+  indicador(
+    'Indicados pela equipe',
+    ligado(i.total, `COUNT(${faixa('Indicado em')})`),
+    i.total
+      ? 'Líderes a quem a equipe indicou este conteúdo no Portal do Líder.'
+      : 'Nenhuma indicação deste conteúdo.',
+  );
   if (i.total) {
     indicador(
       'Indicados que começaram',
-      ligado(i.comecaram, `COUNTIFS(${faixa('Indicado em')},">0",${faixa('Situação')},"<>${ESTADOS_NO_CONTEUDO.naoComecou.rotulo}",${faixa('Situação')},"<>${ESTADOS_NO_CONTEUDO.semAcesso.rotulo}")`),
+      ligado(
+        i.comecaram,
+        `COUNTIFS(${faixa('Indicado em')},">0",${faixa('Situação')},"<>${ESTADOS_NO_CONTEUDO.naoComecou.rotulo}",${faixa('Situação')},"<>${ESTADOS_NO_CONTEUDO.semAcesso.rotulo}")`,
+      ),
       'Deram o play depois (ou antes) da indicação.',
     );
-    indicador('Indicados que concluíram', ligado(i.concluiram, `COUNTIFS(${faixa('Indicado em')},">0",${faixa('Situação')},"${ESTADOS_NO_CONTEUDO.concluiu.rotulo}")`), 'Já viram o conteúdo inteiro.');
+    indicador(
+      'Indicados que concluíram',
+      ligado(
+        i.concluiram,
+        `COUNTIFS(${faixa('Indicado em')},">0",${faixa('Situação')},"${ESTADOS_NO_CONTEUDO.concluiu.rotulo}")`,
+      ),
+      'Já viram o conteúdo inteiro.',
+    );
   }
   if (r.avaliacoes.length) {
-    indicador('Módulos com avaliação', inteiro(r.avaliacoes.length), `As médias, as faixas de nota e quem ficou abaixo de 7,0, módulo a módulo, na aba ${AVALIACOES}.`);
+    indicador(
+      'Módulos com avaliação',
+      inteiro(r.avaliacoes.length),
+      `As médias, as faixas de nota e quem ficou abaixo de 7,0, módulo a módulo, na aba ${AVALIACOES}.`,
+    );
   }
 
   linha();
   alturas[linha(texto('Como ler', 'secao'))] = 24;
   // Uma linha cada, sem quebrar: o texto passa por cima das colunas vazias ao lado.
-  for (const x of comoLerOConteudo(r.periodo, r.cargo, { umVideo: r.conteudo.umVideo, comNotas: r.avaliacoes.length > 0 })) linha(texto(x, 'observacao'));
+  for (const x of comoLerOConteudo(r.periodo, r.cargo, {
+    umVideo: r.conteudo.umVideo,
+    comNotas: r.avaliacoes.length > 0,
+  }))
+    linha(texto(x, 'observacao'));
 
   return { nome: 'Resumo', larguras: [34, 18, 80], linhas, alturas, mesclar, semGrade: true };
 }

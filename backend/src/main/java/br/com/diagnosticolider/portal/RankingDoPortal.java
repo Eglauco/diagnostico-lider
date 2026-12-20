@@ -22,17 +22,16 @@ import br.com.diagnosticolider.compartilhado.RegraNegocioException;
 import br.com.diagnosticolider.diagnostico.Diagnostico;
 import br.com.diagnosticolider.diagnostico.DiagnosticoRepository;
 import br.com.diagnosticolider.empresa.Empresa;
-import br.com.diagnosticolider.empresa.EmpresaRepository;
 import br.com.diagnosticolider.portal.ContasDosPontos.AulaConcluida;
 import br.com.diagnosticolider.portal.ContasDosPontos.ConteudoDoCatalogo;
 import br.com.diagnosticolider.portal.ContasDosPontos.Tipo;
 
 /**
- * O ranking do mês no Portal do Líder. Cada líder entra no ranking da empresa do diagnóstico mais recente
- * ou no dos líderes sem empresa, e vê só o Top 10 e a própria posição (a dos outros fora do Top 10 ninguém
- * vê). No Top 10, o nome só aparece para quem escolheu mostrar (começa desligado). Empresa com o ranking
- * desligado: o líder vê só os próprios pontos e créditos. Os pontos zeram todo mês; os créditos, não. O
- * Portal do Gestor não mostra nada disso.
+ * O ranking do mês no Portal do Líder: um só para os líderes de todas as empresas e os que vieram sem empresa (desde
+ * 19/12/2026). Cada líder vê só o Top 10 e a própria posição (a dos outros fora do Top 10 ninguém vê). No Top 10, o
+ * nome só aparece para quem escolheu mostrar (começa desligado; quem não mostra aparece como "Líder", sem empresa) e,
+ * junto do nome, a empresa de onde veio, se ele não a escondeu em Meu perfil. Os pontos zeram todo mês; os créditos,
+ * não. Nenhuma empresa vê o ranking; só a equipe do painel.
  */
 @Service
 public class RankingDoPortal {
@@ -43,22 +42,24 @@ public class RankingDoPortal {
 	static final int TOP = 10;
 
 	/**
-	 * O ranking como o líder vê. grupo: "empresa" ou "sem-empresa". ligado: falso quando a empresa ainda não
-	 * ligou o ranking (sem participantes, Top 10, posição nem corte). acumulado: os pontos do mês no fim de
-	 * cada dia, do dia 1 até hoje. corte: os pontos de quem está em 10º (nulo com menos de 10). proximo:
-	 * quanto falta para passar quem está logo acima.
+	 * O ranking como o líder vê. empresa: a empresa de onde você veio (nula: sem empresa); empresaVisivel: você a mostra
+	 * ao lado do nome. acumulado: os pontos do mês no fim de cada dia, do dia 1 até hoje. corte: os pontos de quem está
+	 * em 10º (nulo com menos de 10). proximo: quanto falta para passar quem está logo acima.
 	 */
-	public record Ranking(int ano, int mesNumero, String mes, String mesCurto, int hoje, int diasNoMes, String grupo,
-			String nomeDoGrupo, boolean ligado, Integer participantes, List<Colocado> top, Voce voce, boolean mostrarNome,
+	public record Ranking(int ano, int mesNumero, String mes, String mesCurto, int hoje, int diasNoMes, String empresa,
+			boolean empresaVisivel, Integer participantes, List<Colocado> top, Voce voce, boolean mostrarNome,
 			List<Lancamento> lancamentos, List<Integer> acumulado, Integer corte, Proximo proximo, Creditos creditos,
 			List<Oportunidade> oportunidades, Regras regras) {
 	}
 
-	/** Alguém do Top 10. nome: o primeiro nome e a inicial ("Clara S."); nulo para quem não mostra o nome. */
-	public record Colocado(int posicao, String nome, int pontos, boolean voce) {
+	/**
+	 * Alguém do Top 10. nome: o primeiro nome e a inicial ("Clara S."); nulo para quem não mostra o nome. empresa: a
+	 * empresa de onde veio, só com o nome à mostra e se ele não a escondeu (nula: sem empresa ou escondida).
+	 */
+	public record Colocado(int posicao, String nome, String empresa, int pontos, boolean voce) {
 	}
 
-	/** Você no ranking (posição nula: ranking desligado ou fora do grupo). */
+	/** Você no ranking (posição nula: fora do ranking, como a equipe do painel e os gestores). */
 	public record Voce(Integer posicao, int pontos) {
 	}
 
@@ -97,15 +98,12 @@ public class RankingDoPortal {
 
 	private final SaldoDeCreditos saldoDeCreditos;
 
-	private final EmpresaRepository empresas;
-
 	private final Clock clock;
 
 	RankingDoPortal(PontosDoLider pontosDoLider, PontoPortalRepository pontos, ContaPortalRepository contas,
 			DiagnosticoRepository diagnosticos, CertificadosDoPortal certificados, SaldoDeCreditos saldoDeCreditos,
-			EmpresaRepository empresas, Clock clock) {
+			Clock clock) {
 		this.saldoDeCreditos = saldoDeCreditos;
-		this.empresas = empresas;
 		this.pontosDoLider = pontosDoLider;
 		this.pontos = pontos;
 		this.contas = contas;
@@ -127,43 +125,40 @@ public class RankingDoPortal {
 		Instant inicio = mes.atDay(1).atStartOfDay(Datas.FUSO).toInstant();
 		Instant fim = mes.plusMonths(1).atDay(1).atStartOfDay(Datas.FUSO).toInstant();
 
-		Empresa empresa = pessoa.equipe() && pessoa.visao() != null ? empresaDaVisao(pessoa.visao())
-				: empresaDoLider(pessoa.email());
-		boolean ligado = empresa == null || empresa.isRankingLigado();
-		boolean mostrarNome = contas.findById(pessoa.contaId()).map(ContaPortal::isNomeNoRanking).orElse(false);
+		Empresa empresa = pessoa.equipe() ? null : empresaDoLider(pessoa.email());
+		ContaPortal conta = contas.findById(pessoa.contaId()).orElse(null);
+		boolean mostrarNome = conta != null && conta.isNomeNoRanking();
+		boolean empresaVisivel = conta == null || conta.isEmpresaVisivel();
 
 		List<PontoPortal> meus = pontos.findByContaIdOrderByGanhoEmAscIdAsc(pessoa.contaId());
 		List<PontoPortal> doMes = meus.stream().filter(p -> !p.getGanhoEm().isBefore(inicio) && p.getGanhoEm().isBefore(fim)).toList();
 		int noMes = doMes.stream().mapToInt(PontoPortal::getPontos).sum();
 
-		Integer participantes = null;
-		List<Colocado> top = List.of();
+		List<Linha> linhas = pontos.colocados(inicio, fim)
+			.stream()
+			.map(r -> new Linha(((Number) r[0]).longValue(), (String) r[1], Boolean.TRUE.equals(r[2]), ((Number) r[3]).intValue(),
+					Boolean.TRUE.equals(r[8]) ? (String) r[7] : null))
+			.toList();
+		Integer participantes = linhas.size();
 		Integer posicao = null;
-		Integer corte = null;
 		Proximo proximo = null;
-		if (ligado) {
-			List<Linha> linhas = pontos.colocados(inicio, fim, empresa == null ? 0 : empresa.getId())
-				.stream()
-				.map(r -> new Linha(((Number) r[0]).longValue(), (String) r[1], Boolean.TRUE.equals(r[2]), ((Number) r[3]).intValue()))
-				.toList();
-			participantes = linhas.size();
-			List<Colocado> lista = new ArrayList<>();
-			for (int i = 0; i < linhas.size(); i++) {
-				Linha l = linhas.get(i);
-				boolean voce = l.conta() == pessoa.contaId().longValue();
-				if (voce) {
-					posicao = i + 1;
-				}
-				if (i < TOP) {
-					lista.add(new Colocado(i + 1, l.nomeNoRanking() ? nomeCurto(l.nome()) : null, l.pontos(), voce));
-				}
+		List<Colocado> lista = new ArrayList<>();
+		for (int i = 0; i < linhas.size(); i++) {
+			Linha l = linhas.get(i);
+			boolean voce = l.conta() == pessoa.contaId().longValue();
+			if (voce) {
+				posicao = i + 1;
 			}
-			top = List.copyOf(lista);
-			corte = linhas.size() >= TOP ? linhas.get(TOP - 1).pontos() : null;
-			if (posicao != null && posicao > 1) {
-				Linha acima = linhas.get(posicao - 2);
-				proximo = new Proximo(posicao - 1, acima.pontos() - noMes + REGRAS.aula());
+			if (i < TOP) {
+				lista.add(l.nomeNoRanking() ? new Colocado(i + 1, nomeCurto(l.nome()), l.empresa(), l.pontos(), voce)
+						: new Colocado(i + 1, null, null, l.pontos(), voce));
 			}
+		}
+		List<Colocado> top = List.copyOf(lista);
+		Integer corte = linhas.size() >= TOP ? linhas.get(TOP - 1).pontos() : null;
+		if (posicao != null && posicao > 1) {
+			Linha acima = linhas.get(posicao - 2);
+			proximo = new Proximo(posicao - 1, acima.pontos() - noMes + REGRAS.aula());
 		}
 
 		List<Lancamento> lancamentos = doMes.stream()
@@ -180,34 +175,40 @@ public class RankingDoPortal {
 
 		String mesCurto = mes.getMonth().getDisplayName(TextStyle.SHORT, PT_BR).replace(".", "");
 		return new Ranking(mes.getYear(), mes.getMonthValue(), mes.getMonth().getDisplayName(TextStyle.FULL, PT_BR), mesCurto,
-				hoje.getDayOfMonth(), mes.lengthOfMonth(), empresa == null ? "sem-empresa" : "empresa",
-				empresa == null ? "Líderes sem empresa" : empresa.getNome(), ligado, participantes, top,
+				hoje.getDayOfMonth(), mes.lengthOfMonth(), empresa == null ? null : empresa.getNome(), empresaVisivel, participantes, top,
 				noMes > 0 ? new Voce(posicao, noMes) : null, mostrarNome, lancamentos, List.copyOf(acumulado), corte, proximo,
 				new Creditos(saldoDeCreditos.saldo(pessoa.contaId()), noMes / ContasDosPontos.PONTOS_POR_CREDITO),
 				oportunidades(pessoa, conferencia, noMes), REGRAS);
 	}
 
 	/**
-	 * Uma posição no ranking de um grupo, para o painel e o Portal do Gestor (que veem o nome de todos).
-	 * nomeNoRanking: o líder mostra o nome aos colegas no Top 10.
+	 * Uma posição no ranking de todos, para o painel do administrador (que vê o nome de todos e a empresa de cada um).
+	 * nomeNoRanking: o líder mostra o nome aos colegas no Top 10. empresaId: a empresa de onde veio (nula: sem empresa).
 	 */
-	public record Colocacao(int posicao, long contaId, String nome, boolean nomeNoRanking, int pontos, String email) {
+	public record Colocacao(int posicao, long contaId, String nome, boolean nomeNoRanking, int pontos, String email, Long empresaId,
+			String empresa) {
+
+		/** O grupo do líder: o id da empresa ou 0 para quem veio sem empresa. */
+		public long grupo() {
+			return empresaId == null ? 0 : empresaId;
+		}
+
 	}
 
 	/**
-	 * O ranking inteiro de um grupo num mês, na ordem: mais pontos primeiro e, no empate, quem chegou antes.
-	 * empresa: o id da empresa ou 0 para os líderes sem empresa. Fora: a equipe do painel e os gestores.
+	 * O ranking inteiro de todos num mês, na ordem: mais pontos primeiro e, no empate, quem chegou antes. Fora: a
+	 * equipe do painel e os gestores.
 	 */
 	@Transactional(readOnly = true)
-	public List<Colocacao> colocacoes(long empresa, YearMonth mes) {
+	public List<Colocacao> colocacoes(YearMonth mes) {
 		Instant inicio = mes.atDay(1).atStartOfDay(Datas.FUSO).toInstant();
 		Instant fim = mes.plusMonths(1).atDay(1).atStartOfDay(Datas.FUSO).toInstant();
-		List<Object[]> linhas = pontos.colocados(inicio, fim, empresa);
+		List<Object[]> linhas = pontos.colocados(inicio, fim);
 		List<Colocacao> lista = new ArrayList<>();
 		for (int i = 0; i < linhas.size(); i++) {
 			Object[] r = linhas.get(i);
 			lista.add(new Colocacao(i + 1, ((Number) r[0]).longValue(), (String) r[1], Boolean.TRUE.equals(r[2]), ((Number) r[3]).intValue(),
-					(String) r[5]));
+					(String) r[5], r[6] == null ? null : ((Number) r[6]).longValue(), (String) r[7]));
 		}
 		return List.copyOf(lista);
 	}
@@ -223,7 +224,7 @@ public class RankingDoPortal {
 		contas.findById(pessoa.contaId()).ifPresent(c -> c.mostrarNomeNoRanking(mostrar));
 	}
 
-	private record Linha(long conta, String nome, boolean nomeNoRanking, int pontos) {
+	private record Linha(long conta, String nome, boolean nomeNoRanking, int pontos, String empresa) {
 	}
 
 	/**
@@ -238,14 +239,6 @@ public class RankingDoPortal {
 			.findFirst()
 			.orElse(feitos.isEmpty() ? null : feitos.getFirst());
 		return ultimo == null ? null : ultimo.getEmpresa();
-	}
-
-	/**
-	 * A empresa que a equipe do painel escolheu ver: o ranking dela, como os líderes de lá veem (a equipe não entra na
-	 * lista). Nula: os líderes sem empresa.
-	 */
-	private Empresa empresaDaVisao(PortalService.Visao visao) {
-		return visao.empresaId() == null ? null : empresas.findById(visao.empresaId()).orElse(null);
 	}
 
 	/** "Clara Martins Souza" vira "Clara S."; um nome só fica como está. */

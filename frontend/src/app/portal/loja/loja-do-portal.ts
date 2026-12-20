@@ -3,7 +3,6 @@ import { computed, inject, Service, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { problemaDe } from '../../api/diagnostico-api';
-import { ContaPortal } from '../conta/conta-portal';
 import {
   Endereco,
   fmt,
@@ -49,10 +48,10 @@ export type ResultadoDaTroca =
   | { tipo: 'feito'; pedido: Pedido }
   | { tipo: 'falha'; codigo: string; texto: string; campo: string | null };
 
-/** Os pedidos para você: ligados, ou o motivo (a chave geral, a da empresa ou a conta da equipe). */
+/** Os pedidos para você: ligados, ou o motivo (a chave geral ou a conta da equipe). A Loja é uma só para todos. */
 export interface Trocas {
   ligadas: boolean;
-  motivo: 'geral' | 'empresa' | 'equipe' | null;
+  motivo: 'geral' | 'equipe' | null;
   empresa: string | null;
 }
 
@@ -111,11 +110,8 @@ function pedido(p: PedidoDaApi): Pedido {
 @Service()
 export class LojaDoPortal {
   private readonly http = inject(HttpClient);
-  private readonly conta = inject(ContaPortal);
 
   private readonly vitrine = signal<Vitrine | null>(null);
-  /** A empresa que a equipe via na última leitura: se ela mudou, a vitrine é lida de novo. */
-  private visaoLida: number | null | undefined;
   readonly carregando = signal(false);
   readonly erro = signal<string | null>(null);
   readonly pedidos = signal<Pedido[]>([]);
@@ -165,12 +161,10 @@ export class LojaDoPortal {
 
   /** Lê a vitrine (o saldo, o catálogo, a meta). Sem `forcar`, só a primeira vez ou depois de um erro. */
   async carregar(forcar = true): Promise<void> {
-    const visao = this.conta.visao()?.empresaId;
-    if (!forcar && this.vitrine() && visao === this.visaoLida) return;
+    if (!forcar && this.vitrine()) return;
     this.carregando.set(true);
     try {
       this.vitrine.set(await firstValueFrom(this.http.get<Vitrine>(API)));
-      this.visaoLida = visao;
       this.erro.set(null);
     } catch (e) {
       this.erro.set(problemaDe(e).detail ?? 'Não deu para abrir a Loja agora.');

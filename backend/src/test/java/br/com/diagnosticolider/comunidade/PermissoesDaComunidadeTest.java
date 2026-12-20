@@ -1,7 +1,7 @@
 package br.com.diagnosticolider.comunidade;
 
 import static br.com.diagnosticolider.comunidade.DadosDeTeste.AGORA;
-import static br.com.diagnosticolider.comunidade.DadosDeTeste.VALE;
+import static br.com.diagnosticolider.comunidade.DadosDeTeste.COMUNIDADE;
 import static br.com.diagnosticolider.comunidade.DadosDeTeste.conversa;
 import static br.com.diagnosticolider.comunidade.DadosDeTeste.equipe;
 import static br.com.diagnosticolider.comunidade.DadosDeTeste.equipeVendo;
@@ -45,8 +45,8 @@ import br.com.diagnosticolider.portal.PortalService;
 import br.com.diagnosticolider.portal.RankingDoPortal;
 
 /**
- * Quem lê e quem escreve: o líder na comunidade da empresa dele, a equipe só lendo a que escolheu, ninguém escreve
- * antes de aceitar os combinados e o que é de outra comunidade não aparece (404).
+ * Quem lê e quem escreve: o líder na comunidade de todos (com a empresa de onde veio ao lado), a equipe só lendo,
+ * ninguém escreve antes de aceitar os combinados e o que tem outra chave de comunidade não aparece (404).
  */
 class PermissoesDaComunidadeTest {
 
@@ -62,15 +62,14 @@ class PermissoesDaComunidadeTest {
 
 	private final RespostaDaComunidadeRepository respostas = mock(RespostaDaComunidadeRepository.class);
 
-	private final EntradaNaComunidade entrada = new EntradaNaComunidade(membros, consultas, ranking, empresas,
-			Clock.fixed(AGORA, ZoneOffset.UTC));
+	private final EntradaNaComunidade entrada = new EntradaNaComunidade(membros, consultas, ranking, Clock.fixed(AGORA, ZoneOffset.UTC));
 
 	private final CartoesDaComunidade cartoes = new CartoesDaComunidade(consultas);
 
 	private final MuralDaComunidade mural = new MuralDaComunidade(entrada, cartoes, consultas, posts, respostas,
 			mock(CatalogoService.class), mock(AvisosDaComunidade.class));
 
-	private final PerfisDaComunidade perfis = new PerfisDaComunidade(entrada, cartoes, consultas, membros, posts, empresas,
+	private final PerfisDaComunidade perfis = new PerfisDaComunidade(entrada, cartoes, consultas, membros, posts,
 			mock(CertificadosDoPortal.class), mock(PerfilDoPortal.class), mock(CatalogoService.class));
 
 	private final Empresa vale = mock(Empresa.class);
@@ -84,17 +83,16 @@ class PermissoesDaComunidadeTest {
 	}
 
 	@Test
-	void aEquipeLeAComunidadeQueEscolheEnxergaAsOpcoesENaoTemPerfil() {
-		when(consultas.comunidadesComMembros()).thenReturn(List.of("aberta", VALE));
-		when(empresas.findAllById(List.of(12L))).thenReturn(List.of(vale));
-		when(consultas.lideres(VALE)).thenReturn(1_240L);
-		when(consultas.ativos(eq(VALE), any())).thenReturn(4L);
+	void aEquipeLeAComunidadeDeTodosENaoTemPerfil() {
+		when(consultas.lideres(COMUNIDADE)).thenReturn(1_240L);
+		when(consultas.ativos(eq(COMUNIDADE), any())).thenReturn(4L);
 
-		Inicio inicio = perfis.inicio(equipe(3), VALE);
+		Inicio inicio = perfis.inicio(equipe(3), null);
 
-		assertThat(inicio.comunidade().chave()).isEqualTo(VALE);
-		assertThat(inicio.comunidade().titulo()).isEqualTo("Comunidade da Vale Norte");
-		assertThat(inicio.comunidade().quemLe()).isEqualTo("Só líderes da Vale Norte e a equipe que cuida da comunidade leem o que se escreve aqui. O RH não lê.");
+		assertThat(inicio.comunidade().chave()).isEqualTo(COMUNIDADE);
+		assertThat(inicio.comunidade().titulo()).isEqualTo("Comunidade do Portal do Líder");
+		assertThat(inicio.comunidade().quemLe()).isEqualTo("Líderes de várias empresas, os que vieram sem empresa e a equipe que cuida "
+				+ "da comunidade leem o que se escreve aqui. Nenhuma empresa lê.");
 		assertThat(inicio.comunidade().lideres()).isEqualTo(1_240);
 		// Menos de 5: o número não aparece.
 		assertThat(inicio.comunidade().ativos()).isNull();
@@ -102,19 +100,12 @@ class PermissoesDaComunidadeTest {
 		assertThat(inicio.aceitouRegras()).isTrue();
 		assertThat(inicio.voce()).isNull();
 		assertThat(inicio.meuPerfil()).isNull();
-		assertThat(inicio.comunidades()).containsExactly(new OpcaoDeComunidade("aberta", "Comunidade aberta"),
-				new OpcaoDeComunidade(VALE, "Comunidade da Vale Norte"));
+		assertThat(inicio.comunidades()).isEmpty();
 		verify(membros, never()).findById(anyLong());
 
-		// Sem o ?comunidade=, a da empresa que a equipe escolheu ver no portal.
-		assertThat(perfis.inicio(equipeVendo(3, 12L, "Vale Norte"), null).comunidade().chave()).isEqualTo(VALE);
-		assertThat(perfis.inicio(equipeVendo(3, null, null), null).comunidade().chave()).isEqualTo("aberta");
-
-		// Sem escolher, a aberta.
-		Inicio aberta = perfis.inicio(equipe(3), null);
-		assertThat(aberta.comunidade().chave()).isEqualTo("aberta");
-		assertThat(aberta.comunidade().quemLe())
-			.isEqualTo("Só líderes que entraram pelo link aberto, sem empresa, e a equipe que cuida da comunidade leem o que se escreve aqui.");
+		// O ?comunidade= antigo e a empresa que a equipe escolheu ver no portal não mudam nada: a comunidade é uma só.
+		assertThat(perfis.inicio(equipe(3), "empresa-12").comunidade().chave()).isEqualTo(COMUNIDADE);
+		assertThat(perfis.inicio(equipeVendo(3, 12L, "Vale Norte"), "qualquer").comunidade().chave()).isEqualTo(COMUNIDADE);
 	}
 
 	@Test
@@ -132,14 +123,6 @@ class PermissoesDaComunidadeTest {
 	}
 
 	@Test
-	void aEquipeNaoAbreUmaComunidadeQueNaoExiste() {
-		when(empresas.findById(99L)).thenReturn(Optional.empty());
-
-		erro(catchThrowable(() -> perfis.inicio(equipe(3), "empresa-99")), 404, "Esta comunidade não existe.");
-		erro(catchThrowable(() -> perfis.inicio(equipe(3), "qualquer")), 404, "Esta comunidade não existe.");
-	}
-
-	@Test
 	void quemNaoELiderNemDaEquipeNaoEntra() {
 		erro(catchThrowable(() -> perfis.inicio(gestor(5), null)), 403, "A comunidade é dos líderes que fizeram o diagnóstico.");
 		erro(catchThrowable(() -> mural.mural(gestor(5), null, null, null, null, null, null)), 403,
@@ -148,7 +131,7 @@ class PermissoesDaComunidadeTest {
 
 	@Test
 	void antesDeAceitarOsCombinadosOLiderSoLe() {
-		MembroDaComunidade simone = membro(7, "simone-cardoso-ab12", VALE, false);
+		MembroDaComunidade simone = membro(7, "simone-cardoso-ab12", COMUNIDADE, false);
 		when(membros.findById(7L)).thenReturn(Optional.of(simone));
 		PortalService.Pessoa pessoa = lider(7, "Simone Cardoso");
 
@@ -175,7 +158,7 @@ class PermissoesDaComunidadeTest {
 
 	@Test
 	void oQueEDeOutraComunidadeNaoAparece() {
-		when(membros.findById(7L)).thenReturn(Optional.of(membro(7, "simone-cardoso-ab12", VALE, true)));
+		when(membros.findById(7L)).thenReturn(Optional.of(membro(7, "simone-cardoso-ab12", COMUNIDADE, true)));
 		PostDaComunidade deOutra = conversa(1, 8L, 5);
 		ReflectionTestUtils.setField(deOutra, "comunidade", "empresa-7");
 		when(posts.findById(1L)).thenReturn(Optional.of(deOutra));
@@ -195,35 +178,43 @@ class PermissoesDaComunidadeTest {
 
 	@Test
 	void oLiderNaoApagaAConversaDeOutroDaComunidade() {
-		when(membros.findById(7L)).thenReturn(Optional.of(membro(7, "simone-cardoso-ab12", VALE, true)));
+		when(membros.findById(7L)).thenReturn(Optional.of(membro(7, "simone-cardoso-ab12", COMUNIDADE, true)));
 		when(posts.findById(1L)).thenReturn(Optional.of(conversa(1, 8L, 5)));
 
 		erro(catchThrowable(() -> mural.apagar(lider(7, "Simone Cardoso"), "1")), 403, "Só quem escreveu pode apagar esta conversa.");
 	}
 
 	@Test
-	void noPrimeiroAcessoOLiderGanhaOMembroNaComunidadeDaEmpresa() {
-		MembroDaComunidade criado = membro(7, "simone-cardoso-q7w2", VALE, false);
+	void noPrimeiroAcessoOLiderGanhaOMembroNaComunidadeDeTodosComAEmpresaDeOndeVeio() {
+		MembroDaComunidade criado = membro(7, "simone-cardoso-q7w2", COMUNIDADE, false);
 		when(membros.findById(7L)).thenReturn(Optional.empty(), Optional.of(criado));
 
 		Inicio inicio = perfis.inicio(lider(7, "Simone Cardoso"), null);
 
-		verify(consultas).inserirMembro(eq(7L), matches("simone-cardoso-[a-z0-9]{4}"), eq(VALE), eq("simone cardoso"), eq(AGORA));
-		assertThat(inicio.comunidade().chave()).isEqualTo(VALE);
+		verify(consultas).inserirMembro(eq(7L), matches("simone-cardoso-[a-z0-9]{4}"), eq(COMUNIDADE), eq("simone cardoso"), eq(AGORA));
+		assertThat(inicio.comunidade().chave()).isEqualTo(COMUNIDADE);
 		assertThat(inicio.voce().codigo()).isEqualTo("simone-cardoso-q7w2");
+		assertThat(criado.getEmpresaId()).isEqualTo(12L);
 		assertThat(inicio.comunidades()).isEmpty();
 	}
 
 	@Test
 	void aComunidadeDoLiderAcompanhaAEmpresaDeHoje() {
-		MembroDaComunidade simone = membro(7, "simone-cardoso-ab12", "aberta", true);
+		// Um membro de antes da comunidade única (a chave da empresa) passa para a de todos, com a empresa de hoje ao lado.
+		MembroDaComunidade simone = membro(7, "simone-cardoso-ab12", "empresa-5", true);
 		when(membros.findById(7L)).thenReturn(Optional.of(simone));
 
-		Inicio inicio = perfis.inicio(lider(7, "Simone Cardoso"), "aberta");
+		Inicio inicio = perfis.inicio(lider(7, "Simone Cardoso"), "empresa-5");
 
-		assertThat(simone.getComunidade()).isEqualTo(VALE);
-		assertThat(inicio.comunidade().chave()).isEqualTo(VALE);
+		assertThat(simone.getComunidade()).isEqualTo(COMUNIDADE);
+		assertThat(simone.getEmpresaId()).isEqualTo(12L);
+		assertThat(inicio.comunidade().chave()).isEqualTo(COMUNIDADE);
 		assertThat(simone.getBusca()).isEqualTo("simone cardoso");
+
+		// Quem passa a vir sem empresa fica sem empresa ao lado do nome.
+		when(ranking.empresaDoLider(anyString())).thenReturn(null);
+		perfis.inicio(lider(7, "Simone Cardoso"), null);
+		assertThat(simone.getEmpresaId()).isNull();
 	}
 
 }

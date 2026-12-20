@@ -5,6 +5,7 @@ import { numero } from '../../compartilhado/formatos';
 import { primeiroNome } from '../rh-api';
 import { CalendarioDoRitmo } from './calendario-do-ritmo';
 import { DadosDaAba } from './dados-da-aba';
+import { empresaDoLider } from './origens-dos-lideres';
 import { categoriaDoConteudo, EvolucaoDoLider } from './dados-exemplo';
 import { BLOCOS_DO_DIA, DIAS_DA_SEMANA } from './dados-lider';
 import { GraficoPeriodos } from './grafico-periodos';
@@ -388,7 +389,7 @@ export class LiderRitmoRh {
   private readonly ancora = linkedSignal<number, string | null>({ source: () => this.evolucao().lider.id, computation: () => null });
 
   private readonly contexto = computed<ContextoDoRitmo>(() => ({
-    empresa: this.dados.painel().empresa.nome,
+    empresa: empresaDoLider(this.evolucao().lider),
     usoDaEmpresa: this.dados.uso(),
     tituloPorId: this.dados.tituloPorId,
     categoriaDe: (t) => categoriaDoConteudo(t, this.dados.categorias()).nome,

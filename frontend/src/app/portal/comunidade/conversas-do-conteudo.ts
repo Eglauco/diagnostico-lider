@@ -12,7 +12,7 @@ import { contar, PERGUNTA_PARA_COMECAR, PostResumo } from './dados-da-comunidade
 const NA_PAGINA = 3;
 
 /**
- * As conversas sobre um conteúdo, na janela de detalhes dele: as da sua comunidade (nunca de outra empresa), o
+ * As conversas sobre um conteúdo, na janela de detalhes dele: as da comunidade de todos os líderes, o
  * "Escrever sobre este conteúdo" com o conteúdo já marcado e o "Entrar na roda" (a página das conversas dele). Sem conversa ainda,
  * a pergunta para começar ocupa o lugar da lista: a seção nunca aparece vazia. Na primeira visita, ela convida a
  * entrar na comunidade (as regras vêm antes de ler e escrever). As conversas vêm do servidor (GET /mural?conteudo=, as 3

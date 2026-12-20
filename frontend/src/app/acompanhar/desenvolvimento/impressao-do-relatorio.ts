@@ -1,5 +1,14 @@
 import { HttpClient } from '@angular/common/http';
-import { ApplicationRef, ComponentRef, createComponent, DOCUMENT, EnvironmentInjector, inject, Service, Type } from '@angular/core';
+import {
+  ApplicationRef,
+  ComponentRef,
+  createComponent,
+  DOCUMENT,
+  EnvironmentInjector,
+  inject,
+  Service,
+  Type,
+} from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { salvarBlob } from '../../compartilhado/download';
@@ -74,7 +83,12 @@ export class ImpressaoDoRelatorio {
   private readonly injetor = inject(EnvironmentInjector);
   private readonly http = inject(HttpClient);
 
-  private aberto: { ref: ComponentRef<unknown>; folha: HTMLStyleElement; titulo: string; aoImprimir: () => void } | null = null;
+  private aberto: {
+    ref: ComponentRef<unknown>;
+    folha: HTMLStyleElement;
+    titulo: string;
+    aoImprimir: () => void;
+  } | null = null;
 
   imprimir(impresso: Impresso): void {
     const janela = this.documento.defaultView;
@@ -118,11 +132,13 @@ export class ImpressaoDoRelatorio {
   }
 
   /**
-   * O PDF de verdade, gerado no servidor (url: o do gestor ou o do painel). O relatório é desenhado fora
+   * O PDF de verdade, gerado no servidor (url: o do grupo, no /api/admin). O relatório é desenhado fora
    * da página só para copiar o HTML, e o CSS dele vai junto (o :host vira a classe do relatório).
    */
   async gerarPdf(impresso: Impresso, url: string): Promise<File> {
-    const blob = await firstValueFrom(this.http.post(url, this.paginaDoPdf(impresso), { responseType: 'blob' }));
+    const blob = await firstValueFrom(
+      this.http.post(url, this.paginaDoPdf(impresso), { responseType: 'blob' }),
+    );
     return new File([blob], impresso.arquivo, { type: 'application/pdf' });
   }
 
@@ -132,7 +148,10 @@ export class ImpressaoDoRelatorio {
   }
 
   private desenhar(impresso: Impresso, lugar: HTMLElement): ComponentRef<unknown> {
-    const ref = createComponent(impresso.componente, { environmentInjector: this.injetor, hostElement: lugar });
+    const ref = createComponent(impresso.componente, {
+      environmentInjector: this.injetor,
+      hostElement: lugar,
+    });
     for (const [nome, valor] of Object.entries(impresso.entradas)) ref.setInput(nome, valor);
     return ref;
   }
@@ -144,7 +163,12 @@ export class ImpressaoDoRelatorio {
     const html = lugar.outerHTML;
     ref.destroy();
     const css = impresso.css.replaceAll(':host', '.relatorio-impresso');
-    return { titulo: impresso.titulo, rodape: impresso.rodape, html, css: this.coresDoTema(html, css) + css };
+    return {
+      titulo: impresso.titulo,
+      rodape: impresso.rodape,
+      html,
+      css: this.coresDoTema(html, css) + css,
+    };
   }
 
   /**
@@ -154,7 +178,9 @@ export class ImpressaoDoRelatorio {
   private coresDoTema(...textos: string[]): string {
     const estilo = this.documento.defaultView?.getComputedStyle(this.documento.documentElement);
     if (!estilo) return '';
-    const nomes = new Set(textos.flatMap((t) => [...t.matchAll(/var\((--[\w-]+)/g)].map((m) => m[1])));
+    const nomes = new Set(
+      textos.flatMap((t) => [...t.matchAll(/var\((--[\w-]+)/g)].map((m) => m[1])),
+    );
     const cores = [...nomes]
       .filter((nome) => !nome.startsWith('--font-'))
       .map((nome) => [nome, estilo.getPropertyValue(nome).trim()])

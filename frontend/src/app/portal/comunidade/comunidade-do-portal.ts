@@ -1,5 +1,5 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { computed, inject, Service, signal, untracked } from '@angular/core';
+import { computed, inject, Service, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { CatalogoDoPortal } from '../catalogo-do-portal';
@@ -23,11 +23,10 @@ const API = API_DA_COMUNIDADE;
 /** Por quanto tempo o perfil lido para o título da aba serve à página que abre logo depois (ms). */
 const PERFIL_RECENTE = 10_000;
 
-/** A comunidade de quem está vendo: a da empresa ou a aberta. lideres e ativos só a partir de 5 (senão, nulos). */
+/** A comunidade, uma só para todos os líderes. lideres e ativos só a partir de 5 (senão, nulos). */
 export interface Comunidade {
   chave: string;
   titulo: string;
-  empresa: string | null;
   quemLe: string;
   lideres: number | null;
   ativos: number | null;
@@ -139,7 +138,6 @@ interface Reacao {
 const VAZIA: Comunidade = {
   chave: '',
   titulo: 'Comunidade',
-  empresa: null,
   quemLe: '',
   lideres: null,
   ativos: null,
@@ -213,11 +211,10 @@ function contarComFilhas(r: Resposta): number {
 }
 
 /**
- * A Comunidade do Portal do Líder (/api/portal/comunidade): a sua comunidade (a da empresa ou a aberta), você, as
+ * A Comunidade do Portal do Líder (/api/portal/comunidade): a comunidade de todos os líderes, você, as
  * regras, o que você segue e as conversas que já passaram pela tela (o mural, a janela e a página de cada conversa
  * leem do mesmo lugar: marcar "Ajudou" numa atualiza a outra). As páginas da comunidade chamam `carregar()` pela
- * moldura. A equipe do painel só lê, na comunidade da empresa que escolheu ver no portal (o servidor sabe qual): quando
- * ela troca a empresa, tudo é lido de novo.
+ * moldura. A equipe do painel só lê.
  */
 @Service()
 export class ComunidadeDoPortal {
@@ -237,14 +234,7 @@ export class ComunidadeDoPortal {
   /** O que o leitor de tela ouve depois de uma ação que tira algo da tela (a conversa excluída). */
   readonly anuncio = signal('');
 
-  /** A empresa que a equipe escolheu ver no portal (null: não é da equipe). */
-  private readonly visao = computed(() => {
-    const v = this.conta.visao();
-    return v ? String(v.empresaId ?? 'sem-empresa') : null;
-  });
-  /** A empresa da última leitura: se a equipe trocou, a próxima leitura começa do zero. */
-  private visaoLida: string | null = null;
-  /** Muda quando a equipe troca a empresa que vê: as páginas leem tudo de novo. */
+  /** Muda quando a comunidade é lida do zero: as páginas leem tudo de novo. */
   readonly versao = signal(0);
 
   readonly pronta = computed(() => this.inicio() !== null);
@@ -260,12 +250,6 @@ export class ComunidadeDoPortal {
   readonly podeEscrever = computed(
     () => this.pronta() && this.aceitouRegras() && !this.somenteLeitura() && !!this.voce(),
   );
-  readonly empresa = computed(() => this.comunidade().empresa);
-  /** "da Vale Norte" ou "da comunidade aberta": de quem são os líderes daqui, nas frases. */
-  readonly deQuem = computed(() => {
-    const e = this.empresa();
-    return e ? `da ${e}` : 'da comunidade aberta';
-  });
   readonly meuPerfil = computed(() => this.inicio()?.meuPerfil ?? null);
   /** Quando você entrou na comunidade (ISO). */
   readonly desde = computed(() => this.inicio()?.desde ?? null);
@@ -290,21 +274,15 @@ export class ComunidadeDoPortal {
   // ——— A comunidade ———
 
   /**
-   * Lê a comunidade. Sem `forcar`, só a primeira vez (ou depois de uma falha). Com `forcar` e uma leitura no caminho (a
-   * equipe trocou de comunidade enquanto a anterior chegava), lê de novo quando ela termina.
+   * Lê a comunidade. Sem `forcar`, só a primeira vez (ou depois de uma falha). Com `forcar` e uma leitura no caminho,
+   * lê de novo quando ela termina.
    */
   carregar(forcar = false): Promise<void> {
-    const visao = untracked(() => this.visao());
-    if (this.inicio() && visao !== this.visaoLida) {
-      this.recomecar();
-      forcar = true;
-    }
     if (this.pedido) return forcar ? this.pedido.then(() => this.carregar(true)) : this.pedido;
     if (!forcar && this.inicio()) return Promise.resolve();
     this.carregando.set(true);
     this.pedido = firstValueFrom(this.http.get<Inicio>(API, { params: this.parametros() }))
       .then((i) => {
-        this.visaoLida = visao;
         this.inicio.set(i);
         this.erro.set(null);
         this.semAcesso.set(null);
@@ -343,19 +321,7 @@ export class ComunidadeDoPortal {
     }
   }
 
-  /** A equipe trocou a empresa que vê: esquece a comunidade anterior (as páginas leem tudo de novo). */
-  private recomecar(): void {
-    this.inicio.set(null);
-    this.resumos.set(new Map());
-    this.completas.set(new Map());
-    this.sumicos.set(new Map());
-    this.infos.set(new Map());
-    this.infosComFalha.clear();
-    this.perfis.clear();
-    this.versao.update((n) => n + 1);
-  }
-
-  /** Os parâmetros de uma leitura (a comunidade da equipe, o servidor sabe pela empresa que ela escolheu ver). */
+  /** Os parâmetros de uma leitura. */
   parametros(extra: Record<string, string | number | null | undefined> = {}): HttpParams {
     let p = new HttpParams();
     for (const [k, v] of Object.entries(extra)) {

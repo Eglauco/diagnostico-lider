@@ -20,7 +20,7 @@ import { SeletorDoMes } from './seletor-do-mes';
 let proximoId = 0;
 
 /**
- * Um líder no ranking, num mês: a posição no grupo e os pontos, a curva do mês dia a dia, de onde vieram
+ * Um líder no ranking, num mês: a posição no ranking de todos e os pontos, a curva do mês dia a dia, de onde vieram
  * os pontos, o extrato, o mês a mês (tocar num mês abre o mês) e os créditos com os pedidos (desde o
  * início). A mesma peça na aba Conquistas do painel do líder e no ranking da Loja, no painel.
  */
@@ -88,23 +88,38 @@ let proximoId = 0;
 
     @if (d.conta === null) {
       <p class="bloco mt-4 text-[15px] leading-snug text-abeto-2">
-        {{ primeiro() }} ainda não criou a conta no Portal do Líder. Os pontos e os créditos começam a contar quando entrar.
+        {{ primeiro() }} ainda não criou a conta no Portal do Líder. Os pontos e os créditos começam
+        a contar quando entrar.
         @if (d.participantes) {
-          Em {{ soOMes(d.nomeDoMes) }}, {{ d.participantes === 1 ? '1 líder pontuou' : numero(d.participantes) + ' líderes pontuaram' }} no grupo.
+          Em {{ soOMes(d.nomeDoMes) }},
+          {{
+            d.participantes === 1
+              ? '1 líder pontuou'
+              : numero(d.participantes) + ' líderes pontuaram'
+          }}
+          no ranking de todos.
         }
       </p>
     } @else {
       <!-- A posição e os pontos do mês. -->
       <section class="destaque mt-4" [attr.aria-labelledby]="id + '-posicao'">
-        <p class="text-[12.5px] font-bold tracking-[0.1em] text-white/75 uppercase">{{ capitalizar(d.nomeDoMes) }} · {{ d.grupo }}</p>
+        <p class="text-[12.5px] font-bold tracking-[0.1em] text-white/75 uppercase">
+          {{ capitalizar(d.nomeDoMes) }} · {{ d.grupo }}
+        </p>
         <div class="mt-2 flex items-end justify-between gap-4">
           <div class="min-w-0">
-            <h3 [id]="id + '-posicao'" class="display text-[32px] leading-none font-bold">{{ d.posicao === null ? 'Sem posição' : d.posicao + 'º lugar' }}</h3>
+            <h3 [id]="id + '-posicao'" class="display text-[32px] leading-none font-bold">
+              {{ d.posicao === null ? 'Sem posição' : d.posicao + 'º lugar' }}
+            </h3>
             <p class="mt-1.5 text-[14px] leading-snug text-white/80">{{ textoDaPosicao() }}</p>
           </div>
           <p class="shrink-0 text-right">
-            <strong class="display block text-[32px] leading-none tabular-nums">{{ numero(d.pontos) }}</strong>
-            <span class="text-[12.5px] text-white/75">{{ d.pontos === 1 ? 'ponto no mês' : 'pontos no mês' }}</span>
+            <strong class="display block text-[32px] leading-none tabular-nums">{{
+              numero(d.pontos)
+            }}</strong>
+            <span class="text-[12.5px] text-white/75">{{
+              d.pontos === 1 ? 'ponto no mês' : 'pontos no mês'
+            }}</span>
           </p>
         </div>
         @if ((d.posicao !== null && d.posicao <= 10) || oculto()) {
@@ -123,7 +138,12 @@ let proximoId = 0;
       <section class="mt-6" [attr.aria-labelledby]="id + '-dia'">
         <h3 [id]="id + '-dia'" class="sobretitulo">Dia a dia</h3>
         <div class="bloco mt-3">
-          <app-curva-do-acumulado [acumulado]="d.acumulado" [diasNoMes]="d.diasNoMes" [mesCurto]="curto()" [corte]="d.corte" />
+          <app-curva-do-acumulado
+            [acumulado]="d.acumulado"
+            [diasNoMes]="d.diasNoMes"
+            [mesCurto]="curto()"
+            [corte]="d.corte"
+          />
         </div>
       </section>
 
@@ -137,12 +157,24 @@ let proximoId = 0;
                 <span class="min-w-0" [class.text-abeto-2]="!t.pontos">
                   <span class="font-semibold">{{ t.nome }}</span>
                   @if (t.quantas) {
-                    <span class="text-[13px] text-abeto-2"> · {{ plural(t.quantas, t.unidade[0], t.unidade[1]) }}</span>
+                    <span class="text-[13px] text-abeto-2">
+                      · {{ plural(t.quantas, t.unidade[0], t.unidade[1]) }}</span
+                    >
                   }
                 </span>
-                <strong class="shrink-0 tabular-nums" [class.font-normal]="!t.pontos" [class.text-abeto-2]="!t.pontos">{{ t.pontos ? numero(t.pontos) : '—' }}</strong>
+                <strong
+                  class="shrink-0 tabular-nums"
+                  [class.font-normal]="!t.pontos"
+                  [class.text-abeto-2]="!t.pontos"
+                  >{{ t.pontos ? numero(t.pontos) : '—' }}</strong
+                >
               </div>
-              <div class="trilho mt-1.5" aria-hidden="true"><span [class.zero]="!t.pontos" [style.width.%]="(t.pontos / maiorTipo()) * 100"></span></div>
+              <div class="trilho mt-1.5" aria-hidden="true">
+                <span
+                  [class.zero]="!t.pontos"
+                  [style.width.%]="(t.pontos / maiorTipo()) * 100"
+                ></span>
+              </div>
             </li>
           }
         </ul>
@@ -155,22 +187,39 @@ let proximoId = 0;
           <ul class="bloco lista mt-3 divide-y divide-linha/70">
             @for (l of extratoNaTela(); track $index) {
               <li class="flex min-h-14 items-center gap-3 py-2.5">
-                <span class="w-12 shrink-0 text-[13px] font-semibold text-abeto-2 tabular-nums">{{ diaDoMes(d.mes, l.dia) }}</span>
+                <span class="w-12 shrink-0 text-[13px] font-semibold text-abeto-2 tabular-nums">{{
+                  diaDoMes(d.mes, l.dia)
+                }}</span>
                 <span class="min-w-0 flex-1">
-                  <span class="block text-[14.5px] leading-snug font-semibold break-words">{{ l.titulo }}</span>
-                  <span class="block text-[13px] leading-snug text-abeto-2">{{ nomeDoTipo[l.tipo].nome }}{{ l.detalhe ? ' · ' + l.detalhe : '' }}</span>
+                  <span class="block text-[14.5px] leading-snug font-semibold break-words">{{
+                    l.titulo
+                  }}</span>
+                  <span class="block text-[13px] leading-snug text-abeto-2"
+                    >{{ nomeDoTipo[l.tipo].nome }}{{ l.detalhe ? ' · ' + l.detalhe : '' }}</span
+                  >
                 </span>
                 <strong class="shrink-0 text-[14.5px] tabular-nums">+{{ numero(l.pontos) }}</strong>
               </li>
             }
           </ul>
           @if (extrato().length > 6) {
-            <button type="button" class="botao-texto mt-1" [attr.aria-expanded]="extratoInteiro()" (click)="extratoInteiro.set(!extratoInteiro())">
-              {{ extratoInteiro() ? 'Mostrar só as 6 mais recentes' : 'Ver as ' + numero(extrato().length) + ' conquistas do mês' }}
+            <button
+              type="button"
+              class="botao-texto mt-1"
+              [attr.aria-expanded]="extratoInteiro()"
+              (click)="extratoInteiro.set(!extratoInteiro())"
+            >
+              {{
+                extratoInteiro()
+                  ? 'Mostrar só as 6 mais recentes'
+                  : 'Ver as ' + numero(extrato().length) + ' conquistas do mês'
+              }}
             </button>
           }
         } @else {
-          <p class="bloco mt-3 text-[14.5px] text-abeto-2">Nenhuma conquista em {{ soOMes(d.nomeDoMes) }}{{ atual() ? ' até agora' : '' }}.</p>
+          <p class="bloco mt-3 text-[14.5px] text-abeto-2">
+            Nenhuma conquista em {{ soOMes(d.nomeDoMes) }}{{ atual() ? ' até agora' : '' }}.
+          </p>
         }
       </section>
 
@@ -181,22 +230,41 @@ let proximoId = 0;
           <ul class="bloco lista mt-3 divide-y divide-linha/70">
             @for (m of d.historico; track m.mes; let ehAtual = $first) {
               <li>
-                <button type="button" class="mes-do-historico" [attr.aria-current]="m.mes === d.mes ? 'true' : null" (click)="mudarMes.emit(m.mes)">
+                <button
+                  type="button"
+                  class="mes-do-historico"
+                  [attr.aria-current]="m.mes === d.mes ? 'true' : null"
+                  (click)="mudarMes.emit(m.mes)"
+                >
                   <span class="min-w-0">
-                    <span class="nome block text-[14.5px]">{{ capitalizar(m.nome) }}{{ ehAtual ? ' (atual)' : '' }}</span>
+                    <span class="nome block text-[14.5px]"
+                      >{{ capitalizar(m.nome) }}{{ ehAtual ? ' (atual)' : '' }}</span
+                    >
                     <span class="block text-[13px] text-abeto-2">
-                      {{ m.posicao === null ? 'Sem posição' : m.posicao + 'º de ' + numero(m.participantes) }}
+                      {{
+                        m.posicao === null
+                          ? 'Sem posição'
+                          : m.posicao + 'º de ' + numero(m.participantes) + ' no ranking de todos'
+                      }}
                     </span>
                   </span>
-                  <strong class="text-[14.5px] tabular-nums">{{ plural(m.pontos, 'ponto', 'pontos') }}</strong>
-                  <span class="trilho col-span-2 block" aria-hidden="true"><span [class.zero]="!m.pontos" [style.width.%]="(m.pontos / maiorMes()) * 100"></span></span>
+                  <strong class="text-[14.5px] tabular-nums">{{
+                    plural(m.pontos, 'ponto', 'pontos')
+                  }}</strong>
+                  <span class="trilho col-span-2 block" aria-hidden="true"
+                    ><span
+                      [class.zero]="!m.pontos"
+                      [style.width.%]="(m.pontos / maiorMes()) * 100"
+                    ></span
+                  ></span>
                 </button>
               </li>
             }
           </ul>
         } @else {
           <p class="bloco mt-3 text-[14px] leading-snug text-abeto-2">
-            O ranking começou em {{ d.historico[0]?.nome ?? d.nomeDoMes }}. A cada mês, os pontos começam do zero e o mês que passou fica aqui, com a posição.
+            O ranking começou em {{ d.historico[0]?.nome ?? d.nomeDoMes }}. A cada mês, os pontos
+            começam do zero e o mês que passou fica aqui, com a posição.
           </p>
         }
       </section>
@@ -223,7 +291,10 @@ let proximoId = 0;
           </div>
         </dl>
         @if (c.reservado) {
-          <p class="mt-2 text-[13.5px] leading-snug text-abeto-2">{{ plural(c.reservado, 'crédito está reservado', 'créditos estão reservados') }} em pedidos que aguardam aprovação.</p>
+          <p class="mt-2 text-[13.5px] leading-snug text-abeto-2">
+            {{ plural(c.reservado, 'crédito está reservado', 'créditos estão reservados') }} em
+            pedidos que aguardam aprovação.
+          </p>
         }
         @if (c.trocas.length) {
           <ul class="bloco lista mt-3 divide-y divide-linha/70">
@@ -239,7 +310,9 @@ let proximoId = 0;
                     <p class="mt-0.5 text-[13px] leading-snug">Escolha: {{ t.opcao }}</p>
                   }
                   <p class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span class="pilula" [style.background]="s.fundo" [style.color]="s.cor">{{ s.rotulo }}</span>
+                    <span class="pilula" [style.background]="s.fundo" [style.color]="s.cor">{{
+                      s.rotulo
+                    }}</span>
                     @if (t.situacao === 'aberto' && t.etapa) {
                       <span class="text-[13px] text-abeto-2">{{ t.etapa }}</span>
                     }
@@ -247,18 +320,31 @@ let proximoId = 0;
                 </div>
                 <p class="shrink-0 text-right">
                   <strong class="block text-[15px] tabular-nums">{{ numero(t.preco) }}</strong>
-                  <span class="text-[12px] text-abeto-2">{{ t.preco === 1 ? 'crédito' : 'créditos' }}</span>
+                  <span class="text-[12px] text-abeto-2">{{
+                    t.preco === 1 ? 'crédito' : 'créditos'
+                  }}</span>
                 </p>
               </li>
             }
           </ul>
           @if (c.trocas.length > 5) {
-            <button type="button" class="botao-texto mt-1" [attr.aria-expanded]="todasAsTrocas()" (click)="todasAsTrocas.set(!todasAsTrocas())">
-              {{ todasAsTrocas() ? 'Mostrar só os 5 mais recentes' : 'Ver os ' + numero(c.trocas.length) + ' pedidos' }}
+            <button
+              type="button"
+              class="botao-texto mt-1"
+              [attr.aria-expanded]="todasAsTrocas()"
+              (click)="todasAsTrocas.set(!todasAsTrocas())"
+            >
+              {{
+                todasAsTrocas()
+                  ? 'Mostrar só os 5 mais recentes'
+                  : 'Ver os ' + numero(c.trocas.length) + ' pedidos'
+              }}
             </button>
           }
         } @else {
-          <p class="bloco mt-3 text-[14px] text-abeto-2">{{ primeiro() }} ainda não fez nenhum pedido na Loja.</p>
+          <p class="bloco mt-3 text-[14px] text-abeto-2">
+            {{ primeiro() }} ainda não fez nenhum pedido na Loja.
+          </p>
         }
       </section>
     }
@@ -285,27 +371,42 @@ export class RankingDoLiderDetalhe {
   /** O mês na tela é o atual (o primeiro da lista, que vai do atual ao primeiro mês do ranking). */
   protected readonly atual = computed(() => this.detalhe().mes === this.detalhe().meses[0]?.mes);
   protected readonly curto = computed(() => mesCurto(this.detalhe().mes));
-  protected readonly oculto = computed(() => this.detalhe().posicao !== null && !this.detalhe().nomeVisivel);
+  protected readonly oculto = computed(
+    () => this.detalhe().posicao !== null && !this.detalhe().nomeVisivel,
+  );
 
   protected readonly textoDaPosicao = computed(() => {
     const d = this.detalhe();
     const mes = soOMes(d.nomeDoMes);
     const quem = d.participantes === 1 ? '1 líder' : `${numero(d.participantes)} líderes`;
-    if (d.posicao !== null) return this.atual() ? `entre ${quem} que pontuaram até agora` : `entre ${quem} que pontuaram em ${mes}`;
-    const ninguem = d.participantes ? `; ${quem} pontuaram` : '';
-    return this.atual() ? `${this.primeiro()} ainda não pontuou em ${mes}${ninguem}` : `${this.primeiro()} não pontuou em ${mes}${ninguem}`;
+    if (d.posicao !== null)
+      return this.atual()
+        ? `no ranking de todos, entre ${quem} que pontuaram até agora`
+        : `no ranking de todos, entre ${quem} que pontuaram em ${mes}`;
+    const ninguem = d.participantes ? `; ${quem} pontuaram no ranking de todos` : '';
+    return this.atual()
+      ? `${this.primeiro()} ainda não pontuou em ${mes}${ninguem}`
+      : `${this.primeiro()} não pontuou em ${mes}${ninguem}`;
   });
 
   /** Os seis tipos, com quantas conquistas de cada (pelo extrato do mês) e os pontos. */
   protected readonly tipos = computed(() => {
     const d = this.detalhe();
-    return TIPOS_DE_PONTO.map((t) => ({ ...t, pontos: d.porTipo[t.id] ?? 0, quantas: d.lancamentos.filter((l) => l.tipo === t.id).length }));
+    return TIPOS_DE_PONTO.map((t) => ({
+      ...t,
+      pontos: d.porTipo[t.id] ?? 0,
+      quantas: d.lancamentos.filter((l) => l.tipo === t.id).length,
+    }));
   });
   protected readonly maiorTipo = computed(() => Math.max(1, ...this.tipos().map((t) => t.pontos)));
-  protected readonly maiorMes = computed(() => Math.max(1, ...this.detalhe().historico.map((m) => m.pontos)));
+  protected readonly maiorMes = computed(() =>
+    Math.max(1, ...this.detalhe().historico.map((m) => m.pontos)),
+  );
 
   protected readonly extrato = computed(() => extratoDoMes(this.detalhe().lancamentos));
-  protected readonly extratoNaTela = computed(() => (this.extratoInteiro() ? this.extrato() : this.extrato().slice(0, 6)));
+  protected readonly extratoNaTela = computed(() =>
+    this.extratoInteiro() ? this.extrato() : this.extrato().slice(0, 6),
+  );
   protected readonly trocasNaTela = computed(() => {
     const trocas = this.detalhe().creditos.trocas;
     return this.todasAsTrocas() ? trocas : trocas.slice(0, 5);

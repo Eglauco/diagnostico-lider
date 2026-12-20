@@ -144,8 +144,11 @@ import { MotivoDaDenuncia, motivoDe } from './motivos-da-denuncia';
                 </div>
               }
             </div>
-            @if (r.autor.linha) {
-              <p class="papel">{{ r.autor.linha }}</p>
+            @if (r.autor.linha || r.autor.empresa) {
+              <p class="papel">
+                {{ r.autor.linha }}{{ r.autor.linha && r.autor.empresa ? ' · ' : ''
+                }}{{ r.autor.empresa }}
+              </p>
             }
             <p class="texto">{{ r.texto }}</p>
             <div class="acoes">

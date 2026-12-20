@@ -7,7 +7,7 @@ import { RankingDoLider } from './ranking-e-store';
 import { RankingDoLiderDetalhe } from './ranking-do-lider';
 
 /**
- * A aba "Conquistas" do painel de um líder: o ranking de verdade, num mês (a posição no grupo, os
+ * A aba "Conquistas" do painel de um líder: o ranking de verdade, num mês (a posição no ranking de todos, os
  * pontos por tipo, a curva do mês, as conquistas e o mês a mês) e os créditos com os pedidos. Abre no mês
  * que a seção Ranking mostra (ou no atual); trocar de mês vale ao passar de um líder para outro.
  */
@@ -20,14 +20,23 @@ import { RankingDoLiderDetalhe } from './ranking-do-lider';
     <div class="mt-5">
       @if (leitura.error() && !detalhe()) {
         <div class="cartao px-4 py-6 text-center" role="alert">
-          <p class="text-[15px] leading-snug">Não deu para carregar o ranking de {{ primeiro() }}. Confira a conexão e tente de novo.</p>
-          <button type="button" class="botao-texto mt-1" (click)="leitura.reload()">Tentar de novo</button>
+          <p class="text-[15px] leading-snug">
+            Não deu para carregar o ranking de {{ primeiro() }}. Confira a conexão e tente de novo.
+          </p>
+          <button type="button" class="botao-texto mt-1" (click)="leitura.reload()">
+            Tentar de novo
+          </button>
         </div>
       } @else if (detalhe(); as d) {
         @if (leitura.error()) {
-          <p class="mb-3 flex flex-wrap items-center gap-x-3 rounded-[16px] bg-[#FDEDEF] px-4 py-2 text-[14px] text-[#A52B40]" role="alert">
+          <p
+            class="mb-3 flex flex-wrap items-center gap-x-3 rounded-[16px] bg-[#FDEDEF] px-4 py-2 text-[14px] text-[#A52B40]"
+            role="alert"
+          >
             Não deu para trocar de mês agora.
-            <button type="button" class="botao-texto" (click)="leitura.reload()">Tentar de novo</button>
+            <button type="button" class="botao-texto" (click)="leitura.reload()">
+              Tentar de novo
+            </button>
           </p>
         }
         <app-ranking-do-lider
@@ -62,8 +71,15 @@ export class LiderConquistasRh {
     loader: ({ params }) => this.dados.rankingDoLider(params.lider, params.mes),
   });
   /** O último que chegou do mesmo líder: trocar de mês deixa o anterior na tela (apagado) até o novo chegar. */
-  protected readonly detalhe = linkedSignal<{ id: number; valor: RankingDoLider | undefined }, RankingDoLider | undefined>({
-    source: () => ({ id: this.evolucao().lider.id, valor: this.leitura.hasValue() ? this.leitura.value() : undefined }),
-    computation: (novo, anterior) => novo.valor ?? (anterior && anterior.source.id === novo.id ? anterior.value : undefined),
+  protected readonly detalhe = linkedSignal<
+    { id: number; valor: RankingDoLider | undefined },
+    RankingDoLider | undefined
+  >({
+    source: () => ({
+      id: this.evolucao().lider.id,
+      valor: this.leitura.hasValue() ? this.leitura.value() : undefined,
+    }),
+    computation: (novo, anterior) =>
+      novo.valor ?? (anterior && anterior.source.id === novo.id ? anterior.value : undefined),
   });
 }

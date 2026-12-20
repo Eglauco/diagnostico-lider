@@ -41,12 +41,24 @@ import { iniciais, ROTA_ENTRAR, SessaoPainel } from './sessao';
         </div>
         <ul class="border-t border-linha py-1.5">
           <li class="sm:hidden">
+            <a routerLink="/administrador/geral" class="flex min-h-12 items-center gap-3 px-4 text-[15px] font-medium hover:bg-nevoa-2" (click)="fechar()">
+              <svg class="text-abeto-2" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19V5" stroke-linecap="round" /><path d="M4 19h16" stroke-linecap="round" /><path d="M7 15c3 0 4-7 7-7s3.5 2 5 2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              Diagnóstico Geral
+            </a>
+          </li>
+          <li class="sm:hidden">
+            <a routerLink="/administrador/conteudos" class="flex min-h-12 items-center gap-3 px-4 text-[15px] font-medium hover:bg-nevoa-2" (click)="fechar()">
+              <svg class="text-abeto-2" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3.5" y="5" width="17" height="12" rx="2" /><path d="M10.5 8.8v4.4l3.8-2.2z" fill="currentColor" stroke="none" /><path d="M8 20h8" stroke-linecap="round" /></svg>
+              Conteúdos
+            </a>
+          </li>
+          <li class="lg:hidden">
             <a routerLink="/administrador/loja" class="flex min-h-12 items-center gap-3 px-4 text-[15px] font-medium hover:bg-nevoa-2" (click)="fechar()">
               <svg class="text-abeto-2" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8z" stroke-linejoin="round" /><path d="M9 8V6.5a3 3 0 0 1 6 0V8" stroke-linecap="round" /></svg>
               Loja e ranking
             </a>
           </li>
-          <li class="sm:hidden">
+          <li class="lg:hidden">
             <a routerLink="/administrador/comunidade" class="flex min-h-12 items-center gap-3 px-4 text-[15px] font-medium hover:bg-nevoa-2" (click)="fechar()">
               <svg class="text-abeto-2" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3.5 5h11v8H8l-3.5 3v-3h-1z" stroke-linejoin="round" /><path d="M14.5 9h6v8h-1v3l-3.5-3H11v-4" stroke-linejoin="round" /></svg>
               Comunidade

@@ -28,6 +28,7 @@ import {
   Modulo,
   moduloDa,
   rotuloDaAula,
+  siglaDo,
   tamanhoDoArquivo,
   Titulo,
 } from '../catalogo';
@@ -49,7 +50,6 @@ const VELOCIDADES = [0.5, 0.75, 1, 1.25, 1.5, 2];
 const CALMA = 3000;
 /** De quanto em quanto tempo o ponto onde a pessoa está vai para a conta (e ao pausar e ao sair). */
 const GUARDAR_A_CADA = 15;
-const SIGLAS: Record<string, string> = { PDF: 'PDF', Word: 'DOC', Excel: 'XLS', PowerPoint: 'PPT' };
 const nada = () => undefined;
 /** Até aqui, as perguntas ao mentor cobrem a tela (e o "aos 02:14" fecha a folha para mostrar o vídeo). */
 const TELA_ESTREITA = '(max-width: 640px)';
@@ -757,7 +757,7 @@ export class PlayerPagina {
   }
 
   protected sigla(material: Material): string {
-    return SIGLAS[formatoDo(material)] ?? 'DOC';
+    return siglaDo(material);
   }
 
   protected perguntas(modulo: Modulo): string {

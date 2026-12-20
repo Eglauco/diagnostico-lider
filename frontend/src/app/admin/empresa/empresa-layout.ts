@@ -8,25 +8,25 @@ import { filter, map } from 'rxjs';
 import { EmpresaAtual } from './empresa-atual';
 import { prazoDaAvaliacao } from './prazo';
 
-type Aba = 'visao' | 'diagnostico' | 'lideres' | 'resultado' | 'desenvolvimento' | 'palco' | 'editar';
+type Aba = 'visao' | 'diagnostico' | 'lideres' | 'resultado' | 'palco' | 'editar';
 
 const TITULO_ABA: Record<Aba, string> = {
   visao: 'Visão geral',
   diagnostico: 'Diagnóstico',
   lideres: 'Líderes',
   resultado: 'Resultado',
-  desenvolvimento: 'Desenvolvimento',
   palco: 'Palco',
   editar: 'Marca e cargos',
 };
 
-const ABAS: readonly string[] = ['lideres', 'diagnostico', 'resultado', 'desenvolvimento', 'palco', 'editar'];
+const ABAS: readonly string[] = ['lideres', 'diagnostico', 'resultado', 'palco', 'editar'];
 
 /**
  * /administrador/empresas/:id — tudo da empresa num lugar só. O cabeçalho (marca, prazo, quantos
  * responderam, link) fica parado; as abas trocam embaixo: Visão geral, Líderes, Diagnóstico,
- * Resultado, Desenvolvimento, Palco e Marca e cargos. No celular, as abas rolam de lado e grudam no
- * topo ao rolar a página.
+ * Resultado, Palco e Marca e cargos. No celular, as abas rolam de lado e grudam no topo ao rolar a
+ * página. O Portal do Líder dos líderes (o uso, o ranking, a Loja e as ações) não fica aqui: desde 20/12/2026 fica
+ * no Desenvolvimento do painel, com todos os líderes juntos (/administrador/desenvolvimento?empresa=:id).
  */
 @Component({
   selector: 'app-empresa-layout',
@@ -184,7 +184,6 @@ const ABAS: readonly string[] = ['lideres', 'diagnostico', 'resultado', 'desenvo
             }
           </a>
           <a class="aba-empresa" [routerLink]="['/administrador/empresas', id(), 'resultado']" routerLinkActive ariaCurrentWhenActive="page">Resultado</a>
-          <a class="aba-empresa" [routerLink]="['/administrador/empresas', id(), 'desenvolvimento']" routerLinkActive ariaCurrentWhenActive="page">Desenvolvimento</a>
           <a class="aba-empresa" [routerLink]="['/administrador/empresas', id(), 'palco']" routerLinkActive ariaCurrentWhenActive="page">Palco</a>
           <a class="aba-empresa" [routerLink]="['/administrador/empresas', id(), 'editar']" routerLinkActive ariaCurrentWhenActive="page">Marca e cargos</a>
         </div>

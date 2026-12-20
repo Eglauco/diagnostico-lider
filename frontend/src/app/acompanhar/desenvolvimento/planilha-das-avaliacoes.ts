@@ -1,4 +1,10 @@
-import { AbaDaPlanilha, Celula, EstiloDaCelula, planilhaXlsx, TIPO_XLSX } from '../../compartilhado/xlsx';
+import {
+  AbaDaPlanilha,
+  Celula,
+  EstiloDaCelula,
+  planilhaXlsx,
+  TIPO_XLSX,
+} from '../../compartilhado/xlsx';
 import {
   AVISO_DO_GABARITO,
   AvaliacaoDoModulo,
@@ -18,15 +24,26 @@ import { emBrasilia } from './relatorio-do-lider';
 /**
  * As avaliações dos módulos no Excel: o Resumo (quem é, os números com as contas ligadas às outras abas e
  * o como ler), os pontos de atenção, cada módulo (a 1ª nota, a melhor e a última) e todas as tentativas,
- * com a data, o tempo e o aparelho. No Portal do Gestor, só as notas; no painel do administrador, também a
- * aba Respostas: cada pergunta de cada tentativa, com a marcada e a certa.
+ * com a data, o tempo e o aparelho, e a aba Respostas: cada pergunta de cada tentativa, com a marcada e a
+ * certa (só o painel do administrador vê as respostas).
  */
 
-const texto = (valor: string | null | undefined, estilo: EstiloDaCelula = 'texto'): Celula => ({ valor: valor || null, estilo });
-const inteiro = (valor: number | null, estilo: EstiloDaCelula = 'inteiro'): Celula => ({ valor, estilo });
-const cabecalho = (titulos: string[]): Celula[] => titulos.map((valor) => ({ valor, estilo: 'cabecalho' }));
-const quando = (t: Tentativa | null): Celula => ({ valor: t ? { data: t.emBrasilia } : null, estilo: 'dataHora' });
-const nota = (t: Tentativa | null): Celula => (t ? { valor: t.nota, estilo: t.passou ? 'notaBoa' : 'notaBaixa' } : texto(null));
+const texto = (valor: string | null | undefined, estilo: EstiloDaCelula = 'texto'): Celula => ({
+  valor: valor || null,
+  estilo,
+});
+const inteiro = (valor: number | null, estilo: EstiloDaCelula = 'inteiro'): Celula => ({
+  valor,
+  estilo,
+});
+const cabecalho = (titulos: string[]): Celula[] =>
+  titulos.map((valor) => ({ valor, estilo: 'cabecalho' }));
+const quando = (t: Tentativa | null): Celula => ({
+  valor: t ? { data: t.emBrasilia } : null,
+  estilo: 'dataHora',
+});
+const nota = (t: Tentativa | null): Celula =>
+  t ? { valor: t.nota, estilo: t.passou ? 'notaBoa' : 'notaBaixa' } : texto(null);
 
 /** A linha (do Excel) da primeira avaliação e da primeira tentativa: depois do título, da explicação e do cabeçalho. */
 const PRIMEIRA_LINHA = 4;
@@ -34,7 +51,12 @@ const MODULOS = 'Por módulo';
 const TENTATIVAS = 'Tentativas';
 const RESPOSTAS = 'Respostas';
 
-const CHIP_DA_SITUACAO: Record<SituacaoDaAvaliacao, EstiloDaCelula> = { 'de-primeira': 'verde', depois: 'verde', abaixo: 'vermelho', 'nao-feita': 'ambar' };
+const CHIP_DA_SITUACAO: Record<SituacaoDaAvaliacao, EstiloDaCelula> = {
+  'de-primeira': 'verde',
+  depois: 'verde',
+  abaixo: 'vermelho',
+  'nao-feita': 'ambar',
+};
 const TIPOS_DE_PONTO: Record<TipoDoPonto, [string, EstiloDaCelula]> = {
   abaixo: ['Abaixo de 7,0', 'vermelho'],
   tentativas: ['Tentativas sem passar', 'ambar'],
@@ -44,7 +66,11 @@ const TIPOS_DE_PONTO: Record<TipoDoPonto, [string, EstiloDaCelula]> = {
 };
 
 /** Uma conta ligada às outras abas: a fórmula, com o resultado já calculado para quem abre sem recalcular. */
-const conta = (valor: number | null, formula: string, estilo: EstiloDaCelula = 'inteiro'): Celula => ({ valor, estilo, formula });
+const conta = (
+  valor: number | null,
+  formula: string,
+  estilo: EstiloDaCelula = 'inteiro',
+): Celula => ({ valor, estilo, formula });
 
 function resumo(a: AvaliacoesDoLider, agora: Date): AbaDaPlanilha {
   const linhas: (Celula | null)[][] = [];
@@ -54,14 +80,15 @@ function resumo(a: AvaliacoesDoLider, agora: Date): AbaDaPlanilha {
   const n = a.numeros;
 
   alturas[linha(texto(`Avaliações dos módulos de ${a.lider.nome}`, 'titulo'))] = 28;
-  if (a.comRespostas) {
-    linha(texto(`As notas e as respostas de ${a.lider.primeiroNome} nas avaliações dos módulos do Portal do Líder, tentativa a tentativa e pergunta a pergunta (aba ${RESPOSTAS}).`, 'subtitulo'));
-    const aviso = linha(texto(AVISO_DO_GABARITO, 'ambar'), texto(null), texto(null));
-    mesclar.push([aviso, 0, 3]);
-    alturas[aviso] = 30;
-  } else {
-    linha(texto(`As notas de ${a.lider.primeiroNome} nas avaliações dos módulos do Portal do Líder, tentativa a tentativa.`, 'subtitulo'));
-  }
+  linha(
+    texto(
+      `As notas e as respostas de ${a.lider.primeiroNome} nas avaliações dos módulos do Portal do Líder, tentativa a tentativa e pergunta a pergunta (aba ${RESPOSTAS}).`,
+      'subtitulo',
+    ),
+  );
+  const aviso = linha(texto(AVISO_DO_GABARITO, 'ambar'), texto(null), texto(null));
+  mesclar.push([aviso, 0, 3]);
+  alturas[aviso] = 30;
   linha();
   const identidade: [string, Celula][] = [
     ['Líder', texto(a.lider.nome, 'textoForte')],
@@ -69,8 +96,13 @@ function resumo(a: AvaliacoesDoLider, agora: Date): AbaDaPlanilha {
     ['E-mail', texto(a.lider.email)],
     ['Empresa', texto(a.empresa)],
   ];
-  for (const [rotulo, valor] of identidade) mesclar.push([linha(texto(rotulo, 'rotulo'), valor, texto(null)), 1, 2]);
-  linha(texto('Gerado em', 'rotulo'), { valor: { data: emBrasilia(agora) }, estilo: 'dataHora' }, texto('Horário de Brasília', 'rotulo'));
+  for (const [rotulo, valor] of identidade)
+    mesclar.push([linha(texto(rotulo, 'rotulo'), valor, texto(null)), 1, 2]);
+  linha(
+    texto('Gerado em', 'rotulo'),
+    { valor: { data: emBrasilia(agora) }, estilo: 'dataHora' },
+    texto('Horário de Brasília', 'rotulo'),
+  );
 
   linha();
   alturas[linha(texto('Em resumo', 'secao'))] = 24;
@@ -83,30 +115,74 @@ function resumo(a: AvaliacoesDoLider, agora: Date): AbaDaPlanilha {
   const ate = PRIMEIRA_LINHA + Math.max(modulos, 1) - 1;
   const ateTentativa = PRIMEIRA_LINHA + Math.max(a.historico.length, 1) - 1;
   const faixa = (coluna: string) => `'${MODULOS}'!${coluna}${PRIMEIRA_LINHA}:${coluna}${ate}`;
-  const naTentativa = (coluna: string) => `${TENTATIVAS}!${coluna}${PRIMEIRA_LINHA}:${coluna}${ateTentativa}`;
+  const naTentativa = (coluna: string) =>
+    `${TENTATIVAS}!${coluna}${PRIMEIRA_LINHA}:${coluna}${ateTentativa}`;
   const indicadores: [string, Celula, string][] = [
-    ['Avaliações feitas', conta(n.feitas, `COUNTIF(${faixa('J')},">0")`), 'Módulos com pelo menos uma tentativa.'],
-    ['Passou de primeira', conta(n.dePrimeira, `COUNTIF(${faixa('F')},"Passou de primeira")`), 'Passou com 7,0 ou mais já na 1ª tentativa.'],
-    ['Passou depois de refazer', conta(n.depois, `COUNTIF(${faixa('F')},"Passou na *")`), 'Passou numa tentativa depois da primeira.'],
-    ['Abaixo de 7,0', conta(n.abaixo, `COUNTIF(${faixa('F')},"Abaixo de 7,0")`), 'Fez a avaliação, e a melhor nota ainda está abaixo de 7,0.'],
-    ['Assistiu e não fez', conta(n.pendentes, `COUNTIF(${faixa('F')},"Não fez")`), 'Passou pelas aulas do módulo e ainda não fez a avaliação.'],
+    [
+      'Avaliações feitas',
+      conta(n.feitas, `COUNTIF(${faixa('J')},">0")`),
+      'Módulos com pelo menos uma tentativa.',
+    ],
+    [
+      'Passou de primeira',
+      conta(n.dePrimeira, `COUNTIF(${faixa('F')},"Passou de primeira")`),
+      'Passou com 7,0 ou mais já na 1ª tentativa.',
+    ],
+    [
+      'Passou depois de refazer',
+      conta(n.depois, `COUNTIF(${faixa('F')},"Passou na *")`),
+      'Passou numa tentativa depois da primeira.',
+    ],
+    [
+      'Abaixo de 7,0',
+      conta(n.abaixo, `COUNTIF(${faixa('F')},"Abaixo de 7,0")`),
+      'Fez a avaliação, e a melhor nota ainda está abaixo de 7,0.',
+    ],
+    [
+      'Assistiu e não fez',
+      conta(n.pendentes, `COUNTIF(${faixa('F')},"Não fez")`),
+      'Passou pelas aulas do módulo e ainda não fez a avaliação.',
+    ],
     [
       'Média na 1ª tentativa',
       n.feitas ? conta(n.mediaDaPrimeira, `AVERAGE(${faixa('G')})`, 'decimal') : texto('—'),
       'O que ficou do conteúdo ao terminar as aulas, de 0 a 10.',
     ],
-    ['Média na melhor tentativa', n.feitas ? conta(n.mediaDaMelhor, `AVERAGE(${faixa('H')})`, 'decimal') : texto('—'), 'A melhor nota de cada avaliação feita, de 0 a 10.'],
-    ['Tentativas', n.tentativas ? conta(n.tentativas, `SUM(${faixa('J')})`) : inteiro(0), 'Todas as vezes que fez uma avaliação, contando as que refez.'],
-    ['Tempo médio por tentativa', texto(n.tempoMedio === null ? '—' : duracaoDe(n.tempoMedio)), 'Do começo ao fim da tentativa.'],
-    ['Tentativas no celular', n.tentativas ? conta(n.noCelular, `COUNTIF(${naTentativa('M')},"Celular")`) : inteiro(0), 'As outras, no computador.'],
-    ['Pontos de atenção', inteiro(a.totalDePontos), a.totalDePontos ? 'Na aba Pontos de atenção, com uma ideia para a conversa.' : 'Nenhum agora.'],
+    [
+      'Média na melhor tentativa',
+      n.feitas ? conta(n.mediaDaMelhor, `AVERAGE(${faixa('H')})`, 'decimal') : texto('—'),
+      'A melhor nota de cada avaliação feita, de 0 a 10.',
+    ],
+    [
+      'Tentativas',
+      n.tentativas ? conta(n.tentativas, `SUM(${faixa('J')})`) : inteiro(0),
+      'Todas as vezes que fez uma avaliação, contando as que refez.',
+    ],
+    [
+      'Tempo médio por tentativa',
+      texto(n.tempoMedio === null ? '—' : duracaoDe(n.tempoMedio)),
+      'Do começo ao fim da tentativa.',
+    ],
+    [
+      'Tentativas no celular',
+      n.tentativas ? conta(n.noCelular, `COUNTIF(${naTentativa('M')},"Celular")`) : inteiro(0),
+      'As outras, no computador.',
+    ],
+    [
+      'Pontos de atenção',
+      inteiro(a.totalDePontos),
+      a.totalDePontos
+        ? 'Na aba Pontos de atenção, com uma ideia para a conversa.'
+        : 'Nenhum agora.',
+    ],
   ];
-  for (const [rotulo, valor, explica] of indicadores) linha(texto(rotulo, 'rotulo'), valor, texto(explica));
+  for (const [rotulo, valor, explica] of indicadores)
+    linha(texto(rotulo, 'rotulo'), valor, texto(explica));
 
   linha();
   alturas[linha(texto('Como ler', 'secao'))] = 24;
   // Uma linha cada, sem quebrar: o texto passa por cima das colunas vazias ao lado.
-  for (const x of comoLerAsAvaliacoes(a.comRespostas)) linha(texto(x, 'observacao'));
+  for (const x of comoLerAsAvaliacoes()) linha(texto(x, 'observacao'));
 
   return { nome: 'Resumo', larguras: [30, 18, 74], linhas, alturas, mesclar, semGrade: true };
 }
@@ -277,18 +353,32 @@ export function planilhaDasAvaliacoes(a: AvaliacoesDoLider, agora = new Date()):
           inteiro(t.numero),
           inteiro(t.acertos),
           inteiro(t.total),
-          { valor: t.nota, estilo: t.passou ? 'notaBoa' : 'notaBaixa', formula: `IF(H${l}=0,0,ROUND(G${l}*10/H${l},1))` },
-          { valor: t.passou ? 'Sim' : 'Não', estilo: t.passou ? 'verde' : 'vermelho', formula: `IF(I${l}>=7,"Sim","Não")` },
+          {
+            valor: t.nota,
+            estilo: t.passou ? 'notaBoa' : 'notaBaixa',
+            formula: `IF(H${l}=0,0,ROUND(G${l}*10/H${l},1))`,
+          },
+          {
+            valor: t.passou ? 'Sim' : 'Não',
+            estilo: t.passou ? 'verde' : 'vermelho',
+            formula: `IF(I${l}>=7,"Sim","Não")`,
+          },
           inteiro(t.duracao),
-          { valor: t.total ? Math.round(t.duracao / t.total) : 0, estilo: 'inteiro', formula: `IF(H${l}=0,0,ROUND(K${l}/H${l},0))` },
+          {
+            valor: t.total ? Math.round(t.duracao / t.total) : 0,
+            estilo: 'inteiro',
+            formula: `IF(H${l}=0,0,ROUND(K${l}/H${l},0))`,
+          },
           texto(t.celular ? 'Celular' : 'Computador'),
         ];
       }),
       'Nenhuma tentativa ainda.',
     ),
   ];
-  if (a.comRespostas) abas.push(respostas(a));
-  return new Blob([planilhaXlsx(abas, `Avaliações dos módulos de ${a.lider.nome}`, agora)], { type: TIPO_XLSX });
+  abas.push(respostas(a));
+  return new Blob([planilhaXlsx(abas, `Avaliações dos módulos de ${a.lider.nome}`, agora)], {
+    type: TIPO_XLSX,
+  });
 }
 
 /** "avaliacoes-raquel-siqueira-2026-12-08.xlsx". */

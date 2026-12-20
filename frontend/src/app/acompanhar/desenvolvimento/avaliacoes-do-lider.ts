@@ -9,8 +9,8 @@ import { diasAtras, ProgressoNoPortal } from './uso-real';
  * A aba Avaliações do painel do líder: as notas das avaliações dos módulos, tentativa a tentativa. O
  * servidor corrige (o portal não sabe o gabarito) e guarda cada tentativa; aqui elas viram a nota da 1ª
  * tentativa (o que o líder sabia) ao lado da melhor (se passou), a situação de cada módulo, os números e
- * os pontos de atenção. O líder e o gestor veem só as notas; no painel do administrador (o dono da
- * plataforma), o servidor manda também as respostas, e cada módulo ganha o "pergunta a pergunta".
+ * os pontos de atenção. O líder vê só as notas; o painel do administrador (o dono da plataforma) recebe
+ * também as respostas do servidor, e cada módulo ganha o "pergunta a pergunta".
  */
 
 /** A nota para passar no módulo (de 0 a 10), a mesma do portal. */
@@ -40,7 +40,7 @@ export interface TentativaDoServidor {
   acertos: number;
   total: number;
   aparelho: 'CELULAR' | 'COMPUTADOR';
-  /** Só no painel do administrador: cada resposta, na ordem das perguntas (o Portal do Gestor recebe só a nota). */
+  /** Cada resposta, na ordem das perguntas (só o painel do administrador recebe; o líder vê só a nota). */
   respostas?: RespostaDoServidor[];
 }
 
@@ -67,7 +67,10 @@ export interface RespostaDoServidor {
 /** Passou de primeira, passou depois de refazer, ainda abaixo de 7,0 ou assistiu e não fez. */
 export type SituacaoDaAvaliacao = 'de-primeira' | 'depois' | 'abaixo' | 'nao-feita';
 
-export const SITUACOES_DA_AVALIACAO: Record<SituacaoDaAvaliacao, { rotulo: string; tom: 'bom' | 'atencao' | 'alerta' | 'neutro' }> = {
+export const SITUACOES_DA_AVALIACAO: Record<
+  SituacaoDaAvaliacao,
+  { rotulo: string; tom: 'bom' | 'atencao' | 'alerta' | 'neutro' }
+> = {
   'de-primeira': { rotulo: 'Passou de primeira', tom: 'bom' },
   depois: { rotulo: 'Passou depois de refazer', tom: 'bom' },
   abaixo: { rotulo: 'Abaixo de 7,0', tom: 'alerta' },
@@ -176,7 +179,13 @@ export interface AvaliacoesDoConteudo {
 export type TipoDoPonto = 'abaixo' | 'tentativas' | 'sem-avaliacao' | 'custou' | 'rapida';
 
 /** Os tipos na ordem em que aparecem: o que ainda está em aberto antes do que já passou. */
-export const ORDEM_DOS_PONTOS: TipoDoPonto[] = ['abaixo', 'tentativas', 'sem-avaliacao', 'custou', 'rapida'];
+export const ORDEM_DOS_PONTOS: TipoDoPonto[] = [
+  'abaixo',
+  'tentativas',
+  'sem-avaliacao',
+  'custou',
+  'rapida',
+];
 
 /** O título de cada tipo e a ideia para a conversa, a mesma para todos os módulos dele. */
 export const DESCRICAO_DO_PONTO: Record<TipoDoPonto, { titulo: string; conversa: string }> = {
@@ -256,31 +265,23 @@ export interface AvaliacoesDoLider {
   conteudos: AvaliacoesDoConteudo[];
   /** Todas as tentativas, a mais recente primeiro. */
   historico: { tentativa: Tentativa; avaliacao: AvaliacaoDoModulo }[];
-  /** No painel do administrador: as respostas aparecem, pergunta a pergunta (no PDF e no Excel também). */
-  comRespostas: boolean;
 }
 
 export interface ContextoDasAvaliacoes {
   empresa: string;
-  /** Quem abre é o painel do administrador (o servidor manda as respostas). */
-  comRespostas: boolean;
   tituloPorId: (id: string) => Titulo | null;
   categoriaDe: (t: Titulo) => string;
   /** Onde o líder parou em cada conteúdo (o formato do portal). */
   progresso: Record<string, ProgressoNoPortal>;
 }
 
-/** O "Como ler" da aba, do PDF e do Excel; no painel do administrador, com as respostas. */
-export function comoLerAsAvaliacoes(comRespostas: boolean): string[] {
+/** O "Como ler" da aba, do PDF e do Excel, com as respostas. */
+export function comoLerAsAvaliacoes(): string[] {
   return [
     'Cada módulo de um conteúdo pode ter uma avaliação. A nota vai de 0 a 10 e passa com 7,0 ou mais.',
     'A 1ª tentativa mostra o que o líder sabia ao terminar as aulas; a melhor diz se ele passou. O líder pode refazer quando quiser.',
-    comRespostas
-      ? 'O servidor corrige cada tentativa. O líder vê só a nota no fim, sem saber quais acertou ou errou, e o gestor vê só as notas: as respostas, pergunta a pergunta, aparecem só aqui, no painel do administrador.'
-      : 'O servidor corrige cada tentativa. O líder vê só a nota no fim, sem saber quais acertou ou errou, e aqui também aparecem só as notas.',
-    ...(comRespostas
-      ? ['Em "Pergunta a pergunta", cada pergunta aparece como o líder viu na hora, com a alternativa certa, a que ele marcou em cada tentativa e o tempo até responder.']
-      : []),
+    'O servidor corrige cada tentativa. O líder vê só a nota no fim, sem saber quais acertou ou errou: as respostas, pergunta a pergunta, aparecem só aqui, no painel do administrador.',
+    'Em "Pergunta a pergunta", cada pergunta aparece como o líder viu na hora, com a alternativa certa, a que ele marcou em cada tentativa e o tempo até responder.',
     'Os pontos de atenção são convites para conversar, nunca um rótulo: nota de avaliação mede o que ficou do conteúdo, não a competência da pessoa.',
     '"Assistiu e não fez a avaliação" conta pelo ponto em que o líder parou nas aulas.',
   ];
@@ -291,9 +292,24 @@ export const AVISO_DO_GABARITO =
   'Tem o gabarito: só o painel do administrador vê as respostas. Não compartilhe com os líderes, para a avaliação continuar valendo.';
 
 const NOTA = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const DATA_E_HORA = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-const DATA = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: 'numeric', month: 'short', year: 'numeric' });
-const DIA = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: 'numeric', month: 'short' });
+const DATA_E_HORA = new Intl.DateTimeFormat('pt-BR', {
+  timeZone: 'America/Sao_Paulo',
+  day: 'numeric',
+  month: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+});
+const DATA = new Intl.DateTimeFormat('pt-BR', {
+  timeZone: 'America/Sao_Paulo',
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+});
+const DIA = new Intl.DateTimeFormat('pt-BR', {
+  timeZone: 'America/Sao_Paulo',
+  day: 'numeric',
+  month: 'short',
+});
 
 /** A nota de 0 a 10 com uma casa (a mesma conta do portal). */
 export function notaDe(acertos: number, total: number): number {
@@ -363,13 +379,23 @@ function perguntasDoModulo(tentativas: Tentativa[]): PerguntaNoDetalhe[] | null 
   }
   return ordem.map((id, i) => {
     const base = comoViu.get(id)!;
-    const alternativas: AlternativaNoDetalhe[] = base.alternativas.map((texto, j) => ({ letra: letraDa(j), texto, certa: base.certa === j, marcadaEm: [] }));
+    const alternativas: AlternativaNoDetalhe[] = base.alternativas.map((texto, j) => ({
+      letra: letraDa(j),
+      texto,
+      certa: base.certa === j,
+      marcadaEm: [],
+    }));
     const respostas = tentativas.map((t): RespostaNaTentativa | null => {
       const r = t.respostas?.find((x) => x.pergunta === id);
       if (!r) return null;
       const texto = r.marcada === null ? null : (r.alternativas[r.marcada] ?? null);
       // A marcada na lista da pergunta: a mesma posição, se o texto não mudou; senão, pelo texto.
-      const naLista = texto === null ? -1 : base.alternativas[r.marcada!] === texto ? r.marcada! : base.alternativas.indexOf(texto);
+      const naLista =
+        texto === null
+          ? -1
+          : base.alternativas[r.marcada!] === texto
+            ? r.marcada!
+            : base.alternativas.indexOf(texto);
       if (naLista >= 0) alternativas[naLista].marcadaEm.push(t.numero);
       return {
         tentativa: t.numero,
@@ -398,12 +424,15 @@ export function resumoDasRespostas(m: AvaliacaoDoModulo): string {
   const perguntas = m.perguntasNoDetalhe;
   if (!perguntas?.length) return '';
   const ultima = m.tentativas.length - 1;
-  const respondidas = perguntas.flatMap((p) => (p.respostas[ultima] ? [{ p, r: p.respostas[ultima]! }] : []));
+  const respondidas = perguntas.flatMap((p) =>
+    p.respostas[ultima] ? [{ p, r: p.respostas[ultima]! }] : [],
+  );
   if (!respondidas.length) return '';
   const erradas = respondidas.filter((x) => !x.r.acertou).map((x) => x.p.numero);
   const antes = m.tentativas.length > 1 ? 'na última, ' : '';
   if (!erradas.length) return `${antes}acertou todas`;
-  if (erradas.length > 3) return `${antes}errou ${numero(erradas.length)} de ${numero(respondidas.length)}`;
+  if (erradas.length > 3)
+    return `${antes}errou ${numero(erradas.length)} de ${numero(respondidas.length)}`;
   const lista = erradas.map((n) => `a ${n}`);
   return `${antes}errou ${lista.length > 1 ? `${lista.slice(0, -1).join(', ')} e ${lista.at(-1)}` : lista[0]}`;
 }
@@ -426,7 +455,8 @@ function modulosAssistidos(t: Titulo, p: ProgressoNoPortal | undefined): Set<num
   for (const m of modulos) {
     const ultima = m.aulas.at(-1);
     const indice = ultima ? aulas.indexOf(ultima) : -1;
-    if (indice >= 0 && (indice < atual || (indice === atual && naAtual >= 0.9))) vistos.add(m.numero);
+    if (indice >= 0 && (indice < atual || (indice === atual && naAtual >= 0.9)))
+      vistos.add(m.numero);
   }
   return vistos;
 }
@@ -444,17 +474,29 @@ function tentativaDe(t: TentativaDoServidor, hoje: string): Tentativa {
     em: t.terminadaEm,
     emBrasilia: emBrasilia(new Date(fim)),
     ha: diasAtras(t.terminadaEm, hoje),
-    duracao: Number.isFinite(inicio) && Number.isFinite(fim) ? Math.max(0, Math.round((fim - inicio) / 1000)) : 0,
+    duracao:
+      Number.isFinite(inicio) && Number.isFinite(fim)
+        ? Math.max(0, Math.round((fim - inicio) / 1000))
+        : 0,
     celular: t.aparelho === 'CELULAR',
     respostas: t.respostas ?? null,
   };
 }
 
-function avaliacaoDoModulo(conteudo: string, modulo: number, t: Titulo | null, categoria: string, tentativas: Tentativa[]): AvaliacaoDoModulo {
+function avaliacaoDoModulo(
+  conteudo: string,
+  modulo: number,
+  t: Titulo | null,
+  categoria: string,
+  tentativas: Tentativa[],
+): AvaliacaoDoModulo {
   const m = t?.modulos?.find((x) => x.numero === modulo) ?? null;
   const umModulo = !t || umVideoSo(t) || (t.modulos?.length ?? 0) <= 1;
   const passouNa = tentativas.find((x) => x.passou)?.numero ?? null;
-  const melhor = tentativas.reduce<Tentativa | null>((a, b) => (!a || b.nota > a.nota ? b : a), null);
+  const melhor = tentativas.reduce<Tentativa | null>(
+    (a, b) => (!a || b.nota > a.nota ? b : a),
+    null,
+  );
   return {
     chave: `${conteudo}:${modulo}`,
     conteudo,
@@ -464,7 +506,13 @@ function avaliacaoDoModulo(conteudo: string, modulo: number, t: Titulo | null, c
     rotulo: umModulo ? 'Avaliação' : `Módulo ${modulo}`,
     nomeDoModulo: umModulo ? null : (m?.nome ?? null),
     perguntas: m?.perguntas?.length ?? 0,
-    situacao: !tentativas.length ? 'nao-feita' : passouNa === 1 ? 'de-primeira' : passouNa ? 'depois' : 'abaixo',
+    situacao: !tentativas.length
+      ? 'nao-feita'
+      : passouNa === 1
+        ? 'de-primeira'
+        : passouNa
+          ? 'depois'
+          : 'abaixo',
     tentativas,
     primeira: tentativas[0] ?? null,
     melhor,
@@ -485,13 +533,15 @@ export function rotuloDaSituacao(m: AvaliacaoDoModulo): string {
 export const ondeE = (a: AvaliacaoDoModulo) => `${a.nomeDoConteudo} · ${a.rotulo}`;
 
 /** "hoje", "ontem", "há 12 dias". */
-const haTanto = (dias: number) => (dias === 0 ? 'hoje' : dias === 1 ? 'ontem' : `há ${numero(dias)} dias`);
+const haTanto = (dias: number) =>
+  dias === 0 ? 'hoje' : dias === 1 ? 'ontem' : `há ${numero(dias)} dias`;
 
 /** "Tirou 3,3 na única tentativa", "Começou com 3,3 e chegou a 6,7 em 3 tentativas", "Tirou no máximo 6,7 em 2 tentativas". */
 function caminhoDas(a: AvaliacaoDoModulo, primeira: Tentativa, melhor: Tentativa): string {
   const n = a.tentativas.length;
   if (n === 1) return `Tirou ${textoDaNota(primeira.nota)} na única tentativa`;
-  if (melhor.nota > primeira.nota) return `Começou com ${textoDaNota(primeira.nota)} e chegou a ${textoDaNota(melhor.nota)} em ${numero(n)} tentativas`;
+  if (melhor.nota > primeira.nota)
+    return `Começou com ${textoDaNota(primeira.nota)} e chegou a ${textoDaNota(melhor.nota)} em ${numero(n)} tentativas`;
   return `Tirou no máximo ${textoDaNota(melhor.nota)} em ${numero(n)} tentativas`;
 }
 
@@ -499,15 +549,27 @@ function caminhoDas(a: AvaliacaoDoModulo, primeira: Tentativa, melhor: Tentativa
 function pontoDoModulo(a: AvaliacaoDoModulo, ultimaAulaHa: number | null): PontoDeAtencao | null {
   const base = { chave: a.chave, onde: ondeE(a) };
   if (a.situacao === 'nao-feita') {
-    const perguntas = a.perguntas ? `a avaliação tem ${plural(a.perguntas, 'pergunta', 'perguntas')}` : '';
+    const perguntas = a.perguntas
+      ? `a avaliação tem ${plural(a.perguntas, 'pergunta', 'perguntas')}`
+      : '';
     const aula = ultimaAulaHa === null ? '' : `A última aula foi ${haTanto(ultimaAulaHa)}`;
-    const texto = aula && perguntas ? `${aula}; ${perguntas}.` : aula ? `${aula}.` : perguntas ? `${perguntas.charAt(0).toLocaleUpperCase('pt-BR')}${perguntas.slice(1)}.` : 'Ainda não fez a avaliação.';
+    const texto =
+      aula && perguntas
+        ? `${aula}; ${perguntas}.`
+        : aula
+          ? `${aula}.`
+          : perguntas
+            ? `${perguntas.charAt(0).toLocaleUpperCase('pt-BR')}${perguntas.slice(1)}.`
+            : 'Ainda não fez a avaliação.';
     return { ...base, tipo: 'sem-avaliacao', texto, ha: ultimaAulaHa };
   }
   const { primeira, melhor, ultima } = a;
   if (!primeira || !melhor || !ultima) return null;
   const caminho = caminhoDas(a, primeira, melhor);
-  const quando = a.tentativas.length === 1 ? `, ${haTanto(ultima.ha)}.` : `; a última foi ${haTanto(ultima.ha)}.`;
+  const quando =
+    a.tentativas.length === 1
+      ? `, ${haTanto(ultima.ha)}.`
+      : `; a última foi ${haTanto(ultima.ha)}.`;
   if (a.situacao === 'abaixo' && ultima.ha >= DIAS_SEM_REFAZER) {
     return { ...base, tipo: 'abaixo', texto: caminho + quando, ha: ultima.ha };
   }
@@ -519,7 +581,11 @@ function pontoDoModulo(a: AvaliacaoDoModulo, ultimaAulaHa: number | null): Ponto
     const texto = `Começou com ${textoDaNota(primeira.nota)} e passou com ${textoDaNota(passou.nota)} na ${ordinal(a.passouNa)} tentativa, ${haTanto(passou.ha)}.`;
     return { ...base, tipo: 'custou', texto, ha: passou.ha };
   }
-  if (primeira.total > 0 && primeira.duracao > 0 && primeira.duracao < primeira.total * SEGUNDOS_POR_PERGUNTA) {
+  if (
+    primeira.total > 0 &&
+    primeira.duracao > 0 &&
+    primeira.duracao < primeira.total * SEGUNDOS_POR_PERGUNTA
+  ) {
     const texto = `Respondeu ${plural(primeira.total, 'pergunta', 'perguntas')} em ${duracaoDe(primeira.duracao)} e tirou ${textoDaNota(primeira.nota)}, ${haTanto(primeira.ha)}.`;
     return { ...base, tipo: 'rapida', texto, ha: primeira.ha };
   }
@@ -527,7 +593,9 @@ function pontoDoModulo(a: AvaliacaoDoModulo, ultimaAulaHa: number | null): Ponto
 }
 
 function media(notas: number[]): number | null {
-  return notas.length ? Math.round((notas.reduce((a, b) => a + b, 0) / notas.length) * 10) / 10 : null;
+  return notas.length
+    ? Math.round((notas.reduce((a, b) => a + b, 0) / notas.length) * 10) / 10
+    : null;
 }
 
 function fraseDas(n: NumerosDasAvaliacoes, nome: string): string {
@@ -539,16 +607,24 @@ function fraseDas(n: NumerosDasAvaliacoes, nome: string): string {
   // Sem nenhuma de primeira, a frase não começa por "passou de primeira em 0".
   const partes: string[] = [];
   if (n.dePrimeira) partes.push(`passou de primeira em ${numero(n.dePrimeira)}`);
-  if (n.depois) partes.push(`${n.dePrimeira ? '' : 'passou '}depois de refazer em ${numero(n.depois)}`);
+  if (n.depois)
+    partes.push(`${n.dePrimeira ? '' : 'passou '}depois de refazer em ${numero(n.depois)}`);
   if (n.abaixo) partes.push(`está abaixo de 7,0 em ${numero(n.abaixo)}`);
   if (!partes.length) partes.push('ainda sem nota de aprovação');
-  const juntas = partes.length > 1 ? `${partes.slice(0, -1).join(', ')} e ${partes.at(-1)}` : partes[0];
-  const pendentes = n.pendentes ? ` ${plural(n.pendentes, 'módulo assistido ainda espera', 'módulos assistidos ainda esperam')} a avaliação.` : '';
+  const juntas =
+    partes.length > 1 ? `${partes.slice(0, -1).join(', ')} e ${partes.at(-1)}` : partes[0];
+  const pendentes = n.pendentes
+    ? ` ${plural(n.pendentes, 'módulo assistido ainda espera', 'módulos assistidos ainda esperam')} a avaliação.`
+    : '';
   return `Fez ${plural(n.feitas, 'avaliação', 'avaliações')}: ${juntas}.${pendentes}`;
 }
 
 /** As avaliações de um líder, a partir das tentativas do servidor e de onde ele parou em cada conteúdo. */
-export function montarAvaliacoes(s: AvaliacoesDoServidor, e: EvolucaoDoLider, c: ContextoDasAvaliacoes): AvaliacoesDoLider {
+export function montarAvaliacoes(
+  s: AvaliacoesDoServidor,
+  e: EvolucaoDoLider,
+  c: ContextoDasAvaliacoes,
+): AvaliacoesDoLider {
   const hoje = s.hoje;
   const porModulo = new Map<string, TentativaDoServidor[]>();
   for (const t of s.tentativas) {
@@ -557,11 +633,14 @@ export function montarAvaliacoes(s: AvaliacoesDoServidor, e: EvolucaoDoLider, c:
   }
 
   const porConteudo = new Map<string, AvaliacaoDoModulo[]>();
-  const juntar = (a: AvaliacaoDoModulo) => porConteudo.set(a.conteudo, [...(porConteudo.get(a.conteudo) ?? []), a]);
+  const juntar = (a: AvaliacaoDoModulo) =>
+    porConteudo.set(a.conteudo, [...(porConteudo.get(a.conteudo) ?? []), a]);
   for (const lista of porModulo.values()) {
     const { conteudo, modulo } = lista[0];
     const t = c.tituloPorId(conteudo);
-    const tentativas = [...lista].sort((a, b) => a.numero - b.numero).map((x) => tentativaDe(x, hoje));
+    const tentativas = [...lista]
+      .sort((a, b) => a.numero - b.numero)
+      .map((x) => tentativaDe(x, hoje));
     juntar(avaliacaoDoModulo(conteudo, modulo, t, t ? c.categoriaDe(t) : '', tentativas));
   }
   // Os módulos com avaliação que o líder já assistiu e não fez.
@@ -581,14 +660,19 @@ export function montarAvaliacoes(s: AvaliacoesDoServidor, e: EvolucaoDoLider, c:
     const t = c.tituloPorId(id);
     modulos.sort((a, b) => a.modulo - b.modulo);
     const feitas = modulos.flatMap((m) => m.tentativas);
-    const ultimaHa = feitas.length ? Math.min(...feitas.map((x) => x.ha)) : (ultimaAula.get(id) ?? 0);
+    const ultimaHa = feitas.length
+      ? Math.min(...feitas.map((x) => x.ha))
+      : (ultimaAula.get(id) ?? 0);
     return {
       id,
       nome: modulos[0].nomeDoConteudo,
       categoria: modulos[0].categoria,
       modulos,
       // Os módulos com avaliação hoje, mais os que tiveram tentativa e mudaram depois (para nunca passar de "3 de 2").
-      comAvaliacao: new Set([...(t?.modulos ?? []).filter((m) => m.perguntas?.length).map((m) => m.numero), ...modulos.map((m) => m.modulo)]).size,
+      comAvaliacao: new Set([
+        ...(t?.modulos ?? []).filter((m) => m.perguntas?.length).map((m) => m.numero),
+        ...modulos.map((m) => m.modulo),
+      ]).size,
       aprovados: modulos.filter((m) => m.passouNa !== null).length,
       ultimaHa,
     };
@@ -607,7 +691,9 @@ export function montarAvaliacoes(s: AvaliacoesDoServidor, e: EvolucaoDoLider, c:
     mediaDaPrimeira: media(feitas.map((a) => a.primeira!.nota)),
     mediaDaMelhor: media(feitas.map((a) => a.melhor!.nota)),
     tentativas: todas.length,
-    tempoMedio: todas.length ? Math.round(todas.reduce((x, t) => x + t.duracao, 0) / todas.length) : null,
+    tempoMedio: todas.length
+      ? Math.round(todas.reduce((x, t) => x + t.duracao, 0) / todas.length)
+      : null,
     noCelular: todas.filter((t) => t.celular).length,
   };
 
@@ -630,7 +716,13 @@ export function montarAvaliacoes(s: AvaliacoesDoServidor, e: EvolucaoDoLider, c:
   return {
     hoje,
     empresa: c.empresa,
-    lider: { id: e.lider.id, nome: e.lider.nome, primeiroNome: nome, cargo: e.lider.cargo, email: e.lider.email },
+    lider: {
+      id: e.lider.id,
+      nome: e.lider.nome,
+      primeiroNome: nome,
+      cargo: e.lider.cargo,
+      email: e.lider.email,
+    },
     temConta: e.contaHa !== null,
     numeros,
     frase: fraseDas(numeros, nome),
@@ -638,7 +730,6 @@ export function montarAvaliacoes(s: AvaliacoesDoServidor, e: EvolucaoDoLider, c:
     totalDePontos: pontos.length,
     conteudos,
     historico,
-    comRespostas: c.comRespostas,
   };
 }
 

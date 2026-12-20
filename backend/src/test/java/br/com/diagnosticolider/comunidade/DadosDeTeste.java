@@ -16,7 +16,8 @@ final class DadosDeTeste {
 	/** Terça, 15 de dezembro de 2026, 12h em Brasília. */
 	static final Instant AGORA = Instant.parse("2026-12-15T15:00:00Z");
 
-	static final String VALE = "empresa-12";
+	/** A comunidade de todos (desde 19/12/2026 uma só). */
+	static final String COMUNIDADE = RegrasDaComunidade.ABERTA;
 
 	private DadosDeTeste() {
 	}
@@ -53,7 +54,7 @@ final class DadosDeTeste {
 
 	/** Uma conversa de um autor, criada horas antes de AGORA. */
 	static PostDaComunidade conversa(long id, Long autor, double horasAtras) {
-		PostDaComunidade p = PostDaComunidade.conversa(VALE, autor, "Conversa " + id, null, "conversa " + id,
+		PostDaComunidade p = PostDaComunidade.conversa(COMUNIDADE, autor, "Conversa " + id, null, "conversa " + id,
 				AGORA.minusSeconds((long) (horasAtras * 3600)));
 		ReflectionTestUtils.setField(p, "id", id);
 		return p;
@@ -87,7 +88,7 @@ final class DadosDeTeste {
 	}
 
 	static PerguntaDaAula pergunta(long id, long conta, String aula, double horasAtras, int euTambem, Long resposta) {
-		PerguntaDaAula p = new PerguntaDaAula(conta, VALE, "feedback-que-move", aula, "Pergunta " + id, null, "pergunta " + id,
+		PerguntaDaAula p = new PerguntaDaAula(conta, COMUNIDADE, "feedback-que-move", aula, "Pergunta " + id, null, "pergunta " + id,
 				AGORA.minusSeconds((long) (horasAtras * 3600)));
 		ReflectionTestUtils.setField(p, "id", id);
 		ReflectionTestUtils.setField(p, "euTambem", euTambem);
@@ -106,7 +107,7 @@ final class DadosDeTeste {
 	/** Uma denúncia aberta, recebida horas antes de AGORA, com uma pessoa. */
 	static DenunciaDaComunidade denuncia(long id, DenunciaDaComunidade.Alvo alvo, long alvoId, long autor, MotivoDaDenuncia motivo,
 			double horasAtras) {
-		DenunciaDaComunidade d = new DenunciaDaComunidade(id, alvo, alvoId, VALE, autor, motivo, "Trecho denunciado",
+		DenunciaDaComunidade d = new DenunciaDaComunidade(id, alvo, alvoId, COMUNIDADE, autor, motivo, "Trecho denunciado",
 				AGORA.minusSeconds((long) (horasAtras * 3600)));
 		ReflectionTestUtils.setField(d, "pessoas", 1);
 		return d;

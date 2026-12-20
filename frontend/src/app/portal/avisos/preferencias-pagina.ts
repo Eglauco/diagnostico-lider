@@ -20,7 +20,7 @@ const CATEGORIAS: OpcaoDoSino[] = [
     id: 'ESSENCIAIS',
     nome: 'Essenciais',
     descricao:
-      'Seu certificado pronto, as indicações da sua empresa e as estreias que você pediu para lembrar.',
+      'Seu certificado pronto, os conteúdos indicados para você e as estreias que você pediu para lembrar.',
     opcional: false,
     naFrase: 'Os avisos essenciais',
   },
@@ -71,7 +71,7 @@ const CATEGORIAS: OpcaoDoSino[] = [
       <h1>Avisos e e-mails</h1>
       <p>
         Escolha o que chega para você por e-mail e no sino. O essencial (seu certificado, as
-        indicações da sua empresa e as estreias que você pediu) aparece sempre.
+        conteúdos indicados para você e as estreias que você pediu) aparece sempre.
       </p>
     </header>
 
@@ -175,7 +175,7 @@ const CATEGORIAS: OpcaoDoSino[] = [
             }
           </fieldset>
           <p class="j-quem">
-            <app-icone nome="cadeado" [tamanho]="16" />Seus avisos são só seus: sua empresa não vê o
+            <app-icone nome="cadeado" [tamanho]="16" />Seus avisos são só seus: nenhuma empresa vê o
             que chega para você.
           </p>
         </section>

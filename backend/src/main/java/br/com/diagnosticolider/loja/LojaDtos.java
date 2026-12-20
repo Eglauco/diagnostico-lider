@@ -13,7 +13,7 @@ public final class LojaDtos {
 
 	// ------------------------------------------------------------------ o portal do líder
 
-	/** As trocas para esta pessoa: ligadas ou não e por quê (geral, empresa ou equipe). */
+	/** Os pedidos para esta pessoa: abertos ou não e por quê (geral ou equipe). empresa: a de onde o líder veio. */
 	public record Trocas(boolean ligadas, String motivo, String empresa) {
 	}
 
@@ -183,9 +183,9 @@ public final class LojaDtos {
 	public record Ajuste(Integer valor, String motivo) {
 	}
 
-	// ------------------------------------------------------------------ o acompanhamento (painel e gestor)
+	// ------------------------------------------------------------------ o acompanhamento (painel do administrador)
 
-	/** Uma troca de um líder, como a empresa vê: nunca o endereço, a pergunta ou a dedicatória. */
+	/** Um pedido de um líder na aba Desenvolvimento do painel: nunca o endereço, a pergunta ou a dedicatória. */
 	public record TrocaDoLider(String numero, Instant feitoEm, String item, int preco, String situacao,
 			String etapa, String opcao) {
 	}
@@ -202,7 +202,7 @@ public final class LojaDtos {
 	public record ItemMaisTrocado(String item, int trocas, int creditos) {
 	}
 
-	public record LojaDaEmpresa(boolean trocasLigadas, boolean geralLigada, int lideresComCreditos, int lideresQueTrocaram,
+	public record LojaDaEmpresa(boolean geralLigada, int lideresComCreditos, int lideresQueTrocaram,
 			long creditosGanhos, long creditosTrocados, long saldoEmAberto, int pedidosAbertos, int pedidosConcluidos,
 			List<ItemMaisTrocado> maisTrocados, List<LiderNaLoja> lideres,
 			List<TrocaNaEmpresa> trocas) {
@@ -222,18 +222,21 @@ public final class LojaDtos {
 	/**
 	 * Um líder no ranking do grupo. lider: o id do convite, como na aba Desenvolvimento (nulo nos sem empresa);
 	 * conta: a conta do portal (nula: ainda não entrou). posicao: nula sem pontos no mês. nomeVisivel: o líder
-	 * mostra o nome aos colegas no Top 10 (sem isso, os colegas veem "Líder da empresa").
+	 * mostra o nome aos colegas no Top 10 (sem isso, os colegas veem "Líder"). posicao: a do ranking de todos. empresa:
+	 * a empresa de onde veio (nula: sem empresa).
 	 */
 	public record LiderNoRanking(Long lider, Long conta, String nome, String email, Integer posicao, boolean nomeVisivel, int pontos,
-			Map<String, Integer> porTipo, int saldo, int trocas) {
+			Map<String, Integer> porTipo, int saldo, int trocas, String empresa) {
 	}
 
 	/**
-	 * O ranking de um grupo num mês. lideres: quem respondeu o diagnóstico (nos sem empresa, quem pontuou);
-	 * comConta: quantos já entraram no portal; pontuaram: quantos têm pontos no mês; corte: os pontos do 10º.
+	 * Os líderes de um grupo (uma empresa, os sem empresa ou todos) no ranking de todos, num mês. empresa: o id da
+	 * empresa, 0 para os sem empresa ou nulo para todos. noRanking: quantos pontuaram no ranking de todos. lideres: quem
+	 * respondeu o diagnóstico (nos sem empresa e em todos, quem pontuou); comConta: quantos já entraram no portal;
+	 * pontuaram: quantos do grupo têm pontos no mês; corte: os pontos do 10º do ranking de todos.
 	 */
-	public record RankingDoGrupo(String grupo, Long empresa, String mes, String nomeDoMes, List<MesDoRanking> meses, boolean rankingLigado,
-			boolean trocasLigadas, boolean geralLigada, int lideres, int comConta, int pontuaram, int pontos, Integer media, Integer corte,
+	public record RankingDoGrupo(String grupo, Long empresa, String mes, String nomeDoMes, List<MesDoRanking> meses, boolean geralLigada,
+			int noRanking, int lideres, int comConta, int pontuaram, int pontos, Integer media, Integer corte,
 			Map<String, Integer> porTipo, List<LiderNoRanking> lista) {
 	}
 

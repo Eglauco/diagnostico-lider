@@ -15,13 +15,14 @@ final class ComunidadeDtos {
 	/**
 	 * Um líder como a comunidade mostra. linha: a que ele escreveu no perfil (vazia: só o nome). momento: "primeira",
 	 * "lideres", "gerencia", "transicao" ou nulo. cor: a do avatar sem foto. foto: o endereço da foto de 128 px (o de
-	 * 480 troca o 128), nulo sem foto.
+	 * 480 troca o 128), nulo sem foto. empresa: a empresa de onde o líder veio, quando ele a mostra (nula: veio sem
+	 * empresa ou escondeu em Meu perfil).
 	 */
-	record Membro(String codigo, String nome, String linha, String momento, String cor, String foto) {
+	record Membro(String codigo, String nome, String linha, String momento, String cor, String foto, String empresa) {
 	}
 
 	/** lideres: quem aceitou os combinados; ativos: quem escreveu ou reagiu em 30 dias. Os dois só a partir de 5. */
-	record Comunidade(String chave, String titulo, String empresa, String quemLe, Integer lideres, Integer ativos,
+	record Comunidade(String chave, String titulo, String quemLe, Integer lideres, Integer ativos,
 			List<String> regras) {
 	}
 

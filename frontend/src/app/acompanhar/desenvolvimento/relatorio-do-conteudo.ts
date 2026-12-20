@@ -1,7 +1,13 @@
 import { BLOCOS_DO_DIA, DIAS_DA_SEMANA } from './dados-lider';
 import { duracaoDe } from './avaliacoes-do-lider';
 import { ConteudoImpresso } from './conteudo-impresso';
-import { ESTADOS_NO_CONTEUDO, EstadoNoConteudo, ondeEstaNoConteudo, ondeParouNaAula, PainelDoConteudo } from './conteudo-na-equipe';
+import {
+  ESTADOS_NO_CONTEUDO,
+  EstadoNoConteudo,
+  ondeEstaNoConteudo,
+  ondeParouNaAula,
+  PainelDoConteudo,
+} from './conteudo-na-equipe';
 import { Impresso } from './impressao-do-relatorio';
 import { emBrasilia } from './relatorio-do-lider';
 import { nomeDaSemana } from './situacoes';
@@ -92,8 +98,6 @@ export interface RelatorioDoConteudo {
   geradoEm: string;
   cargo: string | null;
   periodo: number;
-  /** Do painel do administrador: com as respostas pergunta a pergunta. */
-  comRespostas: boolean;
   /** O servidor respondeu: o começo de cada um, o tempo por aula e as notas estão no relatório. */
   completo: boolean;
   conteudo: { id: string; nome: string; categoria: string; sobre: string; umVideo: boolean };
@@ -129,16 +133,20 @@ export interface ContextoDoRelatorio {
   periodo: number;
   hoje: string;
   agora: Date;
-  doPainel: boolean;
   completo: boolean;
 }
 
 const umaCasa = (v: number) => Math.round(v * 10) / 10;
 
 /** O painel do conteúdo, como o relatório conta. */
-export function montarRelatorioDoConteudo(p: PainelDoConteudo, c: ContextoDoRelatorio): RelatorioDoConteudo {
+export function montarRelatorioDoConteudo(
+  p: PainelDoConteudo,
+  c: ContextoDoRelatorio,
+): RelatorioDoConteudo {
   const t = p.titulo;
-  const aulasDoConteudo = p.umVideo ? 'Um vídeo' : `${p.aulas.length} aulas${p.variosModulos ? ` em ${p.modulos.length} módulos` : ''}`;
+  const aulasDoConteudo = p.umVideo
+    ? 'Um vídeo'
+    : `${p.aulas.length} aulas${p.variosModulos ? ` em ${p.modulos.length} módulos` : ''}`;
   const nomeDoModulo = new Map(p.modulos.map((m) => [m.numero, m.nome]));
   const pico = p.horarios.pico;
   return {
@@ -147,9 +155,14 @@ export function montarRelatorioDoConteudo(p: PainelDoConteudo, c: ContextoDoRela
     geradoEm: emBrasilia(c.agora),
     cargo: c.cargo,
     periodo: c.periodo,
-    comRespostas: c.doPainel,
     completo: c.completo,
-    conteudo: { id: t.id, nome: t.nome, categoria: p.categoria.nome, sobre: p.duracao ? `${aulasDoConteudo} · ${duracaoDe(p.duracao)}` : aulasDoConteudo, umVideo: p.umVideo },
+    conteudo: {
+      id: t.id,
+      nome: t.nome,
+      categoria: p.categoria.nome,
+      sobre: p.duracao ? `${aulasDoConteudo} · ${duracaoDe(p.duracao)}` : aulasDoConteudo,
+      umVideo: p.umVideo,
+    },
     frase: p.frase,
     contagem: p.contagem,
     comAcesso: p.comAcesso,
@@ -158,15 +171,29 @@ export function montarRelatorioDoConteudo(p: PainelDoConteudo, c: ContextoDoRela
     taxaDoTime: p.taxaDoTime,
     curtidas: p.curtidas,
     gostaramDoTime: p.gostaramDoTime,
-    ondeParam: p.ondeParam ? { rotulo: p.ondeParam.rotulo, nome: p.ondeParam.nome, quantos: p.ondeParam.parados.length } : null,
-    maiorQueda: p.maiorQueda ? { rotulo: p.maiorQueda.rotulo, nome: p.maiorQueda.nome, de: p.aulas[p.maiorQueda.indice - 1]?.chegaram ?? 0, para: p.maiorQueda.chegaram } : null,
+    ondeParam: p.ondeParam
+      ? { rotulo: p.ondeParam.rotulo, nome: p.ondeParam.nome, quantos: p.ondeParam.parados.length }
+      : null,
+    maiorQueda: p.maiorQueda
+      ? {
+          rotulo: p.maiorQueda.rotulo,
+          nome: p.maiorQueda.nome,
+          de: p.aulas[p.maiorQueda.indice - 1]?.chegaram ?? 0,
+          para: p.maiorQueda.chegaram,
+        }
+      : null,
     minutosNoPeriodo: p.minutosNoPeriodo,
     lideresNoPeriodo: p.lideresNoPeriodo,
     diasParaConcluir: p.diasParaConcluir,
     indicacoes: p.indicacoes,
     celular: p.horarios.minutos ? umaCasa(p.horarios.celular * 100) / 100 : null,
     pico: pico ? textoDoPico(pico.dia, pico.bloco) : null,
-    semanas: p.semanas.minutos.map((minutos, i) => ({ nome: nomeDaSemana(i), minutos, comecos: p.semanas.comecos[i], conclusoes: p.semanas.conclusoes[i] })),
+    semanas: p.semanas.minutos.map((minutos, i) => ({
+      nome: nomeDaSemana(i),
+      minutos,
+      comecos: p.semanas.comecos[i],
+      conclusoes: p.semanas.conclusoes[i],
+    })),
     aulas: p.aulas.map((a) => ({
       posicao: a.indice + 1,
       rotulo: a.rotulo,
@@ -196,7 +223,14 @@ export function montarRelatorioDoConteudo(p: PainelDoConteudo, c: ContextoDoRela
       concluidoHa: l.concluidoHa,
       diasParaConcluir: l.diasParaConcluir,
       minutos: Math.round(l.segundos / 60),
-      curtida: l.curtida === 'amei' ? 'Amei' : l.curtida === 'gostei' ? 'Gostei' : l.curtida === 'nao' ? 'Não gostei' : null,
+      curtida:
+        l.curtida === 'amei'
+          ? 'Amei'
+          : l.curtida === 'gostei'
+            ? 'Gostei'
+            : l.curtida === 'nao'
+              ? 'Não gostei'
+              : null,
       notaPrimeira: l.notas?.primeira ?? null,
       notaMelhor: l.notas?.melhor ?? null,
       tentativas: l.notas?.tentativas ?? null,

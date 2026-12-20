@@ -108,15 +108,6 @@
     grid-template-areas: 'c1 c2 c3';
   }
 }
-/* Com o ranking da empresa desligado não há Top 10 nem participação: você e os pontos à esquerda,
-   os créditos à direita. */
-@media (min-width: 64rem) {
-  .grade.desligado {
-    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-    grid-template-rows: auto;
-    grid-template-areas: 'c1 c3';
-  }
-}
 .erro-nome {
   display: flex;
   align-items: flex-start;
@@ -367,8 +358,8 @@
   line-height: 1.3;
   overflow-wrap: anywhere;
 }
-/* "Líder da <empresa>" se repete no Top 10 de quem não mostra o nome: no máximo duas linhas (três no
-   pódio, que é estreito); o nome inteiro fica no title e para o leitor de tela. */
+/* O nome e a empresa: no máximo duas linhas (três no pódio, que é estreito); o texto inteiro fica no
+   title e para o leitor de tela. */
 .corta {
   display: -webkit-box;
   overflow: hidden;
@@ -379,6 +370,21 @@
 .podio-nome .corta {
   -webkit-line-clamp: 3;
   line-clamp: 3;
+}
+/* A empresa de onde o líder veio, embaixo do nome, mais discreta. */
+.empresa-do-lider {
+  flex-basis: 100%;
+  margin-top: 2px;
+  color: var(--pl-texto-2);
+  font-size: 13px;
+  font-weight: 500;
+}
+.podio-nome .empresa-do-lider {
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.empresa-link {
+  margin-top: 12px;
 }
 .lista-pontos {
   font-size: 15px;

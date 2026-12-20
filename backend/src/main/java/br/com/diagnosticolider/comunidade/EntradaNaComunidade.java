@@ -8,16 +8,14 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 
 import br.com.diagnosticolider.empresa.Empresa;
-import br.com.diagnosticolider.empresa.EmpresaRepository;
 import br.com.diagnosticolider.portal.PortalService;
 import br.com.diagnosticolider.portal.RankingDoPortal;
 
 /**
- * Quem entra na comunidade e em qual. O líder entra na da empresa do diagnóstico mais recente que vale (a mesma regra
- * do ranking) ou na aberta, e ganha o seu membro no primeiro acesso; a cada acesso a comunidade dele acompanha a
- * empresa de hoje. A equipe do painel só lê, na comunidade da empresa que escolheu ver no portal (a aberta para os
- * líderes sem empresa ou antes da escolha; ?comunidade= ainda vale, das telas antigas). Gestor que não é líder não
- * entra.
+ * Quem entra na comunidade, que é uma só para os líderes de todas as empresas e os que vieram sem empresa (desde
+ * 19/12/2026). O líder ganha o seu membro no primeiro acesso, e a cada acesso o membro guarda a empresa de onde ele
+ * veio (a do diagnóstico mais recente que vale, a mesma regra do ranking), que aparece ao lado do nome. A equipe do
+ * painel só lê. Gestor que não é líder não entra.
  */
 @Service
 class EntradaNaComunidade {
@@ -25,10 +23,8 @@ class EntradaNaComunidade {
 	/** Quantas vezes tenta um código de perfil que ninguém tem. */
 	private static final int TENTATIVAS_DO_CODIGO = 5;
 
-	/**
-	 * Quem lê e onde. membro: nulo para a equipe (só lê). empresa: o nome da empresa da comunidade (nulo na aberta).
-	 */
-	record Contexto(Long contaId, String nome, String foto, String comunidade, String empresa, MembroDaComunidade membro) {
+	/** Quem lê e onde (a comunidade de todos). membro: nulo para a equipe (só lê). */
+	record Contexto(Long contaId, String nome, String foto, String comunidade, MembroDaComunidade membro) {
 
 		boolean equipe() {
 			return membro == null;
@@ -42,40 +38,28 @@ class EntradaNaComunidade {
 
 	private final RankingDoPortal ranking;
 
-	private final EmpresaRepository empresas;
-
 	private final Clock clock;
 
 	EntradaNaComunidade(MembroDaComunidadeRepository membros, ConsultasDaComunidade consultas, RankingDoPortal ranking,
-			EmpresaRepository empresas, Clock clock) {
+			Clock clock) {
 		this.membros = membros;
 		this.consultas = consultas;
 		this.ranking = ranking;
-		this.empresas = empresas;
 		this.clock = clock;
 	}
 
-	/** Para ler: o líder na comunidade dele, a equipe na que escolheu. Quem não é nem um nem outro: 403. */
+	/**
+	 * Para ler: o líder e a equipe, na comunidade de todos. Quem não é nem um nem outro: 403. comunidadeEscolhida: o
+	 * ?comunidade= das telas antigas, que não escolhe mais nada.
+	 */
 	Contexto paraLer(PortalService.Pessoa pessoa, String comunidadeEscolhida) {
 		if (pessoa.equipe()) {
-			String chave = comunidadeEscolhida != null && !comunidadeEscolhida.isBlank() ? comunidadeEscolhida.strip()
-					: daVisao(pessoa.visao());
-			Long empresaId = RegrasDaComunidade.empresaDaChave(chave);
-			String empresa = empresaId == null ? null
-					: empresas.findById(empresaId)
-						.map(Empresa::getNome)
-						.orElseThrow(() -> ErrosDaComunidade.naoEncontrado(ErrosDaComunidade.COMUNIDADE_NAO_ENCONTRADA));
-			return new Contexto(pessoa.contaId(), pessoa.nome(), pessoa.foto(), chave, empresa, null);
+			return new Contexto(pessoa.contaId(), pessoa.nome(), pessoa.foto(), RegrasDaComunidade.ABERTA, null);
 		}
 		if (!pessoa.lider()) {
 			throw ErrosDaComunidade.proibido(ErrosDaComunidade.SO_LIDERES);
 		}
 		return doLider(pessoa);
-	}
-
-	/** A comunidade da empresa que a equipe escolheu ver (a aberta: os líderes sem empresa, ou ainda sem escolha). */
-	private static String daVisao(PortalService.Visao visao) {
-		return visao == null ? RegrasDaComunidade.ABERTA : RegrasDaComunidade.chave(visao.empresaId());
 	}
 
 	/** Para aceitar os combinados: só o líder (a equipe só lê). */
@@ -131,17 +115,18 @@ class EntradaNaComunidade {
 		}
 	}
 
-	/** O líder na comunidade da empresa de hoje: cria o membro no primeiro acesso e acompanha a empresa e o nome. */
+	/** O líder na comunidade de todos: cria o membro no primeiro acesso e acompanha a empresa de onde veio e o nome. */
 	private Contexto doLider(PortalService.Pessoa pessoa) {
 		Empresa empresa = ranking.empresaDoLider(pessoa.email());
-		String chave = RegrasDaComunidade.chave(empresa == null ? null : empresa.getId());
+		String chave = RegrasDaComunidade.ABERTA;
 		Instant agora = agora();
 		MembroDaComunidade membro = membros.findById(pessoa.contaId()).orElseGet(() -> criar(pessoa, chave, agora));
-		if (membro.acompanhar(chave, buscaDoMembro(pessoa.nome(), membro.getLinha(), JsonDoPerfil.temas(membro.getTemas())), agora)) {
-			// As consultas da comunidade são SQL: a comunidade e o nome de hoje já precisam estar no banco.
+		if (membro.acompanhar(empresa == null ? null : empresa.getId(),
+				buscaDoMembro(pessoa.nome(), membro.getLinha(), JsonDoPerfil.temas(membro.getTemas())), agora)) {
+			// As consultas da comunidade são SQL: a empresa e o nome de hoje já precisam estar no banco.
 			membros.flush();
 		}
-		return new Contexto(pessoa.contaId(), pessoa.nome(), pessoa.foto(), chave, empresa == null ? null : empresa.getNome(), membro);
+		return new Contexto(pessoa.contaId(), pessoa.nome(), pessoa.foto(), chave, membro);
 	}
 
 	/** O membro do primeiro acesso, com um código de perfil que ninguém tem (dois acessos ao mesmo tempo criam um só). */

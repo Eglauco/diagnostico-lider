@@ -42,8 +42,8 @@ type Leitura = 'lendo' | 'pronto' | 'nao-esta' | 'falhou';
 
 /**
  * O perfil de um líder na comunidade (/portal-lider/comunidade/lider/<codigo>), no padrão da roda e dos mentores: a
- * capa de ponta a ponta na cor dele, com a foto (a de 480 px), o nome, a linha do perfil, a empresa (só na comunidade de
- * uma empresa) e o momento de liderança. Embaixo, três colunas alinhadas à capa: à esquerda quem ele é ("Sobre",
+ * capa de ponta a ponta na cor dele, com a foto (a de 480 px), o nome, a linha do perfil, a empresa de onde veio (se ele
+ * não a escondeu no Meu perfil) e o momento de liderança. Embaixo, três colunas alinhadas à capa: à esquerda quem ele é ("Sobre",
  * "Pergunte-me sobre" e a trajetória), no meio a atividade (conversas e respostas) e os certificados que ele escolheu
  * mostrar, e ao lado mais líderes da comunidade. No celular, nessa ordem. No seu perfil, o "Editar perfil" (?editar=1)
  * e quem vê o quê. Tudo de GET /lideres/<codigo>; o perfil que não aparece para você (outra comunidade, saiu, escondido
@@ -127,7 +127,7 @@ export class PerfilPagina {
       : { sobre: p.sobre, temas: p.temas, trajetoria: p.trajetoria };
   });
   protected readonly primeiro = computed(() => primeiroNome(this.membro()?.nome ?? ''));
-  /** A empresa aparece só na comunidade de uma empresa (todos ali são dela); na comunidade aberta, fica oculta. */
+  /** A empresa de onde o líder veio (nula: sem empresa ou escondida no Meu perfil). */
   protected readonly empresa = computed(() => this.lido()?.empresa ?? null);
   /** "fevereiro de 2026": quando entrou na comunidade. */
   protected readonly desde = computed(() => mesEAno(this.lido()?.desde));

@@ -1,7 +1,7 @@
 package br.com.diagnosticolider.comunidade;
 
 import static br.com.diagnosticolider.comunidade.DadosDeTeste.AGORA;
-import static br.com.diagnosticolider.comunidade.DadosDeTeste.VALE;
+import static br.com.diagnosticolider.comunidade.DadosDeTeste.COMUNIDADE;
 import static br.com.diagnosticolider.comunidade.DadosDeTeste.erro;
 import static br.com.diagnosticolider.comunidade.DadosDeTeste.lider;
 import static br.com.diagnosticolider.comunidade.DadosDeTeste.membro;
@@ -48,13 +48,12 @@ class PerfisDaComunidadeTest {
 
 	private final PerfilDoPortal fotos = mock(PerfilDoPortal.class);
 
-	private final EntradaNaComunidade entrada = new EntradaNaComunidade(membros, consultas, ranking, mock(EmpresaRepository.class),
-			Clock.fixed(AGORA, ZoneOffset.UTC));
+	private final EntradaNaComunidade entrada = new EntradaNaComunidade(membros, consultas, ranking, Clock.fixed(AGORA, ZoneOffset.UTC));
 
 	private final PerfisDaComunidade perfis = new PerfisDaComunidade(entrada, new CartoesDaComunidade(consultas), consultas, membros,
-			mock(PostDaComunidadeRepository.class), mock(EmpresaRepository.class), certificados, fotos, mock(CatalogoService.class));
+			mock(PostDaComunidadeRepository.class), certificados, fotos, mock(CatalogoService.class));
 
-	private final MembroDaComunidade simone = membro(7, "simone-cardoso-ab12", VALE, true);
+	private final MembroDaComunidade simone = membro(7, "simone-cardoso-ab12", COMUNIDADE, true);
 
 	@BeforeEach
 	void simoneNaValeNorte() {
@@ -115,11 +114,11 @@ class PerfisDaComunidadeTest {
 
 	@Test
 	void osCertificadosSoAparecemParaOsColegasSeOLiderQuiser() {
-		MembroDaComunidade juliana = membro(8, "juliana-rocha-k3f9", VALE, true);
+		MembroDaComunidade juliana = membro(8, "juliana-rocha-k3f9", COMUNIDADE, true);
 		when(membros.findByCodigo("juliana-rocha-k3f9")).thenReturn(Optional.of(juliana));
 		when(membros.findByCodigo("simone-cardoso-ab12")).thenReturn(Optional.of(simone));
-		when(consultas.cartoes(any())).thenReturn(Map.of(8L, new Cartao(8L, "juliana-rocha-k3f9", "Juliana Rocha", "", null, null), 7L,
-				new Cartao(7L, "simone-cardoso-ab12", "Simone Cardoso", "", null, null)));
+		when(consultas.cartoes(any())).thenReturn(Map.of(8L, new Cartao(8L, "juliana-rocha-k3f9", "Juliana Rocha", "", null, null, "Vale Norte"), 7L,
+				new Cartao(7L, "simone-cardoso-ab12", "Simone Cardoso", "", null, null, null)));
 		when(certificados.emitidosDaConta(7L))
 			.thenReturn(List.of(new CertificadosDoPortal.NoPerfil("feedback-que-move", "Feedback que move", AGORA)));
 

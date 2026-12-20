@@ -1,4 +1,13 @@
-import { afterNextRender, Component, computed, DestroyRef, ElementRef, inject, input, signal } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  DestroyRef,
+  ElementRef,
+  inject,
+  input,
+  signal,
+} from '@angular/core';
 
 import { numero } from '../../compartilhado/formatos';
 
@@ -174,20 +183,47 @@ function caminho(p: [number, number][]): string {
       </defs>
 
       @if (diasPelaFrente() > 0) {
-        <rect class="futuro" [attr.x]="x(ultimoDia())" [attr.y]="topo" [attr.width]="x(diasNoMes()) - x(ultimoDia())" [attr.height]="altura - topo - base" rx="10" />
+        <rect
+          class="futuro"
+          [attr.x]="x(ultimoDia())"
+          [attr.y]="topo"
+          [attr.width]="x(diasNoMes()) - x(ultimoDia())"
+          [attr.height]="altura - topo - base"
+          rx="10"
+        />
         @if (x(diasNoMes()) - x(ultimoDia()) > 96) {
-          <text class="rotulo-futuro" [attr.x]="(x(ultimoDia()) + x(diasNoMes())) / 2" [attr.y]="altura - base - 12">
-            {{ diasPelaFrente() === 1 ? '1 dia pela frente' : diasPelaFrente() + ' dias pela frente' }}
+          <text
+            class="rotulo-futuro"
+            [attr.x]="(x(ultimoDia()) + x(diasNoMes())) / 2"
+            [attr.y]="altura - base - 12"
+          >
+            {{
+              diasPelaFrente() === 1 ? '1 dia pela frente' : diasPelaFrente() + ' dias pela frente'
+            }}
           </text>
         }
       }
 
       @if (corte(); as c) {
-        <line class="corte" [attr.x1]="lado" [attr.x2]="largura() - lado" [attr.y1]="y(c)" [attr.y2]="y(c)" />
-        <text class="rotulo-corte" [attr.x]="lado" [attr.y]="y(c) - 6">10º lugar · {{ fmt(c) }}</text>
+        <line
+          class="corte"
+          [attr.x1]="lado"
+          [attr.x2]="largura() - lado"
+          [attr.y1]="y(c)"
+          [attr.y2]="y(c)"
+        />
+        <text class="rotulo-corte" [attr.x]="lado" [attr.y]="y(c) - 6">
+          10º lugar · {{ fmt(c) }}
+        </text>
       }
 
-      <line class="eixo" [attr.x1]="lado" [attr.x2]="largura() - lado" [attr.y1]="altura - base" [attr.y2]="altura - base" />
+      <line
+        class="eixo"
+        [attr.x1]="lado"
+        [attr.x2]="largura() - lado"
+        [attr.y1]="altura - base"
+        [attr.y2]="altura - base"
+      />
 
       @if (ultimo() > 0) {
         <path class="area" [attr.d]="area()" [attr.fill]="'url(#' + id + ')'" />
@@ -196,32 +232,61 @@ function caminho(p: [number, number][]): string {
       <circle class="ponto" [attr.cx]="x(ultimoDia())" [attr.cy]="y(ultimo())" r="5" />
 
       @if (ultimo() === 0) {
-        <text class="vazio" [attr.x]="largura() / 2" [attr.y]="(topo + altura - base) / 2">Nenhum ponto neste mês</text>
+        <text class="vazio" [attr.x]="largura() / 2" [attr.y]="(topo + altura - base) / 2">
+          Nenhum ponto neste mês
+        </text>
       } @else if (dia() === null) {
-        <text class="valor" [attr.x]="posicaoDoRotulo(ultimoDia())" [attr.y]="y(ultimo()) - 12" [attr.text-anchor]="ancora(ultimoDia())">
+        <text
+          class="valor"
+          [attr.x]="posicaoDoRotulo(ultimoDia())"
+          [attr.y]="y(ultimo()) - 12"
+          [attr.text-anchor]="ancora(ultimoDia())"
+        >
           {{ fmt(ultimo()) }}
         </text>
       }
 
       @if (dia(); as d) {
-        <line class="guia" [attr.x1]="x(d)" [attr.x2]="x(d)" [attr.y1]="topo - 6" [attr.y2]="altura - base" />
+        <line
+          class="guia"
+          [attr.x1]="x(d)"
+          [attr.x2]="x(d)"
+          [attr.y1]="topo - 6"
+          [attr.y2]="altura - base"
+        />
         <circle class="ponto-guia" [attr.cx]="x(d)" [attr.cy]="y(valor(d))" r="5" />
-        <text class="rotulo-guia" [attr.x]="posicaoDoRotulo(d)" [attr.y]="topo - 12" [attr.text-anchor]="ancora(d)">
+        <text
+          class="rotulo-guia"
+          [attr.x]="posicaoDoRotulo(d)"
+          [attr.y]="topo - 12"
+          [attr.text-anchor]="ancora(d)"
+        >
           {{ d }} {{ mesCurto() }} · {{ valor(d) === 1 ? '1 ponto' : fmt(valor(d)) + ' pontos' }}
         </text>
       }
 
       <text class="rotulo-x" [attr.x]="lado" [attr.y]="altura - 6">1 {{ mesCurto() }}</text>
       @if (diasPelaFrente() > 0 && x(ultimoDia()) > 70 && x(diasNoMes()) - x(ultimoDia()) > 50) {
-        <text class="rotulo-x hoje" [attr.x]="x(ultimoDia())" [attr.y]="altura - 6" text-anchor="middle">hoje</text>
+        <text
+          class="rotulo-x hoje"
+          [attr.x]="x(ultimoDia())"
+          [attr.y]="altura - 6"
+          text-anchor="middle"
+        >
+          hoje
+        </text>
       }
-      <text class="rotulo-x" [attr.x]="largura() - lado" [attr.y]="altura - 6" text-anchor="end">{{ diasNoMes() }} {{ mesCurto() }}</text>
+      <text class="rotulo-x" [attr.x]="largura() - lado" [attr.y]="altura - 6" text-anchor="end">
+        {{ diasNoMes() }} {{ mesCurto() }}
+      </text>
     </svg>
 
     <!-- A tabela fica dentro de uma div escondida: tabela não encolhe para 1 px e empurraria a página. -->
     <div class="sr-only">
       <table>
-        <caption>Pontos de cada dia com conquista e o total do mês até ele</caption>
+        <caption>
+          Pontos de cada dia com conquista e o total do mês até ele
+        </caption>
         <thead>
           <tr>
             <th scope="col">Dia</th>
@@ -252,7 +317,7 @@ export class CurvaDoAcumulado {
   readonly diasNoMes = input.required<number>();
   /** "dez". */
   readonly mesCurto = input.required<string>();
-  /** Os pontos do 10º lugar do grupo no mês (nulo: menos de 10 pontuando), a linha tracejada. */
+  /** Os pontos do 10º lugar do ranking de todos no mês (nulo: menos de 10 pontuando), a linha tracejada. */
   readonly corte = input<number | null>(null);
 
   private static contador = 0;
@@ -268,13 +333,20 @@ export class CurvaDoAcumulado {
 
   protected readonly ultimoDia = computed(() => Math.max(1, this.acumulado().length));
   protected readonly ultimo = computed(() => this.acumulado().at(-1) ?? 0);
-  protected readonly diasPelaFrente = computed(() => Math.max(0, this.diasNoMes() - this.acumulado().length));
+  protected readonly diasPelaFrente = computed(() =>
+    Math.max(0, this.diasNoMes() - this.acumulado().length),
+  );
   private readonly maximo = computed(() => Math.max(this.ultimo(), this.corte() ?? 0, 50) * 1.15);
 
-  protected readonly x = (dia: number): number => LADO + (dia / this.diasNoMes()) * (this.largura() - 2 * LADO);
-  protected readonly y = (pontos: number): number => ALTURA - BASE - (pontos / this.maximo()) * (ALTURA - BASE - TOPO);
+  protected readonly x = (dia: number): number =>
+    LADO + (dia / this.diasNoMes()) * (this.largura() - 2 * LADO);
+  protected readonly y = (pontos: number): number =>
+    ALTURA - BASE - (pontos / this.maximo()) * (ALTURA - BASE - TOPO);
 
-  private readonly pontos = computed<[number, number][]>(() => [[this.x(0), this.y(0)], ...this.acumulado().map((p, i): [number, number] => [this.x(i + 1), this.y(p)])]);
+  private readonly pontos = computed<[number, number][]>(() => [
+    [this.x(0), this.y(0)],
+    ...this.acumulado().map((p, i): [number, number] => [this.x(i + 1), this.y(p)]),
+  ]);
   protected readonly linha = computed(() => caminho(this.pontos()));
   protected readonly area = computed(() => {
     const p = this.pontos();
@@ -297,7 +369,9 @@ export class CurvaDoAcumulado {
       `Pontos do mês somados dia a dia: ${pontos} até o dia ${this.acumulado().length}, ` +
       `com conquistas em ${dias === 1 ? '1 dia' : `${dias} dias`}.` +
       (frente ? ` Faltam ${frente === 1 ? '1 dia' : `${frente} dias`} para o mês acabar.` : '') +
-      (this.corte() !== null ? ` O 10º lugar do grupo tem ${numero(this.corte()!)} pontos.` : '')
+      (this.corte() !== null
+        ? ` O 10º lugar do ranking de todos tem ${numero(this.corte()!)} pontos.`
+        : '')
     );
   });
 
@@ -305,7 +379,9 @@ export class CurvaDoAcumulado {
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
     const destroy = inject(DestroyRef);
     afterNextRender(() => {
-      const observador = new ResizeObserver(([e]) => this.largura.set(Math.max(240, Math.round(e.contentRect.width))));
+      const observador = new ResizeObserver(([e]) =>
+        this.largura.set(Math.max(240, Math.round(e.contentRect.width))),
+      );
       observador.observe(host);
       destroy.onDestroy(() => observador.disconnect());
     });

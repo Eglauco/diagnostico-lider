@@ -7,15 +7,16 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * As regras fixas da Comunidade: as chaves (uma comunidade por empresa, "empresa-12", e a aberta, dos líderes sem
- * empresa), os títulos, os combinados, os limites de cada campo, a cor de cada líder e o endereço do perfil.
+ * As regras fixas da Comunidade, uma só para os líderes de todas as empresas e os que vieram sem empresa (desde
+ * 19/12/2026): a chave, o título, os combinados, os limites de cada campo, a cor de cada líder e o endereço do perfil.
  */
 final class RegrasDaComunidade {
 
-	/** A comunidade dos líderes sem empresa (o link geral). */
+	/**
+	 * A chave da comunidade de todos ("aberta" ficou do tempo em que cada empresa tinha a sua e esta era só dos líderes
+	 * sem empresa).
+	 */
 	static final String ABERTA = "aberta";
-
-	static final String PREFIXO_DA_EMPRESA = "empresa-";
 
 	/** Os números da comunidade (líderes, ativos, quem faz um conteúdo) só aparecem a partir de 5, como os do RH. */
 	static final int MINIMO_PARA_CONTAR = 5;
@@ -97,7 +98,8 @@ final class RegrasDaComunidade {
 	static final Duration JANELA_DAS_DECIDIDAS = Duration.ofDays(90);
 
 	static final List<String> REGRAS = List.of("Fale da situação, não da pessoa. Não diga quem disse nem de que área é.",
-			"Aqui ninguém vende nada nem cobra participação.",
+			"Aqui há líderes de várias empresas: salários, reajustes, benefícios e planos da sua empresa ficam fora.",
+			"Aqui ninguém vende nada, nem recruta, nem cobra participação.",
 			"Viu algo errado? Toque em ⋯ e denuncie: o post some para você na hora e alguém revê.");
 
 	/** O momento de liderança que o próprio líder declara. */
@@ -109,8 +111,6 @@ final class RegrasDaComunidade {
 	/** O endereço de um conteúdo (o slug do catálogo). */
 	static final Pattern SLUG = Pattern.compile("[a-z0-9][a-z0-9-]{0,119}");
 
-	private static final Pattern CHAVE_DA_EMPRESA = Pattern.compile("empresa-([1-9][0-9]{0,17})");
-
 	private static final Pattern FORA_DO_SLUG = Pattern.compile("[^a-z0-9]+");
 
 	private static final String LETRAS_DO_CODIGO = "abcdefghijklmnopqrstuvwxyz0123456789";
@@ -120,40 +120,14 @@ final class RegrasDaComunidade {
 	private RegrasDaComunidade() {
 	}
 
-	/** A chave da comunidade de uma empresa (nula: a aberta). */
-	static String chave(Long empresaId) {
-		return empresaId == null ? ABERTA : PREFIXO_DA_EMPRESA + empresaId;
-	}
+	/** "Comunidade do Portal do Líder": a de todos. */
+	static final String TITULO = "Comunidade do Portal do Líder";
 
 	/**
-	 * A empresa de uma chave: nula na aberta. Uma chave que não é de comunidade nenhuma vira 404 (só a equipe escolhe a
-	 * chave, pelo ?comunidade=).
+	 * Quem lê o que se escreve aqui, na linha de baixo do título: os líderes de todas as empresas, os que vieram sem
+	 * empresa e a equipe do painel, que lê para cuidar das regras e das denúncias (só leitura). Nenhuma empresa lê.
 	 */
-	static Long empresaDaChave(String chave) {
-		if (ABERTA.equals(chave)) {
-			return null;
-		}
-		var m = chave == null ? null : CHAVE_DA_EMPRESA.matcher(chave);
-		if (m == null || !m.matches()) {
-			throw ErrosDaComunidade.naoEncontrado(ErrosDaComunidade.COMUNIDADE_NAO_ENCONTRADA);
-		}
-		return Long.valueOf(m.group(1));
-	}
-
-	/** "Comunidade da Vale Norte" ou "Comunidade aberta". */
-	static String titulo(String empresa) {
-		return empresa == null ? "Comunidade aberta" : "Comunidade da " + empresa;
-	}
-
-	/**
-	 * Quem lê o que se escreve aqui, na linha de baixo do título: os líderes e a equipe do painel, que lê para cuidar
-	 * das regras e das denúncias (só leitura).
-	 */
-	static String quemLe(String empresa) {
-		return empresa == null
-				? "Só líderes que entraram pelo link aberto, sem empresa, e a equipe que cuida da comunidade leem o que se escreve aqui."
-				: "Só líderes da " + empresa + " e a equipe que cuida da comunidade leem o que se escreve aqui. O RH não lê.";
-	}
+	static final String QUEM_LE = "Líderes de várias empresas, os que vieram sem empresa e a equipe que cuida da comunidade leem o que se escreve aqui. Nenhuma empresa lê.";
 
 	/** O número só a partir de 5 (nulo abaixo disso). */
 	static Integer contagem(long n) {

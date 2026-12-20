@@ -1,68 +1,50 @@
 import { httpResource } from '@angular/common/http';
 import { Component, computed, effect, inject, input, untracked } from '@angular/core';
-import { Router } from '@angular/router';
+import { Params, Router } from '@angular/router';
 
 import { SECOES_ANTIGAS } from '../../acompanhar/desenvolvimento/copiloto';
+import { MediaDaDimensao } from '../../acompanhar/desenvolvimento/dados-da-aba';
 import { DesenvolvimentoRh } from '../../acompanhar/desenvolvimento/desenvolvimento-rh';
-import { PainelRh, ResultadoRh } from '../../acompanhar/rh-api';
+import { PainelRh } from '../../acompanhar/rh-api';
 import { MANTER_ROLAGEM } from '../../compartilhado/rolagem';
 import { API_ADMIN } from '../admin-modelos';
-import { EmpresaAtual } from '../empresa/empresa-atual';
-import { CartaoRanking } from './cartao-ranking';
-import { CartaoTrocas } from './cartao-trocas';
 import { FichaLider } from './ficha-lider';
 import { FichaDoLider } from './ficha-modelos';
 
 /**
- * A aba Desenvolvimento da empresa no painel: a mesma aba do Portal do Gestor, só para olhar (as
- * ações são do gestor), e, no painel de cada líder, a ficha com os dados de verdade (contato,
- * diagnóstico e o que fez no Portal do Líder) para quem acompanha e para a SDR. A seção fica no
- * endereço (?secao=), e o líder aberto (?lider=) e o conteúdo aberto (?conteudo=) também, como no Portal
- * do Gestor. No painel de um conteúdo, o administrador vê também as respostas pergunta a pergunta.
+ * /administrador/desenvolvimento: o Portal do Líder de todos os líderes numa tela só (desde 20/12/2026). Antes era
+ * uma aba em cada empresa e outra no Diagnóstico Geral, e acompanhar exigia entrar empresa por empresa; agora os das
+ * empresas e os sem empresa ficam juntos, cada um com a empresa de onde veio, e o filtro de empresa (?empresa=) mostra
+ * só um grupo. O gestor da empresa não vê nada disso: só o painel acompanha e age (lembra, parabeniza, convida e
+ * indica). No painel de cada líder, a ficha com os dados de verdade (contato, diagnóstico e o que fez no portal) para
+ * quem acompanha e para a SDR. A seção (?secao=), o líder aberto (?lider=) e o conteúdo aberto (?conteudo=) ficam no
+ * endereço. API: /api/admin/todos.
  */
 @Component({
   selector: 'app-admin-desenvolvimento',
-  imports: [CartaoRanking, CartaoTrocas, DesenvolvimentoRh, FichaLider],
+  imports: [DesenvolvimentoRh, FichaLider],
   styleUrl: '../admin.css',
   styles: `
-    /*
-     * O cabeçalho do painel (64px) e as abas da empresa (53px) já ficam presos. No celular, a barra
-     * das seções rola com a página (seriam três barras presas); no computador, prende embaixo delas.
-     */
+    /* Só o cabeçalho do painel (64 px) fica preso: a barra das seções prende logo embaixo, no celular e no computador. */
     app-desenvolvimento-rh {
-      --secoes-posicao: static;
-      --secoes-topo-lg: 117px;
-      --secoes-margem-lg: 184px;
-      --secoes-ancora-lg: 192px;
+      --secoes-topo: 64px;
+      --secoes-topo-lg: 64px;
     }
   `,
   template: `
-    <main class="mx-auto max-w-pagina px-5 pt-6 pb-20 sm:px-8">
-      <p
-        class="surgir flex items-start gap-3 rounded-[20px] bg-white/70 px-4 py-3 text-[14px] leading-snug text-abeto-2 ring-1 ring-linha/70 lg:w-fit lg:max-w-4xl"
-      >
-        <svg
-          class="mt-0.5 shrink-0 text-abeto"
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2.2"
-          aria-hidden="true"
-        >
-          <circle cx="12" cy="12" r="9" />
-          <path d="M12 11v5M12 8h.01" stroke-linecap="round" />
-        </svg>
-        <span>
-          <strong class="font-semibold text-abeto">A aba do gestor, só para olhar:</strong> o uso do
-          Portal do Líder é de verdade; o que ainda é de exemplo tem o selo "Exemplo". Abra um líder
-          para ver também a ficha do painel: contato, diagnóstico e o que já fez no portal.
-        </span>
-      </p>
-
-      <app-cartao-ranking />
-      <app-cartao-trocas />
+    <main class="mx-auto max-w-pagina px-5 pt-8 pb-20 sm:px-8 sm:pt-10">
+      <header class="surgir">
+        <p class="rotulo text-brasa-escura">Portal do Líder</p>
+        <h1 class="display mt-2 text-[40px] leading-none font-bold sm:text-[52px]">
+          Desenvolvimento
+        </h1>
+        <p class="mt-3 max-w-3xl text-[16px] text-abeto-2">
+          Todos os líderes que fizeram o diagnóstico, das empresas e os que vieram sem empresa, cada
+          um com a empresa de onde veio. Só o painel acompanha: nenhum gestor vê o uso do portal.
+          Lembre quem parou, parabenize, convide e indique conteúdos; abra um líder para ver a
+          ficha.
+        </p>
+      </header>
 
       <!-- Um recurso com erro não tem valor (ler value() dispara erro): confere antes. -->
       @if (painel.error()) {
@@ -74,12 +56,12 @@ import { FichaDoLider } from './ficha-modelos';
         </div>
       } @else if (painel.hasValue()) {
         <app-desenvolvimento-rh
-          class="mt-2"
-          modo="painel"
+          class="mt-4"
+          [base]="base"
+          [dimensoes]="dimensoes.hasValue() ? dimensoes.value() : null"
           [fichaDoLider]="ficha"
           [painel]="painel.value()"
-          [resultado]="resultado.hasValue() ? resultado.value() : undefined"
-          [empresaId]="empresaId()"
+          [empresa]="empresa()"
           [liderAberto]="liderId()"
           [conteudoAberto]="conteudoAberto()"
           [secao]="secao()"
@@ -90,7 +72,8 @@ import { FichaDoLider } from './ficha-modelos';
           (trocarConteudo)="trocarConteudo($event)"
           (fecharConteudo)="fecharConteudo()"
           (trocarSecao)="trocarSecao($event)"
-          (verParticipacao)="verLideres()"
+          (trocarEmpresa)="trocarEmpresa($event)"
+          (verParticipacao)="verEmpresas()"
         />
       } @else {
         <div class="grid min-h-[50dvh] place-items-center" aria-busy="true">
@@ -116,29 +99,28 @@ import { FichaDoLider } from './ficha-modelos';
 })
 export class AdminDesenvolvimento {
   private readonly router = inject(Router);
-  private readonly atual = inject(EmpresaAtual);
+
+  protected readonly base = `${API_ADMIN}/todos`;
 
   /** ?secao=: a seção aberta (sem nada, a visão geral). */
   readonly secao = input<string>();
-  /** ?lider=: o painel de um líder aberto (o "voltar" do navegador fecha). */
+  /** ?empresa=: a empresa do filtro (o id; "0": sem empresa; sem nada: todas). */
+  readonly empresa = input<string>();
+  /** ?lider=: o painel de um líder aberto (o "voltar" do navegador fecha). Os sem empresa têm id negativo. */
   readonly lider = input<string>();
   /** ?conteudo=: o painel de um conteúdo aberto (o "voltar" do navegador fecha). */
   readonly conteudo = input<string>();
 
-  protected readonly empresaId = computed(() => Number(this.atual.id()) || 0);
   protected readonly liderId = computed(() => {
     const id = Number(this.lider());
-    return Number.isInteger(id) && id > 0 ? id : null;
+    return Number.isInteger(id) && id !== 0 ? id : null;
   });
   protected readonly conteudoAberto = computed(() => this.conteudo()?.trim() || null);
 
-  private readonly endereco = (fim: string) => () => {
-    const id = this.atual.id();
-    return id ? `${API_ADMIN}/empresas/${id}/${fim}` : undefined;
-  };
-  protected readonly painel = httpResource<PainelRh>(this.endereco('painel-rh'));
-  protected readonly resultado = httpResource<ResultadoRh>(this.endereco('resultado'));
-  protected readonly fichas = httpResource<FichaDoLider[]>(this.endereco('desenvolvimento'));
+  protected readonly painel = httpResource<PainelRh>(() => `${this.base}/painel-rh`);
+  /** A média de cada dimensão em todos os líderes: aponta o ponto mais frágil. */
+  protected readonly dimensoes = httpResource<MediaDaDimensao[]>(() => `${this.base}/dimensoes`);
+  protected readonly fichas = httpResource<FichaDoLider[]>(() => `${this.base}/desenvolvimento`);
   private readonly fichasPorLider = computed(
     () => new Map((this.fichas.hasValue() ? this.fichas.value() : []).map((f) => [f.id, f])),
   );
@@ -147,24 +129,39 @@ export class AdminDesenvolvimento {
   private abriuAqui = false;
   private abriuConteudoAqui = false;
 
+  /**
+   * As trocas que só mudam o endereço (a seção e a empresa do filtro) saem numa navegação só: "De onde eles vêm"
+   * troca as duas no mesmo toque, e duas navegações seguidas perderiam a primeira.
+   */
+  private pendente: Params | null = null;
+
   constructor() {
     // Link antigo de uma seção (?secao=store): troca pelo id novo (?secao=loja) sem sair do lugar.
     effect(() => {
       const nova = SECOES_ANTIGAS.get(this.secao() ?? '');
       if (!nova) return;
-      untracked(() =>
-        this.router.navigate([], {
-          queryParams: { secao: nova },
-          queryParamsHandling: 'merge',
-          replaceUrl: true,
-          state: MANTER_ROLAGEM,
-        }),
-      );
+      untracked(() => this.mudarEndereco({ secao: nova }));
     });
   }
 
   protected fichaDe(id: number): FichaDoLider | null {
     return this.fichasPorLider().get(id) ?? null;
+  }
+
+  private mudarEndereco(params: Params): void {
+    const agendada = this.pendente !== null;
+    this.pendente = { ...this.pendente, ...params };
+    if (agendada) return;
+    queueMicrotask(() => {
+      const queryParams = this.pendente;
+      this.pendente = null;
+      void this.router.navigate([], {
+        queryParams,
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+        state: MANTER_ROLAGEM,
+      });
+    });
   }
 
   protected abrirLider(id: number): void {
@@ -177,12 +174,7 @@ export class AdminDesenvolvimento {
   }
 
   protected trocarLider(id: number): void {
-    void this.router.navigate([], {
-      queryParams: { lider: id },
-      queryParamsHandling: 'merge',
-      replaceUrl: true,
-      state: MANTER_ROLAGEM,
-    });
+    this.mudarEndereco({ lider: id });
   }
 
   protected fecharLider(): void {
@@ -191,12 +183,7 @@ export class AdminDesenvolvimento {
       history.back();
       return;
     }
-    void this.router.navigate([], {
-      queryParams: { lider: null },
-      queryParamsHandling: 'merge',
-      replaceUrl: true,
-      state: MANTER_ROLAGEM,
-    });
+    this.mudarEndereco({ lider: null });
   }
 
   protected abrirConteudo(id: string): void {
@@ -209,12 +196,7 @@ export class AdminDesenvolvimento {
   }
 
   protected trocarConteudo(id: string): void {
-    void this.router.navigate([], {
-      queryParams: { conteudo: id },
-      queryParamsHandling: 'merge',
-      replaceUrl: true,
-      state: MANTER_ROLAGEM,
-    });
+    this.mudarEndereco({ conteudo: id });
   }
 
   protected fecharConteudo(): void {
@@ -223,28 +205,22 @@ export class AdminDesenvolvimento {
       history.back();
       return;
     }
-    void this.router.navigate([], {
-      queryParams: { conteudo: null },
-      queryParamsHandling: 'merge',
-      replaceUrl: true,
-      state: MANTER_ROLAGEM,
-    });
+    this.mudarEndereco({ conteudo: null });
   }
 
   /** Troca a seção (e fecha o painel de um líder ou de um conteúdo, se estiver aberto). */
   protected trocarSecao(secao: string): void {
     this.abriuAqui = false;
     this.abriuConteudoAqui = false;
-    void this.router.navigate([], {
-      queryParams: { secao: secao === 'visao' ? null : secao, lider: null, conteudo: null },
-      queryParamsHandling: 'merge',
-      replaceUrl: true,
-      state: MANTER_ROLAGEM,
-    });
+    this.mudarEndereco({ secao: secao === 'visao' ? null : secao, lider: null, conteudo: null });
   }
 
-  /** Quem ainda não respondeu fica na aba Líderes. */
-  protected verLideres(): void {
-    void this.router.navigate(['/administrador/empresas', this.atual.id(), 'lideres']);
+  protected trocarEmpresa(chave: string | null): void {
+    this.mudarEndereco({ empresa: chave });
+  }
+
+  /** Quem ainda não respondeu fica na aba Líderes de cada empresa. */
+  protected verEmpresas(): void {
+    void this.router.navigate(['/administrador/empresas']);
   }
 }

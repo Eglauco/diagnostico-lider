@@ -31,7 +31,7 @@ export function impressoDasAvaliacoes(a: AvaliacoesDoLider, agora: Date): Impres
   return {
     componente: AvaliacoesImpresso,
     entradas: { avaliacoes: a, geradoEm: emBrasilia(agora) },
-    css: cssDaBase + cssDasAvaliacoes + (a.comRespostas ? cssDasRespostas : ''),
+    css: cssDaBase + cssDasAvaliacoes + cssDasRespostas,
     titulo: `Avaliações - ${a.lider.nome} - ${a.hoje}`,
     rodape: `Avaliações dos módulos de ${a.lider.nome} · ${a.empresa}`,
     arquivo: nomeDoArquivoDasAvaliacoes(a, 'pdf'),
@@ -48,8 +48,8 @@ interface Numero {
 /**
  * As avaliações dos módulos de um líder em A4: quem é, a frase e os números, os pontos de atenção (com a
  * ideia para a conversa), cada módulo com a 1ª nota, a melhor e a última, e todas as tentativas, da mais
- * recente para a mais antiga. No Portal do Gestor, só as notas; no painel do administrador, no fim, o
- * "Pergunta a pergunta" de cada módulo, com o gabarito. Só existe na impressão (ver ImpressaoDoRelatorio).
+ * recente para a mais antiga. No fim, o "Pergunta a pergunta" de cada módulo, com o gabarito (só o painel
+ * do administrador vê as respostas). Só existe na impressão (ver ImpressaoDoRelatorio).
  */
 @Component({
   selector: 'app-avaliacoes-impresso',
@@ -60,19 +60,27 @@ interface Numero {
     @let n = a.numeros;
     <header class="topo">
       <p>{{ a.empresa }} · Portal do Líder</p>
-      <p>Avaliações dos módulos{{ a.comRespostas ? ' com as respostas' : '' }} · {{ gerado() }}</p>
+      <p>Avaliações dos módulos com as respostas · {{ gerado() }}</p>
     </header>
 
     <section class="quem">
       <h1 class="nome">{{ a.lider.nome }}</h1>
       <p class="cargo">{{ a.lider.cargo ?? 'Sem cargo informado' }} · {{ a.lider.email }}</p>
       <ul class="selos">
-        <li class="selo selo-neutro">{{ plural(n.feitas, 'avaliação feita', 'avaliações feitas') }}</li>
+        <li class="selo selo-neutro">
+          {{ plural(n.feitas, 'avaliação feita', 'avaliações feitas') }}
+        </li>
         @if (n.pendentes) {
-          <li class="selo" data-tom="atencao"><span class="ponto"></span>{{ plural(n.pendentes, 'módulo assistido sem fazer', 'módulos assistidos sem fazer') }}</li>
+          <li class="selo" data-tom="atencao">
+            <span class="ponto"></span
+            >{{ plural(n.pendentes, 'módulo assistido sem fazer', 'módulos assistidos sem fazer') }}
+          </li>
         }
         @if (a.totalDePontos) {
-          <li class="selo" data-tom="alerta"><span class="ponto"></span>{{ plural(a.totalDePontos, 'ponto de atenção', 'pontos de atenção') }}</li>
+          <li class="selo" data-tom="alerta">
+            <span class="ponto"></span
+            >{{ plural(a.totalDePontos, 'ponto de atenção', 'pontos de atenção') }}
+          </li>
         } @else if (n.feitas) {
           <li class="selo" data-tom="bom"><span class="ponto"></span>Nenhum ponto de atenção</li>
         }
@@ -95,12 +103,18 @@ interface Numero {
 
     @if (a.grupos.length) {
       <section class="bloco">
-        <h2 class="titulo">Pontos de atenção <span class="conta">{{ numero(a.totalDePontos) }}</span></h2>
-        <p class="sub">Convites para conversar, o que está em aberto primeiro. Nota de avaliação mede o que ficou do conteúdo, não a competência da pessoa.</p>
+        <h2 class="titulo">
+          Pontos de atenção <span class="conta">{{ numero(a.totalDePontos) }}</span>
+        </h2>
+        <p class="sub">
+          Convites para conversar, o que está em aberto primeiro. Nota de avaliação mede o que ficou
+          do conteúdo, não a competência da pessoa.
+        </p>
         @for (g of a.grupos; track g.tipo) {
           <div class="tipo-de-ponto" [attr.data-tom]="tomDoPonto[g.tipo]">
             <p class="tipo-titulo">
-              {{ g.titulo }} <span class="tipo-conta">· {{ plural(g.pontos.length, 'módulo', 'módulos') }}</span>
+              {{ g.titulo }}
+              <span class="tipo-conta">· {{ plural(g.pontos.length, 'módulo', 'módulos') }}</span>
             </p>
             <p class="conversa"><strong>Para a conversa:</strong> {{ g.conversa }}</p>
             <ul class="modulos-do-ponto">
@@ -117,9 +131,14 @@ interface Numero {
     }
 
     <section class="bloco">
-      <h2 class="titulo">Módulo a módulo <span class="conta">{{ numero(modulos()) }}</span></h2>
+      <h2 class="titulo">
+        Módulo a módulo <span class="conta">{{ numero(modulos()) }}</span>
+      </h2>
       @if (a.conteudos.length) {
-        <p class="sub">A 1ª tentativa mostra o que {{ a.lider.primeiroNome }} sabia ao terminar as aulas; a melhor diz se passou. Passa com 7,0 ou mais.</p>
+        <p class="sub">
+          A 1ª tentativa mostra o que {{ a.lider.primeiroNome }} sabia ao terminar as aulas; a
+          melhor diz se passou. Passa com 7,0 ou mais.
+        </p>
         <table class="tabela">
           <thead>
             <tr>
@@ -137,7 +156,11 @@ interface Numero {
               <tr class="grupo">
                 <th colspan="7">
                   {{ c.nome }}
-                  <span>{{ c.categoria ? c.categoria + ' · ' : '' }}{{ numero(c.aprovados) }} de {{ numero(c.comAvaliacao) }} {{ c.comAvaliacao === 1 ? 'aprovada' : 'aprovadas' }}</span>
+                  <span
+                    >{{ c.categoria ? c.categoria + ' · ' : '' }}{{ numero(c.aprovados) }} de
+                    {{ numero(c.comAvaliacao) }}
+                    {{ c.comAvaliacao === 1 ? 'aprovada' : 'aprovadas' }}</span
+                  >
                 </th>
               </tr>
               @for (m of c.modulos; track m.chave) {
@@ -172,7 +195,9 @@ interface Numero {
                   </td>
                   <td class="num">{{ m.tentativas.length ? numero(m.tentativas.length) : '—' }}</td>
                   <td>
-                    <span class="situacao" [attr.data-tom]="s.tom"><span class="ponto"></span>{{ rotulo(m) }}</span>
+                    <span class="situacao" [attr.data-tom]="s.tom"
+                      ><span class="ponto"></span>{{ rotulo(m) }}</span
+                    >
                   </td>
                   <td class="num">{{ m.ultima ? quando(m.ultima.em) : '—' }}</td>
                 </tr>
@@ -181,14 +206,22 @@ interface Numero {
           }
         </table>
       } @else {
-        <p class="sub">Quando {{ a.lider.primeiroNome }} fizer a avaliação de um módulo, a nota aparece aqui, com cada tentativa.</p>
+        <p class="sub">
+          Quando {{ a.lider.primeiroNome }} fizer a avaliação de um módulo, a nota aparece aqui, com
+          cada tentativa.
+        </p>
       }
     </section>
 
     @if (a.historico.length) {
       <section class="bloco">
-        <h2 class="titulo">Todas as tentativas <span class="conta">{{ numero(a.historico.length) }}</span></h2>
-        <p class="sub">Da mais recente para a mais antiga, no horário de Brasília. O tempo vai do começo ao fim da tentativa.</p>
+        <h2 class="titulo">
+          Todas as tentativas <span class="conta">{{ numero(a.historico.length) }}</span>
+        </h2>
+        <p class="sub">
+          Da mais recente para a mais antiga, no horário de Brasília. O tempo vai do começo ao fim
+          da tentativa.
+        </p>
         <table class="tabela">
           <thead>
             <tr>
@@ -207,12 +240,19 @@ interface Numero {
                 <td class="quando">{{ quando(h.tentativa.em) }}</td>
                 <td>
                   <strong>{{ h.avaliacao.nomeDoConteudo }}</strong>
-                  <span class="linha2">{{ h.avaliacao.rotulo }}{{ h.avaliacao.nomeDoModulo ? ' · ' + h.avaliacao.nomeDoModulo : '' }}</span>
+                  <span class="linha2"
+                    >{{ h.avaliacao.rotulo
+                    }}{{ h.avaliacao.nomeDoModulo ? ' · ' + h.avaliacao.nomeDoModulo : '' }}</span
+                  >
                 </td>
                 <td class="num">{{ ordinal(h.tentativa.numero) }}</td>
-                <td class="num">{{ numero(h.tentativa.acertos) }} de {{ numero(h.tentativa.total) }}</td>
                 <td class="num">
-                  <span class="nota" [class.baixa]="!h.tentativa.passou">{{ nota(h.tentativa.nota) }}</span>
+                  {{ numero(h.tentativa.acertos) }} de {{ numero(h.tentativa.total) }}
+                </td>
+                <td class="num">
+                  <span class="nota" [class.baixa]="!h.tentativa.passou">{{
+                    nota(h.tentativa.nota)
+                  }}</span>
                 </td>
                 <td class="num">{{ duracao(h.tentativa.duracao) }}</td>
                 <td>{{ h.tentativa.celular ? 'Celular' : 'Computador' }}</td>
@@ -226,16 +266,20 @@ interface Numero {
     <!-- Só no painel do administrador: cada pergunta, a certa e o que marcou em cada tentativa. -->
     @if (comRespostas().length) {
       <section class="bloco secao-respostas">
-        <h2 class="titulo">Pergunta a pergunta <span class="conta">{{ numero(comRespostas().length) }}</span></h2>
+        <h2 class="titulo">
+          Pergunta a pergunta <span class="conta">{{ numero(comRespostas().length) }}</span>
+        </h2>
         <p class="sub">
-          Cada pergunta como {{ a.lider.primeiroNome }} viu, a alternativa certa e a que marcou em cada tentativa (a letra, com o tempo até responder). As
-          alternativas que ninguém marcou ficam no painel.
+          Cada pergunta como {{ a.lider.primeiroNome }} viu, a alternativa certa e a que marcou em
+          cada tentativa (a letra, com o tempo até responder). As alternativas que ninguém marcou
+          ficam no painel.
         </p>
         <p class="aviso-gabarito">{{ aviso }}</p>
         @for (m of comRespostas(); track m.chave) {
           <div class="modulo-respostas">
             <p class="modulo-respostas-titulo">
-              {{ m.nomeDoConteudo }} · {{ m.rotulo }}{{ m.nomeDoModulo ? ' · ' + m.nomeDoModulo : '' }}
+              {{ m.nomeDoConteudo }} · {{ m.rotulo
+              }}{{ m.nomeDoModulo ? ' · ' + m.nomeDoModulo : '' }}
               <span>{{ notasDas(m) }}</span>
             </p>
             <table class="tabela respostas">
@@ -253,25 +297,42 @@ interface Numero {
                   <tr>
                     <td class="num">{{ q.numero }}</td>
                     <td>
-                      <p class="enunciado" [class.saiu]="!q.enunciado">{{ q.enunciado ?? 'Pergunta que saiu do conteúdo: ficou só a correção.' }}</p>
+                      <p class="enunciado" [class.saiu]="!q.enunciado">
+                        {{ q.enunciado ?? 'Pergunta que saiu do conteúdo: ficou só a correção.' }}
+                      </p>
                       @for (x of emDestaque(q); track x.letra) {
                         <p class="alternativa" [attr.data-tom]="x.certa ? 'certa' : 'errada'">
                           <span class="letra">{{ x.letra }}</span>
-                          <span>{{ x.texto }} <span class="info">· {{ infoDa(x, m) }}</span></span>
+                          <span
+                            >{{ x.texto }} <span class="info">· {{ infoDa(x, m) }}</span></span
+                          >
                         </p>
                       }
                       @for (r of mudaram(q); track r.tentativa) {
                         <p class="alternativa" data-tom="errada">
                           <span class="letra">{{ r.letra }}</span>
-                          <span>{{ r.texto }} <span class="info">· marcou {{ m.tentativas.length > 1 ? 'na ' + ordinal(r.tentativa) : 'esta' }} (mudou depois)</span></span>
+                          <span
+                            >{{ r.texto }}
+                            <span class="info"
+                              >· marcou
+                              {{
+                                m.tentativas.length > 1 ? 'na ' + ordinal(r.tentativa) : 'esta'
+                              }}
+                              (mudou depois)</span
+                            ></span
+                          >
                         </p>
                       }
                     </td>
                     @for (r of q.respostas; track $index) {
                       <td class="tentativa">
                         @if (r) {
-                          <span class="marca" [attr.data-marca]="marcaDe(r)"><span class="icone"></span>{{ r.letra ?? '' }}</span>
-                          <span class="segundos">{{ r.respondeu ? duracao(r.segundos) : 'em branco' }}</span>
+                          <span class="marca" [attr.data-marca]="marcaDe(r)"
+                            ><span class="icone"></span>{{ r.letra ?? '' }}</span
+                          >
+                          <span class="segundos">{{
+                            r.respondeu ? duracao(r.segundos) : 'em branco'
+                          }}</span>
                         } @else {
                           <span class="segundos">não estava</span>
                         }
@@ -289,7 +350,7 @@ interface Numero {
     <footer class="como-ler">
       <h2>Como ler</h2>
       <ul>
-        @for (x of comoLer(); track x) {
+        @for (x of comoLer; track x) {
           <li>{{ x }}</li>
         }
       </ul>
@@ -302,7 +363,7 @@ export class AvaliacoesImpresso {
   readonly geradoEm = input.required<string>();
 
   protected readonly situacoes = SITUACOES_DA_AVALIACAO;
-  protected readonly comoLer = computed(() => comoLerAsAvaliacoes(this.avaliacoes().comRespostas));
+  protected readonly comoLer = comoLerAsAvaliacoes();
   protected readonly aviso = AVISO_DO_GABARITO;
   protected readonly numero = numero;
   protected readonly nota = textoDaNota;
@@ -310,7 +371,13 @@ export class AvaliacoesImpresso {
   protected readonly duracao = duracaoDe;
   protected readonly ordinal = ordinal;
   protected readonly rotulo = (m: AvaliacaoDoModulo) => rotuloDaSituacao(m);
-  protected readonly tomDoPonto: Record<TipoDoPonto, 'alerta' | 'atencao' | 'neutro'> = { abaixo: 'alerta', tentativas: 'atencao', 'sem-avaliacao': 'neutro', custou: 'atencao', rapida: 'atencao' };
+  protected readonly tomDoPonto: Record<TipoDoPonto, 'alerta' | 'atencao' | 'neutro'> = {
+    abaixo: 'alerta',
+    tentativas: 'atencao',
+    'sem-avaliacao': 'neutro',
+    custou: 'atencao',
+    rapida: 'atencao',
+  };
 
   /** "07/12/2026 às 14:32". */
   protected readonly gerado = computed(() => {
@@ -318,27 +385,55 @@ export class AvaliacoesImpresso {
     return `${dataCurta(g.slice(0, 10))} às ${g.slice(11, 16)}`;
   });
 
-  protected readonly modulos = computed(() => this.avaliacoes().conteudos.reduce((t, c) => t + c.modulos.length, 0));
+  protected readonly modulos = computed(() =>
+    this.avaliacoes().conteudos.reduce((t, c) => t + c.modulos.length, 0),
+  );
 
   protected readonly numeros = computed((): Numero[] => {
     const n = this.avaliacoes().numeros;
     const tempo = n.tempoMedio === null ? '' : `${duracaoDe(n.tempoMedio)} cada, em média`;
-    const aparelho = n.noCelular === n.tentativas ? 'todas no celular' : n.noCelular ? `${numero(n.noCelular)} no celular` : 'todas no computador';
+    const aparelho =
+      n.noCelular === n.tentativas
+        ? 'todas no celular'
+        : n.noCelular
+          ? `${numero(n.noCelular)} no celular`
+          : 'todas no computador';
     return [
-      { rotulo: 'Média na 1ª tentativa', valor: textoDaNota(n.mediaDaPrimeira), detalhe: `na melhor, ${textoDaNota(n.mediaDaMelhor)}`, baixo: (n.mediaDaPrimeira ?? 10) < 7 },
-      { rotulo: 'Passou de primeira', valor: `${numero(n.dePrimeira)} de ${numero(n.feitas)}`, detalhe: `${Math.round((n.dePrimeira / n.feitas) * 100)}% das avaliações feitas` },
+      {
+        rotulo: 'Média na 1ª tentativa',
+        valor: textoDaNota(n.mediaDaPrimeira),
+        detalhe: `na melhor, ${textoDaNota(n.mediaDaMelhor)}`,
+        baixo: (n.mediaDaPrimeira ?? 10) < 7,
+      },
+      {
+        rotulo: 'Passou de primeira',
+        valor: `${numero(n.dePrimeira)} de ${numero(n.feitas)}`,
+        detalhe: `${Math.round((n.dePrimeira / n.feitas) * 100)}% das avaliações feitas`,
+      },
       {
         rotulo: 'Avaliações feitas',
         valor: numero(n.feitas),
-        detalhe: [n.depois ? `${this.plural(n.depois, 'passou', 'passaram')} depois de refazer` : '', n.abaixo ? `${numero(n.abaixo)} abaixo de 7,0` : ''].filter(Boolean).join(' · ') || 'todas aprovadas',
+        detalhe:
+          [
+            n.depois ? `${this.plural(n.depois, 'passou', 'passaram')} depois de refazer` : '',
+            n.abaixo ? `${numero(n.abaixo)} abaixo de 7,0` : '',
+          ]
+            .filter(Boolean)
+            .join(' · ') || 'todas aprovadas',
       },
-      { rotulo: 'Tentativas', valor: numero(n.tentativas), detalhe: [tempo, aparelho].filter(Boolean).join(' · ') },
+      {
+        rotulo: 'Tentativas',
+        valor: numero(n.tentativas),
+        detalhe: [tempo, aparelho].filter(Boolean).join(' · '),
+      },
     ];
   });
 
-  /** Os módulos com as respostas (só no painel do administrador), na ordem do "Módulo a módulo". */
+  /** Os módulos com as respostas, na ordem do "Módulo a módulo". */
   protected readonly comRespostas = computed(() =>
-    this.avaliacoes().comRespostas ? this.avaliacoes().conteudos.flatMap((c) => c.modulos.filter((m) => m.perguntasNoDetalhe?.length)) : [],
+    this.avaliacoes().conteudos.flatMap((c) =>
+      c.modulos.filter((m) => m.perguntasNoDetalhe?.length),
+    ),
   );
 
   protected plural(n: number, um: string, varios: string): string {
@@ -358,7 +453,11 @@ export class AvaliacoesImpresso {
 
   /** "certa, marcou na 1ª e na 2ª", "marcou na 3ª", "certa" (numa tentativa só: "certa, marcou esta"). */
   protected infoDa(x: AlternativaNoDetalhe, m: AvaliacaoDoModulo): string {
-    const marcou = !x.marcadaEm.length ? '' : m.tentativas.length > 1 ? `marcou ${asTentativas(x.marcadaEm, 'na')}` : 'marcou esta';
+    const marcou = !x.marcadaEm.length
+      ? ''
+      : m.tentativas.length > 1
+        ? `marcou ${asTentativas(x.marcadaEm, 'na')}`
+        : 'marcou esta';
     if (x.certa) return marcou ? `certa, ${marcou}` : 'certa';
     return marcou;
   }

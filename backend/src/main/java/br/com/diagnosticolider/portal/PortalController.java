@@ -161,7 +161,7 @@ class PortalController {
 
 	/**
 	 * Terminou a avaliação de um módulo: a nota é calculada aqui, com o gabarito, e a tentativa fica
-	 * guardada (o gestor vê na aba Avaliações). Devolve os acertos, o total e o número da tentativa.
+	 * guardada (o painel do administrador vê na aba Avaliações). Devolve os acertos, o total e o número da tentativa.
 	 */
 	@PostMapping("/tentativas")
 	TentativasNoPortal.Resultado tentativa(PortalService.Pessoa pessoa, @RequestBody @Validated TentativaEnviada t) {

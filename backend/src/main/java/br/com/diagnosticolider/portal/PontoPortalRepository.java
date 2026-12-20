@@ -12,13 +12,14 @@ interface PontoPortalRepository extends JpaRepository<PontoPortal, Long> {
 	List<PontoPortal> findByContaIdOrderByGanhoEmAscIdAsc(Long contaId);
 
 	/**
-	 * Quem pontuou no mês num grupo, já em ordem: mais pontos primeiro e, no empate, quem chegou antes
-	 * (a última conquista do mês mais cedo). empresa: o id da empresa ou 0 para os líderes sem empresa. O
-	 * grupo de cada líder é a empresa do diagnóstico concluído mais recente que vale (o que não foi trocado
-	 * por outra resposta), como no Portal do Líder. Fora: contas desativadas, a equipe do painel e, no
-	 * ranking de uma empresa, os gestores dela.
+	 * Quem pontuou no mês, no ranking de todos (os líderes de todas as empresas e os que vieram sem empresa, desde
+	 * 19/12/2026), já em ordem: mais pontos primeiro e, no empate, quem chegou antes (a última conquista do mês mais
+	 * cedo). Só quem fez o diagnóstico. A empresa de cada líder é a do diagnóstico concluído mais recente que vale (o
+	 * que não foi trocado por outra resposta), como no Portal do Líder. Fora: contas desativadas, a equipe do painel e
+	 * os gestores de qualquer empresa.
 	 *
-	 * Cada linha: conta_id, nome, nome_no_ranking, pontos, chegou (a última conquista do mês), e-mail.
+	 * Cada linha: conta_id, nome, nome_no_ranking, pontos, chegou (a última conquista do mês), e-mail, empresa_id
+	 * (nulo: sem empresa), o nome da empresa e empresa_visivel (o líder mostra a empresa).
 	 */
 	@Query(nativeQuery = true, value = """
 			with soma as (
@@ -28,7 +29,7 @@ interface PontoPortalRepository extends JpaRepository<PontoPortal, Long> {
 			    group by p.conta_id
 			    having sum(p.pontos) > 0
 			), contas as (
-			    select s.conta_id, s.pontos, s.chegou, c.nome, c.nome_no_ranking, lower(c.email) as email
+			    select s.conta_id, s.pontos, s.chegou, c.nome, c.nome_no_ranking, c.empresa_visivel, lower(c.email) as email
 			    from soma s
 			    join portal_conta c on c.id = s.conta_id and c.ativa
 			), grupo as (
@@ -37,15 +38,16 @@ interface PontoPortalRepository extends JpaRepository<PontoPortal, Long> {
 			    where d.status = 'CONCLUIDO' and lower(d.email) in (select email from contas)
 			    order by lower(d.email), (d.substituido_por is null) desc, d.concluido_em desc, d.id
 			)
-			select c.conta_id, c.nome, c.nome_no_ranking, c.pontos, c.chegou, c.email
+			select c.conta_id, c.nome, c.nome_no_ranking, c.pontos, c.chegou, c.email, g.empresa_id, e.nome as empresa,
+			       c.empresa_visivel
 			from contas c
 			join grupo g on g.email = c.email
-			where coalesce(g.empresa_id, 0) = :empresa
-			  and not exists (select 1 from usuario u where lower(u.email) = c.email)
-			  and not exists (select 1 from empresa_gestor eg where eg.empresa_id = :empresa and lower(eg.email) = c.email)
+			left join empresa e on e.id = g.empresa_id
+			where not exists (select 1 from usuario u where lower(u.email) = c.email)
+			  and not exists (select 1 from empresa_gestor eg where lower(eg.email) = c.email)
 			order by c.pontos desc, c.chegou asc, c.conta_id asc
 			""")
-	List<Object[]> colocados(Instant inicio, Instant fim, long empresa);
+	List<Object[]> colocados(Instant inicio, Instant fim);
 
 	/**
 	 * As contas ativas que tiveram atividade (tempo assistido, avaliação, certificado ou o estado do portal)

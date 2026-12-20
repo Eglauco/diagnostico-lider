@@ -50,7 +50,6 @@ function textoDaDecisao(decisao: string): string {
       <p class="rotulo-motivo">Decisão contestada</p>
       <h3 [id]="'contestacao-' + c.id" class="motivo">{{ decisao() }}</h3>
       <p class="detalhes mt-2.5">
-        <span class="tag">{{ c.comunidade }}</span>
         <span>{{ autor() }}</span>
       </p>
 

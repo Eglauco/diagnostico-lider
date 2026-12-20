@@ -5,8 +5,6 @@ import { NomeDoIcone } from '../icone';
  * pontos, as posições e os créditos saem do servidor; aqui só o que cada regra quer dizer.
  */
 
-/** Em qual ranking o líder entra: o da empresa dele ou o geral, de quem veio sem empresa. */
-export type Grupo = 'empresa' | 'sem-empresa';
 export type TipoDePonto = 'certificado' | 'conteudo' | 'avaliacao' | 'aula';
 
 /** Quanto vale cada conquista, o teto de aulas por dia e quantos pontos dão 1 crédito. */
@@ -30,10 +28,11 @@ export interface Lancamento {
   de: number | null;
 }
 
-/** Alguém do Top 10 (nome nulo: não escolheu mostrar). */
+/** Alguém do Top 10 (nome nulo: não escolheu mostrar). empresa: de onde veio, só ao lado do nome e se não escondeu. */
 export interface Colocado {
   posicao: number;
   nome: string | null;
+  empresa: string | null;
   pontos: number;
   voce: boolean;
 }
@@ -55,13 +54,12 @@ export interface RankingDoMes {
   mesCurto: string;
   hoje: number;
   diasNoMes: number;
-  grupo: Grupo;
-  nomeDoGrupo: string;
-  /** Falso: a empresa ainda não ligou o ranking (só os próprios pontos e créditos). */
-  ligado: boolean;
+  /** A empresa de onde você veio (nula: sem empresa) e se ela aparece ao lado do seu nome (Meu perfil). */
+  empresa: string | null;
+  empresaVisivel: boolean;
   participantes: number | null;
   top: Colocado[];
-  /** Nulo antes do primeiro ponto do mês; posição nula com o ranking desligado ou fora dele. */
+  /** Nulo antes do primeiro ponto do mês; posição nula para quem não entra no ranking (a equipe). */
   voce: { posicao: number | null; pontos: number } | null;
   mostrarNome: boolean;
   lancamentos: Lancamento[];
@@ -228,6 +226,8 @@ function aulasDoGrupo(aulas: Lancamento[]): string | null {
 export interface Lider {
   posicao: number;
   nome: string;
+  /** A empresa de onde veio, embaixo do nome (nula: sem empresa, escondida ou anônimo). */
+  empresa?: string | null;
   pontos: number;
   voce: boolean;
   inicial: string;

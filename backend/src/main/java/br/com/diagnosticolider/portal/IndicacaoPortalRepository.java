@@ -15,4 +15,14 @@ interface IndicacaoPortalRepository extends JpaRepository<IndicacaoPortal, Long>
 
 	long deleteByEmpresaIdAndEmailAndConteudo(Long empresaId, String email, String conteudo);
 
+	// As indicações do painel aos líderes sem empresa (empresa nula).
+
+	Optional<IndicacaoPortal> findByEmpresaIdIsNullAndEmailAndConteudo(String email, String conteudo);
+
+	List<IndicacaoPortal> findByEmpresaIdIsNull();
+
+	long deleteByEmpresaIdIsNullAndEmailAndConteudo(String email, String conteudo);
+
+	long deleteByEmailAndConteudo(String email, String conteudo);
+
 }

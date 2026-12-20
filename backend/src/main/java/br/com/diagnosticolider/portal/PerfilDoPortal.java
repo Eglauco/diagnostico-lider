@@ -46,9 +46,11 @@ public class PerfilDoPortal {
 
 	/**
 	 * O perfil na página. whatsapp: formatado, "(11) 98765-4321", ou vazio. whatsappSugerido: o número
-	 * veio do diagnóstico e ainda não foi salvo aqui. foto: nula sem foto.
+	 * veio do diagnóstico e ainda não foi salvo aqui. foto: nula sem foto. empresa: a empresa de onde o líder
+	 * veio (nula: sem empresa); empresaVisivel: ele a mostra na comunidade e no ranking.
 	 */
-	public record Perfil(String nome, String email, String whatsapp, boolean whatsappSugerido, Foto foto) {
+	public record Perfil(String nome, String email, String whatsapp, boolean whatsappSugerido, Foto foto, String empresa,
+			boolean empresaVisivel) {
 	}
 
 	/** Os endereços da foto: a pequena (o topo do portal) e a grande (a página do perfil). */
@@ -77,7 +79,15 @@ public class PerfilDoPortal {
 
 	@Transactional(readOnly = true)
 	public Perfil perfil(PortalService.Pessoa pessoa) {
-		return perfilDa(conta(pessoa));
+		return perfilDa(conta(pessoa), pessoa);
+	}
+
+	/** Mostrar (ou esconder) a empresa de onde veio, na comunidade e no ranking. */
+	@Transactional
+	public Salvo mostrarEmpresa(PortalService.Pessoa pessoa, boolean mostrar) {
+		ContaPortal conta = conta(pessoa);
+		conta.mostrarEmpresa(mostrar);
+		return salvo(pessoa, conta);
 	}
 
 	/**
@@ -188,16 +198,17 @@ public class PerfilDoPortal {
 	}
 
 	private Salvo salvo(PortalService.Pessoa pessoa, ContaPortal conta) {
-		return new Salvo(perfilDa(conta), pessoa.comPerfil(conta.getNome(), conta.getFoto()));
+		return new Salvo(perfilDa(conta, pessoa), pessoa.comPerfil(conta.getNome(), conta.getFoto()));
 	}
 
-	private Perfil perfilDa(ContaPortal conta) {
+	private Perfil perfilDa(ContaPortal conta, PortalService.Pessoa pessoa) {
 		String salvo = conta.getWhatsapp();
 		String whatsapp = salvo != null ? salvo : sugestao(conta.getEmail());
 		Foto foto = conta.getFoto() == null ? null
 				: new Foto(endereco(conta.getFoto(), LARGURAS_DA_FOTO.getFirst()), endereco(conta.getFoto(), LARGURAS_DA_FOTO.getLast()));
+		String empresa = pessoa.empresaDoLider() == null || pessoa.empresaDoLider().isBlank() ? null : pessoa.empresaDoLider();
 		return new Perfil(conta.getNome(), conta.getEmail(), Telefones.formatar(whatsapp), salvo == null && !whatsapp.isEmpty(),
-				foto);
+				foto, empresa, conta.isEmpresaVisivel());
 	}
 
 	/** Enquanto a pessoa não salva o perfil: o WhatsApp do diagnóstico mais recente (o que ela digitou). */

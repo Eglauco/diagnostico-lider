@@ -5,7 +5,7 @@ import { ComunidadeDaEmpresa, DadosDaAba } from './dados-da-aba';
 import { IconeDev } from './icone-dev';
 import { plural } from './ranking-e-store';
 
-const A_EMPRESA_VE = [
+const APARECE_AQUI = [
   'Quantos líderes entraram na comunidade e quantos participam no mês',
   'Quantas conversas saíram no mês e quantas falam de um conteúdo',
   'Quantas perguntas ao mentor saíram no mês e quantas já têm resposta',
@@ -31,10 +31,11 @@ function parte(de: number | null, total: number | null): string {
 }
 
 /**
- * Comunidade: como os líderes da empresa usam a comunidade deles no mês corrente, do dia 1º até agora (GET
- * …/desenvolvimento/comunidade, do gestor ou do painel do administrador). A empresa vê só números de grupos com 5
- * pessoas ou mais ("menos de 5" no lugar dos outros, nunca zero), nunca os textos, quem participa, as perguntas ao
- * mentor ou as denúncias. O período e o cargo da aba não valem aqui (os números são do mês).
+ * Comunidade: como os líderes do grupo (uma empresa ou os sem empresa) usam a comunidade, que é uma só para todos
+ * os líderes, no mês corrente, do dia 1º até agora (GET …/desenvolvimento/comunidade, no painel do administrador).
+ * Aqui ficam só números de grupos com 5 pessoas ou mais ("menos de 5" no lugar dos outros, nunca zero), nunca os
+ * textos, quem participa, as perguntas ao mentor ou as denúncias (esses ficam na Comunidade do painel, para a
+ * moderação). O período e o cargo da aba não valem aqui (os números são do mês).
  */
 @Component({
   selector: 'app-secao-comunidade',
@@ -117,9 +118,9 @@ function parte(de: number | null, total: number | null): string {
     <div class="min-w-0">
       <h2 class="display text-[26px] leading-[1.08] font-bold lg:text-[30px]">{{ titulo() }}</h2>
       <p class="texto-apoio mt-1">
-        Como os líderes da {{ empresa() }} usam a comunidade deles neste mês, do dia 1º até hoje.
-        {{ dados.doPainel() ? 'A empresa vê' : 'Você vê' }} só números de grupos com 5 pessoas ou
-        mais: o que se conversa lá fica entre os líderes.
+        Como os líderes usam a comunidade, que é uma só para todos (das empresas e os sem empresa),
+        neste mês, do dia 1º até hoje. Aqui ficam só números de grupos com 5 pessoas ou mais: o que
+        se conversa lá fica entre os líderes.
       </p>
     </div>
 
@@ -138,8 +139,8 @@ function parte(de: number | null, total: number | null): string {
             ><app-icone-dev nome="cadeado" [tamanho]="15" [traco]="2.2"
           /></span>
           <span>
-            Menos de 5 líderes da {{ empresa() }} entraram na comunidade até agora. Os números
-            aparecem quando cada grupo tiver 5 pessoas ou mais, para ninguém ser reconhecido.
+            Menos de 5 líderes entraram na comunidade até agora. Os números aparecem com 5 pessoas
+            ou mais, para ninguém ser reconhecido.
           </span>
         </p>
       }
@@ -211,9 +212,7 @@ function parte(de: number | null, total: number | null): string {
         </section>
 
         <section class="cartao p-5 lg:p-6" aria-labelledby="comunidade-privacidade">
-          <h3 id="comunidade-privacidade" class="titulo-bloco">
-            {{ dados.doPainel() ? 'O que a empresa vê' : 'O que sua empresa vê' }}
-          </h3>
+          <h3 id="comunidade-privacidade" class="titulo-bloco">O que aparece aqui</h3>
           <h4 class="subtitulo mt-4">Só números, de grupos com 5 pessoas ou mais</h4>
           <ul class="lista ve">
             @for (item of ve; track item) {
@@ -261,7 +260,7 @@ export class SecaoComunidade {
   protected readonly numero = numero;
   protected readonly plural = plural;
   protected readonly valor = valor;
-  protected readonly ve = A_EMPRESA_VE;
+  protected readonly ve = APARECE_AQUI;
   protected readonly nunca = NUNCA_VE;
 
   protected readonly leitura = resource({
@@ -272,7 +271,6 @@ export class SecaoComunidade {
     this.leitura.hasValue() ? this.leitura.value() : null,
   );
 
-  protected readonly empresa = computed(() => this.dados.painel().empresa.nome);
   /** "Comunidade em dezembro de 2026" (só "Comunidade" enquanto os números chegam). */
   protected readonly titulo = computed(() => {
     const mes = this.comunidade()?.mes;

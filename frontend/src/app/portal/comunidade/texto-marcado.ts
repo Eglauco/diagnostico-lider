@@ -1,6 +1,6 @@
 import { Component, input } from '@angular/core';
 
-import { Pedaco } from './busca-na-comunidade';
+import { Pedaco } from '../texto-achado';
 
 /** Um texto da busca com o que a pessoa digitou em destaque (verde e negrito, sem fundo). */
 @Component({

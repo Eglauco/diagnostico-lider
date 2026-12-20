@@ -39,6 +39,7 @@ import {
   NOME_DA_FAIXA,
   rotaDoMentor,
   rotuloDaAula,
+  siglaDo,
   umVideoSo,
   tamanhoDoArquivo,
   Titulo,
@@ -57,8 +58,6 @@ interface MaterialDaAula {
   material: Material;
   aula: string;
 }
-
-const SIGLAS: Record<string, string> = { PDF: 'PDF', Word: 'DOC', Excel: 'XLS', PowerPoint: 'PPT' };
 
 /**
  * A janela de detalhes de um título, aberta por ?t= em qualquer página do portal (o link pode ser
@@ -275,7 +274,7 @@ export class JanelaDetalhes {
   protected readonly iniciais = iniciais;
 
   protected sigla(material: Material): string {
-    return SIGLAS[formatoDo(material)] ?? 'DOC';
+    return siglaDo(material);
   }
 
   protected fracaoDaAula(t: Titulo, aula: Aula): number | null {

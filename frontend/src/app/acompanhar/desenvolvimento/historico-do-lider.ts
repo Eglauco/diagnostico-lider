@@ -13,7 +13,7 @@ import { blocoDaHora, dataDiasAtras, diaDaSemana, diasAtras } from './uso-real';
 /** Até onde o servidor manda (UsoDosLideres.DIAS_DO_HISTORICO): 3 anos, contando hoje. */
 export const DIAS_DO_HISTORICO = 1096;
 
-/** O que GET .../desenvolvimento/lideres/{id}/historico entrega (o gestor e o painel recebem o mesmo). */
+/** O que GET .../desenvolvimento/lideres/{id}/historico entrega (numa empresa e nos líderes sem empresa). */
 export interface HistoricoDoServidor {
   /** Hoje em Brasília (AAAA-MM-DD). */
   hoje: string;
@@ -80,7 +80,20 @@ export interface PeriodoDoHistorico {
 
 // ---------------------------------------------------------------- formatos
 
-const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const MESES = [
+  'janeiro',
+  'fevereiro',
+  'março',
+  'abril',
+  'maio',
+  'junho',
+  'julho',
+  'agosto',
+  'setembro',
+  'outubro',
+  'novembro',
+  'dezembro',
+];
 const maiuscula = (s: string) => s.charAt(0).toLocaleUpperCase('pt-BR') + s.slice(1);
 const soma = (valores: number[]) => valores.reduce((t, v) => t + v, 0);
 
@@ -98,7 +111,8 @@ export function tempo(minutos: number): string {
 }
 
 /** "07/12/2026". */
-export const dataCurta = (iso: string | null) => (iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '—');
+export const dataCurta = (iso: string | null) =>
+  iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : '—';
 
 /** "7/12" (dia e mês, para os eixos). */
 const diaEMes = (iso: string) => `${Number(iso.slice(8, 10))}/${Number(iso.slice(5, 7))}`;
@@ -161,19 +175,35 @@ const bissexto = (ano: number) => (ano % 4 === 0 && ano % 100 !== 0) || ano % 40
 function doCalendario(d: DiaDoHistorico, g: Exclude<Granularidade, 'semana'>): Omit<Grupo, 'dias'> {
   const ano = Number(d.data.slice(0, 4));
   const mes = Number(d.data.slice(5, 7));
-  if (g === 'mes') return { chave: d.data.slice(0, 7), comeco: `${d.data.slice(0, 7)}-01`, diasNoCalendario: diasDoMes(ano, mes) };
+  if (g === 'mes')
+    return {
+      chave: d.data.slice(0, 7),
+      comeco: `${d.data.slice(0, 7)}-01`,
+      diasNoCalendario: diasDoMes(ano, mes),
+    };
   if (g === 'semestre') {
     const s = mes <= 6 ? 1 : 2;
     const dias = s === 1 ? 181 + (bissexto(ano) ? 1 : 0) : 184;
-    return { chave: `${ano}-${s}`, comeco: `${ano}-${s === 1 ? '01' : '07'}-01`, diasNoCalendario: dias };
+    return {
+      chave: `${ano}-${s}`,
+      comeco: `${ano}-${s === 1 ? '01' : '07'}-01`,
+      diasNoCalendario: dias,
+    };
   }
-  return { chave: String(ano), comeco: `${ano}-01-01`, diasNoCalendario: bissexto(ano) ? 366 : 365 };
+  return {
+    chave: String(ano),
+    comeco: `${ano}-01-01`,
+    diasNoCalendario: bissexto(ano) ? 366 : 365,
+  };
 }
 
 function nomes(g: Granularidade, chave: string, inicio: string): { nome: string; curto: string } {
   if (g === 'semana') {
     const k = Number(chave.slice(1));
-    return { nome: k === 0 ? 'Esta semana' : k === 1 ? 'Semana passada' : `Há ${k} semanas`, curto: diaEMes(inicio) };
+    return {
+      nome: k === 0 ? 'Esta semana' : k === 1 ? 'Semana passada' : `Há ${k} semanas`,
+      curto: diaEMes(inicio),
+    };
   }
   const ano = chave.slice(0, 4);
   if (g === 'mes') {
@@ -198,7 +228,11 @@ export function periodos(dias: DiaDoHistorico[], g: Granularidade): PeriodoDoHis
     const d = dias[i];
     const cal: Omit<Grupo, 'dias'> =
       g === 'semana'
-        ? { chave: `s${Math.floor(d.atras / 7)}`, comeco: dataDiasAtras(dias[0].data, Math.floor(d.atras / 7) * 7 + 6), diasNoCalendario: 7 }
+        ? {
+            chave: `s${Math.floor(d.atras / 7)}`,
+            comeco: dataDiasAtras(dias[0].data, Math.floor(d.atras / 7) * 7 + 6),
+            diasNoCalendario: 7,
+          }
         : doCalendario(d, g);
     const ultimo = grupos.at(-1);
     if (ultimo?.chave === cal.chave) ultimo.dias.push(d);
@@ -241,9 +275,14 @@ export interface Comparacao {
 }
 
 /** O período anterior, depois de "contra" (o ano só aparece no mês quando muda). */
-const CONTRA: Record<Granularidade, (anterior: PeriodoDoHistorico, atual: PeriodoDoHistorico) => string> = {
+const CONTRA: Record<
+  Granularidade,
+  (anterior: PeriodoDoHistorico, atual: PeriodoDoHistorico) => string
+> = {
   semana: (a) => (a.chave === 's1' ? 'a semana passada' : `a semana de ${diaEMes(a.inicio)}`),
-  mes: (a, p) => nomeDoMes(a.inicio) + (a.chave.slice(0, 4) !== p.chave.slice(0, 4) ? ` de ${a.chave.slice(0, 4)}` : ''),
+  mes: (a, p) =>
+    nomeDoMes(a.inicio) +
+    (a.chave.slice(0, 4) !== p.chave.slice(0, 4) ? ` de ${a.chave.slice(0, 4)}` : ''),
   semestre: (a) => `o ${a.nome}`,
   ano: (a) => a.nome,
 };
@@ -253,7 +292,12 @@ const CONTRA: Record<Granularidade, (anterior: PeriodoDoHistorico, atual: Period
  * primeiros 7 dias de dezembro contra os 7 primeiros de novembro). Sem o anterior inteiro (o acesso
  * começou no meio dele), não compara.
  */
-export function comparar(lista: PeriodoDoHistorico[], i: number, g: Granularidade, dias: DiaDoHistorico[]): Comparacao | null {
+export function comparar(
+  lista: PeriodoDoHistorico[],
+  i: number,
+  g: Granularidade,
+  dias: DiaDoHistorico[],
+): Comparacao | null {
   const p = lista[i];
   const anterior = lista[i - 1];
   if (!p || !anterior || !anterior.inteiro || !p.inteiro) return null;
@@ -268,7 +312,8 @@ export function comparar(lista: PeriodoDoHistorico[], i: number, g: Granularidad
 }
 
 /** "+35%", "−20%" ou "igual". */
-export const textoDaVariacao = (v: number) => (v === 0 ? 'igual' : `${v > 0 ? '+' : '−'}${Math.abs(v)}%`);
+export const textoDaVariacao = (v: number) =>
+  v === 0 ? 'igual' : `${v > 0 ? '+' : '−'}${Math.abs(v)}%`;
 
 // ---------------------------------------------------------------- dentro de um período
 
@@ -299,20 +344,27 @@ export function horariosEntre(h: HistoricoDoServidor, de: number, ate: number): 
 }
 
 /** Os conteúdos assistidos entre estes dias atrás, do de mais tempo para o de menos (minutos). */
-export function conteudosEntre(h: HistoricoDoServidor, de: number, ate: number): { id: string; minutos: number }[] {
+export function conteudosEntre(
+  h: HistoricoDoServidor,
+  de: number,
+  ate: number,
+): { id: string; minutos: number }[] {
   const porConteudo = new Map<string, number>();
   for (const [atras, , segundos, , indice] of h.horas) {
     if (atras < de || atras >= ate || !(segundos > 0)) continue;
     const id = h.conteudos[indice] ?? '';
     porConteudo.set(id, (porConteudo.get(id) ?? 0) + segundos / 60);
   }
-  return [...porConteudo.entries()].map(([id, minutos]) => ({ id, minutos })).sort((a, b) => b.minutos - a.minutos);
+  return [...porConteudo.entries()]
+    .map(([id, minutos]) => ({ id, minutos }))
+    .sort((a, b) => b.minutos - a.minutos);
 }
 
 /** A hora em que mais começa as visitas entre estes dias atrás (null: nenhuma visita). */
 export function horaDasVisitas(h: HistoricoDoServidor, de: number, ate: number): number | null {
   const porHora = Array<number>(24).fill(0);
-  for (const [atras, hora] of h.visitas) if (atras >= de && atras < ate && hora >= 0 && hora < 24) porHora[hora]++;
+  for (const [atras, hora] of h.visitas)
+    if (atras >= de && atras < ate && hora >= 0 && hora < 24) porHora[hora]++;
   const maior = Math.max(...porHora);
   return maior > 0 ? porHora.indexOf(maior) : null;
 }
@@ -348,7 +400,12 @@ export function sequencias(dias: DiaDoHistorico[]): Sequencias {
   let seguidosDias = 0;
   const desde = dias[0]?.segundos > 0 ? 0 : 1;
   for (let i = desde; i < dias.length && dias[i].segundos > 0; i++) seguidosDias++;
-  return { semanas: seguidasSemanas, maiorDeSemanas: maiorSequencia(semanas), dias: seguidosDias, maiorDeDias: maiorSequencia(assistiu) };
+  return {
+    semanas: seguidasSemanas,
+    maiorDeSemanas: maiorSequencia(semanas),
+    dias: seguidosDias,
+    maiorDeDias: maiorSequencia(assistiu),
+  };
 }
 
 /** "na quinta, das 14h às 18h" (o dia e o bloco do dia). */

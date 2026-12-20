@@ -1,7 +1,7 @@
 package br.com.diagnosticolider.comunidade;
 
 import static br.com.diagnosticolider.comunidade.DadosDeTeste.AGORA;
-import static br.com.diagnosticolider.comunidade.DadosDeTeste.VALE;
+import static br.com.diagnosticolider.comunidade.DadosDeTeste.COMUNIDADE;
 import static br.com.diagnosticolider.comunidade.DadosDeTeste.conversa;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -38,7 +38,7 @@ class AvisosDaComunidadeTest {
 		PostDaComunidade post = conversa(31, 8L, 5);
 		ReflectionTestUtils.setField(post, "conteudo", "feedback-que-move");
 		when(consultas.seguidores(31L)).thenReturn(List.of(8L, 9L, 10L, 7L));
-		when(consultas.naComunidade(Set.of(8L, 9L, 10L), VALE)).thenReturn(Set.of(8L, 9L));
+		when(consultas.naComunidade(Set.of(8L, 9L, 10L), COMUNIDADE)).thenReturn(Set.of(8L, 9L));
 
 		// A Simone respondeu.
 		avisos.respostaNova(post, 7L);
@@ -68,7 +68,7 @@ class AvisosDaComunidadeTest {
 		ReflectionTestUtils.setField(post, "conteudo", "feedback-que-move");
 		// Seguem o conteúdo: a autora (8), a Simone (7) e o Caio (10), que é de outra comunidade.
 		when(consultas.seguidoresDoConteudo("feedback-que-move")).thenReturn(List.of(8L, 7L, 10L));
-		when(consultas.naComunidade(Set.of(7L, 10L), VALE)).thenReturn(Set.of(7L));
+		when(consultas.naComunidade(Set.of(7L, 10L), COMUNIDADE)).thenReturn(Set.of(7L));
 
 		avisos.conversaNova(post, "Feedback que move", "Juliana Rocha");
 

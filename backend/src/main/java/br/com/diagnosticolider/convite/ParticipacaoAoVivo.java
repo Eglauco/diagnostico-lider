@@ -25,11 +25,21 @@ public record ParticipacaoAoVivo(int total, int responderam, int comecaram, int 
 	 * origem: PLANILHA, MANUAL ou LINK (começou sozinho pelo link aberto da empresa).
 	 * respondendoDeNovo: já respondeu e começou de novo (respondidas e perguntas são da tentativa nova;
 	 * a resposta anterior vale até esta terminar).
+	 * empresaDigitada: só nos líderes sem empresa (LideresSemEmpresa), a empresa que digitaram no diagnóstico.
+	 * empresaId e empresa: só na lista de todos os líderes (o Desenvolvimento do painel), a empresa de onde o líder veio
+	 * (nulas: veio sem empresa).
 	 */
 	public record Lider(Long id, String nome, String cargo, String email, String whatsapp, String situacao,
 			Instant enviadoEm, int envios, Instant primeiroAcessoEm, Instant ultimoAcessoEm, int acessos,
 			Instant respondeuEm, Integer respondidas, Integer perguntas, String link, String alerta, String origem,
-			boolean respondendoDeNovo) {
+			boolean respondendoDeNovo, String empresaDigitada, Long empresaId, String empresa) {
+
+		/** O mesmo líder na lista de todos: com o id dela e a empresa de onde veio. */
+		Lider naListaDeTodos(Long novoId, Long idDaEmpresa, String nomeDaEmpresa) {
+			return new Lider(novoId, nome, cargo, email, whatsapp, situacao, enviadoEm, envios, primeiroAcessoEm, ultimoAcessoEm, acessos,
+					respondeuEm, respondidas, perguntas, link, alerta, origem, respondendoDeNovo, empresaDigitada, idDaEmpresa, nomeDaEmpresa);
+		}
+
 	}
 
 }

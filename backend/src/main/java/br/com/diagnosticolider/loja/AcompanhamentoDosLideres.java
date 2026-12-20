@@ -22,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import br.com.diagnosticolider.compartilhado.Datas;
 import br.com.diagnosticolider.compartilhado.NaoEncontradoException;
+import br.com.diagnosticolider.convite.LideresSemEmpresa;
 import br.com.diagnosticolider.convite.ParticipacaoService;
 import br.com.diagnosticolider.empresa.Empresa;
 import br.com.diagnosticolider.empresa.EmpresaRepository;
@@ -30,10 +31,10 @@ import br.com.diagnosticolider.portal.RankingDoPortal;
 import br.com.diagnosticolider.rh.LojaDosLideres;
 
 /**
- * O ranking e a Store vistos de fora: o painel do administrador (todas as empresas e os líderes sem empresa)
- * e o Portal do Gestor (só a empresa que acompanha). O gestor vê o nome de todos no ranking, mesmo de quem
- * escondeu o nome dos colegas, e as trocas de cada líder sem o endereço, a pergunta, a dedicatória e a cópia
- * da carta (o FAQ da Store e o texto do ranking avisam os líderes disso).
+ * O ranking e a Loja vistos pelo painel do administrador (o Portal do Gestor não vê mais nada disso desde
+ * 19/12/2026). O ranking é um só, de todos os líderes; aqui ele aparece inteiro ou só com os líderes de uma empresa
+ * (ou os sem empresa), cada um na posição que tem no ranking de todos. O painel vê o nome de todos, mesmo de quem
+ * escondeu o nome dos colegas, e os pedidos de cada líder sem o endereço, a pergunta e a dedicatória.
  */
 @Service
 class AcompanhamentoDosLideres implements LojaDosLideres {
@@ -42,8 +43,20 @@ class AcompanhamentoDosLideres implements LojaDosLideres {
 
 	private static final List<String> TIPOS = List.of("aula", "conteudo", "avaliacao", "certificado");
 
-	/** Um líder do grupo: o convite (nulo nos sem empresa), a conta (nula: não entrou), o nome e o e-mail. */
-	private record Pessoa(Long lider, Long conta, String nome, String email) {
+	private static final String SEM_EMPRESA = "Líderes sem empresa";
+
+	private static final String TODOS = "Todos os líderes";
+
+	/**
+	 * Um líder do grupo: o id na aba Desenvolvimento (nulo quando vem só da conta), a conta (nula: não entrou), o nome,
+	 * o e-mail e, na lista de todos, a empresa de onde veio (nula: sem empresa).
+	 */
+	private record Pessoa(Long lider, Long conta, String nome, String email, String empresa) {
+
+		Pessoa(Long lider, Long conta, String nome, String email) {
+			this(lider, conta, nome, email, null);
+		}
+
 	}
 
 	private final ParticipacaoService participacao;
@@ -73,15 +86,42 @@ class AcompanhamentoDosLideres implements LojaDosLideres {
 
 	// ------------------------------------------------------------------ o ranking do grupo
 
-	/** O ranking de uma empresa (empresa > 0) ou dos líderes sem empresa (0), no mês pedido (aaaa-mm; vazio: o atual). */
+	/**
+	 * Os líderes de uma empresa (empresa > 0), os sem empresa (0) ou todos (nulo) no ranking do mês pedido (aaaa-mm;
+	 * vazio: o atual). Nos sem empresa e em todos vêm só os que pontuaram (a Loja do painel, que abre o líder pela conta).
+	 */
 	@Transactional(readOnly = true)
-	public LojaDtos.RankingDoGrupo doGrupo(long empresaId, String mesPedido, boolean comOpcoes) {
+	public LojaDtos.RankingDoGrupo doGrupo(Long empresaId, String mesPedido, boolean comOpcoes) {
+		return doGrupo(empresaId, mesPedido, comOpcoes, false);
+	}
+
+	/**
+	 * O ranking dos líderes sem empresa na aba Desenvolvimento do Diagnóstico Geral: todos os que fizeram o diagnóstico,
+	 * com o número de cada um (como os líderes de uma empresa), também os que ainda não pontuaram.
+	 */
+	@Transactional(readOnly = true)
+	public LojaDtos.RankingDoGrupo semEmpresa(String mesPedido) {
+		return doGrupo(LideresSemEmpresa.GRUPO, mesPedido, true, true);
+	}
+
+	/**
+	 * O ranking no Desenvolvimento do painel: todos os líderes que fizeram o diagnóstico (das empresas e os sem empresa),
+	 * com o id de cada um na lista de todos e a empresa de onde veio, também os que ainda não pontuaram.
+	 */
+	@Transactional(readOnly = true)
+	public LojaDtos.RankingDoGrupo deTodos(String mesPedido) {
+		return doGrupo(null, mesPedido, true, true);
+	}
+
+	private LojaDtos.RankingDoGrupo doGrupo(Long empresaId, String mesPedido, boolean comOpcoes, boolean todosSemEmpresa) {
 		YearMonth mes = mes(mesPedido);
-		Empresa empresa = empresaId == 0 ? null : empresa(empresaId);
-		List<RankingDoPortal.Colocacao> colocacoes = ranking.colocacoes(empresaId, mes);
+		boolean todos = empresaId == null;
+		Empresa empresa = todos || empresaId == LideresSemEmpresa.GRUPO ? null : empresa(empresaId);
+		List<RankingDoPortal.Colocacao> doMes = ranking.colocacoes(mes);
+		List<RankingDoPortal.Colocacao> colocacoes = todos ? doMes : doMes.stream().filter(c -> c.grupo() == empresaId).toList();
 		Map<Long, RankingDoPortal.Colocacao> porConta = colocacoes.stream()
 			.collect(Collectors.toMap(RankingDoPortal.Colocacao::contaId, Function.identity(), (a, b) -> a));
-		List<Pessoa> pessoas = empresa == null ? colocacoes.stream()
+		List<Pessoa> pessoas = empresa == null && !todosSemEmpresa ? colocacoes.stream()
 			.map(c -> new Pessoa(null, c.contaId(), c.nome(), c.email()))
 			.toList() : daEmpresa(empresaId);
 
@@ -89,8 +129,9 @@ class AcompanhamentoDosLideres implements LojaDosLideres {
 		Map<Long, ContasDaLoja.Saldos> saldos = contas.saldosDasContas(idsDasContas, ContasDosPontos.PONTOS_POR_CREDITO);
 		Map<Long, Map<String, Integer>> porTipo = contas.pontosPorTipo(idsDasContas, inicio(mes), inicio(mes.plusMonths(1)));
 		Map<Long, Integer> trocas = new HashMap<>();
-		List<PedidoDaLoja> valendo = empresa == null ? pedidos.findByEmpresaIdIsNullOrderByFeitoEmDescIdDesc()
-				: pedidos.findByEmpresaIdOrderByFeitoEmDescIdDesc(empresaId);
+		List<PedidoDaLoja> valendo = todos ? pedidos.findAllByOrderByFeitoEmDescIdDesc()
+				: empresa == null ? pedidos.findByEmpresaIdIsNullOrderByFeitoEmDescIdDesc()
+						: pedidos.findByEmpresaIdOrderByFeitoEmDescIdDesc(empresaId);
 		valendo.stream().filter(p -> !p.isDesfeito()).forEach(p -> trocas.merge(p.getContaId(), 1, Integer::sum));
 
 		List<LojaDtos.LiderNoRanking> lista = new ArrayList<>();
@@ -104,7 +145,8 @@ class AcompanhamentoDosLideres implements LojaDosLideres {
 			ContasDaLoja.Saldos s = p.conta() == null ? null : saldos.get(p.conta());
 			lista.add(new LojaDtos.LiderNoRanking(p.lider(), p.conta(), p.nome(), p.email(), c == null ? null : c.posicao(),
 					c != null && c.nomeNoRanking(), pontos, tipos, s == null ? 0 : s.saldo(),
-					p.conta() == null ? 0 : trocas.getOrDefault(p.conta(), 0)));
+					p.conta() == null ? 0 : trocas.getOrDefault(p.conta(), 0),
+					c != null ? c.empresa() : empresa != null ? empresa.getNome() : p.empresa()));
 		}
 		lista.sort(Comparator.comparing((LojaDtos.LiderNoRanking l) -> l.posicao() == null ? Integer.MAX_VALUE : l.posicao())
 			.thenComparing(l -> l.conta() == null)
@@ -112,26 +154,29 @@ class AcompanhamentoDosLideres implements LojaDosLideres {
 
 		int pontuaram = colocacoes.size();
 		int pontos = colocacoes.stream().mapToInt(RankingDoPortal.Colocacao::pontos).sum();
-		Integer corte = corte(colocacoes);
+		Integer corte = corte(doMes);
 		boolean geral = configuracao.findById(ConfiguracaoDaLoja.UNICA).map(ConfiguracaoDaLoja::isTrocasLigadas).orElse(false);
-		return new LojaDtos.RankingDoGrupo(empresa == null ? "Líderes sem empresa" : empresa.getNome(), empresaId, mes.toString(),
-				nomeDoMes(mes), comOpcoes ? meses() : List.of(), empresa == null || empresa.isRankingLigado(),
-				empresa == null ? geral : empresa.isTrocasLigadas(), geral, pessoas.size(),
+		return new LojaDtos.RankingDoGrupo(todos ? TODOS : empresa == null ? SEM_EMPRESA : empresa.getNome(), empresaId, mes.toString(),
+				nomeDoMes(mes), comOpcoes ? meses() : List.of(), geral, doMes.size(), pessoas.size(),
 				(int) pessoas.stream().filter(p -> p.conta() != null).count(), pontuaram, pontos,
 				pontuaram == 0 ? null : Math.round((float) pontos / pontuaram), corte, doGrupo, List.copyOf(lista));
 	}
 
 	// ------------------------------------------------------------------ um líder
 
-	/** Um líder de uma empresa pelo id do convite (o mesmo da aba Desenvolvimento). */
+	/**
+	 * Um líder de uma empresa pelo id do convite (o mesmo da aba Desenvolvimento); com empresaId nulo, um líder da lista
+	 * de todos (o grupo é a empresa de onde veio).
+	 */
 	@Transactional(readOnly = true)
-	public LojaDtos.RankingDoLider doLiderDaEmpresa(long empresaId, Long lider, String mesPedido, boolean gestor) {
-		Empresa empresa = empresa(empresaId);
+	public LojaDtos.RankingDoLider doLiderDaEmpresa(Long empresaId, Long lider, String mesPedido) {
 		Pessoa p = daEmpresa(empresaId).stream()
 			.filter(x -> x.lider().equals(lider))
 			.findFirst()
 			.orElseThrow(() -> new NaoEncontradoException("Líder não encontrado."));
-		return detalhe(p, empresaId, empresa.getNome(), mes(mesPedido), gestor);
+		String grupo = empresaId == null ? (p.empresa() == null ? SEM_EMPRESA : p.empresa())
+				: empresaId == LideresSemEmpresa.GRUPO ? SEM_EMPRESA : empresa(empresaId).getNome();
+		return detalhe(p, grupo, mes(mesPedido));
 	}
 
 	/** Um líder pela conta do portal (o painel, em qualquer grupo). */
@@ -140,10 +185,10 @@ class AcompanhamentoDosLideres implements LojaDosLideres {
 		ContasDaLoja.Conta c = contas.conta(conta).orElseThrow(() -> new NaoEncontradoException("Conta não encontrada."));
 		Long empresaId = contas.empresaDoEmail(c.email());
 		String grupo = empresaId == null ? "Líderes sem empresa" : empresa(empresaId).getNome();
-		return detalhe(new Pessoa(null, c.id(), c.nome(), c.email()), empresaId == null ? 0 : empresaId, grupo, mes(mesPedido), false);
+		return detalhe(new Pessoa(null, c.id(), c.nome(), c.email()), grupo, mes(mesPedido));
 	}
 
-	private LojaDtos.RankingDoLider detalhe(Pessoa p, long empresaId, String grupo, YearMonth mes, boolean gestor) {
+	private LojaDtos.RankingDoLider detalhe(Pessoa p, String grupo, YearMonth mes) {
 		List<LojaDtos.MesDoRanking> meses = meses();
 		YearMonth atual = YearMonth.from(clock.instant().atZone(Datas.FUSO));
 		LocalDate hoje = clock.instant().atZone(Datas.FUSO).toLocalDate();
@@ -154,8 +199,8 @@ class AcompanhamentoDosLideres implements LojaDosLideres {
 				zeros.add(0);
 			}
 			return new LojaDtos.RankingDoLider(p.lider(), null, p.nome(), p.email(), grupo, mes.toString(), nomeDoMes(mes), meses, null,
-					ranking.colocacoes(empresaId, mes).size(), false, 0, tipos(Map.of()), List.of(), zeros, mes.lengthOfMonth(), List.of(),
-					new LojaDtos.CreditosETrocas(0, 0, 0, 0, List.of()), corte(ranking.colocacoes(empresaId, mes)));
+					ranking.colocacoes(mes).size(), false, 0, tipos(Map.of()), List.of(), zeros, mes.lengthOfMonth(), List.of(),
+					new LojaDtos.CreditosETrocas(0, 0, 0, 0, List.of()), corte(ranking.colocacoes(mes)));
 		}
 
 		// O mês pedido, dia a dia.
@@ -178,7 +223,7 @@ class AcompanhamentoDosLideres implements LojaDosLideres {
 		TIPOS.forEach(t -> porTipo.put(t, 0));
 		doMes.forEach(x -> porTipo.merge(x.tipo().toLowerCase(Locale.ROOT), x.pontos(), Integer::sum));
 
-		// Cada mês: os pontos e a posição no grupo.
+		// Cada mês: os pontos e a posição no ranking de todos.
 		List<LojaDtos.MesDoLider> historico = new ArrayList<>();
 		Integer posicao = null;
 		int participantes = 0;
@@ -186,7 +231,7 @@ class AcompanhamentoDosLideres implements LojaDosLideres {
 		Integer corte = null;
 		for (LojaDtos.MesDoRanking m : meses) {
 			YearMonth ym = YearMonth.parse(m.mes());
-			List<RankingDoPortal.Colocacao> doGrupo = ranking.colocacoes(empresaId, ym);
+			List<RankingDoPortal.Colocacao> doGrupo = ranking.colocacoes(ym);
 			RankingDoPortal.Colocacao minha = doGrupo.stream().filter(c -> c.contaId() == p.conta()).findFirst().orElse(null);
 			Instant i = inicio(ym);
 			Instant f = inicio(ym.plusMonths(1));
@@ -203,7 +248,7 @@ class AcompanhamentoDosLideres implements LojaDosLideres {
 
 		return new LojaDtos.RankingDoLider(p.lider(), p.conta(), p.nome(), p.email(), grupo, mes.toString(), nomeDoMes(mes), meses, posicao,
 				participantes, nomeVisivel, doMes.stream().mapToInt(ContasDaLoja.Ponto::pontos).sum(), porTipo, lancamentos,
-				List.copyOf(acumulado), mes.lengthOfMonth(), List.copyOf(historico), creditosETrocas(p.conta(), gestor), corte);
+				List.copyOf(acumulado), mes.lengthOfMonth(), List.copyOf(historico), creditosETrocas(p.conta()), corte);
 	}
 
 	/** Os pontos do 10º lugar (nulo com menos de 10 pontuando). */
@@ -211,24 +256,28 @@ class AcompanhamentoDosLideres implements LojaDosLideres {
 		return colocacoes.size() >= 10 ? colocacoes.get(9).pontos() : null;
 	}
 
-	/** Os créditos e as trocas de uma conta. Para o gestor, sem a escolha (a turma). */
-	LojaDtos.CreditosETrocas creditosETrocas(Long conta, boolean gestor) {
+	/** Os créditos e os pedidos de uma conta. */
+	LojaDtos.CreditosETrocas creditosETrocas(Long conta) {
 		ContasDaLoja.Saldos s = contas.saldosDasContas(List.of(conta), ContasDosPontos.PONTOS_POR_CREDITO).get(conta);
 		List<PedidoDaLoja> lista = pedidos.findByContaIdOrderByFeitoEmDescIdDesc(conta);
 		int reservado = lista.stream().filter(p -> p.isAberto() && p.isAguardaAprovacao()).mapToInt(PedidoDaLoja::getPreco).sum();
 		return new LojaDtos.CreditosETrocas(s == null ? 0 : s.saldo(), s == null ? 0 : s.ganhos(), s == null ? 0 : s.trocados(), reservado,
-				lista.stream().map(p -> troca(p, gestor)).toList());
+				lista.stream().map(AcompanhamentoDosLideres::troca).toList());
 	}
 
 	// ------------------------------------------------------------------ a Store da empresa
 
+	/** A Loja num grupo: uma empresa, os sem empresa (0) ou, com nulo, todos os líderes (o Desenvolvimento do painel). */
 	@Transactional(readOnly = true)
-	public LojaDtos.LojaDaEmpresa lojaDaEmpresa(long empresaId, boolean gestor) {
-		Empresa empresa = empresa(empresaId);
+	public LojaDtos.LojaDaEmpresa lojaDaEmpresa(Long empresaId) {
+		boolean todos = empresaId == null;
+		Empresa empresa = todos || empresaId == LideresSemEmpresa.GRUPO ? null : empresa(empresaId);
 		List<Pessoa> pessoas = daEmpresa(empresaId);
 		Map<Long, Pessoa> porConta = new HashMap<>();
 		pessoas.stream().filter(p -> p.conta() != null).forEach(p -> porConta.putIfAbsent(p.conta(), p));
-		List<PedidoDaLoja> lista = pedidos.findByEmpresaIdOrderByFeitoEmDescIdDesc(empresaId);
+		List<PedidoDaLoja> lista = todos ? pedidos.findAllByOrderByFeitoEmDescIdDesc()
+				: empresa == null ? pedidos.findByEmpresaIdIsNullOrderByFeitoEmDescIdDesc()
+						: pedidos.findByEmpresaIdOrderByFeitoEmDescIdDesc(empresaId);
 
 		// Quem pediu e já não está na lista (mudou de empresa) entra pelo nome da conta.
 		List<Long> semPessoa = lista.stream().map(PedidoDaLoja::getContaId).filter(c -> !porConta.containsKey(c)).distinct().toList();
@@ -272,14 +321,14 @@ class AcompanhamentoDosLideres implements LojaDosLideres {
 			.map(p -> {
 				Pessoa dono = porConta.get(p.getContaId());
 				return new LojaDtos.TrocaNaEmpresa(dono == null ? null : dono.lider(), dono == null ? "Conta apagada" : dono.nome(),
-						troca(p, gestor));
+						troca(p));
 			})
 			.toList();
 
 		boolean geral = configuracao.findById(ConfiguracaoDaLoja.UNICA).map(ConfiguracaoDaLoja::isTrocasLigadas).orElse(false);
 		long ganhos = saldos.values().stream().mapToLong(ContasDaLoja.Saldos::ganhos).sum();
 		long saldoEmAberto = saldos.values().stream().mapToLong(ContasDaLoja.Saldos::saldo).sum();
-		return new LojaDtos.LojaDaEmpresa(empresa.isTrocasLigadas(), geral,
+		return new LojaDtos.LojaDaEmpresa(geral,
 				(int) saldos.values().stream().filter(s -> s.ganhos() > 0).count(),
 				(int) valendo.stream().map(PedidoDaLoja::getContaId).distinct().count(), ganhos,
 				valendo.stream().mapToLong(PedidoDaLoja::getPreco).sum(), saldoEmAberto,
@@ -321,8 +370,11 @@ class AcompanhamentoDosLideres implements LojaDosLideres {
 
 	// ------------------------------------------------------------------ apoio
 
-	/** Quem respondeu o diagnóstico na empresa, um por e-mail, com a conta do portal (se já entrou). */
-	private List<Pessoa> daEmpresa(long empresaId) {
+	/**
+	 * Quem respondeu o diagnóstico na empresa (0: os sem empresa; nulo: todos os líderes, com a empresa de onde cada um
+	 * veio), um por e-mail, com a conta do portal (se já entrou).
+	 */
+	private List<Pessoa> daEmpresa(Long empresaId) {
 		Map<String, ParticipacaoService.Respondeu> porEmail = new LinkedHashMap<>();
 		for (ParticipacaoService.Respondeu r : participacao.responderam(empresaId)) {
 			if (r.email() != null) {
@@ -336,17 +388,17 @@ class AcompanhamentoDosLideres implements LojaDosLideres {
 			Long conta = contasPorEmail.get(email);
 			ContasDaLoja.Conta c = conta == null ? null : dados.get(conta);
 			String nome = c != null && c.nome() != null && !c.nome().isBlank() ? c.nome() : r.diagnostico().getRespondente().getNome();
-			lista.add(new Pessoa(r.id(), conta, nome, email));
+			lista.add(new Pessoa(r.id(), conta, nome, email, r.empresa()));
 		});
 		return lista;
 	}
 
-	private static LojaDtos.TrocaDoLider troca(PedidoDaLoja p, boolean gestor) {
+	private static LojaDtos.TrocaDoLider troca(PedidoDaLoja p) {
 		String situacao = p.isAberto() && p.isAguardaAprovacao() ? "aguardando" : PedidosDaLoja.situacao(p);
 		List<String> etapas = p.getEtapas();
 		String etapa = etapas.isEmpty() ? null : etapas.get(Math.min(p.getEtapa(), etapas.size() - 1));
 		return new LojaDtos.TrocaDoLider(p.getNumero(), p.getFeitoEm(), p.getItemNome(), p.getPreco(), situacao, etapa,
-				gestor ? null : p.getOpcaoTexto());
+				p.getOpcaoTexto());
 	}
 
 	private static Map<String, Integer> tipos(Map<String, Integer> doBanco) {

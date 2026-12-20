@@ -88,7 +88,7 @@ public class PortalService {
 	/**
 	 * Quem está no portal neste aparelho. dimensaoFraca: o nome da dimensão em que a pessoa foi pior;
 	 * dimensaoFracaCodigo, o código dela (liga aos temas). empresaDoLider: a empresa do diagnóstico mais
-	 * recente (nula: fez o diagnóstico por conta própria), cujo gestor acompanha o uso do portal. foto: a
+	 * recente (nula: fez o diagnóstico por conta própria), de onde o líder veio (nenhuma empresa vê o uso do portal). foto: a
 	 * chave da foto de perfil (nula: sem foto). visao: só para a equipe do painel, a empresa que ela escolheu ver neste
 	 * aparelho (nula: ainda não escolheu; o portal pede a escolha antes de abrir).
 	 */

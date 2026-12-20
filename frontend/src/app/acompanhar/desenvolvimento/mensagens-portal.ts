@@ -7,25 +7,22 @@ import { Titulo } from '../../portal/catalogo';
 import { primeiroNome } from '../rh-api';
 import { conquistaRecente, EvolucaoDoLider } from './dados-exemplo';
 
-export type TipoDeMensagem = 'lembrar' | 'reconhecer' | 'convidar' | 'indicar' | 'prazo' | 'mentoria' | 'pauta';
+export type TipoDeMensagem = 'lembrar' | 'reconhecer' | 'convidar' | 'indicar';
 
-/** O que o gestor quer mandar, e para quem (um líder ou vários). */
+/** O que o painel quer mandar, e para quem (um líder ou vários). */
 export interface PedidoDeMensagem {
   tipo: TipoDeMensagem;
   lideres: EvolucaoDoLider[];
-  /** O conteúdo indicado (no "indicar") ou o obrigatório (no "prazo"). */
+  /** O conteúdo indicado (no "indicar") ou o do painel de um conteúdo (no "lembrar" e no "reconhecer"). */
   titulo?: Titulo;
-  /** "vence em 18 de dezembro" (no "prazo"). */
-  prazo?: string;
-  /** A mentoria ao vivo e quando ("quinta, 4 de dezembro, às 19h"). */
-  mentoria?: { titulo: string; mentor: string; quando: string; resumo: string };
-  /** O texto pronto (a pauta do 1:1). */
-  texto?: string;
 }
 
 /** O título da folha da mensagem: "Lembrar Ana" ou "Lembrar 4 líderes". */
 export function tituloDoPedido(p: PedidoDeMensagem): string {
-  const quem = p.lideres.length === 1 ? primeiroNome(p.lideres[0].lider.nome) : `${numero(p.lideres.length)} líderes`;
+  const quem =
+    p.lideres.length === 1
+      ? primeiroNome(p.lideres[0].lider.nome)
+      : `${numero(p.lideres.length)} líderes`;
   switch (p.tipo) {
     case 'lembrar':
       return `Lembrar ${quem}`;
@@ -35,21 +32,24 @@ export function tituloDoPedido(p: PedidoDeMensagem): string {
       return `Convidar ${quem} para o portal`;
     case 'indicar':
       return `Avisar ${quem} da indicação`;
-    case 'prazo':
-      return `Lembrar ${quem} do prazo`;
-    case 'mentoria':
-      return `Convidar ${quem} para a mentoria`;
-    case 'pauta':
-      return `Mandar a pauta para ${quem}`;
   }
 }
 
 /**
- * A mensagem pronta. Com um líder só (ou no WhatsApp de cada um), vai com o nome e o conteúdo dele;
- * para vários de uma vez (o e-mail em cópia oculta), sai sem nome.
+ * A mensagem pronta, que a equipe do painel manda do próprio WhatsApp ou e-mail. Com um líder só (ou no WhatsApp de
+ * cada um), vai com o nome e o conteúdo dele; para vários de uma vez (o e-mail em cópia oculta), sai sem nome. Nos
+ * líderes de várias empresas ou sem empresa (semTime), eles não são um time: a mensagem para vários fala com "vocês".
  */
-export function mensagemDoPortal(p: PedidoDeMensagem, e: EvolucaoDoLider | null, origem: string): { assunto: string; corpo: string } {
+export function mensagemDoPortal(
+  p: PedidoDeMensagem,
+  e: EvolucaoDoLider | null,
+  origem: string,
+  semTime = false,
+): { assunto: string; corpo: string } {
   const nome = e ? primeiroNome(e.lider.nome) : null;
+  const investindo = semTime
+    ? 'vocês investindo no próprio desenvolvimento'
+    : 'o time investindo no próprio desenvolvimento';
   const ola = nome ? `Olá, ${nome}!` : 'Olá!';
   const portal = `${origem}/portal-lider`;
   switch (p.tipo) {
@@ -65,7 +65,9 @@ export function mensagemDoPortal(p: PedidoDeMensagem, e: EvolucaoDoLider | null,
             : `${ola} Passando para lembrar do conteúdo "${t.nome}" no Portal do Líder: ele continua de onde você parou. Que tal separar 15 minutos esta semana para a próxima aula?\n\n${portal}?t=${t.id}`,
         };
       }
-      const atual = e?.conteudos.filter((t) => t.concluidoHa === null).sort((a, b) => a.ultimaHa - b.ultimaHa)[0];
+      const atual = e?.conteudos
+        .filter((t) => t.concluidoHa === null)
+        .sort((a, b) => a.ultimaHa - b.ultimaHa)[0];
       return {
         assunto: 'Seu próximo passo no Portal do Líder',
         corpo: atual
@@ -80,7 +82,7 @@ export function mensagemDoPortal(p: PedidoDeMensagem, e: EvolucaoDoLider | null,
           assunto: `Parabéns por concluir ${t.nome}`,
           corpo: nome
             ? `Parabéns, ${nome}! Você concluiu o conteúdo "${t.nome}" no Portal do Líder. É muito bom ver você investindo no seu desenvolvimento. Conte comigo para colocar isso em prática!`
-            : `Parabéns! Vocês concluíram o conteúdo "${t.nome}" no Portal do Líder. É muito bom ver o time investindo no próprio desenvolvimento. Contem comigo para colocar isso em prática!`,
+            : `Parabéns! Vocês concluíram o conteúdo "${t.nome}" no Portal do Líder. É muito bom ver ${investindo}. Contem comigo para colocar isso em prática!`,
         };
       }
       const conquista = e ? conquistaRecente(e) : null;
@@ -88,7 +90,7 @@ export function mensagemDoPortal(p: PedidoDeMensagem, e: EvolucaoDoLider | null,
         assunto: 'Parabéns pelo conteúdo concluído',
         corpo: conquista
           ? `Parabéns, ${nome}! Você concluiu o conteúdo "${conquista.titulo.nome}" no Portal do Líder. É muito bom ver você investindo no seu desenvolvimento. Conte comigo para colocar isso em prática!`
-          : `Parabéns! Vocês concluíram conteúdos no Portal do Líder esta semana. É muito bom ver o time investindo no próprio desenvolvimento. Contem comigo para colocar isso em prática!`,
+          : `Parabéns! Vocês concluíram conteúdos no Portal do Líder esta semana. É muito bom ver ${investindo}. Contem comigo para colocar isso em prática!`,
       };
     }
     case 'convidar':
@@ -105,24 +107,6 @@ export function mensagemDoPortal(p: PedidoDeMensagem, e: EvolucaoDoLider | null,
         corpo: `${ola} Indiquei ${nome ? 'para você' : 'para vocês'} "${t.nome}" no Portal do Líder. Acho que vai ajudar no ${nome ? 'seu próximo passo' : 'próximo passo de cada um'}.\n\n${portal}?t=${t.id}`,
       };
     }
-    case 'prazo': {
-      const t = p.titulo!;
-      const andamento = e?.conteudos.find((x) => x.titulo.id === t.id);
-      const onde = andamento ? ` Você está em ${Math.round(andamento.progresso * 100)}%.` : nome ? ' Ainda dá tempo de começar.' : '';
-      return {
-        assunto: `Prazo de ${t.nome}: ${p.prazo ?? 'está chegando'}`,
-        corpo: `${ola} O conteúdo "${t.nome}" faz parte do desenvolvimento dos líderes e o prazo ${p.prazo ?? 'está chegando'}.${onde} Que tal reservar 20 minutos nesta semana?\n\n${portal}?t=${t.id}`,
-      };
-    }
-    case 'mentoria': {
-      const m = p.mentoria!;
-      return {
-        assunto: `Mentoria ao vivo: ${m.titulo}`,
-        corpo: `${ola} ${m.quando.charAt(0).toUpperCase() + m.quando.slice(1)}, tem mentoria ao vivo com ${m.mentor} no Portal do Líder: "${m.titulo}". ${m.resumo} A inscrição é pelo portal:\n\n${portal}`,
-      };
-    }
-    case 'pauta':
-      return { assunto: 'Pauta do nosso 1:1', corpo: `${ola} Segue a pauta do nosso 1:1. Se quiser incluir algo, me fala.\n\n${p.texto ?? ''}` };
   }
 }
 
@@ -133,20 +117,31 @@ export interface Indicacao {
 }
 
 /**
- * Os conteúdos que o gestor indicou a cada líder, guardados no servidor: o líder vê a fileira
- * "Indicados pelo seu gestor" no topo do portal. Chegam com o uso da aba; indicar e tirar mudam na
- * hora e voltam atrás se o servidor recusar. No painel do administrador, só para ver.
+ * Os conteúdos que a equipe do painel indicou a cada líder, guardados no servidor: o líder vê no portal o que foi
+ * indicado para ele. Chegam com o uso da aba; indicar e tirar mudam na hora e voltam atrás se o servidor recusar.
+ * O endereço é o de todos os líderes: POST {base}/indicacoes e DELETE {base}/indicacoes/{lider}/{conteudo}, com a
+ * base /api/admin/todos.
  */
 @Service()
 export class IndicacoesRh {
   private readonly http = inject(HttpClient);
   private readonly porLider = signal<Record<number, Indicacao[]>>({});
-  /** O endereço da empresa no Portal do Gestor (null no painel: lá não se indica). */
+  /** O endereço do grupo na API (null até o uso da aba chegar). */
   private base: string | null = null;
 
-  usar(base: string | null, lideres: { id: number; indicacoes: { conteudo: string; em: string }[] }[]): void {
+  usar(
+    base: string,
+    lideres: { id: number; indicacoes: { conteudo: string; em: string }[] }[],
+  ): void {
     this.base = base;
-    this.porLider.set(Object.fromEntries(lideres.map((l) => [l.id, l.indicacoes.map((i) => ({ tituloId: i.conteudo, quando: Date.parse(i.em) }))])));
+    this.porLider.set(
+      Object.fromEntries(
+        lideres.map((l) => [
+          l.id,
+          l.indicacoes.map((i) => ({ tituloId: i.conteudo, quando: Date.parse(i.em) })),
+        ]),
+      ),
+    );
   }
 
   de(liderId: number): Indicacao[] {
@@ -159,11 +154,17 @@ export class IndicacoesRh {
     const agora = Date.now();
     this.porLider.update((atual) => {
       const novo = { ...atual };
-      for (const id of liderIds) novo[id] = [{ tituloId, quando: agora }, ...(atual[id] ?? []).filter((i) => i.tituloId !== tituloId)];
+      for (const id of liderIds)
+        novo[id] = [
+          { tituloId, quando: agora },
+          ...(atual[id] ?? []).filter((i) => i.tituloId !== tituloId),
+        ];
       return novo;
     });
     try {
-      await firstValueFrom(this.http.post(`${this.base}/indicacoes`, { lideres: liderIds, conteudo: tituloId }));
+      await firstValueFrom(
+        this.http.post(`${this.base}/indicacoes`, { lideres: liderIds, conteudo: tituloId }),
+      );
     } catch (erro) {
       this.porLider.set(antes);
       throw erro;
@@ -173,9 +174,14 @@ export class IndicacoesRh {
   async remover(liderId: number, tituloId: string): Promise<void> {
     if (!this.base) return;
     const antes = this.porLider();
-    this.porLider.update((atual) => ({ ...atual, [liderId]: (atual[liderId] ?? []).filter((i) => i.tituloId !== tituloId) }));
+    this.porLider.update((atual) => ({
+      ...atual,
+      [liderId]: (atual[liderId] ?? []).filter((i) => i.tituloId !== tituloId),
+    }));
     try {
-      await firstValueFrom(this.http.delete(`${this.base}/indicacoes/${liderId}/${encodeURIComponent(tituloId)}`));
+      await firstValueFrom(
+        this.http.delete(`${this.base}/indicacoes/${liderId}/${encodeURIComponent(tituloId)}`),
+      );
     } catch (erro) {
       this.porLider.set(antes);
       throw erro;

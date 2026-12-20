@@ -22,8 +22,8 @@
     <section class="boas-vindas" aria-labelledby="boas-vindas-titulo">
       <h2 id="boas-vindas-titulo" class="c-titulo">Boas-vindas à sua comunidade</h2>
       <p class="c-texto">
-        Aqui você troca com outros líderes {{ estado.deQuem() }} o que funcionou na prática, tira
-        dúvidas e conversa sobre os conteúdos que está fazendo.
+        Aqui você troca com líderes de várias empresas, e com os que vieram sem empresa, o que
+        funcionou na prática, tira dúvidas e conversa sobre os conteúdos que está fazendo.
       </p>
 
       <h3 class="c-subtitulo">Quem vê o quê</h3>
@@ -33,21 +33,26 @@
             ><app-icone nome="pessoas" [tamanho]="20"
           /></span>
           <span
-            ><strong>O mural</strong> é lido pelos líderes {{ estado.deQuem() }} e pela equipe que
-            cuida da comunidade, só para fazer valer as regras e rever denúncias.</span
+            ><strong>O mural</strong> é lido pelos líderes do portal e pela equipe que cuida da
+            comunidade, só para fazer valer as regras e rever denúncias.</span
           >
         </li>
-        @if (estado.empresa()) {
-          <li>
-            <span class="c-icone" aria-hidden="true"
-              ><app-icone nome="olho-fechado" [tamanho]="20"
-            /></span>
-            <span
-              ><strong>O RH</strong> vê só números de grupos com 5 ou mais líderes. Nunca o que você
-              escreve, nem se você participa.</span
-            >
-          </li>
-        }
+        <li>
+          <span class="c-icone" aria-hidden="true"><app-icone nome="predio" [tamanho]="20" /></span>
+          <span
+            ><strong>Ao lado do seu nome</strong> aparece a empresa de onde você veio. Se preferir,
+            esconda no <a routerLink="/portal-lider/meu-perfil">Meu perfil</a>.</span
+          >
+        </li>
+        <li>
+          <span class="c-icone" aria-hidden="true"
+            ><app-icone nome="olho-fechado" [tamanho]="20"
+          /></span>
+          <span
+            ><strong>Nenhuma empresa</strong> lê o que você escreve, nem sabe se você
+            participa.</span
+          >
+        </li>
       </ul>
 
       <h3 class="c-subtitulo">As regras</h3>
@@ -425,8 +430,8 @@
               ><app-icone nome="conversa" [tamanho]="20"
             /></span>
             <span
-              ><strong>Mural.</strong> As conversas dos líderes {{ estado.deQuem() }}: dúvidas, o
-              que funcionou e o que travou.</span
+              ><strong>Mural.</strong> As conversas dos líderes do portal: dúvidas, o que funcionou
+              e o que travou.</span
             >
           </li>
           <li>

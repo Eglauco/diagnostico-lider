@@ -57,7 +57,7 @@ interface Colecao {
   styleUrls: ['./seus-conteudos.css'],
 })
 export class SeusConteudos {
-  /** Os conteúdos indicados pelo gestor (do servidor, com a data). */
+  /** Os conteúdos indicados para você (pela equipe do portal; os antigos, pelo gestor). */
   readonly indicados = input<Titulo[]>([]);
   readonly empresas = input<string[]>([]);
 
@@ -77,7 +77,8 @@ export class SeusConteudos {
         id: 'indicados',
         nome: 'Indicados',
         itens: this.indicados().filter((t) => !concluidos.has(t.id)),
-        vazio: 'Quando o seu gestor indicar um conteúdo para você, ele aparece aqui.',
+        vazio:
+          'Quando a equipe do Portal do Líder indicar um conteúdo para você, ele aparece aqui.',
       },
       {
         id: 'lista',
@@ -117,9 +118,9 @@ export class SeusConteudos {
 
   protected readonly quemVe = computed(() => {
     const empresa = this.empresas()[0];
-    return empresa
-      ? `${empresa} vê o que você começou, concluiu e curtiu. A Minha lista, só você.`
-      : 'Só você e a equipe da plataforma veem o que você começou, concluiu e curtiu. A Minha lista, só você.';
+    return `Só você e a equipe da plataforma veem o que você começou, concluiu e curtiu${
+      empresa ? `; ${empresa} não vê` : ''
+    }. A Minha lista, só você.`;
   });
 
   /** Os concluídos, o de conclusão mais recente primeiro. */

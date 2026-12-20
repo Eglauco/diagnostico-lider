@@ -1,7 +1,13 @@
 import { aulasDe, Categoria, TemaDoPortal, Titulo, umVideoSo } from '../../portal/catalogo';
 import type { ImagemDoCatalogo } from '../../portal/imagens';
 import { LiderRh } from '../rh-api';
-import { categoriaDoConteudo, ConteudoDoLider, EvolucaoDoLider, SituacaoNoPortal, soma } from './dados-exemplo';
+import {
+  categoriaDoConteudo,
+  ConteudoDoLider,
+  EvolucaoDoLider,
+  SituacaoNoPortal,
+  soma,
+} from './dados-exemplo';
 import { NivelDeRisco, Risco } from './dados-lider';
 
 /**
@@ -14,14 +20,19 @@ import { NivelDeRisco, Risco } from './dados-lider';
 /** Os dias que o servidor manda: hoje e os 90 antes (o maior período da aba é 90 dias). */
 export const DIAS_DE_USO = 91;
 
-/** O que GET .../desenvolvimento entrega (o Portal do Gestor e o painel recebem o mesmo). */
+/** O que GET .../desenvolvimento/uso entrega (numa empresa e nos líderes sem empresa). */
 export interface UsoDaEmpresa {
   /** Hoje em Brasília (AAAA-MM-DD): os "dias atrás" contam a partir dele. */
   hoje: string;
   /** Os conteúdos das horas, na posição do índice delas. */
   conteudos: string[];
   lideres: UsoDoLider[];
-  catalogo: { titulos: Titulo[]; imagens: ImagemDoCatalogo[]; temas?: TemaDoPortal[]; categorias?: Categoria[] };
+  catalogo: {
+    titulos: Titulo[];
+    imagens: ImagemDoCatalogo[];
+    temas?: TemaDoPortal[];
+    categorias?: Categoria[];
+  };
   dimensoes: { codigo: string; nome: string }[];
 }
 
@@ -49,7 +60,7 @@ export interface UsoDoLider {
   segundosNoTotal: number;
   progresso: Record<string, ProgressoNoPortal>;
   avaliacoes: Record<string, string>;
-  /** Os conteúdos que o gestor indicou, a indicação mais recente primeiro. */
+  /** Os conteúdos que a equipe indicou, a indicação mais recente primeiro. */
   indicacoes: { conteudo: string; em: string }[];
   /** Os conteúdos que deram certificado (concluiu e, se o conteúdo tem avaliações, passou com 7,0). */
   certificados: string[];
@@ -83,10 +94,16 @@ export interface UsoNoPortalDoLider {
 // ---------------------------------------------------------------- datas em Brasília
 
 const DIA = 86_400_000;
-const DATA_EM_BRASILIA = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' });
+const DATA_EM_BRASILIA = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'America/Sao_Paulo',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
 
 /** Os dias de AAAA-MM-DD, para a conta de diferença (meio-dia UTC: sem horário de verão no caminho). */
-const diaDe = (iso: string) => Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10))) / DIA;
+const diaDe = (iso: string) =>
+  Date.UTC(Number(iso.slice(0, 4)), Number(iso.slice(5, 7)) - 1, Number(iso.slice(8, 10))) / DIA;
 
 /** Quantos dias antes de hoje (em Brasília) foi este instante (ISO ou milissegundos). Nunca negativo. */
 export function diasAtras(instante: string | number, hoje: string): number {
@@ -107,7 +124,19 @@ export function diaDaSemana(diasAtrasDeHoje: number, hoje: string): number {
 
 /** O bloco do dia de uma hora, na ordem de BLOCOS_DO_DIA (0h–6h, 6h–9h, 9h–12h, 12h–14h, 14h–18h, 18h–21h, 21h–24h). */
 export function blocoDaHora(hora: number): number {
-  return hora < 6 ? 0 : hora < 9 ? 1 : hora < 12 ? 2 : hora < 14 ? 3 : hora < 18 ? 4 : hora < 21 ? 5 : 6;
+  return hora < 6
+    ? 0
+    : hora < 9
+      ? 1
+      : hora < 12
+        ? 2
+        : hora < 14
+          ? 3
+          : hora < 18
+            ? 4
+            : hora < 21
+              ? 5
+              : 6;
 }
 
 // ---------------------------------------------------------------- um líder
@@ -118,7 +147,9 @@ function rotuloDaAula(t: Titulo, indice: number): string | null {
   const aula = aulasDe(t)[indice];
   if (!aula) return null;
   const modulo = t.modulos?.find((m) => m.aulas.includes(aula));
-  return modulo && (t.modulos?.length ?? 0) > 1 ? `Módulo ${modulo.numero} · Aula ${aula.numero}` : `Aula ${aula.numero}`;
+  return modulo && (t.modulos?.length ?? 0) > 1
+    ? `Módulo ${modulo.numero} · Aula ${aula.numero}`
+    : `Aula ${aula.numero}`;
 }
 
 /** As aulas anteriores contam como vistas e a atual pela parte assistida (como a ficha do painel). */
@@ -126,8 +157,12 @@ function parteFeita(t: Titulo, p: ProgressoNoPortal): { parte: number; indice: n
   const aulas = aulasDe(t);
   const n = Math.max(1, aulas.length);
   if (p.concluido) return { parte: 1, indice: n - 1 };
-  const indice = Math.max(0, aulas.findIndex((a) => a.id === p.aula));
-  const naAula = p.duracao && p.duracao > 0 ? Math.min(1, Math.max(0, (p.segundos ?? 0) / p.duracao)) : 0;
+  const indice = Math.max(
+    0,
+    aulas.findIndex((a) => a.id === p.aula),
+  );
+  const naAula =
+    p.duracao && p.duracao > 0 ? Math.min(1, Math.max(0, (p.segundos ?? 0) / p.duracao)) : 0;
   return { parte: Math.min(0.99, (indice + naAula) / n), indice };
 }
 
@@ -137,7 +172,11 @@ function parteFeita(t: Titulo, p: ProgressoNoPortal): { parte: number; indice: n
  * assistiu); desacelerou: as 2 últimas semanas abaixo da metade do ritmo das 6 anteriores;
  * acelerando: as 2 últimas semanas 30% acima desse ritmo, com pelo menos 1 hora; em ritmo: o resto.
  */
-export function situacaoPeloUso(temConta: boolean, minutosTotal: number, dias: number[]): SituacaoNoPortal {
+export function situacaoPeloUso(
+  temConta: boolean,
+  minutosTotal: number,
+  dias: number[],
+): SituacaoNoPortal {
   if (!temConta) return 'SEM_CONTA';
   const ultimo = dias.findIndex((m) => m > 0);
   if (minutosTotal < 1 || ultimo < 0 || ultimo >= 21) return 'PAROU';
@@ -176,7 +215,13 @@ export function evolucaoReal(
     if (dia < 0 || dia >= DIAS_DE_USO || !(segundos > 0)) continue;
     dias[dia] += segundos / 60;
     acessos[dia] = true;
-    horas.push({ dia, hora, segundos, celular: celular === 1, conteudo: conteudosDasHoras[conteudo] ?? '' });
+    horas.push({
+      dia,
+      hora,
+      segundos,
+      celular: celular === 1,
+      conteudo: conteudosDasHoras[conteudo] ?? '',
+    });
   }
   const visitas = (uso?.visitas ?? []).filter(([dia]) => dia >= 0 && dia < DIAS_DE_USO);
   for (const [dia] of visitas) acessos[dia] = true;
@@ -190,7 +235,9 @@ export function evolucaoReal(
   ].filter((d): d is number => d !== null);
   const ultimoAcessoHa = conta ? (ultimos.length ? Math.min(...ultimos) : contaHa) : null;
 
-  const semanas = Array.from({ length: 12 }, (_, i) => Math.round(soma(dias.slice((11 - i) * 7, (11 - i) * 7 + 7))));
+  const semanas = Array.from({ length: 12 }, (_, i) =>
+    Math.round(soma(dias.slice((11 - i) * 7, (11 - i) * 7 + 7))),
+  );
   let sequencia = 0;
   for (let i = 11; i >= 0 && semanas[i] > 0; i--) sequencia++;
 
@@ -239,7 +286,8 @@ export function evolucaoReal(
 }
 
 /** O uso de verdade de uma evolução (as de exemplo não têm). */
-export const usoDe = (e: EvolucaoDoLider): UsoNoPortalDoLider | null => ('dias' in e ? (e as EvolucaoDoLider & UsoNoPortalDoLider) : null);
+export const usoDe = (e: EvolucaoDoLider): UsoNoPortalDoLider | null =>
+  'dias' in e ? (e as EvolucaoDoLider & UsoNoPortalDoLider) : null;
 
 /** Esteve no portal entre estes dias atrás (de, inclusive, até, exclusive). */
 export function acessou(e: EvolucaoDoLider, de: number, ate: number): boolean {
@@ -252,7 +300,10 @@ export function minutosEntre(e: EvolucaoDoLider, de: number, ate: number): numbe
 }
 
 /** Quando o líder costuma assistir (o dia e o bloco com mais tempo) e a parte no celular, nos 91 dias. */
-export function horarioDe(e: EvolucaoDoLider, hoje: string): { dia: number; bloco: number; celular: number } | null {
+export function horarioDe(
+  e: EvolucaoDoLider,
+  hoje: string,
+): { dia: number; bloco: number; celular: number } | null {
   const horas = usoDe(e)?.horas ?? [];
   const total = soma(horas.map((h) => h.segundos));
   if (!total) return null;
@@ -263,7 +314,11 @@ export function horarioDe(e: EvolucaoDoLider, hoje: string): { dia: number; bloc
   }
   const [melhor] = [...celulas.entries()].sort((a, b) => b[1] - a[1])[0];
   const [dia, bloco] = melhor.split(':').map(Number);
-  return { dia, bloco, celular: soma(horas.filter((h) => h.celular).map((h) => h.segundos)) / total };
+  return {
+    dia,
+    bloco,
+    celular: soma(horas.filter((h) => h.celular).map((h) => h.segundos)) / total,
+  };
 }
 
 /**
@@ -275,14 +330,27 @@ export function riscoPeloUso(e: EvolucaoDoLider): Risco | null {
   const sinais: { peso: number; texto: string }[] = [];
   const u = e.ultimoAcessoHa ?? 0;
   if (u >= 7) sinais.push({ peso: u >= 10 ? 35 : 25, texto: `Não entra há ${u} dias` });
-  const v = e.minutosMesAnterior > 0 ? (e.minutosMes - e.minutosMesAnterior) / e.minutosMesAnterior : 0;
-  if (v <= -0.25) sinais.push({ peso: v <= -0.45 ? 30 : 20, texto: `O tempo no portal caiu ${Math.round(-v * 100)}% no mês` });
+  const v =
+    e.minutosMesAnterior > 0 ? (e.minutosMes - e.minutosMesAnterior) / e.minutosMesAnterior : 0;
+  if (v <= -0.25)
+    sinais.push({
+      peso: v <= -0.45 ? 30 : 20,
+      texto: `O tempo no portal caiu ${Math.round(-v * 100)}% no mês`,
+    });
   let seguidas = 0;
   for (let i = 10; i >= 0 && e.semanas[i] > 0; i--) seguidas++;
-  if (e.semanas[11] === 0 && seguidas >= 3) sinais.push({ peso: 15, texto: `Quebrou uma sequência de ${seguidas} semanas` });
+  if (e.semanas[11] === 0 && seguidas >= 3)
+    sinais.push({ peso: 15, texto: `Quebrou uma sequência de ${seguidas} semanas` });
   const parada = e.conteudos.find((t) => t.concluidoHa === null && t.ultimaHa >= 10);
-  if (parada) sinais.push({ peso: 15, texto: `Sem avançar em ${parada.titulo.nome} há ${parada.ultimaHa} dias` });
-  const valor = Math.min(100, soma(sinais.map((x) => x.peso)) + (e.situacao === 'DESACELEROU' ? 10 : 0));
+  if (parada)
+    sinais.push({
+      peso: 15,
+      texto: `Sem avançar em ${parada.titulo.nome} há ${parada.ultimaHa} dias`,
+    });
+  const valor = Math.min(
+    100,
+    soma(sinais.map((x) => x.peso)) + (e.situacao === 'DESACELEROU' ? 10 : 0),
+  );
   const nivel: NivelDeRisco = valor >= 60 ? 'alto' : valor >= 30 ? 'medio' : 'baixo';
   return { nivel, valor, motivos: sinais.sort((a, b) => b.peso - a.peso).map((x) => x.texto) };
 }
@@ -340,19 +408,24 @@ export function conteudosDoTime(
       const dimensao = t ? dimensaoDoTitulo(t) : null;
       if (dimensao) porDimensao.set(dimensao, (porDimensao.get(dimensao) ?? 0) + h.segundos);
     }
-    for (const [dia, duracao] of uso.visitas) if (dia < periodo && duracao > 0) visitas.push(duracao);
+    for (const [dia, duracao] of uso.visitas)
+      if (dia < periodo && duracao > 0) visitas.push(duracao);
   }
 
   const redondas = celulas.map((linha) => linha.map((m) => Math.round(m)));
   let pico = { dia: 0, bloco: 0 };
-  redondas.forEach((linha, d) => linha.forEach((v, b) => v > redondas[pico.dia][pico.bloco] && (pico = { dia: d, bloco: b })));
+  redondas.forEach((linha, d) =>
+    linha.forEach((v, b) => v > redondas[pico.dia][pico.bloco] && (pico = { dia: d, bloco: b })),
+  );
   const totalDimensoes = soma([...porDimensao.values()]);
 
   return {
     maisAssistidos: [...porTitulo.entries()]
       .flatMap(([id, x]) => {
         const t = titulo(id);
-        return t ? [{ titulo: t, lideres: x.lideres.size, minutos: Math.round(x.segundos / 60) }] : [];
+        return t
+          ? [{ titulo: t, lideres: x.lideres.size, minutos: Math.round(x.segundos / 60) }]
+          : [];
       })
       .sort((a, b) => b.lideres - a.lideres || b.minutos - a.minutos)
       .slice(0, 5),

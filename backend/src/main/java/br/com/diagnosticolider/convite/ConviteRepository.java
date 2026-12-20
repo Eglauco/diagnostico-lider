@@ -17,6 +17,11 @@ interface ConviteRepository extends JpaRepository<Convite, Long> {
 	@EntityGraph(attributePaths = { "campanha", "campanha.empresa", "cargo", "diagnostico" })
 	Optional<Convite> findWithCampanhaById(Long id);
 
+	/** Os convites respondidos de todas as empresas, com a empresa e o diagnóstico (a lista de todos os líderes). */
+	@EntityGraph(attributePaths = { "campanha", "campanha.empresa", "cargo", "diagnostico" })
+	@Query("select c from Convite c where c.campanha.empresa is not null and c.diagnostico is not null order by c.id")
+	List<Convite> respondidosDeTodasAsEmpresas();
+
 	/** Todos os convites dos links da empresa, o mais recente primeiro. */
 	@EntityGraph(attributePaths = { "cargo", "diagnostico" })
 	@Query("select c from Convite c where c.campanha.empresa.id = :empresaId order by c.criadoEm desc, c.id desc")

@@ -66,7 +66,7 @@ import { Grupo, grupoDe } from './quando';
           } @else {
             <p class="j-titulo">Nada por aqui ainda</p>
             <p class="j-texto">
-              Quando o seu certificado ficar pronto, sua empresa indicar um conteúdo ou estrear algo novo, o aviso aparece aqui
+              Quando o seu certificado ficar pronto, um conteúdo for indicado para você ou estrear algo novo, o aviso aparece aqui
               e no sino.
             </p>
           }
@@ -104,7 +104,7 @@ import { Grupo, grupoDe } from './quando';
     </div>
 
     <p class="quem">
-      <app-icone nome="cadeado" [tamanho]="16" />Seus avisos são só seus: sua empresa não vê o que chega para você aqui.
+      <app-icone nome="cadeado" [tamanho]="16" />Seus avisos são só seus: nenhuma empresa vê o que chega para você aqui.
     </p>
   `,
   styleUrls: ['../jornada/jornada-base.css', '../jornada/pagina-de-detalhe.css'],

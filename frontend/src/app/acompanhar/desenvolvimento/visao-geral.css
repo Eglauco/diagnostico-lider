@@ -1,4 +1,4 @@
-/* Visão geral: o copiloto (cartão claro com a borda que acende) e os atalhos das seções. */
+/* Visão geral: o copiloto (cartão claro com a borda que acende) e, nos sem empresa, de onde vêm os líderes. */
 
 .copiloto {
   position: relative;
@@ -7,7 +7,14 @@
   border-radius: 28px;
   background:
     linear-gradient(#fff, #fff) padding-box,
-    linear-gradient(135deg, rgb(47 203 107 / 0.55), var(--color-linha) 38%, var(--color-linha) 70%, rgb(15 43 38 / 0.35)) border-box;
+    linear-gradient(
+        135deg,
+        rgb(47 203 107 / 0.55),
+        var(--color-linha) 38%,
+        var(--color-linha) 70%,
+        rgb(15 43 38 / 0.35)
+      )
+      border-box;
   box-shadow: 0 24px 48px -36px rgb(15 43 38 / 0.6);
 }
 @media (width >= 64rem) {
@@ -67,10 +74,6 @@
   background: #fdedef;
   color: #a52b40;
 }
-.icone-copiloto[data-tipo='prazo'] {
-  background: #fbf0dc;
-  color: #855300;
-}
 .icone-copiloto[data-tipo='conquista'] {
   background: #e2f2ea;
   color: #17714a;
@@ -87,7 +90,10 @@
   font-weight: 600;
   line-height: 1.3;
   text-align: left;
-  transition: background-color 180ms, box-shadow 180ms, color 180ms;
+  transition:
+    background-color 180ms,
+    box-shadow 180ms,
+    color 180ms;
 }
 @media (width < 64rem) {
   .pergunta {
@@ -125,45 +131,35 @@
   }
 }
 
-/* Os atalhos: o número grande, a frase e o detalhe embaixo. */
-.atalho {
-  display: flex;
-  width: 100%;
-  height: 100%;
-  min-height: 168px;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 6px;
-  padding: 16px;
-  text-align: left;
-}
-.atalho-numero {
-  margin-top: 6px;
-  font-family: var(--font-display);
-  font-size: 34px;
-  font-weight: 700;
-  line-height: 1;
-}
-.atalho-texto {
-  font-size: 14px;
-  line-height: 1.3;
-}
-.atalho-detalhe {
-  margin-top: auto;
-  padding-top: 8px;
-  color: var(--color-abeto-2);
-  font-size: 13px;
-  line-height: 1.3;
-}
-@media (width >= 64rem) {
-  .atalho {
-    padding: 20px;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .resposta-copiloto,
   .cursor-copiloto {
     animation: none;
   }
+}
+
+/* De onde vêm os líderes sem empresa: uma linha por empresa digitada, que abre os líderes dela. */
+.origem {
+  display: flex;
+  width: 100%;
+  min-height: 64px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px 10px 20px;
+  text-align: left;
+}
+.origem-portal {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #e3f3ea;
+  color: #17714a;
+  font-size: 13.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.origem-portal[data-tom='vazio'] {
+  background: var(--color-nevoa);
+  color: var(--color-abeto-2);
 }
