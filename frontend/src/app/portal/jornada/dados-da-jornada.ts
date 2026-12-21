@@ -6,8 +6,8 @@ import { ContaPortal } from '../conta/conta-portal';
 /**
  * O que GET /api/portal/jornada entrega: o uso da própria pessoa no portal (o mesmo formato do
  * histórico que o painel de cada líder recebe), as notas das avaliações dos módulos (só as notas), o
- * diagnóstico mais recente, os de antes, as indicações com a data e as empresas dos diagnósticos (de onde a
- * pessoa veio).
+ * diagnóstico individual mais recente, os de antes e as indicações com a data. O diagnóstico pela empresa não
+ * entra no portal (desde 20/12/2026).
  */
 export interface JornadaDoServidor {
   /** Hoje em Brasília (AAAA-MM-DD). */
@@ -27,8 +27,6 @@ export interface JornadaDoServidor {
   medidas: { em: string; pontuacao: number; faixa: string }[];
   /** O que o gestor indicou, a indicação mais recente primeiro. */
   indicacoes: { conteudo: string; em: string }[];
-  /** As empresas dos seus diagnósticos, a mais recente primeiro (de onde você veio; nenhuma vê o uso do portal). */
-  empresas: string[];
 }
 
 export interface NotaDoServidor {

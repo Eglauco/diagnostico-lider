@@ -63,11 +63,11 @@ class PlanilhaConvites {
 	private static final String EXEMPLO_EMAIL = "ana.souza@empresa.com.br";
 
 	enum Coluna {
-		NOME, EMAIL, WHATSAPP, CARGO
+		NOME, EMAIL, CARGO
 	}
 
 	/** Uma linha lida, como estava no arquivo (o número é o da linha no Excel). */
-	record Linha(int numero, String nome, String email, String whatsapp, String cargo) {
+	record Linha(int numero, String nome, String email, String cargo) {
 
 		/** A linha de exemplo do modelo, que a empresa pode ter esquecido de apagar. */
 		boolean exemplo() {
@@ -230,12 +230,11 @@ class PlanilhaConvites {
 			List<String> celulas = tabela.get(r);
 			String nome = valor(celulas, colunas.get(Coluna.NOME));
 			String email = valor(celulas, colunas.get(Coluna.EMAIL));
-			String whatsapp = valor(celulas, colunas.get(Coluna.WHATSAPP));
 			String cargo = valor(celulas, colunas.get(Coluna.CARGO));
-			if ((nome + email + whatsapp + cargo).isBlank()) {
+			if ((nome + email + cargo).isBlank()) {
 				continue;
 			}
-			linhas.add(new Linha(r + 1, nome, email, whatsapp, cargo));
+			linhas.add(new Linha(r + 1, nome, email, cargo));
 		}
 		if (linhas.isEmpty()) {
 			throw new RegraNegocioException("A planilha não tem nenhum líder. Preencha a partir da linha 3 e envie de novo.");
@@ -250,7 +249,10 @@ class PlanilhaConvites {
 		return indice == null || indice >= celulas.size() ? "" : celulas.get(indice).strip().replaceAll("\\s+", " ");
 	}
 
-	/** O cabeçalho do modelo, mas também variações comuns ("Telefone", "Função"…). Outras colunas são ignoradas. */
+	/**
+	 * O cabeçalho do modelo, mas também variações comuns ("Função"…). Outras colunas são ignoradas, inclusive a de
+	 * WhatsApp das planilhas antigas: o diagnóstico da empresa não guarda contato do líder.
+	 */
 	static Coluna coluna(String cabecalho) {
 		String t = normalizar(cabecalho);
 		if (t.startsWith("nome")) {
@@ -258,9 +260,6 @@ class PlanilhaConvites {
 		}
 		if (t.contains("mail")) {
 			return Coluna.EMAIL;
-		}
-		if (t.contains("whats") || t.contains("telefone") || t.contains("celular")) {
-			return Coluna.WHATSAPP;
 		}
 		if (t.startsWith("cargo") || t.equals("funcao")) {
 			return Coluna.CARGO;
@@ -296,7 +295,6 @@ class PlanilhaConvites {
 	private static final String[][] COLUNAS_MODELO = {
 			{ "Nome completo *", "32", "Como deve aparecer no convite e no relatório do líder. Obrigatório." },
 			{ "E-mail *", "34", "E-mail de trabalho: é por onde chegam o convite (com um link só dele) e os lembretes. Obrigatório e sem repetir." },
-			{ "WhatsApp (com DDD)", "21", "Ex.: (11) 98765-4321. Opcional: já vem preenchido para o líder só confirmar." },
 			{ "Cargo *", "22", "Escolha na lista (são os cargos cadastrados para a sua empresa). Obrigatório." } };
 
 	private static void abaLideres(XSSFWorkbook pasta, Estilos e, int totalCargos) {
@@ -319,12 +317,12 @@ class PlanilhaConvites {
 			nota.setString(fabrica.createRichTextString(COLUNAS_MODELO[c][2]));
 			celula.setCellComment(nota);
 		}
-		aba.setColumnWidth(4, 3 * 256);
-		aba.setColumnWidth(5, 50 * 256);
+		aba.setColumnWidth(3, 3 * 256);
+		aba.setColumnWidth(4, 50 * 256);
 
 		Row exemplo = aba.createRow(1);
 		exemplo.setHeightInPoints(22);
-		String[] valores = { EXEMPLO_NOME, EXEMPLO_EMAIL, "(11) 98765-4321", "Gerente" };
+		String[] valores = { EXEMPLO_NOME, EXEMPLO_EMAIL, "Gerente" };
 		for (int c = 0; c < valores.length; c++) {
 			Cell celula = exemplo.createCell(c);
 			celula.setCellValue(valores[c]);
@@ -335,13 +333,13 @@ class PlanilhaConvites {
 			Row linha = aba.createRow(r);
 			linha.setHeightInPoints(22);
 			for (int c = 0; c < COLUNAS_MODELO.length; c++) {
-				linha.createCell(c).setCellStyle(c == 2 ? e.preencherTexto : e.preencher);
+				linha.createCell(c).setCellStyle(e.preencher);
 			}
 		}
 
 		DataValidationHelper ajuda = aba.getDataValidationHelper();
 		var cargo = ajuda.createValidation(ajuda.createFormulaListConstraint("Cargos!$A$2:$A$" + (totalCargos + 1)),
-				new CellRangeAddressList(2, 1 + LINHAS_MODELO, 3, 3));
+				new CellRangeAddressList(2, 1 + LINHAS_MODELO, 2, 2));
 		cargo.setErrorStyle(DataValidation.ErrorStyle.STOP);
 		cargo.setShowErrorBox(true);
 		cargo.createErrorBox("Cargo fora da lista", "Escolha um cargo da lista. Se nenhum servir, use \"Outro cargo\".");
@@ -362,7 +360,7 @@ class PlanilhaConvites {
 				{ "Não mude os nomes das colunas.", e.texto }, { "Instruções completas na aba \"Como preencher\".", e.texto } };
 		for (int i = 0; i < legenda.length; i++) {
 			Row linha = aba.getRow(i) != null ? aba.getRow(i) : aba.createRow(i);
-			Cell celula = linha.createCell(5);
+			Cell celula = linha.createCell(4);
 			celula.setCellValue((String) legenda[i][0]);
 			celula.setCellStyle((XSSFCellStyle) legenda[i][1]);
 		}
@@ -386,7 +384,6 @@ class PlanilhaConvites {
 				"Na aba \"Líderes\", preencha uma linha por líder a partir da linha 3 (a linha 2 é um exemplo).",
 				"Nome completo: como deve aparecer no convite e no relatório do líder.",
 				"E-mail: o de trabalho. É por onde o líder recebe o convite, com um link só dele, e os lembretes. Cada e-mail aparece uma vez só.",
-				"WhatsApp (opcional): com DDD, ex.: (11) 98765-4321. Já vem preenchido para o líder só confirmar.",
 				"Cargo: escolha na lista. Se nenhum servir, use \"Outro cargo\" (o líder escreve o cargo dele ao confirmar os dados).",
 				"Não mude os nomes nem a ordem das colunas. Pode deixar linhas em branco no fim.",
 				"Antes de enviar os convites, tudo é conferido numa tela de revisão, e qualquer linha pode ser corrigida ali mesmo." };
@@ -439,8 +436,6 @@ class PlanilhaConvites {
 
 		final XSSFCellStyle preencher;
 
-		final XSSFCellStyle preencherTexto;
-
 		final XSSFCellStyle texto;
 
 		final XSSFCellStyle borda;
@@ -475,10 +470,6 @@ class PlanilhaConvites {
 			preencher.setFillForegroundColor(amarelo);
 			preencher.setFillPattern(FillPatternType.SOLID_FOREGROUND);
 			bordas(preencher, linha);
-
-			preencherTexto = estilo(pasta, fonte(pasta, false, 11, abeto, false));
-			preencherTexto.cloneStyleFrom(preencher);
-			preencherTexto.setDataFormat(pasta.createDataFormat().getFormat("@"));
 
 			texto = estilo(pasta, fonte(pasta, false, 11, abeto, false));
 			borda = estilo(pasta, fonte(pasta, false, 11, abeto, false));

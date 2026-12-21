@@ -28,7 +28,7 @@ class AcompanhamentoController {
 		return service.painel(id);
 	}
 
-	/** Envia já o relatório do dia (ou o final, se a avaliação terminou). 409 sem gestor ou sem e-mail. */
+	/** Envia já o relatório do dia (ou o aviso de encerramento, se a avaliação terminou). 409 sem gestor ou sem e-mail. */
 	@PostMapping("/enviar")
 	AcompanhamentoService.Envio enviar(@PathVariable Long id) {
 		return service.enviarAgora(id);

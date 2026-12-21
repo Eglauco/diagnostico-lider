@@ -52,7 +52,6 @@ export type ResultadoDaTroca =
 export interface Trocas {
   ligadas: boolean;
   motivo: 'geral' | 'equipe' | null;
-  empresa: string | null;
 }
 
 interface MovimentoDaApi extends Omit<Movimento, 'quando'> {
@@ -128,9 +127,8 @@ export class LojaDoPortal {
   readonly noMes = computed(() => this.vitrine()?.noMes ?? 0);
   readonly mes = computed(() => this.vitrine()?.mes ?? '');
   readonly porSemana = computed(() => this.vitrine()?.porSemana ?? null);
-  readonly trocas = computed<Trocas>(() => this.vitrine()?.trocas ?? { ligadas: false, motivo: 'geral', empresa: null });
+  readonly trocas = computed<Trocas>(() => this.vitrine()?.trocas ?? { ligadas: false, motivo: 'geral' });
   readonly trocasLigadas = computed(() => this.trocas().ligadas);
-  readonly empresa = computed(() => this.trocas().empresa);
   readonly emAndamento = computed(() => this.vitrine()?.emAndamento ?? 0);
   readonly trocasNoMes = computed(() => this.vitrine()?.trocasNoMes ?? 0);
   readonly limiteDoMes = computed(() => this.vitrine()?.limiteDoMes ?? 3);

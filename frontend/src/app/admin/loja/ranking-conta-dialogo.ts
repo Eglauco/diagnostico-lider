@@ -1,12 +1,12 @@
 import { httpResource } from '@angular/common/http';
 import { afterNextRender, Component, computed, ElementRef, input, linkedSignal, output, viewChild } from '@angular/core';
 
-import { RankingDoLider } from '../../acompanhar/desenvolvimento/ranking-e-store';
-import { RankingDoLiderDetalhe } from '../../acompanhar/desenvolvimento/ranking-do-lider';
+import { RankingDoLider } from '../desenvolvimento/ranking-e-store';
+import { RankingDoLiderDetalhe } from '../desenvolvimento/ranking-do-lider';
 import { API_ADMIN } from '../admin-modelos';
 
 /**
- * Uma pessoa do ranking, pela conta do portal: o mesmo conteúdo da aba Conquistas do Portal do Gestor
+ * Uma pessoa do ranking, pela conta do portal: o mesmo conteúdo da aba Conquistas do Desenvolvimento
  * (a posição e os pontos do mês, a curva dia a dia, as conquistas, o mês a mês, os créditos e os pedidos,
  * com a escolha de cada pedido). No celular, a folha sobe do rodapé; no computador, abre no meio. As setas
  * passam para a pessoa de cima ou de baixo no ranking.

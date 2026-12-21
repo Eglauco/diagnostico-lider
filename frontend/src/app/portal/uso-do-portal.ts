@@ -26,8 +26,8 @@ export function aparelhoDe(janela: Window | null): Aparelho {
 }
 
 /**
- * O uso do Portal do Líder para a empresa acompanhar o desenvolvimento (a aba Desenvolvimento do
- * Portal do Gestor): o tempo realmente assistido, conteúdo a conteúdo e aula a aula (pular para a frente
+ * O uso do Portal do Líder para o painel acompanhar o desenvolvimento (a aba Desenvolvimento do
+ * painel do administrador; nenhuma empresa vê): o tempo realmente assistido, conteúdo a conteúdo e aula a aula (pular para a frente
  * não conta, só o tempo de vídeo tocando), e as visitas ao portal. O player chama {@link assistindo} a cada
  * sinal do vídeo e {@link parou} quando ele para; o portal chama {@link presente} ao abrir e ao mudar de página.
  */

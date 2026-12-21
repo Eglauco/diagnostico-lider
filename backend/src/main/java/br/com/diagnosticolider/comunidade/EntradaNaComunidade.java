@@ -7,15 +7,11 @@ import java.util.List;
 
 import org.springframework.stereotype.Service;
 
-import br.com.diagnosticolider.empresa.Empresa;
 import br.com.diagnosticolider.portal.PortalService;
-import br.com.diagnosticolider.portal.RankingDoPortal;
 
 /**
- * Quem entra na comunidade, que é uma só para os líderes de todas as empresas e os que vieram sem empresa (desde
- * 19/12/2026). O líder ganha o seu membro no primeiro acesso, e a cada acesso o membro guarda a empresa de onde ele
- * veio (a do diagnóstico mais recente que vale, a mesma regra do ranking), que aparece ao lado do nome. A equipe do
- * painel só lê. Gestor que não é líder não entra.
+ * Quem entra na comunidade, que é uma só para todos os líderes do portal (desde 19/12/2026), sem empresa nenhuma (desde
+ * 20/12/2026). O líder ganha o seu membro no primeiro acesso. A equipe do painel só lê. Gestor que não é líder não entra.
  */
 @Service
 class EntradaNaComunidade {
@@ -36,15 +32,11 @@ class EntradaNaComunidade {
 
 	private final ConsultasDaComunidade consultas;
 
-	private final RankingDoPortal ranking;
-
 	private final Clock clock;
 
-	EntradaNaComunidade(MembroDaComunidadeRepository membros, ConsultasDaComunidade consultas, RankingDoPortal ranking,
-			Clock clock) {
+	EntradaNaComunidade(MembroDaComunidadeRepository membros, ConsultasDaComunidade consultas, Clock clock) {
 		this.membros = membros;
 		this.consultas = consultas;
-		this.ranking = ranking;
 		this.clock = clock;
 	}
 
@@ -115,15 +107,13 @@ class EntradaNaComunidade {
 		}
 	}
 
-	/** O líder na comunidade de todos: cria o membro no primeiro acesso e acompanha a empresa de onde veio e o nome. */
+	/** O líder na comunidade de todos: cria o membro no primeiro acesso e acompanha o nome. */
 	private Contexto doLider(PortalService.Pessoa pessoa) {
-		Empresa empresa = ranking.empresaDoLider(pessoa.email());
 		String chave = RegrasDaComunidade.ABERTA;
 		Instant agora = agora();
 		MembroDaComunidade membro = membros.findById(pessoa.contaId()).orElseGet(() -> criar(pessoa, chave, agora));
-		if (membro.acompanhar(empresa == null ? null : empresa.getId(),
-				buscaDoMembro(pessoa.nome(), membro.getLinha(), JsonDoPerfil.temas(membro.getTemas())), agora)) {
-			// As consultas da comunidade são SQL: a empresa e o nome de hoje já precisam estar no banco.
+		if (membro.acompanhar(buscaDoMembro(pessoa.nome(), membro.getLinha(), JsonDoPerfil.temas(membro.getTemas())), agora)) {
+			// As consultas da comunidade são SQL: o nome de hoje já precisa estar no banco.
 			membros.flush();
 		}
 		return new Contexto(pessoa.contaId(), pessoa.nome(), pessoa.foto(), chave, membro);

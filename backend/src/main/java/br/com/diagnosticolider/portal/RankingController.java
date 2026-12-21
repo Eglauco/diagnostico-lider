@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/portal/ranking")
 class RankingController {
 
-	/** Mostrar (true) ou esconder o nome no Top 10. */
+	/** Mostrar o nome no ranking (true) ou só as iniciais. */
 	record NomeNoRanking(boolean mostrar) {
 	}
 

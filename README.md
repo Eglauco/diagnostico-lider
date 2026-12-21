@@ -26,25 +26,28 @@ backend/   Spring Boot (pacote por funcionalidade)
   relatorio/     PDF (template Thymeleaf + Chromium), o PDF de uma página do navegador (HtmlSeguro,
                  PdfDaPagina) e a geometria da curva
   notificacao/   envio do PDF por e-mail após a conclusão (assíncrono)
-  acompanhamento/ relatórios automáticos ao gestor e lembretes aos líderes (agendador de 5 em 5 min)
+  acompanhamento/ os dois e-mails ao gestor e os lembretes aos líderes (agendador de 5 em 5 min)
                  e o resultado da empresa em "fotos" anônimas (ResultadoDaEmpresa, RegraDaFoto)
-  rh/            Portal do Gestor (/portal-gestor): a API (em /api/acompanhar) e a entrada com a conta
-  portal/        contas do Portal do Líder (a mesma do Portal do Gestor): código no e-mail, senha,
+  admin/         a API do painel (/api/admin): diagnósticos, empresas, o resultado do grupo
+                 (AdminResultadoController) e o Desenvolvimento de todos os líderes (AdminTodosController,
+                 UsoDosLideres, FichasDosLideres)
+  portal/        contas do Portal do Líder: código no e-mail, senha,
                  sessão, o que a pessoa faz no portal (lista, avaliações, onde parou), o uso medido e
                  as tentativas das avaliações dos módulos (corrigidas aqui, com o gabarito)
-  empresa/       empresa, paleta de cores, logomarca e cargos
+  empresa/       empresa, paleta de cores, logomarca, foto da apresentação e cargos
   apresentador/  a marca de quem apresenta o resultado para a diretoria (nome e logo)
   palco/         Modo Palco: o questionário relâmpago e anônimo da palestra, o telão ao vivo e o resumo da sala
-  arquivos/      onde ficam os arquivos: bucket S3 ou disco local
+  arquivos/      onde ficam os arquivos (o bucket S3) e o ArquivosAApagar, que tira da S3 na subida o que
+                 uma migração deixou de usar
   db/migration/  Flyway (V2 traz o questionário de exemplo)
 frontend/  Angular
   diagnostico/   questionário: uma etapa por tela, progresso salvo no aparelho
   resultado/     resultado com a curva, dimensões, próximos passos e download do PDF
-  acompanhar/    Portal do Gestor (/portal-gestor): participação ao vivo e resultado do grupo (marca da empresa)
-  admin/         painel; em apresentacao/ e resultado/, a apresentação para a diretoria
+  admin/         painel; em apresentacao/ e resultado/, a apresentação para a diretoria; em
+                 desenvolvimento/, o Desenvolvimento dos líderes
   palco/         Modo Palco: a página da plateia (/p/{codigo}) e o telão (/telao/{chave})
   portal/        Portal do Líder: /portal-lider, trilhas e palestras no formato de streaming; em conta/,
-                 entrar, criar o acesso e trocar a senha (o fluxo também serve ao Portal do Gestor)
+                 entrar, criar o acesso e trocar a senha
 Dockerfile Build único para o Railway
 ```
 
@@ -112,7 +115,7 @@ Links de exemplo: `/` (link geral) e `/c/demo` (vinculado à "Empresa Demonstra�
 | Método | Caminho                                              | O que faz                                   |
 |--------|------------------------------------------------------|---------------------------------------------|
 | GET    | `/api/public/campanhas/{codigo}`                     | Campanha + questionário (sem pesos)         |
-| POST   | `/api/public/campanhas/{codigo}/diagnosticos`        | Inicia com nome, e-mail e WhatsApp (e cargo e tempo no cargo, se o link pedir) |
+| POST   | `/api/public/campanhas/{codigo}/diagnosticos`        | Inicia com nome e e-mail, o WhatsApp só no link geral (e cargo e tempo no cargo, se o link pedir) |
 | GET    | `/api/public/diagnosticos/{id}`                      | Estado para retomar                         |
 | PUT    | `/api/public/diagnosticos/{id}/respondente`          | Corrige os dados do líder                   |
 | PUT    | `/api/public/diagnosticos/{id}/respostas/{pergunta}` | Grava a resposta                            |
@@ -144,11 +147,11 @@ cabeçalho (marca, prazo, progresso, copiar o link) fica parado e as abas trocam
 | Aba | Endereço | O que tem |
 |---|---|---|
 | Visão geral | `/empresas/:id` | Link, mensagem de convite, QR Code (só o código, PNG/SVG, e o cartão 1080 × 1350, gerados no navegador com `lean-qr`) e resumos que levam às outras abas |
-| Diagnóstico | `/empresas/:id/diagnostico` | Indicadores (o índice comparado à média geral), a curva, faixas, filtro por cargo, o relatório consolidado e a lista de respostas com a origem de cada líder (planilha, cadastro manual, link) |
-| Líderes | `/empresas/:id/lideres` | O cadastro de líderes, convites, participação e o acompanhamento do gestor (`/convites` redireciona para cá) |
+| Diagnóstico | `/empresas/:id/diagnostico` | A avaliação (prazo, envio dos convites, o funil da participação e os relatórios para o gestor), indicadores (o índice comparado à média geral), a curva, faixas, filtro por cargo, o relatório consolidado e a lista de respostas com a origem de cada líder (planilha, cadastro manual, link) |
+| Líderes | `/empresas/:id/lideres` | O cadastro de líderes, convites e participação (`/convites` redireciona para cá) |
 | Resultado | `/empresas/:id/resultado` | O resultado do grupo com as ações e a apresentação para a diretoria |
 | Palco | `/empresas/:id/palco` | As palestras na empresa (Modo Palco) |
-| Marca e cargos | `/empresas/:id/editar` | Nome, logo, cores, cargos, encerramento e gestores |
+| Marca e cargos | `/empresas/:id/editar` | Nome, logo, cores, foto da apresentação, cargos, encerramento e gestores |
 
 O desenvolvimento dos líderes no Portal do Líder não fica em cada empresa: desde 20/12/2026 é um item do menu do
 painel, **Desenvolvimento** (`/administrador/desenvolvimento`), com todos os líderes juntos (ver **Desenvolvimento no
@@ -164,10 +167,9 @@ ao rolar.
 
 ### Largura das páginas no computador
 
-O painel do administrador e o Portal do Gestor usam até **1.440 px** no computador: o token
+O painel do administrador usa até **1.440 px** no computador: o token
 `--container-pagina: 90rem` (`styles.css`) vira a classe `max-w-pagina`, com as margens por dentro
-(`mx-auto max-w-pagina px-4 sm:px-6 lg:px-8`; no Portal do Gestor, `max-w-3xl px-5 sm:px-8 lg:max-w-pagina`,
-estreito no celular e no tablet). Os painéis que abrem por cima (cada líder, cada conteúdo) vão até
+(`mx-auto max-w-pagina px-4 sm:px-6 lg:px-8`). Os painéis que abrem por cima (cada líder, cada conteúdo) vão até
 1.376 px, a largura do conteúdo. O que aproveita a largura:
 
 - **Visão geral da empresa:** a partir de 1.280 px, os cartões em duas colunas e o QR Code numa terceira.
@@ -199,15 +201,15 @@ estreito no celular e no tablet). Os painéis que abrem por cima (cada líder, c
 - **Textos longos** (avisos, textos de apoio, o resumo do copiloto) têm largura máxima (até 72
   caracteres por linha), para não virarem uma linha de 1.300 px.
 
-### Toque, textos e erros (painel e Portal do Gestor)
+### Toque, textos e erros (painel)
 
 - **Alvos de toque de 48 px no celular:** nos templates, `min-h-12 lg:min-h-11`; nas folhas de estilo,
   `@media (width < 64rem) { min-height: 48px }` depois da regra do próprio componente (antes dela,
   perde). Onde o desenho é pequeno de propósito (fechar um aviso, o interruptor, Copiar, os links de
   prazo, as abas de Conteúdos), a área de toque cresce com um `::before` invisível.
 - **Verbos para os dois aparelhos:** "Escolha", "Abra" e "Clique ou toque" em vez de "Toque".
-- **Erro com saída:** o resultado (gestor e painel), a vitrine do portal, a lista de diagnósticos e o
-  acompanhamento do gestor mostram "Tentar de novo", que recarrega só o que falhou.
+- **Erro com saída:** o resultado do grupo, a vitrine do portal, a lista de diagnósticos e os
+  relatórios para o gestor mostram "Tentar de novo", que recarrega só o que falhou.
 - **Pílulas de escolha dos editores de conteúdo:** classe `.pilula`, para não herdarem o estilo da
   `.opcao` global do questionário.
 
@@ -279,13 +281,9 @@ todo usuário acessa tudo, inclusive a gestão de usuários em `/administrador/u
 | POST   | `/api/admin/empresas/{id}/acompanhamento/enviar`      | "Enviar agora" (o do dia, ou o final). 409 sem gestor/e-mail |
 | PUT    | `/api/admin/empresas/{id}/acompanhamento/pausa`       | Pausa ou retoma o diário (`{ pausado }`)                 |
 | GET    | `/api/admin/empresas/{id}/acompanhamento/email-previa`| O e-mail que sairia agora, em HTML                       |
-| GET    | `/api/admin/empresas/{id}/acesso-rh`                  | Cada gestor: último acesso à página do RH e acesso mandado |
-| POST   | `/api/admin/empresas/{id}/acesso-rh/convite`          | "Mandar acesso" (`{ email }`): botão que entra direto, 7 dias, uma vez |
-| GET    | `/api/admin/empresas/{id}/acesso-rh/convite-previa`   | Esse e-mail em HTML                                      |
-| GET    | `/api/admin/empresas/{id}/resultado`                  | O resultado do grupo (o do gestor, com as ações)         |
-| GET    | `/api/admin/empresas/{id}/painel-rh`                  | O topo da página do RH: marca, prazo e participação      |
-| GET    | `/api/admin/empresas/{id}/lideres/portal`             | Quem da empresa já criou o acesso ao Portal do Líder (a aba Líderes) |
-| GET    | `/api/admin/todos/painel-rh`                          | O topo do Desenvolvimento: todos os líderes que responderam, cada um com a empresa de onde veio (`empresaId`, `empresa`; null: sem empresa) |
+| GET    | `/api/admin/empresas/{id}/resultado`                  | O resultado do grupo, com as ações (só o painel)         |
+| GET    | `/api/admin/empresas/{id}/painel-rh`                  | O topo da empresa: marca, prazo e participação, para a apresentação |
+| GET    | `/api/admin/todos/painel-rh`                          | O topo do Desenvolvimento: todos os líderes do portal (os do diagnóstico individual e, das empresas, quem já tinha conta), sem empresa nenhuma (desde a V50) |
 | GET    | `/api/admin/todos/dimensoes`                          | A média de cada dimensão em todos os líderes (o ponto mais frágil) |
 | GET    | `/api/admin/todos/desenvolvimento`                    | A ficha de cada líder: diagnóstico e Portal do Líder (só o painel) |
 | GET    | `/api/admin/todos/desenvolvimento/uso`                | O uso do Portal do Líder de todos os líderes (só o painel vê) |
@@ -355,37 +353,38 @@ empresa, no PDF individual, no e-mail do líder, no relatório consolidado e no 
 | DELETE | `/api/admin/empresas/{id}/logo`                   | Remove a logo                               |
 | GET    | `/api/public/empresas/{id}/logo-v{versao}.png`    | Endereço permanente da versão atual (e-mail e dev sem bucket; versão antiga: 404) |
 
-### Fotos da página do RH (entrada e topo)
+### Foto da apresentação
 
-Enviadas pelo administrador em Marca e cargos (só ele troca), cada uma com o seu campo, o tamanho
-ideal (com "Copiar o pedido para o cliente") e as prévias do corte real:
+A única foto da empresa: aparece na capa e no resumo da apresentação para a diretoria, por trás do título,
+com o véu na cor da marca. O administrador envia em Marca e cargos (só ele troca), com o tamanho ideal (e
+"Copiar o pedido para o cliente") e as prévias do corte real ("Capa no telão" e "No celular"). Sem foto, as
+telas ficam nas cores da marca (`fotoDaApresentacao` em `tema-marca.ts`).
 
-| Foto | Onde aparece | Tamanho ideal | Mínimo (aviso) | Mínimo (recusa) |
-|------|--------------|---------------|----------------|-----------------|
-| **Da entrada** (`fundo`) | Metade esquerda da entrada no computador (de 0,85 a 1,25 de proporção) | 2000 × 2000 px, quadrada (ou 1600 × 2000 em pé) | 1200 × 1200 | 640 × 400 |
-| **Do topo** (`capa`) | Topo da página depois de entrar (6 por 1 no computador, 2,4 por 1 no celular) e faixa da entrada no celular | 2400 × 800 px, deitada (3 por 1) | 1600 × 530 | 1000 × 250 |
-
-Sem uma das duas, as telas usam a outra (`fotoDaEntrada` / `fotoDoTopo` em `tema-marca.ts`); sem
-nenhuma, tudo fica nas cores da marca.
+| Formato | Tamanho ideal | Mínimo (aviso) | Mínimo (recusa) |
+|---------|---------------|----------------|-----------------|
+| Deitada, 16 por 9 (como o telão) | 2400 × 1350 px | 1600 × 900 | 640 × 400 |
 
 - **Preparada no navegador** (`admin/fundo/preparar-fundo.ts`): JPG, PNG ou WebP (até 25 MB), com a
   orientação da câmera aplicada, reduzida para até 2400 px de largura e comprimida em JPEG. O backend
-  (`FotoDeFundoService`, com `Tipo.FUNDO` e `Tipo.CAPA`) só aceita JPEG até 3200 px e 2,5 MB.
+  (`FotoDeFundoService`) só aceita JPEG até 3200 px e 2,5 MB.
 - **Ponto de foco:** o administrador clica ou arrasta na foto no que precisa ficar sempre à vista (ou
-  usa as setas); vira o `object-position` do corte (`empresa.fundo_foco_x/y` e `capa_foco_x/y`, de 0 a
-  100; as duas fotos são o `@Embeddable` `FotoDaEmpresa`).
-- **Véu na cor da marca** (`compartilhado/foto-fundo.ts`): um gradiente da tinta do tema por cima da
-  foto, mais forte onde há texto, para o branco continuar legível com qualquer foto.
-- **Arquivos versionados**, como a logo: `{prefixo}/empresas/{id}/fundo-v{versao}.jpg` e
-  `capa-v{versao}.jpg`, endereço assinado direto do bucket nas telas (vêm em `MarcaEmpresa.fundo` e
-  `.capa`). Trocar só o foco não regrava o arquivo.
+  usa as setas); vira o `object-position` do corte (`empresa.fundo_foco_x/y`, de 0 a 100, no `@Embeddable`
+  `FotoDaEmpresa`). No celular em pé, a foto é cortada pelo foco.
+- **Véu na cor da marca** (`veuDaApresentacao` em `compartilhado/foto-fundo.ts`): um gradiente da tinta do
+  tema por cima da foto, forte à esquerda (onde fica o título) e embaixo, para o branco continuar legível.
+- **Arquivos versionados**, como a logo: `{prefixo}/empresas/{id}/fundo-v{versao}.jpg`, endereço assinado
+  direto do bucket nas telas (vem em `MarcaEmpresa.fundo`). Trocar só o foco não regrava o arquivo.
+- **Os nomes ficaram `fundo`** (no banco, na API e no código), de quando era a foto da entrada da página do
+  RH. A imagem do topo (`capa`) saiu em 21/12/2026 com o Portal do Gestor: da tela, das rotas `/capa`, do banco
+  e da S3. A **V51** (`V51__portal_do_gestor_excluido.sql`) apagou as colunas `empresa.capa_*` e anotou o arquivo
+  de cada imagem na tabela nova `arquivo_a_apagar`; o `arquivos/ArquivosAApagar` apaga esses arquivos da S3 na
+  subida do servidor (em segundo plano, sem segurar a subida; o que falhar tenta de novo na próxima subida).
 
 | Método | Rota                                              | O que faz                                   |
 |--------|---------------------------------------------------|---------------------------------------------|
-| PUT    | `/api/admin/empresas/{id}/{fundo\|capa}`          | Envia a foto (multipart `arquivo`, JPEG, mais `focoX` e `focoY`) |
-| PUT    | `/api/admin/empresas/{id}/{fundo\|capa}/foco`     | Só o ponto de foco (`{ x, y }`)             |
-| DELETE | `/api/admin/empresas/{id}/{fundo\|capa}`          | Remove a foto                               |
-| GET    | `/api/public/empresas/{id}/{fundo\|capa}-v{versao}.jpg` | A versão atual (dev sem bucket; versão antiga: 404) |
+| PUT    | `/api/admin/empresas/{id}/fundo`                  | Envia a foto (multipart `arquivo`, JPEG, mais `focoX` e `focoY`) |
+| PUT    | `/api/admin/empresas/{id}/fundo/foco`             | Só o ponto de foco (`{ x, y }`)             |
+| DELETE | `/api/admin/empresas/{id}/fundo`                  | Remove a foto                               |
 
 ### Cargos dos líderes
 
@@ -397,7 +396,7 @@ relatório consolidado mostra em que nível a carreira mais trava.
   Até 12 cargos (`CargoService.MAXIMO`); setas reordenam, Enter cria a próxima linha. O painel
   mostra a lista como uma escada (nível mais alto em cima); nos dados e na API a ordem vai do
   primeiro nível (ordem 0) ao mais alto.
-- **Para o líder:** duas telas depois do WhatsApp, "Qual é o seu cargo hoje?" (com "Meu cargo não
+- **Para o líder:** duas telas depois do e-mail, "Qual é o seu cargo hoje?" (com "Meu cargo não
   está na lista" e o nome opcional) e "Há quanto tempo você está nesse cargo?" (menos de 1 ano,
   1 a 2, 3 a 5, mais de 5). Obrigatórias quando a empresa tem cargos; sem cargos, não aparecem.
   O diagnóstico é criado na última delas.
@@ -419,13 +418,21 @@ relatório consolidado mostra em que nível a carreira mais trava.
 PDF para enviar à empresa, só com números agregados: o grupo na curva da carreira (cada líder é
 um ponto, sem identificação), distribuição por faixa, índice médio, mediana e extremos, comparação
 com a média geral, participação, cada dimensão (média, amplitude, % em alerta e % forte), cada
-pergunta (quantos escolheram cada alternativa) e o que a empresa pode fazer por faixa. A versão do gestor
-(página do RH e e-mail final) sai sem as ações: a página das faixas explica o que cada uma quer dizer, e o
-plano fica para a reunião com a diretoria (ver "Apresentação para a diretoria").
+pergunta (quantos escolheram cada alternativa) e o que a empresa pode fazer por faixa. O gestor não recebe
+o resultado pela plataforma: a equipe envia por fora, e o plano fica para a reunião com a diretoria (ver
+"Apresentação para a diretoria"). A versão sem as ações (`relatorio.html?paraGestor=true`) continua no painel.
 
-- **Resultado em fotos:** o que a empresa recebe (este PDF, o e-mail final e a página do RH) sai da última
-  foto do resultado, que só muda com 3 respostas novas (ver "Acesso do RH"). Enquanto a avaliação está
-  aberta, o relatório sai sem a análise por cargo e por pergunta.
+- **Resultado em fotos:** o resultado do grupo (este PDF, a aba Resultado e a apresentação) sai da última
+  foto do resultado (`resultado_foto`, regra em `RegraDaFoto`, com testes). A empresa sabe quem acabou de
+  responder (o relatório diário mostra o que mudou e quem falta), então se a média mudasse a cada resposta
+  uma conta mostraria o índice dessa pessoa (antes 10 com média 50, depois 11 com 52: quem entrou tem 72).
+  Por isso a foto abre com 3 concluídos e só muda quando chegam pelo menos 3 respostas novas. No fim da
+  avaliação, se só 1 ou 2 responderam depois da última foto, eles ficam de fora do resultado final, com
+  aviso. A média geral de referência fica congelada na foto. Cargos e perguntas só aparecem no resultado
+  final (um cargo pode ganhar uma pessoa só entre duas fotos): enquanto a avaliação está aberta, o
+  relatório sai sem a análise por cargo e por pergunta. Os pontos da curva vão em ordem de índice, nunca na
+  ordem de chegada. Limite que continua valendo: se as 3 respostas novas caem todas na mesma faixa, quem
+  sabe quem foram as 3 sabe a faixa delas.
 - **Anonimato:** só é gerado com pelo menos 3 diagnósticos concluídos
   (`RelatorioEmpresaService.MINIMO_LIDERES`). Abaixo disso, o painel mostra quantos faltam.
 - **Textos para a empresa** ficam no banco, junto da versão do questionário (V4): `leitura_empresa`
@@ -435,13 +442,13 @@ plano fica para a reunião com a diretoria (ver "Apresentação para a diretoria
 
 #### O grupo na curva
 
-Em todo lugar que mostra vários líderes na curva (painel, página e resultado do RH, aba Desenvolvimento,
+Em todo lugar que mostra vários líderes na curva (painel, aba Resultado, Desenvolvimento,
 apresentação para a diretoria e os PDFs), o índice é dividido em **10 trechos** (de 0 a 9, de 10 a 19, … e de
 90 a 100) e cada trecho vira **uma bolinha em cima do traço**, no meio do trecho, com a **área proporcional à
 quantidade de líderes** e o **número ao lado**. Funciona igual com 5 ou com 10 mil líderes: são no máximo 10
 bolinhas. Antes, cada líder era um ponto; com milhares, a curva virava mancha e o painel cortava em 400.
 
-- **Dados somados:** o painel (`AdminDtos.PontoCurva`) e o RH (`RelatorioEmpresaService.LideresNoIndice`)
+- **Dados somados:** o painel (`AdminDtos.PontoCurva`) e o resultado do grupo (`RelatorioEmpresaService.LideresNoIndice`)
   mandam quantos líderes há em cada índice e faixa, em ordem de índice (no máximo 101 × 3 linhas), sem
   corte e sem identificar ninguém. A tela soma por trecho; a cor da bolinha é a da faixa de quem é maioria
   no trecho (com as faixas de hoje, de 10 em 10, cada trecho tem uma faixa só).
@@ -481,8 +488,8 @@ O RH manda a lista de líderes numa planilha e cada um recebe por e-mail um link
 (`/i/{token}`, 10 caracteres aleatórios), já com os dados preenchidos.
 
 **Todo líder da avaliação é um cadastro** (tabela `convite`, tela "Líderes da avaliação"), com a
-origem (`OrigemLider`): Planilha, Cadastro manual ou Link da empresa. Assim o painel, a página do RH
-e o relatório de participação contam as mesmas pessoas.
+origem (`OrigemLider`): Planilha, Cadastro manual ou Link da empresa. Assim o painel e o relatório de
+participação contam as mesmas pessoas.
 
 - **Link aberto da empresa:** quem começa por `/c/{codigo}` entra no cadastro na hora (evento
   `DiagnosticoIniciadoPeloLink`), com um link pessoal para continuar de onde parou. Se o e-mail já é de
@@ -503,7 +510,7 @@ e o relatório de participação contam as mesmas pessoas.
   (`PlanilhaConvites`, Apache POI). Na importação, as colunas são achadas pelo cabeçalho (aceita
   .xlsx e .csv com ponto e vírgula ou vírgula); a linha de exemplo do modelo é ignorada.
 - **Revisão:** antes de gravar, uma janela mostra todas as linhas: e-mail inválido ou repetido,
-  WhatsApp errado, cargo fora da lista (com a sugestão mais parecida, ex.: "Gerente Comercial"
+  cargo fora da lista (com a sugestão mais parecida, ex.: "Gerente Comercial"
   → Gerente) e quem já tem convite. Dá para editar e remover ali mesmo.
 - **Link pessoal:** a primeira tela é "Confira seus dados" (um toque em "Está tudo certo" ou
   corrigir ali). Depois vêm o tempo no cargo e as perguntas. Os convites entram no link principal
@@ -518,7 +525,10 @@ e o relatório de participação contam as mesmas pessoas.
   (com o aparelho), confirmou ou corrigiu os dados (com o que mudou), concluiu, inativado e reativado. O
   "abriu" é registrado pela própria página: o WhatsApp também abre o link para montar a prévia,
   mas não roda o JavaScript.
-- **WhatsApp:** máscara `(11) 98765-4321` em todos os campos (no máximo 11 números; o 55 do país
+- **WhatsApp:** só no link geral, no Meu perfil do portal e em Usuários do painel. Desde 20/12/2026 (V47) o
+  diagnóstico da empresa e os convites não pedem nem guardam o número (o objetivo ali é só o diagnóstico, não captar
+  contato): a V47 apagou os WhatsApps dos diagnósticos das empresas, a coluna `convite.whatsapp` e o número dos
+  eventos "dados corrigidos"; a planilha de convites ficou com nome, e-mail e cargo. Máscara `(11) 98765-4321` em todos os campos (no máximo 11 números; o 55 do país
   é aceito e descartado) e uma regra só, no front (`entrada-telefone.ts`) e no servidor
   (`Telefones.java`): DDD que existe, celular com o 9 depois do DDD, 10 ou 11 números. Mude as
   duas juntas. No painel o erro aparece ao sair do campo (DDD inexistente, já durante a digitação).
@@ -553,207 +563,104 @@ A empresa tem uma lista de gestores (nenhum, um ou vários; cadastro e edição)
   e-mail só, com o relatório de participação em PDF e Excel anexos. O corpo traz o placar, o
   que mudou desde o último relatório e quem ainda não respondeu (os 15 primeiros). Começa
   quando sai o primeiro convite e sai mesmo sem novidade. O administrador pode pausar.
-- **Final:** assim que todos os convidados respondem ou o prazo vence (mesmo pausado e em
-  qualquer dia/hora), com o consolidado, a participação e o Excel. Com menos de
-  `MINIMO_LIDERES` concluídos, vai só a participação e o aviso. Se a avaliação reabrir (prazo
-  novo, líder novo), o diário volta e o final sai de novo no fim. A empresa que só usa o link
-  geral recebe o consolidado no prazo.
+- **Aviso de encerramento (o antigo final):** assim que todos os convidados respondem ou o prazo vence (mesmo
+  pausado e em qualquer dia/hora), com a participação final em PDF e Excel e o aviso "O resultado do grupo vem
+  pela nossa equipe". **Desde 20/12/2026 o gestor não recebe o resultado** (nem o consolidado em PDF, nem os
+  números do grupo no corpo, nem o botão para a página): a equipe envia o resultado por fora, depois. O "Enviar
+  agora" do painel segue o mesmo caminho (depois do fim, manda o aviso). Se a avaliação reabrir (prazo novo, líder
+  novo), o diário volta e o aviso sai de novo no fim. A empresa que só usa o link geral recebe o aviso no prazo. No
+  banco e no código o tipo continua `FINAL` / `GESTOR_FINAL` (`textosFinais`, `AvisoDeEncerramentoTest`).
 - **Lembretes aos líderes:** 3 dias e 1 dia antes do prazo, a partir das 8h, para quem recebeu
   o convite e não concluiu (o mesmo template do convite, com a chamada do prazo). Zeram se o
   prazo mudar.
 - Nada sai depois das 20h, e um envio ao gestor que falha é tentado até 3 vezes no dia.
   O histórico (`envio_acompanhamento`) mostra o que saiu, quando e para quem.
 
-### Portal do Gestor (a página do RH)
+### O gestor da empresa: só os e-mails
 
-Os gestores da empresa (a mesma lista que recebe os relatórios) acompanham a avaliação no painel do
-gestor, `/portal-gestor/{codigo}` (o mesmo código do link dos líderes, `/c/{codigo}`), no celular ou
-no computador, com a marca da empresa, e cuidam da lista de líderes (veja "Gestão dos líderes").
-O resultado continua só leitura. O endereço antigo, `/acompanhar/...`, leva ao novo com a aba e o
-resto (os e-mails já enviados continuam valendo); a API ficou em `/api/acompanhar`.
+O gestor da empresa (a lista de gestores de Marca e cargos) só recebe dois e-mails (ver **Relatórios ao gestor e
+lembretes aos líderes**, acima): o relatório diário de participação, todo dia útil a partir das 8h, com o PDF e o
+Excel anexos, e o aviso de encerramento no fim. Sem botão para nenhuma página, sem código de acesso e sem pedir
+resposta: nenhum contato. O resultado do grupo a equipe envia por fora (desde 20/12/2026). Cadastrar, importar,
+convidar, lembrar, cobrar, editar, retirar e devolver líderes é só da equipe, no painel. Na Visão geral da empresa,
+o cartão "E-mails para os gestores" diz quantos recebem e leva aos envios ("Ver os envios →", na aba Diagnóstico).
+Lá, o cartão "Relatórios para o gestor" tem a prévia, o "Enviar agora", a pausa e o histórico do que saiu.
 
-- **A entrada** segue a do painel do administrador: no computador, a metade esquerda é da empresa
-  de ponta a ponta (a foto de fundo, quando há, ou as cores da marca, com a prévia da página) e a
-  entrada fica à direita; em monitor largo o conteúdo fica centrado em cada metade.
-- **Uma página por empresa:** o endereço abre direto nela, mesmo para quem acompanha mais de uma. O
-  endereço sozinho não dá acesso: é preciso entrar, e só os gestores daquela empresa veem. Quem chega
-  sem ter entrado entra ali mesmo, com a logo e as cores da empresa (`GET /api/acompanhar/marca/{codigo}`,
-  a mesma marca pública do link dos líderes). Quem entrou com um e-mail que não acompanha a empresa vê o
-  aviso e "Entrar com outro e-mail". O endereço antigo pelo número (`/portal-gestor/1`) leva ao código.
-  `/portal-gestor` sozinho continua: entra e, com mais de uma empresa, pergunta qual.
-- **Entrada com e-mail e senha, a conta do Portal do Líder** (conta única, veja "Portal do Líder"):
-  quem entra no painel já entra no portal, e o menu da conta tem o atalho "Portal do Líder"; do portal,
-  o menu do perfil volta ao "Portal do Gestor · {empresa}". "Sair deste aparelho" sai dos dois.
-  - **Primeiro acesso:** "Crie a sua senha" pede nome, e-mail e senha e confirma com o código de 6
-    números do e-mail (o mesmo do portal: vale 10 minutos, 5 tentativas, uma vez). Para quem não tem
-    acesso, a tela responde igual e não manda nada.
-  - **Esqueci a senha:** o código e a senha nova; os outros aparelhos saem da conta.
-  - A tela é a mesma lógica do portal (`portal/conta/fluxo-de-acesso.ts`), no visual do painel.
-  - Tirar o e-mail da lista de gestores tira o acesso ao painel na hora (a conta continua no portal só
-    se a pessoa tiver outro motivo para ter acesso).
-- **A equipe do painel vê todas as empresas** (os usuários ativos de Usuários), para conferir o que
-  cada RH vê. Ela entra com o e-mail e a senha do painel, pela conta do Portal do Líder, e
-  `/portal-gestor` lista todas (com busca a partir de 8, sem acento nem caixa); no portal, o menu do
-  perfil mostra "Portal do Gestor · todas as empresas". Ela não entra pelo código nem pelo botão do
-  e-mail, porque o e-mail sozinho não pode abrir todas as empresas: o código não sai, o "Mandar acesso"
-  responde 409, o botão responde 403 e um acesso antigo por código deixa de valer. As visitas dela não
-  entram no último acesso dos gestores; o que ela faz fica na auditoria como `RH · {e-mail}`, como o RH.
-- **No painel**, o cartão "Relatórios para o gestor" mostra cada gestor com o último acesso e o
-  "Mandar acesso" (botão que entra direto, vale 7 dias, uma vez, sem senha). O token do botão vai depois
-  do `#` (`/portal-gestor/entrar?empresa={codigo}#…`): não passa pelo servidor nem por quem pré-visualiza
-  links, e `?empresa=` abre a empresa do e-mail depois de entrar. O aparelho que entrou assim fica
-  lembrado por 30 dias desde o último uso (cookie `ACESSO_RH` HttpOnly, só para `/api/acompanhar`; o hash
-  do token fica no banco, então publicar uma versão nova não desloga ninguém). O e-mail diário e o final
-  ao gestor trazem o botão "Acompanhar ao vivo", para a página da empresa. A Visão geral da empresa no
-  painel mostra o endereço, para copiar.
-- **Participação ao vivo** (atualiza a cada minuto com a tela aberta): o placar, quem falta em grupos
-  (começou, abriu, não abriu) com o WhatsApp do líder já com a mensagem e o link pessoal, copiar o link,
-  quem já respondeu (só o nome) e o relatório de participação em PDF e Excel.
-- **Linha do tempo de cada líder:** clicar no nome abre um painel (pela direita no computador, do rodapé
-  no celular; `?lider=` no endereço, então o "voltar" fecha) com a situação, o próximo passo, os botões
-  de contato e o que aconteceu: entrou na lista, convite e lembretes com a entrega (Resend), devolução,
-  abriu, começou, respondeu. Só a participação: ficam de fora ver, baixar e compartilhar o próprio
-  resultado, o que é do painel (edições, PDF baixado pelo administrador, quem fez) e os dados que o líder
-  corrigiu (`ConviteService.linhaDoTempoRh`). As setas ← → passam de líder. O que o próprio RH fez
-  (cadastro, edição, retirada, devolução, envio) aparece com "por {e-mail do gestor}".
-- **Gestão dos líderes:** todo gestor da empresa cadastra um líder, importa a planilha (o mesmo modelo e
-  a mesma revisão linha a linha do painel), envia os convites de quem ainda não recebeu (confirmação
-  com a prévia do e-mail; quem já recebeu não recebe de novo) e, no painel do líder, edita os dados
-  e retira da avaliação (com "Desfazer"; quem foi retirado
-  e não tinha respondido volta pela lista "líderes retirados"). **Quem já respondeu fica travado**
-  (`ConviteService.travarQuemRespondeu`, 409): retirar tiraria as respostas do resultado e deixaria a
-  empresa "melhorar" a própria nota; correções assim são com o administrador. Cargos e prazo também
-  ficam com o administrador. As mesmas proteções de envio do painel valem aqui (e-mail que voltou ou
-  foi para o spam não sai de novo, nada sai depois do prazo). Cada ação fica na auditoria com o autor
-  `RH · {e-mail}` (`QuemEsta`, pelo atributo que o `RhWebConfig` grava ao reconhecer o cookie).
-- **"Por e-mail" sempre pergunta por onde sai** (`acompanhar/email-rh.ts`), na lista e no painel do
-  líder, e o mesmo modal serve ao **"Lembrar os N que faltam"**:
-  - *Pela plataforma*: a mensagem da situação de cada um (quem começou e parou recebe o lembrete
-    "Falta pouco para terminar", com o botão para continuar; os outros, o convite), com a marca da
-    empresa e a entrega rastreada (`ConviteService.cobrarPeloRh` e `lembrarTodosPeloRh`, em segundo
-    plano no lote). Prévia do e-mail no modal. As travas de sempre: e-mail que voltou ou foi para o
-    spam fica de fora (com "Corrigir o e-mail"), nada sai depois do prazo ou com o envio desligado.
-  - *Pelo e-mail do RH*: Outlook na web, Gmail na web ou o programa do computador (no celular, o app de
-    e-mail primeiro), com destinatário, assunto e mensagem prontos (`mensagens-rh.ts`), mais "Copiar a
-    mensagem". No lote, o e-mail vai para o próprio gestor com os líderes em cópia oculta.
-  - **Registro na linha do tempo:** abrir o e-mail do RH ou o WhatsApp vira "Mensagem pelo e-mail do
-    RH" / "Mensagem pelo WhatsApp do RH", com quem e quando (`CONTATO_EMAIL`, `CONTATO_WHATSAPP`; sem
-    confirmação de envio, e o texto diz isso). Repetir em menos de 10 minutos não duplica.
-- **Resultado do grupo, anônimo:** o RH vê quem acabou de responder, então se a média mudasse a cada
-  resposta uma conta mostraria o índice dessa pessoa (antes 10 com média 50, depois 11 com 52: quem
-  entrou tem 72). Por isso o resultado é uma foto (`resultado_foto`, regra em `RegraDaFoto`, com testes):
-  abre com 3 concluídos e só muda quando chegam pelo menos 3 respostas novas. No fim da avaliação, se só
-  1 ou 2 responderam depois da última foto, eles ficam de fora do resultado final, com aviso. A média
-  geral de referência fica congelada na foto. Cargos e perguntas só aparecem no resultado final (um cargo
-  pode ganhar uma pessoa só entre duas fotos). Os pontos da curva vão em ordem de índice, nunca na
-  ordem de chegada. Limite que continua valendo: se as 3 respostas novas caem todas na mesma faixa, quem
-  sabe quem foram as 3 sabe a faixa delas.
-
-| Método | Caminho                                          | O que faz                                               |
-|--------|--------------------------------------------------|---------------------------------------------------------|
-| GET    | `/api/acompanhar/sessao`                         | Quem está neste aparelho (`{ gestor }`, também pela conta do portal) e o cookie CSRF |
-| POST   | `/api/acompanhar/entrar-com-senha`               | `{ email, senha }`: entra com a conta e já entra no portal; 403 para quem não acompanha empresa (a equipe do painel usa a senha do painel e vê todas) |
-| POST   | `/api/acompanhar/codigo`                         | Entrada antiga por código (a tela não usa mais); 204 sempre (para a equipe do painel, não manda nada) |
-| GET    | `/api/acompanhar/marca/{codigo}`                 | Marca da empresa para a tela de entrada (pública)       |
-| POST   | `/api/acompanhar/entrar`                         | `{ link }` (o "Mandar acesso" do painel) ou o código antigo; 403 para a equipe do painel |
-| POST   | `/api/acompanhar/sair`                           | Sai deste aparelho, no painel e no portal               |
-| GET    | `/api/acompanhar/empresas/{id}`                  | Marca, prazo e participação ao vivo                     |
-| POST   | `/api/acompanhar/empresas/{id}/visita`           | A página abriu (último acesso no painel)                |
-| GET    | `/api/acompanhar/empresas/{id}/lideres/{lider}/linha-do-tempo` | A linha do tempo de um líder (só a participação) |
-| GET    | `/api/acompanhar/empresas/{id}/gestao`           | Cargos, e-mail ligado, quantos sem convite e os retirados |
-| POST   | `/api/acompanhar/empresas/{id}/lideres`          | Cadastra (`{ convites, origem }`, como no painel)       |
-| POST   | `/api/acompanhar/empresas/{id}/lideres/importar` | Lê a planilha para a revisão (multipart `arquivo`)      |
-| GET    | `/api/acompanhar/empresas/{id}/lideres/modelo.xlsx` | A planilha modelo, com os cargos da empresa          |
-| GET    | `/api/acompanhar/empresas/{id}/lideres/email-previa` | O e-mail de convite como o líder recebe (HTML)       |
-| POST   | `/api/acompanhar/empresas/{id}/lideres/enviar`   | Convite para todos que ainda não receberam              |
-| GET    | `/api/acompanhar/empresas/{id}/lideres/{lider}`  | Os dados do líder para editar (`respondeu`)             |
-| PUT    | `/api/acompanhar/empresas/{id}/lideres/{lider}`  | Edita (409 se já respondeu)                             |
-| POST   | `/api/acompanhar/empresas/{id}/lideres/{lider}/enviar` | E-mail da plataforma agora: convite ou lembrete, pela situação (`{ para, tipo }`) |
-| GET    | `/api/acompanhar/empresas/{id}/lideres/{lider}/email-previa` | O e-mail que esse líder receberia (HTML) |
-| POST   | `/api/acompanhar/empresas/{id}/lideres/lembrar`  | Lembrar todos que faltam (`{ convites, lembretes, deFora }`) |
-| POST   | `/api/acompanhar/empresas/{id}/lideres/contato`  | O RH abriu e-mail ou WhatsApp (`{ ids, canal, via }`; 204) |
-| POST   | `/api/acompanhar/empresas/{id}/lideres/{lider}/retirar` | Retira da avaliação (409 se já respondeu)        |
-| POST   | `/api/acompanhar/empresas/{id}/lideres/{lider}/devolver` | Devolve à lista (409 se já respondeu)           |
-| GET    | `/api/acompanhar/empresas/{id}/resultado`        | A foto do resultado (AGUARDANDO, PARCIAL ou FINAL)      |
-| GET    | `/api/acompanhar/empresas/{id}/resultado.pdf`    | O consolidado da foto em PDF                            |
-| GET    | `/api/acompanhar/empresas/{id}/participacao.pdf` | Participação em PDF (também `.xlsx`)                    |
+- **Saiu em 21/12/2026 (decisão do dono):** o Portal do Gestor, a página do RH (`/portal-gestor`, o antigo
+  `/acompanhar` e a API `/api/acompanhar`), com a entrada, a participação ao vivo e a gestão dos líderes pelo RH;
+  o "Mandar acesso" e o bloco "Acompanhamento ao vivo" do painel (`/api/admin/empresas/{id}/acesso-rh`); a conta
+  no Portal do Líder só por ser gestor; e a imagem do topo da empresa. A V51 apagou as tabelas `rh_codigo`,
+  `rh_acesso` e `rh_atividade`. O pacote `rh/` do backend acabou: o que o painel usa foi para `admin/`, com os
+  mesmos nomes. No front, o que restou de `acompanhar/` foi para `admin/` (`desenvolvimento/`,
+  `resultado/resultado-rh.ts`, `dados-rh.ts` e `cartoes-rh.css`).
+- **Desde 21/12/2026, os links antigos** (`/portal-gestor/...` e `/acompanhar/...`) caem na página não encontrada,
+  sem aviso nem redirecionamento.
+- **O histórico ficou:** as ações do gestor na linha do tempo de cada líder (autor `RH · {e-mail}`, eventos
+  `CONTATO_EMAIL` e `CONTATO_WHATSAPP`) e os e-mails `ACESSO_RH` já enviados. Nada novo sai assim.
 
 ### Desenvolvimento dos líderes (os componentes da aba)
 
-> **Desde 19/12/2026 a aba saiu do Portal do Gestor:** o gestor não vê mais o uso do Portal do Líder, e as rotas
-> `/api/acompanhar/empresas/{id}/desenvolvimento...` e `/indicacoes` foram apagadas (`?aba=desenvolvimento` volta
-> para a Participação). Os componentes de `acompanhar/desenvolvimento/` seguem vivos para a aba Desenvolvimento do
-> painel do administrador (ver **Desenvolvimento no painel**); o que abaixo fala do gestor descreve o desenho antigo.
-
-A terceira aba do Portal do Gestor (`?aba=desenvolvimento`) mostra como os líderes da empresa se
-desenvolvem no Portal do Líder. **O uso do portal é de verdade** (o que o player mede, ver **O uso de
-verdade**, abaixo). Ainda são de exemplo, sempre com o selo "Exemplo": Metas e PDI, Engajamento, Impacto,
-o plano indicado pelo diagnóstico, o novo diagnóstico, as abas PDI, Competências e Conquistas do líder e
-o copiloto (escrito por regras a partir dos números da aba). A aba e o catálogo do portal só carregam
-quando ela abre (`@defer`). Pasta `acompanhar/desenvolvimento/`:
+Os componentes do **Desenvolvimento** do painel (ver **Desenvolvimento no painel**), que mostra como os líderes se
+desenvolvem no Portal do Líder. Nenhum gestor vê o uso do portal desde 19/12/2026, e os componentes saíram de
+`acompanhar/desenvolvimento/` para `admin/desenvolvimento/` em 21/12/2026, com o Portal do Gestor. **O uso do portal
+é de verdade** (o que o player mede, ver **O uso de verdade**, abaixo); só o plano indicado pelo diagnóstico e o
+novo diagnóstico ainda saem de um sorteio fixo por líder. Na pasta:
 
 - `uso-real.ts`: a evolução de cada líder a partir do uso do servidor (minutos por dia, as 12 semanas, a
   situação, as trilhas e palestras, o horário, o risco de parar) e as contas de Conteúdos.
 - `dados-exemplo.ts` (os tipos e as somas do time; o sorteio fixo por líder só preenche o plano e o novo
-  diagnóstico), `dados-lider.ts` (competências, avaliações, desafio, PDI, pesquisa, mentorias,
-  obrigatórias, pontos e medalhas, de exemplo), `dados-time.ts` (as somas do time e as datas, sempre em
-  volta de hoje) e `copiloto.ts` (o resumo, as próximas ações e as perguntas).
-- `dados-da-aba.ts`: o estado compartilhado da aba (o uso lido do servidor, filtro, seções, folhas abertas,
-  escolhas do gestor). `mensagens-portal.ts`: as mensagens prontas e as indicações (`IndicacoesRh`).
-- `escolhas-rh.ts`: o que o gestor escolhe nas partes de exemplo (regras dos lembretes, meta, obrigatórias,
-  ações do PDI, check-ins, desafios validados), guardado neste aparelho por empresa.
+  diagnóstico), `dados-lider.ts` (o horário de estudo, os pontos e o risco de parar; o horário e o risco vêm do
+  uso de verdade), `dados-time.ts` (as somas do grupo e as datas, sempre em volta de hoje) e `copiloto.ts` (as
+  seções, o resumo, as próximas ações e as perguntas).
+- `dados-da-aba.ts`: o estado compartilhado da aba (o uso lido do servidor, filtro, seções, folhas abertas).
+  `mensagens-portal.ts`: as mensagens prontas e as indicações (`IndicacoesRh`).
 
 Seis seções (`?secao=`), numa barra presa embaixo do cabeçalho, com um filtro de período (7, 30 ou 90
-dias) e de cargo que vale para todas:
+dias) e de cargo que vale para as três primeiras. Metas e PDI, Engajamento e Impacto eram de exemplo e saíram em
+19/12/2026: um link antigo para elas abre a visão geral (e `?secao=store` abre a Loja).
 
 - **Visão geral:** o copiloto (o mês em três frases, as próximas ações da mais urgente, cada uma com o
-  botão, e perguntas prontas), a janela escura do portal (quem entrou no período, horas com a variação,
+  botão, e perguntas prontas) e a janela escura do portal (quem entrou no período, horas com a variação,
   conteúdos concluídos e o funil: responderam, criaram o acesso, assistiram a alguma aula, concluíram um
-  conteúdo e, de exemplo, refizeram o diagnóstico) e um atalho com o número de cada seção.
+  conteúdo e, de exemplo, refizeram o diagnóstico).
 - **Líderes:** cada líder com a situação, as 12 semanas, o tempo no período, o plano (exemplo) e o sinal
   "Pode parar" quando o risco é alto. Filtros (precisam de atenção = parou ou desacelerou; podem parar =
   risco alto; sem acesso; em ritmo; acelerando), busca, ordem, planilha e PDF (com Imprimir, Abrir e
   Baixar; ver **O PDF da lista de líderes**). O painel do líder
-  (`?lider=`) tem as ações (lembrar, parabenizar, convidar, indicar, a pauta do 1:1 e o relatório em PDF) e
-  seis abas, cada uma com o seu assunto: **Conteúdos** (de verdade: no topo, o relatório do líder em PDF
+  (`?lider=`) tem as ações (lembrar, parabenizar, convidar, indicar e o relatório em PDF) e
+  cinco abas, cada uma com o seu assunto: a **Ficha do painel** (ver **Desenvolvimento no painel**),
+  **Conteúdos** (de verdade: no topo, o relatório do líder em PDF
   e em Excel, ver **O relatório do líder**; horas, dias no portal, semanas seguidas, os conteúdos em
   andamento e os concluídos, de qualquer categoria (o concluído que ele voltou a ver continua concluído,
-  com a data da primeira vez e "Reviu há…"), quando costuma estudar e os indicados pelo gestor com o
+  com a data da primeira vez e "Reviu há…"), quando costuma estudar e os indicados com o
   andamento), **Avaliações** (de verdade: as notas das avaliações dos módulos, tentativa a tentativa, com
-  PDF e Excel; no painel do administrador, também as respostas; ver **As avaliações dos módulos**), **Ritmo de estudo** ("Ritmo" no celular; de verdade:
+  as respostas, PDF e Excel; ver **As avaliações dos módulos**), **Ritmo de estudo** ("Ritmo" no celular; de verdade:
   o tempo de vídeo por semana, mês, semestre e ano, dia a dia e por horário, com PDF e Excel, ver
-  **O ritmo de estudo**),
-  **PDI** (marcar ações, registrar o check-in, validar o desafio, as obrigatórias), **Competências** (nível
-  contra o esperado, avaliações, pesquisa com a equipe) e **Conquistas** (nível, pontos, ranking, medalhas,
-  mentorias). No painel do administrador, a **Ficha do painel** vem antes delas (ver **Desenvolvimento
-  no painel**).
+  **O ritmo de estudo**) e **Conquistas** (o ranking de verdade num mês: a posição no ranking de todos, os pontos
+  por tipo, a curva do mês, as conquistas e o mês a mês, e os créditos com os pedidos).
 - **Conteúdos** (de verdade): onde os líderes param em cada conteúdo (começaram, concluíram, quantos
   pararam e em qual aula, com 14 dias ou mais sem aula, e a parte que gostou, pelas curtidas do portal), os
   mais assistidos, o que o time assistiu por dimensão, os líderes por semana, os horários de estudo (dia ×
   horário) e onde assistem (celular × computador, a duração média da visita). Cada cartão (e cada um dos
   mais assistidos) abre o **painel do conteúdo** (`?conteudo=`, ver **O painel do conteúdo**).
-- **Metas e PDI** (exemplo): a meta de estudo do mês (o gestor escolhe), as trilhas obrigatórias com prazo (atrasados
-  primeiro; adicionar e tirar, para todos ou um cargo), o PDI de cada líder (90 dias, 70-20-10, check-ins a
-  cada 2 semanas, a pauta do 1:1 a um toque) e o mapa de competências (média do time contra o esperado, as
-  maiores lacunas com a trilha que fecha e a matriz líder × competência).
-- **Engajamento** (exemplo): o ranking do período (só o gestor vê; para os líderes, se ligar, só os vizinhos), níveis e
-  medalhas, as mentorias ao vivo (próxima, agenda, presença e gravação) e os lembretes automáticos (cada regra
-  liga e desliga; a prévia do resumo semanal do gestor). Nada sai daqui enquanto é demonstração.
-- **Impacto** (exemplo): a escada do aprendizado ao resultado, desenhada sobre a subida da curva da carreira:
-  aprenderam (avaliações), aplicaram (desafios práticos com a validação do gestor), a equipe sentiu (pesquisa
-  mensal anônima, média de um líder só com 3 respostas), a carreira andou (novo diagnóstico, só do grupo,
-  abre com 3 que refizeram) e o negócio sentiu (saída das equipes e a comparação com outras empresas).
+- **Ranking:** os líderes no ranking de todos do mês, com o nome de todos (mesmo de quem mostra só as iniciais
+  aos colegas); o mês é o filtro. Abrir um líder abre o painel dele na aba Conquistas, no mesmo mês.
+- **Loja:** os créditos e os pedidos de todos os líderes, desde o início: os números, os itens mais pedidos, cada
+  líder e os pedidos mais recentes, nunca o endereço, a pergunta, a dedicatória ou o destinatário.
+- **Comunidade:** como os líderes usam a comunidade no mês corrente, só com números de grupos de 5 pessoas ou
+  mais ("menos de 5" no lugar dos outros), nunca os textos nem quem participa.
 
 - **Privacidade:** desde 19/12/2026 nenhuma empresa vê o uso do portal: só o painel do administrador vê o uso
-  de cada líder, as notas e as respostas das avaliações dos módulos; o gestor vê o diagnóstico só do grupo. A
+  de cada líder, as notas e as respostas das avaliações dos módulos; o gestor só recebe os e-mails da
+  participação (ver **O gestor da empresa: só os e-mails**). A
   tela de criar acesso, o menu do perfil, a Minha jornada ("Quem vê o quê") e o aviso único da mudança dizem
   isso ao líder.
-- **Ações:** mensagens prontas pelo WhatsApp ou pelo e-mail do gestor (lembrar, parabenizar, convidar,
-  indicar, prazo, mentoria e a pauta do 1:1; vários de uma vez vão em cópia oculta); indicar e tirar a
-  indicação de uma trilha (no servidor: o líder vê no topo do portal); a planilha do time (CSV para o
-  Excel; as colunas de exemplo dizem "(exemplo)") e o resumo do time em PDF (pela impressão); cada líder
+- **Ações:** mensagens prontas pelo WhatsApp ou pelo e-mail de quem está no painel (lembrar, parabenizar,
+  convidar e avisar da indicação, com o texto editável; vários de uma vez vão em cópia oculta no e-mail e um a
+  um no WhatsApp); indicar e tirar a indicação de um conteúdo (no servidor: o líder vê no topo do portal); a
+  planilha do grupo (CSV para o Excel); cada líder
   tem o seu relatório (abaixo). Cada escolha mostra um aviso com "Desfazer". Com uma folha aberta (o painel
-  do líder, a pauta, a mensagem...), o aviso aparece dentro da de cima (`aviso-da-aba.ts`, como popover),
+  do líder, a mensagem...), o aviso aparece dentro da de cima (`aviso-da-aba.ts`, como popover),
   porque a folha deixa a página por baixo e sem toque; nas folhas que sobem do rodapé no celular, ele fica
   no alto da tela, para não cobrir os botões.
 
@@ -764,7 +671,7 @@ dias) e de cargo que vale para todas:
   máximo 120 s por aviso e 3.600 s por hora) e as visitas (`portal_visita`: 30 min sem sinal começam outra).
   Tabelas da `V27`. A aula entrou na `V30`: o tempo gravado antes fica com a aula vazia e conta só no
   conteúdo.
-- **A aba:** `GET /api/admin/todos/desenvolvimento/uso` (`rh/UsoDosLideres`) traz cada líder que respondeu o
+- **A aba:** `GET /api/admin/todos/desenvolvimento/uso` (`admin/UsoDosLideres`) traz cada líder que respondeu o
   diagnóstico (o id é o do convite; nos sem empresa, o número do diagnóstico negativo), a conta do portal pelo e-mail do diagnóstico, os minutos de cada um dos últimos 91 dias,
   as horas por dia, hora e aparelho, os dias com acesso, onde parou em cada conteúdo, as curtidas e as
   indicações. Período, cargo, situação e horários são contas do front.
@@ -774,18 +681,18 @@ dias) e de cargo que vale para todas:
 - **Risco de parar** (`riscoPeloUso`), só de quem tem acesso e não parou: dias sem entrar (7 ou mais),
   queda do tempo no mês (25% ou mais), sequência de semanas quebrada e trilha parada (10 dias ou mais).
   Alto a partir de 60 pontos ("Pode parar"), médio a partir de 30 (só na ficha).
-- **Indicações:** `POST /api/admin/empresas/{id}/indicacoes` (`{ lideres, conteudo }`) e
-  `DELETE .../indicacoes/{lider}/{conteudo}` (`portal/IndicacoesDoPortal`, tabela `portal_indicacao`). Ficam
-  no e-mail do líder, então a indicação espera ele criar a conta; quem indicou fica gravado (as 26 de demonstração
+- **Indicações:** `POST /api/admin/todos/indicacoes` (`{ lideres, conteudo }`) e
+  `DELETE .../indicacoes/{lider}/{conteudo}` (`portal/IndicacoesDoPortal`, tabela `portal_indicacao`, uma por
+  e-mail e conteúdo desde a V50, sem empresa). Ficam no e-mail do líder, então a indicação espera ele criar a conta; quem indicou fica gravado (as 26 de demonstração
   em produção vieram dos gestores, antes de 19/12/2026).
 
 #### O relatório do líder
 
-- **Onde:** no topo da aba Conteúdos do painel do líder ("PDF" e "Baixar Excel", no painel do
-  administrador e no Portal do Gestor) e na ação "Relatório PDF" (só do gestor). Só o uso de verdade: nada
+- **Onde:** no topo da aba Conteúdos do painel do líder ("PDF" e "Baixar Excel") e na ação "Relatório PDF"
+  das ações do líder. Só o uso de verdade: nada
   do diagnóstico do líder nem do que é exemplo. Os dados são os que a aba já tem: o Excel e a impressão
   saem do navegador; o PDF de abrir e de baixar, do servidor, com a página que o navegador montou.
-- **Os dados:** `acompanhar/desenvolvimento/relatorio-do-lider.ts` (`montarRelatorio`) monta uma vez o que
+- **Os dados:** `admin/desenvolvimento/relatorio-do-lider.ts` (`montarRelatorio`) monta uma vez o que
   os dois formatos mostram: situação, risco de parar com os motivos, os números (último acesso, 30 dias
   contra os 30 anteriores, dias com acesso, semanas seguidas, conteúdos concluídos e quando mais assiste),
   **o que fazer agora** (até 5 passos, cada um com a prioridade: Agir já, Esta semana, Quando puder ou
@@ -803,13 +710,13 @@ dias) e de cargo que vale para todas:
     até fechar o painel.
   - **Abrir** (numa aba nova) e **Baixar** (`relatorio-{nome}-{data}.pdf`): o PDF de verdade, gerado no
     servidor. O navegador desenha o relatório fora da tela e manda o HTML, o CSS do componente e as cores
-    do tema (`POST .../desenvolvimento/relatorio.pdf`, do gestor ou do painel). O servidor limpa tudo com o
+    do tema (`POST /api/admin/todos/desenvolvimento/relatorio.pdf`). O servidor limpa tudo com o
     jsoup (`relatorio/HtmlSeguro`: só tags de texto e de tabela, sem link, imagem nem script; CSS sem
     `url(`, `@import` nem `@font-face`), põe as fontes, o papel A4 e o rodapé (`relatorio/PdfDaPagina`) e
     gera pelo motor dos outros PDFs (Chrome em dev, Gotenberg em produção).
   - Ao abrir o menu, o PDF já começa a ser gerado, para Abrir e Baixar saírem na hora. Fica guardado
-    enquanto o relatório não muda (pelo conteúdo, então as atualizações automáticas do Portal do Gestor
-    não o descartam) e por até 5 minutos, para o "gerado às" continuar certo. Abrir com o PDF ainda
+    enquanto o relatório não muda (pelo conteúdo, então reler o uso, ao voltar à aba, por exemplo, não o
+    descarta) e por até 5 minutos, para o "gerado às" continuar certo. Abrir com o PDF ainda
     gerando abre a aba na hora, com "Gerando o relatório…", e o PDF entra quando chega; se o navegador
     bloquear a aba, o PDF baixa, com um aviso.
 - **Excel:** `planilha-do-lider.ts`, gravada sem biblioteca por `compartilhado/xlsx.ts` (zip sem compressão,
@@ -819,10 +726,10 @@ dias) e de cargo que vale para todas:
 
 #### O ritmo de estudo
 
-- **Onde:** a aba **Ritmo de estudo** do painel do líder, no Portal do Gestor e no painel. Só o uso de
+- **Onde:** a aba **Ritmo de estudo** do painel do líder, no painel. Só o uso de
   verdade, do dia em que o líder criou o acesso até hoje (no máximo 3 anos).
-- **Os dados:** `GET .../desenvolvimento/lideres/{lider}/historico` (`/api/acompanhar/empresas/{id}` do
-  gestor, `/api/admin/empresas/{id}` do painel; `rh/UsoDosLideres.historico`, até 1.096 dias): os segundos
+- **Os dados:** `GET /api/admin/todos/desenvolvimento/lideres/{lider}/historico`
+  (`admin/UsoDosLideres.historico`, até 1.096 dias): os segundos
   por dia, hora, aparelho e conteúdo, e as visitas. Só carrega quando a aba abre.
   `historico-do-lider.ts` monta os períodos (semanas de 7 dias que terminam hoje; mês, semestre e ano do
   calendário, no horário de Brasília) e `ritmo-do-lider.ts`, o que a aba mostra.
@@ -848,8 +755,8 @@ dias) e de cargo que vale para todas:
 
 #### As avaliações dos módulos
 
-- **Onde:** a aba **Avaliações** do painel do líder, no Portal do Gestor e no painel. O servidor corrige
-  cada tentativa e guarda as respostas. No Portal do Gestor, só as notas; o líder vê só a nota no fim, sem
+- **Onde:** a aba **Avaliações** do painel do líder, no painel. O servidor corrige
+  cada tentativa e guarda as respostas. O líder vê só a nota no fim, sem
   saber quais acertou ou errou. Só o painel do administrador (o dono da plataforma) vê também as respostas
   de cada tentativa, pergunta a pergunta e com o gabarito, na tela, no PDF e no Excel.
 - **Os dados:** ao terminar a avaliação de um módulo, o portal manda as respostas
@@ -860,12 +767,10 @@ dias) e de cargo que vale para todas:
   retrato da pergunta na hora (o enunciado, as alternativas com a certa e a explicação): se o conteúdo
   mudar depois, o painel mostra o que o líder viu. Tentativas gravadas antes desse retrato ganham o texto de
   hoje na leitura, sem mudar a correção da época. Refazer é outra tentativa; nenhuma é apagada (só com a
-  conta). A aba pede `GET .../desenvolvimento/lideres/{lider}/avaliacoes` quando abre: o do gestor
-  (`/api/acompanhar/empresas/{id}`, `rh/UsoDosLideres.avaliacoes`) traz todas as tentativas, numeradas
-  módulo a módulo, só com a nota, o tempo e o aparelho (um teste garante que nenhuma resposta sai por
-  ali); o do painel (`/api/admin/empresas/{id}`, `rh/UsoDosLideres.avaliacoesNoDetalhe`) traz também as
-  `respostas` de cada tentativa (o enunciado, as alternativas, a marcada, a certa, os segundos e a
-  explicação). `avaliacoes-do-lider.ts` (`montarAvaliacoes`) monta o que a tela, o PDF e o Excel mostram.
+  conta). A aba pede `GET /api/admin/todos/desenvolvimento/lideres/{lider}/avaliacoes` quando abre
+  (`admin/UsoDosLideres.avaliacoesNoDetalhe`): todas as tentativas, numeradas módulo a módulo, com a nota, o
+  tempo, o aparelho e as `respostas` de cada uma (o enunciado, as alternativas, a marcada, a certa, os
+  segundos e a explicação). `avaliacoes-do-lider.ts` (`montarAvaliacoes`) monta o que a tela, o PDF e o Excel mostram.
 - **A nota:** de 0 a 10, com uma casa (acertos × 10 ÷ perguntas), e passa com 7,0. Em cada módulo, a
   **1ª tentativa** (o que o líder sabia ao terminar as aulas) ao lado da **melhor** (se passou), com a
   última e o número de tentativas. Situação: passou de primeira, passou depois de refazer, abaixo de 7,0
@@ -903,8 +808,8 @@ dias) e de cargo que vale para todas:
 
 #### O PDF da lista de líderes
 
-- **Onde:** o botão **PDF** ao lado de **Planilha** na seção **Líderes** ("Cada líder"), no Portal do
-  Gestor e no painel. Abre o mesmo menu dos relatórios de cada líder (**Imprimir**, **Abrir** e
+- **Onde:** o botão **PDF** ao lado de **Planilha** na seção **Líderes** ("Cada líder"), no painel. Abre o
+  mesmo menu dos relatórios de cada líder (**Imprimir**, **Abrir** e
   **Baixar**, `menu-do-pdf.ts`), com "Gerando…" e "Baixado" no botão. Os dois botões têm 48 px.
 - **O que sai:** a lista que está na tela (`relatorio-do-time.ts`): o período, o cargo, o filtro, a busca e
   a ordem viram selos no topo; os números são só de quem está na lista (quantos, quantos entraram no
@@ -915,15 +820,14 @@ dias) e de cargo que vale para todas:
   "Como ler".
 - **Como sai:** o componente A4 `time-impresso.ts` (`impresso-base.css` + `time-impresso.css`), pelo mesmo
   caminho dos outros relatórios (`impressao-do-relatorio.ts` e `pdf-do-relatorio.ts`; Abrir e Baixar pelo
-  `POST .../desenvolvimento/relatorio.pdf` do gestor ou do painel). O arquivo:
+  `POST /api/admin/todos/desenvolvimento/relatorio.pdf`). O arquivo:
   `lideres-{empresa}-{data}.pdf`. A antiga impressão do navegador só com a tabela (`html.imprimindo`)
   saiu.
 
 #### O painel do conteúdo
 
 - **Onde:** na seção **Conteúdos**, cada cartão de "Onde os líderes param" e cada um dos mais assistidos
-  abre o painel do conteúdo, no Portal do Gestor e no painel do administrador (`conteudo-portal-rh.ts`, um
-  `<dialog>` como o painel do líder). O endereço leva `?conteudo={conteúdo}`: abrir empilha no histórico
+  abre o painel do conteúdo (`conteudo-portal-rh.ts`, um `<dialog>` como o painel do líder). O endereço leva `?conteudo={conteúdo}`: abrir empilha no histórico
   (o voltar do navegador fecha) e passar de conteúdo troca sem empilhar. As setas da tela e ← → do
   teclado passam ao anterior e ao próximo, na ordem dos cartões ("3 de 12"); Esc fecha. No celular ocupa a
   tela inteira; do tablet em diante abre no meio, grande; no computador (a partir de 1024 px) se divide em
@@ -945,32 +849,32 @@ dias) e de cargo que vale para todas:
     em andamento; concluíram; não começaram; sem acesso), com filtro por estado, busca e ordem. Tocar abre o
     painel do líder por cima, e as setas dele andam pela lista de onde ele saiu.
   - **Avaliações** (só quando o conteúdo tem): as faixas da melhor nota e cada módulo com a 1ª e a melhor
-    nota. No painel do administrador, também cada pergunta pela 1ª tentativa de cada líder (quantos
-    acertaram e as alternativas, com a certa), com o aviso do gabarito.
-- **Ações** (só o gestor; o painel do administrador só olha): a mais urgente primeiro, cada uma com a
+    nota, e cada pergunta pela 1ª tentativa de cada líder (quantos acertaram e as alternativas, com a
+    certa), com o aviso do gabarito.
+- **Ações** (o painel age por todos os líderes): a mais urgente primeiro, cada uma com a
   mensagem pronta pelo WhatsApp ou pelo e-mail: lembrar quem parou, indicar aos que não começaram (grava a
   indicação, como o Indicar da aba), parabenizar quem concluiu e convidar quem não tem acesso ao portal. A
   aba Líderes filtrada tem a ação da lista.
 - **Os dados:** a aba já tem o andamento de cada líder, as curtidas, as indicações e o tempo dos últimos 91
-  dias. Quando o painel abre, `GET .../desenvolvimento/conteudos/{conteudo}` (`rh/UsoDosLideres.doConteudo`)
-  traz, de cada líder que respondeu, quando começou e a última vez, o tempo no total e em cada aula desde
-  sempre (`portal/UsoNoPortal.noConteudo`) e as tentativas das avaliações, só com a nota. A rota do painel
-  (`/api/admin/empresas/{id}`) traz também as respostas da 1ª tentativa de cada módulo e as perguntas como
-  os líderes viram; a do gestor (`/api/acompanhar/empresas/{id}`) manda `respostas` e `perguntas` nulos. A
+  dias. Quando o painel abre, `GET /api/admin/todos/desenvolvimento/conteudos/{conteudo}`
+  (`admin/UsoDosLideres.doConteudo`) traz, de cada líder que respondeu, quando começou e a última vez, o tempo
+  no total e em cada aula desde sempre (`portal/UsoNoPortal.noConteudo`), as tentativas das avaliações com a
+  nota, as respostas da 1ª tentativa de cada módulo e as perguntas como os líderes viram. Sempre com as
+  respostas: a versão sem elas era só do Portal do Gestor, que saiu em 21/12/2026. A
   resposta fica guardada por 2 minutos. `conteudo-na-equipe.ts` (`painelDoConteudo`) junta tudo, e as
   mesmas contas servem a tela, o PDF e o Excel.
-- **PDF:** o botão do relatório (e a ação "Relatório PDF" do gestor) abre o menu dos outros relatórios
+- **PDF:** o botão do relatório (e a ação "Relatório PDF") abre o menu dos outros relatórios
   (**Imprimir**, **Abrir** e **Baixar**; Abrir e Baixar gerados no servidor pelo
-  `POST .../desenvolvimento/relatorio.pdf`). `relatorio-do-conteudo.ts` (`montarRelatorioDoConteudo`) e
+  `POST /api/admin/todos/desenvolvimento/relatorio.pdf`). `relatorio-do-conteudo.ts` (`montarRelatorioDoConteudo`) e
   `conteudo-impresso.ts` (A4): os números, aula a aula (ou o vídeo), quem parou, cada líder (na tabela, só
   quem começou; quem não começou ou não tem acesso vem só pelo nome, no fim), as avaliações dos módulos, a
-  seção **Pergunta a pergunta · 1ª tentativa** (só no painel, com o aviso do gabarito), semana a semana e o
+  seção **Pergunta a pergunta · 1ª tentativa** (com o aviso do gabarito), semana a semana e o
   "Como ler" (que muda no conteúdo de um vídeo só e sem avaliação). O título de cada seção nunca fica
   sozinho no pé da folha: `.cabeca` em `conteudo-impresso.css` reserva o espaço do cabeçalho da tabela e da
   primeira linha. O arquivo: `conteudo-{nome}-{data}.pdf`.
 - **Excel:** `planilha-do-conteudo.ts`: **Resumo** (o conteúdo, a frase, os números ligados à aba Líderes
   e o "Como ler"), **Aula a aula** (**O vídeo** no conteúdo de um vídeo só), **Líderes**, **Avaliações**
-  (quando há), **Perguntas** (só no painel, com o aviso do gabarito no Resumo) e **Semanas**. O arquivo:
+  (quando há), **Perguntas** (com o aviso do gabarito no Resumo) e **Semanas**. O arquivo:
   `conteudo-{nome}-{data}.xlsx`.
 - **Fora, por decisão:** o comentário opcional ao avaliar o conteúdo no portal e a comparação com o portal
   inteiro (todas as empresas juntas). O prazo nas indicações (o líder vê a data e o painel mostra quem está
@@ -979,7 +883,7 @@ dias) e de cargo que vale para todas:
 #### Dados de teste (só no banco local)
 
 `scripts/dados-de-teste/popular.mjs` cria a empresa **Vale Norte Logística (teste)**
-(`/portal-gestor/valenorte`) com 60 líderes fictícios (`@valenorte.example`, sem WhatsApp de verdade):
+(`/c/valenorte`) com 60 líderes fictícios (`@valenorte.example`, sem WhatsApp de verdade):
 52 responderam, cada um com o diagnóstico, a conta no portal (com senha inutilizável) e 13 semanas de uso
 que terminam ontem (aula a aula, com a aula mais revista de cada conteúdo, como o player grava desde a
 `V30`, e com as tentativas das avaliações dos módulos que terminaram, em `portal_tentativa`:
@@ -1000,9 +904,8 @@ node scripts/dados-de-teste/popular.mjs --sql                          # mostra 
 
 Com `--seu-email`, você entra como um dos líderes: o diagnóstico copia as suas respostas e o gestor deixa
 duas indicações para você. Assista no seu Portal do Líder e o uso aparece na aba (o script não mexe na sua
-conta). A empresa não tem gestor nem prazo, então nenhum e-mail sai para ela. Para ver a aba, entre no
-Portal do Gestor com o e-mail e a senha do painel (a equipe vê todas as empresas) ou abra a empresa no
-painel.
+conta). A empresa não tem gestor nem prazo, então nenhum e-mail sai para ela. Para ver a aba, abra o
+**Desenvolvimento** do painel.
 
 Para ver a **Minha jornada** cheia, o script cria também a **Clara Vasconcelos**, a líder de demonstração
 (além dos 60, com um sorteio à parte: os outros líderes saem iguais com ou sem ela). Ela está no portal há
@@ -1023,14 +926,15 @@ O **Desenvolvimento** do painel (`/administrador/desenvolvimento`, no menu do pa
 lugar que acompanha o uso do Portal do Líder e, desde 20/12/2026, uma tela só com todos os líderes: os das empresas e
 os que vieram sem empresa juntos, para a equipe não precisar entrar empresa por empresa. `DesenvolvimentoRh` mostra
 só as seções de verdade e deixa o painel agir por todos (lembrar, parabenizar, convidar e indicar), com a API em
-`/api/admin/todos` (`rh/AdminTodosController`). Cada líder leva o selo da empresa de onde veio ("Sem empresa", só
-com o contorno, para quem fez pelo link geral; no painel do líder, também a empresa que ele digitou). O filtro
-"Empresa de onde o líder veio" (todas, cada empresa ou sem empresa) fica no endereço (`?empresa=`: o id; `0`: sem
-empresa) junto com `?secao=`, `?lider=` e `?conteudo=`; "De onde eles vêm", na visão geral, conta cada empresa e
-leva ao filtro. Na lista de todos, um e-mail aparece uma vez só, com o diagnóstico concluído mais recente
+`/api/admin/todos` (`admin/AdminTodosController`). **Sem empresa (desde 20/12/2026, V50):** o líder do portal não tem
+mais vínculo com empresa, nem no painel. Saíram o selo da empresa em cada líder, a empresa que ele digitou, o filtro
+"Empresa de onde o líder veio" (`?empresa=`), o "De onde eles vêm" da visão geral, a empresa nos relatórios, PDFs e
+planilhas de cada líder, da lista e de cada conteúdo (o cabeçalho diz só "Portal do Líder") e o filtro de grupo do
+ranking da Loja do painel; a "mediana da empresa" do Ritmo virou "mediana dos líderes". O endereço guarda `?secao=`,
+`?lider=` e `?conteudo=`. Na lista de todos, um e-mail aparece uma vez só, com o diagnóstico concluído mais recente
 (`ParticipacaoService.deTodos`), e a equipe do painel fica de fora; o id do líder é o do convite e, nos sem empresa,
 o número do diagnóstico negativo (`idNaListaDeTodos`). Os endereços antigos (`/administrador/empresas/{id}/desenvolvimento`
-e `/administrador/geral/desenvolvimento`) abrem esta tela já filtrada. No menu do painel, o celular mostra Empresas e
+e `/administrador/geral/desenvolvimento`) abrem esta tela, sem a empresa (o `?empresa=` sai do endereço). No menu do painel, o celular mostra Empresas e
 Desenvolvimento (Diagnóstico Geral, Conteúdos, Loja e Comunidade ficam no menu da conta até caberem).
 As chaves de ranking e de Loja de cada empresa saíram: o ranking é um só para todos e a Loja segue a chave geral.
 Na aba Avaliações de cada líder,
@@ -1038,13 +942,13 @@ o painel recebe também as respostas, pergunta a pergunta (ver **As avaliações
 Na barra das seções, a barra prende logo embaixo do cabeçalho do painel, no celular e no computador (variáveis
 `--secoes-*` em `navegacao.css` e `secoes.css`).
 
-No painel de cada líder vem, antes de "Como o gestor vê", a **Ficha do painel** (`admin/desenvolvimento/`),
+No painel de cada líder, a primeira aba é a **Ficha do painel** (`admin/desenvolvimento/ficha-lider.ts`),
 com dados de verdade, para acompanhar o líder e para a SDR ligar oferecendo o portal quando a empresa não
 compra: WhatsApp, ligar e e-mail; o diagnóstico individual (faixa, pontuação, dimensões, a mais fraca e o
 link para o diagnóstico completo); e o Portal do Líder (conta desde, último acesso, cada conteúdo com a parte
 feita e onde parou, desafio, Minha lista e do que gostou; as notas ficam na aba Avaliações). O gestor nunca vê.
 
-- `GET /api/admin/todos/desenvolvimento` (`rh/FichasDosLideres`) junta os líderes que responderam
+- `GET /api/admin/todos/desenvolvimento` (`admin/FichasDosLideres`) junta os líderes que responderam
   (`ParticipacaoService.responderam`, o mesmo id do líder na aba), a conta ativa do portal pelo e-mail do
   diagnóstico com o estado guardado (`portal/AtividadeNoPortal`) e os nomes dos conteúdos e aulas
   (`CatalogoService.mapa()`). A parte feita conta as aulas antes da atual mais o pedaço visto dela; 100%
@@ -1059,22 +963,22 @@ feita e onde parou, desafio, Minha lista e do que gostou; as notas ficam na aba 
 A reunião com a diretoria da empresa é de quem administra o painel: é ali que o resultado vira a conversa
 sobre o que a empresa pode fazer. Na aba **Resultado** da empresa (`/administrador/empresas/{id}/resultado`),
 o cartão "Reunião com a diretoria" mostra a capa de verdade, "Começar a apresentação", o PDF do painel (com
-as ações) e quem assina as telas (com o link para Sua marca); embaixo vem o mesmo resultado que o gestor vê,
+as ações) e quem assina as telas (com o link para Sua marca); embaixo vem o resultado do grupo,
 com as ações. A apresentação só existe com o resultado aberto (3 respostas ou mais). Pasta
 `admin/apresentacao/` (as telas), `admin/resultado/` (a aba e as notas) e `admin/sua-marca/` (a página da
 marca dona do diagnóstico).
 
-- **O gestor recebe só o diagnóstico.** A página do RH, o PDF do resultado e o PDF anexo ao e-mail final não
-  trazem as ações por faixa nem a ação de cada dimensão (`RelatorioEmpresaDados.semAcoes()`): o plano fica
-  para a reunião. No PDF do gestor, a página das faixas vira "O que cada faixa quer dizer". O painel usa
-  `/api/admin/empresas/{id}/resultado` e `/painel-rh` (com as ações); `relatorio.html?paraGestor=true`
-  mostra a versão do gestor.
+- **A versão sem as ações.** Até 20/12/2026 a página do RH e o PDF do e-mail final traziam o resultado sem as
+  ações por faixa nem a ação de cada dimensão (`RelatorioEmpresaDados.semAcoes()`), com a página das faixas como
+  "O que cada faixa quer dizer". Hoje o gestor não vê o resultado (a equipe envia por fora); o painel usa
+  `/api/admin/empresas/{id}/resultado` e `/painel-rh` (com as ações), e `relatorio.html?paraGestor=true` ainda
+  mostra a versão sem as ações, se a equipe quiser mandar essa.
 - **Visual de sala de conselho:** todas as telas são escuras, no fundo da tinta da empresa misturada com preto,
   com luz suave de um canto e grão de filme. Números grandes, finos e estreitos (Bricolage em peso 300 e
   largura 75%), legendas pequenas em caixa-alta espaçada e linhas finas no lugar de etiquetas e cartões. O
   destaque que a paleta garante legível sobre a tinta (`destaqueSobreTinta`, em `--ap-destaque`) vai na
   curva e nos números de capítulo. Movimento lento e calmo; a foto da capa se move devagar (efeito Ken Burns).
-- **As duas marcas:** a da empresa cliente (logo, foto da entrada e paleta, aplicada só nas telas) e a de quem
+- **As duas marcas:** a da empresa cliente (logo, foto da apresentação e paleta, aplicada só nas telas) e a de quem
   apresenta: a marca dona do diagnóstico, uma só para o painel, configurada na página **Sua marca**
   (`/administrador/sua-marca`, na navegação do painel e no menu da conta). Ali ficam o nome, a logo e o
   site, com a prévia da capa, do rodapé e do encerramento ao lado, mudando enquanto você edita; vale para
@@ -1185,21 +1089,44 @@ digita nome, e-mail ou WhatsApp, e o palco não cria líderes, contatos nem even
 
 ### Portal do Líder
 
-**Um portal só para todos os líderes (desde 19/12/2026).** A comunidade, o ranking e a Loja juntam os líderes de
-todas as empresas e os que vieram sem empresa (migração V46). A empresa de onde o líder veio é a do diagnóstico mais
-recente e aparece ao lado do nome na comunidade (posts, respostas, perfil, busca) e no Top 10, quando o nome está
-ligado; o líder esconde em Meu perfil, "Mostrar minha empresa" (`portal_conta.empresa_visivel`,
-`PUT /api/portal/perfil/empresa`). No Top 10, quem não ligou o nome aparece só como "Líder", sem empresa, e a V46
-zerou `nome_no_ranking` (o público mudou, cada um escolhe de novo). Nenhuma empresa vê o uso do portal: o Portal do
-Gestor ficou só com o diagnóstico (participação e resultado do grupo) e o Desenvolvimento existe só no painel do
+**O portal vem só do diagnóstico individual (desde 20/12/2026, V47).** Quem responde pelo link ou pelo convite de uma
+empresa faz só o diagnóstico: o resultado e o e-mail não convidam para o portal (`PortalService.convite` dá 404 para o
+diagnóstico da empresa) e o código de cadastro só sai para quem concluiu o Diagnóstico do Líder individual, pelo link
+geral (`DiagnosticoRepository.concluiuIndividualComEmail`; até 21/12/2026, também para os gestores). As telas de entrar e de criar acesso
+explicam e levam ao diagnóstico ("Faça o seu diagnóstico para entrar"); a resposta é a mesma para todos, sem revelar
+quem fez o quê. As contas que já existiam continuam entrando, com pontos, pedidos e posts. A faixa, a curva e as
+recomendações do portal vêm só do diagnóstico individual: quem só tem o da empresa vê "Você ainda não tem um
+diagnóstico", com o caminho para fazer o seu. No painel, o Desenvolvimento lista os que vieram sem empresa e, das
+empresas, só quem já tinha conta (`LideresSemEmpresa.comConta`), sem a empresa ao lado; a aba Líderes de cada empresa ficou sem a coluna e o
+filtro do Portal do Líder.
+
+**Um portal só para todos os líderes (desde 19/12/2026).** A comunidade, o ranking e a Loja são um só para todos os
+líderes (migração V46). Desde a V47 ninguém aparece com a empresa ao lado do nome (a V47 apagou
+`portal_conta.empresa_visivel` e o "Mostrar minha empresa" do Meu perfil) e, desde a V50 (20/12/2026, decisão do dono:
+"retirar esse vínculo total"), nem o painel sabe de onde o líder veio: a V50 apagou `comunidade_membro.empresa_id`,
+`loja_pedido.empresa_id` e `portal_indicacao.empresa_id` (as indicações repetidas por e-mail e conteúdo viraram uma,
+a mais recente) e deixou `comunidade = 'aberta'` nas quatro tabelas da comunidade. A empresa continua só no
+diagnóstico da empresa (`diagnostico.empresa_id`, campanhas, convites, gestores). No Top 10 aparecem o primeiro nome e a inicial do sobrenome ("Juliana R."), com o link para o
+perfil do líder na comunidade (`/portal-lider/comunidade/lider/{codigo}`, e a foto dele, quando aceitou os combinados e
+não foi ocultado pela moderação). A chave "Mostrar meu nome no ranking" (Ranking › Sua participação) vem ligada para
+todos desde a V49 (20/12/2026, decisão do dono: "vamos criar essa competitividade"); quem desligar aparece só com as
+iniciais ("J. R."), sem link nem foto. **Ranking do mês e do ano:** o Top 10 troca entre o mês (o que abre) e o ano do
+calendário (de 1º de janeiro a 31 de dezembro, zera na virada; `anual` em `GET /api/portal/ranking`). No empate, fica à
+frente quem chegou antes aos pontos, o que deixa cada posição sem dúvida para as premiações que virão (antes delas: o
+regulamento e o advogado, por causa da Lei 5.768/71 e da guelta). **Créditos só na Loja (desde 20/12/2026):** o Ranking
+não mostra mais o saldo, o "+N no mês" nem os itens perto do saldo, para não misturar a competição com a moeda (`GET
+/api/portal/ranking` não manda mais `creditos`); o "Como funciona" do Ranking só lembra que cada 10 pontos viram 1
+crédito e que o saldo fica na Loja. No "Seu saldo" da Loja, a escada dos itens aparece mesmo com os pedidos fechados
+(antes só com eles abertos), para o "perto do seu saldo" que saiu do Ranking não sumir. Nenhuma empresa vê o uso do portal: o gestor
+só recebe os e-mails da participação no diagnóstico (o resultado do grupo a equipe envia por fora, desde 20/12/2026) e o Desenvolvimento existe só no painel do
 administrador (uma tela só com todos os líderes), que vê e age por todos os líderes (lembrar, parabenizar, convidar e indicar). As indicações aparecem
 como "Indicados para você". A comunidade é uma só (`comunidade = 'aberta'`, `RegrasDaComunidade.ABERTA`, título
-"Comunidade do Portal do Líder"); `comunidade_membro.empresa_id` guarda de onde o líder veio e acompanha a empresa a
-cada acesso. As regras e o Escrever lembram que salários, reajustes, benefícios e planos da empresa ficam fora (há
-líderes de várias empresas lendo). O ranking é um só (`PontoPortalRepository.colocados`), sem gestores de nenhuma
-empresa e sem a equipe; as chaves de ranking e de Loja de cada empresa saíram (`empresa.ranking_ligado` e
+"Comunidade do Portal do Líder"). As regras e o Escrever lembram que salários, reajustes, benefícios e planos da empresa ficam fora (há
+líderes de várias empresas lendo). O ranking é um só (`PontoPortalRepository.colocados`), sem a equipe (desde
+21/12/2026, estar na lista de gestores de uma empresa não tira ninguém); as chaves de ranking e de Loja de cada empresa saíram (`empresa.ranking_ligado` e
 `empresa.trocas_ligadas` apagadas): a Loja segue só a chave geral. Na primeira visita depois da mudança, o líder vê
-uma vez o aviso "Agora o portal junta os líderes de todas as empresas" (chave `portal-unico` no estado da conta).
+uma vez o aviso "Seu nome agora aparece no ranking" (chave `ranking-com-nome` no estado da conta, desde 20/12/2026;
+antes era "Agora o portal junta os líderes de todas as empresas", chave `portal-unico`).
 
 A plataforma de desenvolvimento para quem fez o diagnóstico, com as trilhas e palestras da Alê Prates e
 de mentores, no formato de streaming, em `/portal-lider`. Os conteúdos vêm do painel (ver **Conteúdos do
@@ -1208,8 +1135,9 @@ liberados. O catálogo de exemplo (`portal/catalogo-exemplo.ts`, mentores fictí
 só serve para entrar no painel como rascunho. O desktop veio primeiro; o celular é a próxima etapa (as
 telas de entrada, o player e a avaliação já nasceram para o celular).
 
-- **Quem tem acesso:** o e-mail de quem concluiu um diagnóstico, dos gestores das empresas (a lista que
-  recebe os relatórios) e da equipe do painel. É a mesma conta do Portal do Gestor (conta única).
+- **Quem tem acesso:** o e-mail de quem concluiu o diagnóstico individual (desde a V47; o da empresa não abre o
+  portal, mas as contas que já existiam continuam) e da equipe do painel. Os papéis da conta são só `LIDER` e
+  `EQUIPE`: desde 21/12/2026 o gestor não abre conta só por ser gestor.
 - **A equipe do painel** (os usuários ativos de Usuários) entra com o e-mail e a senha do painel, sem
   criar acesso: a conta do portal nasce no primeiro acesso, com o nome do painel e uma senha aleatória
   que não vale para nada. Para ela vale só a senha do painel (uma conta do portal criada antes passa a
@@ -1221,7 +1149,9 @@ telas de entrada, o player e a avaliação já nasceram para o celular).
   código respondem 409. Os erros de senha no portal contam no mesmo e-mail do freio do painel
   (`ProtecaoLogin`: 5 por e-mail, somando as duas portas); o IP do portal tem o freio do próprio
   portal, para líderes na mesma rede não travarem o painel. A conferência é uma só, do mesmo custo,
-  para quem é e para quem não é da equipe. O menu da conta do painel tem "Abrir o Portal do Líder".
+  para quem é e para quem não é da equipe. O menu da conta do painel tem "Abrir o Portal do Líder". Ela entra
+  direto, sem escolher empresa: a comunidade, o ranking e a Loja são um só para todos (a tela "Qual empresa você
+  quer ver?" da V40 e a faixa "Você está vendo" saíram na V48, em 20/12/2026; `/portal-lider/ver-como` leva ao início).
 - **Contas** (`portal/`, tabelas `portal_conta`, `portal_codigo`, `portal_acesso` e `portal_estado`):
   - **Criar acesso** (`/portal-lider/criar-acesso`): nome, e-mail e senha (8 caracteres ou mais),
     confirmados com um código de 6 números no e-mail (vale 10 minutos, 5 tentativas, uma vez; o hash
@@ -1229,7 +1159,7 @@ telas de entrada, o player e a avaliação já nasceram para o celular).
     é avisado e vai para Entrar.
   - **Entrar** (`/portal-lider/entrar`) e **Esqueci a senha** (`/portal-lider/esqueci-a-senha`: o código
     e a senha nova; trocar a senha derruba as sessões dos outros aparelhos).
-  - **Sessão:** cookie `ACESSO_PORTAL` HttpOnly em `/api` (vale também no Portal do Gestor), 30 dias
+  - **Sessão:** cookie `ACESSO_PORTAL` HttpOnly em `/api`, 30 dias
     desde o último uso, com o hash do token no banco. Limites: 3 códigos por e-mail e 10 por IP, e
     5 erros por e-mail e 20 por IP, a cada 15 minutos. O e-mail ou a senha errados têm a mesma resposta
     (e o mesmo tempo) para conta que existe e que não existe.
@@ -1245,8 +1175,8 @@ telas de entrada, o player e a avaliação já nasceram para o celular).
   o destaque e as fileiras ("Indicados para quem está no platô", "Porque o seu diagnóstico mostrou:
   Direção") e o "Indicado para você" dos títulos. A fileira da dimensão junta os conteúdos dos temas que o
   painel ligou a ela (aba Temas), pelo código da dimensão (`dimensaoFracaCodigo`), que não muda quando o
-  nome muda. Sem nenhum tema ligado à dimensão, a fileira não aparece. Quem não fez o diagnóstico (o
-  gestor, a equipe) vê primeiro "Para quem lidera líderes".
+  nome muda. Sem nenhum tema ligado à dimensão, a fileira não aparece. Quem não fez o diagnóstico (a
+  equipe do painel) vê primeiro "Para quem lidera líderes".
 - **Indicados para você:** os conteúdos que o painel indicou (aba Desenvolvimento; os antigos, dos gestores) abrem o Início,
   antes de qualquer fileira, sem os que a pessoa já concluiu (o campo `indicados` da pessoa na sessão).
 - **O uso é medido** para a aba Desenvolvimento do painel (`portal/uso-do-portal.ts`): só o tempo com o
@@ -1259,7 +1189,8 @@ telas de entrada, o player e a avaliação já nasceram para o celular).
   (guardado na conta), e a mesma frase fica no menu do perfil.
 - **Convites:** o fim do resultado (`/resultado/{id}`) tem a chamada "Continue no Portal do Líder"
   (`/portal-lider/criar-acesso?diagnostico={id}`, com o nome e o e-mail já preenchidos; quem já tem conta
-  vê "Entrar no portal"), e o e-mail do diagnóstico traz o mesmo convite.
+  vê "Entrar no portal"), e o e-mail do diagnóstico traz o mesmo convite. Só no diagnóstico individual: o da empresa
+  termina sem convite.
 - **Páginas:** Início, uma por categoria (`/portal-lider/{slug}`: Trilhas, Palestras…, com seletor de temas), Em alta, Minha jornada
   (ver **Minha jornada**, logo abaixo), Navegar por
   tema (filtros na URL: `?tema=`, `?categoria=`, `?ordem=`), Mentores (`/mentores` e
@@ -1389,8 +1320,8 @@ telas de entrada, o player e a avaliação já nasceram para o celular).
     valendo para os colegas. Até a nota chegar, a tentativa fica guardada na aba do navegador
     (`tentativas-do-portal.ts`): se a rede cair ou a sessão vencer, vai de novo com a mesma chave;
   - a última nota fica na conta (nos detalhes do conteúdo e no player), com o Refazer e o caminho para o
-    próximo módulo; o gestor vê a nota de cada tentativa na aba Avaliações do painel do líder, e só o
-    painel do administrador vê também as respostas;
+    próximo módulo; só o painel do administrador vê a nota de cada tentativa e as respostas, na aba
+    Avaliações do painel do líder;
   - no último módulo, o desafio prático aparece no resultado;
   - no celular, o botão fica no pé da tela, perto do polegar.
 - **Identidade:** a experiência segue o padrão dos serviços de streaming, com a marca da Alê Prates:
@@ -1407,7 +1338,7 @@ telas de entrada, o player e a avaliação já nasceram para o celular).
 
 | Método | Caminho                          | O que faz                                                          |
 |--------|----------------------------------|--------------------------------------------------------------------|
-| GET    | `/api/portal/sessao`             | Quem está conectado (`{ pessoa }`: papéis, faixa, dimensão mais fraca com o nome e o código, empresas, a empresa de onde veio e os conteúdos indicados para ela) e o cookie CSRF |
+| GET    | `/api/portal/sessao`             | Quem está conectado (`{ pessoa }`: papéis, faixa e dimensão mais fraca do diagnóstico individual com o nome e o código, as empresas que acompanha e os conteúdos indicados para ela) e o cookie CSRF |
 | POST   | `/api/portal/codigo`             | Manda o código (`{ email, finalidade: CADASTRO \| SENHA }`); 204, 409 se a conta já existe; para a equipe do painel, o e-mail que explica que ela entra com a senha do painel |
 | POST   | `/api/portal/cadastro`           | `{ email, codigo, senha, nome }`: cria a conta e já entra (409 para a equipe do painel) |
 | POST   | `/api/portal/entrar`             | `{ email, senha }` (a equipe do painel usa a senha do painel; a conta nasce no primeiro acesso) |
@@ -1502,7 +1433,7 @@ de detalhe; no computador, os cartões lado a lado. Os chips filtram só as cole
   saem quando configurados.
 - **A prévia do link** (`/certificado/{código}` servido pelo backend, `PaginaDoLink`): "Certificado:
   {conteúdo}" e "{nome} concluiu {conteúdo} no Portal do Líder em {data}" no WhatsApp e no LinkedIn.
-- **O gestor** vê, na ficha de cada líder (aba Conteúdos), "· certificado" nos concluídos que deram
+- **O painel** vê, na ficha de cada líder (aba Conteúdos), "· certificado" nos concluídos que deram
   certificado e quantos são (`certificados` em `UsoDoLider`). Só isso: o PDF e o link ficam com o líder.
 - **Freio** (`ProtecaoCertificados`): 300 consultas e 40 PDFs por IP a cada 10 minutos; depois, 429.
 - **Configuração** (`app.certificado`, ver **Deploy no Railway**): o emissor (padrão "Alê Prates"), o CNPJ,

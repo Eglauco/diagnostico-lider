@@ -27,7 +27,7 @@ export class ResultadoPagina {
   protected readonly resultado = httpResource<Resultado>(() => `/api/public/diagnosticos/${this.id()}/resultado`);
   /** O convite do Portal do Líder: o e-mail deste diagnóstico e se ele já tem conta (aí o botão só entra). */
   protected readonly convite = httpResource<ConviteDoPortal>(() =>
-    this.resultado.hasValue() ? `/api/portal/convite/${encodeURIComponent(this.id())}` : undefined,
+    this.resultado.hasValue() && !this.resultado.value().empresa ? `/api/portal/convite/${encodeURIComponent(this.id())}` : undefined,
   );
   protected readonly faixa = computed(() => {
     const r = this.resultado.value();

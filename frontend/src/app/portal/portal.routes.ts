@@ -3,7 +3,7 @@ import { inject, Injector } from '@angular/core';
 import { ResolveFn, Routes } from '@angular/router';
 
 import { CatalogoDoPortal } from './catalogo-do-portal';
-import { comCatalogo, comVisao, exigeConta, semConta, soEquipe } from './conta/guardas';
+import { comCatalogo, exigeConta, semConta } from './conta/guardas';
 import { carregarImagem } from './imagens';
 
 const acesso = () => import('./conta/acesso-pagina').then((m) => m.AcessoPagina);
@@ -52,10 +52,10 @@ const tituloDaCategoria: ResolveFn<string> = (rota) => {
 };
 
 /**
- * Portal do Líder: /portal-lider, só para quem tem conta (quem concluiu o diagnóstico, os gestores
- * que acompanham a avaliação e a equipe do painel). Entrar, criar o acesso e trocar a senha ficam de
+ * Portal do Líder: /portal-lider, só para quem tem conta (quem concluiu o diagnóstico individual e a equipe do
+ * painel). Entrar, criar o acesso e trocar a senha ficam de
  * fora do layout; o player (tela cheia) e a avaliação dos módulos também, sem o cabeçalho, e o link
- * de parar o resumo semanal (sem conta). A equipe do painel escolhe antes a empresa que quer ver (ver-como). As
+ * de parar o resumo semanal (sem conta). A equipe do painel entra direto, como os líderes (o portal é um só). As
  * outras páginas dividem o cabeçalho, o rodapé e a janela de detalhes (?t=). Todas com conta leem o
  * catálogo publicado antes de abrir (comCatalogo).
  */
@@ -91,28 +91,23 @@ export const ROTAS_PORTAL: Routes = [
         title: 'Resumo semanal · Portal do Líder',
         loadComponent: () => import('./avisos/descadastro-pagina').then((m) => m.DescadastroPagina),
       },
-      // A equipe do painel escolhe a empresa que quer ver (logo depois de entrar, e no "Trocar" do alto do portal).
-      {
-        path: 'ver-como',
-        title: 'Escolher a empresa · Portal do Líder',
-        canActivate: [exigeConta, soEquipe],
-        loadComponent: () => import('./conta/ver-como-pagina').then((m) => m.VerComoPagina),
-      },
+      // A escolha da empresa da equipe saiu em 20/12/2026 (o portal é um só): o endereço antigo leva ao início.
+      { path: 'ver-como', redirectTo: '/portal-lider' },
       {
         path: 'assistir/:id',
         title: 'Assistir · Portal do Líder',
-        canActivate: [exigeConta, comVisao, comCatalogo],
+        canActivate: [exigeConta, comCatalogo],
         loadComponent: () => import('./player/player-pagina').then((m) => m.PlayerPagina),
       },
       {
         path: 'avaliacao/:id/:modulo',
         title: 'Avaliação · Portal do Líder',
-        canActivate: [exigeConta, comVisao, comCatalogo],
+        canActivate: [exigeConta, comCatalogo],
         loadComponent: () => import('./prova/prova-pagina').then((m) => m.ProvaPagina),
       },
       {
         path: '',
-        canActivate: [exigeConta, comVisao, comCatalogo],
+        canActivate: [exigeConta, comCatalogo],
         loadComponent: () => import('./portal-layout').then((m) => m.PortalLayout),
         children: [
           {

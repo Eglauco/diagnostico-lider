@@ -38,8 +38,8 @@ import br.com.diagnosticolider.portal.PortalService;
 
 /**
  * A Comunidade do Portal do Líder (/api/portal/comunidade). O líder lê e escreve na comunidade dele; a equipe do
- * painel só lê e escolhe a comunidade pelo ?comunidade= ("empresa-12" ou "aberta", o padrão), que para o líder não
- * vale. Os erros trazem o texto em "mensagem" (e em "detail").
+ * painel só lê. O ?comunidade= das telas antigas não escolhe mais nada (a comunidade é uma só, "aberta"). Os erros
+ * trazem o texto em "mensagem" (e em "detail").
  */
 @RestController
 @RequestMapping("/api/portal/comunidade")

@@ -61,7 +61,7 @@ function perguntas(n: number): string {
             Responda no seu tempo: quem perguntou recebe o aviso quando a resposta sair.
           </p>
           <p class="ajuda mt-1">
-            Cada resposta fica guardada na aula, sem o nome e sem a empresa de quem perguntou.
+            Cada resposta fica guardada na aula, sem o nome de quem perguntou.
           </p>
         </div>
 

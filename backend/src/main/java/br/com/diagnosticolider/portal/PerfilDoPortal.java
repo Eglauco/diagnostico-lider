@@ -9,7 +9,6 @@ import java.util.regex.Pattern;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,11 +45,9 @@ public class PerfilDoPortal {
 
 	/**
 	 * O perfil na página. whatsapp: formatado, "(11) 98765-4321", ou vazio. whatsappSugerido: o número
-	 * veio do diagnóstico e ainda não foi salvo aqui. foto: nula sem foto. empresa: a empresa de onde o líder
-	 * veio (nula: sem empresa); empresaVisivel: ele a mostra na comunidade e no ranking.
+	 * veio do diagnóstico individual e ainda não foi salvo aqui. foto: nula sem foto.
 	 */
-	public record Perfil(String nome, String email, String whatsapp, boolean whatsappSugerido, Foto foto, String empresa,
-			boolean empresaVisivel) {
+	public record Perfil(String nome, String email, String whatsapp, boolean whatsappSugerido, Foto foto) {
 	}
 
 	/** Os endereços da foto: a pequena (o topo do portal) e a grande (a página do perfil). */
@@ -67,32 +64,20 @@ public class PerfilDoPortal {
 
 	private final Armazenamento armazenamento;
 
-	private final ApplicationEventPublisher eventos;
-
-	PerfilDoPortal(ContaPortalRepository contas, DiagnosticoRepository diagnosticos, Armazenamento armazenamento,
-			ApplicationEventPublisher eventos) {
+	PerfilDoPortal(ContaPortalRepository contas, DiagnosticoRepository diagnosticos, Armazenamento armazenamento) {
 		this.contas = contas;
 		this.diagnosticos = diagnosticos;
 		this.armazenamento = armazenamento;
-		this.eventos = eventos;
 	}
 
 	@Transactional(readOnly = true)
 	public Perfil perfil(PortalService.Pessoa pessoa) {
-		return perfilDa(conta(pessoa), pessoa);
-	}
-
-	/** Mostrar (ou esconder) a empresa de onde veio, na comunidade e no ranking. */
-	@Transactional
-	public Salvo mostrarEmpresa(PortalService.Pessoa pessoa, boolean mostrar) {
-		ContaPortal conta = conta(pessoa);
-		conta.mostrarEmpresa(mostrar);
-		return salvo(pessoa, conta);
+		return perfilDa(conta(pessoa));
 	}
 
 	/**
-	 * O nome e o WhatsApp (que pode ficar vazio). Um número novo vale também nos cadastros da pessoa nas
-	 * empresas (WhatsappDoLiderTrocado), na mesma transação.
+	 * O nome e o WhatsApp (que pode ficar vazio). O número fica só na conta do portal: o cadastro do líder nas empresas
+	 * não guarda WhatsApp (o diagnóstico da empresa é separado do portal).
 	 */
 	@Transactional
 	public Salvo salvarDados(PortalService.Pessoa pessoa, String nomeBruto, String whatsappBruto) {
@@ -109,12 +94,8 @@ public class PerfilDoPortal {
 		});
 		String digitos = Telefones.digitos(whatsapp);
 		ContaPortal conta = conta(pessoa);
-		String antes = conta.getWhatsapp();
 		conta.mudarNome(nome);
 		conta.definirWhatsapp(digitos);
-		if (!digitos.isEmpty() && !digitos.equals(antes)) {
-			eventos.publishEvent(new WhatsappDoLiderTrocado(conta.getEmail(), digitos));
-		}
 		return salvo(pessoa, conta);
 	}
 
@@ -198,23 +179,26 @@ public class PerfilDoPortal {
 	}
 
 	private Salvo salvo(PortalService.Pessoa pessoa, ContaPortal conta) {
-		return new Salvo(perfilDa(conta, pessoa), pessoa.comPerfil(conta.getNome(), conta.getFoto()));
+		return new Salvo(perfilDa(conta), pessoa.comPerfil(conta.getNome(), conta.getFoto()));
 	}
 
-	private Perfil perfilDa(ContaPortal conta, PortalService.Pessoa pessoa) {
+	private Perfil perfilDa(ContaPortal conta) {
 		String salvo = conta.getWhatsapp();
 		String whatsapp = salvo != null ? salvo : sugestao(conta.getEmail());
 		Foto foto = conta.getFoto() == null ? null
 				: new Foto(endereco(conta.getFoto(), LARGURAS_DA_FOTO.getFirst()), endereco(conta.getFoto(), LARGURAS_DA_FOTO.getLast()));
-		String empresa = pessoa.empresaDoLider() == null || pessoa.empresaDoLider().isBlank() ? null : pessoa.empresaDoLider();
 		return new Perfil(conta.getNome(), conta.getEmail(), Telefones.formatar(whatsapp), salvo == null && !whatsapp.isEmpty(),
-				foto, empresa, conta.isEmpresaVisivel());
+				foto);
 	}
 
-	/** Enquanto a pessoa não salva o perfil: o WhatsApp do diagnóstico mais recente (o que ela digitou). */
+	/**
+	 * Enquanto a pessoa não salva o perfil: o WhatsApp do diagnóstico individual mais recente (o que ela digitou no link
+	 * geral). O da empresa não conta: lá não se pede WhatsApp.
+	 */
 	private String sugestao(String email) {
 		return diagnosticos.concluidosDoEmail(email)
 			.stream()
+			.filter(d -> d.getEmpresa() == null)
 			.findFirst()
 			.map(d -> Telefones.digitos(d.getRespondente().getWhatsapp()))
 			.filter(d -> !d.isEmpty() && Telefones.problema(d).isEmpty())

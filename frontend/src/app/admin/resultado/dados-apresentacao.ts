@@ -1,7 +1,7 @@
 import { httpResource } from '@angular/common/http';
 import { computed, inject, linkedSignal, resource } from '@angular/core';
 
-import { PainelRh, ResultadoRh } from '../../acompanhar/rh-api';
+import { PainelRh, ResultadoRh } from '../dados-rh';
 import { modoDaLogo } from '../../compartilhado/logo-no-escuro';
 import { SessaoPainel } from '../acesso/sessao';
 import { API_ADMIN } from '../admin-modelos';
@@ -9,7 +9,7 @@ import { Apresentador, ModosLogo, montarRoteiro } from '../apresentacao/roteiro'
 
 /**
  * O que a aba Resultado e a janela das notas carregam: o resultado do grupo com as ações, o topo
- * da página do RH (marca, prazo e participação), a marca dona do diagnóstico, como cada logo vai
+ * da empresa (marca, prazo e participação), a marca dona do diagnóstico, como cada logo vai
  * sobre o fundo escuro e quem está logado (o contato do encerramento). Chame num contexto de
  * injeção (inicializador de campo de um componente).
  */

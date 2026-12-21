@@ -31,7 +31,7 @@ export function revendo(p: Progresso): boolean {
 
 const NOTA = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
-/** A nota de 0 a 10, com uma casa e vírgula ("7,5"), como a empresa vê no painel. */
+/** A nota de 0 a 10, com uma casa e vírgula ("7,5"), como o painel mostra. */
 export function notaDe(acertos: number, total: number): string {
   return NOTA.format(total > 0 ? Math.round((acertos * 100) / total) / 10 : 0);
 }
@@ -75,7 +75,7 @@ interface Guardado {
   lembretes: string[];
   /** As avaliações dos módulos: "titulo:numero do módulo" → resultado. */
   provas: Record<string, Prova>;
-  /** Os avisos que a pessoa já fechou ("uso": o de que a empresa acompanha o uso do portal). */
+  /** Os avisos que a pessoa já fechou (os ids, como "ranking-com-nome"). */
   avisos: string[];
   jornada: PreferenciasDaJornada;
 }

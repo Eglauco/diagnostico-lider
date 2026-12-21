@@ -645,7 +645,8 @@ async function mais() {
     const id = sql(`insert into diagnostico (id, revisao, campanha_id, versao_id, empresa_id, nome, email, whatsapp, empresa_informada, status,
         pontuacao, faixa_id, status_email, email_enviado_em, consentimento_em, iniciado_em, concluido_em, cargo_id, cargo_outro,
         cargo_outro_nome, tempo_cargo)
-      select gen_random_uuid(), 0, d.campanha_id, d.versao_id, d.empresa_id, '${esc(n.nome)}', '${n.email}', '${whats}', d.empresa_informada,
+      select gen_random_uuid(), 0, d.campanha_id, d.versao_id, d.empresa_id, '${esc(n.nome)}', '${n.email}',
+        case when d.empresa_id is null then '${whats}' end, d.empresa_informada,
         'CONCLUIDO', d.pontuacao, d.faixa_id, d.status_email, case when d.email_enviado_em is null then null else ${quando} + interval '1 minute' end,
         ${quando} - interval '14 minutes', ${quando} - interval '12 minutes', ${quando},
         ${n.cargo ? n.cargo : 'd.cargo_id'}, ${n.cargo ? 'false' : 'd.cargo_outro'},
@@ -658,9 +659,9 @@ async function mais() {
         select '${id}', dimensao_id, pontuacao from diagnostico_dimensao where diagnostico_id = '${modelo}';`);
     if (n.cargo) {
       const token = Array.from({ length: 12 }, () => 'abcdefghjkmnpqrstuvwxyzABCDEFGHJKMNPQRSTUVWXYZ23456789'[randomInt(54)]).join('');
-      feito.convites.push(sql(`insert into convite (campanha_id, token, nome, email, whatsapp, cargo_id, cargo_outro, criado_em, enviado_em, envios,
+      feito.convites.push(sql(`insert into convite (campanha_id, token, nome, email, cargo_id, cargo_outro, criado_em, enviado_em, envios,
           primeiro_acesso_em, ultimo_acesso_em, acessos, diagnostico_id, origem)
-        select d.campanha_id, '${token}', '${esc(n.nome)}', '${n.email}', '${whats}', ${n.cargo}, false, ${quando} - interval '3 days',
+        select d.campanha_id, '${token}', '${esc(n.nome)}', '${n.email}', ${n.cargo}, false, ${quando} - interval '3 days',
           ${quando} - interval '3 days', 1, ${quando} - interval '14 minutes', ${quando}, 1, d.id, 'PLANILHA'
         from diagnostico d where d.id = '${id}' returning id`));
     }

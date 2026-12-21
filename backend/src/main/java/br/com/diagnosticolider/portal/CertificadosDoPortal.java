@@ -288,7 +288,7 @@ public class CertificadosDoPortal {
 				+ c.getConteudoNome() + " no Portal do Líder em " + data + ". Confira a autenticidade.", null, null, SITE);
 	}
 
-	// ------------------------------------------------------------------ o Portal do Gestor
+	// ------------------------------------------------------------------ o Desenvolvimento do painel
 
 	/**
 	 * Os conteúdos em que cada conta ativa destes e-mails ganhou o certificado (emitido ou ainda não), pela

@@ -98,7 +98,9 @@
     <!--
       O convite para o Portal do Líder: uma janela escura do portal (a marca da Alê Prates) dentro do
       resultado. O acesso já está liberado para o e-mail deste diagnóstico; quem já tem conta só entra.
+      Só no diagnóstico individual: o da empresa é só um diagnóstico e não libera o portal.
     -->
+    @if (!r.empresa) {
     <section class="px-5 pt-12 sm:px-8" aria-labelledby="titulo-portal">
       <div class="relative isolate overflow-hidden rounded-[28px] bg-[#0b0c0d] px-6 pt-6 pb-7 text-white shadow-[0_30px_60px_-34px_rgb(11_12_13/0.9)] sm:px-8 sm:pt-8">
         <svg class="pointer-events-none absolute -right-10 -bottom-8 -z-10 w-[300px] text-[#2fcb6b] opacity-20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -126,6 +128,7 @@
         }
       </div>
     </section>
+    }
 
     <p class="px-5 pt-10 pb-6 text-[13px] leading-snug text-abeto-2 sm:px-8">
       Este diagnóstico é um ponto de partida para reflexão e conversa, não uma avaliação definitiva da sua carreira.

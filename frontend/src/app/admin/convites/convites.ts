@@ -1,7 +1,6 @@
 import { problemaEmail } from '../../compartilhado/email';
 import { numero, quando } from '../../compartilhado/formatos';
-import { mascararTelefone, problemaTelefone } from '../../compartilhado/entrada-telefone';
-import { ConviteItem, LinhaImportada, NovoConvite, OrigemLider, PortalDoLider, StatusConvite, TipoEventoConvite } from '../admin-modelos';
+import { ConviteItem, LinhaImportada, NovoConvite, OrigemLider, StatusConvite, TipoEventoConvite } from '../admin-modelos';
 
 export const OUTRO_CARGO = 'outro';
 
@@ -81,21 +80,6 @@ export function tomDaAtividade(c: ConviteItem): string {
   return 'text-abeto-2';
 }
 
-/**
- * O líder no Portal do Líder, numa linha: quando entrou pela última vez e o que já fez; sem conta, por
- * quê (o portal abre depois do diagnóstico concluído).
- */
-export function situacaoNoPortal(c: ConviteItem, p: PortalDoLider | undefined): { texto: string; detalhe: string | null; entrou: boolean } {
-  if (p) {
-    const conteudos = `${numero(p.concluidos)} ${p.concluidos === 1 ? 'conteúdo' : 'conteúdos'}`;
-    const creditos = `${numero(p.creditos)} ${p.creditos === 1 ? 'crédito' : 'créditos'}`;
-    return { texto: `Entrou ${quando(p.ultimoAcesso ?? p.desde).toLowerCase()}`, detalhe: `${conteudos} · ${creditos}`, entrou: true };
-  }
-  if (c.status === 'INATIVO') return { texto: '—', detalhe: null, entrou: false };
-  if (c.status === 'CONCLUIDO') return { texto: 'Ainda não entrou', detalhe: null, entrou: false };
-  return { texto: 'Abre depois do diagnóstico', detalhe: null, entrou: false };
-}
-
 export const ROTULO_ORIGEM: Record<OrigemLider, string> = {
   PLANILHA: 'Planilha',
   MANUAL: 'Cadastro manual',
@@ -108,7 +92,6 @@ export interface LinhaRevisao {
   linha: number;
   nome: string;
   email: string;
-  whatsapp: string;
   cargo: string;
   /** O que veio escrito na planilha (para explicar a sugestão). */
   cargoTexto: string;
@@ -117,7 +100,7 @@ export interface LinhaRevisao {
   exemplo: boolean;
 }
 
-export type CampoRevisao = 'nome' | 'email' | 'whatsapp' | 'cargo';
+export type CampoRevisao = 'nome' | 'email' | 'cargo';
 
 export interface Problema {
   campo: CampoRevisao;
@@ -130,7 +113,6 @@ export function linhaDeRevisao(l: LinhaImportada, i: number): LinhaRevisao {
     linha: l.linha,
     nome: l.nome,
     email: l.email,
-    whatsapp: l.whatsapp,
     cargo: l.cargoOutro ? OUTRO_CARGO : l.cargoId !== null ? String(l.cargoId) : '',
     cargoTexto: l.cargoTexto,
     sugestaoCargoId: l.sugestaoCargoId,
@@ -156,8 +138,6 @@ export function problemas(l: LinhaRevisao, repetidos: Set<string>, temCargos: bo
   if (!email) lista.push({ campo: 'email', mensagem: 'Escreva o e-mail.' });
   else if (problemaEmail(email)) lista.push({ campo: 'email', mensagem: problemaEmail(email)! });
   else if (repetidos.has(email)) lista.push({ campo: 'email', mensagem: 'E-mail repetido nesta lista.' });
-  const whatsapp = problemaTelefone(l.whatsapp);
-  if (whatsapp) lista.push({ campo: 'whatsapp', mensagem: whatsapp });
   if (temCargos && !l.cargo) {
     lista.push({
       campo: 'cargo',
@@ -185,13 +165,8 @@ export function paraEnvio(l: LinhaRevisao): NovoConvite {
   return {
     nome: l.nome.trim(),
     email: l.email.trim().toLowerCase(),
-    whatsapp: l.whatsapp.trim(),
     cargoId: l.cargo && !outro ? Number(l.cargo) : null,
     cargoOutro: outro,
   };
 }
 
-/** Máscara do WhatsApp no (input): reescreve o campo e devolve o valor formatado. */
-export function mascarar(evento: Event): string {
-  return mascararTelefone(evento.target);
-}

@@ -129,6 +129,11 @@ export class DiagnosticoPagina {
     return encerraEm ? prazoPorExtenso(encerraEm) : '';
   });
   protected readonly primeiroNome = computed(() => this.dados().nome.trim().split(/\s+/)[0] ?? '');
+  /**
+   * Só o link geral pede WhatsApp. O diagnóstico pela empresa (o link dela e o convite pessoal) é só um diagnóstico:
+   * não capta contato nem libera o Portal do Líder.
+   */
+  protected readonly pedeWhatsapp = computed(() => !this.token() && !this.dadosCampanha()?.empresa);
 
   protected readonly formulario = form(this.dados, (c) => {
     maxLength(c.nome, 160, { message: 'Use até 160 caracteres.' });
@@ -142,8 +147,9 @@ export class DiagnosticoPagina {
       const problema = problemaEmail(value());
       return problema ? { kind: 'email', message: problema } : null;
     });
-    required(c.whatsapp, { message: 'Escreva o seu WhatsApp para continuar.' });
+    required(c.whatsapp, { message: 'Escreva o seu WhatsApp para continuar.', when: () => this.pedeWhatsapp() });
     validate(c.whatsapp, ({ value }) => {
+      if (!this.pedeWhatsapp()) return null;
       const problema = problemaTelefone(value());
       return problema ? { kind: 'whatsapp', message: problema } : null;
     });
@@ -162,7 +168,7 @@ export class DiagnosticoPagina {
   protected readonly etapas = computed<Etapa[]>(() => {
     const campanha = this.dadosCampanha();
     if (!campanha) return [];
-    const campos: CampoId[] = ['nome', 'email', 'whatsapp'];
+    const campos: CampoId[] = this.pedeWhatsapp() ? ['nome', 'email', 'whatsapp'] : ['nome', 'email'];
     const comPerfil = !!campanha.perfil;
     const dimensoes = new Map(campanha.questionario.dimensoes.map((d) => [d.codigo, d.nome]));
     const perguntas = campanha.questionario.perguntas;
@@ -210,7 +216,7 @@ export class DiagnosticoPagina {
 
   /** O que vai para o servidor: dados do líder e, se o link pede, cargo e tempo no cargo. */
   private readonly envio = computed(() => ({
-    dados: this.dados(),
+    dados: this.pedeWhatsapp() ? this.dados() : { ...this.dados(), whatsapp: '' },
     perfil: this.dadosCampanha()?.perfil ? this.perfil() : null,
   }));
   private readonly sincronizado = computed(
@@ -299,7 +305,7 @@ export class DiagnosticoPagina {
       this.dados.set({ nome, email, whatsapp: formatarTelefone(whatsapp) });
     } else if (convite) {
       // Convite: os dados que o RH mandou, para o líder só confirmar.
-      this.dados.set({ nome: convite.nome, email: convite.email, whatsapp: formatarTelefone(convite.whatsapp ?? '') });
+      this.dados.set({ nome: convite.nome, email: convite.email, whatsapp: '' });
     }
     if (salvo?.perfil) this.perfil.set(this.perfilValido(salvo.perfil));
     else if (convite?.cargo) this.perfil.set(this.perfilValido({ cargo: convite.cargo }));
@@ -404,12 +410,11 @@ export class DiagnosticoPagina {
     return this.formulario[campo]().errors()[0]?.message ?? null;
   }
 
-  /** Convite: nome, e-mail, WhatsApp e (se a empresa tem cargos) o cargo, prontos para seguir. */
+  /** Convite: nome, e-mail e (se a empresa tem cargos) o cargo, prontos para seguir. */
   private readonly dadosValidos = computed(
     () =>
       this.formulario.nome().valid() &&
       this.formulario.email().valid() &&
-      this.formulario.whatsapp().valid() &&
       (!this.dadosCampanha()?.perfil || this.perfil().cargo !== null),
   );
   private readonly tentouConfirmar = signal(false);
@@ -418,7 +423,6 @@ export class DiagnosticoPagina {
   protected readonly errosConfirmacao = computed<ErrosConfirmacao>(() => ({
     nome: this.mensagemErro('nome'),
     email: this.mensagemErro('email'),
-    whatsapp: this.mensagemErro('whatsapp'),
     cargo:
       this.errosServidor()['cargo'] ??
       (this.tentouConfirmar() && this.dadosCampanha()?.perfil && this.perfil().cargo === null ? 'Escolha o seu cargo.' : null),
@@ -426,9 +430,9 @@ export class DiagnosticoPagina {
 
   /** "Está tudo certo": com algo faltando ou errado, abre os campos e mostra o que corrigir. */
   protected async confirmarDados(etapa: Extract<Etapa, { tipo: 'confirmar' }>) {
-    this.tentou.set({ nome: true, email: true, whatsapp: true });
+    this.tentou.set({ nome: true, email: true });
     this.tentouConfirmar.set(true);
-    if (!this.dadosValidos() || this.errosServidor()['nome'] || this.errosServidor()['email'] || this.errosServidor()['whatsapp']) {
+    if (!this.dadosValidos() || this.errosServidor()['nome'] || this.errosServidor()['email']) {
       this.editandoDados.set(true);
       vibrar(30);
       return;

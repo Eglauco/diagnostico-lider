@@ -5,12 +5,7 @@ import { Icone } from '../icone';
 import { AvaliacoesDaJornada, ModuloAvaliado, textoDaNota } from './contas-da-jornada';
 
 /** Quem vê as notas: você e a equipe da plataforma (que também vê as respostas). Nenhuma empresa vê. */
-export function quemVeAsNotas(empresas: string[]): string {
-  const empresa = empresas[0];
-  return empresa
-    ? `Você e a equipe da plataforma, que também vê as respostas. ${empresa} não vê as suas notas.`
-    : 'Você e a equipe da plataforma, que também vê as respostas.';
-}
+export const QUEM_VE_AS_NOTAS = 'Você e a equipe da plataforma, que também vê as respostas.';
 
 /** Suas avaliações na Minha jornada: quantos módulos passaram e os três mais recentes, da 1ª à melhor nota. */
 @Component({
@@ -58,7 +53,7 @@ export function quemVeAsNotas(empresas: string[]): string {
       <a class="j-link" routerLink="/portal-lider/minha-jornada/avaliacoes"
         >Ver suas avaliações <app-icone nome="seta-direita" [tamanho]="18"
       /></a>
-      <p class="j-quem"><app-icone nome="olho" [tamanho]="16" />{{ quemVe() }}</p>
+      <p class="j-quem"><app-icone nome="olho" [tamanho]="16" />{{ quemVe }}</p>
     </section>
   `,
   styleUrls: ['./jornada-base.css'],
@@ -128,7 +123,6 @@ export function quemVeAsNotas(empresas: string[]): string {
 })
 export class CartaoDasAvaliacoes {
   readonly avaliacoes = input.required<AvaliacoesDaJornada>();
-  readonly empresas = input<string[]>([]);
 
   protected readonly textoDaNota = textoDaNota;
   protected readonly recentes = computed(() => this.avaliacoes().modulos.slice(0, 3));
@@ -142,7 +136,7 @@ export class CartaoDasAvaliacoes {
       );
     return `${partes.join(' e ')}: cada uma leva poucos minutos.`;
   });
-  protected readonly quemVe = computed(() => quemVeAsNotas(this.empresas()));
+  protected readonly quemVe = QUEM_VE_AS_NOTAS;
 
   /** O que o leitor de tela ouve no lugar de "1ª 6,7 → 10,0". */
   protected textoParaLeitor(m: ModuloAvaliado): string {

@@ -68,10 +68,12 @@ class JornadaDoLiderTest {
 				new Tentativa("conversas", 1, 2, Instant.parse("2026-12-09T13:00:00Z"), Instant.parse("2026-12-09T15:00:00Z"), 9, 10,
 						Aparelho.CELULAR))));
 		UUID atual = UUID.randomUUID();
-		Diagnostico dezembro = diagnostico(atual, "2026-12-01T12:00:00Z", 55, "PLATO", null, "Vale Norte");
+		// o da empresa, mesmo o mais recente, não entra no portal: ele é só da empresa
+		Diagnostico daEmpresa = diagnostico(UUID.randomUUID(), "2026-12-05T12:00:00Z", 80, "ASCENSAO", null, "Vale Norte");
+		Diagnostico dezembro = diagnostico(atual, "2026-12-01T12:00:00Z", 55, "PLATO", null, null);
 		Diagnostico setembro = diagnostico(UUID.randomUUID(), "2026-09-01T12:00:00Z", 38, "TRAVADA", null, null);
-		Diagnostico trocado = diagnostico(UUID.randomUUID(), "2026-08-30T12:00:00Z", 20, "TRAVADA", UUID.randomUUID(), "Outra");
-		when(diagnosticos.concluidosDoEmail(EMAIL)).thenReturn(List.of(dezembro, setembro, trocado));
+		Diagnostico trocado = diagnostico(UUID.randomUUID(), "2026-08-30T12:00:00Z", 20, "TRAVADA", UUID.randomUUID(), null);
+		when(diagnosticos.concluidosDoEmail(EMAIL)).thenReturn(List.of(daEmpresa, dezembro, setembro, trocado));
 		Instant indicadaEm = Instant.parse("2026-12-05T12:00:00Z");
 		when(indicacoes.doEmail(EMAIL)).thenReturn(List.of(new IndicacoesDoPortal.Indicada(EMAIL, "conversas", indicadaEm)));
 
@@ -94,10 +96,8 @@ class JornadaDoLiderTest {
 		assertThat(j.diagnostico().faixaMaxima()).isEqualTo(69);
 		assertThat(j.diagnostico().dimensoes()).extracting(JornadaDoLider.Dimensao::codigo, JornadaDoLider.Dimensao::pontuacao)
 			.containsExactly(org.assertj.core.groups.Tuple.tuple("DIRECAO", 70), org.assertj.core.groups.Tuple.tuple("VISIBILIDADE", 31));
-		// a evolução: do mais antigo para o mais novo, sem o diagnóstico trocado por outra resposta
+		// a evolução: do mais antigo para o mais novo, sem o diagnóstico trocado por outra resposta e sem o da empresa
 		assertThat(j.medidas()).extracting(JornadaDoLider.Medida::pontuacao).containsExactly(38, 55);
-		// quem acompanha o uso: as empresas de todos os diagnósticos, mesmo o trocado
-		assertThat(j.empresas()).containsExactly("Vale Norte", "Outra");
 		assertThat(j.indicacoes()).containsExactly(new JornadaDoLider.Indicacao("conversas", indicadaEm));
 	}
 
@@ -116,12 +116,11 @@ class JornadaDoLiderTest {
 		assertThat(j.notas()).isEmpty();
 		assertThat(j.diagnostico()).isNull();
 		assertThat(j.medidas()).isEmpty();
-		assertThat(j.empresas()).isEmpty();
 	}
 
 	private static PortalService.Pessoa pessoa() {
-		return new PortalService.Pessoa(7L, EMAIL, "Simone Cardoso", true, false, false, "PLATO", "Platô", "Visibilidade",
-				"VISIBILIDADE", List.of(), "Vale Norte", false, null, null);
+		return new PortalService.Pessoa(7L, EMAIL, "Simone Cardoso", true, false, "PLATO", "Platô", "Visibilidade",
+				"VISIBILIDADE", false, null);
 	}
 
 	private static Diagnostico diagnostico(UUID id, String em, int pontuacao, String faixa, UUID substituidoPor, String empresa) {

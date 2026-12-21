@@ -9,12 +9,8 @@ import { BarrasDasSemanas } from './barras-das-semanas';
 import { SemanaDaJornada, tempo } from './contas-da-jornada';
 
 /** Quem vê o ritmo: você e a equipe da plataforma (nenhuma empresa); o horário agendado, só a pessoa. */
-export function quemVeORitmo(empresas: string[]): string {
-  const empresa = empresas[0];
-  return `Você e a equipe da plataforma veem o seu tempo, os dias e os horários${
-    empresa ? `; ${empresa} não vê` : ''
-  }. Seu horário agendado, só você.`;
-}
+export const QUEM_VE_O_RITMO =
+  'Você e a equipe da plataforma veem o seu tempo, os dias e os horários. Seu horário agendado, só você.';
 
 /** Seu ritmo na Minha jornada: a frase de quando a pessoa estuda, as últimas 8 semanas e o horário na agenda. */
 @Component({
@@ -46,7 +42,7 @@ export function quemVeORitmo(empresas: string[]): string {
           >Ver seu ritmo <app-icone nome="seta-direita" [tamanho]="18"
         /></a>
       </div>
-      <p class="j-quem"><app-icone nome="olho" [tamanho]="16" />{{ quemVe() }}</p>
+      <p class="j-quem"><app-icone nome="olho" [tamanho]="16" />{{ quemVe }}</p>
     </section>
     <app-agendar-dialogo #agenda [hoje]="hoje()" [sugestao]="sugestao()" />
   `,
@@ -73,7 +69,6 @@ export class CartaoDoRitmo {
   readonly minutosNoPeriodo = input(0);
   readonly hoje = input.required<string>();
   readonly sugestao = input<Horario | null>(null);
-  readonly empresas = input<string[]>([]);
 
   private readonly estado = inject(PortalEstado);
   protected readonly textoDoHorario = textoDoHorario;
@@ -84,5 +79,5 @@ export class CartaoDoRitmo {
       ? `${tempo(m)} de estudo nas últimas 12 semanas.`
       : 'Nenhum estudo nas últimas 12 semanas ainda.';
   });
-  protected readonly quemVe = computed(() => quemVeORitmo(this.empresas()));
+  protected readonly quemVe = QUEM_VE_O_RITMO;
 }

@@ -21,15 +21,15 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import br.com.diagnosticolider.compartilhado.RegraNegocioException;
-import br.com.diagnosticolider.diagnostico.Diagnostico;
-import br.com.diagnosticolider.diagnostico.DiagnosticoRepository;
-import br.com.diagnosticolider.empresa.Empresa;
 import br.com.diagnosticolider.portal.ContasDosPontos.Lancamento;
 import br.com.diagnosticolider.portal.ContasDosPontos.Tipo;
 import br.com.diagnosticolider.portal.RankingDoPortal.Colocado;
 import br.com.diagnosticolider.portal.RankingDoPortal.Ranking;
 
-/** O ranking do mês, um só para todos: só o Top 10 e a própria posição, o nome (e a empresa) só de quem escolheu. */
+/**
+ * O ranking do mês e o do ano, um só para todos: só o Top 10 e a própria posição; o nome com o perfil da comunidade, ou
+ * só as iniciais para quem desligou.
+ */
 class RankingDoPortalTest {
 
 	/** Sábado, 12 de dezembro de 2026, 12h em Brasília. */
@@ -43,14 +43,9 @@ class RankingDoPortalTest {
 
 	private final ContaPortalRepository contas = mock(ContaPortalRepository.class);
 
-	private final DiagnosticoRepository diagnosticos = mock(DiagnosticoRepository.class);
-
 	private final CertificadosDoPortal certificados = mock(CertificadosDoPortal.class);
 
-	/** O saldo vem da Store (os créditos de sempre, sem trocas). */
-	private final SaldoDeCreditos saldo = conta -> 42;
-
-	private final RankingDoPortal ranking = new RankingDoPortal(pontosDoLider, pontos, contas, diagnosticos, certificados, saldo,
+	private final RankingDoPortal ranking = new RankingDoPortal(pontosDoLider, pontos, contas, certificados,
 			Clock.fixed(AGORA, ZoneOffset.UTC));
 
 	@BeforeEach
@@ -63,36 +58,33 @@ class RankingDoPortalTest {
 				ponto(Tipo.AVALIACAO, "feedback:1", 60, "2026-12-07T13:00:00Z")));
 		ContaPortal conta = mock(ContaPortal.class);
 		when(conta.isNomeNoRanking()).thenReturn(false);
-		when(conta.isEmpresaVisivel()).thenReturn(true);
 		when(contas.findById(7L)).thenReturn(Optional.of(conta));
 		when(certificados.daPessoa(any())).thenReturn(new CertificadosDoPortal.DaPessoa("Simone Cardoso", List.of(), List.of()));
 	}
 
 	@Test
 	void mostraSóOTop10APropriaPosiçãoEONomeDeQuemEscolheuMostrar() {
-		semEmpresa();
 		List<Object[]> linhas = new ArrayList<>();
 		for (int i = 0; i < 11; i++) {
-			// de 1.300 a 300 pontos; só o primeiro e o segundo mostram o nome, e só o primeiro mostra a empresa
+			// de 1.300 a 300 pontos; só o primeiro e o segundo mostram o nome
 			linhas.add(linha(100L + i, i == 0 ? "Mariana Souza Lima" : i == 1 ? "Rafael Nunes" : "Outro Líder " + i, i <= 1,
-					1_300L - 100L * i, i % 2 == 0 ? 5L : null, i % 2 == 0 ? "Vale Norte" : null, i != 1));
+					1_300L - 100L * i));
 		}
-		linhas.add(linha(7L, "Simone Cardoso", false, 270L, null, null, true));
+		linhas.add(linha(7L, "Simone Cardoso", false, 270L));
 		when(pontos.colocados(Instant.parse("2026-12-01T03:00:00Z"), Instant.parse("2027-01-01T03:00:00Z"))).thenReturn(linhas);
 
 		Ranking r = ranking.doLider(pessoa(true));
 
-		assertThat(r.empresa()).isNull();
 		assertThat(r.mes()).isEqualTo("dezembro");
 		assertThat(r.mesCurto()).isEqualTo("dez");
 		assertThat(r.hoje()).isEqualTo(12);
 		assertThat(r.diasNoMes()).isEqualTo(31);
 		assertThat(r.participantes()).isEqualTo(12);
-		// A empresa aparece só ao lado de quem mostra o nome e não escondeu a empresa; o anônimo é só "Líder".
+		// Ninguém aparece com a empresa (o portal não mostra de onde o líder veio); quem desligou o nome, só as iniciais.
 		assertThat(r.top()).hasSize(10)
-			.extracting(Colocado::posicao, Colocado::nome, Colocado::empresa, Colocado::pontos, Colocado::voce)
-			.startsWith(tuple(1, "Mariana L.", "Vale Norte", 1_300, false), tuple(2, "Rafael N.", null, 1_200, false),
-					tuple(3, null, null, 1_100, false));
+			.extracting(Colocado::posicao, Colocado::nome, Colocado::comNome, Colocado::pontos, Colocado::voce)
+			.startsWith(tuple(1, "Mariana L.", true, 1_300, false), tuple(2, "Rafael N.", true, 1_200, false),
+					tuple(3, "O. 2.", false, 1_100, false));
 		assertThat(r.top()).noneMatch(Colocado::voce);
 		assertThat(r.voce()).isEqualTo(new RankingDoPortal.Voce(12, 270));
 		assertThat(r.corte()).isEqualTo(400);
@@ -102,8 +94,6 @@ class RankingDoPortalTest {
 				RankingDoPortal.Lancamento::pontos)
 			.containsExactly(tuple(2, "aula", 10), tuple(3, "conteudo", 200), tuple(7, "avaliacao", 60));
 		assertThat(r.acumulado()).containsExactly(0, 10, 210, 210, 210, 210, 270, 270, 270, 270, 270, 270);
-		// os créditos somam todos os meses: (150 + 270) / 10
-		assertThat(r.creditos()).isEqualTo(new RankingDoPortal.Creditos(42, 27));
 		assertThat(r.oportunidades()).extracting(RankingDoPortal.Oportunidade::tipo, RankingDoPortal.Oportunidade::detalhe,
 				RankingDoPortal.Oportunidade::pontos)
 			.containsExactly(tuple("conteudo", "Do começo ao fim, com todas as aulas.", 100));
@@ -112,24 +102,16 @@ class RankingDoPortalTest {
 	}
 
 	@Test
-	void oRankingÉUmSóParaTodosEAEmpresaDoLíderSóDizDeOndeEleVeio() {
-		Empresa vale = mock(Empresa.class);
-		when(vale.getId()).thenReturn(5L);
-		when(vale.getNome()).thenReturn("Vale Norte");
-		Diagnostico d = mock(Diagnostico.class);
-		when(d.getEmpresa()).thenReturn(vale);
-		when(diagnosticos.concluidosDoEmail(EMAIL)).thenReturn(List.of(d));
+	void oRankingÉUmSóParaTodos() {
 		List<Object[]> linhas = new ArrayList<>();
-		linhas.add(linha(100L, "Juliana Rocha", true, 300L, null, null, true));
-		linhas.add(linha(7L, "Simone Cardoso", false, 270L, 5L, "Vale Norte", true));
+		linhas.add(linha(100L, "Juliana Rocha", true, 300L));
+		linhas.add(linha(7L, "Simone Cardoso", false, 270L));
 		when(pontos.colocados(any(), any())).thenReturn(linhas);
 
 		Ranking r = ranking.doLider(pessoa(true));
 
-		assertThat(r.empresa()).isEqualTo("Vale Norte");
-		assertThat(r.empresaVisivel()).isTrue();
 		assertThat(r.participantes()).isEqualTo(2);
-		assertThat(r.top()).extracting(Colocado::nome, Colocado::voce).containsExactly(tuple("Juliana R.", false), tuple(null, true));
+		assertThat(r.top()).extracting(Colocado::nome, Colocado::voce).containsExactly(tuple("Juliana R.", false), tuple("S. C.", true));
 		assertThat(r.voce()).isEqualTo(new RankingDoPortal.Voce(2, 270));
 		verify(pontos).colocados(Instant.parse("2026-12-01T03:00:00Z"), Instant.parse("2027-01-01T03:00:00Z"));
 	}
@@ -137,16 +119,54 @@ class RankingDoPortalTest {
 	@Test
 	void aEquipeVêORankingDeTodosSemEntrarNele() {
 		List<Object[]> linhas = new ArrayList<>();
-		linhas.add(linha(100L, "Juliana Rocha", true, 300L, 5L, "Construtora Horizonte", true));
+		linhas.add(linha(100L, "Juliana Rocha", true, 300L));
 		when(pontos.colocados(any(), any())).thenReturn(linhas);
 
 		Ranking r = ranking.doLider(equipe());
 
-		assertThat(r.empresa()).isNull();
-		assertThat(r.top()).extracting(Colocado::nome, Colocado::empresa).containsExactly(tuple("Juliana R.", "Construtora Horizonte"));
+		assertThat(r.top()).extracting(Colocado::nome).containsExactly("Juliana R.");
 		// A equipe não entra na lista: os pontos dela continuam dela.
 		assertThat(r.voce()).isEqualTo(new RankingDoPortal.Voce(null, 270));
-		verify(diagnosticos, never()).concluidosDoEmail(any());
+	}
+
+	@Test
+	void oNomeLevaAoPerfilDaComunidadeEAsIniciaisNão() {
+		List<Object[]> linhas = new ArrayList<>();
+		linhas.add(linhaComPerfil(100L, "Juliana Rocha", true, 300L, "juliana-rocha-1a2b", "f0t0"));
+		linhas.add(linhaComPerfil(101L, "Rafael Nunes", true, 290L, null, "f0t1"));
+		linhas.add(linhaComPerfil(102L, "Bruno Prado", false, 280L, "bruno-prado-9z8y", "f0t2"));
+		when(pontos.colocados(any(), any())).thenReturn(linhas);
+
+		Ranking r = ranking.doLider(pessoa(true));
+
+		// O perfil só aparece com o nome ligado e um perfil que os outros veem; a foto, só com o perfil.
+		assertThat(r.top()).extracting(Colocado::nome, Colocado::perfil, Colocado::foto)
+			.containsExactly(tuple("Juliana R.", "juliana-rocha-1a2b", "/api/portal/comunidade/lideres/juliana-rocha-1a2b/foto/f0t0/128.jpg"),
+					tuple("Rafael N.", null, null), tuple("B. P.", null, null));
+	}
+
+	@Test
+	void oRankingDoAnoSomaDe1ºDeJaneiroAté31DeDezembro() {
+		List<Object[]> doMes = new ArrayList<>();
+		doMes.add(linhaComPerfil(7L, "Simone Cardoso", true, 270L, null, null));
+		List<Object[]> doAno = new ArrayList<>();
+		doAno.add(linhaComPerfil(100L, "Juliana Rocha", true, 900L, null, null));
+		doAno.add(linhaComPerfil(7L, "Simone Cardoso", true, 420L, null, null));
+		doAno.add(linhaComPerfil(101L, "Rafael Nunes", true, 400L, null, null));
+		when(pontos.colocados(Instant.parse("2026-12-01T03:00:00Z"), Instant.parse("2027-01-01T03:00:00Z"))).thenReturn(doMes);
+		when(pontos.colocados(Instant.parse("2026-01-01T03:00:00Z"), Instant.parse("2027-01-01T03:00:00Z"))).thenReturn(doAno);
+
+		Ranking r = ranking.doLider(pessoa(true));
+
+		assertThat(r.voce()).isEqualTo(new RankingDoPortal.Voce(1, 270));
+		// No ano entram os pontos de novembro (150) e os de dezembro (270).
+		assertThat(r.anual().ano()).isEqualTo(2026);
+		assertThat(r.anual().participantes()).isEqualTo(3);
+		assertThat(r.anual().top()).extracting(Colocado::posicao, Colocado::nome, Colocado::voce)
+			.containsExactly(tuple(1, "Juliana R.", false), tuple(2, "Simone C.", true), tuple(3, "Rafael N.", false));
+		assertThat(r.anual().voce()).isEqualTo(new RankingDoPortal.Voce(2, 420));
+		assertThat(r.anual().corte()).isNull();
+		assertThat(r.anual().proximo()).isEqualTo(new RankingDoPortal.Proximo(1, 485));
 	}
 
 	@Test
@@ -163,31 +183,39 @@ class RankingDoPortalTest {
 		assertThat(RankingDoPortal.nomeCurto(" ")).isEqualTo("Líder");
 	}
 
-	private void semEmpresa() {
-		Diagnostico d = mock(Diagnostico.class);
-		when(d.getEmpresa()).thenReturn(null);
-		when(diagnosticos.concluidosDoEmail(EMAIL)).thenReturn(List.of(d));
+	@Test
+	void quemDesligaONomeApareceSóComAsIniciais() {
+		assertThat(RankingDoPortal.iniciais("Clara Martins Souza")).isEqualTo("C. S.");
+		assertThat(RankingDoPortal.iniciais("  Ana  ")).isEqualTo("A.");
+		assertThat(RankingDoPortal.iniciais("ana de ávila")).isEqualTo("A. Á.");
+		assertThat(RankingDoPortal.iniciais(" ")).isEqualTo("Líder");
 	}
 
 	private static PontoPortal ponto(Tipo tipo, String referencia, int pontos, String em) {
 		return new PontoPortal(7L, new Lancamento(tipo, referencia, pontos, Instant.parse(em), "Título", null, null, null), AGORA);
 	}
 
-	/** Uma linha do ranking: conta, nome, mostra o nome, pontos, chegou, e-mail, empresa, nome da empresa, mostra a empresa. */
-	private static Object[] linha(long conta, String nome, boolean mostraNome, long pontos, Long empresaId, String empresa,
-			boolean mostraEmpresa) {
-		return new Object[] { conta, nome, mostraNome, pontos, AGORA, conta + "@exemplo.test", empresaId, empresa, mostraEmpresa };
+	/**
+	 * Uma linha do ranking: conta, nome, mostra o nome, pontos, chegou, e-mail, empresa e nome da empresa (só para o
+	 * painel), o perfil na comunidade e a foto.
+	 */
+	private static Object[] linha(long conta, String nome, boolean mostraNome, long pontos) {
+		return new Object[] { conta, nome, mostraNome, pontos, AGORA, conta + "@exemplo.test", null, null };
+	}
+
+	private static Object[] linhaComPerfil(long conta, String nome, boolean mostraNome, long pontos, String perfil, String foto) {
+		return new Object[] { conta, nome, mostraNome, pontos, AGORA, conta + "@exemplo.test", perfil, foto };
 	}
 
 	/** Da equipe do painel (sem diagnóstico). */
 	private static PortalService.Pessoa equipe() {
-		return new PortalService.Pessoa(7L, EMAIL, "Ana da Equipe", false, false, true, null, null, null, null, List.of(), null,
-				false, null, null);
+		return new PortalService.Pessoa(7L, EMAIL, "Ana da Equipe", false, true, null, null, null, null,
+				false, null);
 	}
 
 	private static PortalService.Pessoa pessoa(boolean lider) {
-		return new PortalService.Pessoa(7L, EMAIL, "Simone Cardoso", lider, false, false, "PLATO", "Platô", "Visibilidade",
-				"VISIBILIDADE", List.of(), null, false, null, null);
+		return new PortalService.Pessoa(7L, EMAIL, "Simone Cardoso", lider, false, "PLATO", "Platô", "Visibilidade",
+				"VISIBILIDADE", false, null);
 	}
 
 }

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Dados de teste da aba Desenvolvimento (Portal do Gestor e painel): a empresa
+ * Dados de teste da aba Desenvolvimento do painel: a empresa
  * "Vale Norte Logística (teste)", com 60 líderes fictícios, o diagnóstico de cada um, a conta no
  * Portal do Líder e 13 semanas de uso: o tempo assistido hora a hora e aula a aula (com as aulas que mais
  * reveem), as visitas, onde cada um parou
@@ -152,7 +152,7 @@ const HABITOS = {
 };
 
 /**
- * A líder de demonstração, para ver a Minha jornada cheia (e a mesma pessoa no Portal do Gestor): mais
+ * A líder de demonstração, para ver a Minha jornada cheia (e a mesma pessoa no Desenvolvimento do painel): mais
  * de um ano de portal, a meta da semana trocada, as pausas do fim de ano e de julho, o horário de
  * estudo, umas semanas abaixo da meta, três diagnósticos (de Travada a Ascensão), avaliações refeitas,
  * certificados emitidos, ganhos e pendentes, indicações, Minha lista e curtidas.
@@ -1445,7 +1445,8 @@ ${inserir(
   CARGOS.map(([nome], i) => [texto(nome), i]),
   `) v(nome, ordem) join empresa e on e.nome = ${texto(EMPRESA)}`,
 )}`);
-
+// Os diagnósticos (concluídos e os dois começados), as respostas e as dimensões. Os da empresa vão sem WhatsApp:
+// desde a V47 o diagnóstico da empresa não pede o número.
 // Os diagnósticos (concluídos e os dois começados), as respostas e as dimensões.
 const linhasDiag = [];
 const linhasResp = [];
@@ -1486,7 +1487,7 @@ sql.push(
   inserir(
     `insert into diagnostico (id, revisao, campanha_id, versao_id, empresa_id, nome, email, whatsapp, status, pontuacao, faixa_id,
                          status_email, email_enviado_em, consentimento_em, iniciado_em, concluido_em, cargo_id, cargo_outro, tempo_cargo)
-  select v.id::uuid, 0, c.id, ${banco.versao.id}, c.empresa_id, v.nome, v.email, v.whatsapp, v.status, v.pontuacao, v.faixa,
+  select v.id::uuid, 0, c.id, ${banco.versao.id}, c.empresa_id, v.nome, v.email, null, v.status, v.pontuacao, v.faixa,
          v.status_email, v.enviado, v.inicio, v.inicio, v.fim, g.id, false, v.tempo
     from (values`,
     linhasDiag,
@@ -1558,9 +1559,9 @@ lideres.forEach((l, i) => {
 });
 sql.push(
   inserir(
-    `insert into convite (campanha_id, token, nome, email, whatsapp, cargo_id, cargo_outro, criado_em, enviado_em, envios,
+    `insert into convite (campanha_id, token, nome, email, cargo_id, cargo_outro, criado_em, enviado_em, envios,
                      primeiro_acesso_em, ultimo_acesso_em, acessos, diagnostico_id, origem)
-  select c.id, v.token, v.nome, v.email, null, g.id, false, v.criado, v.enviado, 1, v.primeiro, v.ultimo, v.acessos, v.diag, 'PLANILHA'
+  select c.id, v.token, v.nome, v.email, g.id, false, v.criado, v.enviado, 1, v.primeiro, v.ultimo, v.acessos, v.diag, 'PLANILHA'
     from (values`,
     linhasConvite,
     `) v(token, nome, email, cargo, criado, enviado, primeiro, ultimo, acessos, diag)
@@ -1731,7 +1732,7 @@ for (const l of respondentes.filter((x) => x.perfil !== 'VOCE')) {
   porSituacao[s] = (porSituacao[s] ?? 0) + 1;
 }
 const ROTULOS = { SEM_CONTA: 'sem acesso', PAROU: 'parou', DESACELEROU: 'desacelerou', EM_RITMO: 'em ritmo', ACELERANDO: 'acelerando' };
-console.log(`Pronto: "${EMPRESA}" (id ${resumo.empresa}), link /portal-gestor/${CODIGO}.`);
+console.log(`Pronto: "${EMPRESA}" (id ${resumo.empresa}), link dos líderes /c/${CODIGO}.`);
 console.log(
   `  ${resumo.convites} líderes: ${respondentes.length} responderam${voce ? ' (você incluído)' : ''} e ${lideres.length - respondentes.length} ainda não.`,
 );

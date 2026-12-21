@@ -33,7 +33,7 @@ import br.com.diagnosticolider.portal.PortalService;
 /**
  * A entrada da comunidade (os combinados, os números, o que você segue), o perfil de cada líder (o que ele escreve,
  * as conversas e respostas dele e os certificados que ele escolheu mostrar), os líderes sugeridos e a foto. O perfil
- * nunca mostra a faixa do diagnóstico, o ranking, o e-mail nem o WhatsApp; a empresa, só na comunidade de empresa.
+ * nunca mostra a faixa do diagnóstico, o ranking, o e-mail, o WhatsApp nem a empresa.
  */
 @Service
 class PerfisDaComunidade {
@@ -130,7 +130,7 @@ class PerfisDaComunidade {
 				: null;
 		List<PostResumo> conversas = cartoes.resumos(
 				consultas.doAutor(c.comunidade(), alvo.getContaId(), c.contaId(), RegrasDaComunidade.NO_PERFIL), c);
-		return new PerfilDoLider(membro, membro.empresa(), alvo.desde(), alvo.getSobre(), JsonDoPerfil.temas(alvo.getTemas()),
+		return new PerfilDoLider(membro, alvo.desde(), alvo.getSobre(), JsonDoPerfil.temas(alvo.getTemas()),
 				JsonDoPerfil.trajetoria(alvo.getTrajetoria()), lista, conversas, respostasDoPerfil(c, alvo));
 	}
 
@@ -205,7 +205,7 @@ class PerfisDaComunidade {
 		MembroDaComunidade m = c.membro();
 		Membro voce = cartoes.mapaDeMembros(List.of(c.contaId())).get(c.contaId());
 		if (voce == null) {
-			voce = CartoesDaComunidade.membro(m.getCodigo(), c.nome(), m.getLinha(), m.getMomento(), c.foto(), null);
+			voce = CartoesDaComunidade.membro(m.getCodigo(), c.nome(), m.getLinha(), m.getMomento(), c.foto());
 		}
 		MeuPerfil meuPerfil = new MeuPerfil(m.getLinha(), m.getSobre(), JsonDoPerfil.temas(m.getTemas()),
 				JsonDoPerfil.trajetoria(m.getTrajetoria()), m.getMomento(), m.isMostrarCertificados());

@@ -54,7 +54,7 @@ interface ConviteRepository extends JpaRepository<Convite, Long> {
 
 	/**
 	 * Quem já tinha concluído e começou de novo pelo link aberto: a tentativa nova fica sem cadastro
-	 * até terminar (a resposta concluída vale até lá). O painel e a página do RH mostram que o líder
+	 * até terminar (a resposta concluída vale até lá). O painel mostra que o líder
 	 * está respondendo de novo.
 	 */
 	@Query("""

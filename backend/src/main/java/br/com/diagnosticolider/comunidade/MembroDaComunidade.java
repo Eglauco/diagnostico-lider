@@ -11,8 +11,8 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 /**
- * Um líder na comunidade de todos: nasce no primeiro acesso (pela conta do portal) e guarda a empresa de onde veio (a
- * do diagnóstico mais recente que vale, atualizada a cada acesso). temas e trajetoria ficam em JSON (ver
+ * Um líder na comunidade de todos: nasce no primeiro acesso (pela conta do portal), sem empresa (desde 20/12/2026 o
+ * líder do portal não tem vínculo com empresa). temas e trajetoria ficam em JSON (ver
  * {@link JsonDoPerfil}). busca: o nome, a linha e os temas normalizados, para a busca de líderes.
  */
 @Entity
@@ -29,10 +29,6 @@ class MembroDaComunidade {
 
 	@Column(nullable = false, length = 24)
 	private String comunidade;
-
-	/** A empresa de onde o líder veio (nula: sem empresa). */
-	@Column(name = "empresa_id")
-	private Long empresaId;
 
 	@Column(name = "aceitou_regras_em")
 	private Instant aceitouRegrasEm;
@@ -87,17 +83,12 @@ class MembroDaComunidade {
 		this.atualizadoEm = agora;
 	}
 
-	/**
-	 * A empresa de onde o líder veio hoje (pode ter mudado; nula: sem empresa) e a busca com o nome de hoje, na
-	 * comunidade de todos. Verdadeiro: mudou.
-	 */
-	boolean acompanhar(Long empresaDeHoje, String buscaDeHoje, Instant agora) {
-		if (Objects.equals(comunidade, RegrasDaComunidade.ABERTA) && Objects.equals(empresaId, empresaDeHoje)
-				&& Objects.equals(busca, buscaDeHoje)) {
+	/** A busca com o nome de hoje, na comunidade de todos. Verdadeiro: mudou. */
+	boolean acompanhar(String buscaDeHoje, Instant agora) {
+		if (Objects.equals(comunidade, RegrasDaComunidade.ABERTA) && Objects.equals(busca, buscaDeHoje)) {
 			return false;
 		}
 		comunidade = RegrasDaComunidade.ABERTA;
-		empresaId = empresaDeHoje;
 		busca = buscaDeHoje;
 		atualizadoEm = agora;
 		return true;
@@ -163,10 +154,6 @@ class MembroDaComunidade {
 
 	String getComunidade() {
 		return comunidade;
-	}
-
-	Long getEmpresaId() {
-		return empresaId;
 	}
 
 	Instant getAceitouRegrasEm() {

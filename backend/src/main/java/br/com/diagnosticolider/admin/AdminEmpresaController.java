@@ -97,31 +97,27 @@ class AdminEmpresaController {
 	}
 
 	/**
-	 * As fotos da página do RH: {tipo} é "fundo" (a da entrada) ou "capa" (a do topo). O painel
-	 * envia um JPEG já reduzido, com o ponto de foco.
+	 * A foto da apresentação para a diretoria (o endereço ficou /fundo, o nome de quando era a foto da entrada da página
+	 * do RH). O painel envia um JPEG já reduzido, com o ponto de foco. A imagem do topo (/capa) saiu em 21/12/2026.
 	 */
-	@PutMapping(value = "/{id}/{tipo:fundo|capa}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-	EmpresaDetalhe enviarFoto(@PathVariable Long id, @PathVariable String tipo, @RequestPart("arquivo") MultipartFile arquivo,
+	@PutMapping(value = "/{id}/fundo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+	EmpresaDetalhe enviarFoto(@PathVariable Long id, @RequestPart("arquivo") MultipartFile arquivo,
 			@RequestParam(defaultValue = "50") int focoX, @RequestParam(defaultValue = "50") int focoY) throws IOException {
-		fundos.gravar(tipoDe(tipo), id, arquivo.getBytes(), focoX, focoY);
+		fundos.gravar(id, arquivo.getBytes(), focoX, focoY);
 		return service.detalhe(id);
 	}
 
 	/** Só o ponto de foco (a mesma foto, cortada em outro lugar). */
-	@PutMapping("/{id}/{tipo:fundo|capa}/foco")
-	EmpresaDetalhe focarFoto(@PathVariable Long id, @PathVariable String tipo, @RequestBody @Validated FocoFundo foco) {
-		fundos.focar(tipoDe(tipo), id, foco.x(), foco.y());
+	@PutMapping("/{id}/fundo/foco")
+	EmpresaDetalhe focarFoto(@PathVariable Long id, @RequestBody @Validated FocoFundo foco) {
+		fundos.focar(id, foco.x(), foco.y());
 		return service.detalhe(id);
 	}
 
-	@DeleteMapping("/{id}/{tipo:fundo|capa}")
-	EmpresaDetalhe removerFoto(@PathVariable Long id, @PathVariable String tipo) {
-		fundos.remover(tipoDe(tipo), id);
+	@DeleteMapping("/{id}/fundo")
+	EmpresaDetalhe removerFoto(@PathVariable Long id) {
+		fundos.remover(id);
 		return service.detalhe(id);
-	}
-
-	private static FotoDeFundoService.Tipo tipoDe(String tipo) {
-		return "capa".equals(tipo) ? FotoDeFundoService.Tipo.CAPA : FotoDeFundoService.Tipo.FUNDO;
 	}
 
 	/** Confere o endereço do link enquanto o administrador digita. */
@@ -155,7 +151,7 @@ class AdminEmpresaController {
 
 	/**
 	 * O mesmo relatório em HTML, para ajustar o layout no navegador. Com ?paraGestor=true, a versão
-	 * que o gestor recebe (sem as ações).
+	 * sem as ações (a que o gestor recebia no e-mail final até 20/12/2026).
 	 */
 	@GetMapping(value = "/{id}/relatorio.html", produces = MediaType.TEXT_HTML_VALUE)
 	String relatorioHtml(@PathVariable Long id, @RequestParam(defaultValue = "false") boolean paraGestor) {

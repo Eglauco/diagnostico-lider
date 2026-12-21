@@ -26,8 +26,6 @@ import br.com.diagnosticolider.acesso.UsuarioLogado;
 import br.com.diagnosticolider.compartilhado.Datas;
 import br.com.diagnosticolider.compartilhado.NaoEncontradoException;
 import br.com.diagnosticolider.compartilhado.RegraNegocioException;
-import br.com.diagnosticolider.empresa.Empresa;
-import br.com.diagnosticolider.empresa.EmpresaRepository;
 import br.com.diagnosticolider.portal.ContasDosPontos;
 
 /**
@@ -58,8 +56,6 @@ class LojaDoPainel {
 
 	private final ConfiguracaoDaLojaRepository configuracao;
 
-	private final EmpresaRepository empresas;
-
 	private final ContasDaLoja contas;
 
 	private final CreditosDaLoja creditos;
@@ -78,7 +74,7 @@ class LojaDoPainel {
 
 	LojaDoPainel(ItemDaLojaRepository itens, FotoDoItemRepository fotos, OpcaoDoItemRepository opcoes, PedidoDaLojaRepository pedidos,
 			EventoDoPedidoRepository eventos, MovimentoDeCreditosRepository movimentos, ConfiguracaoDaLojaRepository configuracao,
-			EmpresaRepository empresas, ContasDaLoja contas, CreditosDaLoja creditos, PedidosDaLoja operacoes, ArquivosDaLoja arquivos,
+			ContasDaLoja contas, CreditosDaLoja creditos, PedidosDaLoja operacoes, ArquivosDaLoja arquivos,
 			NotificacoesDaLoja notificacoes, LojaDoLider loja, QuemEsta quem, Clock clock) {
 		this.itens = itens;
 		this.fotos = fotos;
@@ -87,7 +83,6 @@ class LojaDoPainel {
 		this.eventos = eventos;
 		this.movimentos = movimentos;
 		this.configuracao = configuracao;
-		this.empresas = empresas;
 		this.contas = contas;
 		this.creditos = creditos;
 		this.operacoes = operacoes;
@@ -138,7 +133,7 @@ class LojaDoPainel {
 	 * desfeitos (cancelados e recusados) ou todos. busca: o número, o líder, o e-mail ou o item.
 	 */
 	@Transactional(readOnly = true)
-	public List<LojaDtos.PedidoNaFila> fila(String situacao, String busca, Long item, Long empresa) {
+	public List<LojaDtos.PedidoNaFila> fila(String situacao, String busca, Long item) {
 		List<PedidoDaLoja> lista = pedidos.findAllByOrderByFeitoEmDescIdDesc()
 			.stream()
 			.filter(p -> switch (situacao == null ? "todos" : situacao) {
@@ -150,7 +145,6 @@ class LojaDoPainel {
 				default -> true;
 			})
 			.filter(p -> item == null || p.getItemId().equals(item))
-			.filter(p -> empresa == null || (empresa == 0 ? p.getEmpresaId() == null : empresa.equals(p.getEmpresaId())))
 			.toList();
 		List<LojaDtos.PedidoNaFila> fila = naFila(lista);
 		String b = busca == null ? "" : busca.strip().toLowerCase(Locale.ROOT);
@@ -158,8 +152,7 @@ class LojaDoPainel {
 			return fila;
 		}
 		return fila.stream()
-			.filter(f -> f.numero().equals(b.replace("#", "")) || contem(f.lider(), b) || contem(f.email(), b) || contem(f.item(), b)
-					|| contem(f.empresa(), b))
+			.filter(f -> f.numero().equals(b.replace("#", "")) || contem(f.lider(), b) || contem(f.email(), b) || contem(f.item(), b))
 			.toList();
 	}
 
@@ -175,16 +168,13 @@ class LojaDoPainel {
 			.stream()
 			.collect(Collectors.toMap(ItemDaLoja::getId, Function.identity()));
 		Map<Long, ContasDaLoja.Conta> porConta = contas.contas(lista.stream().map(PedidoDaLoja::getContaId).distinct().toList());
-		Map<Long, String> porEmpresa = new HashMap<>();
-		empresas.findAllById(lista.stream().map(PedidoDaLoja::getEmpresaId).filter(Objects::nonNull).distinct().toList())
-			.forEach(e -> porEmpresa.put(e.getId(), e.getNome()));
 		return lista.stream().map(p -> {
 			ItemDaLoja i = porItem.get(p.getItemId());
 			ContasDaLoja.Conta c = porConta.get(p.getContaId());
 			return new LojaDtos.PedidoNaFila(p.getNumero(), p.getFeitoEm(), p.getItemId(), p.getItemNome(), i == null ? "presente" : i.getIcone(),
 					p.getPreco(), PedidosDaLoja.situacao(p), p.isAguardaAprovacao(),
 					p.getEtapa(), p.getEtapas(), c == null ? "Conta apagada" : c.nome(), c == null ? null : c.email(), p.getContaId(),
-					p.getEmpresaId() == null ? null : porEmpresa.get(p.getEmpresaId()), p.getEmpresaId(), escolha(p),
+					escolha(p),
 					p.getEnderecoCidade() == null ? null : p.getEnderecoCidade() + ", " + p.getEnderecoUf(), p.getRastreio(), p.getPrevistoEm(),
 					i != null && i.isFisico());
 		}).toList();
@@ -701,9 +691,7 @@ class LojaDoPainel {
 		CreditosDaLoja.Resumo resumo = creditos.resumo(contaId);
 		List<CreditosDaLoja.Movimento> lista = new ArrayList<>(creditos.extrato(contaId));
 		lista.sort(Comparator.comparing(CreditosDaLoja.Movimento::quando).thenComparing(CreditosDaLoja.Movimento::id).reversed());
-		Long empresaId = contas.empresaDoEmail(conta.email());
-		String empresa = empresaId == null ? null : empresas.findById(empresaId).map(Empresa::getNome).orElse(null);
-		return new LojaDtos.CreditosDaConta(contaId, conta.nome(), conta.email(), empresa, resumo.saldo(), resumo.ganhos(), resumo.trocados(),
+		return new LojaDtos.CreditosDaConta(contaId, conta.nome(), conta.email(), resumo.saldo(), resumo.ganhos(), resumo.trocados(),
 				lista.stream().map(LojaDoLider::movimento).toList(), naFila(pedidos.findByContaIdOrderByFeitoEmDescIdDesc(contaId)));
 	}
 

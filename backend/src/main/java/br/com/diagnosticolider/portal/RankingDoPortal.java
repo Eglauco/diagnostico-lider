@@ -3,6 +3,7 @@ package br.com.diagnosticolider.portal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.Year;
 import java.time.YearMonth;
 import java.time.format.TextStyle;
 import java.util.ArrayList;
@@ -19,19 +20,19 @@ import org.springframework.transaction.annotation.Transactional;
 
 import br.com.diagnosticolider.compartilhado.Datas;
 import br.com.diagnosticolider.compartilhado.RegraNegocioException;
-import br.com.diagnosticolider.diagnostico.Diagnostico;
-import br.com.diagnosticolider.diagnostico.DiagnosticoRepository;
-import br.com.diagnosticolider.empresa.Empresa;
 import br.com.diagnosticolider.portal.ContasDosPontos.AulaConcluida;
 import br.com.diagnosticolider.portal.ContasDosPontos.ConteudoDoCatalogo;
 import br.com.diagnosticolider.portal.ContasDosPontos.Tipo;
 
 /**
- * O ranking do mês no Portal do Líder: um só para os líderes de todas as empresas e os que vieram sem empresa (desde
- * 19/12/2026). Cada líder vê só o Top 10 e a própria posição (a dos outros fora do Top 10 ninguém vê). No Top 10, o
- * nome só aparece para quem escolheu mostrar (começa desligado; quem não mostra aparece como "Líder", sem empresa) e,
- * junto do nome, a empresa de onde veio, se ele não a escondeu em Meu perfil. Os pontos zeram todo mês; os créditos,
- * não. Nenhuma empresa vê o ranking; só a equipe do painel.
+ * O ranking do Portal do Líder, o do mês e o do ano: um só para todos os líderes do portal (desde 19/12/2026), sem
+ * empresa (desde 20/12/2026). Cada líder vê só o Top 10 e a própria posição (a dos outros fora do Top 10 ninguém vê).
+ * No Top 10 aparecem o primeiro nome e a inicial do sobrenome, com o link para o perfil na comunidade; quem desligar a
+ * chave aparece só com as iniciais ("J. R."). A chave vem ligada desde 20/12/2026 (V49). O portal não mostra a empresa
+ * de ninguém. O mês zera todo mês e o ano, em 1º de janeiro. No empate, fica à frente quem chegou antes aos pontos (a
+ * última conquista do período mais cedo), o que deixa cada posição sem dúvida para uma premiação futura. Nenhuma empresa
+ * vê o ranking; só a equipe do painel. Os créditos (que vêm dos pontos e não zeram) ficam só na Loja desde 20/12/2026,
+ * para não misturar a competição com a moeda.
  */
 @Service
 public class RankingDoPortal {
@@ -42,21 +43,28 @@ public class RankingDoPortal {
 	static final int TOP = 10;
 
 	/**
-	 * O ranking como o líder vê. empresa: a empresa de onde você veio (nula: sem empresa); empresaVisivel: você a mostra
-	 * ao lado do nome. acumulado: os pontos do mês no fim de cada dia, do dia 1 até hoje. corte: os pontos de quem está
-	 * em 10º (nulo com menos de 10). proximo: quanto falta para passar quem está logo acima.
+	 * O ranking como o líder vê. acumulado: os pontos do mês no fim de cada dia, do dia 1 até hoje. corte: os pontos de
+	 * quem está em 10º (nulo com menos de 10). proximo: quanto falta para passar quem está logo acima.
 	 */
-	public record Ranking(int ano, int mesNumero, String mes, String mesCurto, int hoje, int diasNoMes, String empresa,
-			boolean empresaVisivel, Integer participantes, List<Colocado> top, Voce voce, boolean mostrarNome,
-			List<Lancamento> lancamentos, List<Integer> acumulado, Integer corte, Proximo proximo, Creditos creditos,
-			List<Oportunidade> oportunidades, Regras regras) {
+	public record Ranking(int ano, int mesNumero, String mes, String mesCurto, int hoje, int diasNoMes,
+			Integer participantes, List<Colocado> top, Voce voce, boolean mostrarNome,
+			List<Lancamento> lancamentos, List<Integer> acumulado, Integer corte, Proximo proximo,
+			List<Oportunidade> oportunidades, Regras regras, Placar anual) {
 	}
 
 	/**
-	 * Alguém do Top 10. nome: o primeiro nome e a inicial ("Clara S."); nulo para quem não mostra o nome. empresa: a
-	 * empresa de onde veio, só com o nome à mostra e se ele não a escondeu (nula: sem empresa ou escondida).
+	 * O ranking do ano do calendário (de 1º de janeiro até hoje; zera na virada). participantes: quem pontuou no ano. voce:
+	 * nulo antes do primeiro ponto do ano. corte e proximo como no mês.
 	 */
-	public record Colocado(int posicao, String nome, String empresa, int pontos, boolean voce) {
+	public record Placar(int ano, int participantes, List<Colocado> top, Voce voce, Integer corte, Proximo proximo) {
+	}
+
+	/**
+	 * Alguém do Top 10. nome: com o nome ligado, o primeiro nome e a inicial ("Clara S."); desligado, só as iniciais
+	 * ("C. S."). perfil: o código do perfil na comunidade, só com o nome ligado e um perfil que os outros veem (nulo sem
+	 * isso). foto: o endereço da foto desse perfil (nulo sem foto).
+	 */
+	public record Colocado(int posicao, String nome, boolean comNome, int pontos, boolean voce, String perfil, String foto) {
 	}
 
 	/** Você no ranking (posição nula: fora do ranking, como a equipe do painel e os gestores). */
@@ -64,10 +72,6 @@ public class RankingDoPortal {
 	}
 
 	public record Proximo(int posicao, int faltam) {
-	}
-
-	/** Os créditos: o saldo (de sempre) e os que entraram no mês. */
-	public record Creditos(int saldo, int noMes) {
 	}
 
 	/** Uma conquista do mês: o dia, o tipo ("aula", "conteudo"…), o que mostrar e quanto valeu. */
@@ -92,22 +96,15 @@ public class RankingDoPortal {
 
 	private final ContaPortalRepository contas;
 
-	private final DiagnosticoRepository diagnosticos;
-
 	private final CertificadosDoPortal certificados;
-
-	private final SaldoDeCreditos saldoDeCreditos;
 
 	private final Clock clock;
 
 	RankingDoPortal(PontosDoLider pontosDoLider, PontoPortalRepository pontos, ContaPortalRepository contas,
-			DiagnosticoRepository diagnosticos, CertificadosDoPortal certificados, SaldoDeCreditos saldoDeCreditos,
-			Clock clock) {
-		this.saldoDeCreditos = saldoDeCreditos;
+			CertificadosDoPortal certificados, Clock clock) {
 		this.pontosDoLider = pontosDoLider;
 		this.pontos = pontos;
 		this.contas = contas;
-		this.diagnosticos = diagnosticos;
 		this.certificados = certificados;
 		this.clock = clock;
 	}
@@ -125,41 +122,25 @@ public class RankingDoPortal {
 		Instant inicio = mes.atDay(1).atStartOfDay(Datas.FUSO).toInstant();
 		Instant fim = mes.plusMonths(1).atDay(1).atStartOfDay(Datas.FUSO).toInstant();
 
-		Empresa empresa = pessoa.equipe() ? null : empresaDoLider(pessoa.email());
 		ContaPortal conta = contas.findById(pessoa.contaId()).orElse(null);
 		boolean mostrarNome = conta != null && conta.isNomeNoRanking();
-		boolean empresaVisivel = conta == null || conta.isEmpresaVisivel();
 
 		List<PontoPortal> meus = pontos.findByContaIdOrderByGanhoEmAscIdAsc(pessoa.contaId());
 		List<PontoPortal> doMes = meus.stream().filter(p -> !p.getGanhoEm().isBefore(inicio) && p.getGanhoEm().isBefore(fim)).toList();
 		int noMes = doMes.stream().mapToInt(PontoPortal::getPontos).sum();
 
-		List<Linha> linhas = pontos.colocados(inicio, fim)
-			.stream()
-			.map(r -> new Linha(((Number) r[0]).longValue(), (String) r[1], Boolean.TRUE.equals(r[2]), ((Number) r[3]).intValue(),
-					Boolean.TRUE.equals(r[8]) ? (String) r[7] : null))
-			.toList();
-		Integer participantes = linhas.size();
-		Integer posicao = null;
-		Proximo proximo = null;
-		List<Colocado> lista = new ArrayList<>();
-		for (int i = 0; i < linhas.size(); i++) {
-			Linha l = linhas.get(i);
-			boolean voce = l.conta() == pessoa.contaId().longValue();
-			if (voce) {
-				posicao = i + 1;
-			}
-			if (i < TOP) {
-				lista.add(l.nomeNoRanking() ? new Colocado(i + 1, nomeCurto(l.nome()), l.empresa(), l.pontos(), voce)
-						: new Colocado(i + 1, null, null, l.pontos(), voce));
-			}
-		}
-		List<Colocado> top = List.copyOf(lista);
-		Integer corte = linhas.size() >= TOP ? linhas.get(TOP - 1).pontos() : null;
-		if (posicao != null && posicao > 1) {
-			Linha acima = linhas.get(posicao - 2);
-			proximo = new Proximo(posicao - 1, acima.pontos() - noMes + REGRAS.aula());
-		}
+		Contagem doMesTodo = contar(inicio, fim, pessoa.contaId(), noMes);
+
+		Year ano = Year.from(hoje);
+		Instant inicioDoAno = ano.atDay(1).atStartOfDay(Datas.FUSO).toInstant();
+		Instant fimDoAno = ano.plusYears(1).atDay(1).atStartOfDay(Datas.FUSO).toInstant();
+		int noAno = meus.stream()
+			.filter(p -> !p.getGanhoEm().isBefore(inicioDoAno) && p.getGanhoEm().isBefore(fimDoAno))
+			.mapToInt(PontoPortal::getPontos)
+			.sum();
+		Contagem doAno = contar(inicioDoAno, fimDoAno, pessoa.contaId(), noAno);
+		Placar anual = new Placar(ano.getValue(), doAno.participantes(), doAno.top(),
+				noAno > 0 ? new Voce(doAno.posicao(), noAno) : null, doAno.corte(), doAno.proximo());
 
 		List<Lancamento> lancamentos = doMes.stream()
 			.map(p -> new Lancamento(ContasDosPontos.diaDoMes(p.getGanhoEm()), p.getTipo().name().toLowerCase(Locale.ROOT), p.getTitulo(),
@@ -175,24 +156,59 @@ public class RankingDoPortal {
 
 		String mesCurto = mes.getMonth().getDisplayName(TextStyle.SHORT, PT_BR).replace(".", "");
 		return new Ranking(mes.getYear(), mes.getMonthValue(), mes.getMonth().getDisplayName(TextStyle.FULL, PT_BR), mesCurto,
-				hoje.getDayOfMonth(), mes.lengthOfMonth(), empresa == null ? null : empresa.getNome(), empresaVisivel, participantes, top,
-				noMes > 0 ? new Voce(posicao, noMes) : null, mostrarNome, lancamentos, List.copyOf(acumulado), corte, proximo,
-				new Creditos(saldoDeCreditos.saldo(pessoa.contaId()), noMes / ContasDosPontos.PONTOS_POR_CREDITO),
-				oportunidades(pessoa, conferencia, noMes), REGRAS);
+				hoje.getDayOfMonth(), mes.lengthOfMonth(), doMesTodo.participantes(), doMesTodo.top(),
+				noMes > 0 ? new Voce(doMesTodo.posicao(), noMes) : null, mostrarNome, lancamentos, List.copyOf(acumulado),
+				doMesTodo.corte(), doMesTodo.proximo(), oportunidades(pessoa, conferencia, noMes), REGRAS, anual);
+	}
+
+	/** Um período contado: quantos pontuaram, a sua posição (nula: fora), o Top 10, o corte do 10º e o próximo acima. */
+	private record Contagem(int participantes, Integer posicao, List<Colocado> top, Integer corte, Proximo proximo) {
+	}
+
+	/** O ranking de um período (o mês ou o ano), visto por quem tem {@code meus} pontos nele. */
+	private Contagem contar(Instant inicio, Instant fim, long contaId, int meus) {
+		List<Linha> linhas = pontos.colocados(inicio, fim).stream().map(RankingDoPortal::linha).toList();
+		Integer posicao = null;
+		List<Colocado> lista = new ArrayList<>();
+		for (int i = 0; i < linhas.size(); i++) {
+			Linha l = linhas.get(i);
+			boolean voce = l.conta() == contaId;
+			if (voce) {
+				posicao = i + 1;
+			}
+			if (i < TOP) {
+				lista.add(colocado(i + 1, l, voce));
+			}
+		}
+		Integer corte = linhas.size() >= TOP ? linhas.get(TOP - 1).pontos() : null;
+		Proximo proximo = null;
+		if (posicao != null && posicao > 1) {
+			Linha acima = linhas.get(posicao - 2);
+			proximo = new Proximo(posicao - 1, acima.pontos() - meus + REGRAS.aula());
+		}
+		return new Contagem(linhas.size(), posicao, List.copyOf(lista), corte, proximo);
+	}
+
+	private static Linha linha(Object[] r) {
+		return new Linha(((Number) r[0]).longValue(), (String) r[1], Boolean.TRUE.equals(r[2]), ((Number) r[3]).intValue(),
+				(String) r[6], (String) r[7]);
+	}
+
+	/** Como alguém do Top 10 aparece: o nome curto e o perfil, ou só as iniciais. */
+	static Colocado colocado(int posicao, Linha l, boolean voce) {
+		if (!l.nomeNoRanking()) {
+			return new Colocado(posicao, iniciais(l.nome()), false, l.pontos(), voce, null, null);
+		}
+		String foto = l.perfil() == null || l.foto() == null ? null
+				: "/api/portal/comunidade/lideres/" + l.perfil() + "/foto/" + l.foto() + "/" + PerfilDoPortal.LARGURAS_DA_FOTO.getFirst() + ".jpg";
+		return new Colocado(posicao, nomeCurto(l.nome()), true, l.pontos(), voce, l.perfil(), foto);
 	}
 
 	/**
-	 * Uma posição no ranking de todos, para o painel do administrador (que vê o nome de todos e a empresa de cada um).
-	 * nomeNoRanking: o líder mostra o nome aos colegas no Top 10. empresaId: a empresa de onde veio (nula: sem empresa).
+	 * Uma posição no ranking de todos, para o painel do administrador (que vê o nome de todos). nomeNoRanking: o líder
+	 * mostra o nome aos colegas no Top 10.
 	 */
-	public record Colocacao(int posicao, long contaId, String nome, boolean nomeNoRanking, int pontos, String email, Long empresaId,
-			String empresa) {
-
-		/** O grupo do líder: o id da empresa ou 0 para quem veio sem empresa. */
-		public long grupo() {
-			return empresaId == null ? 0 : empresaId;
-		}
-
+	public record Colocacao(int posicao, long contaId, String nome, boolean nomeNoRanking, int pontos, String email) {
 	}
 
 	/**
@@ -208,7 +224,7 @@ public class RankingDoPortal {
 		for (int i = 0; i < linhas.size(); i++) {
 			Object[] r = linhas.get(i);
 			lista.add(new Colocacao(i + 1, ((Number) r[0]).longValue(), (String) r[1], Boolean.TRUE.equals(r[2]), ((Number) r[3]).intValue(),
-					(String) r[5], r[6] == null ? null : ((Number) r[6]).longValue(), (String) r[7]));
+					(String) r[5]));
 		}
 		return List.copyOf(lista);
 	}
@@ -218,27 +234,28 @@ public class RankingDoPortal {
 		return YearMonth.from(ContasDosPontos.INICIO);
 	}
 
-	/** Mostrar (ou esconder) o nome no Top 10. */
+	/** Mostrar o nome no ranking (desligado: só as iniciais, "J. R."). */
 	@Transactional
 	public void mostrarNome(PortalService.Pessoa pessoa, boolean mostrar) {
 		contas.findById(pessoa.contaId()).ifPresent(c -> c.mostrarNomeNoRanking(mostrar));
 	}
 
-	private record Linha(long conta, String nome, boolean nomeNoRanking, int pontos, String empresa) {
+	/** Uma linha do ranking. perfil: o código do perfil visível na comunidade (nulo: sem); foto: a chave da foto. */
+	record Linha(long conta, String nome, boolean nomeNoRanking, int pontos, String perfil, String foto) {
 	}
 
-	/**
-	 * A empresa do diagnóstico mais recente que vale (o que não foi trocado por outra resposta), como no portal. Nula:
-	 * sem empresa. A comunidade do líder segue a mesma regra.
-	 */
-	@Transactional(readOnly = true)
-	public Empresa empresaDoLider(String email) {
-		List<Diagnostico> feitos = diagnosticos.concluidosDoEmail(email);
-		Diagnostico ultimo = feitos.stream()
-			.filter(d -> d.getSubstituidoPor() == null)
-			.findFirst()
-			.orElse(feitos.isEmpty() ? null : feitos.getFirst());
-		return ultimo == null ? null : ultimo.getEmpresa();
+	/** "Clara Martins Souza" vira "C. S."; um nome só, "C."; sem nome, "Líder". */
+	static String iniciais(String nome) {
+		String[] partes = nome == null ? new String[0] : nome.strip().split("\\s+");
+		if (partes.length == 0 || partes[0].isEmpty()) {
+			return "Líder";
+		}
+		String primeira = inicial(partes[0]) + ".";
+		return partes.length == 1 ? primeira : primeira + " " + inicial(partes[partes.length - 1]) + ".";
+	}
+
+	private static String inicial(String parte) {
+		return parte.substring(0, parte.offsetByCodePoints(0, 1)).toUpperCase(PT_BR);
 	}
 
 	/** "Clara Martins Souza" vira "Clara S."; um nome só fica como está. */

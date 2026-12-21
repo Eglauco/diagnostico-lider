@@ -37,15 +37,15 @@ class CartoesDaComunidade {
 		this.consultas = consultas;
 	}
 
-	/** O cartão de um líder. foto: a chave da foto da conta (nula: sem foto). empresa: a que ele mostra (ou nula). */
-	static Membro membro(String codigo, String nome, String linha, String momento, String foto, String empresa) {
+	/** O cartão de um líder. foto: a chave da foto da conta (nula: sem foto). */
+	static Membro membro(String codigo, String nome, String linha, String momento, String foto) {
 		String endereco = foto == null ? null
 				: "/api/portal/comunidade/lideres/" + codigo + "/foto/" + foto + "/" + PerfilDoPortal.largurasDaFoto().getFirst() + ".jpg";
-		return new Membro(codigo, nome, linha == null ? "" : linha, momento, RegrasDaComunidade.cor(codigo), endereco, empresa);
+		return new Membro(codigo, nome, linha == null ? "" : linha, momento, RegrasDaComunidade.cor(codigo), endereco);
 	}
 
 	static Membro membro(ConsultasDaComunidade.Cartao c) {
-		return membro(c.codigo(), c.nome(), c.linha(), c.momento(), c.foto(), c.empresa());
+		return membro(c.codigo(), c.nome(), c.linha(), c.momento(), c.foto());
 	}
 
 	/** Os cartões de algumas contas, na ordem dada (as que não estão em comunidade nenhuma ficam de fora). */
@@ -97,7 +97,7 @@ class CartoesDaComunidade {
 	Resposta nova(RespostaDaComunidade r, EntradaNaComunidade.Contexto c) {
 		Membro autor = mapaDeMembros(List.of(c.contaId())).get(c.contaId());
 		if (autor == null) {
-			autor = membro(c.membro().getCodigo(), c.nome(), c.membro().getLinha(), c.membro().getMomento(), c.foto(), null);
+			autor = membro(c.membro().getCodigo(), c.nome(), c.membro().getLinha(), c.membro().getMomento(), c.foto());
 		}
 		return resposta(r, autor, false, c.contaId(), List.of());
 	}

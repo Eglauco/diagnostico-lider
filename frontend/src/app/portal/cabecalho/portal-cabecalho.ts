@@ -18,7 +18,7 @@ interface ItemDoMenu {
 
 /**
  * O menu do alto, nesta ordem. Comunidade, Ranking e Loja são dos líderes (quem fez o diagnóstico) e da equipe do
- * painel, que vê os da empresa escolhida. As categorias (Trilhas, Palestras…) ficam no rodapé e nas fileiras do Início.
+ * painel, que vê o mesmo que os líderes. As categorias (Trilhas, Palestras…) ficam no rodapé e nas fileiras do Início.
  */
 const INICIO: ItemDoMenu = { rotulo: 'Início', link: '/portal-lider', exato: true };
 const ANTES: ItemDoMenu[] = [
@@ -160,7 +160,7 @@ export class PortalCabecalho {
     if (!this.termo()) this.buscando.set(false);
   }
 
-  /** Sai do portal (e da página do RH: a conta é a mesma) e volta para a entrada. */
+  /** Sai do portal e volta para a entrada. */
   protected async sair(): Promise<void> {
     this.aberto.set(null);
     await this.conta.sair();

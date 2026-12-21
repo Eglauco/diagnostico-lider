@@ -12,13 +12,11 @@ import {
 import { CurvaEscura } from './curva-escura';
 import { DiagnosticoDaJornada } from './dados-da-jornada';
 
-/** Quem vê o diagnóstico: a pessoa e a equipe da plataforma; a empresa vê só o do grupo, somado. */
-export function quemVeODiagnostico(empresas: string[]): string {
-  const empresa = empresas[0];
-  return empresa
-    ? `Você e a equipe da plataforma. ${empresa} não vê o seu resultado: vê só o do grupo, somado.`
-    : 'Você e a equipe da plataforma.';
-}
+/**
+ * Quem vê o diagnóstico: a pessoa e a equipe da plataforma. É o diagnóstico individual: o da empresa não entra no
+ * portal (desde 20/12/2026), e o portal não fala de empresa.
+ */
+export const QUEM_VE_O_DIAGNOSTICO = 'Você e a equipe da plataforma.';
 
 /** Sua curva da carreira na Minha jornada: onde a pessoa está, a dimensão do foco e quando medir de novo. */
 @Component({
@@ -55,7 +53,7 @@ export function quemVeODiagnostico(empresas: string[]): string {
           /></a>
         </div>
       </div>
-      <p class="j-quem"><app-icone nome="olho" [tamanho]="16" />{{ quemVe() }}</p>
+      <p class="j-quem"><app-icone nome="olho" [tamanho]="16" />{{ quemVe }}</p>
     </section>
   `,
   styleUrls: ['./jornada-base.css'],
@@ -108,7 +106,6 @@ export function quemVeODiagnostico(empresas: string[]): string {
 export class CartaoDaCurva {
   readonly diagnostico = input.required<DiagnosticoDaJornada>();
   readonly hoje = input.required<string>();
-  readonly empresas = input<string[]>([]);
 
   protected readonly faixa = computed(
     () =>
@@ -131,5 +128,5 @@ export class CartaoDaCurva {
     () =>
       `Curva da carreira: subida, platô e queda. Você está na fase ${this.faixa().nome}, com índice ${this.diagnostico().pontuacao} de 100.`,
   );
-  protected readonly quemVe = computed(() => quemVeODiagnostico(this.empresas()));
+  protected readonly quemVe = QUEM_VE_O_DIAGNOSTICO;
 }

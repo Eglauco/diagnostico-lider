@@ -28,7 +28,7 @@ class RegrasDaLojaTest {
 	}
 
 	static PedidoDaLoja pedido(Instant feito) {
-		return new PedidoDaLoja(7L, item(300, ItemDaLoja.Entrega.AGENDADO, false), null, false, feito);
+		return new PedidoDaLoja(7L, item(300, ItemDaLoja.Entrega.AGENDADO, false), false, feito);
 	}
 
 	@Test

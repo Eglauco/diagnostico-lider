@@ -23,57 +23,6 @@
   -webkit-font-smoothing: antialiased;
 }
 
-/* A equipe do painel: a empresa que ela está vendo, sobre o cabeçalho. */
-.pl-visao {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 48px;
-  padding: 0 calc(var(--pl-margem) - 12px) 0 var(--pl-margem);
-  border-bottom: 1px solid rgba(47, 203, 107, 0.28);
-  background: #0d2418;
-  color: var(--pl-texto-2);
-  font-size: 14px;
-}
-.pl-visao p {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  margin: 0;
-  padding: 8px 0;
-  line-height: 1.35;
-}
-.pl-visao app-icone {
-  flex: none;
-  color: var(--pl-destaque);
-}
-.pl-visao strong {
-  color: #fff;
-  font-weight: 700;
-}
-.pl-visao a {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  min-height: 48px;
-  padding: 0 12px;
-  border-radius: 999px;
-  color: #fff;
-  font-weight: 700;
-  text-decoration: underline;
-  text-decoration-color: rgba(255, 255, 255, 0.45);
-  text-underline-offset: 3px;
-}
-.pl-visao a:hover {
-  text-decoration-color: #fff;
-}
-.pl-visao a:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: -6px;
-}
-
 main {
   display: block;
   min-height: 70vh;

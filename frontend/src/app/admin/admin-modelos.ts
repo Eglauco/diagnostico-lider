@@ -33,8 +33,6 @@ export interface LinkEmpresa {
   codigo: string;
   url: string;
   ativo: boolean;
-  /** A página do RH da empresa (/portal-gestor/{codigo}): abre direto nela. */
-  paginaRh: string;
 }
 
 export interface EmpresaResumo {
@@ -102,9 +100,8 @@ export interface EmpresaDetalhe {
   encerramento: Encerramento;
   /** E-mails dos gestores que recebem os relatórios automáticos (pode ser vazio). */
   gestores: string[];
-  /** As fotos da página do RH: a da entrada e a do topo (null sem foto). */
+  /** A foto da apresentação para a diretoria (null sem foto). */
   fundo: FundoEmpresa | null;
-  capa: FundoEmpresa | null;
 }
 
 export interface Disponibilidade {
@@ -157,7 +154,8 @@ export interface Detalhe {
   lider: {
     nome: string;
     email: string;
-    whatsapp: string;
+    /** Só no link geral: o diagnóstico pela empresa não pede WhatsApp (desde 20/12/2026). */
+    whatsapp: string | null;
     empresa: string | null;
     cargo: string | null;
     tempoCargo: string | null;
@@ -199,7 +197,6 @@ export interface ConviteItem {
   id: number;
   nome: string;
   email: string;
-  whatsapp: string | null;
   cargoId: number | null;
   cargoOutro: boolean;
   cargo: string | null;
@@ -225,22 +222,6 @@ export interface ConviteItem {
   origem: OrigemLider;
   /** Já concluiu e está respondendo de novo pelo link aberto (a resposta concluída vale até esta terminar). */
   novaTentativa: { nome: string; iniciadoEm: string; respondidas: number; perguntas: number } | null;
-}
-
-/**
- * O Portal do Líder de um líder, para a aba Líderes: só vem quem concluiu o diagnóstico e já criou o
- * acesso. id: o do convite. segundos: todo o tempo assistido. creditos: o saldo para usar na Loja.
- * pedidos: os pedidos na Loja que valem (sem os desfeitos).
- */
-export interface PortalDoLider {
-  id: number;
-  desde: string;
-  ultimoAcesso: string | null;
-  segundos: number;
-  concluidos: number;
-  certificados: number;
-  creditos: number;
-  pedidos: number;
 }
 
 /**
@@ -275,7 +256,6 @@ export interface LinhaImportada {
   linha: number;
   nome: string;
   email: string;
-  whatsapp: string;
   cargoTexto: string;
   cargoId: number | null;
   cargoOutro: boolean;
@@ -293,7 +273,6 @@ export interface Importacao {
 export interface NovoConvite {
   nome: string;
   email: string;
-  whatsapp: string;
   cargoId: number | null;
   cargoOutro: boolean;
 }
@@ -357,20 +336,6 @@ export interface PainelAcompanhamento {
   /** Uma frase para cada lembrete aos líderes; null sem prazo. */
   lembretes: { tresDias: string; umDia: string } | null;
   historico: ItemAcompanhamento[];
-}
-
-/** A página do RH (/portal-gestor): cada gestor, quando entrou e quando o acesso foi mandado. */
-export interface AcessosRh {
-  pagina: string;
-  gestores: AcessoDoGestor[];
-}
-
-export interface AcessoDoGestor {
-  email: string;
-  ultimoAcesso: string | null;
-  aparelho: string | null;
-  acessos: number;
-  conviteEnviadoEm: string | null;
 }
 
 export interface ItemAcompanhamento {

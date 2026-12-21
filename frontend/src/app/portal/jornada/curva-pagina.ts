@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { emAlta } from '../catalogo';
 import { PortalFileira } from '../fileira/portal-fileira';
 import { Icone } from '../icone';
-import { quemVeODiagnostico } from './cartao-da-curva';
+import { QUEM_VE_O_DIAGNOSTICO } from './cartao-da-curva';
 import {
   dataDe,
   dataPorExtenso,
@@ -163,15 +163,19 @@ import { VisaoDaJornada } from './visao-da-jornada';
             >Ver o resultado completo</a
           >
         </div>
-        <p class="quem"><app-icone nome="olho" [tamanho]="16" />{{ quemVe() }}</p>
+        <p class="quem"><app-icone nome="olho" [tamanho]="16" />{{ quemVe }}</p>
       } @else {
         <div class="grade">
           <section class="j-cartao largo" aria-labelledby="sem-titulo">
             <h2 id="sem-titulo" class="j-titulo">Você ainda não tem um diagnóstico</h2>
             <p class="j-texto">
               O diagnóstico mostra em que ponto da curva da carreira você está e a dimensão que pede
-              mais atenção agora. Ele chega por convite da sua empresa.
+              mais atenção agora. Leva 2 minutos, e o resultado chega na hora e no seu e-mail. O
+              diagnóstico feito pelo link de uma empresa fica com ela e não aparece aqui.
             </p>
+            <div class="j-acoes">
+              <a class="j-botao j-botao-verde" routerLink="/">Fazer o meu diagnóstico</a>
+            </div>
           </section>
         </div>
       }
@@ -234,7 +238,7 @@ export class CurvaPagina {
       ? `Curva da carreira: subida, platô e queda. Você está na fase ${this.faixa().nome}, com índice ${d.pontuacao} de 100.`
       : '';
   });
-  protected readonly quemVe = computed(() => quemVeODiagnostico(this.v.empresas()));
+  protected readonly quemVe = QUEM_VE_O_DIAGNOSTICO;
 
   protected corDa(faixa: string): string {
     return FAIXA_NO_ESCURO[faixa]?.cor ?? '#fff';

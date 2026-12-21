@@ -19,33 +19,23 @@ final class PortalDtos {
 	private PortalDtos() {
 	}
 
-	/** A equipe do painel escolhe a empresa que vê no portal (empresa nula: os líderes sem empresa). */
-	record VerComo(Long empresa) {
-	}
-
 	/** pessoa: null quando ninguém está conectado neste aparelho. */
 	record Sessao(PessoaDto pessoa) {
 	}
 
 	/**
-	 * papeis: LIDER (concluiu o diagnóstico), GESTOR (acompanha alguma empresa), EQUIPE (painel).
-	 * faixa e dimensaoFraca (o nome e o código, que liga aos temas): do diagnóstico mais recente (null
-	 * para quem não fez). empresaDoLider: a empresa desse diagnóstico, de onde o líder veio
-	 * (nenhuma empresa vê o uso do portal). indicados: os conteúdos indicados à pessoa (slugs, o mais recente primeiro).
-	 * foto: o endereço da foto de perfil pequena (null sem foto). visao: só para a equipe, a empresa que escolheu ver
-	 * neste aparelho (null: ainda não escolheu; empresaId e empresa nulos: os líderes sem empresa).
+	 * papeis: LIDER (concluiu o diagnóstico) e EQUIPE (painel).
+	 * faixa e dimensaoFraca (o nome e o código, que liga aos temas): do diagnóstico individual mais recente (null
+	 * para quem não fez; o da empresa não entra no portal). indicados: os conteúdos indicados à pessoa (slugs, o mais recente primeiro).
+	 * foto: o endereço da foto de perfil pequena (null sem foto).
 	 */
 	record PessoaDto(String nome, String email, String inicial, List<String> papeis, String faixa, String faixaTitulo,
-			String dimensaoFraca, String dimensaoFracaCodigo, List<PortalService.EmpresaAcompanhada> empresas,
-			String empresaDoLider, List<String> indicados, String foto, PortalService.Visao visao) {
+			String dimensaoFraca, String dimensaoFracaCodigo, List<String> indicados, String foto) {
 
 		static PessoaDto de(PortalService.Pessoa p, List<String> indicados) {
 			List<String> papeis = new ArrayList<>();
 			if (p.lider()) {
 				papeis.add("LIDER");
-			}
-			if (p.gestor()) {
-				papeis.add("GESTOR");
 			}
 			if (p.equipe()) {
 				papeis.add("EQUIPE");
@@ -53,7 +43,7 @@ final class PortalDtos {
 			String inicial = p.nome().isBlank() ? "?" : p.nome().substring(0, 1).toUpperCase(java.util.Locale.ROOT);
 			String foto = p.foto() == null ? null : PerfilDoPortal.endereco(p.foto(), PerfilDoPortal.LARGURAS_DA_FOTO.getFirst());
 			return new PessoaDto(p.nome(), p.email(), inicial, papeis, p.faixa(), p.faixaTitulo(), p.dimensaoFraca(),
-					p.dimensaoFracaCodigo(), p.empresas(), p.empresaDoLider(), List.copyOf(indicados), foto, p.visao());
+					p.dimensaoFracaCodigo(), List.copyOf(indicados), foto);
 		}
 
 	}

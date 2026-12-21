@@ -27,7 +27,8 @@
   </header>
 
   <div class="topo" [class.desligado]="!loja.trocasLigadas()">
-    <!-- O saldo: o número, o que entrou no mês, a escada dos itens e os atalhos. -->
+    <!-- O saldo: o número, o que entrou no mês, a escada dos itens (mesmo com os pedidos fechados: é o "perto do seu
+         saldo", que saiu do Ranking em 20/12/2026) e os atalhos. -->
     <section class="j-cartao saldo" aria-labelledby="saldo-titulo">
       <h2 id="saldo-titulo" class="j-sobre">Seu saldo</h2>
       <p class="saldo-numero">
@@ -58,7 +59,7 @@
         </p>
       }
 
-      @if (loja.trocasLigadas()) {
+      @if (loja.escada().length) {
         <app-escada-dos-creditos class="escada" [saldo]="loja.saldo()" [itens]="loja.escada()" />
         <p class="escada-texto">{{ textoDaEscada() }}</p>
       }
@@ -253,7 +254,7 @@
       <details>
         <summary>Meus créditos vencem?</summary>
         <p>
-          Não. Eles continuam com você mesmo se você mudar de empresa. Os créditos não têm valor em
+          Não. Eles ficam com você enquanto a sua conta existir. Os créditos não têm valor em
           dinheiro e não podem ser passados para outra pessoa.
         </p>
       </details>
@@ -296,7 +297,7 @@
         <summary>Quem vê os meus pedidos?</summary>
         <p>
           Só a equipe da Loja, que entrega os pedidos. Nenhuma empresa vê o que você pediu, os seus
-          créditos ou o seu saldo, nem a empresa de onde você veio.
+          créditos ou o seu saldo.
         </p>
         <p>
           O seu endereço, a sua pergunta para o mentor, a dedicatória do livro e para quem vai a

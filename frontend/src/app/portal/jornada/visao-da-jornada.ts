@@ -36,7 +36,6 @@ export class VisaoDaJornada {
   readonly jornada = this.fonte.dados;
   readonly erro = this.fonte.erro;
   readonly hoje = computed(() => this.jornada()?.hoje ?? dataDe(Date.now()));
-  readonly empresas = computed(() => this.jornada()?.empresas ?? []);
 
   readonly dias = computed(() => {
     const j = this.jornada();

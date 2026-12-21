@@ -49,7 +49,10 @@ public class Empresa {
 	@Column(name = "logo_altura")
 	private Integer logoAltura;
 
-	/** A foto da entrada da página do RH (em pé ou quadrada) e a do topo da página (deitada). */
+	/**
+	 * A foto da apresentação para a diretoria (deitada, 16 por 9). Até 21/12/2026 era a foto da entrada da página do RH,
+	 * que também tinha a imagem do topo (as colunas capa_*, que a V51 apagou).
+	 */
 	@Embedded
 	@AttributeOverride(name = "versao", column = @Column(name = "fundo_versao"))
 	@AttributeOverride(name = "largura", column = @Column(name = "fundo_largura"))
@@ -57,14 +60,6 @@ public class Empresa {
 	@AttributeOverride(name = "focoX", column = @Column(name = "fundo_foco_x", nullable = false))
 	@AttributeOverride(name = "focoY", column = @Column(name = "fundo_foco_y", nullable = false))
 	private FotoDaEmpresa fundo = new FotoDaEmpresa();
-
-	@Embedded
-	@AttributeOverride(name = "versao", column = @Column(name = "capa_versao"))
-	@AttributeOverride(name = "largura", column = @Column(name = "capa_largura"))
-	@AttributeOverride(name = "altura", column = @Column(name = "capa_altura"))
-	@AttributeOverride(name = "focoX", column = @Column(name = "capa_foco_x", nullable = false))
-	@AttributeOverride(name = "focoY", column = @Column(name = "capa_foco_y", nullable = false))
-	private FotoDaEmpresa capa = new FotoDaEmpresa();
 
 	/**
 	 * Quando a avaliação da empresa encerra (null: sem data). Depois dela os links fecham, os
@@ -117,20 +112,12 @@ public class Empresa {
 		return anterior;
 	}
 
-	/** A foto da entrada da página do RH (nunca null). */
+	/** A foto da apresentação (nunca null). */
 	public FotoDaEmpresa getFundo() {
 		if (fundo == null) {
 			fundo = new FotoDaEmpresa();
 		}
 		return fundo;
-	}
-
-	/** A imagem do topo da página do RH (nunca null). */
-	public FotoDaEmpresa getCapa() {
-		if (capa == null) {
-			capa = new FotoDaEmpresa();
-		}
-		return capa;
 	}
 
 	public Integer getLogoVersao() {

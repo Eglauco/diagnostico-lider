@@ -1,6 +1,6 @@
 import { Component, computed, DestroyRef, ElementRef, inject, input, model, signal, viewChild } from '@angular/core';
 
-import { posicaoDaFoto, UsoDaFoto, veuDaFoto } from '../../compartilhado/foto-fundo';
+import { posicaoDaFoto, veuDaApresentacao } from '../../compartilhado/foto-fundo';
 import { FundoEmpresa, LogoEmpresa, TemaMarca } from '../../compartilhado/tema-marca';
 import { FotoPreparada, prepararFundo } from './preparar-fundo';
 
@@ -16,82 +16,45 @@ export type MudancaFundo =
   | { tipo: 'remover' }
   | null;
 
-/** Qual foto da página do RH: a da entrada (em pé ou quadrada) ou a do topo (deitada). */
-export type TipoFoto = 'fundo' | 'capa';
-
 const PASSO_TECLADO = 4;
 
 /**
- * O que cada foto pede: o tamanho ideal (para pedir ao cliente), o mínimo que não fica borrado e
- * o texto pronto do pedido. Os tamanhos saem dos cortes reais: a metade da entrada no computador
- * vai de 0,85 a 1,25 (quase quadrada); o topo vai de 6 por 1 (computador) a 2,4 por 1 (celular).
+ * O que a foto pede: o tamanho ideal (para pedir ao cliente), o mínimo que não fica borrado e o texto pronto do
+ * pedido. A apresentação é 16 por 9 (o telão e o notebook); no celular em pé a foto é cortada pelo foco.
  */
-const ESPEC: Record<
-  TipoFoto,
-  {
-    titulo: string;
-    descricao: string;
-    ideal: string;
-    formato: string;
-    minimo: { largura: number; altura: number };
-    rotuloMinimo: string;
-    pedido: string;
-    enviar: string;
-    semOutra: string;
-  }
-> = {
-  fundo: {
-    titulo: 'Foto da entrada da página do RH',
-    descricao:
-      'Ocupa a metade esquerda da tela de entrada no computador: uma foto da empresa (fachada, equipe, uma obra) faz o gestor se sentir em casa.',
-    ideal: '2000 × 2000 px',
-    formato: 'quadrada (ou em pé, 1600 × 2000 px)',
-    minimo: { largura: 1200, altura: 1200 },
-    rotuloMinimo: '1200 × 1200 px',
-    pedido:
-      'Foto para a entrada da página de acompanhamento da avaliação: quadrada, 2000 × 2000 pixels (no mínimo 1200 × 1200), em JPG ou PNG. Pode ser a fachada, a equipe ou uma obra, com o principal no centro e sem textos por cima.',
-    enviar: 'Enviar a foto da entrada',
-    semOutra: 'Enquanto não houver imagem do topo, esta foto também aparece no topo da página e na entrada pelo celular.',
-  },
-  capa: {
-    titulo: 'Imagem do topo da página do RH',
-    descricao:
-      'Aparece no topo da página depois que o gestor entra e na faixa da entrada pelo celular. Deitada, como um banner.',
-    ideal: '2400 × 800 px',
-    formato: 'deitada (3 por 1)',
-    minimo: { largura: 1600, altura: 530 },
-    rotuloMinimo: '1600 × 530 px',
-    pedido:
-      'Imagem para o topo da página de acompanhamento da avaliação: deitada, 2400 × 800 pixels (no mínimo 1600 × 530), em JPG ou PNG. O principal no centro, porque as laterais são cortadas no celular, e sem textos por cima.',
-    enviar: 'Enviar a imagem do topo',
-    semOutra: 'Enquanto não houver foto da entrada, esta imagem também aparece na entrada pelo computador.',
-  },
-};
+const ESPEC = {
+  titulo: 'Foto da apresentação',
+  descricao:
+    'Aparece na capa e no resumo da apresentação para a diretoria, por trás do título e com um véu na cor da marca. Uma foto da empresa (fachada, equipe, uma obra) faz a diretoria reconhecer a casa.',
+  ideal: '2400 × 1350 px',
+  formato: 'deitada (16 por 9, como o telão)',
+  minimo: { largura: 1600, altura: 900 },
+  rotuloMinimo: '1600 × 900 px',
+  pedido:
+    'Foto para a apresentação do Diagnóstico do Líder à diretoria: deitada, 2400 × 1350 pixels (no mínimo 1600 × 900), em JPG ou PNG. Pode ser a fachada, a equipe ou uma obra, com o principal no centro e sem textos por cima.',
+  enviar: 'Enviar a foto da apresentação',
+} as const;
 
 /**
- * Uma foto da página do RH (a da entrada ou a do topo): o tamanho ideal para pedir ao cliente,
- * enviar a foto, tocar ou arrastar nela para escolher o ponto que fica sempre à vista (o foco) e
- * ver na hora como fica cortada em cada lugar onde aparece, já com o véu na cor da marca.
+ * A foto da apresentação para a diretoria (desde 21/12/2026 a única foto da empresa: a do topo era do Portal do
+ * Gestor, que saiu): o tamanho ideal para pedir ao cliente, enviar a foto, tocar ou arrastar nela para escolher o
+ * ponto que fica sempre à vista (o foco) e ver na hora como fica cortada no telão e no celular, já com o véu.
  */
 @Component({
   selector: 'app-campo-fundo',
   host: { class: 'block' },
   template: `
-    <p class="text-[15px] font-semibold" [id]="tipo() + '-rotulo'">{{ espec().titulo }}</p>
-    <p class="mt-1 text-[14px] text-abeto-2">{{ espec().descricao }}</p>
+    <p class="text-[15px] font-semibold" id="foto-rotulo">{{ espec.titulo }}</p>
+    <p class="mt-1 text-[14px] text-abeto-2">{{ espec.descricao }}</p>
 
     <!-- O tamanho ideal, para pedir ao cliente do jeito certo. -->
     <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl bg-nevoa-2 px-3.5 py-2.5 ring-1 ring-linha/70">
       <svg class="shrink-0 text-abeto-2" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-        @if (tipo() === 'capa') {
-          <rect x="2.5" y="7" width="19" height="10" rx="2" />
-        } @else {
-          <rect x="5" y="4" width="14" height="16" rx="2" />
-        }
+        <rect x="2.5" y="6" width="19" height="12" rx="2" />
       </svg>
-      <p class="min-w-0 flex-1 text-[14px] leading-snug">
-        Tamanho ideal: <strong class="font-semibold tabular-nums">{{ espec().ideal }}</strong>, {{ espec().formato }}.
-        <span class="text-abeto-2">Mínimo {{ espec().rotuloMinimo }}. JPG ou PNG.</span>
+      <p class="min-w-0 flex-[1_1_14rem] text-[14px] leading-snug">
+        Tamanho ideal: <strong class="font-semibold tabular-nums">{{ espec.ideal }}</strong>, {{ espec.formato }}.
+        <span class="text-abeto-2">Mínimo {{ espec.rotuloMinimo }}. JPG ou PNG.</span>
       </p>
       <button type="button" class="min-h-12 rounded-full px-3 text-[14px] font-semibold text-abeto underline lg:min-h-10 decoration-linha underline-offset-4 hover:decoration-abeto" (click)="copiarPedido()">
         {{ pedidoCopiado() ? 'Pedido copiado' : 'Copiar o pedido para o cliente' }}
@@ -118,85 +81,48 @@ const ESPEC: Record<
             [style.left.%]="foto.foco.x"
             [style.top.%]="foto.foco.y"
             [attr.aria-label]="'Ponto de foco: ' + foto.foco.x + '% da esquerda e ' + foto.foco.y + '% do topo. Use as setas para mover.'"
-            [attr.aria-describedby]="tipo() + '-dica'"
+            aria-describedby="foto-dica"
             (keydown)="tecla($event)"
             (pointerdown)="$event.stopPropagation(); apontar($event)"
           ></button>
         </div>
-        <p [id]="tipo() + '-dica'" class="mt-2.5 flex items-center gap-2 text-[13px] leading-snug text-abeto-2">
+        <p id="foto-dica" class="mt-2.5 flex items-center gap-2 text-[13px] leading-snug text-abeto-2">
           <svg class="shrink-0" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="7" /><circle cx="12" cy="12" r="1.5" fill="currentColor" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3" stroke-linecap="round" /></svg>
           {{ computador ? 'Clique ou arraste' : 'Toque' }} na foto no que precisa ficar sempre à vista (um rosto, a fachada, a logo da obra).
         </p>
 
         <!-- Como fica cortada em cada lugar, com o véu na cor da marca. -->
-        @if (tipo() === 'fundo') {
-          <div class="mx-auto mt-4 grid max-w-[30rem] grid-cols-2 items-end gap-x-2.5 gap-y-3">
-            @for (corte of cortesDaEntrada; track corte.rotulo) {
-              <figure>
-                <div class="miniatura" [style.aspect-ratio]="corte.proporcao">
-                  <img class="foto" [src]="foto.url" alt="" [style.object-position]="posicao()" />
-                  <i class="veu" [style.background]="veu('entrada')"></i>
-                  <span class="absolute inset-x-[12%] top-[12%] block">
-                    <span class="block h-1 w-[45%] rounded-full bg-white/60"></span>
-                    <span class="mt-1.5 block h-1.5 w-[85%] rounded-full bg-white"></span>
-                    <span class="mt-1 block h-1.5 w-[60%] rounded-full bg-white"></span>
-                  </span>
-                  <span class="absolute inset-x-[12%] top-[40%] bottom-[16%] block rounded-md bg-white/95 shadow-lg"></span>
-                </div>
-                <figcaption class="mt-1.5 text-[12px] text-abeto-2">{{ corte.rotulo }}</figcaption>
-              </figure>
-            }
-          </div>
-        } @else {
-          <div class="mx-auto mt-4 grid max-w-[30rem] gap-3">
-            <figure>
-              <div class="miniatura" style="aspect-ratio: 6 / 1">
-                <img class="foto" [src]="foto.url" alt="" [style.object-position]="posicao()" />
-                <i class="veu" [style.background]="veu('capa')"></i>
-                <span class="absolute inset-y-0 left-[4%] flex max-w-[78%] items-center gap-1.5">
-                  <span class="grid size-5 shrink-0 place-items-center overflow-hidden rounded-md bg-white p-0.5 text-[7px] font-bold" [style.color]="tema().acao">@if (logo(); as lg) {<img class="block size-full object-contain" [src]="lg.url" alt="" />} @else {{{ sigla() }}}</span>
-                  <span class="display line-clamp-1 text-[11px] font-bold text-white">{{ nome() || 'Nome da empresa' }}</span>
-                </span>
-              </div>
-              <figcaption class="mt-1.5 text-[12px] text-abeto-2">Topo da página no computador</figcaption>
-            </figure>
-            <div class="grid grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] items-end gap-2.5">
-              <figure>
-                <div class="miniatura" style="aspect-ratio: 12 / 5">
-                  <img class="foto" [src]="foto.url" alt="" [style.object-position]="posicao()" />
-                  <i class="veu" [style.background]="veu('capa')"></i>
-                  <span class="absolute bottom-[12%] left-[6%] flex max-w-[84%] items-center gap-1">
-                    <span class="grid size-4 shrink-0 place-items-center overflow-hidden rounded bg-white p-px text-[6px] font-bold" [style.color]="tema().acao">@if (logo(); as lg) {<img class="block size-full object-contain" [src]="lg.url" alt="" />} @else {{{ sigla() }}}</span>
-                    <span class="display line-clamp-1 text-[9px] font-bold text-white">{{ nome() || 'Nome da empresa' }}</span>
-                  </span>
-                </div>
-                <figcaption class="mt-1.5 text-[12px] text-abeto-2">Topo da página no celular</figcaption>
-              </figure>
-              <!-- O celular: a faixa com a imagem no alto da tela de entrada. -->
-              <figure>
-                <div class="miniatura flex flex-col" style="aspect-ratio: 4 / 5" [style.background]="tema().fundo">
-                  <div class="relative h-[44%] shrink-0 overflow-hidden rounded-b-lg">
-                    <img class="foto" [src]="foto.url" alt="" [style.object-position]="posicao()" />
-                    <i class="veu" [style.background]="veu('celular')"></i>
-                    <span class="absolute bottom-[10%] left-[8%] flex max-w-[84%] items-center gap-1">
-                      <span class="grid size-4 shrink-0 place-items-center overflow-hidden rounded bg-white p-px text-[6px] font-bold" [style.color]="tema().acao">@if (logo(); as lg) {<img class="block size-full object-contain" [src]="lg.url" alt="" />} @else {{{ sigla() }}}</span>
-                      <span class="display line-clamp-1 text-[9px] font-bold text-white">{{ nome() || 'Nome da empresa' }}</span>
-                    </span>
-                  </div>
-                  <span class="mx-[8%] mt-[10%] block h-1 w-[40%] rounded-full" [style.background]="tema().destaque"></span>
-                  <span class="mx-[8%] mt-1.5 block h-1.5 w-[78%] rounded-full" [style.background]="tema().tinta"></span>
-                  <span class="mx-[8%] mt-1 block h-1.5 w-[55%] rounded-full" [style.background]="tema().tinta"></span>
-                  <span class="mx-[8%] mt-auto mb-[10%] block h-3 rounded-full" [style.background]="tema().acao"></span>
-                </div>
-                <figcaption class="mt-1.5 text-[12px] text-abeto-2">Entrada no celular</figcaption>
-              </figure>
+        <div class="mx-auto mt-4 grid max-w-[30rem] grid-cols-[minmax(0,2.4fr)_minmax(0,1fr)] items-end gap-2.5">
+          <figure>
+            <div class="miniatura" style="aspect-ratio: 16 / 9" [style.background]="fundoDaTela()">
+              <img class="foto" [src]="foto.url" alt="" [style.object-position]="posicao()" />
+              <i class="veu" [style.background]="veu()"></i>
+              <span class="absolute top-[12%] left-[7%] flex max-w-[60%] items-center gap-1.5">
+                <span class="grid size-5 shrink-0 place-items-center overflow-hidden rounded-md bg-white p-0.5 text-[7px] font-bold" [style.color]="tema().acao">@if (logo(); as lg) {<img class="block size-full object-contain" [src]="lg.url" alt="" />} @else {{{ sigla() }}}</span>
+                <span class="display line-clamp-1 text-[10px] font-bold text-white">{{ nome() || 'Nome da empresa' }}</span>
+              </span>
+              <span class="absolute bottom-[18%] left-[7%] block w-[52%]">
+                <span class="block h-1 w-[38%] rounded-full" [style.background]="tema().destaque"></span>
+                <span class="mt-1.5 block h-2 w-full rounded-full bg-white"></span>
+                <span class="mt-1 block h-2 w-[70%] rounded-full bg-white"></span>
+              </span>
             </div>
-          </div>
-        }
-
-        @if (!outraExiste()) {
-          <p class="mt-3 text-[13px] leading-snug text-abeto-2">{{ espec().semOutra }}</p>
-        }
+            <figcaption class="mt-1.5 text-[12px] text-abeto-2">Capa no telão</figcaption>
+          </figure>
+          <figure>
+            <div class="miniatura" style="aspect-ratio: 9 / 16" [style.background]="fundoDaTela()">
+              <img class="foto" [src]="foto.url" alt="" [style.object-position]="posicao()" />
+              <i class="veu" [style.background]="veu()"></i>
+              <span class="absolute top-[8%] left-[12%] grid size-4 place-items-center overflow-hidden rounded bg-white p-px text-[6px] font-bold" [style.color]="tema().acao">@if (logo(); as lg) {<img class="block size-full object-contain" [src]="lg.url" alt="" />} @else {{{ sigla() }}}</span>
+              <span class="absolute right-[12%] bottom-[14%] left-[12%] block">
+                <span class="block h-1 w-[45%] rounded-full" [style.background]="tema().destaque"></span>
+                <span class="mt-1.5 block h-1.5 w-full rounded-full bg-white"></span>
+                <span class="mt-1 block h-1.5 w-[70%] rounded-full bg-white"></span>
+              </span>
+            </div>
+            <figcaption class="mt-1.5 text-[12px] text-abeto-2">No celular</figcaption>
+          </figure>
+        </div>
       </div>
 
       @if (abaixoDoIdeal(); as aviso) {
@@ -218,7 +144,7 @@ const ESPEC: Record<
         type="button"
         class="zona-fundo mt-3"
         [class.zona-fundo-ativa]="arrastando()"
-        [attr.aria-describedby]="tipo() + '-rotulo'"
+        aria-describedby="foto-rotulo"
         (click)="escolher()"
         (dragover)="arrastou($event)"
         (dragleave)="arrastando.set(false)"
@@ -231,11 +157,11 @@ const ESPEC: Record<
           <svg class="text-abeto-2" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
             <path d="M3.5 8.5A2 2 0 0 1 5.5 6.5h2l1.5-2h6l1.5 2h2a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" stroke-linejoin="round" /><circle cx="12" cy="13" r="3.5" />
           </svg>
-          <span class="text-[15px] font-semibold">{{ espec().enviar }}</span>
+          <span class="text-[15px] font-semibold">{{ espec.enviar }}</span>
           <span class="text-[13px] text-abeto-2">
             <span class="hidden sm:inline">Arraste o arquivo para cá ou clique para escolher · </span>JPG, PNG ou WebP
           </span>
-          <span class="text-[13px] text-abeto-2">{{ outraExiste() ? 'Sem ela, usamos a outra foto da empresa.' : 'Sem foto, fica nas cores da marca.' }}</span>
+          <span class="text-[13px] text-abeto-2">Sem foto, a apresentação fica nas cores da marca.</span>
         }
       </button>
     }
@@ -335,12 +261,8 @@ const ESPEC: Record<
   `,
 })
 export class CampoFundo {
-  /** Qual foto: a da entrada ("fundo") ou a do topo ("capa"). */
-  readonly tipo = input<TipoFoto>('fundo');
   /** A foto que já está salva (edição). */
   readonly atual = input<FundoEmpresa | null>(null);
-  /** A empresa tem (ou vai ter) a outra foto: sem ela, esta aparece também no lugar da outra. */
-  readonly outraExiste = input(false);
   /** A paleta escolhida: o véu da prévia é a cor da marca de verdade. */
   readonly tema = input.required<TemaMarca>();
   readonly nome = input('');
@@ -349,12 +271,7 @@ export class CampoFundo {
   readonly mudanca = model<MudancaFundo>(null);
 
   protected readonly computador = matchMedia('(pointer: fine)').matches;
-  protected readonly espec = computed(() => ESPEC[this.tipo()]);
-  /** A metade da entrada no computador: num notebook, quase quadrada; num monitor largo, mais deitada. */
-  protected readonly cortesDaEntrada = [
-    { rotulo: 'Entrada no notebook', proporcao: '9 / 10' },
-    { rotulo: 'Entrada em monitor largo', proporcao: '5 / 4' },
-  ];
+  protected readonly espec = ESPEC;
   private readonly seletor = viewChild.required<ElementRef<HTMLInputElement>>('seletor');
   private readonly area = viewChild<ElementRef<HTMLElement>>('area');
   private arrastandoFoco = false;
@@ -381,9 +298,9 @@ export class CampoFundo {
   /** Uma foto nova abaixo do tamanho ideal: aceita, mas avisa. */
   protected readonly abaixoDoIdeal = computed(() => {
     const p = this.preparada();
-    const min = this.espec().minimo;
+    const min = this.espec.minimo;
     if (!p || (p.largura >= min.largura && p.altura >= min.altura)) return null;
-    return `A imagem tem ${p.largura} × ${p.altura} px, abaixo de ${this.espec().rotuloMinimo}: em telas grandes pode ficar um pouco borrada.`;
+    return `A imagem tem ${p.largura} × ${p.altura} px, abaixo de ${this.espec.rotuloMinimo}: em telas grandes pode ficar um pouco borrada.`;
   });
 
   protected readonly processando = signal(false);
@@ -395,9 +312,9 @@ export class CampoFundo {
     inject(DestroyRef).onDestroy(() => this.liberar());
   }
 
-  protected veu(uso: UsoDaFoto): string {
-    return veuDaFoto(this.tema().tinta, uso);
-  }
+  /** O fundo das telas da apresentação (a tinta da marca, mais funda) e o véu por cima da foto, como no telão. */
+  protected readonly fundoDaTela = computed(() => `color-mix(in oklab, ${this.tema().tinta} 50%, #000)`);
+  protected readonly veu = computed(() => veuDaApresentacao(this.fundoDaTela()));
 
   /** A foto inteira cabe em até 320 px de altura (uma foto em pé não toma a tela). */
   protected larguraMaxima(foto: { largura: number; altura: number }): number {
@@ -407,7 +324,7 @@ export class CampoFundo {
   /** O pedido pronto para mandar ao cliente (tamanho, formato e o que evitar). */
   protected async copiarPedido() {
     try {
-      await navigator.clipboard.writeText(this.espec().pedido);
+      await navigator.clipboard.writeText(this.espec.pedido);
       this.pedidoCopiado.set(true);
       setTimeout(() => this.pedidoCopiado.set(false), 2200);
     } catch {
@@ -504,7 +421,7 @@ export class CampoFundo {
     this.processando.set(true);
     this.erro.set(null);
     try {
-      const foto = await prepararFundo(arquivo, this.tipo());
+      const foto = await prepararFundo(arquivo);
       this.liberar();
       this.mudanca.set({ tipo: 'nova', foto, foco: { x: 50, y: 50 } });
     } catch (e) {

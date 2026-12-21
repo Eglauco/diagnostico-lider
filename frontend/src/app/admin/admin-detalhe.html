@@ -34,14 +34,17 @@
               {{ copiado() === 'email' ? 'Copiado' : 'Copiar' }}
             </button>
           </li>
-          <li class="flex items-center gap-2">
-            <svg class="shrink-0 text-abeto-2" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <path d="M5 19l1.2-3.6A7.5 7.5 0 1 1 9 18.3L5 19z" stroke-linejoin="round" />
-            </svg>
-            <a [href]="linkWhatsapp(d.lider.whatsapp)" target="_blank" rel="noopener" class="font-medium underline decoration-linha underline-offset-4 hover:decoration-abeto">
-              {{ whatsappLegivel(d.lider.whatsapp) }}<span class="sr-only"> (abre o WhatsApp)</span>
-            </a>
-          </li>
+          <!-- Só o link geral pede WhatsApp: o diagnóstico pela empresa não capta contato. -->
+          @if (d.lider.whatsapp; as whatsapp) {
+            <li class="flex items-center gap-2">
+              <svg class="shrink-0 text-abeto-2" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M5 19l1.2-3.6A7.5 7.5 0 1 1 9 18.3L5 19z" stroke-linejoin="round" />
+              </svg>
+              <a [href]="linkWhatsapp(whatsapp)" target="_blank" rel="noopener" class="font-medium underline decoration-linha underline-offset-4 hover:decoration-abeto">
+                {{ whatsappLegivel(whatsapp) }}<span class="sr-only"> (abre o WhatsApp)</span>
+              </a>
+            </li>
+          }
           @if (d.lider.empresa) {
             <li class="flex items-center gap-2">
               <svg class="shrink-0 text-abeto-2" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">

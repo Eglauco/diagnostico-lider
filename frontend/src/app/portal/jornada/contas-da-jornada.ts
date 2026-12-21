@@ -63,7 +63,7 @@ const DIAS_NO_PLURAL = [
   'aos domingos',
 ];
 
-/** Os blocos do dia: os mesmos do mapa de horários que a empresa vê. */
+/** Os blocos do dia: os mesmos do mapa de horários do painel. */
 export const BLOCOS = ['0h–6h', '6h–9h', '9h–12h', '12h–14h', '14h–18h', '18h–21h', '21h–24h'];
 const PERIODOS = [
   'de madrugada',

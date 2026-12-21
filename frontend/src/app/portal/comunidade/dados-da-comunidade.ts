@@ -4,8 +4,8 @@ import type { NomeDoIcone } from '../icone';
 
 /**
  * Os tipos da Comunidade como a API os manda (/api/portal/comunidade): ids sempre como texto, datas em ISO-8601.
- * A comunidade é uma só, dos líderes de todas as empresas e dos que vieram sem empresa: ao lado de cada líder aparece a
- * empresa de onde veio (se ele não a escondeu no Meu perfil). Nenhuma empresa lê o que se escreve aqui.
+ * A comunidade é uma só, de todos os líderes do portal. Ninguém aparece com empresa (desde 20/12/2026: o diagnóstico
+ * da empresa é separado do portal), e nenhuma empresa lê o que se escreve aqui.
  */
 
 /** Um conteúdo do catálogo que um post pode citar, com a primeira aula (onde "Assistir" começa) e o primeiro mentor. */
@@ -47,8 +47,6 @@ export interface Membro {
   cor: string;
   /** A foto de 128 px (a de 480 troca o "128" do fim), ou nula. */
   foto: string | null;
-  /** A empresa de onde o líder veio (nula: sem empresa ou escondida no Meu perfil). */
-  empresa: string | null;
 }
 
 /** Um cargo da trajetória: fim vazio quer dizer "até hoje". */

@@ -12,14 +12,16 @@ interface PontoPortalRepository extends JpaRepository<PontoPortal, Long> {
 	List<PontoPortal> findByContaIdOrderByGanhoEmAscIdAsc(Long contaId);
 
 	/**
-	 * Quem pontuou no mês, no ranking de todos (os líderes de todas as empresas e os que vieram sem empresa, desde
-	 * 19/12/2026), já em ordem: mais pontos primeiro e, no empate, quem chegou antes (a última conquista do mês mais
-	 * cedo). Só quem fez o diagnóstico. A empresa de cada líder é a do diagnóstico concluído mais recente que vale (o
-	 * que não foi trocado por outra resposta), como no Portal do Líder. Fora: contas desativadas, a equipe do painel e
-	 * os gestores de qualquer empresa.
+	 * Quem pontuou no mês, no ranking de todos os líderes do portal (desde 19/12/2026), já em ordem: mais pontos primeiro e, no empate, quem chegou antes (a última conquista do mês mais
+	 * cedo). Só quem fez o diagnóstico. Sem empresa nenhuma: desde 20/12/2026 o líder do portal não tem vínculo com
+	 * empresa (nem no painel). Fora: contas desativadas e a equipe do painel
+	 * (desde 21/12/2026 estar na lista de gestores de uma empresa não tira ninguém: o gestor não tem mais o portal).
 	 *
-	 * Cada linha: conta_id, nome, nome_no_ranking, pontos, chegou (a última conquista do mês), e-mail, empresa_id
-	 * (nulo: sem empresa), o nome da empresa e empresa_visivel (o líder mostra a empresa).
+	 * Serve ao mês e ao ano (o período vai de {@code inicio} a {@code fim}).
+	 *
+	 * Cada linha: conta_id, nome, nome_no_ranking, pontos, chegou (a última conquista do período), e-mail, o código do
+	 * perfil na comunidade (nulo: sem perfil que os outros vejam,
+	 * porque não aceitou os combinados ou foi ocultado pela moderação) e a chave da foto de perfil (nula: sem foto).
 	 */
 	@Query(nativeQuery = true, value = """
 			with soma as (
@@ -29,22 +31,16 @@ interface PontoPortalRepository extends JpaRepository<PontoPortal, Long> {
 			    group by p.conta_id
 			    having sum(p.pontos) > 0
 			), contas as (
-			    select s.conta_id, s.pontos, s.chegou, c.nome, c.nome_no_ranking, c.empresa_visivel, lower(c.email) as email
+			    select s.conta_id, s.pontos, s.chegou, c.nome, c.nome_no_ranking, lower(c.email) as email, c.foto
 			    from soma s
 			    join portal_conta c on c.id = s.conta_id and c.ativa
-			), grupo as (
-			    select distinct on (lower(d.email)) lower(d.email) as email, d.empresa_id
-			    from diagnostico d
-			    where d.status = 'CONCLUIDO' and lower(d.email) in (select email from contas)
-			    order by lower(d.email), (d.substituido_por is null) desc, d.concluido_em desc, d.id
 			)
-			select c.conta_id, c.nome, c.nome_no_ranking, c.pontos, c.chegou, c.email, g.empresa_id, e.nome as empresa,
-			       c.empresa_visivel
+			select c.conta_id, c.nome, c.nome_no_ranking, c.pontos, c.chegou, c.email, m.codigo as perfil, c.foto
 			from contas c
-			join grupo g on g.email = c.email
-			left join empresa e on e.id = g.empresa_id
-			where not exists (select 1 from usuario u where lower(u.email) = c.email)
-			  and not exists (select 1 from empresa_gestor eg where lower(eg.email) = c.email)
+			left join comunidade_membro m on m.conta_id = c.conta_id and m.comunidade = 'aberta'
+			     and m.aceitou_regras_em is not null and m.oculto_em is null
+			where exists (select 1 from diagnostico d where d.status = 'CONCLUIDO' and lower(d.email) = c.email)
+			  and not exists (select 1 from usuario u where lower(u.email) = c.email)
 			order by c.pontos desc, c.chegou asc, c.conta_id asc
 			""")
 	List<Object[]> colocados(Instant inicio, Instant fim);

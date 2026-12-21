@@ -34,9 +34,6 @@ class PedidoDaLoja {
 	@Column(name = "item_id", nullable = false)
 	private Long itemId;
 
-	@Column(name = "empresa_id")
-	private Long empresaId;
-
 	@Column(name = "item_nome", nullable = false, length = 120)
 	private String itemNome;
 
@@ -119,10 +116,9 @@ class PedidoDaLoja {
 	protected PedidoDaLoja() {
 	}
 
-	PedidoDaLoja(Long contaId, ItemDaLoja item, Long empresaId, boolean aguardaAprovacao, Instant agora) {
+	PedidoDaLoja(Long contaId, ItemDaLoja item, boolean aguardaAprovacao, Instant agora) {
 		this.contaId = contaId;
 		this.itemId = item.getId();
-		this.empresaId = empresaId;
 		this.itemNome = item.getNome();
 		this.preco = item.getPreco();
 		this.etapas = item.getEtapasTexto();
@@ -252,10 +248,6 @@ class PedidoDaLoja {
 
 	Long getItemId() {
 		return itemId;
-	}
-
-	Long getEmpresaId() {
-		return empresaId;
 	}
 
 	String getItemNome() {

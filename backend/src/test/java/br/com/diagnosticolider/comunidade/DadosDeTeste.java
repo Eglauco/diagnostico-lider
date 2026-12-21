@@ -23,25 +23,17 @@ final class DadosDeTeste {
 	}
 
 	static PortalService.Pessoa lider(long conta, String nome) {
-		return new PortalService.Pessoa(conta, "conta" + conta + "@exemplo.test", nome, true, false, false, "PLATO", "Platô",
-				"Visibilidade", "VISIBILIDADE", List.of(), "Vale Norte", false, null, null);
+		return new PortalService.Pessoa(conta, "conta" + conta + "@exemplo.test", nome, true, false, "PLATO", "Platô",
+				"Visibilidade", "VISIBILIDADE", false, null);
 	}
 
 	static PortalService.Pessoa equipe(long conta) {
-		return new PortalService.Pessoa(conta, "equipe@exemplo.test", "Equipe do Painel", false, false, true, null, null, null, null,
-				List.of(), null, false, null, null);
+		return new PortalService.Pessoa(conta, "equipe@exemplo.test", "Equipe do Painel", false, true, null, null, null, null, false, null);
 	}
 
-	/** A equipe do painel vendo a empresa que escolheu no portal (empresa nula: os líderes sem empresa). */
-	static PortalService.Pessoa equipeVendo(long conta, Long empresa, String nome) {
-		return new PortalService.Pessoa(conta, "equipe@exemplo.test", "Equipe do Painel", false, false, true, null, null, null, null,
-				List.of(), null, false, null, new PortalService.Visao(empresa, nome));
-	}
-
-	/** Um gestor que não fez o diagnóstico. */
-	static PortalService.Pessoa gestor(long conta) {
-		return new PortalService.Pessoa(conta, "gestor@exemplo.test", "Gestor da Vale", false, true, false, null, null, null, null,
-				List.of(), null, false, null, null);
+	/** Uma conta sem diagnóstico, nem líder nem equipe (como as dos gestores, até 21/12/2026). */
+	static PortalService.Pessoa semDiagnostico(long conta) {
+		return new PortalService.Pessoa(conta, "sem-diagnostico@exemplo.test", "Conta sem diagnóstico", false, false, null, null, null, null, false, null);
 	}
 
 	static MembroDaComunidade membro(long conta, String codigo, String comunidade, boolean aceitou) {

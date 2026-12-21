@@ -53,7 +53,7 @@ Visão geral, estrutura, API e deploy: ver `README.md`. Regras do Angular: `fron
   `frontend/src/app/portal/ranking/dados-do-ranking.ts` e `CORES` e `cor()` em `backend/.../comunidade/RegrasDaComunidade.java`
   (a comunidade manda a cor de cada líder, calculada sobre o código do perfil).
 - O crédito da Loja (10 pontos do ranking = 1 crédito) também: `PONTOS_POR_CREDITO` em `backend/.../portal/ContasDosPontos.java` e o
-  texto "Cada 10 pontos viram 1 crédito" nas telas do ranking e da Loja.
+  texto "Cada 10 pontos viram 1 crédito" no "Como funciona" do ranking e na Loja (o saldo fica só na Loja desde 20/12/2026).
 - Os motivos de uma denúncia da comunidade (ids, nomes, prazo da revisão, os graves que escondem de todos na hora e o
   "só para perfis") também: `MOTIVOS` em `frontend/src/app/portal/comunidade/motivos-da-denuncia.ts` e
   `MotivoDaDenuncia` em `backend/.../comunidade/MotivoDaDenuncia.java` (e o check `motivo` de `comunidade_denuncia`).

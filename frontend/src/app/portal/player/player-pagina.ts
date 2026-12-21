@@ -112,7 +112,7 @@ export class PlayerPagina {
   private readonly local = inject(Location);
   private readonly catalogo = inject(CatalogoDoPortal);
   protected readonly estado = inject(PortalEstado);
-  /** O tempo realmente assistido, que a empresa acompanha na aba Desenvolvimento. */
+  /** O tempo realmente assistido, que o painel acompanha na aba Desenvolvimento. */
   private readonly uso = inject(UsoDoPortal);
   /** O certificado do conteúdo, na tela de conclusão: pronto, ou o que falta para ele. */
   protected readonly certificados = inject(DadosDosCertificados);

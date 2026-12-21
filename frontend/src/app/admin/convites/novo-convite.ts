@@ -1,27 +1,15 @@
-import { afterNextRender, Component, computed, ElementRef, inject, input, linkedSignal, output, signal, viewChild } from '@angular/core';
+import { afterNextRender, Component, computed, ElementRef, inject, input, output, signal, viewChild } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
 
 import { problemaDe } from '../../api/diagnostico-api';
 import { API_ADMIN, CargoOpcao } from '../admin-modelos';
-import { problemaTelefone } from '../../compartilhado/entrada-telefone';
-import { CampoRevisao, LinhaRevisao, mascarar, OUTRO_CARGO, paraEnvio, problemas } from './convites';
-
-/** Os dados de um líder para editar (página do RH): o formulário abre preenchido e salva com PUT. */
-export interface EdicaoLider {
-  url: string;
-  nome: string;
-  email: string;
-  whatsapp: string | null;
-  cargoId: number | null;
-  cargoOutro: boolean;
-}
+import { CampoRevisao, LinhaRevisao, OUTRO_CARGO, paraEnvio, problemas } from './convites';
 
 /**
  * "Adicionar líder": um convite feito no painel, para quem ficou de fora da planilha. Mesmas
  * regras da importação (e-mail válido e sem repetir, cargo da lista); recebe o e-mail de convite
- * quando o envio estiver liberado, como os outros. Também serve à página do RH: para cadastrar
- * (destino: a API do RH) e para editar um líder (edicao).
+ * quando o envio estiver liberado, como os outros. Sem WhatsApp: o diagnóstico da empresa não capta contato.
  */
 @Component({
   selector: 'app-novo-convite',
@@ -31,9 +19,9 @@ export interface EdicaoLider {
       <form class="dialogo-corpo" novalidate (submit)="adicionar($event)">
         <div class="flex items-start justify-between gap-4">
           <div>
-            <h2 id="novo-convite-titulo" class="display text-[28px] leading-tight font-bold">{{ edicao() ? 'Editar dados' : 'Adicionar líder' }}</h2>
+            <h2 id="novo-convite-titulo" class="display text-[28px] leading-tight font-bold">Adicionar líder</h2>
             <p class="mt-1 text-[14px] text-abeto-2">
-              {{ edicao() ? 'Os dados novos valem para o link pessoal e para os próximos e-mails.' : 'Para quem ficou de fora da planilha: recebe um link pessoal, como os outros.' }}
+              Para quem ficou de fora da planilha: recebe um link pessoal, como os outros.
             </p>
           </div>
           <button type="button" class="-mt-1 -mr-2 grid size-11 shrink-0 place-items-center rounded-full text-abeto-2 hover:bg-nevoa hover:text-abeto" aria-label="Fechar" (click)="fechar()">
@@ -52,33 +40,26 @@ export interface EdicaoLider {
             <input id="novo-email" class="campo" type="email" inputmode="email" autocomplete="off" autocapitalize="none" spellcheck="false" [value]="dados().email" [attr.aria-invalid]="!!erro('email')" aria-describedby="novo-email-erro" (input)="mudar('email', $any($event.target).value)" (blur)="tocar('email')" />
             <p id="novo-email-erro" class="mt-1 min-h-5 text-[14px] font-medium text-travada">{{ erro('email') }}</p>
           </div>
-          <div class="grid gap-4" [class.sm:grid-cols-2]="cargos().length">
+          @if (cargos().length) {
             <div>
-              <label class="campo-rotulo" for="novo-whatsapp">WhatsApp (opcional)</label>
-              <input id="novo-whatsapp" class="campo" type="tel" inputmode="tel" autocomplete="off" placeholder="(11) 98765-4321" [value]="dados().whatsapp" [attr.aria-invalid]="!!erro('whatsapp')" aria-describedby="novo-whatsapp-erro" (input)="mudar('whatsapp', mascarar($event))" (blur)="tocar('whatsapp')" />
-              <p id="novo-whatsapp-erro" class="mt-1 min-h-5 text-[14px] font-medium text-travada" aria-live="polite">{{ erro('whatsapp') }}</p>
+              <label class="campo-rotulo" for="novo-cargo">Cargo</label>
+              <select id="novo-cargo" class="campo" [attr.aria-invalid]="!!erro('cargo')" aria-describedby="novo-cargo-erro" (change)="mudar('cargo', $any($event.target).value)">
+                <option value="" [selected]="!dados().cargo">Escolha o cargo</option>
+                @for (c of cargos(); track c.id) {
+                  <option [value]="'' + c.id" [selected]="dados().cargo === '' + c.id">{{ c.nome }}</option>
+                }
+                <option [value]="OUTRO" [selected]="dados().cargo === OUTRO">Outro cargo</option>
+              </select>
+              <p id="novo-cargo-erro" class="mt-1 min-h-5 text-[14px] font-medium text-travada">{{ erro('cargo') }}</p>
             </div>
-            @if (cargos().length) {
-              <div>
-                <label class="campo-rotulo" for="novo-cargo">Cargo</label>
-                <select id="novo-cargo" class="campo" [attr.aria-invalid]="!!erro('cargo')" aria-describedby="novo-cargo-erro" (change)="mudar('cargo', $any($event.target).value)">
-                  <option value="" [selected]="!dados().cargo">Escolha o cargo</option>
-                  @for (c of cargos(); track c.id) {
-                    <option [value]="'' + c.id" [selected]="dados().cargo === '' + c.id">{{ c.nome }}</option>
-                  }
-                  <option [value]="OUTRO" [selected]="dados().cargo === OUTRO">Outro cargo</option>
-                </select>
-                <p id="novo-cargo-erro" class="mt-1 min-h-5 text-[14px] font-medium text-travada">{{ erro('cargo') }}</p>
-              </div>
-            }
-          </div>
+          }
         </div>
 
         <p class="min-h-5 text-[14px] font-medium text-travada" aria-live="assertive">{{ erroGeral() }}</p>
         <div class="mt-3 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <button type="button" class="botao-secundario" (click)="fechar()">Cancelar</button>
           <button type="submit" class="botao-primario" [attr.aria-busy]="enviando()" [disabled]="enviando()">
-            {{ edicao() ? (enviando() ? 'Salvando…' : 'Salvar') : enviando() ? 'Adicionando…' : 'Adicionar líder' }}
+            {{ enviando() ? 'Adicionando…' : 'Adicionar líder' }}
           </button>
         </div>
       </form>
@@ -91,29 +72,20 @@ export class NovoConvite {
 
   readonly empresaId = input.required<number>();
   readonly cargos = input<CargoOpcao[]>([]);
-  /** Para onde vai o cadastro (padrão: o painel do administrador). */
-  readonly destino = input<string | null>(null);
-  /** Editar um líder em vez de cadastrar: o formulário abre com os dados dele. */
-  readonly edicao = input<EdicaoLider | null>(null);
   readonly adicionado = output<string>();
   readonly fechou = output();
 
   protected readonly OUTRO = OUTRO_CARGO;
-  protected readonly mascarar = mascarar;
-  protected readonly dados = linkedSignal<LinhaRevisao>(() => {
-    const e = this.edicao();
-    return {
-      chave: 'novo',
-      linha: 0,
-      nome: e?.nome ?? '',
-      email: e?.email ?? '',
-      whatsapp: e?.whatsapp ?? '',
-      cargo: e ? (e.cargoOutro ? OUTRO_CARGO : e.cargoId != null ? String(e.cargoId) : '') : '',
-      cargoTexto: '',
-      sugestaoCargoId: null,
-      jaConvidado: false,
-      exemplo: false,
-    };
+  protected readonly dados = signal<LinhaRevisao>({
+    chave: 'novo',
+    linha: 0,
+    nome: '',
+    email: '',
+    cargo: '',
+    cargoTexto: '',
+    sugestaoCargoId: null,
+    jaConvidado: false,
+    exemplo: false,
   });
   private readonly tentou = signal(false);
   /** Campos que a pessoa já deixou: o erro deles aparece sem esperar o "Adicionar". */
@@ -133,8 +105,7 @@ export class NovoConvite {
   protected erro(campo: CampoRevisao): string | null {
     if (campo === 'email' && this.erroServidor()) return this.erroServidor();
     if (this.tentou() || this.tocados().has(campo)) return this.lista().find((p) => p.campo === campo)?.mensagem ?? null;
-    // Ainda digitando o WhatsApp: só o que já é certeza (DDD que não existe, celular sem o 9).
-    return campo === 'whatsapp' ? problemaTelefone(this.dados().whatsapp, true) : null;
+    return null;
   }
 
   protected tocar(campo: CampoRevisao) {
@@ -161,14 +132,11 @@ export class NovoConvite {
     }
     this.enviando.set(true);
     try {
-      const edicao = this.edicao();
       await firstValueFrom(
-        edicao
-          ? this.http.put(edicao.url, paraEnvio(this.dados()))
-          : this.http.post(this.destino() ?? `${API_ADMIN}/empresas/${this.empresaId()}/convites`, {
-              convites: [paraEnvio(this.dados())],
-              origem: 'painel',
-            }),
+        this.http.post(`${API_ADMIN}/empresas/${this.empresaId()}/convites`, {
+          convites: [paraEnvio(this.dados())],
+          origem: 'painel',
+        }),
       );
       this.adicionado.emit(this.dados().nome.trim());
       this.dialogo().nativeElement.close();

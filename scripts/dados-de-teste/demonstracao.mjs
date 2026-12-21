@@ -495,12 +495,13 @@ ${inserir(
   });
 }
 
-// Os diagnósticos das empresas (concluídos e começados), pelo convite de cada um.
+// Os diagnósticos das empresas (concluídos e começados), pelo convite de cada um. Sem WhatsApp: desde a V47 o
+// diagnóstico da empresa não pede o número.
 sql.push(
   inserir(
     `insert into diagnostico (id, revisao, campanha_id, versao_id, empresa_id, nome, email, whatsapp, status, pontuacao, faixa_id,
                          status_email, email_enviado_em, consentimento_em, iniciado_em, concluido_em, cargo_id, cargo_outro, tempo_cargo)
-  select v.id::uuid, 0, c.id, ${banco.principal.versao}, c.empresa_id, v.nome, v.email, v.whatsapp, v.status, v.pontuacao, v.faixa,
+  select v.id::uuid, 0, c.id, ${banco.principal.versao}, c.empresa_id, v.nome, v.email, null, v.status, v.pontuacao, v.faixa,
          v.status_email, v.enviado, v.inicio, v.inicio, v.fim, g.id, false, v.tempo
     from (values`,
     linhasDiag,
@@ -551,9 +552,9 @@ sql.push(
     ') v(d, dim, pts)',
   ),
   inserir(
-    `insert into convite (campanha_id, token, nome, email, whatsapp, cargo_id, cargo_outro, criado_em, enviado_em, envios,
+    `insert into convite (campanha_id, token, nome, email, cargo_id, cargo_outro, criado_em, enviado_em, envios,
                      primeiro_acesso_em, ultimo_acesso_em, acessos, diagnostico_id, origem)
-  select c.id, v.token, v.nome, v.email, null, g.id, false, v.criado, v.enviado, 1, v.primeiro, v.ultimo, v.acessos, v.diag, 'PLANILHA'
+  select c.id, v.token, v.nome, v.email, g.id, false, v.criado, v.enviado, 1, v.primeiro, v.ultimo, v.acessos, v.diag, 'PLANILHA'
     from (values`,
     linhasConvite,
     `) v(token, nome, email, cargo, criado, enviado, primeiro, ultimo, acessos, diag, campanha)

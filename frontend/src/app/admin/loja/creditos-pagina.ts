@@ -110,7 +110,7 @@ const TIPO: Record<string, string> = {
         } @else {
           @let c = detalhe()!;
           <div class="mt-5">
-            <p class="rotulo-secao">{{ c.empresa ?? 'Sem empresa' }}</p>
+            <p class="rotulo-secao">Extrato de créditos</p>
             <h1 class="display mt-2 text-[34px] leading-none font-bold break-words sm:text-[44px]">{{ c.nome }}</h1>
             <p class="mt-2 text-[15px] break-all text-abeto-2">{{ c.email }}</p>
           </div>

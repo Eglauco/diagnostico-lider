@@ -31,9 +31,9 @@ const BOTAO: Record<ModoDeAcesso, Record<EtapaDeAcesso, readonly [string, string
   senha: { dados: ['Receber o código', 'Mandando o código…'], codigo: ['Salvar e entrar', 'Salvando…'] },
 };
 
-/** O que muda de uma tela de entrada para a outra (o Portal do Líder e o Portal do Gestor). */
+/** O que a tela de entrada do Portal do Líder passa ao fluxo. */
 export interface ConfiguracaoDoAcesso {
-  /** O modo da vez: a rota, no portal; um sinal da própria tela, no Portal do Gestor. */
+  /** O modo da vez (a rota). */
   modo: Signal<ModoDeAcesso>;
   /** O e-mail e o nome do começo (do link ou o último usado); refeitos quando o que eles leem muda. */
   emailInicial: () => string;
@@ -44,15 +44,12 @@ export interface ConfiguracaoDoAcesso {
   campoCodigo: () => HTMLInputElement | undefined;
   /** Entrar com o e-mail e a senha. */
   entrar(email: string, senha: string): Promise<unknown>;
-  /** Depois de criar o acesso ou trocar a senha, já com a conta conectada (o Portal do Gestor entra nele também). */
-  depoisDaConta?(email: string, senha: string): Promise<unknown>;
   /** Deu certo: segue para dentro. */
   entrou(email: string): void;
 }
 
 /**
- * Entrar, criar o acesso e trocar a senha da conta (a mesma do Portal do Líder e do painel do
- * gestor): os campos, o que cada um pede, o código de 6 números do e-mail (com o reenvio) e o que
+ * Entrar, criar o acesso e trocar a senha da conta do Portal do Líder: os campos, o que cada um pede, o código de 6 números do e-mail (com o reenvio) e o que
  * fazer com cada resposta do servidor. A tela só desenha; crie no construtor (usa inject).
  */
 export class FluxoDeAcesso {
@@ -151,7 +148,6 @@ export class FluxoDeAcesso {
       } else {
         if (modo === 'criar') await this.conta.criar({ email, codigo: this.codigo(), senha, nome: this.nome().trim() });
         else await this.conta.redefinirSenha({ email, codigo: this.codigo(), senha });
-        await this.config.depoisDaConta?.(email, senha);
       }
       this.config.entrou(email);
     } catch (e) {

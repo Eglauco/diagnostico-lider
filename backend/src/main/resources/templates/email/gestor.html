@@ -6,8 +6,9 @@
 <meta name="color-scheme" content="light">
 <title th:text="${g.titulo}">Participação no Diagnóstico do Líder</title>
 </head>
-<!-- Relatório ao gestor da empresa: o diário (participação, quem falta, PDF e Excel anexos) e o final
-     (resultado consolidado). Estilos inline e tabelas: é o que todo cliente de e-mail entende. -->
+<!-- Relatório ao gestor da empresa: o diário (participação, quem falta, PDF e Excel anexos) e o aviso de
+     encerramento (a participação final; o resultado do grupo a equipe envia depois). Desde 21/12/2026 é tudo o que o
+     gestor tem: sem página, sem botão para a plataforma e sem pedir resposta. Estilos inline e tabelas: é o que todo cliente de e-mail entende. -->
 <body th:with="t=${g.tema}" th:style="|margin:0;padding:0;background:${t.fundo};font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:${t.tinta};|"
       style="margin:0;padding:0;background:#EDF2EF;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0F2B26;">
 <span style="display:none;max-height:0;overflow:hidden;opacity:0;" th:text="|${g.titulo}. ${g.novidade ?: g.subtitulo}|">Resumo.</span>
@@ -77,46 +78,16 @@
           </td>
         </tr>
 
-        <!-- A página do RH: a participação ao vivo e o resultado do grupo, sem esperar o próximo e-mail -->
-        <tr th:if="${g.urlAoVivo != null}">
-          <td style="padding:22px 32px 0;">
-            <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-              <td th:style="|border-radius:999px;background:${t.acao};|" style="border-radius:999px;background:#0F2B26;">
-                <a th:href="${g.urlAoVivo}" href="#" th:style="|display:inline-block;padding:14px 26px;font-size:16px;line-height:1.2;font-weight:700;color:${t.sobreAcao};text-decoration:none;border-radius:999px;|"
-                   style="display:inline-block;padding:14px 26px;font-size:16px;font-weight:700;color:#FFFFFF;text-decoration:none;border-radius:999px;"
-                   th:text="${g.fim} ? 'Ver o resultado na tela' : 'Acompanhar ao vivo'">Acompanhar ao vivo</a>
-              </td>
-            </tr></table>
-            <p th:style="|margin:10px 0 0;font-size:13px;line-height:1.5;color:${t.tinta3};|" style="margin:10px 0 0;font-size:13px;line-height:1.5;color:#7D918B;">
-              Entre com este e-mail: o código de acesso chega na hora, sem senha.</p>
-          </td>
-        </tr>
-
-        <!-- Final: o resultado do grupo -->
-        <tr th:if="${g.consolidado != null}">
+        <!-- Final: o resultado do grupo não vai por aqui; a equipe envia depois (desde 20/12/2026). -->
+        <tr th:if="${g.fim}">
           <td style="padding:24px 32px 0;">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" th:style="|background:${t.fundo2};border-radius:14px;|" style="background:#F5F8F6;border-radius:14px;">
               <tr>
                 <td style="padding:18px 20px;">
-                  <p th:style="|margin:0;font-size:13px;line-height:1.4;color:${t.tinta2};|" style="margin:0;font-size:13px;color:#4A635C;"
-                     th:text="|Índice médio do grupo · ${#numbers.formatInteger(g.consolidado.lideres, 1, 'POINT')} ${g.consolidado.lideres == 1 ? 'líder' : 'líderes'}|">Índice médio do grupo</p>
-                  <p style="margin:4px 0 0;font-size:34px;line-height:1.1;font-weight:700;letter-spacing:-0.02em;">
-                    <span th:text="${g.consolidado.indiceMedio}">62</span><span th:style="|font-size:15px;font-weight:400;color:${t.tinta3};|" style="font-size:15px;font-weight:400;color:#7D918B;">/100</span>
-                  </p>
-                  <p th:if="${g.consolidado.faixa != null}" th:style="|margin:6px 0 0;font-size:15px;line-height:1.4;font-weight:700;color:${g.consolidado.corFaixa};|"
-                     style="margin:6px 0 0;font-size:15px;font-weight:700;color:#A86A00;" th:text="${g.consolidado.faixa}">Carreira em platô</p>
+                  <p style="margin:0;font-size:16px;line-height:1.4;font-weight:700;">O resultado do grupo vem pela nossa equipe</p>
+                  <p th:style="|margin:6px 0 0;font-size:15px;line-height:1.55;color:${t.tinta2};|" style="margin:6px 0 0;font-size:15px;line-height:1.55;color:#4A635C;">
+                    Ele não vai por este e-mail: nós enviamos para você depois.</p>
                 </td>
-              </tr>
-            </table>
-            <p th:style="|margin:14px 0 0;font-size:15px;line-height:1.55;color:${t.tinta2};|" style="margin:14px 0 0;font-size:15px;line-height:1.55;color:#4A635C;">
-              O relatório consolidado em anexo traz as faixas, as dimensões mais frágeis e o que fazer a seguir. Só números do grupo: nenhuma resposta individual.</p>
-          </td>
-        </tr>
-        <tr th:if="${g.aviso != null}">
-          <td style="padding:24px 32px 0;">
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FFF3DA;border-radius:14px;">
-              <tr>
-                <td style="padding:16px 20px;font-size:15px;line-height:1.5;color:#7A4D00;" th:text="${g.aviso}">O relatório consolidado precisa de pelo menos 3 diagnósticos concluídos.</td>
               </tr>
             </table>
           </td>

@@ -29,11 +29,8 @@ import br.com.diagnosticolider.comunidade.ComunidadeDtos.PerfilDoLider;
 import br.com.diagnosticolider.comunidade.ComunidadeDtos.PerfilPedido;
 import br.com.diagnosticolider.comunidade.ConsultasDaComunidade.Cartao;
 import br.com.diagnosticolider.conteudos.CatalogoService;
-import br.com.diagnosticolider.empresa.Empresa;
-import br.com.diagnosticolider.empresa.EmpresaRepository;
 import br.com.diagnosticolider.portal.CertificadosDoPortal;
 import br.com.diagnosticolider.portal.PerfilDoPortal;
-import br.com.diagnosticolider.portal.RankingDoPortal;
 
 /** O perfil na comunidade: o que o líder escreve, conferido, a cor e o endereço de cada um e os certificados de quem quis mostrar. */
 class PerfisDaComunidadeTest {
@@ -42,13 +39,11 @@ class PerfisDaComunidadeTest {
 
 	private final ConsultasDaComunidade consultas = mock(ConsultasDaComunidade.class);
 
-	private final RankingDoPortal ranking = mock(RankingDoPortal.class);
-
 	private final CertificadosDoPortal certificados = mock(CertificadosDoPortal.class);
 
 	private final PerfilDoPortal fotos = mock(PerfilDoPortal.class);
 
-	private final EntradaNaComunidade entrada = new EntradaNaComunidade(membros, consultas, ranking, Clock.fixed(AGORA, ZoneOffset.UTC));
+	private final EntradaNaComunidade entrada = new EntradaNaComunidade(membros, consultas, Clock.fixed(AGORA, ZoneOffset.UTC));
 
 	private final PerfisDaComunidade perfis = new PerfisDaComunidade(entrada, new CartoesDaComunidade(consultas), consultas, membros,
 			mock(PostDaComunidadeRepository.class), certificados, fotos, mock(CatalogoService.class));
@@ -57,10 +52,6 @@ class PerfisDaComunidadeTest {
 
 	@BeforeEach
 	void simoneNaValeNorte() {
-		Empresa vale = mock(Empresa.class);
-		when(vale.getId()).thenReturn(12L);
-		when(vale.getNome()).thenReturn("Vale Norte");
-		when(ranking.empresaDoLider(anyString())).thenReturn(vale);
 		when(membros.findById(7L)).thenReturn(Optional.of(simone));
 	}
 
@@ -117,8 +108,8 @@ class PerfisDaComunidadeTest {
 		MembroDaComunidade juliana = membro(8, "juliana-rocha-k3f9", COMUNIDADE, true);
 		when(membros.findByCodigo("juliana-rocha-k3f9")).thenReturn(Optional.of(juliana));
 		when(membros.findByCodigo("simone-cardoso-ab12")).thenReturn(Optional.of(simone));
-		when(consultas.cartoes(any())).thenReturn(Map.of(8L, new Cartao(8L, "juliana-rocha-k3f9", "Juliana Rocha", "", null, null, "Vale Norte"), 7L,
-				new Cartao(7L, "simone-cardoso-ab12", "Simone Cardoso", "", null, null, null)));
+		when(consultas.cartoes(any())).thenReturn(Map.of(8L, new Cartao(8L, "juliana-rocha-k3f9", "Juliana Rocha", "", null, null), 7L,
+				new Cartao(7L, "simone-cardoso-ab12", "Simone Cardoso", "", null, null)));
 		when(certificados.emitidosDaConta(7L))
 			.thenReturn(List.of(new CertificadosDoPortal.NoPerfil("feedback-que-move", "Feedback que move", AGORA)));
 
@@ -126,7 +117,6 @@ class PerfisDaComunidadeTest {
 		PerfilDoLider meu = perfis.perfil(lider(7, "Simone Cardoso"), null, "simone-cardoso-ab12");
 
 		assertThat(daJuliana.certificados()).isNull();
-		assertThat(daJuliana.empresa()).isEqualTo("Vale Norte");
 		verify(certificados, never()).emitidosDaConta(8L);
 		// Você sempre vê os seus, mesmo sem mostrar aos colegas.
 		assertThat(meu.certificados()).extracting(ComunidadeDtos.Certificado::nome).containsExactly("Feedback que move");

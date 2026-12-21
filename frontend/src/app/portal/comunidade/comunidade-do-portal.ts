@@ -82,7 +82,6 @@ export interface RespostaNaConversa {
 
 export interface PerfilDoLider {
   membro: Membro;
-  empresa: string | null;
   desde: string;
   sobre: string;
   temas: string[];

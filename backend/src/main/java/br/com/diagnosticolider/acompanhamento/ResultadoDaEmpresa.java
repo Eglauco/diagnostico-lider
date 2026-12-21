@@ -25,7 +25,8 @@ import br.com.diagnosticolider.relatorio.RelatorioEmpresaService;
 import br.com.diagnosticolider.relatorio.RelatorioEmpresaService.ReferenciaGeral;
 
 /**
- * O resultado que a empresa vê: a tela do RH, o PDF consolidado (do painel ou do e-mail final).
+ * O resultado do grupo de uma empresa: a aba Resultado do painel e o PDF consolidado, que a equipe envia ao gestor por
+ * fora (desde 20/12/2026 o Portal do Gestor e o e-mail de encerramento não levam o resultado).
  * Sai sempre da última foto ({@link RegraDaFoto}); a foto nova é tirada aqui, na hora em que
  * alguém pede o resultado e a regra deixa.
  */
@@ -142,7 +143,7 @@ public class ResultadoDaEmpresa {
 		return r.dados();
 	}
 
-	/** O que o relatório explica sobre o anonimato (a tela do RH diz o mesmo, do jeito dela). */
+	/** O que o relatório explica sobre o anonimato (a tela do painel diz o mesmo, do jeito dela). */
 	static String nota(boolean fim, int novas) {
 		if (!fim) {
 			return "Enquanto a avaliação está aberta, este resultado só muda quando chegam pelo menos "

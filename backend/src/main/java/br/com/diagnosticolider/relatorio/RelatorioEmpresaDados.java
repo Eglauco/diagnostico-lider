@@ -17,7 +17,7 @@ public record RelatorioEmpresaDados(String empresa, String emitidoEm, String per
 		Situacao situacao, String notaAnonimato, boolean completo, List<RelatorioEmpresaService.Lider> pontos) {
 
 	/**
-	 * O que vai para o gestor da empresa (página do RH, PDF e e-mail final): o diagnóstico, sem o
+	 * O que vai para o gestor da empresa (o PDF que a equipe envia): o diagnóstico, sem o
 	 * que a empresa pode fazer (as ações por faixa e por dimensão). O plano fica para a reunião com
 	 * a diretoria, apresentada pelo painel. As páginas do PDF continuam as mesmas: a de faixas
 	 * passa a explicar o que cada faixa quer dizer.

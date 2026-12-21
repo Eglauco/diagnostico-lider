@@ -112,8 +112,6 @@ export class ComunidadeDoPrototipo {
   private readonly catalogo = inject(CatalogoDoPortal);
   private readonly conta = inject(ContaPortal);
 
-  /** A sua empresa de verdade, quando você é líder de uma; senão, a empresa fictícia do protótipo. */
-  readonly empresa = computed(() => this.conta.pessoa()?.empresaDoLider || 'Vale Norte');
   readonly comunidade = computed(() => ({ trio: TRIO }));
   readonly voce = computed<MembroDoPrototipo>(() => ({
     nome: this.conta.pessoa()?.nome ?? 'Você',

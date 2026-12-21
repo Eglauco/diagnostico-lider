@@ -36,8 +36,6 @@ export interface PedidoNaFila {
   lider: string;
   email: string | null;
   contaId: number;
-  empresa: string | null;
-  empresaId: number | null;
   /** A escolha numa linha (a turma, a dedicatória, a pergunta, o exemplar). */
   escolha: string | null;
   cidade: string | null;
@@ -107,7 +105,6 @@ export interface CreditosDaConta {
   contaId: number;
   nome: string;
   email: string;
-  empresa: string | null;
   saldo: number;
   ganhos: number;
   trocados: number;

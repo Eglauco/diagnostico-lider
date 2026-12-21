@@ -12,7 +12,6 @@ import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -29,7 +28,6 @@ import org.thymeleaf.context.Context;
 import br.com.diagnosticolider.acesso.ProtecaoLogin;
 import br.com.diagnosticolider.acesso.Usuario;
 import br.com.diagnosticolider.acesso.UsuarioRepository;
-import br.com.diagnosticolider.campanha.LinksDaEmpresa;
 import br.com.diagnosticolider.compartilhado.Emails;
 import br.com.diagnosticolider.compartilhado.NaoEncontradoException;
 import br.com.diagnosticolider.compartilhado.RegraNegocioException;
@@ -38,22 +36,21 @@ import br.com.diagnosticolider.diagnostico.Diagnostico;
 import br.com.diagnosticolider.diagnostico.DiagnosticoDimensao;
 import br.com.diagnosticolider.diagnostico.DiagnosticoRepository;
 import br.com.diagnosticolider.diagnostico.StatusDiagnostico;
-import br.com.diagnosticolider.empresa.Empresa;
-import br.com.diagnosticolider.empresa.EmpresaRepository;
 import br.com.diagnosticolider.notificacao.Correio;
 import br.com.diagnosticolider.notificacao.EmailEnviado;
 import br.com.diagnosticolider.notificacao.EmailSender;
 
 /**
- * O Portal do Líder: uma conta por e-mail, com senha. Tem acesso quem concluiu o diagnóstico com
- * aquele e-mail, quem está na lista de gestores de alguma empresa e a equipe do painel. O primeiro
+ * O Portal do Líder: uma conta por e-mail, com senha. Cria o acesso quem concluiu o diagnóstico individual (o link
+ * geral) com aquele e-mail e a equipe do painel (desde 21/12/2026 o gestor não abre conta: só recebe os e-mails da
+ * avaliação, sem o Portal do Gestor). O diagnóstico pela empresa não libera o portal (desde 20/12/2026: é só um diagnóstico, da empresa); quem já tinha conta continua
+ * entrando. O primeiro
  * acesso e o "esqueci a senha" pedem um código de 6 dígitos no e-mail, então só quem recebe e-mail
  * naquele endereço cria ou retoma a conta. A equipe do painel não cria acesso nem troca a senha
  * aqui: entra com o e-mail e a senha do painel (a conta do portal nasce no primeiro acesso), e
  * trocar a senha no painel (ou desativar a pessoa) tira os aparelhos dela do portal também.
- * O aparelho fica conectado por 30 dias desde o último uso. Os papéis (líder, gestor, equipe) e o
- * que vem do diagnóstico (faixa, dimensão mais fraca) saem a cada chamada: tirar alguém da lista de
- * gestores tira o papel na hora.
+ * O aparelho fica conectado por 30 dias desde o último uso. Os papéis (líder, equipe) e o que vem do diagnóstico
+ * (faixa, dimensão mais fraca) saem a cada chamada.
  */
 @Service
 public class PortalService {
@@ -86,42 +83,20 @@ public class PortalService {
 	private static final SecureRandom ALEATORIO = new SecureRandom();
 
 	/**
-	 * Quem está no portal neste aparelho. dimensaoFraca: o nome da dimensão em que a pessoa foi pior;
-	 * dimensaoFracaCodigo, o código dela (liga aos temas). empresaDoLider: a empresa do diagnóstico mais
-	 * recente (nula: fez o diagnóstico por conta própria), de onde o líder veio (nenhuma empresa vê o uso do portal). foto: a
-	 * chave da foto de perfil (nula: sem foto). visao: só para a equipe do painel, a empresa que ela escolheu ver neste
-	 * aparelho (nula: ainda não escolheu; o portal pede a escolha antes de abrir).
+	 * Quem está no portal neste aparelho. faixa e dimensaoFraca: do diagnóstico individual mais recente (o da empresa
+	 * não entra no portal); dimensaoFraca é o nome da dimensão em que a pessoa foi pior e dimensaoFracaCodigo, o código
+	 * dela (liga aos temas). foto: a chave da foto de perfil (nula: sem foto). A equipe do painel entra direto: o portal é
+	 * um só para todos (desde a V46), então não há empresa para escolher ver.
 	 */
-	public record Pessoa(Long contaId, String email, String nome, boolean lider, boolean gestor, boolean equipe,
-			String faixa, String faixaTitulo, String dimensaoFraca, String dimensaoFracaCodigo, List<EmpresaAcompanhada> empresas,
-			String empresaDoLider, boolean renovado, String foto, Visao visao) {
+	public record Pessoa(Long contaId, String email, String nome, boolean lider, boolean equipe, String faixa,
+			String faixaTitulo, String dimensaoFraca, String dimensaoFracaCodigo, boolean renovado, String foto) {
 
 		/** A mesma pessoa depois de salvar o Meu perfil (o nome e a foto que o topo do portal mostra). */
 		Pessoa comPerfil(String novoNome, String novaFoto) {
-			return new Pessoa(contaId, email, novoNome, lider, gestor, equipe, faixa, faixaTitulo, dimensaoFraca,
-					dimensaoFracaCodigo, empresas, empresaDoLider, renovado, novaFoto, visao);
+			return new Pessoa(contaId, email, novoNome, lider, equipe, faixa, faixaTitulo, dimensaoFraca, dimensaoFracaCodigo,
+					renovado, novaFoto);
 		}
 
-		/** A mesma pessoa da equipe depois de escolher a empresa que vê. */
-		Pessoa comVisao(Visao novaVisao) {
-			return new Pessoa(contaId, email, nome, lider, gestor, equipe, faixa, faixaTitulo, dimensaoFraca,
-					dimensaoFracaCodigo, empresas, empresaDoLider, renovado, foto, novaVisao);
-		}
-
-	}
-
-	/**
-	 * A empresa que a equipe do painel escolheu ver no portal: a Comunidade, o Ranking e a Store mostram o que os líderes
-	 * dela veem. empresaId e empresa nulos: os líderes sem empresa (e a comunidade aberta).
-	 */
-	public record Visao(Long empresaId, String empresa) {
-
-		static final Visao SEM_EMPRESA = new Visao(null, null);
-
-	}
-
-	/** Uma empresa que o gestor acompanha (codigo: o da página do RH, /portal-gestor/{codigo}). */
-	public record EmpresaAcompanhada(String nome, String codigo) {
 	}
 
 	/** Entrou: o token vai no cookie (só o hash fica no banco). */
@@ -142,11 +117,7 @@ public class PortalService {
 
 	private final DiagnosticoRepository diagnosticos;
 
-	private final EmpresaRepository empresas;
-
 	private final UsuarioRepository usuarios;
-
-	private final LinksDaEmpresa links;
 
 	private final ProtecaoPortal protecao;
 
@@ -167,17 +138,15 @@ public class PortalService {
 	private final String hashDeMentira;
 
 	PortalService(ContaPortalRepository contas, CodigoPortalRepository codigos, AcessoPortalRepository acessos,
-			EstadoPortalRepository estados, DiagnosticoRepository diagnosticos, EmpresaRepository empresas,
-			UsuarioRepository usuarios, LinksDaEmpresa links, ProtecaoPortal protecao, ProtecaoLogin protecaoDoPainel,
+			EstadoPortalRepository estados, DiagnosticoRepository diagnosticos,
+			UsuarioRepository usuarios, ProtecaoPortal protecao, ProtecaoLogin protecaoDoPainel,
 			PasswordEncoder senhas, Correio correio, ITemplateEngine templates, Clock clock, AppProperties propriedades) {
 		this.contas = contas;
 		this.codigos = codigos;
 		this.acessos = acessos;
 		this.estados = estados;
 		this.diagnosticos = diagnosticos;
-		this.empresas = empresas;
 		this.usuarios = usuarios;
-		this.links = links;
 		this.protecao = protecao;
 		this.protecaoDoPainel = protecaoDoPainel;
 		this.senhas = senhas;
@@ -191,8 +160,8 @@ public class PortalService {
 	// ------------------------------------------------------------------ código por e-mail
 
 	/**
-	 * Manda o código de 6 dígitos. No cadastro, só se o e-mail tem acesso (diagnóstico concluído ou
-	 * gestor); para quem não tem, responde igual e não manda nada. Quem já tem conta é avisado (para
+	 * Manda o código de 6 dígitos. No cadastro, só se o e-mail tem acesso (diagnóstico individual concluído); para quem
+	 * não tem, responde igual e não manda nada. Quem já tem conta é avisado (para
 	 * entrar com a senha). No "esqueci a senha", só se a conta existe, sem revelar. A equipe do painel
 	 * não precisa de código: recebe um e-mail que explica que entra com a senha do painel e a troca
 	 * por lá. A tela responde igual, então não revela quem é da equipe.
@@ -422,41 +391,7 @@ public class PortalService {
 			conta.acessou(agora);
 		}
 		boolean equipe = doPainel != null && doPainel.isAtivo();
-		return Optional.of(pessoaDe(conta, equipe, renovado, equipe ? visao(acesso) : null));
-	}
-
-	/**
-	 * A equipe do painel escolhe a empresa que vê neste aparelho (nula: os líderes sem empresa). Só a equipe: para o
-	 * líder e o gestor, o portal já é o da empresa deles.
-	 */
-	@Transactional
-	public Pessoa verComo(String token, Long empresaId) {
-		Pessoa pessoa = pessoa(token).orElseThrow(() -> naoEntrou("Entre de novo para escolher a empresa."));
-		if (!pessoa.equipe()) {
-			throw RegraNegocioException.comStatus(HttpStatus.FORBIDDEN,
-					"Só a equipe do painel escolhe a empresa: o portal já mostra a da sua conta.");
-		}
-		Visao visao = empresaId == null ? Visao.SEM_EMPRESA
-				: empresas.findById(empresaId)
-					.map(e -> new Visao(e.getId(), e.getNome()))
-					.orElseThrow(() -> new NaoEncontradoException("Esta empresa não existe mais. Escolha outra."));
-		acessos.findByTokenHash(hash(token)).orElseThrow().verComo(empresaId, clock.instant());
-		return pessoa.comVisao(visao);
-	}
-
-	/** A empresa que a equipe escolheu neste aparelho (nula: não escolheu, ou a empresa sumiu e a escolha volta). */
-	private Visao visao(AcessoPortal acesso) {
-		if (!acesso.escolheuVisao()) {
-			return null;
-		}
-		if (acesso.getVisaoEmpresaId() == null) {
-			return Visao.SEM_EMPRESA;
-		}
-		Visao visao = empresas.findById(acesso.getVisaoEmpresaId()).map(e -> new Visao(e.getId(), e.getNome())).orElse(null);
-		if (visao == null) {
-			acesso.esquecerVisao();
-		}
-		return visao;
+		return Optional.of(pessoaDe(conta, equipe, renovado));
 	}
 
 	@Transactional
@@ -486,13 +421,13 @@ public class PortalService {
 	// ------------------------------------------------------------------ convite do fim do diagnóstico
 
 	/**
-	 * O e-mail e o nome do diagnóstico concluído (o id é a chave do resultado), e se já tem conta (a
-	 * equipe do painel já tem: entra com a senha de lá).
+	 * O e-mail e o nome do diagnóstico individual concluído (o id é a chave do resultado), e se já tem conta (a
+	 * equipe do painel já tem: entra com a senha de lá). O diagnóstico pela empresa não convida para o portal.
 	 */
 	@Transactional(readOnly = true)
 	public Convite convite(UUID diagnosticoId) {
 		Diagnostico d = diagnosticos.findById(diagnosticoId)
-			.filter(x -> x.getStatus() == StatusDiagnostico.CONCLUIDO)
+			.filter(x -> x.getStatus() == StatusDiagnostico.CONCLUIDO && x.getEmpresa() == null)
 			.orElseThrow(() -> new NaoEncontradoException("Diagnóstico não encontrado."));
 		String email = normalizar(d.getRespondente().getEmail());
 		boolean temConta = contas.existsByEmail(email) || daEquipe(email).isPresent();
@@ -501,9 +436,12 @@ public class PortalService {
 
 	// ------------------------------------------------------------------ apoio
 
-	/** Quem cria a conta com o código. A equipe do painel não cria: entra com a senha de lá. */
+	/**
+	 * Quem cria a conta com o código: o diagnóstico individual concluído. A equipe do painel não cria: entra com a senha
+	 * de lá. Estar na lista de gestores de uma empresa não abre conta desde 21/12/2026 (o Portal do Gestor saiu).
+	 */
 	private boolean temAcesso(String email) {
-		return diagnosticos.concluiuComEmail(email) || !empresas.dosGestores(email).isEmpty();
+		return diagnosticos.concluiuIndividualComEmail(email);
 	}
 
 	/** Quem está ativo no painel (o e-mail já vem normalizado, como o do painel). */
@@ -518,7 +456,7 @@ public class PortalService {
 	}
 
 	private Pessoa pessoaDe(ContaPortal conta, boolean renovado) {
-		return pessoaDe(conta, daEquipe(conta.getEmail()).isPresent(), renovado, null);
+		return pessoaDe(conta, daEquipe(conta.getEmail()).isPresent(), renovado);
 	}
 
 	/** A pessoa de uma conta, para o que roda sem ninguém conectado (o resumo semanal por e-mail). */
@@ -528,16 +466,18 @@ public class PortalService {
 	}
 
 	/**
-	 * Os papéis e o que vem do diagnóstico mais recente (o que não foi trocado por outra resposta). visao: a empresa que
-	 * a equipe escolheu neste aparelho (nula fora da equipe, ou antes da escolha).
+	 * Os papéis e o que vem do diagnóstico individual mais recente (o que não foi trocado por outra resposta). O da
+	 * empresa só faz da pessoa um líder (as contas de antes de 20/12/2026 continuam entrando): a faixa, a dimensão e a
+	 * empresa dele não entram no portal.
 	 */
-	private Pessoa pessoaDe(ContaPortal conta, boolean equipe, boolean renovado, Visao visao) {
+	private Pessoa pessoaDe(ContaPortal conta, boolean equipe, boolean renovado) {
 		String email = conta.getEmail();
 		List<Diagnostico> feitos = diagnosticos.concluidosDoEmail(email);
-		Diagnostico ultimo = feitos.stream()
+		List<Diagnostico> individuais = feitos.stream().filter(d -> d.getEmpresa() == null).toList();
+		Diagnostico ultimo = individuais.stream()
 			.filter(d -> d.getSubstituidoPor() == null)
 			.findFirst()
-			.orElse(feitos.isEmpty() ? null : feitos.getFirst());
+			.orElse(individuais.isEmpty() ? null : individuais.getFirst());
 		String faixa = null;
 		String faixaTitulo = null;
 		String dimensaoFraca = null;
@@ -554,16 +494,8 @@ public class PortalService {
 				dimensaoFracaCodigo = fraca.getDimensao().getCodigo();
 			}
 		}
-		List<Empresa> acompanha = empresas.dosGestores(email);
-		Map<Long, String> codigosDosLinks = acompanha.isEmpty() ? Map.of()
-				: links.codigos(acompanha.stream().map(Empresa::getId).toList());
-		List<EmpresaAcompanhada> lista = acompanha.stream()
-			.map(e -> new EmpresaAcompanhada(e.getNome(), codigosDosLinks.get(e.getId())))
-			.toList();
-		String empresaDoLider = ultimo == null || ultimo.getEmpresa() == null ? null : ultimo.getEmpresa().getNome();
-		return new Pessoa(conta.getId(), email, conta.getNome(), !feitos.isEmpty(), !lista.isEmpty(), equipe, faixa,
-				faixaTitulo, dimensaoFraca, dimensaoFracaCodigo, lista, empresaDoLider, renovado, conta.getFoto(),
-				equipe ? visao : null);
+		return new Pessoa(conta.getId(), email, conta.getNome(), !feitos.isEmpty(), equipe, faixa, faixaTitulo, dimensaoFraca,
+				dimensaoFracaCodigo, renovado, conta.getFoto());
 	}
 
 	private static void validarSenha(String senha) {

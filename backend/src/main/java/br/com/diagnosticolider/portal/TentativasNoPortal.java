@@ -62,7 +62,7 @@ public class TentativasNoPortal {
 	public record AlternativaVista(String id, String texto, boolean certa) {
 	}
 
-	/** Uma tentativa como o Portal do Gestor lê (só a nota), com o número dela no módulo (1: a primeira vez). */
+	/** Uma tentativa só com a nota, com o número dela no módulo (1: a primeira vez). */
 	public record Tentativa(String conteudo, int modulo, int numero, Instant iniciadaEm, Instant terminadaEm, int acertos,
 			int total, UsoNoPortal.Aparelho aparelho) {
 	}
@@ -162,7 +162,7 @@ public class TentativasNoPortal {
 	/**
 	 * As tentativas de um conteúdo das contas ativas destes e-mails, pela chave de
 	 * {@link AtividadeNoPortal#chave}, da mais antiga para a mais nova, só com a nota (o painel de um
-	 * conteúdo no Portal do Gestor). Quem não fez nenhuma avaliação do conteúdo fica de fora.
+	 * conteúdo no Desenvolvimento). Quem não fez nenhuma avaliação do conteúdo fica de fora.
 	 */
 	@Transactional(readOnly = true)
 	public Map<String, List<Tentativa>> noConteudo(Collection<String> emails, String conteudo) {

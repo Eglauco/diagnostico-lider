@@ -117,7 +117,7 @@ public class AdminEmpresaService {
 		return new EmpresaDetalhe(empresa.getId(), empresa.getNome(), empresa.getCriadoEm(),
 				link(linksPrincipais(List.of(id)).get(id)), indicadores, RelatorioEmpresaService.MINIMO_LIDERES,
 				cores(empresa), empresa.tema(), logomarcas.logo(empresa), cargos.itens(id), encerramento(empresa),
-				empresa.getGestores(), fundos.fundo(empresa), fundos.capa(empresa));
+				empresa.getGestores(), fundos.fundo(empresa));
 	}
 
 	private Encerramento encerramento(Empresa empresa) {
@@ -273,8 +273,7 @@ public class AdminEmpresaService {
 
 	private Link link(Campanha campanha) {
 		return campanha == null ? null
-				: new Link(campanha.getCodigo(), url(campanha.getCodigo()), campanha.isAtiva(),
-						urlPublica + "/portal-gestor/" + campanha.getCodigo());
+				: new Link(campanha.getCodigo(), url(campanha.getCodigo()), campanha.isAtiva());
 	}
 
 	private String url(String codigo) {

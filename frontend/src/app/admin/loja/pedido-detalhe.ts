@@ -119,7 +119,6 @@ const NOME_DO_EVENTO: Record<string, string> = {
                 @if (r.email) {
                   <div><dt>E-mail</dt><dd class="break-all">{{ r.email }}</dd></div>
                 }
-                <div><dt>Empresa</dt><dd>{{ r.empresa ?? 'Sem empresa' }}</dd></div>
                 <div><dt>Saldo agora</dt><dd>{{ numero(p.saldoDoLider) }} créditos</dd></div>
               </dl>
               <a class="botao-pequeno mt-3" [routerLink]="['/administrador/loja/creditos']" [queryParams]="{ conta: r.contaId }">
@@ -154,7 +153,7 @@ const NOME_DO_EVENTO: Record<string, string> = {
                   </address>
                   <div class="mt-3 flex flex-wrap items-center gap-2">
                     <button type="button" class="botao-pequeno" (click)="copiarEndereco()">{{ copiado() ? 'Endereço copiado' : 'Copiar o endereço' }}</button>
-                    <p class="ajuda">Só a equipe e quem entrega veem. A empresa não vê. Apagamos 90 dias depois da entrega.</p>
+                    <p class="ajuda">Só a equipe e quem entrega veem. Nenhuma empresa vê. Apagamos 90 dias depois da entrega.</p>
                   </div>
                 } @else if (p.enderecoApagadoEm) {
                   <p class="ajuda mt-2">Endereço apagado em {{ dia(p.enderecoApagadoEm) }} (90 dias depois da entrega). Fica só a cidade: {{ r.cidade }}.</p>

@@ -49,15 +49,8 @@ export const routes: Routes = [
     title: 'Certificado · Portal do Líder',
     loadComponent: () => import('./certificado/certificado-pagina').then((m) => m.CertificadoPagina),
   },
-  // Portal do Gestor (a página do RH): os gestores da empresa acompanham a avaliação, com o e-mail e
-  // a senha da conta, a mesma do Portal do Líder.
-  {
-    path: 'portal-gestor',
-    loadChildren: () => import('./acompanhar/acompanhar.routes').then((m) => m.ROTAS_ACOMPANHAR),
-  },
-  // O endereço antigo (/acompanhar/…) dos e-mails já enviados leva ao novo, com a aba e o resto.
-  { path: 'acompanhar', pathMatch: 'full', redirectTo: 'portal-gestor' },
-  { path: 'acompanhar/:empresa', redirectTo: 'portal-gestor/:empresa' },
+  // O Portal do Gestor (/portal-gestor e o antigo /acompanhar) saiu em 21/12/2026: o gestor só recebe os e-mails.
+  // Os links antigos caem na página não encontrada, como qualquer endereço que não existe.
   // Portal do Líder: as trilhas e palestras da Alê Prates e mentores, para quem tem conta.
   {
     path: 'portal-lider',

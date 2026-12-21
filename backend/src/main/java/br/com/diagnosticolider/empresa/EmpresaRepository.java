@@ -25,8 +25,4 @@ public interface EmpresaRepository extends JpaRepository<Empresa, Long> {
 	@Query("select e from Empresa e where e.id = :id")
 	Optional<Empresa> travar(Long id);
 
-	/** As empresas em que o e-mail está na lista de gestores (o acesso do RH). */
-	@Query("select distinct e from Empresa e join e.gestores g where lower(g) = lower(:email) order by e.nome")
-	List<Empresa> dosGestores(String email);
-
 }

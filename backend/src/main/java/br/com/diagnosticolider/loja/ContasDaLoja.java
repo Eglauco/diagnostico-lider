@@ -17,7 +17,7 @@ import jakarta.persistence.PersistenceContext;
 
 /**
  * O que a Store lê e grava fora das próprias tabelas: os pontos de cada conta (a origem dos créditos), a
- * conta do portal (nome, e-mail, a meta e a trava da troca), a empresa do líder, os pedidos de "Avise-me" e
+ * conta do portal (nome, e-mail, a meta e a trava da troca), os pedidos de "Avise-me" e
  * as somas do painel. Consultas nativas: as tabelas são do pacote do portal.
  */
 @Repository
@@ -104,7 +104,7 @@ class ContasDaLoja {
 		return linhas.stream().findFirst().map(r -> ((Number) r).longValue());
 	}
 
-	/** As contas de vários e-mails (em minúsculas), para o Portal do Gestor ligar cada convite à conta. */
+	/** As contas de vários e-mails (em minúsculas), para o painel ligar cada líder à conta. */
 	@SuppressWarnings("unchecked")
 	Map<String, Long> contasDosEmails(Collection<String> emails) {
 		Map<String, Long> mapa = new HashMap<>();
@@ -116,21 +116,6 @@ class ContasDaLoja {
 			.getResultList();
 		linhas.forEach(r -> mapa.put((String) r[0], ((Number) r[1]).longValue()));
 		return mapa;
-	}
-
-	/**
-	 * A empresa do líder: a do diagnóstico concluído mais recente que vale (o que não foi trocado por outra
-	 * resposta), como no ranking. Nula: sem empresa (ou sem diagnóstico).
-	 */
-	@SuppressWarnings("unchecked")
-	Long empresaDoEmail(String email) {
-		List<Object> linhas = em.createNativeQuery("""
-				select d.empresa_id from diagnostico d
-				where d.status = 'CONCLUIDO' and lower(d.email) = lower(:e)
-				order by (d.substituido_por is null) desc, d.concluido_em desc, d.id
-				limit 1
-				""").setParameter("e", email).getResultList();
-		return linhas.isEmpty() || linhas.getFirst() == null ? null : ((Number) linhas.getFirst()).longValue();
 	}
 
 	/** O e-mail é de alguém da equipe do painel. */
@@ -238,7 +223,7 @@ class ContasDaLoja {
 			.toList();
 	}
 
-	/** Os saldos de algumas contas (as de uma empresa), pelo id da conta. */
+	/** Os saldos de algumas contas, pelo id da conta. */
 	@SuppressWarnings("unchecked")
 	Map<Long, Saldos> saldosDasContas(Collection<Long> contas, int porCredito) {
 		Map<Long, Saldos> mapa = new HashMap<>();

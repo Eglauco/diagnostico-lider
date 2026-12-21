@@ -1,26 +1,24 @@
-import { Component, computed, input, model, OnInit, output, signal } from '@angular/core';
+import { Component, computed, input, model, output } from '@angular/core';
 import { FieldTree, FormField } from '@angular/forms/signals';
 
 import { CARGO_OUTRO, OpcaoPerfil } from '../api/modelos';
-import { EntradaTelefone } from '../compartilhado/entrada-telefone';
 import { CreditoDiagnostico, MarcaEmpresaCabecalho } from '../compartilhado/marca-empresa';
 import { MarcaEmpresa } from '../compartilhado/tema-marca';
 
 export interface ErrosConfirmacao {
   nome: string | null;
   email: string | null;
-  whatsapp: string | null;
   cargo: string | null;
 }
 
 /**
  * Primeira tela do link pessoal: os dados que o RH mandou, para o líder confirmar com um toque
- * ("Está tudo certo") ou corrigir ali mesmo. Substitui as telas de nome, e-mail, WhatsApp e
- * cargo do link aberto.
+ * ("Está tudo certo") ou corrigir ali mesmo. Substitui as telas de nome, e-mail e cargo do link aberto. O link
+ * de empresa não pede WhatsApp: o diagnóstico da empresa não capta contato.
  */
 @Component({
   selector: 'app-confirmar-dados',
-  imports: [CreditoDiagnostico, EntradaTelefone, FormField, MarcaEmpresaCabecalho],
+  imports: [CreditoDiagnostico, FormField, MarcaEmpresaCabecalho],
   host: { class: 'flex min-h-dvh flex-col' },
   template: `
     <header class="flex items-center justify-between gap-3 px-5 pt-5 sm:px-8 sm:pt-8">
@@ -43,16 +41,6 @@ export interface ErrosConfirmacao {
             <dl class="divide-y divide-linha">
               <div class="dado"><dt>Nome</dt><dd>{{ controles().nome().value() || '—' }}</dd></div>
               <div class="dado"><dt>E-mail</dt><dd class="[overflow-wrap:anywhere]">@if (partesEmail(); as e) { {{ e.antes }}<wbr />{{ e.depois }} } @else { — }</dd></div>
-              @if (whatsappNaLinha()) {
-                <!-- Não veio da planilha: o campo já aparece aberto, sem precisar de "Corrigir". -->
-                <div class="px-3.5 py-3">
-                  <label for="confirmar-whatsapp-linha" class="rotulo-campo">WhatsApp <span class="font-normal text-abeto-2">(só falta este)</span></label>
-                  <app-entrada-telefone class="campo-dado-telefone" [formField]="controles().whatsapp" idCampo="confirmar-whatsapp-linha" descricao="confirmar-whatsapp-linha-erro" [mostrarErro]="!!erros().whatsapp" (input)="editou.emit('whatsapp')" />
-                  <p id="confirmar-whatsapp-linha-erro" class="erro-campo" aria-live="polite">{{ erros().whatsapp }}</p>
-                </div>
-              } @else {
-                <div class="dado"><dt>WhatsApp</dt><dd>{{ controles().whatsapp().value() }}</dd></div>
-              }
               @if (opcoesCargo().length) {
                 <div class="dado"><dt>Cargo</dt><dd [class.text-travada]="!cargo()">{{ nomeCargo() || 'Falta informar' }}</dd></div>
               }
@@ -68,11 +56,6 @@ export interface ErrosConfirmacao {
                 <label for="confirmar-email" class="rotulo-campo">E-mail</label>
                 <input id="confirmar-email" class="campo-dado" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" enterkeyhint="next" [formField]="controles().email" [attr.aria-invalid]="!!erros().email" aria-describedby="confirmar-email-erro" (input)="editou.emit('email')" />
                 <p id="confirmar-email-erro" class="erro-campo" aria-live="polite">{{ erros().email }}</p>
-              </div>
-              <div>
-                <label for="confirmar-whatsapp" class="rotulo-campo">WhatsApp</label>
-                <app-entrada-telefone class="campo-dado-telefone" [formField]="controles().whatsapp" idCampo="confirmar-whatsapp" descricao="confirmar-whatsapp-erro" [mostrarErro]="!!erros().whatsapp" (input)="editou.emit('whatsapp')" />
-                <p id="confirmar-whatsapp-erro" class="erro-campo" aria-live="polite">{{ erros().whatsapp }}</p>
               </div>
               @if (opcoesCargo().length) {
                 <div>
@@ -155,8 +138,7 @@ export interface ErrosConfirmacao {
       font-size: 15px;
       font-weight: 600;
     }
-    .campo-dado,
-    .campo-dado-telefone ::ng-deep input {
+    .campo-dado {
       width: 100%;
       min-height: 52px;
       padding: 0 16px;
@@ -169,13 +151,11 @@ export interface ErrosConfirmacao {
       font-weight: 500;
       outline: none;
     }
-    .campo-dado:focus,
-    .campo-dado-telefone ::ng-deep input:focus {
+    .campo-dado:focus {
       box-shadow: inset 0 0 0 2px var(--color-abeto);
       background: #fff;
     }
-    .campo-dado[aria-invalid='true'],
-    .campo-dado-telefone ::ng-deep input[aria-invalid='true'] {
+    .campo-dado[aria-invalid='true'] {
       box-shadow: inset 0 0 0 2px var(--color-travada);
     }
     .erro-campo {
@@ -190,14 +170,14 @@ export interface ErrosConfirmacao {
     }
   `,
 })
-export class ConfirmarDados implements OnInit {
+export class ConfirmarDados {
   readonly empresa = input<MarcaEmpresa | null>(null);
   readonly primeiroNome = input('');
-  readonly controles = input.required<{ nome: FieldTree<string>; email: FieldTree<string>; whatsapp: FieldTree<string> }>();
+  readonly controles = input.required<{ nome: FieldTree<string>; email: FieldTree<string> }>();
   readonly opcoesCargo = input<OpcaoPerfil[]>([]);
   readonly cargo = input<string | null>(null);
   readonly outroNome = input('');
-  readonly erros = input<ErrosConfirmacao>({ nome: null, email: null, whatsapp: null, cargo: null });
+  readonly erros = input<ErrosConfirmacao>({ nome: null, email: null, cargo: null });
   readonly prazo = input<string | null>(null);
   readonly ultimo = input(false);
   readonly enviando = input(false);
@@ -205,17 +185,11 @@ export class ConfirmarDados implements OnInit {
   readonly editando = model(false);
 
   readonly confirmar = output();
-  readonly editou = output<'nome' | 'email' | 'whatsapp'>();
+  readonly editou = output<'nome' | 'email'>();
   readonly escolherCargo = output<string | null>();
   readonly escreverOutro = output<string>();
 
   protected readonly OUTRO = CARGO_OUTRO;
-  /** O WhatsApp não veio da planilha: decidido ao abrir, para o campo não sumir enquanto a pessoa digita. */
-  protected readonly whatsappNaLinha = signal(false);
-
-  ngOnInit() {
-    this.whatsappNaLinha.set(!this.controles().whatsapp().value());
-  }
   /** O e-mail quebra antes do @ ("ana.souza" / "@empresa.com.br"), nunca no meio do domínio. */
   protected readonly partesEmail = computed(() => {
     const email = this.controles().email().value();

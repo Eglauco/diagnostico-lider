@@ -22,7 +22,7 @@ class RankingEStoreController {
 
 	// ------------------------------------------------------------------ painel do administrador
 
-	/** O ranking no Desenvolvimento do painel: todos os que fizeram o diagnóstico, com a empresa de onde cada um veio. */
+	/** O ranking no Desenvolvimento do painel: todos os líderes do portal que fizeram o diagnóstico. */
 	@GetMapping("/api/admin/todos/desenvolvimento/ranking")
 	LojaDtos.RankingDoGrupo rankingDeTodos(@RequestParam(required = false) String mes) {
 		return acompanhamento.deTodos(mes);
@@ -31,18 +31,18 @@ class RankingEStoreController {
 	/** Um líder da lista de todos (o id do Desenvolvimento) no ranking de um mês. */
 	@GetMapping("/api/admin/todos/desenvolvimento/ranking/lideres/{lider}")
 	LojaDtos.RankingDoLider liderDeTodos(@PathVariable Long lider, @RequestParam(required = false) String mes) {
-		return acompanhamento.doLiderDaEmpresa(null, lider, mes);
+		return acompanhamento.doLider(lider, mes);
 	}
 
 	@GetMapping("/api/admin/todos/desenvolvimento/store")
-	LojaDtos.LojaDaEmpresa lojaDeTodos() {
-		return acompanhamento.lojaDaEmpresa(null);
+	LojaDtos.LojaDeTodos lojaDeTodos() {
+		return acompanhamento.loja();
 	}
 
-	/** O ranking na Loja do painel: todos os líderes (sem empresa no pedido), uma empresa ou os sem empresa (0). */
+	/** O ranking na Loja do painel: quem pontuou no mês. */
 	@GetMapping("/api/admin/loja/ranking")
-	LojaDtos.RankingDoGrupo rankingDoGrupo(@RequestParam(required = false) Long empresa, @RequestParam(required = false) String mes) {
-		return acompanhamento.doGrupo(empresa, mes, true);
+	LojaDtos.RankingDoGrupo rankingDoGrupo(@RequestParam(required = false) String mes) {
+		return acompanhamento.dosQuePontuaram(mes);
 	}
 
 	@GetMapping("/api/admin/loja/ranking/contas/{conta}")

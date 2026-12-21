@@ -33,7 +33,7 @@ export function errosDeGestores(campos: Record<string, string> | undefined): Rec
 
 /**
  * "Gestores da empresa": quem recebe o relatório diário de participação (PDF e Excel) e o
- * resultado consolidado no fim. Pode ficar vazio, ter um ou vários, e muda a qualquer momento.
+ * aviso de encerramento no fim (o resultado do grupo a equipe envia por fora). Pode ficar vazio, ter um ou vários, e muda a qualquer momento.
  */
 @Component({
   selector: 'app-secao-gestores',
@@ -44,8 +44,8 @@ export function errosDeGestores(campos: Record<string, string> | undefined): Rec
       <legend class="text-[15px] font-semibold">Gestores da empresa</legend>
       <p class="mt-1 text-[14px] text-abeto-2">
         Recebem todo dia útil, às 8h, o relatório de participação em PDF e Excel para cobrar quem falta. Quando todos
-        responderem ou o prazo vencer, recebem o resultado consolidado. E acompanham tudo ao vivo na página do RH,
-        entrando com o próprio e-mail, sem senha.
+        responderem ou o prazo vencer, recebem o aviso de encerramento com a participação final: o resultado do grupo
+        vocês enviam por fora. Só isso: o gestor não tem página nem acesso na plataforma.
       </p>
 
       @if (emails().length) {

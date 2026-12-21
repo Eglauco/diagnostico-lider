@@ -65,7 +65,7 @@ class LideresTest {
 	}
 
 	private static ConviteItem item(StatusConvite status, OrigemLider origem, Instant enviadoEm, int acessos) {
-		return new ConviteItem(1L, "Ana", "ana@x.com", null, null, false, null, status, SEG, enviadoEm,
+		return new ConviteItem(1L, "Ana", "ana@x.com", null, false, null, status, SEG, enviadoEm,
 				enviadoEm == null ? 0 : 1, null, acessos, null, "https://app/i/x", UUID.randomUUID(), null, null, null,
 				origem, null);
 	}

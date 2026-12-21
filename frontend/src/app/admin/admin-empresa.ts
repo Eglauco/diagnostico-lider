@@ -50,7 +50,7 @@ export class AdminEmpresa {
     });
   });
 
-  protected readonly copiado = signal<'link' | 'convite' | 'rh' | null>(null);
+  protected readonly copiado = signal<'link' | 'convite' | null>(null);
   protected readonly erro = signal<string | null>(null);
 
   /** Cargos como escada: o nível mais alto em cima (nivel 1 = primeiro nível de liderança). */
@@ -70,7 +70,7 @@ export class AdminEmpresa {
     return dataCompleta(iso).replace(/ às .*$/, '');
   }
 
-  protected async copiar(texto: string, chave: 'link' | 'convite' | 'rh') {
+  protected async copiar(texto: string, chave: 'link' | 'convite') {
     this.erro.set(null);
     try {
       await navigator.clipboard.writeText(texto);

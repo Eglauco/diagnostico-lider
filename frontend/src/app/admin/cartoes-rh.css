@@ -1,0 +1,131 @@
+/* Cartões e linhas que vieram da página do RH (o Portal do Gestor saiu em 21/12/2026): a aba Resultado e o
+   Desenvolvimento do painel. Cores pelos tokens: a marca da empresa troca tudo menos as faixas. */
+
+.cartao-rh {
+  border-radius: 24px;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--color-linha) 80%, transparent),
+    0 18px 36px -32px rgb(15 43 38 / 0.55);
+}
+
+/* O cargo mais travado: contorno na cor da faixa (o ring do Tailwind perderia para a sombra do cartão). */
+.cartao-rh.cartao-travado {
+  box-shadow:
+    0 0 0 2px var(--color-travada),
+    0 18px 36px -32px rgb(15 43 38 / 0.55);
+}
+
+/*
+ * Computador (a partir de 1024 px, o lg: do Tailwind): os blocos do resultado viram cartões.
+ */
+@media (width >= 64rem) {
+  .cartao-lg {
+    border-radius: 24px;
+    background: #fff;
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, var(--color-linha) 80%, transparent),
+      0 18px 36px -32px rgb(15 43 38 / 0.55);
+    padding: 28px;
+  }
+}
+
+/* Ação redonda de uma linha (WhatsApp, copiar, e-mail): 48 px de alvo. */
+.acao-linha {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  color: var(--color-abeto);
+  background: var(--color-nevoa-2);
+  box-shadow: inset 0 0 0 1px var(--color-linha);
+  transition: background-color 180ms, box-shadow 180ms, transform 160ms var(--ease-mola);
+}
+.acao-linha:hover {
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--color-abeto-3);
+}
+.acao-linha:active {
+  transform: scale(0.94);
+}
+/* No computador, com o mouse, o alvo pode ser menor e a linha fica mais compacta. */
+@media (width >= 64rem) {
+  .acao-linha {
+    width: 40px;
+    height: 40px;
+  }
+}
+.acao-whatsapp {
+  background: #e7f7ee;
+  box-shadow: inset 0 0 0 1px #bfe6cf;
+  color: #12804a;
+}
+.acao-whatsapp:hover {
+  background: #d8f2e3;
+  box-shadow: inset 0 0 0 1px #8fd3ad;
+}
+/* Filtro por origem (Todos · Convidados · Pelo link). */
+.chip-rh {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--color-linha);
+  color: var(--color-abeto-2);
+  font-size: 14.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 180ms, color 180ms, box-shadow 180ms;
+}
+/* No celular, 48 px de alvo de toque. */
+@media (width < 64rem) {
+  .chip-rh {
+    min-height: 48px;
+  }
+}
+.chip-rh[aria-pressed='true'] {
+  background: var(--color-acao);
+  box-shadow: none;
+  color: var(--color-sobre-acao);
+}
+
+.secao-titulo {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--color-abeto-2);
+}
+
+details.dobra > summary::-webkit-details-marker {
+  display: none;
+}
+details.dobra > summary .seta {
+  transition: transform 220ms var(--ease-mola);
+}
+details.dobra[open] > summary .seta {
+  transform: rotate(180deg);
+}
+
+/* A linha de um líder na lista: clicável, abre a linha do tempo. */
+.linha-lider {
+  cursor: pointer;
+  transition: background-color 160ms;
+}
+.linha-lider:hover {
+  background: var(--color-nevoa-2);
+}
+.linha-lider:hover .nome-lider {
+  text-decoration: underline;
+  text-decoration-color: var(--color-abeto-3);
+  text-underline-offset: 4px;
+}
+.linha-lider:focus-visible {
+  outline: 2px solid var(--color-acao);
+  outline-offset: 2px;
+}

@@ -58,11 +58,11 @@ class ParticipacaoTest {
 	void planilhaTrazResumoCalculadoELinkDeQuemFalta() throws Exception {
 		Instant agora = Instant.parse("2026-11-23T15:00:00Z");
 		var lideres = List.of(
-				new Lider("Ana", "Gerente", "ana@a.com", "(11) 98765-4321", SituacaoParticipacao.COMECOU, null, 0, agora,
+				new Lider("Ana", "Gerente", "ana@a.com", SituacaoParticipacao.COMECOU, null, 0, agora,
 						agora, 2, null, "https://app/i/abc", null, OrigemLider.PLANILHA),
-				new Lider("Bruno", null, "bruno@a.com", null, SituacaoParticipacao.NAO_ABRIU, null, 0, null, null, 0, null,
+				new Lider("Bruno", null, "bruno@a.com", SituacaoParticipacao.NAO_ABRIU, null, 0, null, null, 0, null,
 						"https://app/i/def", "O e-mail voltou", OrigemLider.MANUAL),
-				new Lider("Carla", "Diretor", "carla@a.com", null, SituacaoParticipacao.RESPONDEU, agora, 1, agora, agora, 3,
+				new Lider("Carla", "Diretor", "carla@a.com", SituacaoParticipacao.RESPONDEU, agora, 1, agora, agora, 3,
 						agora, null, null, OrigemLider.LINK));
 		byte[] xlsx = new PlanilhaParticipacao().gerar("ACME", "Atualizado agora", null, lideres, 1);
 
@@ -75,11 +75,11 @@ class ParticipacaoTest {
 			assertThat(resumo.getCell(3).getNumericCellValue()).isEqualTo(1);
 			assertThat(resumo.getCell(4).getNumericCellValue()).isCloseTo(1 / 3.0, org.assertj.core.data.Offset.offset(0.001));
 			assertThat(aba.getRow(7).getCell(0).getStringCellValue()).isEqualTo("Ana");
-			assertThat(aba.getRow(7).getCell(4).getStringCellValue()).isEqualTo("Começou, não terminou");
-			assertThat(aba.getRow(7).getCell(8).getHyperlink().getAddress()).isEqualTo("https://app/i/abc");
-			assertThat(aba.getRow(9).getCell(8).getStringCellValue()).isEmpty();
+			assertThat(aba.getRow(7).getCell(3).getStringCellValue()).isEqualTo("Começou, não terminou");
+			assertThat(aba.getRow(7).getCell(7).getHyperlink().getAddress()).isEqualTo("https://app/i/abc");
+			assertThat(aba.getRow(9).getCell(7).getStringCellValue()).isEmpty();
 			// Quem teve o e-mail devolvido aparece com o aviso, e a conta do resumo continua certa.
-			assertThat(aba.getRow(8).getCell(4).getStringCellValue()).isEqualTo("Não abriu o link · O e-mail voltou");
+			assertThat(aba.getRow(8).getCell(3).getStringCellValue()).isEqualTo("Não abriu o link · O e-mail voltou");
 			assertThat(resumo.getCell(3).getCellFormula()).contains("\"Não abriu o link*\"");
 			assertThat(aba.getRow(1).getCell(0).getStringCellValue()).contains("1 inativo fica fora da lista");
 		}

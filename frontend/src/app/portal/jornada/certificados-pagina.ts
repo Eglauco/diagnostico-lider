@@ -9,7 +9,7 @@ import {
   CertificadoPendente,
   DadosDosCertificados,
   oQueFalta,
-  quemVeOsCertificados,
+  QUEM_VE_OS_CERTIFICADOS,
 } from './dados-dos-certificados';
 import { MiniCertificado } from './mini-certificado';
 import { VisaoDaJornada } from './visao-da-jornada';
@@ -177,7 +177,7 @@ const limpar = (nome: string) => nome.trim().replace(/\s+/g, ' ');
           </details>
         </div>
       </section>
-      <p class="quem"><app-icone nome="olho" [tamanho]="16" />{{ quemVe() }}</p>
+      <p class="quem"><app-icone nome="olho" [tamanho]="16" />{{ quemVe }}</p>
     } @else if (c.erro()) {
       <div class="falha" role="alert">
         <p>Não deu para carregar os seus certificados agora. Confira a conexão e tente de novo.</p>
@@ -201,7 +201,7 @@ export class CertificadosPagina {
   protected readonly numero = numero;
   protected readonly caminho = CAMINHO_DA_CURVA;
   protected readonly oQueFalta: (p: CertificadoPendente) => string = oQueFalta;
-  protected readonly quemVe = computed(() => quemVeOsCertificados(this.v.empresas()));
+  protected readonly quemVe = QUEM_VE_OS_CERTIFICADOS;
 
   private readonly campoNome = viewChild<ElementRef<HTMLInputElement>>('campoNome');
   private readonly botaoCorrigir = viewChild<ElementRef<HTMLButtonElement>>('botaoCorrigir');

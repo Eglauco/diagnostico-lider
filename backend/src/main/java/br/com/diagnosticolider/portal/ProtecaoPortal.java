@@ -10,7 +10,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.stereotype.Component;
 
 /**
- * Freia o uso abusivo do Portal do Líder, nos mesmos números do painel e da página do RH, numa
+ * Freia o uso abusivo do Portal do Líder, nos mesmos números do painel, numa
  * janela de 15 minutos:
  * <ul>
  * <li>pedir código manda e-mail (gasta a cota e a reputação do domínio): 3 por e-mail e 10 por IP;</li>

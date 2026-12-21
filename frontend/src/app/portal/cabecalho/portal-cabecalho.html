@@ -130,11 +130,6 @@
               <small>{{ conta.pessoa()?.email }}</small>
             </span>
           </p>
-          @if (conta.pessoa()?.empresaDoLider; as empresa) {
-            <p class="pl-perfil-privacidade">
-              Sua empresa: {{ empresa }}. Nenhuma empresa vê o seu uso do portal nem o resultado individual do seu diagnóstico.
-            </p>
-          }
           <ul>
             <li><a routerLink="/portal-lider/meu-perfil">Meu perfil</a></li>
             <li><a routerLink="/portal-lider/minha-jornada">Minha jornada</a></li>
@@ -142,16 +137,6 @@
             <li><a routerLink="/portal-lider/temas">Temas</a></li>
             <li><a routerLink="/portal-lider/mentores">Mentores</a></li>
             <li><a routerLink="/portal-lider/avisos/preferencias">Avisos e e-mails</a></li>
-            <!-- Conta única: o gestor vai para o painel da empresa já conectado; a equipe do painel escolhe entre todas. -->
-            @if (conta.equipe()) {
-              <li><a routerLink="/portal-gestor">Portal do Gestor · todas as empresas</a></li>
-            } @else {
-              @for (empresa of conta.pessoa()?.empresas ?? []; track empresa.codigo) {
-                @if (empresa.codigo) {
-                  <li><a [routerLink]="['/portal-gestor', empresa.codigo]">Portal do Gestor · {{ empresa.nome }}</a></li>
-                }
-              }
-            }
           </ul>
           <button type="button" class="pl-sair" (click)="sair()">Sair do portal</button>
         </div>

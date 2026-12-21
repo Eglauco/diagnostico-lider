@@ -60,7 +60,8 @@ function paraEnvio(dados: DadosRespondente, perfil: PerfilLider | null) {
   return {
     nome: dados.nome.trim(),
     email: dados.email.trim(),
-    whatsapp: dados.whatsapp.replace(/\D/g, ''),
+    // Vazio no link de empresa: só o link geral pede WhatsApp.
+    whatsapp: dados.whatsapp.replace(/\D/g, '') || null,
     cargoId: perfil?.cargo && !outro ? Number(perfil.cargo) : null,
     cargoOutro: outro,
     cargoOutroNome: outro ? perfil.outroNome.trim() || null : null,

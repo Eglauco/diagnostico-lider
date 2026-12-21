@@ -44,9 +44,6 @@ import br.com.diagnosticolider.comunidade.ConsultasDaComunidade.Cartao;
 import br.com.diagnosticolider.comunidade.ConsultasDaComunidade.Cursor;
 import br.com.diagnosticolider.comunidade.ConsultasDaComunidade.Filtro;
 import br.com.diagnosticolider.conteudos.CatalogoService;
-import br.com.diagnosticolider.empresa.Empresa;
-import br.com.diagnosticolider.empresa.EmpresaRepository;
-import br.com.diagnosticolider.portal.RankingDoPortal;
 
 /** O mural: o fixado no alto, do mais novo ao mais antigo, o cursor das páginas, as conversas em alta e as respostas. */
 class MuralDaComunidadeTest {
@@ -55,15 +52,13 @@ class MuralDaComunidadeTest {
 
 	private final ConsultasDaComunidade consultas = mock(ConsultasDaComunidade.class);
 
-	private final RankingDoPortal ranking = mock(RankingDoPortal.class);
-
 	private final PostDaComunidadeRepository posts = mock(PostDaComunidadeRepository.class);
 
 	private final RespostaDaComunidadeRepository respostas = mock(RespostaDaComunidadeRepository.class);
 
 	private final AvisosDaComunidade avisos = mock(AvisosDaComunidade.class);
 
-	private final EntradaNaComunidade entrada = new EntradaNaComunidade(membros, consultas, ranking, Clock.fixed(AGORA, ZoneOffset.UTC));
+	private final EntradaNaComunidade entrada = new EntradaNaComunidade(membros, consultas, Clock.fixed(AGORA, ZoneOffset.UTC));
 
 	private final CatalogoService catalogo = mock(CatalogoService.class);
 
@@ -72,13 +67,9 @@ class MuralDaComunidadeTest {
 
 	@BeforeEach
 	void simoneNaValeNorte() {
-		Empresa vale = mock(Empresa.class);
-		when(vale.getId()).thenReturn(12L);
-		when(vale.getNome()).thenReturn("Vale Norte");
-		when(ranking.empresaDoLider(anyString())).thenReturn(vale);
 		when(membros.findById(7L)).thenReturn(Optional.of(membro(7, "simone-cardoso-ab12", COMUNIDADE, true)));
-		when(consultas.cartoes(any())).thenReturn(Map.of(8L, new Cartao(8L, "juliana-rocha-k3f9", "Juliana Rocha", "Coordenadora", "primeira", null, null),
-				9L, new Cartao(9L, "bruno-carvalho-a1b2", "Bruno Carvalho", "", null, "00112233aabbccdd", null)));
+		when(consultas.cartoes(any())).thenReturn(Map.of(8L, new Cartao(8L, "juliana-rocha-k3f9", "Juliana Rocha", "Coordenadora", "primeira", null),
+				9L, new Cartao(9L, "bruno-carvalho-a1b2", "Bruno Carvalho", "", null, "00112233aabbccdd")));
 	}
 
 	@Test

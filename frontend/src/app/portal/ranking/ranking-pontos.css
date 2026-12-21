@@ -1,4 +1,4 @@
-/* O Ranking, segunda parte: como você chegou aos pontos, os créditos e a Loja. Fica num arquivo à parte
+/* O Ranking, segunda parte: como você chegou aos pontos e o que ainda dá para ganhar. Fica num arquivo à parte
    para cada folha de estilo caber no limite de 12 kB do build (a ordem da cascata é a mesma). */
 
 /* Como você chegou aos pontos. */
@@ -32,7 +32,6 @@
 }
 .tipos,
 .ainda,
-.itens-store,
 .itens {
   margin: 0;
   padding: 0;
@@ -103,8 +102,7 @@ details[open] .abre {
   transform: rotate(180deg);
 }
 .tipo-barra,
-.ainda-barra,
-.item-barra {
+.ainda-barra {
   display: block;
   height: 4px;
   border-radius: 2px;
@@ -211,8 +209,7 @@ details[open] .abre {
   font-size: 21px;
   font-variant-numeric: tabular-nums;
 }
-.ainda-titulo,
-.loja-titulo {
+.ainda-titulo {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -220,8 +217,7 @@ details[open] .abre {
   font-size: 16px;
   font-weight: 700;
 }
-.ainda li,
-.itens-store li {
+.ainda li {
   display: grid;
   grid-template-columns: 40px minmax(0, 1fr) auto;
   align-items: center;
@@ -229,16 +225,14 @@ details[open] .abre {
   padding: 12px 0;
   border-top: 1px solid var(--pl-linha);
 }
-.ainda li:first-child,
-.itens-store li:first-child {
+.ainda li:first-child {
   border-top: 0;
 }
 .ainda .tipo-icone {
   grid-area: auto;
   background: rgba(255, 255, 255, 0.07);
 }
-.ainda-texto,
-.item-texto {
+.ainda-texto {
   display: flex;
   flex-direction: column;
   gap: 3px;
@@ -247,8 +241,7 @@ details[open] .abre {
   font-size: 13px;
   line-height: 1.4;
 }
-.ainda-texto strong,
-.item-texto strong {
+.ainda-texto strong {
   color: #fff;
   font-size: 15px;
   line-height: 1.3;
@@ -272,38 +265,6 @@ button.j-link {
   cursor: pointer;
 }
 
-/* Os créditos e a loja. */
-.saldo {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 14px 0 0;
-}
-.saldo strong {
-  font-family: var(--pl-fonte-titulo);
-  font-size: 52px;
-  font-weight: 800;
-  font-stretch: 75%;
-  line-height: 0.9;
-  font-variant-numeric: tabular-nums;
-}
-.saldo span {
-  max-width: 11em;
-  color: var(--pl-texto-2);
-  font-size: 16px;
-  line-height: 1.3;
-}
-.no-mes {
-  align-self: flex-start;
-  margin: 12px 0 0;
-  padding: 5px 12px;
-  border-radius: 999px;
-  background: rgba(255, 201, 77, 0.12);
-  color: var(--credito-texto);
-  font-size: 14px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
 .em-breve {
   padding: 4px 8px;
   border-radius: 999px;
@@ -313,38 +274,6 @@ button.j-link {
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
-.itens-store li {
-  grid-template-columns: 44px minmax(0, 1fr) auto;
-}
-.item-icone {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  background: rgba(255, 201, 77, 0.1);
-  color: var(--credito);
-}
-.item-barra {
-  margin: 4px 0 2px;
-}
-.item-barra > span {
-  display: block;
-  height: 100%;
-  border-radius: 2px;
-  background: var(--credito);
-}
-.item-preco {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--credito-texto);
-  font-family: var(--pl-fonte-titulo);
-  font-size: 17px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
 /* Sua participação. */
 .chave {
   display: flex;

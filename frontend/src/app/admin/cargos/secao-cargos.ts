@@ -34,7 +34,7 @@ import { numero } from '../../compartilhado/formatos';
             @let i = linha.indice;
             <li class="aparecer flex items-center gap-1 rounded-2xl bg-white py-1 pr-1 pl-1 ring-1 ring-linha">
               <input
-                class="h-12 min-w-0 flex-1 rounded-xl bg-transparent px-3 text-[16px] text-abeto outline-none placeholder:text-abeto-3 focus:ring-2 focus:ring-abeto"
+                class="h-12 w-0 min-w-0 flex-1 rounded-xl bg-transparent px-3 text-[16px] text-abeto outline-none placeholder:text-abeto-3 focus:ring-2 focus:ring-abeto"
                 [id]="cargo.chave"
                 type="text"
                 maxlength="80"

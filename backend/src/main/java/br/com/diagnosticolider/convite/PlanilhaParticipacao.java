@@ -36,15 +36,15 @@ import br.com.diagnosticolider.convite.RelatorioParticipacao.Lider;
 @Component
 class PlanilhaParticipacao {
 
-	private static final String[] COLUNAS = { "Nome", "Cargo", "E-mail", "WhatsApp", "Situação", "Convite enviado em",
+	private static final String[] COLUNAS = { "Nome", "Cargo", "E-mail", "Situação", "Convite enviado em",
 			"Último acesso", "Respondeu em", "Link pessoal", "Origem" };
 
-	private static final int[] LARGURAS = { 34, 22, 34, 18, 24, 20, 20, 20, 56, 18 };
+	private static final int[] LARGURAS = { 34, 22, 34, 24, 20, 20, 20, 56, 18 };
 
 	/** Linha (base 0) do cabeçalho da tabela; os líderes começam na seguinte. */
 	private static final int CABECALHO = 6;
 
-	private static final int COLUNA_SITUACAO = 4;
+	private static final int COLUNA_SITUACAO = 3;
 
 	/** Uma linha da aba "Auditoria": um evento da linha do tempo de um líder. */
 	record LinhaAuditoria(String lider, String email, Instant quando, String evento, String detalhe, String por,
@@ -81,7 +81,7 @@ class PlanilhaParticipacao {
 
 			int primeira = CABECALHO + 2;
 			int ultima = Math.max(primeira, CABECALHO + 1 + lideres.size());
-			String situacoes = "$E$%d:$E$%d".formatted(primeira, ultima);
+			String situacoes = "$D$%d:$D$%d".formatted(primeira, ultima);
 			String nomes = "$A$%d:$A$%d".formatted(primeira, ultima);
 			Row rotulos = aba.createRow(3);
 			Row valores = aba.createRow(4);
@@ -112,15 +112,14 @@ class PlanilhaParticipacao {
 				celula(linha, 0, l.nome(), e.texto);
 				celula(linha, 1, l.cargo(), e.texto);
 				celula(linha, 2, l.email(), e.texto);
-				celula(linha, 3, l.whatsapp(), e.texto);
 				celula(linha, COLUNA_SITUACAO,
 						l.alerta() == null ? l.situacao().rotulo() : l.situacao().rotulo() + " · " + l.alerta(),
 						e.situacao.get(l.situacao()));
-				data(linha, 5, l.enviadoEm(), e);
-				data(linha, 6, l.ultimoAcessoEm(), e);
-				data(linha, 7, l.respondeuEm(), e);
-				celula(linha, 9, l.origem() == null ? null : l.origem().rotulo(), e.texto);
-				Cell link = celula(linha, 8, l.link(), l.link() == null ? e.texto : e.link);
+				data(linha, 4, l.enviadoEm(), e);
+				data(linha, 5, l.ultimoAcessoEm(), e);
+				data(linha, 6, l.respondeuEm(), e);
+				celula(linha, 8, l.origem() == null ? null : l.origem().rotulo(), e.texto);
+				Cell link = celula(linha, 7, l.link(), l.link() == null ? e.texto : e.link);
 				if (l.link() != null) {
 					XSSFHyperlink destino = pasta.getCreationHelper().createHyperlink(HyperlinkType.URL);
 					destino.setAddress(l.link());

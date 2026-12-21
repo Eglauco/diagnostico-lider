@@ -7,9 +7,9 @@ import { firstValueFrom } from 'rxjs';
 import { problemaDe } from '../../api/diagnostico-api';
 import { baixarArquivo } from '../../compartilhado/download';
 import { numero } from '../../compartilhado/formatos';
-import { API_ADMIN, ConviteItem, Convites, EmpresaDetalhe, Importacao, PortalDoLider, StatusConvite } from '../admin-modelos';
+import { API_ADMIN, ConviteItem, Convites, EmpresaDetalhe, Importacao, StatusConvite } from '../admin-modelos';
 import { EmpresaAtual } from '../empresa/empresa-atual';
-import { CLASSE_STATUS, quandoNaLista, ROTULO_STATUS, situacaoNoPortal, tomDaAtividade } from './convites';
+import { CLASSE_STATUS, quandoNaLista, ROTULO_STATUS, tomDaAtividade } from './convites';
 import { DetalheConvite } from './detalhe-convite';
 import { NovoConvite } from './novo-convite';
 import { RevisaoImportacao } from './revisao-importacao';
@@ -17,7 +17,6 @@ import { RevisaoImportacao } from './revisao-importacao';
 /** PENDENTES: os ativos que ainda não concluíram o diagnóstico (o "Ver quem falta" da aba Diagnóstico). */
 type Filtro = 'todos' | 'PENDENTES' | StatusConvite;
 type FiltroOrigem = 'todas' | 'convidados' | 'link';
-type FiltroPortal = 'todos' | 'entrou' | 'nao-entrou';
 
 interface Aviso {
   tipo: 'ok' | 'info' | 'erro';
@@ -28,8 +27,9 @@ interface Aviso {
 
 /**
  * A aba Líderes de uma empresa: quem são os líderes. O cadastro (planilha com revisão ou um por um), a
- * lista com a situação no diagnóstico e no Portal do Líder, e a ficha de cada um (dados, link pessoal,
- * portal, linha do tempo, inativar). Os convites, o prazo e a participação ficam na aba Diagnóstico.
+ * lista com a situação no diagnóstico e a ficha de cada um (dados, link pessoal, linha do tempo, inativar). Os
+ * convites, o prazo e a participação ficam na aba Diagnóstico. Sem o Portal do Líder: desde 20/12/2026 o
+ * diagnóstico da empresa não libera o portal (quem já tinha conta aparece no Desenvolvimento do painel).
  */
 @Component({
   selector: 'app-admin-convites',
@@ -48,12 +48,7 @@ export class AdminConvites {
 
   protected readonly empresa = httpResource<EmpresaDetalhe>(() => `${API_ADMIN}/empresas/${this.id()}`);
   protected readonly convites = httpResource<Convites>(() => `${API_ADMIN}/empresas/${this.id()}/convites`);
-  /** O Portal do Líder de quem já criou o acesso, pelo id do convite. */
-  protected readonly portal = httpResource<PortalDoLider[]>(() => `${API_ADMIN}/empresas/${this.id()}/lideres/portal`);
   private readonly dados = computed(() => (this.convites.hasValue() ? this.convites.value() : null));
-  private readonly portalPorLider = computed(
-    () => new Map((this.portal.hasValue() ? this.portal.value() : []).map((p) => [p.id, p] as const)),
-  );
   /** O cabeçalho da empresa (aba Líderes): os números de lá acompanham a lista. */
   private readonly empresaAtual = inject(EmpresaAtual, { optional: true });
 
@@ -77,7 +72,6 @@ export class AdminConvites {
   protected readonly tomDaAtividade = tomDaAtividade;
   protected readonly filtro = linkedSignal<Filtro>(() => (this.situacao() === 'pendentes' ? 'PENDENTES' : 'todos'));
   protected readonly filtroOrigem = signal<FiltroOrigem>('todas');
-  protected readonly filtroPortal = signal<FiltroPortal>('todos');
   protected readonly busca = signal('');
   protected readonly selecionado = signal<number | null>(null);
   protected readonly importacao = signal<Importacao | null>(null);
@@ -106,22 +100,13 @@ export class AdminConvites {
     return todos;
   });
 
-  /** Quantos ativos já entraram no portal e quantos não (para as opções do filtro). */
-  protected readonly contagemPortal = computed(() => {
-    const ativos = (this.dados()?.convites ?? []).filter((c) => this.daOrigem(c) && c.status !== 'INATIVO');
-    const entrou = ativos.filter((c) => this.portalPorLider().has(c.id)).length;
-    return { entrou, naoEntrou: ativos.length - entrou };
-  });
-
   protected readonly lista = computed(() => {
     const termo = this.busca().trim().toLowerCase();
     const filtro = this.filtro();
-    const portal = this.filtroPortal();
     return (this.dados()?.convites ?? []).filter(
       (c) =>
         this.daOrigem(c) &&
         this.naSituacao(c, filtro) &&
-        (portal === 'todos' || this.portalPorLider().has(c.id) === (portal === 'entrou')) &&
         (!termo ||
           c.nome.toLowerCase().includes(termo) ||
           c.email.toLowerCase().includes(termo) ||
@@ -142,7 +127,7 @@ export class AdminConvites {
   });
 
   protected readonly filtrando = computed(
-    () => this.filtro() !== 'todos' || this.filtroOrigem() !== 'todas' || this.filtroPortal() !== 'todos' || !!this.busca().trim(),
+    () => this.filtro() !== 'todos' || this.filtroOrigem() !== 'todas' || !!this.busca().trim(),
   );
 
   private daOrigem(c: ConviteItem): boolean {
@@ -160,26 +145,9 @@ export class AdminConvites {
     () => this.dados()?.convites.find((c) => c.id === this.selecionado()) ?? null,
   );
 
-  /** O portal do líder aberto na ficha: undefined enquanto carrega, null sem conta. */
-  protected readonly portalSelecionado = computed<PortalDoLider | null | undefined>(() => {
-    const id = this.selecionado();
-    if (id === null || this.portal.isLoading()) return undefined;
-    if (this.portal.error()) return undefined;
-    return this.portalPorLider().get(id) ?? null;
-  });
-
-  protected readonly carregandoPortal = computed(() => this.portal.isLoading() && !this.portal.hasValue());
-
-  /** Sem a resposta do portal (erro), a coluna fica em branco em vez de dizer "ainda não entrou". */
-  protected situacaoNoPortal(c: ConviteItem) {
-    if (this.portal.error()) return { texto: '—', detalhe: null, entrou: false };
-    return situacaoNoPortal(c, this.portalPorLider().get(c.id));
-  }
-
   protected limparFiltros() {
     this.filtro.set('todos');
     this.filtroOrigem.set('todas');
-    this.filtroPortal.set('todos');
     this.busca.set('');
   }
 

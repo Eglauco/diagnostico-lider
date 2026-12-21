@@ -36,15 +36,14 @@ class PlanilhaConvitesTest {
 	}
 
 	@Test
-	void leOModeloPreenchidoComTelefoneDigitadoComoNumero() throws Exception {
+	void leOModeloPreenchidoSemWhatsapp() throws Exception {
 		byte[] modelo = planilha.modelo("Empresa", List.of("Gerente"));
 		byte[] preenchido;
 		try (var pasta = new XSSFWorkbook(new ByteArrayInputStream(modelo)); var saida = new ByteArrayOutputStream()) {
 			Row linha = pasta.getSheet("Líderes").getRow(2);
 			linha.getCell(0).setCellValue("  Bruno   Souza ");
 			linha.getCell(1).setCellValue("bruno@empresa.com.br");
-			linha.getCell(2).setCellValue(11987654321d);
-			linha.getCell(3).setCellValue("Gerente");
+			linha.getCell(2).setCellValue("Gerente");
 			pasta.write(saida);
 			preenchido = saida.toByteArray();
 		}
@@ -55,7 +54,6 @@ class PlanilhaConvitesTest {
 		var bruno = linhas.get(1);
 		assertThat(bruno.numero()).isEqualTo(3);
 		assertThat(bruno.nome()).isEqualTo("Bruno Souza");
-		assertThat(bruno.whatsapp()).isEqualTo("11987654321");
 		assertThat(bruno.cargo()).isEqualTo("Gerente");
 		assertThat(bruno.exemplo()).isFalse();
 	}
@@ -70,7 +68,6 @@ class PlanilhaConvitesTest {
 		assertThat(linhas).singleElement().satisfies(l -> {
 			assertThat(l.nome()).isEqualTo("Ana Lúcia");
 			assertThat(l.email()).isEqualTo("ana@x.com");
-			assertThat(l.whatsapp()).isEqualTo("(11) 98765-4321");
 			assertThat(l.cargo()).isEqualTo("Diretora");
 		});
 	}
@@ -84,10 +81,7 @@ class PlanilhaConvitesTest {
 	}
 
 	@Test
-	void whatsappSaiNoFormatoDoAppSemO55() {
-		assertThat(ConviteService.whatsapp("5511987654321")).isEqualTo("(11) 98765-4321");
-		assertThat(ConviteService.whatsapp("1133334444")).isEqualTo("(11) 3333-4444");
-		assertThat(ConviteService.whatsapp("")).isEmpty();
+	void oNomeDoExemploSaiSemAMarca() {
 		assertThat(ConviteService.nome("Ana Paula Souza (exemplo)")).isEqualTo("Ana Paula Souza");
 	}
 

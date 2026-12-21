@@ -22,8 +22,8 @@ type AbaDaComunidade = 'mentor' | 'denuncias' | 'pergunta-de-segunda';
 /**
  * /administrador/comunidade: as perguntas que os líderes fizeram nas aulas, que a equipe responde em nome do mentor
  * quando puder, as denúncias (?aba=denuncias) e a lista da Pergunta de segunda
- * (?aba=pergunta-de-segunda). Desde 19/12/2026 há uma só comunidade para todos os líderes do portal (das empresas e os
- * sem empresa), com a empresa de cada um ao lado do nome. Os números das abas vêm de GET /contagens.
+ * (?aba=pergunta-de-segunda). Desde 19/12/2026 há uma só comunidade para todos os líderes do portal, e desde
+ * 20/12/2026 sem empresa nenhuma. Os números das abas vêm de GET /contagens.
  */
 @Component({
   selector: 'app-comunidade-pagina',
@@ -92,8 +92,7 @@ type AbaDaComunidade = 'mentor' | 'denuncias' | 'pergunta-de-segunda';
         <p class="sobretitulo">Portal do Líder</p>
         <h1 class="display mt-2 text-[40px] leading-none font-bold sm:text-[52px]">Comunidade</h1>
         <p class="mt-3 text-[16px] leading-snug text-abeto-2">
-          Uma comunidade só para todos os líderes do portal, das empresas e os que vieram sem
-          empresa. Aqui você responde as perguntas ao mentor, revê as denúncias e escolhe as
+          Uma comunidade só para todos os líderes do portal. Aqui você responde as perguntas ao mentor, revê as denúncias e escolhe as
           perguntas de segunda.
         </p>
       </div>

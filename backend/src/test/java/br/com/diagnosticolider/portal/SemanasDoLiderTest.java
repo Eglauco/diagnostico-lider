@@ -23,7 +23,7 @@ class SemanasDoLiderTest {
 
 	private static JornadaDoLider.Jornada jornada(List<int[]> horas, List<JornadaDoLider.Nota> notas) {
 		return new JornadaDoLider.Jornada(HOJE, DESDE, List.of("visibilidade"), horas, List.of(), notas, null, List.of(),
-				List.of(), List.of());
+				List.of());
 	}
 
 	private static final List<int[]> HORAS = List.of(
@@ -60,7 +60,7 @@ class SemanasDoLiderTest {
 	@Test
 	void contaNovaTemUmaSemanaSo() {
 		var nova = new JornadaDoLider.Jornada(HOJE, Instant.parse("2026-12-09T10:00:00Z"), List.of(), List.of(), List.of(),
-				List.of(), null, List.of(), List.of(), List.of());
+				List.of(), null, List.of(), List.of());
 
 		var ritmo = SemanasDoLider.de(nova);
 

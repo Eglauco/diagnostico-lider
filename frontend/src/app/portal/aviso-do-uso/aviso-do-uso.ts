@@ -5,34 +5,33 @@ import { ContaPortal } from '../conta/conta-portal';
 import { Icone } from '../icone';
 import { PortalEstado } from '../portal-estado';
 
-/** A chave do aviso no estado da conta: a do portal único (19/12/2026). O aviso antigo, "uso", já não aparece. */
-const CHAVE = 'portal-unico';
+/**
+ * A chave do aviso no estado da conta: a do nome no ranking (20/12/2026). Os avisos antigos, "uso" e "portal-unico", já
+ * não aparecem (este diz o que eles diziam e o que mudou depois).
+ */
+const CHAVE = 'ranking-com-nome';
 
 /**
- * O aviso, uma vez, da mudança de 19/12/2026: a comunidade, o ranking e a Loja passaram a juntar os líderes de
- * todas as empresas e os que vieram sem empresa; a empresa de onde a pessoa veio aparece ao lado do nome (dá para
- * esconder no Meu perfil); o nome no Top 10 voltou a ficar escondido (o público mudou, a escolha é pedida de novo);
- * e nenhuma empresa vê o uso do portal. Só para líderes. Some com o "Entendi" e não volta (fica guardado na conta,
- * vale no celular e no computador).
+ * O aviso, uma vez, das mudanças de 19 e 20/12/2026: a comunidade, o ranking e a Loja são uma só para todos os
+ * líderes do portal, sem empresa; o nome no ranking vem ligado (primeiro nome e inicial do sobrenome, com o
+ * link para o perfil na comunidade) e quem preferir mostra só as iniciais, em Ranking › Sua participação; o ranking
+ * tem o do mês e o do ano; e nenhuma empresa vê o uso do portal. A LGPD pede o aviso destacado da mudança. Só para
+ * líderes. Some com o "Entendi" e não volta (fica guardado na conta, vale no celular e no computador).
  */
 @Component({
   selector: 'app-aviso-do-uso',
   imports: [Icone, RouterLink],
   template: `
     @if (aberto()) {
-      @let empresa = conta.pessoa()?.empresaDoLider;
       <section class="aviso" aria-labelledby="aviso-uso-titulo" animate.enter="aviso-entra">
         <app-icone nome="pessoas" [tamanho]="22" class="aviso-icone" />
         <div class="aviso-texto">
-          <h2 id="aviso-uso-titulo">Agora o portal junta os líderes de todas as empresas</h2>
+          <h2 id="aviso-uso-titulo">Seu nome agora aparece no ranking</h2>
           <p>
-            A comunidade, o ranking e a Loja são um só para todos, com e sem empresa.
-            @if (empresa) {
-              Ao lado do seu nome aparece de onde você veio ({{ empresa }}); dá para esconder no
-              <a routerLink="/portal-lider/meu-perfil" (click)="fechar()">Meu perfil</a>.
-            }
-            Seu nome no Top 10 fica escondido até você escolher mostrar, no Ranking. E nenhuma empresa
-            vê o seu uso do portal.
+            O ranking é um só, de todos os líderes do portal, com o do mês e o do ano. No Top 10
+            aparecem o primeiro nome e a inicial do sobrenome. Se preferir só as iniciais, troque em
+            <a routerLink="/portal-lider/ranking" fragment="participa-titulo" (click)="fechar()">Ranking</a>.
+            Nenhuma empresa vê o ranking nem o seu uso do portal.
           </p>
         </div>
         <button type="button" class="pl-botao pl-botao-claro aviso-ok" (click)="fechar()">Entendi</button>

@@ -1,10 +1,10 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { CAMINHO_DA_CURVA } from '../../certificado/certificado-publico';
 import { numero } from '../../compartilhado/formatos';
 import { Icone } from '../icone';
-import { DadosDosCertificados, oQueFalta, quemVeOsCertificados } from './dados-dos-certificados';
+import { DadosDosCertificados, oQueFalta, QUEM_VE_OS_CERTIFICADOS } from './dados-dos-certificados';
 import { MiniCertificado } from './mini-certificado';
 
 /**
@@ -80,7 +80,7 @@ import { MiniCertificado } from './mini-certificado';
       <a class="j-link" routerLink="/portal-lider/minha-jornada/certificados"
         >Ver seus certificados <app-icone nome="seta-direita" [tamanho]="18"
       /></a>
-      <p class="j-quem"><app-icone nome="olho" [tamanho]="16" />{{ quemVe() }}</p>
+      <p class="j-quem"><app-icone nome="olho" [tamanho]="16" />{{ quemVe }}</p>
     </section>
   `,
   styleUrls: ['./jornada-base.css'],
@@ -199,15 +199,13 @@ import { MiniCertificado } from './mini-certificado';
   `,
 })
 export class CartaoDosCertificados {
-  readonly empresas = input<string[]>([]);
-
   protected readonly c = inject(DadosDosCertificados);
   protected readonly numero = numero;
   protected readonly caminho = CAMINHO_DA_CURVA;
   protected readonly oQueFalta = oQueFalta;
   protected readonly recentes = computed(() => this.c.dados()?.certificados.slice(0, 3) ?? []);
   protected readonly pendente = computed(() => this.c.dados()?.pendentes[0] ?? null);
-  protected readonly quemVe = computed(() => quemVeOsCertificados(this.empresas()));
+  protected readonly quemVe = QUEM_VE_OS_CERTIFICADOS;
 
   constructor() {
     void this.c.atualizar();

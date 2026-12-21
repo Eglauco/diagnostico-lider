@@ -95,10 +95,8 @@
                   >{{ a.nome }}</a
                 >
               </h2>
-              @if (a.linha || a.empresa) {
-                <p class="linha">
-                  {{ a.linha }}{{ a.linha && a.empresa ? ' · ' : '' }}{{ a.empresa }}
-                </p>
+              @if (a.linha) {
+                <p class="linha">{{ a.linha }}</p>
               }
               <p class="linha">{{ quando(p.criadoEm) }}</p>
             </div>

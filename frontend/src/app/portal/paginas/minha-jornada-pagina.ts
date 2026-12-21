@@ -78,13 +78,12 @@ const DIAS_DE_CHEGADA = 30;
           [minutosNoPeriodo]="v.minutosEm12Semanas()"
           [hoje]="j.hoje"
           [sugestao]="v.sugestaoDeHorario()"
-          [empresas]="j.empresas"
         />
-        <app-cartao-das-avaliacoes [avaliacoes]="v.avaliacoes()" [empresas]="j.empresas" />
+        <app-cartao-das-avaliacoes [avaliacoes]="v.avaliacoes()" />
         @if (j.diagnostico; as d) {
-          <app-cartao-da-curva [diagnostico]="d" [hoje]="j.hoje" [empresas]="j.empresas" />
+          <app-cartao-da-curva [diagnostico]="d" [hoje]="j.hoje" />
         }
-        <app-cartao-dos-certificados [empresas]="j.empresas" />
+        <app-cartao-dos-certificados />
       </div>
     } @else if (v.erro()) {
       <div class="falha" role="alert">
@@ -103,8 +102,8 @@ const DIAS_DE_CHEGADA = 30;
     }
 
     <div class="embaixo">
-      <app-seus-conteudos [indicados]="v.indicados()" [empresas]="v.empresas()" />
-      <app-quem-ve [empresas]="v.empresas()" />
+      <app-seus-conteudos [indicados]="v.indicados()" />
+      <app-quem-ve />
     </div>
   `,
   styleUrls: ['../jornada/jornada-base.css', './minha-jornada-pagina.css'],

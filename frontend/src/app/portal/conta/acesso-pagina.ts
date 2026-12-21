@@ -36,10 +36,9 @@ function montarMural(capas: readonly string[]): { fotos: string[]; segundos: num
 /**
  * A entrada do Portal do Líder, em três modos (o da rota): entrar com e-mail e senha; criar o acesso
  * (nome, e-mail e senha, e o código de 6 números que chega no e-mail); e trocar a senha (o código e
- * a senha nova). O acesso é liberado para o e-mail de quem concluiu o diagnóstico e dos gestores que
- * acompanham a avaliação; a equipe do painel entra com o e-mail e a senha do painel, sem criar nada.
- * Pelo convite do resultado (?diagnostico=), o nome e o e-mail já chegam preenchidos. O fluxo
- * (campos, código, erros) é o mesmo do Portal do Gestor.
+ * a senha nova). O acesso é liberado para o e-mail de quem concluiu o diagnóstico individual; a equipe do
+ * painel entra com o e-mail e a senha do painel, sem criar nada. Pelo convite do resultado (?diagnostico=), o
+ * nome e o e-mail já chegam preenchidos.
  */
 @Component({
   selector: 'app-acesso-pagina',

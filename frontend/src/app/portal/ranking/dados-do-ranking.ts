@@ -28,13 +28,35 @@ export interface Lancamento {
   de: number | null;
 }
 
-/** Alguém do Top 10 (nome nulo: não escolheu mostrar). empresa: de onde veio, só ao lado do nome e se não escondeu. */
+/**
+ * Alguém do Top 10. nome: "Clara S." com o nome ligado; só as iniciais ("C. S.") com ele desligado. perfil: o código
+ * do perfil na comunidade (só com o nome ligado e um perfil que os outros veem). foto: o endereço da foto desse perfil.
+ */
 export interface Colocado {
   posicao: number;
-  nome: string | null;
-  empresa: string | null;
+  nome: string;
+  comNome: boolean;
   pontos: number;
   voce: boolean;
+  perfil: string | null;
+  foto: string | null;
+}
+
+/** Você num ranking (posição nula para quem não entra nele, como a equipe). */
+export interface VoceNoRanking {
+  posicao: number | null;
+  pontos: number;
+}
+
+/** O ranking do ano do calendário (de 1º de janeiro até hoje; zera na virada). */
+export interface Placar {
+  ano: number;
+  participantes: number;
+  top: Colocado[];
+  /** Nulo antes do primeiro ponto do ano. */
+  voce: VoceNoRanking | null;
+  corte: number | null;
+  proximo: { posicao: number; faltam: number } | null;
 }
 
 /** O que ainda dá para ganhar no mês (progresso de 0 a 1; nulo sem barra). */
@@ -54,9 +76,6 @@ export interface RankingDoMes {
   mesCurto: string;
   hoje: number;
   diasNoMes: number;
-  /** A empresa de onde você veio (nula: sem empresa) e se ela aparece ao lado do seu nome (Meu perfil). */
-  empresa: string | null;
-  empresaVisivel: boolean;
   participantes: number | null;
   top: Colocado[];
   /** Nulo antes do primeiro ponto do mês; posição nula para quem não entra no ranking (a equipe). */
@@ -69,9 +88,10 @@ export interface RankingDoMes {
   corte: number | null;
   /** Quanto falta para passar quem está logo acima. */
   proximo: { posicao: number; faltam: number } | null;
-  creditos: { saldo: number; noMes: number };
   oportunidades: Oportunidade[];
   regras: ValoresDasRegras;
+  /** O ranking do ano, ao lado do mês. */
+  anual: Placar;
 }
 
 /** O que cada conquista quer dizer, da que vale mais para a que vale menos. */
@@ -226,14 +246,14 @@ function aulasDoGrupo(aulas: Lancamento[]): string | null {
 export interface Lider {
   posicao: number;
   nome: string;
-  /** A empresa de onde veio, embaixo do nome (nula: sem empresa, escondida ou anônimo). */
-  empresa?: string | null;
   pontos: number;
   voce: boolean;
   inicial: string;
   foto: string | null;
   /** O fundo do círculo com a inicial (quem não tem foto). */
   cor: string;
+  /** O código do perfil na comunidade (nulo: o nome não leva a lugar nenhum). */
+  perfil: string | null;
 }
 
 /** Fundos das iniciais: tons escuros o bastante para o branco passar no contraste do WCAG AA. */
@@ -248,7 +268,7 @@ const CORES = [
   '#6b5a2a',
 ];
 
-/** O fundo de quem não mostra o nome. */
+/** O fundo de quem mostra só as iniciais. */
 export const COR_ANONIMA = '#4a4d55';
 
 export function corDe(nome: string): string {
@@ -263,6 +283,16 @@ export function nomeCurto(nome: string): string {
   if (!partes.length) return 'Líder';
   if (partes.length < 2) return partes[0];
   return `${partes[0]} ${[...partes[partes.length - 1]][0].toLocaleUpperCase('pt-BR')}.`;
+}
+
+/** "Clara Martins Souza" vira "C. S.": como aparece quem desligou o nome (a mesma conta do servidor). */
+export function iniciais(nome: string): string {
+  const partes = nome.trim().split(/\s+/).filter(Boolean);
+  if (!partes.length) return 'Líder';
+  const letra = (p: string) => [...p][0].toLocaleUpperCase('pt-BR');
+  return partes.length < 2
+    ? `${letra(partes[0])}.`
+    : `${letra(partes[0])}. ${letra(partes[partes.length - 1])}.`;
 }
 
 /** O ícone de cada tipo de conquista. */

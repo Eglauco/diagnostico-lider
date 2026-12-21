@@ -58,16 +58,12 @@ class ContaPortal {
 	@Column(length = 16)
 	private String foto;
 
-	/** O líder escolheu mostrar o nome no Top 10 do ranking (desligado: aparece como "Líder", sem empresa). */
-	@Column(name = "nome_no_ranking", nullable = false)
-	private boolean nomeNoRanking;
-
 	/**
-	 * O líder mostra a empresa de onde veio no perfil da comunidade, nos posts e no Top 10 (quando o nome aparece).
-	 * Começa ligada; ele desliga em Meu perfil.
+	 * O nome no ranking: começa ligado para todos desde 20/12/2026 (V49). Desligado, o líder aparece só com as iniciais
+	 * ("J. R.").
 	 */
-	@Column(name = "empresa_visivel", nullable = false)
-	private boolean empresaVisivel = true;
+	@Column(name = "nome_no_ranking", nullable = false)
+	private boolean nomeNoRanking = true;
 
 	/** A última vez que o servidor conferiu os pontos do ranking desta conta (nula: nunca). */
 	@Column(name = "pontos_conferidos_em")
@@ -115,10 +111,6 @@ class ContaPortal {
 
 	void mostrarNomeNoRanking(boolean mostrar) {
 		this.nomeNoRanking = mostrar;
-	}
-
-	void mostrarEmpresa(boolean mostrar) {
-		this.empresaVisivel = mostrar;
 	}
 
 	void pontosConferidos(Instant agora) {
@@ -171,10 +163,6 @@ class ContaPortal {
 
 	boolean isNomeNoRanking() {
 		return nomeNoRanking;
-	}
-
-	public boolean isEmpresaVisivel() {
-		return empresaVisivel;
 	}
 
 }

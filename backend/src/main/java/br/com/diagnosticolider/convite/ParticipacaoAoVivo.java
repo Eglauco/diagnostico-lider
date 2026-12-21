@@ -4,7 +4,7 @@ import java.time.Instant;
 import java.util.List;
 
 /**
- * A participação para a tela do RH (/portal-gestor): os mesmos grupos do relatório em PDF, com as
+ * A participação para a tela do painel (a apresentação e o Desenvolvimento): os mesmos grupos do relatório em PDF, com as
  * datas de verdade (a tela escreve "há 5 min"). Só situação e contato: nenhuma resposta nem
  * resultado individual.
  *
@@ -20,24 +20,23 @@ public record ParticipacaoAoVivo(int total, int responderam, int comecaram, int 
 	}
 
 	/**
+	 * whatsapp: só nos líderes sem empresa (o diagnóstico da empresa não pede WhatsApp).
 	 * respondidas e perguntas: só de quem começou e não terminou. link: o link pessoal, só de quem
 	 * falta. alerta: o e-mail voltou ou foi para o spam (o RH manda o link por outro canal).
 	 * origem: PLANILHA, MANUAL ou LINK (começou sozinho pelo link aberto da empresa).
 	 * respondendoDeNovo: já respondeu e começou de novo (respondidas e perguntas são da tentativa nova;
 	 * a resposta anterior vale até esta terminar).
-	 * empresaDigitada: só nos líderes sem empresa (LideresSemEmpresa), a empresa que digitaram no diagnóstico.
-	 * empresaId e empresa: só na lista de todos os líderes (o Desenvolvimento do painel), a empresa de onde o líder veio
-	 * (nulas: veio sem empresa).
+	 * Sem empresa: desde 20/12/2026 o líder do portal não tem vínculo com empresa (nem a que digitou no diagnóstico).
 	 */
 	public record Lider(Long id, String nome, String cargo, String email, String whatsapp, String situacao,
 			Instant enviadoEm, int envios, Instant primeiroAcessoEm, Instant ultimoAcessoEm, int acessos,
 			Instant respondeuEm, Integer respondidas, Integer perguntas, String link, String alerta, String origem,
-			boolean respondendoDeNovo, String empresaDigitada, Long empresaId, String empresa) {
+			boolean respondendoDeNovo) {
 
-		/** O mesmo líder na lista de todos: com o id dela e a empresa de onde veio. */
-		Lider naListaDeTodos(Long novoId, Long idDaEmpresa, String nomeDaEmpresa) {
+		/** O mesmo líder na lista de todos, com o id dela. */
+		Lider naListaDeTodos(Long novoId) {
 			return new Lider(novoId, nome, cargo, email, whatsapp, situacao, enviadoEm, envios, primeiroAcessoEm, ultimoAcessoEm, acessos,
-					respondeuEm, respondidas, perguntas, link, alerta, origem, respondendoDeNovo, empresaDigitada, idDaEmpresa, nomeDaEmpresa);
+					respondeuEm, respondidas, perguntas, link, alerta, origem, respondendoDeNovo);
 		}
 
 	}

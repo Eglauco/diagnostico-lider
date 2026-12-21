@@ -11,7 +11,7 @@ import br.com.diagnosticolider.conteudos.CatalogoService.ModuloAvaliado;
 
 /**
  * Quem ganha o certificado de um conteúdo: quem concluiu (chegou ao fim da última aula, a mesma
- * conclusão do portal e do Portal do Gestor) e tirou {@value #NOTA_MINIMA_EM_DECIMOS}/10 ou mais na
+ * conclusão do portal e do Desenvolvimento do painel) e tirou {@value #NOTA_MINIMA_EM_DECIMOS}/10 ou mais na
  * melhor tentativa de cada módulo com avaliação. A nota tem uma casa decimal, como o portal mostra
  * (acertos × 100 / total, arredondado, em décimos): 7 de 10 é 7,0. Conteúdo sem avaliação: basta concluir.
  */

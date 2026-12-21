@@ -143,13 +143,17 @@ public interface DiagnosticoRepository extends JpaRepository<Diagnostico, UUID>,
 	@EntityGraph(attributePaths = { "faixa", "versao", "cargo" })
 	List<Diagnostico> findByIdIn(java.util.Collection<UUID> ids);
 
-	/** Portal do Líder: quem concluiu o diagnóstico com este e-mail tem acesso. */
+	/**
+	 * Portal do Líder: quem concluiu o diagnóstico individual (o link geral, sem empresa) com este e-mail cria o acesso. O
+	 * diagnóstico pela empresa não libera o portal (desde 20/12/2026).
+	 */
 	@Query("""
 			select count(d) > 0 from Diagnostico d
 			where lower(d.respondente.email) = lower(:email)
+			  and d.empresa is null
 			  and d.status = br.com.diagnosticolider.diagnostico.StatusDiagnostico.CONCLUIDO
 			""")
-	boolean concluiuComEmail(String email);
+	boolean concluiuIndividualComEmail(String email);
 
 	/** Portal do Líder: os diagnósticos concluídos do e-mail, do mais recente ao mais antigo (a faixa e a dimensão mais fraca saem do primeiro). */
 	@Query("""

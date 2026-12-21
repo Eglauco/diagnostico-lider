@@ -56,10 +56,9 @@ import { NAO_VALE, Regra, REGRAS, ValoresDasRegras } from './dados-do-ranking';
 
         <h3>Quem participa</h3>
         <p class="j-texto">
-          Os líderes de todas as empresas e os que vieram sem empresa, num ranking só. Ao lado do
-          nome de quem escolheu mostrar aparece a empresa de onde veio (dá para esconder no Meu
-          perfil). Você entra no ranking com o primeiro ponto do mês. Os gestores e a equipe do
-          painel não entram, e nenhuma empresa vê o ranking.
+          Todos os líderes do portal, num ranking só. Você entra no ranking com o primeiro ponto do
+          mês. No Top 10 aparecem o primeiro nome e a inicial do sobrenome, ou só as iniciais de quem
+          preferiu. A equipe do painel não entra, e nenhuma empresa vê o ranking.
         </p>
 
         <h3>Quando recomeça</h3>
@@ -67,15 +66,17 @@ import { NAO_VALE, Regra, REGRAS, ValoresDasRegras } from './dados-do-ranking';
           O ranking de {{ mes() }} fecha no dia {{ diasNoMes() }}, às 23h59 (horário de Brasília).
           No dia 1º, todos começam do zero. Os pontos de cada mês ficam no seu histórico.
         </p>
+        <p class="j-texto">
+          O ranking do ano soma os pontos de 1º de janeiro a 31 de dezembro e recomeça na virada do ano.
+        </p>
 
         <h3>Empate</h3>
         <p class="j-texto">Com os mesmos pontos, fica na frente quem chegou a eles primeiro.</p>
 
-        <h3>Créditos</h3>
+        <h3>E os créditos?</h3>
         <p class="j-texto">
-          Créditos são a moeda da Loja. A cada {{ valores().pontosPorCredito }} pontos, você ganha
-          1 crédito. Os pontos recomeçam todo mês; os créditos, não: ficam guardados até você usá-los
-          na Loja.
+          Cada {{ valores().pontosPorCredito }} pontos viram 1 crédito da Loja. O ranking zera, os
+          créditos não: o seu saldo e o que dá para pedir ficam na Loja.
         </p>
 
         <div class="j-acoes">

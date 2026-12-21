@@ -51,7 +51,7 @@ interface Colecao {
           </div>
         }
       }
-      <p class="quem"><app-icone nome="olho" [tamanho]="16" />{{ quemVe() }}</p>
+      <p class="quem"><app-icone nome="olho" [tamanho]="16" />{{ quemVe }}</p>
     </section>
   `,
   styleUrls: ['./seus-conteudos.css'],
@@ -59,7 +59,6 @@ interface Colecao {
 export class SeusConteudos {
   /** Os conteúdos indicados para você (pela equipe do portal; os antigos, pelo gestor). */
   readonly indicados = input<Titulo[]>([]);
-  readonly empresas = input<string[]>([]);
 
   private readonly estado = inject(PortalEstado);
   private readonly fragmento = toSignal(inject(ActivatedRoute).fragment);
@@ -116,12 +115,8 @@ export class SeusConteudos {
     () => this.colecoes().find((c) => c.id === this.escolhido()) ?? null,
   );
 
-  protected readonly quemVe = computed(() => {
-    const empresa = this.empresas()[0];
-    return `Só você e a equipe da plataforma veem o que você começou, concluiu e curtiu${
-      empresa ? `; ${empresa} não vê` : ''
-    }. A Minha lista, só você.`;
-  });
+  protected readonly quemVe =
+    'Só você e a equipe da plataforma veem o que você começou, concluiu e curtiu. A Minha lista, só você.';
 
   /** Os concluídos, o de conclusão mais recente primeiro. */
   private concluidosRecentes(): Titulo[] {

@@ -53,19 +53,21 @@ public record PainelAcompanhamento(boolean emailAtivo, List<String> gestores, bo
 			situacao = "SEM_GESTOR";
 			titulo = "Nenhum gestor cadastrado";
 			explicacao = "Cadastre o e-mail de quem acompanha a avaliação na empresa. Ele recebe todo dia útil, às 8h, "
-					+ "o relatório de participação em PDF e Excel e, no fim, o resultado consolidado.";
+					+ "o relatório de participação em PDF e Excel e, no fim, o aviso de encerramento (o resultado do grupo a equipe "
+					+ "envia por fora).";
 		}
 		else if (estado.fim(agora) && e.getGestorFinalEm() != null) {
 			situacao = "FINALIZADO";
-			titulo = "Resultado final enviado";
-			explicacao = "O relatório consolidado foi enviado " + quem + " em " + Datas.porExtenso(e.getGestorFinalEm(), agora)
-					+ ". O envio diário terminou.";
+			titulo = "Aviso de encerramento enviado";
+			explicacao = "O aviso de encerramento, com a participação final, foi enviado " + quem + " em " + Datas.porExtenso(e.getGestorFinalEm(), agora)
+					+ ". O envio diário terminou. O resultado do grupo não vai por e-mail: a equipe envia depois.";
 		}
 		else if (estado.fim(agora)) {
 			situacao = "FINAL_PENDENTE";
-			titulo = "Resultado final a caminho";
+			titulo = "Aviso de encerramento a caminho";
 			explicacao = (estado.todosResponderam() ? "Todos os convidados responderam" : "O prazo terminou")
-					+ ": o relatório consolidado sai " + quem + " em até 5 minutos.";
+					+ ": o aviso de encerramento, com a participação final, sai " + quem + " em até 5 minutos. O resultado do grupo não vai "
+					+ "junto.";
 		}
 		else if (!estado.comecou()) {
 			situacao = "AGUARDANDO";
@@ -76,7 +78,7 @@ public record PainelAcompanhamento(boolean emailAtivo, List<String> gestores, bo
 		else if (e.isGestorPausado()) {
 			situacao = "PAUSADO";
 			titulo = "Relatório diário pausado";
-			explicacao = "Os gestores não recebem o relatório diário até você retomar. O resultado final sai mesmo assim.";
+			explicacao = "Os gestores não recebem o relatório diário até você retomar. O aviso de encerramento sai mesmo assim.";
 		}
 		else {
 			situacao = "ATIVO";

@@ -23,8 +23,6 @@ import org.springframework.transaction.annotation.Transactional;
 import br.com.diagnosticolider.compartilhado.Emails;
 import br.com.diagnosticolider.compartilhado.NaoEncontradoException;
 import br.com.diagnosticolider.compartilhado.RegraNegocioException;
-import br.com.diagnosticolider.empresa.Empresa;
-import br.com.diagnosticolider.empresa.EmpresaRepository;
 import br.com.diagnosticolider.portal.PortalService;
 
 /**
@@ -45,8 +43,8 @@ class LojaDoLider {
 	private static final Set<String> UFS = Set.of("AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG",
 			"PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO");
 
-	/** Quem é a pessoa para a Store: a conta, a empresa (nula: sem empresa) e as trocas para ela. */
-	private record Contexto(PortalService.Pessoa pessoa, Empresa empresa, LojaDtos.Trocas trocas,
+	/** Quem é a pessoa para a Loja: a conta e os pedidos para ela. */
+	private record Contexto(PortalService.Pessoa pessoa, LojaDtos.Trocas trocas,
 			List<PedidoDaLoja> valendo, int trocasNoMes, LocalDate hoje, Instant agora) {
 
 		boolean primeiraTroca() {
@@ -71,8 +69,6 @@ class LojaDoLider {
 
 	private final EnderecoGuardadoRepository enderecos;
 
-	private final EmpresaRepository empresas;
-
 	private final ContasDaLoja contas;
 
 	private final CreditosDaLoja creditos;
@@ -87,7 +83,7 @@ class LojaDoLider {
 
 	LojaDoLider(ItemDaLojaRepository itens, FotoDoItemRepository fotos, OpcaoDoItemRepository opcoes, PedidoDaLojaRepository pedidos,
 			EventoDoPedidoRepository eventos, MovimentoDeCreditosRepository movimentos, ConfiguracaoDaLojaRepository configuracao,
-			EnderecoGuardadoRepository enderecos, EmpresaRepository empresas, ContasDaLoja contas, CreditosDaLoja creditos,
+			EnderecoGuardadoRepository enderecos, ContasDaLoja contas, CreditosDaLoja creditos,
 			PedidosDaLoja operacoes, ArquivosDaLoja arquivos, NotificacoesDaLoja notificacoes, Clock clock) {
 		this.itens = itens;
 		this.fotos = fotos;
@@ -97,7 +93,6 @@ class LojaDoLider {
 		this.movimentos = movimentos;
 		this.configuracao = configuracao;
 		this.enderecos = enderecos;
-		this.empresas = empresas;
 		this.contas = contas;
 		this.creditos = creditos;
 		this.operacoes = operacoes;
@@ -264,7 +259,7 @@ class LojaDoLider {
 		// A troca.
 		Instant agora = c.agora();
 		boolean aprovacao = RegrasDaLoja.pedeAprovacao(item, c.primeiraTroca());
-		PedidoDaLoja p = new PedidoDaLoja(pessoa.contaId(), item, c.empresa() == null ? null : c.empresa().getId(), aprovacao, agora);
+		PedidoDaLoja p = new PedidoDaLoja(pessoa.contaId(), item, aprovacao, agora);
 		p.escolher(opcao == null ? null : opcao.getId(), opcaoTexto, escolhaTexto, exemplar);
 		if (endereco != null) {
 			p.entregarEm(endereco);
@@ -412,24 +407,22 @@ class LojaDoLider {
 		exigirLider(pessoa);
 		Instant agora = clock.instant();
 		LocalDate hoje = RegrasDaLoja.dia(agora);
-		// A Loja é uma só para todos; a empresa de onde o líder veio só fica guardada no pedido.
-		Long empresaId = pessoa.equipe() ? null : contas.empresaDoEmail(pessoa.email());
-		Empresa empresa = empresaId == null ? null : empresas.findById(empresaId).orElse(null);
+		// A Loja é uma só para todos, sem empresa (nem no pedido) desde 20/12/2026.
 		boolean geral = configuracao.findById(ConfiguracaoDaLoja.UNICA).map(ConfiguracaoDaLoja::isTrocasLigadas).orElse(false);
 		LojaDtos.Trocas trocas;
 		if (pessoa.equipe() || contas.daEquipe(pessoa.email())) {
-			trocas = new LojaDtos.Trocas(false, "equipe", empresa == null ? null : empresa.getNome());
+			trocas = new LojaDtos.Trocas(false, "equipe");
 		}
 		else if (!geral) {
-			trocas = new LojaDtos.Trocas(false, "geral", empresa == null ? null : empresa.getNome());
+			trocas = new LojaDtos.Trocas(false, "geral");
 		}
 		else {
-			trocas = new LojaDtos.Trocas(true, null, empresa == null ? null : empresa.getNome());
+			trocas = new LojaDtos.Trocas(true, null);
 		}
 		List<PedidoDaLoja> valendo = pedidos.valendoDaConta(pessoa.contaId());
 		Instant inicioDoMes = RegrasDaLoja.inicio(RegrasDaLoja.inicioDoMes(hoje));
 		int noMes = (int) valendo.stream().filter(p -> !p.getFeitoEm().isBefore(inicioDoMes)).count();
-		return new Contexto(pessoa, empresa, trocas, valendo, noMes, hoje, agora);
+		return new Contexto(pessoa, trocas, valendo, noMes, hoje, agora);
 	}
 
 	private static String textoDaConsulta(LojaDtos.Trocas t) {

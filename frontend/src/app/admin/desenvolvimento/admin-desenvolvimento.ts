@@ -2,10 +2,10 @@ import { httpResource } from '@angular/common/http';
 import { Component, computed, effect, inject, input, untracked } from '@angular/core';
 import { Params, Router } from '@angular/router';
 
-import { SECOES_ANTIGAS } from '../../acompanhar/desenvolvimento/copiloto';
-import { MediaDaDimensao } from '../../acompanhar/desenvolvimento/dados-da-aba';
-import { DesenvolvimentoRh } from '../../acompanhar/desenvolvimento/desenvolvimento-rh';
-import { PainelRh } from '../../acompanhar/rh-api';
+import { SECOES_ANTIGAS } from './copiloto';
+import { MediaDaDimensao } from './dados-da-aba';
+import { DesenvolvimentoRh } from './desenvolvimento-rh';
+import { PainelRh } from '../dados-rh';
 import { MANTER_ROLAGEM } from '../../compartilhado/rolagem';
 import { API_ADMIN } from '../admin-modelos';
 import { FichaLider } from './ficha-lider';
@@ -13,9 +13,8 @@ import { FichaDoLider } from './ficha-modelos';
 
 /**
  * /administrador/desenvolvimento: o Portal do Líder de todos os líderes numa tela só (desde 20/12/2026). Antes era
- * uma aba em cada empresa e outra no Diagnóstico Geral, e acompanhar exigia entrar empresa por empresa; agora os das
- * empresas e os sem empresa ficam juntos, cada um com a empresa de onde veio, e o filtro de empresa (?empresa=) mostra
- * só um grupo. O gestor da empresa não vê nada disso: só o painel acompanha e age (lembra, parabeniza, convida e
+ * uma aba em cada empresa e outra no Diagnóstico Geral, e acompanhar exigia entrar empresa por empresa; agora todos
+ * ficam juntos e sem empresa (desde 20/12/2026 o líder do portal não tem vínculo com empresa). O gestor não vê nada disso: só o painel acompanha e age (lembra, parabeniza, convida e
  * indica). No painel de cada líder, a ficha com os dados de verdade (contato, diagnóstico e o que fez no portal) para
  * quem acompanha e para a SDR. A seção (?secao=), o líder aberto (?lider=) e o conteúdo aberto (?conteudo=) ficam no
  * endereço. API: /api/admin/todos.
@@ -39,8 +38,8 @@ import { FichaDoLider } from './ficha-modelos';
           Desenvolvimento
         </h1>
         <p class="mt-3 max-w-3xl text-[16px] text-abeto-2">
-          Todos os líderes que fizeram o diagnóstico, das empresas e os que vieram sem empresa, cada
-          um com a empresa de onde veio. Só o painel acompanha: nenhum gestor vê o uso do portal.
+          Os líderes do Portal do Líder, todos juntos. Só o painel acompanha: nenhum gestor vê o uso do
+          portal.
           Lembre quem parou, parabenize, convide e indique conteúdos; abra um líder para ver a
           ficha.
         </p>
@@ -61,7 +60,6 @@ import { FichaDoLider } from './ficha-modelos';
           [dimensoes]="dimensoes.hasValue() ? dimensoes.value() : null"
           [fichaDoLider]="ficha"
           [painel]="painel.value()"
-          [empresa]="empresa()"
           [liderAberto]="liderId()"
           [conteudoAberto]="conteudoAberto()"
           [secao]="secao()"
@@ -72,7 +70,6 @@ import { FichaDoLider } from './ficha-modelos';
           (trocarConteudo)="trocarConteudo($event)"
           (fecharConteudo)="fecharConteudo()"
           (trocarSecao)="trocarSecao($event)"
-          (trocarEmpresa)="trocarEmpresa($event)"
           (verParticipacao)="verEmpresas()"
         />
       } @else {
@@ -104,9 +101,7 @@ export class AdminDesenvolvimento {
 
   /** ?secao=: a seção aberta (sem nada, a visão geral). */
   readonly secao = input<string>();
-  /** ?empresa=: a empresa do filtro (o id; "0": sem empresa; sem nada: todas). */
-  readonly empresa = input<string>();
-  /** ?lider=: o painel de um líder aberto (o "voltar" do navegador fecha). Os sem empresa têm id negativo. */
+  /** ?lider=: o painel de um líder aberto (o "voltar" do navegador fecha). Os do diagnóstico individual têm id negativo. */
   readonly lider = input<string>();
   /** ?conteudo=: o painel de um conteúdo aberto (o "voltar" do navegador fecha). */
   readonly conteudo = input<string>();
@@ -130,8 +125,8 @@ export class AdminDesenvolvimento {
   private abriuConteudoAqui = false;
 
   /**
-   * As trocas que só mudam o endereço (a seção e a empresa do filtro) saem numa navegação só: "De onde eles vêm"
-   * troca as duas no mesmo toque, e duas navegações seguidas perderiam a primeira.
+   * As trocas que só mudam o endereço (a seção, o líder, o conteúdo) saem numa navegação só: duas navegações
+   * seguidas perderiam a primeira.
    */
   private pendente: Params | null = null;
 
@@ -213,10 +208,6 @@ export class AdminDesenvolvimento {
     this.abriuAqui = false;
     this.abriuConteudoAqui = false;
     this.mudarEndereco({ secao: secao === 'visao' ? null : secao, lider: null, conteudo: null });
-  }
-
-  protected trocarEmpresa(chave: string | null): void {
-    this.mudarEndereco({ empresa: chave });
   }
 
   /** Quem ainda não respondeu fica na aba Líderes de cada empresa. */

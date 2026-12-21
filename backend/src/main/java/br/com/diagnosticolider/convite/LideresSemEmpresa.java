@@ -29,8 +29,8 @@ import br.com.diagnosticolider.diagnostico.DiagnosticoRepository;
 import jakarta.persistence.EntityManager;
 
 /**
- * Os líderes sem empresa: quem fez o diagnóstico pelo link geral. É o mesmo grupo do ranking, da comunidade aberta
- * e do "ver como" da equipe: o diagnóstico mais recente que vale de cada e-mail não tem empresa (quem depois
+ * Os líderes sem empresa: quem fez o diagnóstico pelo link geral. Desde 20/12/2026 é o diagnóstico individual que libera
+ * o Portal do Líder: o diagnóstico mais recente que vale de cada e-mail não tem empresa (quem depois
  * respondeu pela empresa passa para ela). Quem é da equipe do painel e o diagnóstico inativado ficam de fora.
  * <p>
  * Numa empresa, o líder da aba Desenvolvimento é o convite. Aqui não há convite: cada e-mail ganha um número
@@ -38,9 +38,6 @@ import jakarta.persistence.EntityManager;
  */
 @Service
 public class LideresSemEmpresa {
-
-	/** O grupo dos líderes sem empresa nas contas que pedem uma empresa (o mesmo 0 do ranking e da Loja). */
-	public static final long GRUPO = 0;
 
 	private static final String SQL = """
 			with grupo as (
@@ -97,8 +94,8 @@ public class LideresSemEmpresa {
 	}
 
 	/**
-	 * A participação no formato da aba Desenvolvimento (o mesmo do Portal do Gestor): todos no grupo "Já responderam",
-	 * com o cargo e a empresa que digitaram no diagnóstico. Sem convite, não há envio, acesso ao link nem alerta.
+	 * A participação no formato da aba Desenvolvimento (o mesmo das empresas): todos no grupo "Já responderam",
+	 * com o cargo que descreveram no diagnóstico. Sem convite, não há envio, acesso ao link nem alerta.
 	 */
 	@Transactional(readOnly = true)
 	public ParticipacaoAoVivo aoVivo() {
@@ -108,7 +105,7 @@ public class LideresSemEmpresa {
 			var quem = d.getRespondente();
 			return new ParticipacaoAoVivo.Lider(r.id(), quem.getNome(), d.cargoDescrito(), quem.getEmail(), quem.getWhatsapp(),
 					SituacaoParticipacao.RESPONDEU.name(), null, 0, null, null, 0, d.getConcluidoEm(), null, null, null, null,
-					OrigemLider.LINK.name(), false, empresaDigitada(quem.getEmpresaInformada()), null, null);
+					OrigemLider.LINK.name(), false);
 		}).toList();
 		SituacaoParticipacao s = SituacaoParticipacao.RESPONDEU;
 		List<ParticipacaoAoVivo.Grupo> grupos = lideres.isEmpty() ? List.of()
@@ -128,6 +125,23 @@ public class LideresSemEmpresa {
 		}
 		@SuppressWarnings("unchecked")
 		List<String> linhas = em.createNativeQuery("select lower(email) from usuario where lower(email) in (:emails)")
+			.setParameter("emails", emails.stream().map(e -> e.toLowerCase(Locale.ROOT)).toList())
+			.getResultList();
+		return Set.copyOf(linhas);
+	}
+
+	/**
+	 * Os e-mails (em minúsculas) da lista que têm conta no Portal do Líder. Os líderes das empresas só entram no
+	 * Desenvolvimento com conta: desde 20/12/2026 o diagnóstico da empresa não libera o portal (as contas de antes
+	 * continuam).
+	 */
+	@Transactional(readOnly = true)
+	public Set<String> comConta(Collection<String> emails) {
+		if (emails.isEmpty()) {
+			return Set.of();
+		}
+		@SuppressWarnings("unchecked")
+		List<String> linhas = em.createNativeQuery("select lower(email) from portal_conta where lower(email) in (:emails)")
 			.setParameter("emails", emails.stream().map(e -> e.toLowerCase(Locale.ROOT)).toList())
 			.getResultList();
 		return Set.copyOf(linhas);
@@ -164,15 +178,6 @@ public class LideresSemEmpresa {
 			long[] soma = somas.get(e.getKey());
 			return new MediaDaDimensao(e.getKey(), e.getValue(), (int) Math.round((double) soma[0] / soma[1]), (int) soma[1]);
 		}).toList();
-	}
-
-	/** A empresa que o líder digitou, sem os espaços a mais (nula se não digitou). */
-	static String empresaDigitada(String digitada) {
-		if (digitada == null) {
-			return null;
-		}
-		String limpa = digitada.strip().replaceAll("\\s+", " ");
-		return limpa.isEmpty() ? null : limpa;
 	}
 
 	/**

@@ -18,8 +18,9 @@ import br.com.diagnosticolider.compartilhado.Datas;
  * <ul>
  * <li>Relatório diário ao gestor: dias úteis, a partir das 8h (horário de Brasília), um por dia,
  * enquanto a avaliação está em andamento (já saiu algum convite e ainda não chegou ao fim).</li>
- * <li>Consolidado final: assim que todos os convidados respondem ou o prazo vence. Uma vez só; se
- * a avaliação reabrir (prazo novo, líder novo), volta a ser esperado.</li>
+ * <li>Aviso de encerramento: assim que todos os convidados respondem ou o prazo vence, com a participação final (o
+ * resultado do grupo a equipe envia depois, por fora, desde 20/12/2026). Uma vez só; se a avaliação reabrir (prazo
+ * novo, líder novo), volta a ser esperado.</li>
  * <li>Lembretes aos líderes: 3 dias e 1 dia antes do prazo, a partir das 8h, qualquer dia.</li>
  * </ul>
  * Nada sai depois das 20h (o servidor pode ter ficado fora do ar na hora certa), e um envio ao
@@ -38,8 +39,8 @@ final class Agenda {
 
 	/**
 	 * total, responderam e convidados: dos convites ativos. concluidos: diagnósticos concluídos da
-	 * empresa por qualquer link (a empresa que só usa o link geral também recebe o consolidado no
-	 * prazo). falhasHoje: envios ao gestor que falharam hoje.
+	 * empresa por qualquer link (a empresa que só usa o link geral também recebe o aviso de
+	 * encerramento no prazo). falhasHoje: envios ao gestor que falharam hoje.
 	 */
 	record Estado(boolean emailAtivo, boolean temGestores, boolean pausado, int total, int responderam,
 			int convidados, int concluidos, Instant encerraEm, Instant diarioEm, Instant finalEm, Instant lembrete3DiasEm,
@@ -57,7 +58,7 @@ final class Agenda {
 			return encerraEm != null && !agora.isBefore(encerraEm);
 		}
 
-		/** A avaliação chegou ao fim: é hora do consolidado. */
+		/** A avaliação chegou ao fim: é hora do aviso de encerramento. */
 		boolean fim(Instant agora) {
 			return (comecou() && todosResponderam()) || (encerrada(agora) && (comecou() || concluidos > 0));
 		}
@@ -65,7 +66,7 @@ final class Agenda {
 	}
 
 	enum Acao {
-		/** O consolidado já tinha saído, mas a avaliação reabriu: ele volta a ser esperado. */
+		/** O aviso de encerramento já tinha saído, mas a avaliação reabriu: ele volta a ser esperado. */
 		REABRIR_FINAL,
 		FINAL,
 		DIARIO,

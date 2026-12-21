@@ -15,10 +15,6 @@ interface PedidoDaLojaRepository extends JpaRepository<PedidoDaLoja, Long> {
 
 	List<PedidoDaLoja> findByContaIdOrderByFeitoEmDescIdDesc(Long contaId);
 
-	List<PedidoDaLoja> findByEmpresaIdOrderByFeitoEmDescIdDesc(Long empresaId);
-
-	/** Os pedidos dos líderes sem empresa. */
-	List<PedidoDaLoja> findByEmpresaIdIsNullOrderByFeitoEmDescIdDesc();
 
 	List<PedidoDaLoja> findAllByOrderByFeitoEmDescIdDesc();
 

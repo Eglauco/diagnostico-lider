@@ -24,24 +24,6 @@ export const comCatalogo: CanActivateFn = async () => {
   return true;
 };
 
-/**
- * A equipe do painel escolhe a empresa que quer ver antes de o portal abrir (a Comunidade, o Ranking e a Loja mostram
- * o que os líderes dela veem); depois da escolha, volta para onde ia.
- */
-export const comVisao: CanActivateFn = async (_rota, estado) => {
-  const conta = inject(ContaPortal);
-  const router = inject(Router);
-  await conta.carregar();
-  if (!conta.precisaEscolher()) return true;
-  return router.createUrlTree(['/portal-lider/ver-como'], { queryParams: { volta: estado.url } });
-};
-
-/** A escolha da empresa é só da equipe do painel: os outros vão para o portal. */
-export const soEquipe: CanActivateFn = async () => {
-  const conta = inject(ContaPortal);
-  if ((await conta.carregar()) && conta.equipe()) return true;
-  return inject(Router).parseUrl('/portal-lider');
-};
 
 /** Quem já está conectado não vê Entrar nem Criar acesso: vai direto para o portal. */
 export const semConta: CanActivateFn = async (rota) => {

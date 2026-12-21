@@ -24,7 +24,7 @@ const VIDEO = {
   mentoria: '112712949',
 };
 
-/** A capa de um conteúdo de exemplo: a do conteúdo publicado com o mesmo id (o Portal do Gestor registra). */
+/** A capa de um conteúdo de exemplo: a do conteúdo publicado com o mesmo id (o Desenvolvimento do painel registra). */
 export const fotoDoExemplo = (id: string) => `arquivo:exemplo-${id}`;
 
 type AulaCrua = [nome: string, resumo: string, minutos: number];

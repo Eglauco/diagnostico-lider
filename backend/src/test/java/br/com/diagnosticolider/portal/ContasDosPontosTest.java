@@ -122,7 +122,7 @@ class ContasDosPontosTest {
 		// [dias atrás, hora, segundos, aparelho, conteúdo]: 40 min em 2/12, 20 min em 8/12 e 15 min em 10/12, sem aula concluída
 		List<int[]> horas = List.of(new int[] { 10, 10, 2_400, 0, 0 }, new int[] { 4, 10, 1_200, 0, 0 }, new int[] { 2, 10, 900, 0, 0 });
 		var jornada = new JornadaDoLider.Jornada(HOJE, Instant.parse("2026-11-01T12:00:00Z"), List.of("feedback"), horas, List.of(),
-				List.of(), null, List.of(), List.of(), List.of());
+				List.of(), null, List.of(), List.of());
 
 		assertThat(SemanasDoLider.de(jornada).atual().minutosRedondos()).isEqualTo(35);
 		assertThat(ContasDosPontos.novos(entrada(List.of(), Map.of(), List.of(), List.of()), Set.of(), Map.of())).isEmpty();

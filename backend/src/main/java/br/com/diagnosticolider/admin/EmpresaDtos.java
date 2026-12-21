@@ -42,8 +42,8 @@ public final class EmpresaDtos {
 			List<CargoService.Pedido> cargos, Instant encerraEm, List<String> gestores) {
 	}
 
-	/** O link que vai para os líderes da empresa; paginaRh: onde os gestores acompanham (/portal-gestor/{codigo}). */
-	public record Link(String codigo, String url, boolean ativo, String paginaRh) {
+	/** O link que vai para os líderes da empresa. */
+	public record Link(String codigo, String url, boolean ativo) {
 	}
 
 	/** Cores da marca como foram cadastradas (null: identidade do Diagnóstico). */
@@ -64,15 +64,15 @@ public final class EmpresaDtos {
 	 * minimoRelatorio: diagnósticos concluídos necessários para gerar o relatório sem identificar ninguém.
 	 * tema: a paleta pronta (usada no cartão do QR Code e na prévia).
 	 * cargos: os que o líder escolhe, na ordem da hierarquia, com quantos diagnósticos cada um já tem.
-	 * fundo: a foto de fundo da página do RH (null sem foto).
+	 * fundo: a foto da apresentação para a diretoria (null sem foto).
 	 */
 	public record EmpresaDetalhe(Long id, String nome, Instant criadaEm, Link link, Indicadores indicadores,
 			int minimoRelatorio, Cores cores, PaletaMarca.Tema tema, MarcaEmpresa.Logo logo,
 			List<CargoService.Item> cargos, Encerramento encerramento, List<String> gestores,
-			MarcaEmpresa.Foto fundo, MarcaEmpresa.Foto capa) {
+			MarcaEmpresa.Foto fundo) {
 	}
 
-	/** O ponto da foto de fundo que fica sempre à vista (0 a 100, da esquerda e do topo). */
+	/** O ponto da foto da apresentação que fica sempre à vista (0 a 100, da esquerda e do topo). */
 	public record FocoFundo(@Min(0) @Max(100) int x, @Min(0) @Max(100) int y) {
 	}
 

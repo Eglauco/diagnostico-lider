@@ -54,17 +54,17 @@ class LojaAdminController {
 
 	@GetMapping("/pedidos")
 	List<LojaDtos.PedidoNaFila> fila(@RequestParam(required = false) String situacao, @RequestParam(required = false) String busca,
-			@RequestParam(required = false) Long item, @RequestParam(required = false) Long empresa) {
-		return painel.fila(situacao, busca, item, empresa);
+			@RequestParam(required = false) Long item) {
+		return painel.fila(situacao, busca, item);
 	}
 
 	@GetMapping("/pedidos.xlsx")
 	ResponseEntity<byte[]> planilha(@RequestParam(required = false) String situacao, @RequestParam(required = false) String busca,
-			@RequestParam(required = false) Long item, @RequestParam(required = false) Long empresa) {
+			@RequestParam(required = false) Long item) {
 		return ResponseEntity.ok()
 			.contentType(XLSX)
 			.header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename("pedidos-da-loja.xlsx").build().toString())
-			.body(planilha.gerar(situacao, busca, item, empresa));
+			.body(planilha.gerar(situacao, busca, item));
 	}
 
 	@GetMapping("/pedidos/{id}")

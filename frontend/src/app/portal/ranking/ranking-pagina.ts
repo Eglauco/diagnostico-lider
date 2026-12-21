@@ -6,7 +6,6 @@ import { firstValueFrom } from 'rxjs';
 import { numero } from '../../compartilhado/formatos';
 import { ContaPortal } from '../conta/conta-portal';
 import { Icone } from '../icone';
-import { LojaDoPortal } from '../loja/loja-do-portal';
 import { AvatarDoRanking } from './avatar-do-ranking';
 import { ComoFuncionaDialogo } from './como-funciona-dialogo';
 import { CurvaDoMes } from './curva-do-mes';
@@ -16,12 +15,14 @@ import {
   corDe,
   extrato,
   ICONE,
+  iniciais,
   Lider,
   LinhaDoExtrato,
   Oportunidade,
   mesSeguinte,
   nomeCurto,
   nomeDoDia,
+  Placar,
   REGRA,
   RankingDoMes,
   REGRAS,
@@ -49,9 +50,10 @@ function acaoDe(o: Oportunidade): string {
 const DIAS_VISIVEIS = 4;
 
 /**
- * O Ranking do Portal do Líder: a sua posição e a sua curva do mês, o Top 10 de todos os líderes (das empresas e
- * os sem empresa, num ranking só, com a empresa ao lado de quem mostra o nome), como você chegou aos seus pontos, o
- * que ainda dá para ganhar, os créditos da Loja e quem vê o quê.
+ * O Ranking do Portal do Líder: a sua posição e a sua curva do mês, o Top 10 de todos os líderes (num ranking só,
+ * sem empresa ao lado do nome), o do mês ou o do ano, cada nome levando ao perfil na comunidade, como você chegou aos
+ * seus pontos, o que ainda dá para ganhar e quem vê o quê. Os créditos ficam só na Loja (desde 20/12/2026), para não
+ * misturar a competição com a moeda.
  */
 @Component({
   selector: 'app-ranking-pagina',
@@ -67,7 +69,6 @@ const DIAS_VISIVEIS = 4;
 export class RankingPagina {
   private readonly http = inject(HttpClient);
   private readonly conta = inject(ContaPortal);
-  private readonly loja = inject(LojaDoPortal);
 
   protected readonly fmt = numero;
   protected readonly regra = REGRA;
@@ -81,12 +82,16 @@ export class RankingPagina {
   protected readonly salvandoNome = signal(false);
   protected readonly erroDoNome = signal<string | null>(null);
 
+  /** Da equipe do painel: não entra no ranking, só vê. */
+  protected readonly equipe = computed(() => this.conta.equipe());
+
   protected readonly ver = signal<'tipo' | 'dia'>('tipo');
+  /** O Top 10 aberto: o do mês (o primeiro) ou o do ano. */
+  protected readonly periodo = signal<'mes' | 'ano'>('mes');
   protected readonly mesInteiro = signal(false);
 
   constructor() {
     void this.carregar();
-    void this.loja.carregar(false);
   }
 
   async carregar(): Promise<void> {
@@ -98,30 +103,15 @@ export class RankingPagina {
     }
   }
 
-  /** Mostrar o seu nome (e a empresa, se não a escondeu) no Top 10. Desligado: "Líder". */
+  /** Mostrar o seu nome no ranking (vem ligado). Desligado: só as iniciais. */
   protected readonly comNome = computed(
-    () => this.nomeEscolhido() ?? this.dados()?.mostrarNome ?? false,
+    () => this.nomeEscolhido() ?? this.dados()?.mostrarNome ?? true,
   );
 
-  /** Como aparece no Top 10 quem não mostra o nome: sem nome e sem empresa. */
-  protected readonly anonimo = 'Líder';
-
-  /** A sua empresa ao lado do seu nome no Top 10 (nula: sem empresa ou escondida no Meu perfil). */
-  private readonly minhaEmpresa = computed(() => {
-    const d = this.dados();
-    return d?.empresaVisivel ? d.empresa : null;
-  });
-
-  /** O que a chave do nome muda, com a sua empresa quando ela aparece. */
+  /** O que a chave do nome muda, com o seu nome e as suas iniciais. */
   protected readonly textoDoNome = computed(() => {
-    const d = this.dados();
-    const desligado =
-      'Desligado, você continua pontuando e vendo a sua posição, mas no Top 10 aparece só como "Líder".';
-    if (!d?.empresa)
-      return `Ligado, aparecem o seu primeiro nome e a inicial do sobrenome. ${desligado}`;
-    return d.empresaVisivel
-      ? `Ligado, aparecem o seu primeiro nome, a inicial do sobrenome e a sua empresa (${d.empresa}). ${desligado}`
-      : `Ligado, aparecem o seu primeiro nome e a inicial do sobrenome (a sua empresa está escondida no Meu perfil). ${desligado}`;
+    const nome = this.conta.pessoa()?.nome ?? '';
+    return `Ligado, aparece "${nomeCurto(nome)}", com o link para o seu perfil na comunidade. Desligado, você continua no ranking, mas só com as iniciais: "${iniciais(nome)}".`;
   });
 
   /** Você, para o avatar: o seu nome e a sua foto. */
@@ -137,12 +127,39 @@ export class RankingPagina {
       inicial: (nome.trim()[0] ?? 'V').toUpperCase(),
       foto: pessoa?.foto ?? null,
       cor: '#2f6e62',
+      perfil: null,
     };
   });
 
-  /** O Top 10 como os outros veem (você com ou sem o nome, como escolheu). */
+  /** O ranking do Top 10 aberto: o do mês ou o do ano. */
+  protected readonly placar = computed<Placar | null>(() => {
+    const d = this.dados();
+    if (!d) return null;
+    if (this.periodo() === 'ano') return d.anual;
+    return {
+      ano: d.ano,
+      participantes: d.participantes ?? 0,
+      top: d.top,
+      voce: d.voce,
+      corte: d.corte,
+      proximo: d.proximo,
+    };
+  });
+  /** "dezembro" ou "2026": o período do Top 10 aberto. */
+  protected readonly nomeDoPeriodo = computed(() => {
+    const d = this.dados();
+    if (!d) return '';
+    return this.periodo() === 'ano' ? String(d.anual.ano) : d.mes;
+  });
+  /** "Dezembro", para o botão do mês. */
+  protected readonly mesDoBotao = computed(() => {
+    const mes = this.dados()?.mes ?? '';
+    return mes.charAt(0).toLocaleUpperCase('pt-BR') + mes.slice(1);
+  });
+
+  /** O Top 10 como os outros veem (você com o nome ou só as iniciais, como escolheu). */
   protected readonly top = computed<Lider[]>(() =>
-    (this.dados()?.top ?? []).map((c) => this.lider(c)),
+    (this.placar()?.top ?? []).map((c) => this.lider(c)),
   );
   protected readonly podio = computed(() => this.top().slice(0, 3));
   protected readonly resto = computed(() => this.top().slice(3));
@@ -152,9 +169,9 @@ export class RankingPagina {
     const p = this.dados()?.voce?.posicao;
     return p != null && p <= 10;
   });
-  /** Você fora do Top 10: a linha embaixo da lista. */
+  /** Você fora do Top 10 aberto (o do mês ou o do ano): a linha embaixo da lista. */
   protected readonly foraDoTop = computed(() => {
-    const v = this.dados()?.voce;
+    const v = this.placar()?.voce;
     return v && v.posicao !== null && v.posicao > 10
       ? { posicao: v.posicao, pontos: v.pontos }
       : null;
@@ -213,7 +230,7 @@ export class RankingPagina {
       return {
         titulo: 'Você está vendo o ranking de todos os líderes',
         texto:
-          'A equipe do painel não entra no ranking: aqui você vê o Top 10 como os líderes veem. Seus pontos e créditos contam do mesmo jeito.',
+          'A equipe do painel não entra no ranking: aqui você vê o Top 10 como os líderes veem. Seus pontos contam do mesmo jeito.',
       };
     }
     if (!v) {
@@ -226,7 +243,7 @@ export class RankingPagina {
       return {
         titulo: 'Você não entra neste ranking',
         texto:
-          'A equipe do painel e os gestores das empresas não aparecem no ranking dos líderes. Seus pontos e créditos contam do mesmo jeito.',
+          'A equipe do painel não aparece no ranking dos líderes. Seus pontos contam do mesmo jeito.',
       };
     }
     if (v.posicao === 1) {
@@ -292,7 +309,7 @@ export class RankingPagina {
 
   /** Quem vê o quê, sem rodeio. */
   protected readonly quemVe =
-    'Os líderes de todas as empresas e os que vieram sem empresa veem o Top 10. A equipe do Portal do Líder vê o ranking completo, com a sua posição e os seus pontos. Nenhuma empresa vê o ranking nem os seus pontos.';
+    'Todos os líderes do portal veem o Top 10 do mês e do ano. A equipe do Portal do Líder vê o ranking completo, com a sua posição e os seus pontos. Nenhuma empresa vê o ranking nem os seus pontos.';
 
   protected dia(dia: number): string {
     const d = this.dados();
@@ -316,41 +333,23 @@ export class RankingPagina {
     return `${numero(n)} ${n === 1 ? um : varios}`;
   }
 
-  /** Os três itens da Loja logo acima do seu saldo (ou os três mais caros, se o saldo já alcança todos). */
-  protected readonly itensDaStore = computed(() => {
-    const saldo = this.dados()?.creditos.saldo ?? 0;
-    const itens = this.loja.escada();
-    if (itens.length <= 3) return itens;
-    const acima = itens.findIndex((i) => i.preco > saldo);
-    const inicio = acima < 0 ? itens.length - 3 : Math.min(acima, itens.length - 3);
-    return itens.slice(inicio, inicio + 3);
-  });
-
-  protected progressoDoItem(preco: number): number {
-    return Math.min(100, ((this.dados()?.creditos.saldo ?? 0) / preco) * 100);
-  }
-
-  /** Guarda a escolha do nome no Top 10; se não der, volta a chave como estava. */
+  /** Guarda a escolha do nome no ranking; se não der, volta a chave como estava. */
   protected async escolherNome(mostrar: boolean): Promise<void> {
     this.erroDoNome.set(null);
     this.nomeEscolhido.set(mostrar);
     this.salvandoNome.set(true);
     try {
       await firstValueFrom(this.http.put('/api/portal/ranking/nome', { mostrar }));
+      const nome = this.conta.pessoa()?.nome ?? '';
+      const trocar = (c: Colocado): Colocado =>
+        c.voce ? { ...c, comNome: mostrar, nome: mostrar ? nomeCurto(nome) : iniciais(nome) } : c;
       this.dados.update(
         (d) =>
           d && {
             ...d,
             mostrarNome: mostrar,
-            top: d.top.map((c) =>
-              c.voce
-                ? {
-                    ...c,
-                    nome: mostrar ? nomeCurto(this.conta.pessoa()?.nome ?? '') : null,
-                    empresa: mostrar && d.empresaVisivel ? d.empresa : null,
-                  }
-                : c,
-            ),
+            top: d.top.map(trocar),
+            anual: { ...d.anual, top: d.anual.top.map(trocar) },
           },
       );
     } catch {
@@ -364,38 +363,40 @@ export class RankingPagina {
   private lider(c: Colocado): Lider {
     if (c.voce) {
       const eu = this.eu();
-      return this.comNome()
-        ? { ...eu, posicao: c.posicao, pontos: c.pontos, empresa: this.minhaEmpresa() }
-        : {
-            ...eu,
-            posicao: c.posicao,
-            pontos: c.pontos,
-            nome: this.anonimo,
-            foto: null,
-            inicial: 'L',
-            cor: COR_ANONIMA,
-          };
+      if (this.comNome()) return { ...eu, posicao: c.posicao, pontos: c.pontos, perfil: c.perfil };
+      const so = iniciais(this.conta.pessoa()?.nome ?? '');
+      return {
+        ...eu,
+        posicao: c.posicao,
+        pontos: c.pontos,
+        nome: so,
+        foto: null,
+        inicial: so[0],
+        cor: COR_ANONIMA,
+        perfil: null,
+      };
     }
-    if (!c.nome) {
+    if (!c.comNome) {
       return {
         posicao: c.posicao,
-        nome: this.anonimo,
+        nome: c.nome,
         pontos: c.pontos,
         voce: false,
-        inicial: 'L',
+        inicial: c.nome[0] ?? 'L',
         foto: null,
         cor: COR_ANONIMA,
+        perfil: null,
       };
     }
     return {
       posicao: c.posicao,
       nome: c.nome,
-      empresa: c.empresa,
       pontos: c.pontos,
       voce: false,
       inicial: c.nome[0].toUpperCase(),
-      foto: null,
+      foto: c.foto,
       cor: corDe(c.nome),
+      perfil: c.perfil,
     };
   }
 }

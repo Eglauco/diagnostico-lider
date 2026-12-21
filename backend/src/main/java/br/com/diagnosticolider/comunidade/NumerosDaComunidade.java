@@ -13,15 +13,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import br.com.diagnosticolider.compartilhado.Datas;
-import br.com.diagnosticolider.compartilhado.NaoEncontradoException;
 import br.com.diagnosticolider.conteudos.CatalogoService;
-import br.com.diagnosticolider.convite.LideresSemEmpresa;
-import br.com.diagnosticolider.empresa.EmpresaRepository;
 
 /**
- * Os líderes de uma empresa na comunidade de todos, na aba Desenvolvimento do painel do administrador: os números do
- * mês corrente, do dia 1º até agora (horário de Brasília), contando quem veio da empresa (ou sem empresa). Cada número
- * só a partir de 5 (abaixo disso, nulo: a tela mostra "menos de 5"); com menos de 5 líderes da empresa na comunidade,
+ * Todos os líderes na comunidade, na aba Desenvolvimento do painel do administrador: os números do mês corrente, do dia
+ * 1º até agora (horário de Brasília), sem separar por empresa. Cada número só a partir de 5 (abaixo disso, nulo: a tela
+ * mostra "menos de 5"); com menos de 5 líderes na comunidade,
  * nenhum número (nem as conversas, que diriam quanto 2 ou 3 pessoas escreveram); nunca textos, nomes ou denúncias.
  * Conta o que a moderação tirou do ar (são contagens, não textos).
  */
@@ -36,10 +33,10 @@ class NumerosDaComunidade {
 	/**
 	 * Os números da comunidade. lideres: quem aceitou os combinados; ativos: quem escreveu, respondeu ou reagiu no mês;
 	 * conversas: os posts do mês, sem o ritual; sobreConteudos: os que falam de um conteúdo; perguntas: as perguntas ao
-	 * mentor dos líderes da empresa no mês; respondidas: as que já têm resposta; conteudos: os mais conversados no mês,
+	 * mentor dos líderes no mês; respondidas: as que já têm resposta; conteudos: os mais conversados no mês,
 	 * cada um com 5 conversas ou mais.
 	 */
-	record ComunidadeDaEmpresa(String mes, Integer lideres, Integer ativos, Integer conversas, Integer sobreConteudos,
+	record ComunidadeDeTodos(String mes, Integer lideres, Integer ativos, Integer conversas, Integer sobreConteudos,
 			Integer perguntas, Integer respondidas, List<ConteudoConversado> conteudos) {
 	}
 
@@ -54,46 +51,28 @@ class NumerosDaComunidade {
 
 	private final CatalogoService catalogo;
 
-	private final EmpresaRepository empresas;
-
 	private final Clock clock;
 
-	NumerosDaComunidade(ConsultasDosNumeros numeros, CatalogoService catalogo, EmpresaRepository empresas, Clock clock) {
+	NumerosDaComunidade(ConsultasDosNumeros numeros, CatalogoService catalogo, Clock clock) {
 		this.numeros = numeros;
 		this.catalogo = catalogo;
-		this.empresas = empresas;
 		this.clock = clock;
 	}
 
 	/** Os números de todos os líderes do portal (o Desenvolvimento do painel). */
 	@Transactional(readOnly = true)
-	public ComunidadeDaEmpresa deTodos() {
-		return doGrupo(ConsultasDosNumeros.TODOS);
-	}
-
-	/** Os números dos líderes de uma empresa ou, com {@link LideresSemEmpresa#GRUPO} (0), dos que vieram sem empresa. */
-	@Transactional(readOnly = true)
-	public ComunidadeDaEmpresa daEmpresa(long empresaId) {
-		boolean semEmpresa = empresaId == LideresSemEmpresa.GRUPO;
-		if (!semEmpresa && !empresas.existsById(empresaId)) {
-			throw new NaoEncontradoException("Empresa não encontrada.");
-		}
-		return doGrupo(empresaId);
-	}
-
-	private ComunidadeDaEmpresa doGrupo(long grupo) {
+	public ComunidadeDeTodos deTodos() {
 		Mes mes = mes(clock.instant());
-		Integer lideres = RegrasDaComunidade.contagem(numeros.lideres(grupo));
+		Integer lideres = RegrasDaComunidade.contagem(numeros.lideres());
 		if (lideres == null) {
-			return new ComunidadeDaEmpresa(mes.nome(), null, null, null, null, null, null, List.of());
+			return new ComunidadeDeTodos(mes.nome(), null, null, null, null, null, null, List.of());
 		}
-		long[] conversas = numeros.conversas(grupo, mes.inicio(), mes.fim());
-		long[] perguntas = numeros.perguntas(grupo, mes.inicio(), mes.fim());
-		Map<String, Long> porConteudo = numeros.conversasPorConteudo(grupo, mes.inicio(), mes.fim(),
-				RegrasDaComunidade.MINIMO_PARA_CONTAR);
+		long[] conversas = numeros.conversas(mes.inicio(), mes.fim());
+		long[] perguntas = numeros.perguntas(mes.inicio(), mes.fim());
+		Map<String, Long> porConteudo = numeros.conversasPorConteudo(mes.inicio(), mes.fim(), RegrasDaComunidade.MINIMO_PARA_CONTAR);
 		Map<String, String> nomes = porConteudo.isEmpty() ? Map.of() : catalogo.nomes(porConteudo.keySet());
-		return new ComunidadeDaEmpresa(mes.nome(), lideres,
-				RegrasDaComunidade.contagem(numeros.ativos(grupo, mes.inicio(), mes.fim())), RegrasDaComunidade.contagem(conversas[0]),
+		return new ComunidadeDeTodos(mes.nome(), lideres,
+				RegrasDaComunidade.contagem(numeros.ativos(mes.inicio(), mes.fim())), RegrasDaComunidade.contagem(conversas[0]),
 				RegrasDaComunidade.contagem(conversas[1]), RegrasDaComunidade.contagem(perguntas[0]),
 				RegrasDaComunidade.contagem(perguntas[1]), maisConversados(porConteudo, nomes));
 	}

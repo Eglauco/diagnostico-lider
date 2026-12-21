@@ -111,14 +111,23 @@ public class DiagnosticoService {
 		return new PerfilCargo(cargo, outro, outroNome.isEmpty() ? null : outroNome, req.tempoCargo());
 	}
 
-	/** Link de empresa: a empresa vem da campanha. Link geral: não pedimos empresa ao líder. */
-	private static Respondente respondente(Campanha campanha, IniciarRequest req) {
-		var problemaWhatsapp = Telefones.problema(req.whatsapp());
+	/**
+	 * Link de empresa: a empresa vem da campanha e não pedimos WhatsApp (o diagnóstico da empresa é só um diagnóstico,
+	 * não capta contato). Link geral: o WhatsApp é obrigatório e não pedimos empresa ao líder.
+	 */
+	static Respondente respondente(Campanha campanha, IniciarRequest req) {
+		if (campanha.vinculadaAEmpresa()) {
+			return Respondente.de(req.nome(), req.email(), null, campanha.getEmpresa().getNome());
+		}
+		String whatsapp = req.whatsapp() == null ? "" : req.whatsapp();
+		if (whatsapp.isBlank()) {
+			throw new RegraNegocioException("Informe seu WhatsApp.").noCampo("whatsapp");
+		}
+		var problemaWhatsapp = Telefones.problema(whatsapp);
 		if (problemaWhatsapp.isPresent()) {
 			throw new RegraNegocioException(problemaWhatsapp.get()).noCampo("whatsapp");
 		}
-		String empresa = campanha.vinculadaAEmpresa() ? campanha.getEmpresa().getNome() : null;
-		return Respondente.de(req.nome(), req.email(), req.whatsapp(), empresa);
+		return Respondente.de(req.nome(), req.email(), whatsapp, null);
 	}
 
 	@Transactional(readOnly = true)

@@ -33,7 +33,7 @@ const PAGINAS: Record<string, Pagina> = {
 
 /**
  * A coluna da esquerda da Comunidade no computador largo (a partir de 1.440 px), como nas comunidades de
- * referência: o seu perfil no alto (o cartão do LinkedIn: capa, foto, nome, a sua linha e a empresa) e, embaixo, o
+ * referência: o seu perfil no alto (o cartão do LinkedIn: capa, foto, nome, a sua linha e o momento) e, embaixo, o
  * mural com os filtros dele (as suas postagens e respostas e o que você segue). Escrever fica no campo do alto do mural.
  * Abaixo dessa largura, as fichas do mural fazem esse papel.
  */
@@ -59,10 +59,8 @@ const PAGINAS: Record<string, Pagina> = {
         @if (eu.linha) {
           <p class="papel">{{ eu.linha }}</p>
         }
-        <!-- A empresa de onde você veio (se não a escondeu); sem ela, o momento de liderança. -->
-        @if (eu.empresa) {
-          <p class="onde"><app-icone nome="predio" [tamanho]="16" /> {{ eu.empresa }}</p>
-        } @else if (eu.momento) {
+        <!-- O momento de liderança (o portal não mostra empresa). -->
+        @if (eu.momento) {
           <p class="onde"><app-icone nome="pessoas" [tamanho]="16" /> {{ momentos[eu.momento] }}</p>
         }
       </section>

@@ -83,12 +83,7 @@ export class InicioPagina {
     const disponiveis = this.catalogo.disponiveis();
     const pessoa = this.conta.pessoa();
     const faixa = pessoa?.faixa;
-    // Sem diagnóstico, quem acompanha líderes (o gestor) vê primeiro o que é para quem lidera líderes.
-    const indicados = faixa
-      ? disponiveis.filter((t) => t.faixas.includes(faixa))
-      : pessoa?.papeis.includes('GESTOR')
-        ? disponiveis.filter((t) => t.nivel === 3)
-        : [];
+    const indicados = faixa ? disponiveis.filter((t) => t.faixas.includes(faixa)) : [];
     return emAlta(indicados.length ? indicados : disponiveis, 1)[0] ?? null;
   });
   /** A frase do painel vale para o destaque que o painel escolheu. */
@@ -115,7 +110,7 @@ export class InicioPagina {
     const indicados = (pessoa?.indicados ?? []).filter((id) => publicados.has(id) && !concluidos.has(id));
     if (indicados.length) {
       fileiras.push({
-        chave: 'GESTOR',
+        chave: 'INDICADOS_A_VOCE',
         nome: 'Indicados para você',
         itens: this.catalogo.titulosDe(indicados),
       });

@@ -49,8 +49,6 @@ public class Convite {
 	@Column(nullable = false)
 	private OrigemLider origem;
 
-	private String whatsapp;
-
 	@ManyToOne(fetch = FetchType.LAZY)
 	@JoinColumn(name = "cargo_id")
 	private Cargo cargo;
@@ -95,20 +93,22 @@ public class Convite {
 		atualizar(dados);
 	}
 
-	/** Os dados do líder como o RH mandou (ou como o administrador corrigiu). */
-	record Dados(String nome, String email, String whatsapp, Cargo cargo, boolean cargoOutro) {
+	/**
+	 * Os dados do líder como o RH mandou (ou como o administrador corrigiu). Sem WhatsApp: o diagnóstico da empresa é só
+	 * um diagnóstico, não capta contato do líder.
+	 */
+	record Dados(String nome, String email, Cargo cargo, boolean cargoOutro) {
 	}
 
 	void atualizar(Dados dados) {
 		this.nome = dados.nome();
 		this.email = dados.email();
-		this.whatsapp = dados.whatsapp();
 		this.cargo = dados.cargoOutro() ? null : dados.cargo();
 		this.cargoOutro = dados.cargoOutro();
 	}
 
 	Dados dados() {
-		return new Dados(nome, email, whatsapp, cargo, cargoOutro);
+		return new Dados(nome, email, cargo, cargoOutro);
 	}
 
 	/** Mais um acesso ao link; devolve true se foi o primeiro. */
@@ -179,10 +179,6 @@ public class Convite {
 
 	public String getEmail() {
 		return email;
-	}
-
-	public String getWhatsapp() {
-		return whatsapp;
 	}
 
 	public Cargo getCargo() {

@@ -30,7 +30,7 @@ import jakarta.persistence.Query;
 class ConsultasDaComunidade {
 
 	/** Um líder com o que a comunidade mostra dele (o nome e a foto vêm da conta do portal). */
-	record Cartao(Long contaId, String codigo, String nome, String linha, String momento, String foto, String empresa) {
+	record Cartao(Long contaId, String codigo, String nome, String linha, String momento, String foto) {
 	}
 
 	/** Os filtros do mural: filtro ("minhas", "respostas"...), o conteúdo e a aba "sem resposta". */
@@ -562,12 +562,11 @@ class ConsultasDaComunidade {
 	// ------------------------------------------------------------------ apoio
 
 	private static final String CARTAO = """
-			select m.conta_id, m.codigo, c.nome, m.linha, m.momento, c.foto, case when c.empresa_visivel then ce.nome end
-			from comunidade_membro m join portal_conta c on c.id = m.conta_id left join empresa ce on ce.id = m.empresa_id""";
+			select m.conta_id, m.codigo, c.nome, m.linha, m.momento, c.foto
+			from comunidade_membro m join portal_conta c on c.id = m.conta_id""";
 
 	private static Cartao cartao(Object[] r) {
-		return new Cartao(((Number) r[0]).longValue(), (String) r[1], (String) r[2], (String) r[3], (String) r[4], (String) r[5],
-				(String) r[6]);
+		return new Cartao(((Number) r[0]).longValue(), (String) r[1], (String) r[2], (String) r[3], (String) r[4], (String) r[5]);
 	}
 
 	@SuppressWarnings("unchecked")

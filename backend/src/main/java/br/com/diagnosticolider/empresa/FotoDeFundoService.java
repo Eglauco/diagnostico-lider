@@ -2,8 +2,6 @@ package br.com.diagnosticolider.empresa;
 
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
-import java.util.Optional;
-import java.util.function.Function;
 
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
@@ -20,47 +18,21 @@ import br.com.diagnosticolider.compartilhado.NaoEncontradoException;
 import br.com.diagnosticolider.compartilhado.RegraNegocioException;
 
 /**
- * As fotos da empresa na página do RH, guardadas no bucket como a logomarca: a da entrada (em pé
- * ou quadrada, a metade esquerda da entrada no computador) e a do topo (deitada, a capa da página
- * e a faixa da entrada no celular). Sem uma, as telas usam a outra. O painel já envia um JPEG
- * pronto (reduzido e comprimido no navegador): aqui só se confere que é mesmo um JPEG razoável.
+ * A foto da apresentação para a diretoria (a capa e o resumo, por trás do título), guardada no bucket como a
+ * logomarca. O painel já envia um JPEG pronto (reduzido e comprimido no navegador): aqui só se confere que é mesmo um
+ * JPEG razoável. Até 21/12/2026 a empresa tinha também a imagem do topo da página do RH; ela saiu com o Portal do
+ * Gestor (a V51 anotou os arquivos para o ArquivosAApagar).
  */
 @Service
 public class FotoDeFundoService {
 
-	/** Qual foto: o nome no bucket e no endereço, e o menor tamanho que não fica borrado. */
-	public enum Tipo {
+	/** Como a foto aparece nas mensagens. */
+	private static final String ROTULO = "foto da apresentação";
 
-		FUNDO("fundo", "foto da entrada", 640, 400, Empresa::getFundo),
-		CAPA("capa", "imagem do topo", 1000, 250, Empresa::getCapa);
+	/** O menor tamanho que não fica borrado no telão. */
+	static final int LARGURA_MINIMA = 640;
 
-		private final String nome;
-
-		private final String rotulo;
-
-		private final int larguraMinima;
-
-		private final int alturaMinima;
-
-		private final Function<Empresa, FotoDaEmpresa> foto;
-
-		Tipo(String nome, String rotulo, int larguraMinima, int alturaMinima, Function<Empresa, FotoDaEmpresa> foto) {
-			this.nome = nome;
-			this.rotulo = rotulo;
-			this.larguraMinima = larguraMinima;
-			this.alturaMinima = alturaMinima;
-			this.foto = foto;
-		}
-
-		public String nome() {
-			return nome;
-		}
-
-		FotoDaEmpresa de(Empresa empresa) {
-			return foto.apply(empresa);
-		}
-
-	}
+	static final int ALTURA_MINIMA = 400;
 
 	private static final Logger log = LoggerFactory.getLogger(FotoDeFundoService.class);
 
@@ -77,64 +49,51 @@ public class FotoDeFundoService {
 		this.armazenamento = armazenamento;
 	}
 
-	static String caminho(Tipo tipo, Long empresaId, int versao) {
-		return "empresas/" + empresaId + "/" + tipo.nome + "-v" + versao + ".jpg";
+	static String caminho(Long empresaId, int versao) {
+		return "empresas/" + empresaId + "/fundo-v" + versao + ".jpg";
 	}
 
-	/** A foto da entrada (null sem foto). */
+	/** A foto para as telas (null sem foto): o endereço assinado do bucket, que o navegador baixa direto. */
 	public MarcaEmpresa.Foto fundo(Empresa empresa) {
-		return foto(Tipo.FUNDO, empresa);
-	}
-
-	/** A imagem do topo (null sem imagem). */
-	public MarcaEmpresa.Foto capa(Empresa empresa) {
-		return foto(Tipo.CAPA, empresa);
-	}
-
-	/**
-	 * A foto para as telas (null sem foto): o endereço assinado do bucket, que o navegador baixa direto.
-	 */
-	public MarcaEmpresa.Foto foto(Tipo tipo, Empresa empresa) {
-		if (empresa == null || !tipo.de(empresa).existe()) {
+		if (empresa == null || !empresa.getFundo().existe()) {
 			return null;
 		}
-		FotoDaEmpresa f = tipo.de(empresa);
-		String url = armazenamento.urlDireta(caminho(tipo, empresa.getId(), f.getVersao()));
+		FotoDaEmpresa f = empresa.getFundo();
+		String url = armazenamento.urlDireta(caminho(empresa.getId(), f.getVersao()));
 		return new MarcaEmpresa.Foto(url, f.getLargura(), f.getAltura(), f.getFocoX(), f.getFocoY());
 	}
 
 	@Transactional
-	public void gravar(Tipo tipo, Long empresaId, byte[] jpeg, int focoX, int focoY) {
+	public void gravar(Long empresaId, byte[] jpeg, int focoX, int focoY) {
 		if (jpeg == null || jpeg.length == 0) {
-			throw new RegraNegocioException("Envie a " + tipo.rotulo + ".");
+			throw new RegraNegocioException("Envie a " + ROTULO + ".");
 		}
 		if (jpeg.length > MAXIMO_BYTES) {
-			throw new RegraNegocioException("A " + tipo.rotulo + " ficou grande demais. Use uma imagem menor.");
+			throw new RegraNegocioException("A " + ROTULO + " ficou grande demais. Use uma imagem menor.");
 		}
 		if (jpeg.length < 3 || (jpeg[0] & 0xFF) != 0xFF || (jpeg[1] & 0xFF) != 0xD8 || (jpeg[2] & 0xFF) != 0xFF) {
-			throw new RegraNegocioException("Envie a " + tipo.rotulo + " em JPG.");
+			throw new RegraNegocioException("Envie a " + ROTULO + " em JPG.");
 		}
-		int[] tamanho = tamanho(tipo, jpeg);
-		Empresa empresa = buscar(empresaId);
-		FotoDaEmpresa foto = tipo.de(empresa);
+		int[] tamanho = tamanho(jpeg);
+		FotoDaEmpresa foto = buscar(empresaId).getFundo();
 		Integer anterior = foto.trocar(tamanho[0], tamanho[1], focoX, focoY);
-		armazenamento.gravar(caminho(tipo, empresaId, foto.getVersao()), jpeg, "image/jpeg");
-		apagarDepoisDoCommit(tipo, empresaId, anterior);
+		armazenamento.gravar(caminho(empresaId, foto.getVersao()), jpeg, "image/jpeg");
+		apagarDepoisDoCommit(empresaId, anterior);
 	}
 
 	/** Só o ponto de foco muda: a mesma foto, cortada em outro lugar. */
 	@Transactional
-	public void focar(Tipo tipo, Long empresaId, int focoX, int focoY) {
-		FotoDaEmpresa foto = tipo.de(buscar(empresaId));
+	public void focar(Long empresaId, int focoX, int focoY) {
+		FotoDaEmpresa foto = buscar(empresaId).getFundo();
 		if (!foto.existe()) {
-			throw new RegraNegocioException("A empresa ainda não tem " + tipo.rotulo + ".");
+			throw new RegraNegocioException("A empresa ainda não tem " + ROTULO + ".");
 		}
 		foto.focar(focoX, focoY);
 	}
 
 	@Transactional
-	public void remover(Tipo tipo, Long empresaId) {
-		apagarDepoisDoCommit(tipo, empresaId, tipo.de(buscar(empresaId)).remover());
+	public void remover(Long empresaId) {
+		apagarDepoisDoCommit(empresaId, buscar(empresaId).getFundo().remover());
 	}
 
 	private Empresa buscar(Long empresaId) {
@@ -142,11 +101,11 @@ public class FotoDeFundoService {
 	}
 
 	/** O arquivo antigo só sai depois que o banco confirmar a troca. */
-	private void apagarDepoisDoCommit(Tipo tipo, Long empresaId, Integer versaoAnterior) {
+	private void apagarDepoisDoCommit(Long empresaId, Integer versaoAnterior) {
 		if (versaoAnterior == null) {
 			return;
 		}
-		String caminho = caminho(tipo, empresaId, versaoAnterior);
+		String caminho = caminho(empresaId, versaoAnterior);
 		TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
 			@Override
 			public void afterCommit() {
@@ -161,7 +120,7 @@ public class FotoDeFundoService {
 	}
 
 	/** Largura e altura lidas só do cabeçalho do JPEG. */
-	private static int[] tamanho(Tipo tipo, byte[] jpeg) {
+	private static int[] tamanho(byte[] jpeg) {
 		try (var entrada = ImageIO.createImageInputStream(new ByteArrayInputStream(jpeg))) {
 			var leitores = ImageIO.getImageReaders(entrada);
 			if (!leitores.hasNext()) {
@@ -175,9 +134,9 @@ public class FotoDeFundoService {
 				if (largura > LADO_MAXIMO || altura > LADO_MAXIMO) {
 					throw new RegraNegocioException("A imagem pode ter até 3200 pixels de lado.");
 				}
-				if (largura < tipo.larguraMinima || altura < tipo.alturaMinima) {
-					throw new RegraNegocioException("A " + tipo.rotulo + " é pequena demais e ficaria borrada: use uma com pelo menos "
-							+ tipo.larguraMinima + " × " + tipo.alturaMinima + " pixels.");
+				if (largura < LARGURA_MINIMA || altura < ALTURA_MINIMA) {
+					throw new RegraNegocioException("A " + ROTULO + " é pequena demais e ficaria borrada: use uma com pelo menos "
+							+ LARGURA_MINIMA + " × " + ALTURA_MINIMA + " pixels.");
 				}
 				return new int[] { largura, altura };
 			}

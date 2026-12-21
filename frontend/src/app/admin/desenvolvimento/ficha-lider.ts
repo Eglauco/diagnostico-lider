@@ -1,7 +1,7 @@
 import { Component, computed, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import { LiderRh, numeroWhatsapp, primeiroNome } from '../../acompanhar/rh-api';
+import { LiderRh, numeroWhatsapp, primeiroNome } from '../dados-rh';
 import { estiloFaixa } from '../../compartilhado/faixas';
 import { linkWhatsapp, quando, whatsappLegivel } from '../../compartilhado/formatos';
 import { ConteudoDaFicha, FichaDoLider } from './ficha-modelos';
@@ -476,7 +476,7 @@ const DIA_ANO = new Intl.DateTimeFormat('pt-BR', {
         </div>
       } @else {
         <p class="bloco text-[14px] text-abeto-2">
-          Sem o diagnóstico de {{ primeiro() }} nesta empresa agora.
+          Sem o diagnóstico de {{ primeiro() }} agora.
         </p>
       }
     </section>

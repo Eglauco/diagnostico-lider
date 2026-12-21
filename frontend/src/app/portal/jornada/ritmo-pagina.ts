@@ -6,7 +6,7 @@ import { PortalEstado } from '../portal-estado';
 import { textoDaHora, textoDosDias, textoDoHorario } from './agenda';
 import { AgendarDialogo } from './agendar-dialogo';
 import { BarrasDasSemanas } from './barras-das-semanas';
-import { quemVeORitmo } from './cartao-do-ritmo';
+import { QUEM_VE_O_RITMO } from './cartao-do-ritmo';
 import { tempo } from './contas-da-jornada';
 import { MapaDeHorarios } from './mapa-de-horarios';
 import { VisaoDaJornada } from './visao-da-jornada';
@@ -89,7 +89,7 @@ import { VisaoDaJornada } from './visao-da-jornada';
           }
         </section>
       </div>
-      <p class="quem"><app-icone nome="olho" [tamanho]="16" />{{ quemVe() }}</p>
+      <p class="quem"><app-icone nome="olho" [tamanho]="16" />{{ quemVe }}</p>
       <app-agendar-dialogo #agenda [hoje]="j.hoje" [sugestao]="v.sugestaoDeHorario()" />
     } @else if (v.erro()) {
       <div class="falha" role="alert">
@@ -125,7 +125,7 @@ export class RitmoPagina {
       ? `Pelo seu ritmo, uma sugestão: ${textoDosDias(s.dias)}, às ${textoDaHora(s.hora)}.`
       : '';
   });
-  protected readonly quemVe = computed(() => quemVeORitmo(this.v.empresas()));
+  protected readonly quemVe = QUEM_VE_O_RITMO;
 
   constructor() {
     this.v.atualizar();

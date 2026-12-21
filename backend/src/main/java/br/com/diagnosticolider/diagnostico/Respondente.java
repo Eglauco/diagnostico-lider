@@ -16,8 +16,11 @@ public class Respondente {
 	@Column(name = "email", nullable = false)
 	private String email;
 
-	/** Só dígitos, com DDI (ex.: 5511987654321), pronto para integrações de WhatsApp. */
-	@Column(name = "whatsapp", nullable = false)
+	/**
+	 * Só dígitos, com DDI (ex.: 5511987654321), pronto para integrações de WhatsApp. Só no link geral: o diagnóstico
+	 * pela empresa não pede WhatsApp (fica nulo).
+	 */
+	@Column(name = "whatsapp")
 	private String whatsapp;
 
 	@Column(name = "empresa_informada")
@@ -39,6 +42,9 @@ public class Respondente {
 	}
 
 	static String normalizarWhatsapp(String valor) {
+		if (valor == null || valor.isBlank()) {
+			return null;
+		}
 		String digitos = valor.replaceAll("\\D", "");
 		if (digitos.length() == 10 || digitos.length() == 11) {
 			return "55" + digitos;

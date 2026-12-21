@@ -17,14 +17,11 @@ const TAMANHO_MAXIMO = 25 * 1024 * 1024;
 const LARGURA_FINAL = 2400;
 const LADO_MAXIMO = 3200;
 /** Abaixo disso, recusa (o servidor confere o mesmo): a imagem ficaria borrada em qualquer tela. */
-const MINIMO: Record<'fundo' | 'capa', { largura: number; altura: number }> = {
-  fundo: { largura: 640, altura: 400 },
-  capa: { largura: 1000, altura: 250 },
-};
+const MINIMO = { largura: 640, altura: 400 };
 /** O servidor aceita até 2,5 MB: comprime mais se passar. */
 const BYTES_MAXIMO = 2_300_000;
 
-export async function prepararFundo(arquivo: File, tipo: 'fundo' | 'capa' = 'fundo'): Promise<FotoPreparada> {
+export async function prepararFundo(arquivo: File): Promise<FotoPreparada> {
   if (!TIPOS_ACEITOS.includes(arquivo.type)) {
     throw new Error('Use uma foto em JPG, PNG ou WebP.');
   }
@@ -38,7 +35,7 @@ export async function prepararFundo(arquivo: File, tipo: 'fundo' | 'capa' = 'fun
   } catch {
     throw new Error('Não conseguimos abrir essa foto. Tente outro arquivo.');
   }
-  const minimo = MINIMO[tipo];
+  const minimo = MINIMO;
   if (bitmap.width < minimo.largura || bitmap.height < minimo.altura) {
     bitmap.close();
     throw new Error(`A imagem é pequena demais e ficaria borrada: use uma com pelo menos ${minimo.largura} × ${minimo.altura} pixels.`);

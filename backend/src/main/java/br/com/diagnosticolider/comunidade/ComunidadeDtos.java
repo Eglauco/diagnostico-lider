@@ -15,10 +15,9 @@ final class ComunidadeDtos {
 	/**
 	 * Um líder como a comunidade mostra. linha: a que ele escreveu no perfil (vazia: só o nome). momento: "primeira",
 	 * "lideres", "gerencia", "transicao" ou nulo. cor: a do avatar sem foto. foto: o endereço da foto de 128 px (o de
-	 * 480 troca o 128), nulo sem foto. empresa: a empresa de onde o líder veio, quando ele a mostra (nula: veio sem
-	 * empresa ou escondeu em Meu perfil).
+	 * 480 troca o 128), nulo sem foto. Sem empresa: desde 20/12/2026 o portal não mostra de que empresa o líder veio.
 	 */
-	record Membro(String codigo, String nome, String linha, String momento, String cor, String foto, String empresa) {
+	record Membro(String codigo, String nome, String linha, String momento, String cor, String foto) {
 	}
 
 	/** lideres: quem aceitou os combinados; ativos: quem escreveu ou reagiu em 30 dias. Os dois só a partir de 5. */
@@ -116,10 +115,9 @@ final class ComunidadeDtos {
 	}
 
 	/**
-	 * O perfil de um líder. empresa: só na comunidade de uma empresa. certificados: nulo quando ele não mostra (você
-	 * sempre vê os seus).
+	 * O perfil de um líder. certificados: nulo quando ele não mostra (você sempre vê os seus).
 	 */
-	record PerfilDoLider(Membro membro, String empresa, Instant desde, String sobre, List<String> temas, List<Cargo> trajetoria,
+	record PerfilDoLider(Membro membro, Instant desde, String sobre, List<String> temas, List<Cargo> trajetoria,
 			List<Certificado> certificados, List<PostResumo> conversas, List<RespostaNoPerfil> respostas) {
 	}
 

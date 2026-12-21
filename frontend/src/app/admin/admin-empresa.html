@@ -20,7 +20,7 @@
       }
 
       @if (e.link; as l) {
-        <!-- No celular: link, convites, QR Code, mensagem, diagnóstico, página do RH e cargos. No computador: os cartões numa coluna e o QR Code na outra; a partir de 1.280 px, os cartões em duas colunas e o QR Code numa terceira, mais estreita. -->
+        <!-- No celular: link, convites, QR Code, mensagem, diagnóstico, e-mails para os gestores e cargos. No computador: os cartões numa coluna e o QR Code na outra; a partir de 1.280 px, os cartões em duas colunas e o QR Code numa terceira, mais estreita. -->
         <div class="flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_360px]">
           <!-- A partir de 1.280 px, os cartões em duas colunas de texto (columns): cada coluna empilha por conta própria, sem buraco ao lado de um cartão baixo, e a ordem de leitura continua a do HTML. -->
           <div class="contents lg:flex lg:flex-col lg:gap-4 xl:col-span-2 xl:block xl:columns-2">
@@ -131,33 +131,24 @@
               }
             </section>
 
-            <section class="cartao order-4 p-5 sm:p-6 xl:mb-4 xl:break-inside-avoid" aria-labelledby="titulo-pagina-rh">
+            <section class="cartao order-4 p-5 sm:p-6 xl:mb-4 xl:break-inside-avoid" aria-labelledby="titulo-gestores">
               <div class="flex items-center justify-between gap-3">
-                <h2 id="titulo-pagina-rh" class="text-[17px] font-semibold">Página do RH</h2>
+                <h2 id="titulo-gestores" class="text-[17px] font-semibold">E-mails para os gestores</h2>
                 <a [routerLink]="['diagnostico']" class="inline-flex min-h-12 lg:min-h-11 items-center gap-1 text-[15px] font-semibold text-abeto hover:underline">
-                  Gestores <span aria-hidden="true">→</span>
+                  Ver os envios <span aria-hidden="true">→</span>
                 </a>
               </div>
               <p class="mt-1 text-[14px] text-abeto-2">
-                Os gestores de {{ e.nome }} acompanham aqui a participação ao vivo e o resultado do grupo, sem nenhuma resposta individual.
-                Entram com o próprio e-mail: o código chega na hora, sem senha.
+                Os gestores de {{ e.nome }} recebem por e-mail a participação todo dia útil e o aviso de encerramento no fim, sem nenhuma
+                resposta individual. O resultado do grupo vocês enviam por fora.
               </p>
-              <p class="mt-4 rounded-2xl bg-nevoa-2 px-4 py-3 text-[15px] leading-snug font-semibold break-all ring-1 ring-linha/70 select-all">{{ l.paginaRh }}</p>
-              <div class="mt-3 flex flex-wrap items-center gap-2">
-                <button type="button" class="botao-secundario min-h-12 bg-white px-5 text-[15px]" (click)="copiar(l.paginaRh, 'rh')">
-                  {{ copiado() === 'rh' ? 'Endereço copiado' : 'Copiar endereço' }}
-                </button>
-                <a [href]="l.paginaRh" target="_blank" rel="noopener" class="inline-flex min-h-12 items-center gap-1.5 px-3 text-[15px] font-semibold text-abeto-2 hover:text-abeto">
-                  Abrir <span aria-hidden="true">↗</span><span class="sr-only">(abre em nova aba)</span>
-                </a>
-              </div>
               <p class="mt-3 text-[13.5px] text-abeto-2">
                 @if (e.gestores.length) {
-                  {{ e.gestores.length === 1 ? '1 gestor tem acesso' : e.gestores.length + ' gestores têm acesso' }}. O último acesso de cada um e o botão “Mandar acesso” ficam na aba
-                  <a [routerLink]="['diagnostico']" class="font-semibold text-abeto underline decoration-linha underline-offset-4 hover:decoration-abeto">Diagnóstico</a>.
+                  {{ e.gestores.length === 1 ? '1 gestor recebe' : (e.gestores.length | number) + ' gestores recebem' }}. A prévia, a pausa e o histórico ficam na aba
+                  <strong class="font-semibold">Diagnóstico</strong>.
                 } @else {
-                  Ninguém tem acesso ainda: cadastre os e-mails dos gestores em
-                  <a [routerLink]="['editar']" class="font-semibold text-abeto underline decoration-linha underline-offset-4 hover:decoration-abeto">Marca e cargos</a>.
+                  Ninguém recebe ainda: cadastre os e-mails dos gestores em
+                  <a [routerLink]="['editar']" fragment="gestores-secao" class="font-semibold text-abeto underline decoration-linha underline-offset-4 hover:decoration-abeto">Marca e cargos</a>.
                 }
               </p>
             </section>

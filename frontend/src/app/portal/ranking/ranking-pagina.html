@@ -28,25 +28,11 @@
               <p class="pontos">
                 <strong>{{ fmt(v.pontos) }}</strong>
                 <span>pontos</span>
-                <span class="pontos-creditos"
-                  ><app-icone nome="credito" [tamanho]="16" />{{
-                    fmt(c.creditos.saldo)
-                  }}
-                  créditos</span
-                >
               </p>
             } @else {
               <p class="posicao">
                 <span class="ordinal">{{ fmt(v.pontos) }}</span>
                 <span class="de">pontos em {{ c.mes }}</span>
-              </p>
-              <p class="pontos">
-                <span class="pontos-creditos"
-                  ><app-icone nome="credito" [tamanho]="16" />{{
-                    fmt(c.creditos.saldo)
-                  }}
-                  créditos</span
-                >
               </p>
             }
           </div>
@@ -225,10 +211,18 @@
     </div>
 
     <div class="coluna c2">
-      <!-- O Top 10: o pódio, do 4º ao 10º, e você embaixo se estiver fora. -->
+      <!-- O Top 10 do mês ou do ano: o pódio, do 4º ao 10º, e você embaixo se estiver fora. -->
       <section class="j-cartao top" aria-labelledby="top-titulo">
-        <h2 id="top-titulo" class="j-sobre">Top 10 de {{ c.mes }}</h2>
+        <h2 id="top-titulo" class="j-sobre">Top 10 de {{ nomeDoPeriodo() }}</h2>
         <p class="j-titulo">Todos os líderes do portal</p>
+        <div class="periodos" role="group" aria-label="Qual ranking ver">
+          <button type="button" [attr.aria-pressed]="periodo() === 'mes'" (click)="periodo.set('mes')">
+            {{ mesDoBotao() }}
+          </button>
+          <button type="button" [attr.aria-pressed]="periodo() === 'ano'" (click)="periodo.set('ano')">
+            {{ c.anual.ano }}
+          </button>
+        </div>
 
         @if (top().length) {
           <ol class="podio">
@@ -239,15 +233,19 @@
                   <span class="medalha" aria-hidden="true">{{ l.posicao }}</span>
                 </span>
                 <span class="podio-nome">
-                  <span class="sr-only">{{ l.posicao }}º lugar: </span
-                  ><span class="corta" [attr.title]="l.nome">{{ l.nome }}</span>
+                  <span class="sr-only">{{ l.posicao }}º lugar: </span>
+                  @if (l.perfil) {
+                    <a
+                      class="corta nome-link"
+                      [routerLink]="['/portal-lider/comunidade/lider', l.perfil]"
+                      [attr.title]="'Ver o perfil de ' + l.nome + ' na comunidade'"
+                      >{{ l.nome }}</a
+                    >
+                  } @else {
+                    <span class="corta" [attr.title]="l.nome">{{ l.nome }}</span>
+                  }
                   @if (l.voce) {
                     <span class="voce-tag">você</span>
-                  }
-                  @if (l.empresa) {
-                    <span class="empresa-do-lider corta" [attr.title]="l.empresa"
-                      ><span class="sr-only">, </span>{{ l.empresa }}</span
-                    >
                   }
                 </span>
                 <span class="podio-pontos">{{ fmt(l.pontos) }} pontos</span>
@@ -263,14 +261,18 @@
                   <span class="lista-posicao">{{ l.posicao }}º</span>
                   <app-avatar-do-ranking [lider]="l" [tamanho]="36" />
                   <span class="lista-nome">
-                    <span class="corta" [attr.title]="l.nome">{{ l.nome }}</span>
+                    @if (l.perfil) {
+                      <a
+                        class="corta nome-link"
+                        [routerLink]="['/portal-lider/comunidade/lider', l.perfil]"
+                        [attr.title]="'Ver o perfil de ' + l.nome + ' na comunidade'"
+                        >{{ l.nome }}</a
+                      >
+                    } @else {
+                      <span class="corta" [attr.title]="l.nome">{{ l.nome }}</span>
+                    }
                     @if (l.voce) {
                       <span class="voce-tag">você</span>
-                    }
-                    @if (l.empresa) {
-                      <span class="empresa-do-lider corta" [attr.title]="l.empresa"
-                        ><span class="sr-only">, </span>{{ l.empresa }}</span
-                      >
                     }
                   </span>
                   <span class="lista-pontos"
@@ -282,7 +284,7 @@
           }
         } @else {
           <p class="lista-fora">
-            Ninguém pontuou ainda em {{ c.mes }}. A primeira aula concluída abre o ranking.
+            Ninguém pontuou ainda em {{ nomeDoPeriodo() }}. A primeira aula concluída abre o ranking.
           </p>
         }
 
@@ -294,82 +296,24 @@
             <span class="lista-nome">Você</span>
             <span class="lista-pontos">{{ fmt(f.pontos) }}<span class="un"> pontos</span></span>
           </p>
-        } @else if (!c.voce && top().length) {
-          <p class="lista-fora">Você aparece aqui com o primeiro ponto do mês.</p>
+        } @else if (!placar()?.voce && top().length && !equipe()) {
+          <p class="lista-fora">
+            Você aparece aqui com o primeiro ponto {{ periodo() === 'ano' ? 'do ano' : 'do mês' }}.
+          </p>
         }
 
         <p class="j-quem">
           <app-icone nome="olho" [tamanho]="16" />
-          Aqui aparecem só o Top 10, com o primeiro nome, a inicial e a empresa de quem escolheu
-          mostrar. Os pontos de quem está fora dele os outros líderes não veem.
-        </p>
-      </section>
-    </div>
-
-    <div class="coluna c3">
-      <!-- Os créditos: a moeda da Loja, que fica com você. -->
-      <section id="creditos" class="j-cartao creditos" aria-labelledby="creditos-titulo">
-        <h2 id="creditos-titulo" class="j-sobre">Seus créditos</h2>
-        <p class="saldo">
-          <app-icone nome="credito" [tamanho]="34" />
-          <strong>{{ fmt(c.creditos.saldo) }}</strong>
-          <span>{{ c.creditos.saldo === 1 ? 'crédito' : 'créditos' }} para usar na Loja</span>
-        </p>
-        @if (c.creditos.noMes) {
-          <p class="no-mes">+{{ fmt(c.creditos.noMes) }} em {{ c.mes }}</p>
-        }
-        <p class="j-texto">
-          Créditos são a moeda da Loja. Cada {{ c.regras.pontosPorCredito }} pontos viram 1
-          crédito, e eles não zeram: os pontos recomeçam todo mês, os créditos vão se acumulando até
-          você usá-los.
-        </p>
-
-        @if (itensDaStore().length) {
-          <h3 class="loja-titulo">Perto do seu saldo na Loja</h3>
-          <ul class="itens-store">
-            @for (i of itensDaStore(); track i.id) {
-              <li>
-                <span class="item-icone" aria-hidden="true"
-                  ><app-icone [nome]="i.icone" [tamanho]="22"
-                /></span>
-                <span class="item-texto">
-                  <strong>{{ i.nome }}</strong>
-                  <span class="item-barra" aria-hidden="true"
-                    ><span [style.width.%]="progressoDoItem(i.preco)"></span
-                  ></span>
-                  <span class="item-falta">
-                    {{
-                      c.creditos.saldo >= i.preco
-                        ? 'Seus créditos já bastam'
-                        : 'Faltam ' + fmt(i.preco - c.creditos.saldo) + ' créditos'
-                    }}
-                  </span>
-                </span>
-                <span class="item-preco"
-                  ><app-icone nome="credito" [tamanho]="16" />{{ fmt(i.preco) }}</span
-                >
-              </li>
-            }
-          </ul>
-        }
-        <div class="j-acoes">
-          <a class="j-botao j-botao-cinza" routerLink="/portal-lider/loja"
-            ><app-icone nome="sacola" [tamanho]="18" />Ver a Loja</a
-          >
-        </div>
-        <p class="j-quem">
-          <app-icone nome="sacola" [tamanho]="16" />
-          Cada 10 pontos viram 1 crédito, e os créditos não vencem. A virada do mês zera os pontos
-          do ranking, não os créditos.
+          Aqui aparecem só o Top 10, com o primeiro nome e a inicial (ou só as iniciais, de quem preferiu). Toque no nome para ver o perfil na comunidade. Os pontos de quem está fora do Top 10 os outros líderes não veem.
         </p>
       </section>
 
-      <!-- Sua participação: o nome (e a empresa) no Top 10 e quem vê o quê. -->
+      <!-- Sua participação: o nome no ranking (ou só as iniciais) e quem vê o quê. -->
       <section class="j-cartao participa" aria-labelledby="participa-titulo">
         <h2 id="participa-titulo" class="j-sobre">Sua participação</h2>
         <label class="chave">
           <span class="chave-texto">
-            <strong>Mostrar meu nome no Top 10</strong>
+            <strong>Mostrar meu nome no ranking</strong>
             <span>{{ textoDoNome() }}</span>
           </span>
           <input
@@ -384,12 +328,6 @@
           <p class="erro-nome" role="alert">
             <app-icone nome="alerta" [tamanho]="16" />{{ erro }}
           </p>
-        }
-        @if (c.empresa) {
-          <a class="j-link empresa-link" routerLink="/portal-lider/meu-perfil">
-            {{ c.empresaVisivel ? 'Esconder a minha empresa' : 'Mostrar a minha empresa' }}
-            <app-icone nome="seta-direita" [tamanho]="18" />
-          </a>
         }
         <p class="j-quem">
           <app-icone nome="olho" [tamanho]="16" />

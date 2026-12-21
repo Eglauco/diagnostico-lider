@@ -7,8 +7,8 @@ import { FotoPreparada } from './preparar-foto';
 
 /**
  * O Meu perfil como o servidor manda. whatsapp: "(11) 98765-4321" ou vazio. whatsappSugerido: o número
- * veio do diagnóstico e ainda não foi salvo aqui. foto: os endereços da pequena e da grande (null sem foto).
- * empresa: a de onde a pessoa veio (null: sem empresa); empresaVisivel: ela aparece ao lado do nome.
+ * veio do diagnóstico individual e ainda não foi salvo aqui. foto: os endereços da pequena e da grande (null sem
+ * foto).
  */
 export interface Perfil {
   nome: string;
@@ -16,8 +16,6 @@ export interface Perfil {
   whatsapp: string;
   whatsappSugerido: boolean;
   foto: { pequena: string; grande: string } | null;
-  empresa: string | null;
-  empresaVisivel: boolean;
 }
 
 interface PerfilSalvo {
@@ -48,11 +46,6 @@ export class PerfilDoPortal {
     const dados = new FormData();
     for (const [largura, jpeg] of Object.entries(foto.tamanhos)) dados.append(`tamanho${largura}`, jpeg, `foto-${largura}.jpg`);
     return this.salvo(this.http.put<PerfilSalvo>(`${API}/foto`, dados));
-  }
-
-  /** Mostra ou esconde a empresa de onde você veio, ao lado do seu nome na comunidade e no ranking. */
-  mostrarEmpresa(mostrar: boolean): Promise<Perfil> {
-    return this.salvo(this.http.put<PerfilSalvo>(`${API}/empresa`, { mostrar }));
   }
 
   tirarFoto(): Promise<Perfil> {

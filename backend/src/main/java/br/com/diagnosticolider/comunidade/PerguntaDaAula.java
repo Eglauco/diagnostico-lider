@@ -13,8 +13,8 @@ import jakarta.persistence.Table;
 
 /**
  * Uma pergunta ao mentor, feita numa aula (o conteúdo pelo endereço e a aula pelo id do portal, "a" + id). Todos que
- * assistem a aula veem, sem nome e sem empresa; comunidade guarda de onde veio, só para a equipe. O "Eu também" o
- * banco reconta ({@link ConsultasDasPerguntas}). respostaId: a resposta do mentor (nula: ainda sem resposta).
+ * assistem a aula veem, sem nome; comunidade é sempre "aberta" (a de todos, desde a V50). O "Eu também" o banco
+ * reconta ({@link ConsultasDasPerguntas}). respostaId: a resposta do mentor (nula: ainda sem resposta).
  */
 @Entity
 @Table(name = "comunidade_pergunta")

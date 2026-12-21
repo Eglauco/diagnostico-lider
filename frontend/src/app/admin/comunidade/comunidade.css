@@ -21,7 +21,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* A comunidade de onde veio (a empresa ou a Comunidade aberta). */
+/* Uma etiqueta curta ao lado do texto ("Nova"). */
 .tag {
   display: inline-flex;
   min-height: 24px;

@@ -7,7 +7,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 
 /**
- * Uma foto da empresa na página do RH (a da entrada ou a do topo): a versão do arquivo no bucket
+ * A foto da apresentação da empresa: a versão do arquivo no bucket
  * (null = sem foto; muda a cada envio, então o endereço também muda), o tamanho e o ponto de foco
  * (0 a 100, da esquerda e do topo), que fica sempre à vista quando a foto é cortada.
  */

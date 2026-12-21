@@ -19,7 +19,7 @@ const FILTROS: { id: FiltroDaFila; nome: string }[] = [
 
 /**
  * Loja › Pedidos: o resumo (o que espera a equipe, o que está em andamento, os créditos em aberto), a chave
- * geral dos pedidos, e a fila com filtro por situação, busca (número, líder, e-mail, item ou empresa) e item.
+ * geral dos pedidos, e a fila com filtro por situação, busca (número, líder, e-mail ou item) e item.
  * Cada pedido abre o detalhe com as ações (?pedido=). A planilha da fila filtrada leva o endereço completo
  * para quem entrega.
  */
@@ -77,8 +77,7 @@ const FILTROS: { id: FiltroDaFila; nome: string }[] = [
               </div>
               <p class="mt-1 max-w-3xl text-[14px] text-abeto-2">
                 @if (r.trocasLigadas) {
-                  Os líderes sem empresa fazem pedidos; nas empresas, só onde a chave da empresa também está ligada (na aba Desenvolvimento
-                  de cada empresa). Nas outras, os líderes juntam créditos e veem o catálogo, mas ainda não fazem pedidos.
+                  Todos os líderes do portal fazem pedidos com os créditos que juntaram.
                 } @else {
                   Ninguém faz pedidos. Os líderes continuam juntando créditos e veem o catálogo para consulta.
                 }
@@ -124,7 +123,7 @@ const FILTROS: { id: FiltroDaFila; nome: string }[] = [
 
         <div class="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
           <div class="sm:flex-1">
-            <label for="busca-pedidos" class="sr-only">Buscar por número, líder, e-mail, item ou empresa</label>
+            <label for="busca-pedidos" class="sr-only">Buscar por número, líder, e-mail ou item</label>
             <input
               id="busca-pedidos"
               class="campo min-h-12!"
@@ -183,7 +182,7 @@ const FILTROS: { id: FiltroDaFila; nome: string }[] = [
                   <span class="min-w-0">
                     <span class="block truncate text-[15.5px] font-semibold">{{ p.item }}</span>
                     <span class="block truncate text-[13.5px] text-abeto-2">
-                      {{ p.lider }}{{ p.empresa ? ' · ' + p.empresa : '' }} · nº {{ p.numero }} · {{ diaEHora(p.feitoEm) }}
+                      {{ p.lider }} · nº {{ p.numero }} · {{ diaEHora(p.feitoEm) }}
                     </span>
                     @if (p.escolha || p.cidade) {
                       <span class="block truncate text-[13.5px] text-abeto-2">{{ detalheDaLinha(p) }}</span>
@@ -215,8 +214,7 @@ const FILTROS: { id: FiltroDaFila; nome: string }[] = [
         </h2>
         <p class="mt-2 text-[15px] text-abeto-2">
           @if (novaChave()) {
-            Os líderes sem empresa passam a fazer pedidos na hora. Nas empresas, os pedidos abrem só onde a chave da empresa também estiver
-            ligada; nas outras, os líderes continuam juntando créditos e veem o catálogo.
+            Todos os líderes do portal passam a fazer pedidos na hora, com os créditos que juntaram.
           } @else {
             Ninguém faz pedidos até você ligar de novo, mas os líderes continuam juntando créditos. Os pedidos já feitos seguem
             normalmente.

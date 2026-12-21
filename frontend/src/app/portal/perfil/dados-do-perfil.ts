@@ -13,8 +13,8 @@ type Campo = 'nome' | 'whatsapp';
 const NOME_MAXIMO = 120;
 
 /**
- * O nome (como o portal chama a pessoa) e o WhatsApp, com a regra única do telefone. Um número novo
- * passa a valer também para a empresa que acompanha a pessoa (o servidor leva aos cadastros).
+ * O nome (como o portal chama a pessoa) e o WhatsApp, com a regra única do telefone. O número fica só na conta do
+ * portal: nenhuma empresa recebe.
  */
 @Component({
   selector: 'app-dados-do-perfil',
@@ -113,10 +113,7 @@ export class DadosDoPerfil {
     if (p.whatsappSugerido && this.modelo().whatsapp === p.whatsapp) {
       return 'O número que você informou no diagnóstico. Confira e salve.';
     }
-    const empresa = this.conta.pessoa()?.empresaDoLider;
-    return empresa
-      ? `Com DDD. Ao salvar, ${empresa} passa a usar este número para falar com você.`
-      : 'Com DDD, como (11) 98765-4321.';
+    return 'Com DDD, como (11) 98765-4321.';
   });
 
   protected readonly tentou = signal(false);

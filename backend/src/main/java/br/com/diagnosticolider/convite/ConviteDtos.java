@@ -23,7 +23,7 @@ public final class ConviteDtos {
 	 * mais parecida), se o e-mail já tem convite e se é a linha de exemplo do modelo. A revisão no
 	 * painel valida o resto enquanto a pessoa edita.
 	 */
-	public record LinhaImportada(int linha, String nome, String email, String whatsapp, String cargoTexto,
+	public record LinhaImportada(int linha, String nome, String email, String cargoTexto,
 			Long cargoId, boolean cargoOutro, Long sugestaoCargoId, boolean jaConvidado,
 			boolean exemplo) {
 	}
@@ -31,8 +31,8 @@ public final class ConviteDtos {
 	public record Importacao(String arquivo, List<LinhaImportada> linhas, List<CargoOpcao> cargos) {
 	}
 
-	/** Um líder a convidar (ou os dados corrigidos de um convite). */
-	public record NovoConvite(String nome, String email, String whatsapp, Long cargoId, boolean cargoOutro) {
+	/** Um líder a convidar (ou os dados corrigidos de um convite). Sem WhatsApp: o diagnóstico da empresa não capta contato. */
+	public record NovoConvite(String nome, String email, Long cargoId, boolean cargoOutro) {
 	}
 
 	public record CriarConvites(
@@ -50,7 +50,7 @@ public final class ConviteDtos {
 	public record Criados(int criados) {
 	}
 
-	public record ConviteItem(Long id, String nome, String email, String whatsapp, Long cargoId, boolean cargoOutro,
+	public record ConviteItem(Long id, String nome, String email, Long cargoId, boolean cargoOutro,
 			String cargo, StatusConvite status, Instant criadoEm, Instant enviadoEm, int envios,
 			Instant ultimoAcessoEm, int acessos, Instant concluidoEm, String link, UUID diagnosticoId, String falhaEnvio,
 			String bloqueio, String bloqueioMotivo, OrigemLider origem, NovaTentativa novaTentativa) {
@@ -107,7 +107,7 @@ public final class ConviteDtos {
 	 * cargos, questionário e encerramento) e o diagnóstico, se ele já começou.
 	 * cargo: id do cargo, "outro" ou null.
 	 */
-	public record ConvitePublico(String nome, String email, String whatsapp, String cargo,
+	public record ConvitePublico(String nome, String email, String cargo,
 			CampanhaPublicaDto campanha, UUID diagnosticoId, OrigemLider origem) {
 	}
 

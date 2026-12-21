@@ -70,9 +70,6 @@
               <p class="papel">{{ m.linha }}</p>
             }
             <ul class="onde">
-              @if (empresa(); as e) {
-                <li><app-icone nome="predio" [tamanho]="16" /> {{ e }}</li>
-              }
               @if (m.momento) {
                 <li><app-icone nome="pessoas" [tamanho]="16" /> {{ momentos[m.momento] }}</li>
               }
@@ -377,16 +374,7 @@
         <section class="cartao" aria-labelledby="perfil-quem-ve">
           <h2 id="perfil-quem-ve" class="secao-titulo pequeno">Quem vê o seu perfil</h2>
           <p class="cartao-texto">
-            Os líderes de todas as empresas, os que vieram sem empresa e a equipe que cuida da
-            comunidade. Nenhuma empresa vê.
-          </p>
-          <p class="cartao-texto">
-            @if (empresa(); as e) {
-              Sua empresa ({{ e }}) aparece ao lado do seu nome.
-            } @else {
-              Nenhuma empresa aparece ao lado do seu nome.
-            }
-            <a routerLink="/portal-lider/meu-perfil">Mudar no Meu perfil</a>
+            Os líderes do Portal do Líder e a equipe que cuida da comunidade. Nenhuma empresa vê.
           </p>
           <p class="c-aviso">
             <app-icone nome="cadeado" [tamanho]="16" /> Nunca aparecem: a sua faixa no diagnóstico,

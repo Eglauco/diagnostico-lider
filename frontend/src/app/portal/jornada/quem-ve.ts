@@ -1,18 +1,17 @@
-import { Component, input } from '@angular/core';
+import { Component } from '@angular/core';
 
 import { Icone } from '../icone';
 
 /**
  * Quem vê o quê: o que fica só com a pessoa, o que os outros líderes veem (a comunidade e o ranking, que são de
- * todos) e o que a equipe da plataforma vê. Desde 19/12/2026 nenhuma empresa vê o uso do portal: o gestor vê só
- * o resultado do grupo no diagnóstico, somado. É a verdade do que cada um recebe, dita antes de a pessoa precisar
- * perguntar.
+ * todos) e o que a equipe da plataforma vê. Nenhuma empresa vê o uso do portal (desde 19/12/2026), e o portal não
+ * fala de empresa (desde 20/12/2026: o diagnóstico da empresa é separado). É a verdade do que cada um recebe, dita
+ * antes de a pessoa precisar perguntar.
  */
 @Component({
   selector: 'app-quem-ve',
   imports: [Icone],
   template: `
-    @let empresa = empresas()[0];
     <section class="quem-ve" aria-labelledby="quem-ve-titulo">
       <h2 id="quem-ve-titulo" class="titulo">Quem vê o quê</h2>
       <p class="intro">
@@ -33,11 +32,6 @@ import { Icone } from '../icone';
           <ul>
             <li>O que você escreve na comunidade e o seu perfil de lá</li>
             <li>Seu nome no Top 10 do ranking, se você escolher mostrar</li>
-            @if (empresa) {
-              <li>
-                Sua empresa ({{ empresa }}) ao lado do seu nome, se você não esconder no Meu perfil
-              </li>
-            }
           </ul>
         </div>
         <div class="coluna">
@@ -49,17 +43,6 @@ import { Icone } from '../icone';
           </ul>
         </div>
       </div>
-      @if (empresa) {
-        <p class="nunca">
-          <app-icone nome="cadeado" [tamanho]="18" />
-          <span
-            ><strong
-              >{{ empresa }} não vê o seu uso do portal nem o resultado do seu diagnóstico.</strong
-            >
-            Ela vê só o resultado do grupo no diagnóstico, somado.</span
-          >
-        </p>
-      }
     </section>
   `,
   styles: `
@@ -118,29 +101,6 @@ import { Icone } from '../icone';
       font-size: 14px;
       line-height: 1.45;
     }
-    .nunca {
-      display: flex;
-      align-items: flex-start;
-      gap: 10px;
-      margin: 20px 0 0;
-      padding: 14px 16px;
-      border-radius: 14px;
-      background: rgba(255, 255, 255, 0.06);
-      font-size: 14px;
-      line-height: 1.45;
-    }
-    .nunca app-icone {
-      margin-top: 1px;
-      color: var(--pl-destaque);
-    }
-    .outras {
-      margin: 12px 0 0;
-      color: var(--pl-texto-3);
-      font-size: 13px;
-    }
   `,
 })
-export class QuemVe {
-  /** As empresas dos diagnósticos da pessoa (a mais recente primeiro): de onde ela veio. */
-  readonly empresas = input<string[]>([]);
-}
+export class QuemVe {}

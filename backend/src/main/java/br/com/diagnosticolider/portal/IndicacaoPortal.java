@@ -9,7 +9,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
-/** Um conteúdo que o gestor indicou a um líder da empresa (pelo e-mail de quem respondeu o diagnóstico). */
+/** Um conteúdo que o painel indicou a um líder (pelo e-mail de quem respondeu o diagnóstico), sem empresa. */
 @Entity
 @Table(name = "portal_indicacao")
 class IndicacaoPortal {
@@ -17,10 +17,6 @@ class IndicacaoPortal {
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
-
-	/** Nula: indicação do painel a um líder sem empresa. */
-	@Column(name = "empresa_id")
-	private Long empresaId;
 
 	@Column(nullable = false)
 	private String email;
@@ -37,8 +33,7 @@ class IndicacaoPortal {
 	protected IndicacaoPortal() {
 	}
 
-	IndicacaoPortal(Long empresaId, String email, String conteudo, String por, Instant agora) {
-		this.empresaId = empresaId;
+	IndicacaoPortal(String email, String conteudo, String por, Instant agora) {
 		this.email = email;
 		this.conteudo = conteudo;
 		this.indicadaPor = por;
@@ -49,11 +44,6 @@ class IndicacaoPortal {
 	void deNovo(String por, Instant agora) {
 		this.indicadaPor = por;
 		this.indicadaEm = agora;
-	}
-
-	/** Nula: indicação do painel a um líder sem empresa. */
-	Long getEmpresaId() {
-		return empresaId;
 	}
 
 	String getEmail() {

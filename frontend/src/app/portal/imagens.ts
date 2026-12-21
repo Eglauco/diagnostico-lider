@@ -61,7 +61,7 @@ export function focoDaFoto(src: string | null | undefined): string | null {
 }
 
 /**
- * As capas dos conteúdos de exemplo do Portal do Gestor ("arquivo:exemplo-{id}"): a do conteúdo publicado
+ * As capas dos conteúdos de exemplo do Desenvolvimento do painel ("arquivo:exemplo-{id}"): a do conteúdo publicado
  * com o mesmo id. Sem ele, a imagem fica vazia e o fundo do cartão aparece (nada vem de fora da S3).
  */
 export function registrarExemplos(titulos: readonly { id: string; foto: string | null }[]): void {

@@ -34,7 +34,7 @@
   --ease-mola: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-saida: cubic-bezier(0.4, 0, 1, 1);
 
-  /* A largura das páginas do painel do administrador e do Portal do Gestor no computador: 1.440 px,
+  /* A largura das páginas do painel do administrador no computador: 1.440 px,
      com as margens dos lados por dentro (max-w-pagina px-4 sm:px-6 lg:px-8). */
   --container-pagina: 90rem;
 }

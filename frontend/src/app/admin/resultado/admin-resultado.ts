@@ -2,7 +2,7 @@ import { DecimalPipe } from '@angular/common';
 import { Component, computed, DestroyRef, effect, inject, input, signal, untracked } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
-import { ResultadoRhComponente } from '../../acompanhar/resultado-rh';
+import { ResultadoRhComponente } from './resultado-rh';
 import { problemaDe } from '../../api/diagnostico-api';
 import { buscarArquivo, compartilharArquivo, podeCompartilharArquivos, salvarBlob } from '../../compartilhado/download';
 import { prazoPorExtenso, whatsappLegivel } from '../../compartilhado/formatos';
@@ -16,7 +16,7 @@ import { EmpresaAtual } from '../empresa/empresa-atual';
 import { dadosDaApresentacao } from './dados-apresentacao';
 
 /**
- * A aba Resultado da empresa: o resultado do grupo (o mesmo que o gestor vê, com as ações) e, em
+ * A aba Resultado da empresa: o resultado do grupo, com as ações (só o painel vê: a equipe envia ao gestor) e, em
  * cima, a reunião com a diretoria: a capa de verdade, "Começar a apresentação", o PDF do painel e a
  * sua marca nas telas. A apresentação abre por cima da página (?apresentar=3: na tela 3; o "voltar"
  * fecha) e congela os números do momento em que abriu.

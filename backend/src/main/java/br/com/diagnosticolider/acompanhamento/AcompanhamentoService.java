@@ -24,7 +24,6 @@ import br.com.diagnosticolider.acompanhamento.Agenda.Acao;
 import br.com.diagnosticolider.acompanhamento.Agenda.Estado;
 import br.com.diagnosticolider.acompanhamento.EnvioAcompanhamento.Tipo;
 import br.com.diagnosticolider.acesso.QuemEsta;
-import br.com.diagnosticolider.campanha.LinksDaEmpresa;
 import br.com.diagnosticolider.compartilhado.Datas;
 import br.com.diagnosticolider.compartilhado.NaoEncontradoException;
 import br.com.diagnosticolider.compartilhado.Numeros;
@@ -45,13 +44,11 @@ import br.com.diagnosticolider.notificacao.Correio;
 import br.com.diagnosticolider.notificacao.EmailEnviado;
 import br.com.diagnosticolider.notificacao.EmailEnviadoRepository;
 import br.com.diagnosticolider.notificacao.EmailSender;
-import br.com.diagnosticolider.relatorio.RelatorioEmpresaDados;
-import br.com.diagnosticolider.relatorio.RelatorioPdfService;
 
 /**
  * Acompanhamento automático de uma empresa: o relatório de participação ao gestor todo dia útil
- * (PDF e Excel), o consolidado quando a avaliação chega ao fim e os lembretes aos líderes antes do
- * prazo. O {@link AgendadorAcompanhamento} chama {@link #processar} a cada 5 minutos; o painel usa
+ * (PDF e Excel), o aviso de encerramento quando a avaliação chega ao fim (a participação final, sem o resultado do
+ * grupo: desde 20/12/2026 a equipe envia o resultado depois, por fora) e os lembretes aos líderes antes do prazo. O {@link AgendadorAcompanhamento} chama {@link #processar} a cada 5 minutos; o painel usa
  * o resto (situação, prévia, "Enviar agora" e pausa).
  */
 @Service
@@ -71,10 +68,6 @@ public class AcompanhamentoService {
 	private final EmpresaRepository empresas;
 
 	private final ParticipacaoService participacao;
-
-	private final ResultadoDaEmpresa resultados;
-
-	private final RelatorioPdfService pdf;
 
 	private final LembreteService lembretes;
 
@@ -98,21 +91,16 @@ public class AcompanhamentoService {
 
 	private final String urlPublica;
 
-	private final LinksDaEmpresa links;
-
 	AcompanhamentoService(EmpresaRepository empresas, ParticipacaoService participacao,
-			ResultadoDaEmpresa resultados, RelatorioPdfService pdf, LembreteService lembretes,
+			LembreteService lembretes,
 			DiagnosticoRepository diagnosticos, EnvioAcompanhamentoRepository envios, EmailSender email, Correio correio,
 			EmailEnviadoRepository emailsEnviados, QuemEsta quemEsta, ITemplateEngine templates,
-			TransactionTemplate transacao, Clock clock, AppProperties propriedades, LinksDaEmpresa links) {
-		this.links = links;
+			TransactionTemplate transacao, Clock clock, AppProperties propriedades) {
 		this.correio = correio;
 		this.emailsEnviados = emailsEnviados;
 		this.quemEsta = quemEsta;
 		this.empresas = empresas;
 		this.participacao = participacao;
-		this.resultados = resultados;
-		this.pdf = pdf;
 		this.lembretes = lembretes;
 		this.diagnosticos = diagnosticos;
 		this.envios = envios;
@@ -123,7 +111,7 @@ public class AcompanhamentoService {
 		this.urlPublica = propriedades.urlPublica().replaceAll("/+$", "");
 	}
 
-	/** Resultado do "Enviar agora": o que saiu (diário ou final) ou por que não saiu. */
+	/** Resultado do "Enviar agora": o que saiu (diário ou aviso de encerramento) ou por que não saiu. */
 	public record Envio(boolean enviado, String tipo, String mensagem) {
 	}
 
@@ -160,7 +148,7 @@ public class AcompanhamentoService {
 
 	// ================================================================== painel
 
-	/** "Enviar agora": o relatório do dia, ou o final se a avaliação já chegou ao fim. */
+	/** "Enviar agora": o relatório do dia, ou o aviso de encerramento se a avaliação já chegou ao fim. */
 	public Envio enviarAgora(Long empresaId) {
 		if (!email.ativo()) {
 			throw RegraNegocioException
@@ -174,7 +162,7 @@ public class AcompanhamentoService {
 		return enviar(empresaId, estado.fim(agora), true, quemEsta.nome());
 	}
 
-	/** O e-mail que sairia agora (o final, se a avaliação já chegou ao fim), sem anexos. */
+	/** O e-mail que sairia agora (o aviso de encerramento, se a avaliação já chegou ao fim), sem anexos. */
 	public String previa(Long empresaId) {
 		Instant agora = clock.instant();
 		return render(montar(empresaId, estado(empresaId, agora).fim(agora), false, agora).modelo());
@@ -253,7 +241,7 @@ public class AcompanhamentoService {
 			});
 			log.info("Relatório {} da empresa {} enviado para {} gestor(es)", tipo, empresaId, para.size());
 			String aQuem = para.size() == 1 ? "ao gestor" : "aos " + para.size() + " gestores";
-			return new Envio(true, tipo.name(), fim ? "O relatório final foi enviado " + aQuem + "."
+			return new Envio(true, tipo.name(), fim ? "O aviso de encerramento foi enviado " + aQuem + "."
 					: "O relatório de participação foi enviado " + aQuem + ".");
 		}
 		catch (EmailSender.FalhaEnvio e) {
@@ -291,26 +279,7 @@ public class AcompanhamentoService {
 		});
 		List<EmailSender.Anexo> anexos = new ArrayList<>();
 		List<String> nomesAnexos = new ArrayList<>();
-
-		GestorEmail.Consolidado consolidado = null;
-		String aviso = null;
-		if (fim) {
-			try {
-				// O PDF anexo é o do gestor: o diagnóstico, sem as ações (o plano fica para a reunião).
-				RelatorioEmpresaDados dados = resultados.relatorio(empresaId).semAcoes();
-				consolidado = new GestorEmail.Consolidado(dados.indice().media(),
-						dados.faixaDaMedia() == null ? null : dados.faixaDaMedia().titulo(), corDaFaixa(dados.faixaDaMedia()),
-						dados.lideres());
-				if (comAnexos) {
-					anexos.add(new EmailSender.Anexo(dados.nomeArquivo(), pdf.gerar(dados)));
-				}
-				nomesAnexos.add("Relatório consolidado (PDF)");
-			}
-			catch (RegraNegocioException e) {
-				// Menos líderes que o mínimo: o consolidado identificaria alguém. Vai só a participação.
-				aviso = e.getBody().getDetail();
-			}
-		}
+		// No fim vai só a participação: o resultado do grupo (o consolidado) a equipe envia depois, por fora.
 		if (r.total() > 0) {
 			if (comAnexos) {
 				var relatorioPdf = participacao.pdf(empresaId);
@@ -344,21 +313,8 @@ public class AcompanhamentoService {
 
 		var modelo = new GestorEmail(marca.nome(), MarcaEmpresa.siglaDe(marca.nome()), marca.logo(), marca.tema(), fim,
 				t.rotulo(), t.titulo(), t.subtitulo(), t.novidade(), t.prazo(), r.total() > 0 ? placar : List.of(),
-				pendentes, outros, fim ? List.of() : r.devolvidos(), consolidado, aviso, nomesAnexos, rodape,
-				links.paginaDoRh(empresaId));
+				pendentes, outros, fim ? List.of() : r.devolvidos(), nomesAnexos, rodape);
 		return new Montado(t.assunto(), modelo, anexos, r.responderam(), r.total());
-	}
-
-	private static String corDaFaixa(RelatorioEmpresaDados.FaixaResumo faixa) {
-		if (faixa == null) {
-			return "#0F2B26";
-		}
-		return switch (faixa.codigo()) {
-			case "TRAVADA" -> "#C2364B";
-			case "PLATO" -> "#A86A00";
-			case "ASCENSAO" -> "#1F8A5B";
-			default -> "#0F2B26";
-		};
 	}
 
 	private static void parte(List<GestorEmail.Parte> placar, String rotulo, int quantidade, int total, String cor) {
@@ -393,19 +349,19 @@ public class AcompanhamentoService {
 
 	static Textos textosFinais(String empresa, ResumoParticipacao r, Instant encerraEm, boolean encerrada,
 			Instant agora) {
-		String rotulo = "Resultado final · " + DIA.format(agora.atZone(Datas.FUSO));
+		String rotulo = "Encerramento da avaliação · " + DIA.format(agora.atZone(Datas.FUSO));
 		if (r.todosResponderam() && !encerrada) {
 			String titulo = r.total() == 1 ? "O líder convidado respondeu"
 					: "Todos os %s líderes responderam".formatted(Numeros.milhar(r.total()));
-			return new Textos("%s: todos os líderes responderam. Veja o resultado".formatted(empresa), rotulo, titulo,
-					"A participação está completa. Em anexo, o resultado da " + empresa + ".", null,
+			return new Textos("%s: todos os líderes responderam".formatted(empresa), rotulo, titulo,
+					"A participação está completa. Em anexo, a participação final da " + empresa + ".", null,
 					encerraEm == null ? null : "Todos responderam antes do prazo (" + Datas.porExtenso(encerraEm, agora) + ").");
 		}
 		String titulo = r.total() == 0 ? "A avaliação terminou"
 				: "A avaliação terminou: %s de %s %s".formatted(Numeros.milhar(r.responderam()),
 						Numeros.milhar(r.total()), r.total() == 1 ? "líder respondeu" : "líderes responderam");
-		return new Textos("%s: avaliação encerrada. Veja o resultado".formatted(empresa), rotulo, titulo,
-				"Em anexo, o resultado final da " + empresa + ".", null,
+		return new Textos("%s: avaliação encerrada".formatted(empresa), rotulo, titulo,
+				"Em anexo, a participação final da " + empresa + ".", null,
 				encerraEm == null ? null : "O prazo terminou em " + Datas.porExtenso(encerraEm, agora) + ".");
 	}
 

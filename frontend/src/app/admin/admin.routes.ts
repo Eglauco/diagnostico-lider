@@ -7,15 +7,16 @@ import { EmpresaLayout } from './empresa/empresa-layout';
 
 /**
  * Os endereços antigos do Desenvolvimento (a aba de cada empresa e a do Diagnóstico Geral, até 20/12/2026) abrem a
- * tela única com a empresa já escolhida no filtro, mantendo a seção, o líder e o conteúdo abertos. Os líderes sem
- * empresa tinham o número do diagnóstico como id; na tela única, o id é o número negativo.
+ * tela única, mantendo a seção, o líder e o conteúdo abertos (sem empresa: o portal não tem mais empresa). Os líderes
+ * sem empresa tinham o número do diagnóstico como id; na tela única, o id é o número negativo. O ?empresa= de antes
+ * sai do endereço.
  */
-function paraODesenvolvimento(empresa: string, queryParams: Params, liderNegativo = false) {
+function paraODesenvolvimento(queryParams: Params, liderNegativo = false) {
   const lider = Number(queryParams['lider']);
+  const { empresa: _empresa, ...resto } = queryParams;
   return inject(Router).createUrlTree(['/administrador/desenvolvimento'], {
     queryParams: {
-      ...queryParams,
-      empresa,
+      ...resto,
       ...(liderNegativo && lider > 0 ? { lider: -lider } : {}),
     },
   });
@@ -64,11 +65,11 @@ export const ROTAS_ADMIN: Routes = [
       // Endereços antigos: a aba dos líderes sem empresa e a de cada empresa.
       {
         path: 'geral/desenvolvimento',
-        redirectTo: ({ queryParams }) => paraODesenvolvimento('0', queryParams, true),
+        redirectTo: ({ queryParams }) => paraODesenvolvimento(queryParams, true),
       },
       {
         path: 'empresas/:id/desenvolvimento',
-        redirectTo: ({ params, queryParams }) => paraODesenvolvimento(params['id'], queryParams),
+        redirectTo: ({ queryParams }) => paraODesenvolvimento(queryParams),
       },
       {
         path: 'diagnosticos/:id',

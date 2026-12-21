@@ -13,7 +13,6 @@ const CLIENTE: MarcaEmpresa = {
   tema: TEMA_PADRAO,
   logo: null,
   fundo: null,
-  capa: null,
 };
 
 /**

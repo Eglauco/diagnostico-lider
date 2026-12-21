@@ -9,6 +9,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -184,22 +185,12 @@ public class ParticipacaoService {
 	 * participação ao vivo, e o e-mail é o de quem respondeu (o que vale no Portal do Líder; o do
 	 * convite pode ser outro).
 	 */
-	/**
-	 * Um líder que respondeu: o id (o do convite; nos sem empresa, o número dele), o e-mail e o diagnóstico que vale.
-	 * empresaId e empresa: de onde veio (nulas: sem empresa); vêm só na lista de todos ({@link #responderam} com nulo).
-	 */
-	public record Respondeu(Long id, String email, br.com.diagnosticolider.diagnostico.Diagnostico diagnostico, Long empresaId,
-			String empresa) {
+	/** Um líder que respondeu: o id (na lista de todos, ver {@link #idNaListaDeTodos}), o e-mail e o diagnóstico que vale. */
+	public record Respondeu(Long id, String email, br.com.diagnosticolider.diagnostico.Diagnostico diagnostico) {
+	}
 
-		public Respondeu(Long id, String email, br.com.diagnosticolider.diagnostico.Diagnostico diagnostico) {
-			this(id, email, diagnostico, null, null);
-		}
-
-		/** O grupo do líder nas contas que pedem uma empresa: a empresa ou, sem empresa, {@link LideresSemEmpresa#GRUPO}. */
-		public long grupo() {
-			return empresaId == null ? LideresSemEmpresa.GRUPO : empresaId;
-		}
-
+	/** Um líder da lista de todos e, só para buscar a linha dele na participação, a empresa do convite (nula: individual). */
+	private record DaLista(Respondeu respondeu, Long empresaDoConvite) {
 	}
 
 	/**
@@ -210,86 +201,84 @@ public class ParticipacaoService {
 		return -numeroSemEmpresa;
 	}
 
-	/**
-	 * Quem respondeu o diagnóstico da empresa, pelo convite. Com {@link LideresSemEmpresa#GRUPO} (0), os líderes sem
-	 * empresa, cada um com o número dele no lugar do id do convite. Com nulo, todos os líderes (o Desenvolvimento do
-	 * painel): os das empresas e os sem empresa, um por e-mail, cada um com a empresa de onde veio.
-	 */
+	/** Todos os líderes do Portal do Líder (o Desenvolvimento do painel), um por e-mail, sem empresa nenhuma. */
 	@Transactional(readOnly = true)
-	public List<Respondeu> responderam(Long empresaId) {
-		if (empresaId == null) {
-			return deTodos();
-		}
-		if (empresaId == LideresSemEmpresa.GRUPO) {
-			return semEmpresa.responderam();
-		}
-		return convites.daEmpresa(empresaId).stream()
-			.filter(c -> c.status() == StatusConvite.CONCLUIDO)
-			.map(c -> new Respondeu(c.getId(), c.getDiagnostico().getRespondente().getEmail(), c.getDiagnostico()))
-			.toList();
+	public List<Respondeu> responderam() {
+		return deTodos();
 	}
 
 	/**
-	 * Todos os líderes que responderam, um por e-mail: vale o diagnóstico mais recente, como na empresa que aparece ao
-	 * lado do nome no ranking e na comunidade (quem respondeu por duas empresas fica com a última; quem depois respondeu
-	 * pelo link geral fica sem empresa). Os das empresas têm o id do convite; os sem empresa, o número com o sinal trocado.
-	 * Quem é da equipe do painel fica de fora, como nos sem empresa.
+	 * Todos os líderes do Portal do Líder, um por e-mail. Desde 20/12/2026 o portal vem do diagnóstico individual (o link
+	 * geral): vale o mais recente dele, e o número com o sinal trocado é o id. Os das empresas só entram com conta no
+	 * portal (as de antes, que continuam entrando) e sem diagnóstico individual: vale o mais recente pela empresa (quem
+	 * respondeu por duas fica com a última), com o id do convite. Quem é da equipe do painel fica de fora.
 	 */
 	private List<Respondeu> deTodos() {
-		Map<String, Respondeu> porEmail = new HashMap<>();
+		return daLista().stream().map(DaLista::respondeu).toList();
+	}
+
+	private List<DaLista> daLista() {
+		Map<String, DaLista> porEmail = new HashMap<>();
+		for (Respondeu r : semEmpresa.responderam()) {
+			maisRecente(porEmail, new DaLista(new Respondeu(idNaListaDeTodos(r.id()), r.email(), r.diagnostico()), null));
+		}
+		Map<String, DaLista> daEmpresa = new HashMap<>();
 		for (Convite c : convites.respondidosDeTodasAsEmpresas()) {
 			if (c.status() != StatusConvite.CONCLUIDO) {
 				continue;
 			}
 			var d = c.getDiagnostico();
-			Empresa e = c.getCampanha().getEmpresa();
-			maisRecente(porEmail, new Respondeu(c.getId(), d.getRespondente().getEmail(), d, e.getId(), e.getNome()));
+			maisRecente(daEmpresa, new DaLista(new Respondeu(c.getId(), d.getRespondente().getEmail(), d), c.getCampanha().getEmpresa().getId()));
 		}
-		for (Respondeu r : semEmpresa.responderam()) {
-			maisRecente(porEmail, new Respondeu(idNaListaDeTodos(r.id()), r.email(), r.diagnostico()));
-		}
+		daEmpresa.keySet().removeAll(porEmail.keySet());
+		Set<String> comConta = semEmpresa.comConta(daEmpresa.keySet());
+		daEmpresa.forEach((email, r) -> {
+			if (comConta.contains(email)) {
+				porEmail.put(email, r);
+			}
+		});
 		Set<String> daEquipe = semEmpresa.daEquipe(porEmail.keySet());
 		return porEmail.entrySet().stream()
 			.filter(e -> !daEquipe.contains(e.getKey()))
 			.map(Map.Entry::getValue)
-			.sorted(Comparator.comparing((Respondeu r) -> r.diagnostico().getConcluidoEm(), Comparator.nullsLast(Comparator.reverseOrder()))
-				.thenComparing(Respondeu::id))
+			.sorted(Comparator.comparing((DaLista l) -> l.respondeu().diagnostico().getConcluidoEm(), Comparator.nullsLast(Comparator.reverseOrder()))
+				.thenComparing(l -> l.respondeu().id()))
 			.toList();
 	}
 
-	private static void maisRecente(Map<String, Respondeu> porEmail, Respondeu r) {
-		if (r.email() == null) {
+	private static void maisRecente(Map<String, DaLista> porEmail, DaLista l) {
+		if (l.respondeu().email() == null) {
 			return;
 		}
-		porEmail.merge(r.email().strip().toLowerCase(Locale.ROOT), r, (velho, novo) -> depois(novo, velho) ? novo : velho);
+		porEmail.merge(l.respondeu().email().strip().toLowerCase(Locale.ROOT), l, (velho, novo) -> depois(novo, velho) ? novo : velho);
 	}
 
-	private static boolean depois(Respondeu a, Respondeu b) {
-		Instant x = a.diagnostico().getConcluidoEm();
-		Instant y = b.diagnostico().getConcluidoEm();
+	private static boolean depois(DaLista a, DaLista b) {
+		Instant x = a.respondeu().diagnostico().getConcluidoEm();
+		Instant y = b.respondeu().diagnostico().getConcluidoEm();
 		return x != null && (y == null || x.isAfter(y));
 	}
 
 	/**
-	 * A participação de todos os líderes que responderam (o Desenvolvimento do painel): os das empresas como na
-	 * participação de cada uma (o cargo do cadastro), os sem empresa com o cargo e a empresa que digitaram, todos no
-	 * grupo "Já responderam" e cada um com a empresa de onde veio. Os ids são os de {@link #responderam} com nulo.
+	 * A participação de todos os líderes que responderam (o Desenvolvimento do painel), todos no grupo "Já responderam",
+	 * sem empresa: os que vieram de uma empresa com a linha da participação dela (o cargo do cadastro), os do diagnóstico
+	 * individual com o cargo que descreveram. Os ids são os de {@link #responderam}.
 	 */
 	@Transactional(readOnly = true)
 	public ParticipacaoAoVivo aoVivoDeTodos() {
-		List<Respondeu> todos = deTodos();
-		Map<Long, Respondeu> porId = new HashMap<>();
-		todos.forEach(r -> porId.put(r.id(), r));
+		List<DaLista> todos = daLista();
+		Set<Long> ids = new HashSet<>();
+		todos.forEach(l -> ids.add(l.respondeu().id()));
 		List<ParticipacaoAoVivo.Lider> lideres = new ArrayList<>();
-		todos.stream().map(Respondeu::empresaId).filter(Objects::nonNull).distinct().forEach(empresaId -> aoVivo(empresaId).grupos()
+		todos.stream().map(DaLista::empresaDoConvite).filter(Objects::nonNull).distinct().forEach(empresaId -> aoVivo(empresaId).grupos()
 			.stream()
 			.flatMap(g -> g.lideres().stream())
-			.filter(l -> SituacaoParticipacao.RESPONDEU.name().equals(l.situacao()) && porId.containsKey(l.id()))
-			.forEach(l -> lideres.add(l.naListaDeTodos(l.id(), empresaId, porId.get(l.id()).empresa()))));
+			.filter(l -> SituacaoParticipacao.RESPONDEU.name().equals(l.situacao()) && ids.contains(l.id()))
+			.forEach(l -> lideres.add(l.naListaDeTodos(l.id()))));
 		for (ParticipacaoAoVivo.Lider l : semEmpresa.aoVivo().grupos().stream().flatMap(g -> g.lideres().stream()).toList()) {
 			long id = idNaListaDeTodos(l.id());
-			if (porId.containsKey(id)) {
-				lideres.add(l.naListaDeTodos(id, null, null));
+			if (ids.contains(id)) {
+				lideres.add(l.naListaDeTodos(id));
 			}
 		}
 		lideres.sort(Comparator.comparing(ParticipacaoAoVivo.Lider::respondeuEm, Comparator.nullsLast(Comparator.reverseOrder()))
@@ -310,7 +299,7 @@ public class ParticipacaoService {
 		return LideresSemEmpresa.mediasDe(deTodos());
 	}
 
-	/** A participação para a tela do RH: os grupos do PDF, com as datas de verdade. */
+	/** A participação para a tela do painel: os grupos do PDF, com as datas de verdade. */
 	@Transactional(readOnly = true)
 	public ParticipacaoAoVivo aoVivo(Long empresaId) {
 		Instant agora = clock.instant();
@@ -329,12 +318,12 @@ public class ParticipacaoService {
 			var d = c.getDiagnostico();
 			boolean comecou = d != null && l.situacao() == SituacaoParticipacao.COMECOU;
 			var nova = ConviteService.novaTentativa(c, tentativas);
-			lideres.add(new ParticipacaoAoVivo.Lider(c.getId(), l.nome(), l.cargo(), l.email(), l.whatsapp(),
+			lideres.add(new ParticipacaoAoVivo.Lider(c.getId(), l.nome(), l.cargo(), l.email(), null,
 					l.situacao().name(), l.enviadoEm(), l.envios(), l.primeiroAcessoEm(), l.ultimoAcessoEm(), l.acessos(),
 					l.respondeuEm(),
 					nova != null ? Integer.valueOf(nova.respondidas()) : comecou ? Integer.valueOf(d.perguntasRespondidas()) : null,
 					nova != null ? Integer.valueOf(nova.perguntas()) : comecou ? Integer.valueOf(d.getVersao().getPerguntas().size()) : null,
-					l.link(), l.alerta(), l.origem().name(), nova != null, null, null, null));
+					l.link(), l.alerta(), l.origem().name(), nova != null));
 		}
 		// Quem falta: em ordem alfabética. Quem respondeu: o mais recente primeiro.
 		Map<String, List<ParticipacaoAoVivo.Lider>> porSituacao = lideres.stream()
@@ -483,7 +472,7 @@ public class ParticipacaoService {
 		}
 		String cargo = c.isCargoOutro() ? PlanilhaConvites.OUTRO_CARGO : c.getCargo() == null ? null : c.getCargo().getNome();
 		Instant respondeuEm = c.getDiagnostico() == null ? null : c.getDiagnostico().getConcluidoEm();
-		return new Lider(c.getNome(), cargo, c.getEmail(), c.getWhatsapp(), situacao, c.getEnviadoEm(), c.getEnvios(),
+		return new Lider(c.getNome(), cargo, c.getEmail(), situacao, c.getEnviadoEm(), c.getEnvios(),
 				c.getPrimeiroAcessoEm(), c.getUltimoAcessoEm(), c.getAcessos(), respondeuEm,
 				situacao.pendente() ? conviteService.link(c) : null,
 				bloqueio == null || !situacao.pendente() ? null : switch (bloqueio.motivo()) {
@@ -494,7 +483,7 @@ public class ParticipacaoService {
 	}
 
 	private static Linha linha(Lider l, Instant agora) {
-		String contato = l.whatsapp() == null || l.whatsapp().isBlank() ? l.email() : l.email() + "  ·  " + l.whatsapp();
+		String contato = l.email();
 		String detalhe = switch (l.situacao()) {
 			case RESPONDEU -> l.respondeuEm() == null ? null : "Respondeu em " + Datas.porExtenso(l.respondeuEm(), agora);
 			case COMECOU -> l.ultimoAcessoEm() == null ? null

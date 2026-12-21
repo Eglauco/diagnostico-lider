@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { numero } from '../../compartilhado/formatos';
 import { aulasDe, Titulo } from '../catalogo';
 import { Icone } from '../icone';
-import { quemVeAsNotas } from './cartao-das-avaliacoes';
+import { QUEM_VE_AS_NOTAS } from './cartao-das-avaliacoes';
 import { dataDe, diaEMes, ModuloAvaliado, notaDe, textoDaNota } from './contas-da-jornada';
 import { VisaoDaJornada } from './visao-da-jornada';
 
@@ -194,7 +194,7 @@ interface Grupo {
           </details>
         </div>
       </section>
-      <p class="quem"><app-icone nome="olho" [tamanho]="16" />{{ quemVe() }}</p>
+      <p class="quem"><app-icone nome="olho" [tamanho]="16" />{{ quemVe }}</p>
     } @else if (v.erro()) {
       <div class="falha" role="alert">
         <p>Não deu para carregar as suas avaliações agora. Confira a conexão e tente de novo.</p>
@@ -229,7 +229,7 @@ export class AvaliacoesPagina {
       modulos: [...g.modulos].sort((a, b) => a.modulo.numero - b.modulo.numero),
     }));
   });
-  protected readonly quemVe = computed(() => quemVeAsNotas(this.v.empresas()));
+  protected readonly quemVe = QUEM_VE_AS_NOTAS;
 
   /** "1ª 6,0 → 7,5 → 9,0 · 3 tentativas · a última em 2/12". */
   protected textoDasTentativas(m: ModuloAvaliado): string {

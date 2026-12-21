@@ -4,7 +4,7 @@ import static br.com.diagnosticolider.comunidade.DadosDeTeste.AGORA;
 import static br.com.diagnosticolider.comunidade.DadosDeTeste.COMUNIDADE;
 import static br.com.diagnosticolider.comunidade.DadosDeTeste.equipe;
 import static br.com.diagnosticolider.comunidade.DadosDeTeste.erro;
-import static br.com.diagnosticolider.comunidade.DadosDeTeste.gestor;
+import static br.com.diagnosticolider.comunidade.DadosDeTeste.semDiagnostico;
 import static br.com.diagnosticolider.comunidade.DadosDeTeste.lider;
 import static br.com.diagnosticolider.comunidade.DadosDeTeste.membro;
 import static br.com.diagnosticolider.comunidade.DadosDeTeste.pergunta;
@@ -43,11 +43,8 @@ import br.com.diagnosticolider.comunidade.PerguntasDtos.NovaPergunta;
 import br.com.diagnosticolider.comunidade.PerguntasDtos.PerguntaAoMentor;
 import br.com.diagnosticolider.comunidade.PerguntasDtos.PerguntaNaFila;
 import br.com.diagnosticolider.conteudos.CatalogoService;
-import br.com.diagnosticolider.empresa.Empresa;
-import br.com.diagnosticolider.empresa.EmpresaRepository;
 import br.com.diagnosticolider.portal.AvisosDoPortal;
 import br.com.diagnosticolider.portal.PortalService;
-import br.com.diagnosticolider.portal.RankingDoPortal;
 
 /**
  * As perguntas ao mentor: a ordem na aula (sem nome), quem pergunta e onde, o "Eu também", a fila do painel agrupada
@@ -61,10 +58,6 @@ class PerguntasAoMentorTest {
 
 	private final ConsultasDaComunidade consultas = mock(ConsultasDaComunidade.class);
 
-	private final RankingDoPortal ranking = mock(RankingDoPortal.class);
-
-	private final EmpresaRepository empresas = mock(EmpresaRepository.class);
-
 	private final PerguntaDaAulaRepository perguntas = mock(PerguntaDaAulaRepository.class);
 
 	private final RespostaDoMentorRepository respostas = mock(RespostaDoMentorRepository.class);
@@ -77,17 +70,12 @@ class PerguntasAoMentorTest {
 
 	private final QuemDaEquipe equipe = mock(QuemDaEquipe.class);
 
-	private final PerguntasAoMentor servico = new PerguntasAoMentor(new EntradaNaComunidade(membros, consultas, ranking, RELOGIO),
+	private final PerguntasAoMentor servico = new PerguntasAoMentor(new EntradaNaComunidade(membros, consultas, RELOGIO),
 			perguntas, respostas, euTambem, catalogo, new AvisosDaComunidade(sino, consultas, RELOGIO), new NomesDasComunidades(),
 			equipe);
 
 	@BeforeEach
 	void simoneNaValeNorte() {
-		Empresa vale = mock(Empresa.class);
-		when(vale.getId()).thenReturn(12L);
-		when(vale.getNome()).thenReturn("Vale Norte");
-		when(ranking.empresaDoLider(anyString())).thenReturn(vale);
-		when(empresas.findAllById(List.of(12L))).thenReturn(List.of(vale));
 		when(membros.findById(7L)).thenReturn(Optional.of(membro(7, "simone-cardoso-ab12", COMUNIDADE, true)));
 		when(equipe.agora()).thenReturn(new QuemDaEquipe.Autor(5L, "Ana da Equipe"));
 		when(catalogo.mapa()).thenReturn(Map.of("feedback-que-move", new CatalogoService.ConteudoNoMapa("Feedback que move", "Trilha",
@@ -127,7 +115,7 @@ class PerguntasAoMentorTest {
 			assertThat(p.marquei()).isFalse();
 		});
 		verify(euTambem, never()).marcadas(anyLong(), anyCollection());
-		erro(catchThrowable(() -> servico.daAula(gestor(5), "feedback-que-move", "a12")), 403,
+		erro(catchThrowable(() -> servico.daAula(semDiagnostico(5), "feedback-que-move", "a12")), 403,
 				"A comunidade é dos líderes que fizeram o diagnóstico.");
 		erro(catchThrowable(() -> servico.daAula(lider(7, "Simone Cardoso"), "feedback-que-move", "12")), 404,
 				"Esta aula não está mais no catálogo.");

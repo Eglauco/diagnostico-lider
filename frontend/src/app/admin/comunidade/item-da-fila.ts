@@ -134,7 +134,7 @@ const LIMITE = 4000;
             <p class="texto-dado mt-1.5 text-[15.5px] leading-relaxed">{{ r.texto }}</p>
             <p class="destino">
               <app-icone nome="cadeado" [tamanho]="16" />
-              Guardada na aula, sem o nome e sem a empresa de quem perguntou
+              Guardada na aula, sem o nome de quem perguntou
             </p>
           </div>
           <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
@@ -162,7 +162,7 @@ const LIMITE = 4000;
           ></textarea>
           <ng-container [ngTemplateOutlet]="sobOCampo" />
           <p [id]="'dica-' + k" class="ajuda mt-2">
-            A resposta fica guardada na aula, sem o nome e sem a empresa de quem perguntou.
+            A resposta fica guardada na aula, sem o nome de quem perguntou.
           </p>
           @if (i.perguntas.length > 1) {
             <p class="ajuda mt-1" aria-live="polite">

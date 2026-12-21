@@ -34,8 +34,8 @@ export interface LogoEmpresa {
 export const logoPedeNome = (logo: LogoEmpresa) => logo.largura < logo.altura * 1.8;
 
 /**
- * Foto de fundo da página do RH (a entrada e o topo da página). O foco (0 a 100, da esquerda e
- * do topo) é o ponto que fica sempre à vista quando a foto é cortada.
+ * A foto da apresentação para a diretoria (no banco e na API, o "fundo" da empresa). O foco (0 a 100, da esquerda
+ * e do topo) é o ponto que fica sempre à vista quando a foto é cortada.
  */
 export interface FundoEmpresa {
   url: string;
@@ -52,17 +52,12 @@ export interface MarcaEmpresa {
   personalizada: boolean;
   tema: TemaMarca;
   logo: LogoEmpresa | null;
-  /** A foto da entrada da página do RH (em pé ou quadrada). */
+  /** A foto da apresentação para a diretoria. */
   fundo?: FundoEmpresa | null;
-  /** A imagem do topo da página do RH e da faixa da entrada no celular (deitada). */
-  capa?: FundoEmpresa | null;
 }
 
-/** A foto para a metade da entrada no computador: a da entrada, ou a do topo se não houver. */
-export const fotoDaEntrada = (m: MarcaEmpresa | null | undefined) => m?.fundo ?? m?.capa ?? null;
-
-/** A foto para o topo da página e a faixa do celular: a do topo, ou a da entrada se não houver. */
-export const fotoDoTopo = (m: MarcaEmpresa | null | undefined) => m?.capa ?? m?.fundo ?? null;
+/** A foto da capa e do resumo da apresentação (null: as telas ficam nas cores da marca). */
+export const fotoDaApresentacao = (m: MarcaEmpresa | null | undefined) => m?.fundo ?? null;
 
 /** Token do tema → variável de CSS (os nomes antigos continuam: abeto = tinta, brasa = destaque). */
 const VARIAVEIS: Partial<Record<keyof TemaMarca, string>> = {

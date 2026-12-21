@@ -14,7 +14,7 @@ import {
 
 /**
  * O mapa de quando a pessoa estuda: os dias da semana nas colunas e os blocos do dia nas linhas (os
- * mesmos do mapa que a empresa vê), um verde em cinco tons e a célula vazia com contorno. É uma
+ * mesmos do mapa do painel), um verde em cinco tons e a célula vazia com contorno. É uma
  * tabela: o leitor de tela lê dia, bloco e tempo; as setas andam pelas células e a linha de baixo diz
  * o valor da célula tocada. "Mostrar os minutos" troca as cores pelos números.
  */

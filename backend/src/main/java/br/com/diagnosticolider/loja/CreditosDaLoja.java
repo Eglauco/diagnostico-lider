@@ -13,7 +13,6 @@ import org.springframework.stereotype.Component;
 
 import br.com.diagnosticolider.compartilhado.Datas;
 import br.com.diagnosticolider.portal.ContasDosPontos;
-import br.com.diagnosticolider.portal.SaldoDeCreditos;
 
 /**
  * As contas dos créditos de uma conta: o saldo, o que entrou no mês, o ritmo por semana e o extrato.
@@ -23,7 +22,7 @@ import br.com.diagnosticolider.portal.SaldoDeCreditos;
  * depois dela): assim a soma do extrato é sempre o saldo, sem meio crédito em lugar nenhum.
  */
 @Component
-class CreditosDaLoja implements SaldoDeCreditos {
+class CreditosDaLoja {
 
 	/** Os créditos de boas-vindas, no primeiro conteúdo concluído. */
 	static final int BOAS_VINDAS = 30;
@@ -54,8 +53,7 @@ class CreditosDaLoja implements SaldoDeCreditos {
 	}
 
 	/** O saldo de agora (os créditos dos pontos mais os movimentos). */
-	@Override
-	public int saldo(Long conta) {
+	int saldo(Long conta) {
 		return contas.somaDosPontos(conta) / ContasDosPontos.PONTOS_POR_CREDITO + movimentos.soma(conta);
 	}
 

@@ -23,7 +23,6 @@ export interface CampanhaPublica {
 export interface ConvitePublico {
   nome: string;
   email: string;
-  whatsapp: string | null;
   cargo: string | null;
   campanha: CampanhaPublica;
   diagnosticoId: string | null;

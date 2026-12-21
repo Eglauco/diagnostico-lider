@@ -1,14 +1,14 @@
-import { FaixaRh, GrupoCargoRh, PainelRh, ParteFaixa, ResultadoRh } from '../../acompanhar/rh-api';
+import { FaixaRh, GrupoCargoRh, PainelRh, ParteFaixa, ResultadoRh } from '../dados-rh';
 import { FAIXAS, ORDEM_FAIXAS } from '../../compartilhado/faixas';
 import { numero, prazoPorExtenso, whatsappLegivel } from '../../compartilhado/formatos';
 import { ModoLogo } from '../../compartilhado/logo-no-escuro';
-import { fotoDaEntrada, FundoEmpresa, LogoEmpresa, MarcaEmpresa } from '../../compartilhado/tema-marca';
+import { fotoDaApresentacao, FundoEmpresa, LogoEmpresa, MarcaEmpresa } from '../../compartilhado/tema-marca';
 
 /**
  * O roteiro da apresentação para a diretoria, feita por quem administra o painel: as telas, na
  * ordem, já com o título que diz a conclusão (não só o assunto) e as notas para quem apresenta.
  * A conversa vem em capítulos (o retrato, a curva, onde trava, o que fazer), com agenda na frente
- * e encerramento no fim. Tudo sai da foto anônima do resultado (a mesma que o gestor vê, mais as
+ * e encerramento no fim. Tudo sai da foto anônima do resultado (a da aba Resultado do painel, com as
  * ações) e da participação ao vivo; nada aqui identifica um líder, mesmo o painel sabendo quem
  * respondeu.
  */
@@ -285,7 +285,7 @@ export function montarRoteiro(
 
   const final = resultado.estado === 'FINAL';
   const empresa = painel.empresa;
-  const foto = fotoDaEntrada(empresa);
+  const foto = fotoDaApresentacao(empresa);
   const faixas = emOrdem(d.faixas);
   const faixaDaMedia = faixaTela(d.faixaDaMedia);
   const naMedia = NA_FAIXA[faixaDaMedia.codigo] ?? minuscula(faixaDaMedia.titulo);

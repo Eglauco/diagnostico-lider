@@ -4,14 +4,11 @@ import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { problemaDe } from '../../api/diagnostico-api';
-import { problemaTelefone } from '../../compartilhado/entrada-telefone';
 import { numero, quando } from '../../compartilhado/formatos';
-import { tempo } from '../../acompanhar/desenvolvimento/historico-do-lider';
-import { API_ADMIN, CargoOpcao, ConviteItem, EventoConvite, PortalDoLider, SituacaoEntrega, TipoEventoConvite } from '../admin-modelos';
+import { API_ADMIN, CargoOpcao, ConviteItem, EventoConvite, SituacaoEntrega, TipoEventoConvite } from '../admin-modelos';
 import {
   CLASSE_STATUS,
   LinhaRevisao,
-  mascarar,
   OUTRO_CARGO,
   paraEnvio,
   problemas,
@@ -56,8 +53,7 @@ const TOM_ENVIO = {
 
 /**
  * A ficha do líder (aba Líderes): os dados (editáveis), o diagnóstico (situação, link pessoal para
- * suporte e o envio do convite), o Portal do Líder (acesso, estudo, créditos e pedidos), a linha do
- * tempo da auditoria (criado, enviado, abriu, confirmou ou corrigiu, concluiu) e inativar/reativar.
+ * suporte e o envio do convite), a linha do tempo da auditoria (criado, enviado, abriu, confirmou ou corrigiu, concluiu) e inativar/reativar.
  */
 @Component({
   selector: 'app-detalhe-convite',
@@ -101,11 +97,6 @@ const TOM_ENVIO = {
                   <label class="campo-rotulo" for="conv-email">E-mail</label>
                   <input id="conv-email" class="campo" type="email" inputmode="email" autocapitalize="none" spellcheck="false" [value]="e.email" [attr.aria-invalid]="erroDe('email') !== null" (input)="mudar('email', $any($event.target).value)" />
                 </div>
-                <div>
-                  <label class="campo-rotulo" for="conv-whatsapp">WhatsApp (opcional)</label>
-                  <input id="conv-whatsapp" class="campo" type="tel" inputmode="tel" placeholder="(11) 98765-4321" [value]="e.whatsapp" [attr.aria-invalid]="erroDe('whatsapp') !== null || !!erroWhatsapp()" aria-describedby="conv-whatsapp-erro" (input)="mudar('whatsapp', mascarar($event))" (blur)="whatsappTocado.set(true)" />
-                  <p id="conv-whatsapp-erro" class="mt-1 text-[14px] font-medium text-travada empty:hidden" aria-live="polite">{{ erroWhatsapp() }}</p>
-                </div>
                 @if (cargos().length) {
                   <div>
                     <label class="campo-rotulo" for="conv-cargo">Cargo</label>
@@ -131,7 +122,6 @@ const TOM_ENVIO = {
               }
             } @else {
               <dl class="mt-2 divide-y divide-linha rounded-2xl ring-1 ring-linha">
-                <div class="flex justify-between gap-4 px-4 py-3 text-[15px]"><dt class="text-abeto-2">WhatsApp</dt><dd class="text-right font-medium">{{ convite().whatsapp || '—' }}</dd></div>
                 <div class="flex justify-between gap-4 px-4 py-3 text-[15px]"><dt class="text-abeto-2">Cargo</dt><dd class="text-right font-medium">{{ convite().cargo || '—' }}</dd></div>
                 <div class="flex justify-between gap-4 px-4 py-3 text-[15px]"><dt class="text-abeto-2">Como entrou</dt><dd class="text-right font-medium">{{ ROTULO_ORIGEM[convite().origem] }}</dd></div>
               </dl>
@@ -177,40 +167,6 @@ const TOM_ENVIO = {
                   </div>
                 }
               </div>
-            }
-          </section>
-
-          <section aria-labelledby="convite-portal">
-            <h3 id="convite-portal" class="text-[15px] font-semibold">Portal do Líder</h3>
-            @if (portal() === undefined) {
-              <div class="mt-2 h-24 animate-pulse rounded-2xl bg-nevoa-2" aria-hidden="true"></div>
-            } @else if (portal(); as p) {
-              <dl class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3">
-                <div class="rounded-2xl bg-nevoa-2 px-3.5 py-3"><dt class="text-[12.5px] font-semibold text-abeto-2">Último acesso</dt><dd class="mt-1 text-[15px] font-semibold">{{ quando(p.ultimoAcesso ?? p.desde) }}</dd></div>
-                <div class="rounded-2xl bg-nevoa-2 px-3.5 py-3"><dt class="text-[12.5px] font-semibold text-abeto-2">Tempo de estudo</dt><dd class="mt-1 text-[15px] font-semibold">{{ tempoDeEstudo(p.segundos) }}</dd></div>
-                <div class="rounded-2xl bg-nevoa-2 px-3.5 py-3"><dt class="text-[12.5px] font-semibold text-abeto-2">Conteúdos concluídos</dt><dd class="mt-1 text-[15px] font-semibold tabular-nums">{{ numero(p.concluidos) }}</dd></div>
-                <div class="rounded-2xl bg-nevoa-2 px-3.5 py-3"><dt class="text-[12.5px] font-semibold text-abeto-2">Certificados</dt><dd class="mt-1 text-[15px] font-semibold tabular-nums">{{ numero(p.certificados) }}</dd></div>
-                <div class="rounded-2xl bg-nevoa-2 px-3.5 py-3"><dt class="text-[12.5px] font-semibold text-abeto-2">Créditos para usar</dt><dd class="mt-1 text-[15px] font-semibold tabular-nums">{{ numero(p.creditos) }}</dd></div>
-                <div class="rounded-2xl bg-nevoa-2 px-3.5 py-3"><dt class="text-[12.5px] font-semibold text-abeto-2">Pedidos na Loja</dt><dd class="mt-1 text-[15px] font-semibold tabular-nums">{{ numero(p.pedidos) }}</dd></div>
-              </dl>
-              <div class="mt-1 flex flex-wrap items-center justify-between gap-x-4">
-                <p class="py-2 text-[13px] text-abeto-2">Acesso criado {{ quando(p.desde).toLowerCase() }}.</p>
-                @if (empresaId(); as empresa) {
-                  <a routerLink="/administrador/desenvolvimento" [queryParams]="{ empresa, lider: convite().id }" class="inline-flex min-h-12 items-center gap-1 text-[15px] font-semibold text-abeto hover:underline lg:min-h-11">
-                    Ver o desenvolvimento <span aria-hidden="true">→</span>
-                  </a>
-                }
-              </div>
-            } @else {
-              <p class="mt-1 text-[14px] text-abeto-2">
-                @if (convite().status === 'CONCLUIDO') {
-                  Ainda não criou o acesso ao Portal do Líder. Quando criar, o uso aparece aqui: último acesso, conteúdos, certificados, créditos e pedidos na Loja.
-                } @else if (inativo()) {
-                  Sem acesso ao Portal do Líder.
-                } @else {
-                  O Portal do Líder abre depois que o diagnóstico é concluído.
-                }
-              </p>
             }
           </section>
 
@@ -284,10 +240,6 @@ export class DetalheConvite {
   private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogo');
 
   readonly convite = input.required<ConviteItem>();
-  /** A empresa, para o atalho "Ver o desenvolvimento" (a ficha do líder no Desenvolvimento do painel, filtrado nela). */
-  readonly empresaId = input<string>();
-  /** O líder no Portal do Líder: undefined enquanto carrega, null sem conta. */
-  readonly portal = input<PortalDoLider | null | undefined>(undefined);
   readonly cargos = input<CargoOpcao[]>([]);
   /** O servidor envia e-mail de verdade (fora do modo log). */
   readonly emailAtivo = input(true);
@@ -303,10 +255,6 @@ export class DetalheConvite {
   protected readonly ROTULO_ORIGEM = ROTULO_ORIGEM;
   protected readonly ultimaAtividade = ultimaAtividade;
   protected readonly tomDaAtividade = tomDaAtividade;
-  protected tempoDeEstudo(segundos: number): string {
-    return segundos < 60 ? (segundos ? 'menos de 1 min' : '0 min') : tempo(segundos / 60);
-  }
-  protected readonly mascarar = mascarar;
   protected readonly ENTREGA = ENTREGA;
   protected readonly eventos = httpResource<EventoConvite[]>(() => `${API_ADMIN}/convites/${this.convite().id}/eventos`);
   protected readonly rotulo = computed(() => ROTULO_STATUS[this.convite().status]);
@@ -315,13 +263,6 @@ export class DetalheConvite {
   protected readonly editando = signal<LinhaRevisao | null>(null);
   protected readonly salvando = signal(false);
   protected readonly erroEdicao = signal<string | null>(null);
-  protected readonly whatsappTocado = signal(false);
-  /** Erro do WhatsApp embaixo do campo: ao sair dele, ou já no meio quando é certeza (DDD, 9). */
-  protected readonly erroWhatsapp = computed(() => {
-    const e = this.editando();
-    if (!e || this.erroEdicao()) return null;
-    return problemaTelefone(e.whatsapp, !this.whatsappTocado());
-  });
   protected readonly copiado = signal(false);
   protected readonly confirmandoInativacao = signal(false);
   protected readonly inativo = computed(() => this.convite().status === 'INATIVO');
@@ -368,13 +309,11 @@ export class DetalheConvite {
   protected editar() {
     const c = this.convite();
     this.erroEdicao.set(null);
-    this.whatsappTocado.set(false);
     this.editando.set({
       chave: `c${c.id}`,
       linha: 0,
       nome: c.nome,
       email: c.email,
-      whatsapp: c.whatsapp ?? '',
       cargo: c.cargoOutro ? OUTRO_CARGO : c.cargoId !== null ? String(c.cargoId) : '',
       cargoTexto: '',
       sugestaoCargoId: null,
@@ -384,7 +323,7 @@ export class DetalheConvite {
     setTimeout(() => document.getElementById('conv-nome')?.focus(), 0);
   }
 
-  protected mudar(campo: 'nome' | 'email' | 'whatsapp' | 'cargo', valor: string) {
+  protected mudar(campo: 'nome' | 'email' | 'cargo', valor: string) {
     this.editando.update((e) => (e ? { ...e, [campo]: valor } : e));
     this.erroEdicao.set(null);
   }

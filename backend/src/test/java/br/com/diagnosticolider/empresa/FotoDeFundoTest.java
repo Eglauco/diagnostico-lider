@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
 
-/** As fotos da página do RH (entrada e topo): versões (o endereço muda a cada troca) e o ponto de foco. */
+/** A foto da apresentação: versões (o endereço muda a cada troca) e o ponto de foco. */
 class FotoDeFundoTest {
 
 	@Test
@@ -39,18 +39,8 @@ class FotoDeFundoTest {
 	}
 
 	@Test
-	void aEntradaEOTopoSaoFotosSeparadas() {
-		Empresa empresa = new Empresa("Construtora");
-		empresa.getCapa().trocar(2400, 800, 50, 30);
-
-		assertThat(empresa.getCapa().existe()).isTrue();
-		assertThat(empresa.getFundo().existe()).isFalse();
-	}
-
-	@Test
-	void oCaminhoNoBucketTemOTipoEAVersao() {
-		assertThat(FotoDeFundoService.caminho(FotoDeFundoService.Tipo.FUNDO, 5L, 3)).isEqualTo("empresas/5/fundo-v3.jpg");
-		assertThat(FotoDeFundoService.caminho(FotoDeFundoService.Tipo.CAPA, 5L, 1)).isEqualTo("empresas/5/capa-v1.jpg");
+	void oCaminhoNoBucketTemAVersao() {
+		assertThat(FotoDeFundoService.caminho(5L, 3)).isEqualTo("empresas/5/fundo-v3.jpg");
 	}
 
 }

@@ -9,10 +9,8 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.UUID;
 
 import org.springframework.stereotype.Service;
@@ -27,8 +25,8 @@ import br.com.diagnosticolider.portal.UsoNoPortal.UsoDaConta;
  * A Minha jornada do Portal do Líder: o que a própria pessoa fez no portal, para ela ver o mesmo que a
  * empresa vê (e um pouco mais). As horas assistidas e as visitas (até {@value #DIAS} dias, no formato do
  * histórico do painel de cada líder), as notas das avaliações dos módulos (só as notas, nunca as
- * respostas), os diagnósticos concluídos (o mais recente com as dimensões, para a curva, e os de antes
- * para a evolução), as indicações do gestor com a data e as empresas que acompanham o uso. Só da conta
+ * respostas), os diagnósticos individuais concluídos (o mais recente com as dimensões, para a curva, e os de
+ * antes para a evolução; o da empresa não entra no portal desde 20/12/2026) e as indicações com a data. Só da conta
  * conectada: a rota não recebe id de ninguém.
  */
 @Service
@@ -46,12 +44,11 @@ public class JornadaDoLider {
 	 * hora em Brasília, segundos assistidos, 1 no celular ou 0 no computador, índice do conteúdo].
 	 * visitas: [dias atrás, hora em que começou, duração em segundos, segundos assistidos nela, 1 no
 	 * celular ou 0 no computador]. notas: as tentativas das avaliações, da mais antiga para a mais nova.
-	 * diagnostico: o mais recente (nulo: ainda não fez). medidas: os diagnósticos, do mais antigo para o
-	 * mais novo. empresas: as que acompanham o uso (as dos diagnósticos respondidos pelo link delas).
+	 * diagnostico: o individual mais recente (nulo: ainda não fez). medidas: os diagnósticos individuais, do mais
+	 * antigo para o mais novo.
 	 */
 	record Jornada(LocalDate hoje, Instant desde, List<String> conteudos, List<int[]> horas, List<int[]> visitas,
-			List<Nota> notas, DiagnosticoDaJornada diagnostico, List<Medida> medidas, List<Indicacao> indicacoes,
-			List<String> empresas) {
+			List<Nota> notas, DiagnosticoDaJornada diagnostico, List<Medida> medidas, List<Indicacao> indicacoes) {
 	}
 
 	/** Uma tentativa: o conteúdo (slug), o módulo, o número dela no módulo, quando terminou, a nota e o tempo (s). */
@@ -121,7 +118,7 @@ public class JornadaDoLider {
 					(int) Math.clamp(Duration.between(t.iniciadaEm(), t.terminadaEm()).toSeconds(), 0, MAXIMO_DA_TENTATIVA)))
 			.toList();
 
-		List<Diagnostico> feitos = diagnosticos.concluidosDoEmail(email);
+		List<Diagnostico> feitos = diagnosticos.concluidosDoEmail(email).stream().filter(d -> d.getEmpresa() == null).toList();
 		List<Diagnostico> valem = feitos.stream().filter(d -> d.getSubstituidoPor() == null).toList();
 		Diagnostico ultimo = valem.isEmpty() ? (feitos.isEmpty() ? null : feitos.getFirst()) : valem.getFirst();
 		List<Medida> medidas = valem.stream()
@@ -129,12 +126,10 @@ public class JornadaDoLider {
 			.sorted(Comparator.comparing(Diagnostico::getConcluidoEm))
 			.map(d -> new Medida(d.getConcluidoEm(), d.getPontuacao(), d.getFaixa().getCodigo()))
 			.toList();
-		LinkedHashSet<String> empresas = new LinkedHashSet<>();
-		feitos.stream().map(Diagnostico::getEmpresa).filter(Objects::nonNull).forEach(e -> empresas.add(e.getNome()));
 
 		List<Indicacao> indicadas = indicacoes.doEmail(email).stream().map(i -> new Indicacao(i.conteudo(), i.em())).toList();
 		return new Jornada(hoje, u == null ? null : u.contaDesde(), List.copyOf(indices.keySet()), horas, visitas, notas,
-				diagnosticoDe(ultimo), medidas, indicadas, List.copyOf(empresas));
+				diagnosticoDe(ultimo), medidas, indicadas);
 	}
 
 	private static DiagnosticoDaJornada diagnosticoDe(Diagnostico d) {

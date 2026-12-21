@@ -44,13 +44,10 @@ import br.com.diagnosticolider.comunidade.ModeracaoDtos.Denunciar;
 import br.com.diagnosticolider.comunidade.ModeracaoDtos.Moderacao;
 import br.com.diagnosticolider.comunidade.ModeracaoDtos.Plantao;
 import br.com.diagnosticolider.conteudos.CatalogoService;
-import br.com.diagnosticolider.empresa.Empresa;
-import br.com.diagnosticolider.empresa.EmpresaRepository;
 import br.com.diagnosticolider.portal.AvisosDoPortal;
 import br.com.diagnosticolider.portal.CertificadosDoPortal;
 import br.com.diagnosticolider.portal.PerfilDoPortal;
 import br.com.diagnosticolider.portal.PortalService;
-import br.com.diagnosticolider.portal.RankingDoPortal;
 
 /**
  * As denúncias: some na hora para quem denunciou (e para todos nos motivos graves, com o e-mail ao plantão), várias
@@ -64,10 +61,6 @@ class ModeracaoDaComunidadeTest {
 	private final MembroDaComunidadeRepository membros = mock(MembroDaComunidadeRepository.class);
 
 	private final ConsultasDaComunidade consultas = mock(ConsultasDaComunidade.class);
-
-	private final RankingDoPortal ranking = mock(RankingDoPortal.class);
-
-	private final EmpresaRepository empresas = mock(EmpresaRepository.class);
 
 	private final ConsultasDaModeracao sql = mock(ConsultasDaModeracao.class);
 
@@ -91,7 +84,7 @@ class ModeracaoDaComunidadeTest {
 
 	private final CatalogoService catalogo = mock(CatalogoService.class);
 
-	private final EntradaNaComunidade entrada = new EntradaNaComunidade(membros, consultas, ranking, RELOGIO);
+	private final EntradaNaComunidade entrada = new EntradaNaComunidade(membros, consultas, RELOGIO);
 
 	private final ModeracaoDaComunidade moderacao = new ModeracaoDaComunidade(entrada, consultas, sql, denuncias, contestacoes, plantoes,
 			posts, respostas, membros, catalogo, avisos, plantao, new NomesDasComunidades(), equipe, usuarios);
@@ -100,11 +93,6 @@ class ModeracaoDaComunidadeTest {
 
 	@BeforeEach
 	void simoneNaValeNorte() {
-		Empresa vale = mock(Empresa.class);
-		when(vale.getId()).thenReturn(12L);
-		when(vale.getNome()).thenReturn("Vale Norte");
-		when(ranking.empresaDoLider(anyString())).thenReturn(vale);
-		when(empresas.findAllById(List.of(12L))).thenReturn(List.of(vale));
 		when(membros.findById(7L)).thenReturn(Optional.of(membro(7, "simone-cardoso-ab12", COMUNIDADE, true)));
 		when(equipe.agora()).thenReturn(new QuemDaEquipe.Autor(5L, "Ana da Equipe"));
 	}
@@ -248,7 +236,7 @@ class ModeracaoDaComunidadeTest {
 		juliana.salvarPerfil("Coordenadora de logística", "", "[]", "[]", null, false, "", AGORA);
 		when(membros.findByCodigo("juliana-rocha-k3f9")).thenReturn(Optional.of(juliana));
 		when(consultas.cartoes(List.of(8L)))
-			.thenReturn(Map.of(8L, new ConsultasDaComunidade.Cartao(8L, "juliana-rocha-k3f9", "Juliana Rocha", "", null, null, null)));
+			.thenReturn(Map.of(8L, new ConsultasDaComunidade.Cartao(8L, "juliana-rocha-k3f9", "Juliana Rocha", "", null, null)));
 		when(sql.ocultarPara(7L, "PERFIL", 8L, AGORA)).thenReturn(true);
 		when(sql.abrirDenuncia("PERFIL", 8L, COMUNIDADE, 8L, MotivoDaDenuncia.FALSO, "Juliana Rocha · Coordenadora de logística", AGORA))
 			.thenReturn(92L);
@@ -284,7 +272,7 @@ class ModeracaoDaComunidadeTest {
 		when(membros.findByCodigo("bruno-carvalho-a1b2")).thenReturn(Optional.of(bruno));
 		when(membros.findById(9L)).thenReturn(Optional.of(bruno));
 		when(consultas.cartoes(any()))
-			.thenReturn(Map.of(9L, new ConsultasDaComunidade.Cartao(9L, "bruno-carvalho-a1b2", "Bruno Carvalho", "", null, null, null)));
+			.thenReturn(Map.of(9L, new ConsultasDaComunidade.Cartao(9L, "bruno-carvalho-a1b2", "Bruno Carvalho", "", null, null)));
 		erro(catchThrowable(() -> perfis.perfil(simone, null, "bruno-carvalho-a1b2")), 404, "Este líder não está nesta comunidade.");
 		assertThat(perfis.perfil(lider(9, "Bruno Carvalho"), null, "bruno-carvalho-a1b2").membro().codigo()).isEqualTo("bruno-carvalho-a1b2");
 
@@ -482,7 +470,7 @@ class ModeracaoDaComunidadeTest {
 		when(posts.findAllById(any())).thenReturn(List.of(post, conversa(32, 8L, 9)));
 		when(catalogo.mapa()).thenReturn(Map.of("delegar-sem-medo", new CatalogoService.ConteudoNoMapa("Delegar sem medo", "Trilha", List.of())));
 		when(consultas.cartoes(List.of(8L, 9L))).thenReturn(Map.of(8L, new ConsultasDaComunidade.Cartao(8L, "juliana-rocha-k3f9", "Juliana Rocha",
-				"", null, null, null), 9L, new ConsultasDaComunidade.Cartao(9L, "bruno-carvalho-a1b2", "Bruno Carvalho", "", null, null, null)));
+				"", null, null), 9L, new ConsultasDaComunidade.Cartao(9L, "bruno-carvalho-a1b2", "Bruno Carvalho", "", null, null)));
 		when(sql.notas(List.of(90L, 91L))).thenReturn(Map.of(91L, List.of("Expôs um colega pelo nome.")));
 
 		List<DenunciaNoPainel> lista = moderacao.denuncias(null);

@@ -7,8 +7,8 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * As regras fixas da Comunidade, uma só para os líderes de todas as empresas e os que vieram sem empresa (desde
- * 19/12/2026): a chave, o título, os combinados, os limites de cada campo, a cor de cada líder e o endereço do perfil.
+ * As regras fixas da Comunidade, uma só para todos os líderes do portal (desde 19/12/2026), sem empresa (desde
+ * 20/12/2026): a chave, o título, os combinados, os limites de cada campo, a cor de cada líder e o endereço do perfil.
  */
 final class RegrasDaComunidade {
 
@@ -124,10 +124,10 @@ final class RegrasDaComunidade {
 	static final String TITULO = "Comunidade do Portal do Líder";
 
 	/**
-	 * Quem lê o que se escreve aqui, na linha de baixo do título: os líderes de todas as empresas, os que vieram sem
-	 * empresa e a equipe do painel, que lê para cuidar das regras e das denúncias (só leitura). Nenhuma empresa lê.
+	 * Quem lê o que se escreve aqui, na linha de baixo do título: os líderes do portal e a equipe do painel, que lê para
+	 * cuidar das regras e das denúncias (só leitura). Nenhuma empresa lê.
 	 */
-	static final String QUEM_LE = "Líderes de várias empresas, os que vieram sem empresa e a equipe que cuida da comunidade leem o que se escreve aqui. Nenhuma empresa lê.";
+	static final String QUEM_LE = "Os líderes do Portal do Líder e a equipe que cuida da comunidade leem o que se escreve aqui. Nenhuma empresa lê.";
 
 	/** O número só a partir de 5 (nulo abaixo disso). */
 	static Integer contagem(long n) {

@@ -33,9 +33,9 @@ import br.com.diagnosticolider.compartilhado.Datas;
 class PlanilhaDaLoja {
 
 	private static final String[] COLUNAS = { "Pedido", "Feito em", "Item", "Créditos", "Situação", "Etapa", "Líder", "E-mail",
-			"Empresa", "Escolha", "Quem recebe", "CEP", "Rua", "Número", "Complemento", "Bairro", "Cidade", "UF", "Rastreio" };
+			"Escolha", "Quem recebe", "CEP", "Rua", "Número", "Complemento", "Bairro", "Cidade", "UF", "Rastreio" };
 
-	private static final int[] LARGURAS = { 9, 17, 34, 10, 14, 16, 28, 30, 24, 40, 26, 11, 30, 9, 18, 18, 20, 5, 16 };
+	private static final int[] LARGURAS = { 9, 17, 34, 10, 14, 16, 28, 30, 40, 26, 11, 30, 9, 18, 18, 20, 5, 16 };
 
 	private final LojaDoPainel painel;
 
@@ -50,8 +50,8 @@ class PlanilhaDaLoja {
 	}
 
 	@Transactional(readOnly = true)
-	public byte[] gerar(String situacao, String busca, Long item, Long empresa) {
-		List<LojaDtos.PedidoNaFila> fila = painel.fila(situacao, busca, item, empresa);
+	public byte[] gerar(String situacao, String busca, Long item) {
+		List<LojaDtos.PedidoNaFila> fila = painel.fila(situacao, busca, item);
 		Map<Long, PedidoDaLoja> porId = pedidos.findAllById(fila.stream().map(f -> Long.valueOf(f.numero())).toList())
 			.stream()
 			.collect(Collectors.toMap(PedidoDaLoja::getId, Function.identity()));
@@ -96,17 +96,16 @@ class PlanilhaDaLoja {
 				r.createCell(5).setCellValue(f.etapas().get(Math.min(f.etapa(), f.etapas().size() - 1)));
 				r.createCell(6).setCellValue(f.lider());
 				r.createCell(7).setCellValue(texto(f.email()));
-				r.createCell(8).setCellValue(f.empresa() == null ? "Sem empresa" : f.empresa());
-				r.createCell(9).setCellValue(texto(f.escolha()));
-				r.createCell(10).setCellValue(e == null ? "" : texto(e.nome()));
-				r.createCell(11).setCellValue(e == null ? "" : texto(e.cep()));
-				r.createCell(12).setCellValue(e == null ? "" : texto(e.rua()));
-				r.createCell(13).setCellValue(e == null ? "" : texto(e.numero()));
-				r.createCell(14).setCellValue(e == null ? "" : texto(e.complemento()));
-				r.createCell(15).setCellValue(e == null ? "" : texto(e.bairro()));
-				r.createCell(16).setCellValue(e == null ? texto(p == null ? null : p.getEnderecoCidade()) : texto(e.cidade()));
-				r.createCell(17).setCellValue(e == null ? texto(p == null ? null : p.getEnderecoUf()) : texto(e.uf()));
-				r.createCell(18).setCellValue(texto(f.rastreio()));
+				r.createCell(8).setCellValue(texto(f.escolha()));
+				r.createCell(9).setCellValue(e == null ? "" : texto(e.nome()));
+				r.createCell(10).setCellValue(e == null ? "" : texto(e.cep()));
+				r.createCell(11).setCellValue(e == null ? "" : texto(e.rua()));
+				r.createCell(12).setCellValue(e == null ? "" : texto(e.numero()));
+				r.createCell(13).setCellValue(e == null ? "" : texto(e.complemento()));
+				r.createCell(14).setCellValue(e == null ? "" : texto(e.bairro()));
+				r.createCell(15).setCellValue(e == null ? texto(p == null ? null : p.getEnderecoCidade()) : texto(e.cidade()));
+				r.createCell(16).setCellValue(e == null ? texto(p == null ? null : p.getEnderecoUf()) : texto(e.uf()));
+				r.createCell(17).setCellValue(texto(f.rastreio()));
 			}
 			if (!fila.isEmpty()) {
 				aba.setAutoFilter(new CellRangeAddress(2, linha - 1, 0, COLUNAS.length - 1));

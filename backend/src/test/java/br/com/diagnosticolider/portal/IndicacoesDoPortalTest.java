@@ -27,9 +27,9 @@ class IndicacoesDoPortalTest {
 
 	@Test
 	void indicaPeloEmailComoAContaGuardaSemRepetir() {
-		when(repositorio.findByEmpresaIdAndEmailAndConteudo(any(), any(), any())).thenReturn(Optional.empty());
+		when(repositorio.findByEmailAndConteudo(any(), any())).thenReturn(Optional.empty());
 
-		indicacoes.indicar(3L, List.of(" Ana@ValeNorte.example", "ana@valenorte.example", " "), "visibilidade",
+		indicacoes.indicar(List.of(" Ana@ValeNorte.example", "ana@valenorte.example", " "), "visibilidade",
 				"gestor@valenorte.example");
 
 		ArgumentCaptor<IndicacaoPortal> nova = ArgumentCaptor.forClass(IndicacaoPortal.class);
@@ -41,12 +41,12 @@ class IndicacoesDoPortalTest {
 
 	@Test
 	void indicarDeNovoTrazAIndicacaoParaAFrente() {
-		IndicacaoPortal antiga = new IndicacaoPortal(3L, "ana@valenorte.example", "visibilidade", "rh@valenorte.example",
+		IndicacaoPortal antiga = new IndicacaoPortal("ana@valenorte.example", "visibilidade", "rh@valenorte.example",
 				AGORA.minusSeconds(86_400 * 10L));
-		when(repositorio.findByEmpresaIdAndEmailAndConteudo(3L, "ana@valenorte.example", "visibilidade"))
+		when(repositorio.findByEmailAndConteudo("ana@valenorte.example", "visibilidade"))
 			.thenReturn(Optional.of(antiga));
 
-		indicacoes.indicar(3L, List.of("ana@valenorte.example"), "visibilidade", "gestor@valenorte.example");
+		indicacoes.indicar(List.of("ana@valenorte.example"), "visibilidade", "gestor@valenorte.example");
 
 		assertThat(antiga.getIndicadaEm()).isEqualTo(AGORA);
 		verify(repositorio, never()).save(any());
@@ -55,39 +55,23 @@ class IndicacoesDoPortalTest {
 	@Test
 	void oLiderVeCadaConteudoUmaVezOMaisRecentePrimeiro() {
 		when(repositorio.findByEmailOrderByIndicadaEmDesc("ana@valenorte.example")).thenReturn(List.of(
-				new IndicacaoPortal(3L, "ana@valenorte.example", "conversas", "g", AGORA),
-				new IndicacaoPortal(4L, "ana@valenorte.example", "visibilidade", "g", AGORA.minusSeconds(60)),
-				new IndicacaoPortal(5L, "ana@valenorte.example", "conversas", "g", AGORA.minusSeconds(120))));
+				new IndicacaoPortal("ana@valenorte.example", "conversas", "g", AGORA),
+				new IndicacaoPortal("ana@valenorte.example", "visibilidade", "g", AGORA.minusSeconds(60)),
+				new IndicacaoPortal("ana@valenorte.example", "conversas", "g", AGORA.minusSeconds(120))));
 
 		assertThat(indicacoes.conteudosDoEmail(" ANA@valenorte.example ")).containsExactly("conversas", "visibilidade");
 		assertThat(indicacoes.conteudosDoEmail(" ")).isEmpty();
 	}
 
 	@Test
-	void oPainelIndicaAosLideresSemEmpresaComAEmpresaNula() {
-		when(repositorio.findByEmpresaIdIsNullAndEmailAndConteudo(any(), any())).thenReturn(Optional.empty());
+	void oPainelLeTodasETiraPeloEmail() {
+		when(repositorio.findAll()).thenReturn(List.of(
+				new IndicacaoPortal("rita@exemplo.example", "conversas", "equipe@exemplo.example", AGORA)));
 
-		indicacoes.indicar(IndicacoesDoPortal.SEM_EMPRESA, List.of(" Rita@Exemplo.example"), "visibilidade", "equipe@exemplo.example");
+		assertThat(indicacoes.deTodos()).extracting(IndicacoesDoPortal.Indicada::conteudo).containsExactly("conversas");
+		indicacoes.tirar(" Rita@exemplo.example", "conversas");
 
-		ArgumentCaptor<IndicacaoPortal> nova = ArgumentCaptor.forClass(IndicacaoPortal.class);
-		verify(repositorio).save(nova.capture());
-		assertThat(nova.getValue().getEmpresaId()).isNull();
-		assertThat(nova.getValue().getEmail()).isEqualTo("rita@exemplo.example");
-		verify(repositorio, never()).findByEmpresaIdAndEmailAndConteudo(any(), any(), any());
-	}
-
-	@Test
-	void osLideresSemEmpresaLeemETiramSoAsIndicacoesSemEmpresa() {
-		when(repositorio.findByEmpresaIdIsNull()).thenReturn(List.of(
-				new IndicacaoPortal(null, "rita@exemplo.example", "conversas", "equipe@exemplo.example", AGORA)));
-
-		assertThat(indicacoes.daEmpresa(IndicacoesDoPortal.SEM_EMPRESA)).extracting(IndicacoesDoPortal.Indicada::conteudo)
-			.containsExactly("conversas");
-		indicacoes.tirar(IndicacoesDoPortal.SEM_EMPRESA, " Rita@exemplo.example", "conversas");
-
-		verify(repositorio).deleteByEmpresaIdIsNullAndEmailAndConteudo("rita@exemplo.example", "conversas");
-		verify(repositorio, never()).findByEmpresaId(any());
-		verify(repositorio, never()).deleteByEmpresaIdAndEmailAndConteudo(any(), any(), any());
+		verify(repositorio).deleteByEmailAndConteudo("rita@exemplo.example", "conversas");
 	}
 
 }

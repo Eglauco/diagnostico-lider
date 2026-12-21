@@ -84,9 +84,9 @@ public class LogomarcaService {
 		return new MarcaEmpresa.Logo(url, empresa.getLogoLargura(), empresa.getLogoAltura());
 	}
 
-	/** Nome, paleta, logo e foto de fundo da empresa, para as telas (null no link geral). */
+	/** Nome, paleta, logo e a foto da apresentação da empresa, para as telas (null no link geral). */
 	public MarcaEmpresa marca(Empresa empresa) {
-		return empresa == null ? null : MarcaEmpresa.de(empresa, logo(empresa), fundos.fundo(empresa), fundos.capa(empresa));
+		return empresa == null ? null : MarcaEmpresa.de(empresa, logo(empresa), fundos.fundo(empresa));
 	}
 
 	/**

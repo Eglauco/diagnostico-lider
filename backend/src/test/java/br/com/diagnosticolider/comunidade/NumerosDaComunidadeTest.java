@@ -2,7 +2,6 @@ package br.com.diagnosticolider.comunidade;
 
 import static br.com.diagnosticolider.comunidade.DadosDeTeste.AGORA;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -18,15 +17,13 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
-import br.com.diagnosticolider.comunidade.NumerosDaComunidade.ComunidadeDaEmpresa;
+import br.com.diagnosticolider.comunidade.NumerosDaComunidade.ComunidadeDeTodos;
 import br.com.diagnosticolider.comunidade.NumerosDaComunidade.ConteudoConversado;
 import br.com.diagnosticolider.comunidade.NumerosDaComunidade.Mes;
-import br.com.diagnosticolider.compartilhado.NaoEncontradoException;
 import br.com.diagnosticolider.conteudos.CatalogoService;
-import br.com.diagnosticolider.empresa.EmpresaRepository;
 
 /**
- * Os números dos líderes de uma empresa na comunidade de todos (a aba Desenvolvimento do painel): o mês de Brasília, só a
+ * Os números de todos os líderes na comunidade (a aba Desenvolvimento do painel): o mês de Brasília, só a
  * partir de 5 e os conteúdos mais conversados.
  */
 class NumerosDaComunidadeTest {
@@ -38,10 +35,7 @@ class NumerosDaComunidadeTest {
 
 	private final CatalogoService catalogo = mock(CatalogoService.class);
 
-	private final EmpresaRepository empresas = mock(EmpresaRepository.class);
-
-	private final NumerosDaComunidade numerosDaComunidade = new NumerosDaComunidade(numeros, catalogo, empresas,
-			Clock.fixed(AGORA, ZoneOffset.UTC));
+	private final NumerosDaComunidade numerosDaComunidade = new NumerosDaComunidade(numeros, catalogo, Clock.fixed(AGORA, ZoneOffset.UTC));
 
 	@Test
 	void oMesVaiDoDia1AMeiaNoiteDeBrasiliaAteAgora() {
@@ -56,12 +50,11 @@ class NumerosDaComunidadeTest {
 	}
 
 	@Test
-	void cadaNumeroSoAPartirDe5ESoNoMesDosLideresDaEmpresa() {
-		when(empresas.existsById(12L)).thenReturn(true);
-		when(numeros.lideres(12L)).thenReturn(5L);
-		when(numeros.ativos(12L, DEZEMBRO, AGORA)).thenReturn(4L);
-		when(numeros.conversas(12L, DEZEMBRO, AGORA)).thenReturn(new long[] { 12, 4 });
-		when(numeros.perguntas(12L, DEZEMBRO, AGORA)).thenReturn(new long[] { 5, 3 });
+	void cadaNumeroSoAPartirDe5ESoNoMes() {
+		when(numeros.lideres()).thenReturn(5L);
+		when(numeros.ativos(DEZEMBRO, AGORA)).thenReturn(4L);
+		when(numeros.conversas(DEZEMBRO, AGORA)).thenReturn(new long[] { 12, 4 });
+		when(numeros.perguntas(DEZEMBRO, AGORA)).thenReturn(new long[] { 5, 3 });
 		Map<String, Long> porConteudo = new LinkedHashMap<>();
 		porConteudo.put("reunioes-que-rendem", 9L);
 		porConteudo.put("feedback-que-move", 7L);
@@ -69,14 +62,14 @@ class NumerosDaComunidadeTest {
 		porConteudo.put("delegar-sem-medo", 5L);
 		porConteudo.put("a-curva-da-carreira", 5L);
 		porConteudo.put("conversas-dificeis", 5L);
-		when(numeros.conversasPorConteudo(12L, DEZEMBRO, AGORA, 5)).thenReturn(porConteudo);
+		when(numeros.conversasPorConteudo(DEZEMBRO, AGORA, 5)).thenReturn(porConteudo);
 		when(catalogo.nomes(porConteudo.keySet())).thenReturn(Map.of("reunioes-que-rendem", "Reuniões que rendem", "feedback-que-move",
 				"Feedback que move", "delegar-sem-medo", "Delegar sem medo", "a-curva-da-carreira", "A curva da carreira",
 				"conversas-dificeis", "Conversas difíceis"));
 
-		ComunidadeDaEmpresa c = numerosDaComunidade.daEmpresa(12L);
+		ComunidadeDeTodos c = numerosDaComunidade.deTodos();
 
-		assertThat(c).isEqualTo(new ComunidadeDaEmpresa("dezembro de 2026", 5, null, 12, null, 5, null,
+		assertThat(c).isEqualTo(new ComunidadeDeTodos("dezembro de 2026", 5, null, 12, null, 5, null,
 				List.of(new ConteudoConversado("Reuniões que rendem", 9), new ConteudoConversado("Feedback que move", 7),
 						new ConteudoConversado("A curva da carreira", 5), new ConteudoConversado("Conversas difíceis", 5),
 						new ConteudoConversado("Delegar sem medo", 5))));
@@ -84,29 +77,27 @@ class NumerosDaComunidadeTest {
 
 	@Test
 	void comMenosDe5LideresNaComunidadeNenhumNumeroAparece() {
-		when(empresas.existsById(12L)).thenReturn(true);
-		when(numeros.lideres(12L)).thenReturn(4L);
-		when(numeros.conversas(12L, DEZEMBRO, AGORA)).thenReturn(new long[] { 17, 9 });
-		when(numeros.perguntas(12L, DEZEMBRO, AGORA)).thenReturn(new long[] { 6, 5 });
+		when(numeros.lideres()).thenReturn(4L);
+		when(numeros.conversas(DEZEMBRO, AGORA)).thenReturn(new long[] { 17, 9 });
+		when(numeros.perguntas(DEZEMBRO, AGORA)).thenReturn(new long[] { 6, 5 });
 
-		ComunidadeDaEmpresa c = numerosDaComunidade.daEmpresa(12L);
+		ComunidadeDeTodos c = numerosDaComunidade.deTodos();
 
-		assertThat(c).isEqualTo(new ComunidadeDaEmpresa("dezembro de 2026", null, null, null, null, null, null, List.of()));
-		verify(numeros).lideres(12L);
+		assertThat(c).isEqualTo(new ComunidadeDeTodos("dezembro de 2026", null, null, null, null, null, null, List.of()));
+		verify(numeros).lideres();
 		verifyNoMoreInteractions(numeros);
 		verifyNoInteractions(catalogo);
 	}
 
 	@Test
 	void comunidadeVaziaNaoMostraNumeroNenhum() {
-		when(empresas.existsById(12L)).thenReturn(true);
-		when(numeros.conversas(12L, DEZEMBRO, AGORA)).thenReturn(new long[] { 0, 0 });
-		when(numeros.perguntas(12L, DEZEMBRO, AGORA)).thenReturn(new long[] { 0, 0 });
-		when(numeros.conversasPorConteudo(12L, DEZEMBRO, AGORA, 5)).thenReturn(Map.of());
+		when(numeros.conversas(DEZEMBRO, AGORA)).thenReturn(new long[] { 0, 0 });
+		when(numeros.perguntas(DEZEMBRO, AGORA)).thenReturn(new long[] { 0, 0 });
+		when(numeros.conversasPorConteudo(DEZEMBRO, AGORA, 5)).thenReturn(Map.of());
 
-		ComunidadeDaEmpresa c = numerosDaComunidade.daEmpresa(12L);
+		ComunidadeDeTodos c = numerosDaComunidade.deTodos();
 
-		assertThat(c).isEqualTo(new ComunidadeDaEmpresa("dezembro de 2026", null, null, null, null, null, null, List.of()));
+		assertThat(c).isEqualTo(new ComunidadeDeTodos("dezembro de 2026", null, null, null, null, null, null, List.of()));
 		verifyNoInteractions(catalogo);
 	}
 
@@ -126,14 +117,6 @@ class NumerosDaComunidadeTest {
 		assertThat(NumerosDaComunidade.maisConversados(porConteudo, nomes)).containsExactly(new ConteudoConversado("Dois", 8),
 				new ConteudoConversado("Cinco", 7), new ConteudoConversado("Quatro", 6), new ConteudoConversado("Três", 6),
 				new ConteudoConversado("Seis", 5));
-	}
-
-	@Test
-	void empresaQueNaoExisteE404() {
-		Throwable e = catchThrowable(() -> numerosDaComunidade.daEmpresa(99L));
-
-		assertThat(e).isInstanceOf(NaoEncontradoException.class);
-		verifyNoInteractions(numeros);
 	}
 
 }

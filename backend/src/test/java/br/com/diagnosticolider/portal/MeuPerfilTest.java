@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -21,7 +20,6 @@ import org.assertj.core.api.ThrowableAssert.ThrowingCallable;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
-import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -30,13 +28,11 @@ import org.thymeleaf.ITemplateEngine;
 import br.com.diagnosticolider.acesso.ProtecaoLogin;
 import br.com.diagnosticolider.acesso.UsuarioRepository;
 import br.com.diagnosticolider.arquivos.Armazenamento;
-import br.com.diagnosticolider.campanha.LinksDaEmpresa;
 import br.com.diagnosticolider.compartilhado.RegraNegocioException;
 import br.com.diagnosticolider.config.AppProperties;
 import br.com.diagnosticolider.diagnostico.Diagnostico;
 import br.com.diagnosticolider.diagnostico.DiagnosticoRepository;
 import br.com.diagnosticolider.diagnostico.Respondente;
-import br.com.diagnosticolider.empresa.EmpresaRepository;
 import br.com.diagnosticolider.notificacao.Correio;
 
 /**
@@ -113,7 +109,6 @@ class MeuPerfilTest {
 
 	private final UsuarioRepository usuarios = mock(UsuarioRepository.class);
 
-	private final ApplicationEventPublisher eventos = mock(ApplicationEventPublisher.class);
 
 	private ContaPortal conta;
 
@@ -127,18 +122,18 @@ class MeuPerfilTest {
 		ReflectionTestUtils.setField(conta, "id", CONTA);
 		when(contas.findById(CONTA)).thenReturn(Optional.of(conta));
 		when(acessos.save(any())).thenAnswer(i -> i.getArgument(0));
-		perfis = new PerfilDoPortal(contas, diagnosticos, armazenamento, eventos);
+		perfis = new PerfilDoPortal(contas, diagnosticos, armazenamento);
 		var templates = mock(ITemplateEngine.class);
 		when(templates.process(anyString(), any())).thenReturn("<p>e-mail</p>");
 		portal = new PortalService(contas, mock(CodigoPortalRepository.class), acessos, mock(EstadoPortalRepository.class),
-				diagnosticos, mock(EmpresaRepository.class), usuarios, mock(LinksDaEmpresa.class), new ProtecaoPortal(relogio),
+				diagnosticos, usuarios, new ProtecaoPortal(relogio),
 				new ProtecaoLogin(relogio), senhas, mock(Correio.class), templates, relogio,
 				new AppProperties("https://exemplo.com", null, null, null, null));
 	}
 
 	private static PortalService.Pessoa ana(boolean equipe, String foto) {
-		return new PortalService.Pessoa(CONTA, EMAIL, "Ana Souza", true, false, equipe, "PLATO", "Platô", "Visibilidade",
-				"VISIBILIDADE", List.of(), "Vale Norte", false, foto, null);
+		return new PortalService.Pessoa(CONTA, EMAIL, "Ana Souza", true, equipe, "PLATO", "Platô", "Visibilidade",
+				"VISIBILIDADE", false, foto);
 	}
 
 	private static PortalService.Pessoa ana() {
@@ -192,13 +187,17 @@ class MeuPerfilTest {
 	}
 
 	@Test
-	void oNumeroNovoVaiParaOsCadastrosDasEmpresasUmaVezSo() {
-		perfis.salvarDados(ana(), "Ana Souza", "+55 (21) 99876-5432");
-		perfis.salvarDados(ana(), "Ana Souza", "21 99876-5432");
+	void oWhatsappDoDiagnosticoDaEmpresaNaoViraSugestao() {
+		// O link da empresa não pede WhatsApp; um número antigo de lá também não entra no portal.
+		var daEmpresa = mock(Diagnostico.class);
+		when(daEmpresa.getEmpresa()).thenReturn(mock(br.com.diagnosticolider.empresa.Empresa.class));
+		when(daEmpresa.getRespondente()).thenReturn(Respondente.de("Ana Souza", EMAIL, "11987654321", null));
+		when(diagnosticos.concluidosDoEmail(EMAIL)).thenReturn(List.of(daEmpresa));
 
-		var evento = ArgumentCaptor.forClass(Object.class);
-		verify(eventos).publishEvent(evento.capture());
-		assertThat(evento.getValue()).isEqualTo(new WhatsappDoLiderTrocado(EMAIL, "21998765432"));
+		var perfil = perfis.perfil(ana());
+
+		assertThat(perfil.whatsapp()).isEmpty();
+		assertThat(perfil.whatsappSugerido()).isFalse();
 	}
 
 	@Test
@@ -210,7 +209,6 @@ class MeuPerfilTest {
 		assertThat(conta.getWhatsapp()).isEmpty();
 		assertThat(salvo.perfil().whatsapp()).isEmpty();
 		assertThat(perfis.perfil(ana()).whatsapp()).isEmpty();
-		verify(eventos, never()).publishEvent(any(Object.class));
 	}
 
 	@Test

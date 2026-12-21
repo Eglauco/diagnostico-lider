@@ -15,7 +15,6 @@ import {
   paraEnvio,
   problemas,
   Problema,
-  mascarar,
 } from './convites';
 
 type Filtro = 'todas' | 'ajustar' | 'fora';
@@ -102,10 +101,6 @@ interface Avaliada {
                         <label class="campo-rotulo" [for]="l.chave + '-email'">E-mail</label>
                         <input class="campo" type="email" inputmode="email" autocapitalize="none" spellcheck="false" [id]="l.chave + '-email'" [value]="l.email" [attr.aria-invalid]="temProblema(a, 'email')" (input)="mudar(l.chave, 'email', $any($event.target).value)" />
                       </div>
-                      <div>
-                        <label class="campo-rotulo" [for]="l.chave + '-whatsapp'">WhatsApp (opcional)</label>
-                        <input class="campo" type="tel" inputmode="tel" [id]="l.chave + '-whatsapp'" [value]="l.whatsapp" placeholder="(11) 98765-4321" [attr.aria-invalid]="temProblema(a, 'whatsapp')" (input)="mudar(l.chave, 'whatsapp', mascarar($event))" />
-                      </div>
                       @if (cargos().length) {
                         <div>
                           <label class="campo-rotulo" [for]="l.chave + '-cargo'">Cargo</label>
@@ -121,7 +116,7 @@ interface Avaliada {
                     </div>
                   } @else {
                     <p class="text-[15px] leading-snug font-semibold break-words">{{ l.nome || 'Sem nome' }}</p>
-                    <p class="mt-0.5 text-[14px] break-all text-abeto-2">{{ l.email || 'Sem e-mail' }}{{ l.whatsapp ? ' · ' + l.whatsapp : '' }}</p>
+                    <p class="mt-0.5 text-[14px] break-all text-abeto-2">{{ l.email || 'Sem e-mail' }}</p>
                     <p class="mt-0.5 text-[14px] text-abeto-2">
                       {{ nomeCargo(l) }}
                       <span class="text-abeto-3"> · linha {{ l.linha }}</span>
@@ -221,13 +216,10 @@ export class RevisaoImportacao {
 
   readonly empresaId = input.required<number>();
   readonly importacao = input.required<Importacao>();
-  /** Para onde vão os líderes revisados (padrão: o painel do administrador; a página do RH passa a dela). */
-  readonly destino = input<string | null>(null);
   readonly criados = output<number>();
   readonly fechou = output();
 
   protected readonly OUTRO = OUTRO_CARGO;
-  protected readonly mascarar = mascarar;
   protected readonly cargos = computed<CargoOpcao[]>(() => this.importacao().cargos);
   protected readonly linhas = signal<LinhaRevisao[]>([]);
   protected readonly filtro = signal<Filtro>('todas');
@@ -348,7 +340,7 @@ export class RevisaoImportacao {
     this.erro.set(null);
     try {
       const r = await firstValueFrom(
-        this.http.post<{ criados: number }>(this.destino() ?? `${API_ADMIN}/empresas/${this.empresaId()}/convites`, {
+        this.http.post<{ criados: number }>(`${API_ADMIN}/empresas/${this.empresaId()}/convites`, {
           convites: prontas.map(paraEnvio),
           origem: 'planilha',
         }),

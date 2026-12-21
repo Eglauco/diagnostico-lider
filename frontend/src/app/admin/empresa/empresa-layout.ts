@@ -26,7 +26,7 @@ const ABAS: readonly string[] = ['lideres', 'diagnostico', 'resultado', 'palco',
  * responderam, link) fica parado; as abas trocam embaixo: Visão geral, Líderes, Diagnóstico,
  * Resultado, Palco e Marca e cargos. No celular, as abas rolam de lado e grudam no topo ao rolar a
  * página. O Portal do Líder dos líderes (o uso, o ranking, a Loja e as ações) não fica aqui: desde 20/12/2026 fica
- * no Desenvolvimento do painel, com todos os líderes juntos (/administrador/desenvolvimento?empresa=:id).
+ * no Desenvolvimento do painel, com todos os líderes juntos e sem empresa (/administrador/desenvolvimento).
  */
 @Component({
   selector: 'app-empresa-layout',

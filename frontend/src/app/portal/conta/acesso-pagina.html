@@ -61,7 +61,7 @@
           @if (convite()) {
             O seu diagnóstico liberou trilhas e palestras para o seu próximo passo. Escolha uma senha e entre quando quiser.
           } @else {
-            Para quem fez o Diagnóstico do Líder e para quem acompanha a avaliação da empresa: use o mesmo e-mail.
+            Para quem fez o Diagnóstico do Líder individual: use o mesmo e-mail.
           }
         </p>
       } @else if (modo() === 'senha') {
@@ -220,6 +220,13 @@
             <button type="button" class="pa-link-forte" [disabled]="f.enviando()" (click)="f.reenviar()">mande de novo</button>
           }
         </p>
+        @if (modo() === 'criar' && !liberado()) {
+          <!-- O código não diz se o e-mail tem acesso (ninguém descobre e-mails por aqui): a regra fica dita. -->
+          <p class="pa-reenviar">
+            O código só chega para quem fez o Diagnóstico do Líder individual com este e-mail. Respondeu só pelo link da
+            sua empresa? <a class="pa-link-forte" routerLink="/">Faça o seu diagnóstico</a> (2 minutos).
+          </p>
+        }
         @if (modo() === 'senha') {
           <p class="pa-dica pa-dica-solta">
             <app-icone nome="cadeado" [tamanho]="16" />
@@ -232,8 +239,12 @@
         <div class="pa-outro-caminho">
           <p>Primeira vez aqui? <a routerLink="/portal-lider/criar-acesso" [queryParams]="parametros()">Crie o seu acesso</a>.</p>
           <p class="pa-miudo">
-            O portal é liberado para quem fez o Diagnóstico do Líder e para quem acompanha a avaliação da empresa, com o mesmo e-mail.
-            A equipe do painel entra com o e-mail e a senha do painel.
+            O portal é liberado para quem fez o Diagnóstico do Líder individual, com o mesmo e-mail. A equipe do painel entra
+            com o e-mail e a senha do painel.
+          </p>
+          <!-- O diagnóstico pela empresa não libera o portal (desde 20/12/2026): quem só fez esse faz o individual. -->
+          <p class="pa-miudo">
+            Respondeu só pelo link da sua empresa? <a routerLink="/">Faça o seu diagnóstico para entrar</a>.
           </p>
         </div>
       } @else {
@@ -249,6 +260,10 @@
             {{ modo() === 'criar' ? 'Já tem acesso?' : 'Lembrou a senha?' }}
             <a routerLink="/portal-lider/entrar" [queryParams]="parametros()">Entrar</a>.
           </p>
+          @if (modo() === 'criar' && !convite()) {
+            <!-- O diagnóstico pela empresa não libera o portal (desde 20/12/2026): quem só fez esse faz o individual. -->
+            <p>Ainda não fez o seu diagnóstico? <a routerLink="/">Faça o seu diagnóstico para entrar</a>.</p>
+          }
           <!-- A equipe do painel não cria acesso nem troca a senha aqui: usa a do painel. -->
           @if (modo() === 'senha') {
             <p class="pa-miudo">É da equipe do painel? A sua senha aqui é a mesma do painel: troque por lá, em “Trocar minha senha”.</p>
@@ -258,8 +273,8 @@
           @if (modo() === 'criar') {
             <!-- Transparência: nenhuma empresa vê o uso do portal; a comunidade e o ranking são de todos os líderes. -->
             <p class="pa-miudo">
-              Nenhuma empresa vê o seu uso do portal nem o resultado do seu diagnóstico. A comunidade e o ranking juntam
-              líderes de várias empresas, com a sua empresa ao lado do seu nome (dá para esconder).
+              Nenhuma empresa vê o seu uso do portal nem o resultado do seu diagnóstico. A comunidade e o ranking são de
+              todos os líderes do portal, sem empresa ao lado do nome.
             </p>
           }
         </div>

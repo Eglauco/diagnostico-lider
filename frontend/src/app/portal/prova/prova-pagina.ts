@@ -41,7 +41,7 @@ type ErroDaNota = 'rede' | 'saiu' | 'invalida';
  * A avaliação de um módulo do conteúdo: uma pergunta por vez, sem dizer se acertou (dá para voltar e
  * trocar a resposta) e, no fim, só a nota, que o servidor dá (o portal não sabe o gabarito). As
  * respostas certas não aparecem em momento nenhum: assim a avaliação continua valendo para os
- * colegas. A última nota fica na conta (aparece nos detalhes do conteúdo e no player) e a empresa vê
+ * colegas. A última nota fica na conta (aparece nos detalhes do conteúdo e no player) e o painel vê
  * a nota de cada tentativa. No conteúdo de um vídeo só, é "a avaliação", sem falar em módulo. Fica
  * fora do layout, sem o cabeçalho do portal: a atenção vai toda para a pergunta.
  */

@@ -11,7 +11,7 @@ import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * O cookie do Portal do Líder: HttpOnly (o JavaScript não lê), SameSite=Lax e válido para /api
- * inteira, porque a mesma conta também entra na página do RH (/api/acompanhar), sem pedir de novo.
+ * inteira (até 21/12/2026 a mesma conta também entrava na página do RH, em /api/acompanhar).
  */
 public final class CookiePortal {
 
