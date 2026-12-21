@@ -251,8 +251,9 @@
    Movimento
    =================================================================== */
 
-/* Troca de etapa: a nova entra na direção em que o líder está indo. */
-.palco { display: grid; }
+/* Troca de etapa: a nova entra na direção em que o líder está indo. O que desliza para fora não alarga a página:
+   sem o clip, o celular abria o diagnóstico com 32 px a mais e deixava arrastar para o lado. */
+.palco { display: grid; overflow-x: clip; }
 .etapa-cheia { min-height: calc(100dvh - 4rem); }
 .palco > * { grid-area: 1 / 1; min-width: 0; }
 

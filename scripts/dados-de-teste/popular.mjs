@@ -326,6 +326,8 @@ declare
 begin
   delete from portal_conta where email like '%@${DOMINIO}';
   delete from portal_codigo where email like '%@${DOMINIO}';
+  -- as indicações não guardam mais a empresa (V50): saem pelo e-mail
+  delete from portal_indicacao where lower(email) like '%@${DOMINIO}';
   -- os diagnósticos pelo link aberto (os da líder de demonstração): não são da empresa
   delete from diagnostico where empresa_id is null and lower(email) like '%@${DOMINIO}';
   select id into emp from empresa where lower(nome) = lower(${texto(EMPRESA)});
@@ -1670,11 +1672,11 @@ const linhasIndicacao = respondentes.flatMap((l) => l.indicacoes.map((i) => [tex
 if (linhasIndicacao.length) {
   sql.push(
     inserir(
-      'insert into portal_indicacao (empresa_id, email, conteudo, indicada_por, indicada_em)\n  select e.id, v.email, v.conteudo, ' +
+      'insert into portal_indicacao (email, conteudo, indicada_por, indicada_em)\n  select v.email, v.conteudo, ' +
         texto(QUEM_INDICA) +
         ', v.quando from (values',
       linhasIndicacao,
-      `) v(email, conteudo, quando) join empresa e on e.nome = ${texto(EMPRESA)}`,
+      ') v(email, conteudo, quando)',
     ),
   );
 }
@@ -1722,7 +1724,7 @@ select json_build_object(
   'horas', (select count(*) from portal_uso u join portal_conta c on c.id = u.conta_id where c.email like '%@${DOMINIO}'),
   'visitas', (select count(*) from portal_visita v join portal_conta c on c.id = v.conta_id where c.email like '%@${DOMINIO}'),
   'tentativas', (select count(*) from portal_tentativa t join portal_conta c on c.id = t.conta_id where c.email like '%@${DOMINIO}'),
-  'indicacoes', (select count(*) from portal_indicacao i join empresa e on e.id = i.empresa_id where e.nome = ${texto(EMPRESA)}),
+  'indicacoes', (select count(*) from portal_indicacao where email like '%@${DOMINIO}'),
   'certificados', (select count(*) from portal_certificado p join portal_conta c on c.id = p.conta_id where c.email like '%@${DOMINIO}')
 );`);
 
@@ -1737,7 +1739,7 @@ console.log(
   `  ${resumo.convites} líderes: ${respondentes.length} responderam${voce ? ' (você incluído)' : ''} e ${lideres.length - respondentes.length} ainda não.`,
 );
 console.log(`  No portal: ${Object.entries(ROTULOS).map(([k, r]) => `${porSituacao[k] ?? 0} ${r}`).join(', ')}${voce ? ', mais você (o seu uso de verdade)' : ''}.`);
-console.log(`  ${resumo.contas} contas de teste, ${resumo.horas} horas com vídeo, ${resumo.visitas} visitas, ${resumo.tentativas} tentativas de avaliação e ${resumo.indicacoes} indicações do gestor.`);
+console.log(`  ${resumo.contas} contas de teste, ${resumo.horas} horas com vídeo, ${resumo.visitas} visitas, ${resumo.tentativas} tentativas de avaliação e ${resumo.indicacoes} indicações da equipe.`);
 {
   const p = [...demo.progresso.values()];
   const concluidos = p.filter((x) => x.concluido).length;

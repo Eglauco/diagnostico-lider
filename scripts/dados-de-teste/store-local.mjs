@@ -1,4 +1,5 @@
-// Pedidos de exemplo da Loja, só no banco LOCAL (localhost), para testar a tela de pedidos do painel
+// Pedidos de exemplo da Loja, no banco LOCAL (localhost) ou, com --producao, no de produção (pelo railway ssh no serviço
+// Postgres), para testar a tela de pedidos do painel
 // (/administrador/store) com bastante coisa: esperando confirmação (alguns já atrasados), em andamento (em separação,
 // a caminho com rastreio, turmas e horários reservados, perguntas esperando a live), concluídos desde outubro,
 // cancelados (pelo líder e pela equipe) e recusados.
@@ -7,10 +8,13 @@
 //        linha do tempo de cada um, os créditos usados e devolvidos, o estoque e os exemplares das edições, e um
 //        ajuste da equipe ("Créditos de exemplo") por líder, para o saldo cobrir os pedidos. Vai direto no banco:
 //        nada de e-mail nem de sino.
-//   node scripts/dados-de-teste/store-local.mjs apagar  -> apaga os pedidos (com o que a tela fez neles depois:
+//   node scripts/dados-de-teste/store-local.mjs criar --producao  -> o mesmo em produção, com os líderes fictícios de lá
+//        (@valenorte.example, do popular.mjs), sem a Clara e a Priscila (o cliente entra com elas).
+//   node scripts/dados-de-teste/store-local.mjs apagar [--producao]  -> apaga os pedidos (com o que a tela fez neles depois:
 //        eventos, devoluções e avisos do sino), os ajustes de exemplo, e devolve o estoque.
 //
-// Os números dos pedidos e dos ajustes ficam em store-local-criados.json, nesta pasta e fora do git.
+// Os números dos pedidos e dos ajustes ficam em store-local-criados.json (produção: store-local-producao.json), nesta pasta
+// e fora do git.
 // Atenção: aprovar, avançar, recusar ou cancelar um pedido pela tela manda o e-mail de verdade ao líder (no dev, o
 // EMAIL_DESVIAR_PARA desvia para a caixa do dono).
 import { spawnSync } from 'node:child_process';
@@ -19,7 +23,9 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const PASTA = dirname(fileURLToPath(import.meta.url));
-const ESTADO = join(PASTA, 'store-local-criados.json');
+const PRODUCAO = process.argv.includes('--producao');
+const ESTADO = join(PASTA, PRODUCAO ? 'store-local-producao.json' : 'store-local-criados.json');
+const RAILWAY = { projeto: '81753154-adda-4a24-9a6a-085b73a993cd', ambiente: 'production', servico: 'Postgres' };
 const PSQL = process.env.PSQL ?? 'C:/Program Files/PostgreSQL/18/bin/psql.exe';
 const EQUIPE = 'Equipe da Loja';
 const HORA = 3600e3;
@@ -222,8 +228,19 @@ const mesDe = (d) => `${local(d).ano}-${local(d).mes}`;
 
 // ------------------------------------------------------------------ banco
 
+/** O railway do npm global (o .exe ao lado do node) ou o do PATH, como no popular.mjs. */
+function acharRailway() {
+  if (process.env.RAILWAY) return process.env.RAILWAY;
+  const global = join(dirname(process.execPath), 'node_modules', '@railway', 'cli', 'bin', 'railway.exe');
+  return existsSync(global) ? global : 'railway';
+}
+
 function psql(texto) {
-  const r = spawnSync(PSQL, ['-h', 'localhost', '-U', 'postgres', '-d', 'diagnostico_lider', '-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1'], {
+  const opcoes = ['-X', '-q', '-A', '-t', '-v', 'ON_ERROR_STOP=1', '-f', '-'];
+  const [comando, argumentos] = PRODUCAO
+    ? [acharRailway(), ['ssh', '-p', RAILWAY.projeto, '-e', RAILWAY.ambiente, '-s', RAILWAY.servico, '--', 'psql', '-h', 'localhost', '-U', 'postgres', '-d', 'railway', ...opcoes]]
+    : [PSQL, ['-h', 'localhost', '-U', 'postgres', '-d', 'diagnostico_lider', ...opcoes]];
+  const r = spawnSync(comando, argumentos, {
     input: "set client_encoding = 'UTF8';\n" + texto,
     env: { ...process.env, PGPASSWORD: process.env.PGPASSWORD ?? 'root' },
     encoding: 'utf8',
@@ -262,12 +279,13 @@ function criar() {
       and (c.email ilike '%@exemplo.com' or c.email ilike '%.example')
       and lower(c.email) not in (select lower(email) from usuario)
       and c.nome not ilike 'clara%'
+      and c.nome not ilike 'priscila%'
       and not exists (select 1 from loja_pedido p where p.conta_id = c.id)
     order by c.id;`)).map(([id, nome, empresaId, empresa]) => ({
     id: Number(id), nome, empresaId: empresaId ? Number(empresaId) : null, empresa,
     pedidos: [], itens: new Set(), endereco: null,
   }));
-  if (lideres.length < 20) throw new Error(`Poucos líderes fictícios no banco local (${lideres.length}).`);
+  if (lideres.length < 20) throw new Error(`Poucos líderes fictícios no banco (${lideres.length}).`);
 
   const itens = new Map(linhas(psql(`
     select id, slug, nome, preco, entrega, aprovacao, replace(etapas, E'\\n', '¦'), coalesce(estoque::text, ''),
@@ -288,7 +306,7 @@ function criar() {
   // Os pedidos na ordem em que foram feitos, cada um com o seu líder.
   const pedidos = PEDIDOS.map((p) => {
     const item = itens.get(p.item);
-    if (!item) throw new Error(`O item ${p.item} não está publicado no banco local.`);
+    if (!item) throw new Error(`O item ${p.item} não está publicado no banco.`);
     return { ...p, item, feito: diasAtras(p.dias) };
   }).sort((a, b) => a.feito - b.feito);
 
@@ -382,7 +400,7 @@ function pedidoEmSql(p, opcoes) {
   } else if (p.opcao !== undefined) {
     const lista = opcoes.get(item.id) ?? [];
     opcao = lista[Math.min(p.opcao, lista.length - 1)];
-    if (!opcao) throw new Error(`O item ${item.slug} não tem datas abertas no banco local.`);
+    if (!opcao) throw new Error(`O item ${item.slug} não tem datas abertas no banco.`);
     opcaoTexto = `${opcao.vagas === 1 ? 'Horário de ' : 'Turma de '}${diaComHora(opcao.inicio)}`;
   }
   const primeiroNome = lider.nome.split(' ')[0];
@@ -392,7 +410,7 @@ function pedidoEmSql(p, opcoes) {
   } else if (item.slug === 'livro-autografado') {
     escolha = aleatorio() < 0.75 ? `Dedicatória para ${primeiroNome}` : 'Só o autógrafo';
   } else if (item.slug === 'carta') {
-    escolha = lider.empresa && aleatorio() < 0.6 ? `Para você e rh.${semAcento(lider.empresa).split(/\W+/)[0]}@exemplo.com` : 'Para o seu e-mail';
+    escolha = lider.empresa && aleatorio() < 0.6 ? `Para você e rh@${semAcento(lider.empresa).split(/\W+/)[0]}.example` : 'Para o seu e-mail';
   }
 
   // O endereço (o mesmo para todos os físicos do líder).
@@ -508,7 +526,7 @@ function pedidoEmSql(p, opcoes) {
 
   const e = fisico ? lider.endereco : {};
   const colunas = {
-    conta_id: lider.id, item_id: item.id, empresa_id: lider.empresaId, item_nome: item.nome, preco: item.preco,
+    conta_id: lider.id, item_id: item.id, item_nome: item.nome, preco: item.preco,
     etapas: item.etapas.join('\n'), etapa, situacao, aguarda_aprovacao: aguarda, opcao_id: opcao?.id ?? null,
     opcao_texto: opcaoTexto, escolha_texto: escolha, exemplar: p.exemplar ?? null,
     endereco_nome: e.nome ?? null, endereco_cep: e.cep ?? null, endereco_rua: e.rua ?? null, endereco_numero: e.numero ?? null,
@@ -562,4 +580,4 @@ function apagar() {
 const acao = process.argv[2];
 if (acao === 'criar') criar();
 else if (acao === 'apagar') apagar();
-else console.log('Use: node scripts/dados-de-teste/store-local.mjs criar | apagar');
+else console.log('Use: node scripts/dados-de-teste/store-local.mjs criar | apagar [--producao]');
