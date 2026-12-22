@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "161209421724",
+    "project_id": "lideranca-adulta",
+    "storage_bucket": "lideranca-adulta.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:161209421724:android:09964600a27da6934d4259",
+        "android_client_info": {
+          "package_name": "br.com.liderancaadulta.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAadVxyKjksEg91XAl65DhS1yC4f0hf93o"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

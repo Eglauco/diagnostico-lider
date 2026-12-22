@@ -91,7 +91,7 @@ class PerfilController {
 	Sessao trocarSenha(@RequestBody @Validated TrocarSenha pedido, PortalService.Pessoa pessoa, HttpServletRequest request,
 			HttpServletResponse response) {
 		var entrada = portal.trocarSenha(pessoa, pedido.senhaAtual(), pedido.novaSenha(), request.getRemoteAddr(),
-				request.getHeader(HttpHeaders.USER_AGENT), CookiePortal.ler(request));
+				request.getHeader(HttpHeaders.USER_AGENT), CookiePortal.ler(request), CookiePortal.peloApp(request));
 		CookiePortal.gravar(request, response, entrada.token());
 		return new Sessao(pessoaDto(entrada.pessoa()));
 	}

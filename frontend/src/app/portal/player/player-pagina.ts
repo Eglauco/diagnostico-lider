@@ -773,6 +773,9 @@ export class PlayerPagina {
   private guardar(t: Titulo, aula: Aula, acabou = false): void {
     const duracao = this.duracao();
     if (!duracao) return;
+    // O vídeo não andou desde a última vez (ficou parado aberto): não passa por cima do que outro
+    // aparelho guardou.
+    if (!acabou && this.tempo() === this.ultimoGuardado) return;
     this.ultimoGuardado = this.tempo();
     this.estado.salvarProgresso(t.id, aula.id, acabou ? duracao : this.tempo(), duracao);
   }

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Sua conta foi excluída</title>
+</head>
+<!-- A confirmação da exclusão da conta (no app Liderança Adulta ou na página /excluir-conta), como a Apple pede:
+     a pessoa fica sabendo que terminou. Mesma marca do e-mail do código. -->
+<body style="margin:0;padding:0;background:#EEF1F6;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0B2A55;">
+<span style="display:none;max-height:0;overflow:hidden;opacity:0;">A sua conta e tudo o que estava nela saíram de vez.</span>
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#EEF1F6;">
+  <tr>
+    <td align="center" style="padding:32px 16px;">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#FFFFFF;border-radius:20px;">
+        <tr>
+          <td style="padding:28px 32px 0;">
+            <p style="margin:0;font-size:24px;line-height:1;letter-spacing:0.01em;color:#0B2A55;"><b style="font-weight:800;">ALÊ</b> <span style="font-weight:300;">PRATES</span></p>
+            <p style="margin:8px 0 0;font-size:12px;line-height:1.4;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#1E9E55;" th:text="${a.app} ? 'Liderança Adulta' : 'Portal do Líder'">Liderança Adulta</p>
+          </td>
+        </tr>
+
+        <tr>
+          <td style="padding:24px 32px 0;">
+            <h1 style="margin:0;font-size:26px;line-height:1.2;font-weight:700;letter-spacing:-0.02em;"
+                th:text="${a.nome != null} ? |${a.nome}, sua conta foi excluída| : 'Sua conta foi excluída'">Sua conta foi excluída</h1>
+            <p style="margin:14px 0 0;font-size:15px;line-height:1.55;color:#4B5E7E;">Saíram de vez: o seu acesso, o progresso nas aulas, as avaliações, os certificados, os pontos do ranking, os créditos e os pedidos da Loja, o endereço guardado, a foto e o perfil na comunidade, e as conversas e respostas que você escreveu.</p>
+            <p style="margin:12px 0 0;font-size:15px;line-height:1.55;color:#4B5E7E;">Os certificados que você baixou continuam com você, mas o link de verificação deles deixa de funcionar.</p>
+            <p style="margin:12px 0 0;font-size:15px;line-height:1.55;color:#4B5E7E;">Se quiser voltar um dia, é só criar uma conta nova com este e-mail.</p>
+          </td>
+        </tr>
+
+        <tr>
+          <td style="padding:28px 32px 28px;">
+            <p style="margin:0;padding-top:18px;border-top:1px solid #DCE3EE;font-size:12px;line-height:1.5;color:#7A8AA6;">
+              Você recebe este e-mail porque alguém confirmou, com o código enviado para cá, a exclusão da conta deste endereço.
+            </p>
+          </td>
+        </tr>
+      </table>
+    </td>
+  </tr>
+</table>
+</body>
+</html>

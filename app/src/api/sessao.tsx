@@ -1,0 +1,152 @@
+import { useQueryClient } from '@tanstack/react-query';
+import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+
+import * as cofre from './armazenamento';
+import { api, ouvir, usarToken } from './cliente';
+import { conferirPush, soltarEndereco } from './push';
+import type { Pessoa, SessaoDoApp } from './tipos';
+
+const CHAVE_DO_TOKEN = 'acesso.portal';
+
+type Situacao = 'abrindo' | 'fora' | 'dentro';
+
+export type Finalidade = 'CADASTRO' | 'SENHA' | 'EXCLUSAO';
+
+interface ContextoDaSessao {
+  situacao: Situacao;
+  pessoa: Pessoa | null;
+  /** O primeiro nome, para "Continuar assistindo como Ana". */
+  primeiroNome: string;
+  entrar(email: string, senha: string): Promise<void>;
+  pedirCodigo(email: string, finalidade: Finalidade): Promise<void>;
+  criarConta(dados: { email: string; codigo: string; nome: string; senha: string }): Promise<void>;
+  redefinirSenha(dados: { email: string; codigo: string; senha: string }): Promise<void>;
+  /** Exclui a conta de vez com o código do e-mail e volta para a tela de entrar, com o aviso de que ela saiu. */
+  excluirConta(dados: { email: string; codigo: string }): Promise<void>;
+  /** O recado para a tela de entrar (a conta que acabou de sair); null sem recado. */
+  recado: string | null;
+  esquecerRecado(): void;
+  sair(): Promise<void>;
+  /** Lê de novo quem está no app (depois de mudar o nome ou a foto no Meu perfil). */
+  atualizar(): Promise<void>;
+}
+
+const Contexto = createContext<ContextoDaSessao | null>(null);
+
+export function useSessao(): ContextoDaSessao {
+  const sessao = use(Contexto);
+  if (!sessao) throw new Error('useSessao fora do ProvedorDaSessao');
+  return sessao;
+}
+
+/**
+ * Quem está no app. O token fica no cofre do aparelho e vai no cabeçalho de cada chamada; ao abrir, o app confere
+ * com o servidor (/api/portal/sessao) se ele ainda vale. Sair apaga o token daqui e do servidor, e limpa o que
+ * ficou em memória (nada de um líder aparece para o próximo).
+ */
+export function ProvedorDaSessao({ children }: { children: ReactNode }) {
+  const consultas = useQueryClient();
+  const [situacao, setSituacao] = useState<Situacao>('abrindo');
+  const [pessoa, setPessoa] = useState<Pessoa | null>(null);
+  const [recado, setRecado] = useState<string | null>(null);
+
+  const limpar = useCallback(async () => {
+    usarToken(null);
+    await cofre.apagar(CHAVE_DO_TOKEN);
+    consultas.clear();
+    setPessoa(null);
+    setSituacao('fora');
+  }, [consultas]);
+
+  const comecar = useCallback(
+    async (sessao: SessaoDoApp) => {
+      usarToken(sessao.token);
+      await cofre.gravar(CHAVE_DO_TOKEN, sessao.token);
+      consultas.clear();
+      setRecado(null);
+      setPessoa(sessao.pessoa);
+      setSituacao('dentro');
+    },
+    [consultas],
+  );
+
+  useEffect(() => {
+    ouvir({
+      // Um token novo é um acesso novo: o push deste aparelho passa a valer por ele.
+      tokenNovo: (token) => {
+        void cofre.gravar(CHAVE_DO_TOKEN, token);
+        void conferirPush(true);
+      },
+      semAcesso: () => void limpar(),
+    });
+    let vivo = true;
+    void (async () => {
+      const guardado = await cofre.ler(CHAVE_DO_TOKEN);
+      if (!guardado) {
+        if (vivo) setSituacao('fora');
+        return;
+      }
+      usarToken(guardado);
+      try {
+        const { pessoa: quem } = await api<{ pessoa: Pessoa | null }>('/api/portal/sessao');
+        if (!vivo) return;
+        if (quem) {
+          setPessoa(quem);
+          setSituacao('dentro');
+        } else {
+          await limpar();
+        }
+      } catch {
+        // Sem rede ao abrir: entra com o que tem; as telas mostram o aviso de conexão e tentam de novo.
+        if (vivo) setSituacao('dentro');
+      }
+    })();
+    return () => {
+      vivo = false;
+    };
+  }, [limpar]);
+
+  const valor = useMemo<ContextoDaSessao>(
+    () => ({
+      situacao,
+      pessoa,
+      primeiroNome: pessoa?.nome.trim().split(/\s+/)[0] ?? '',
+      async entrar(email, senha) {
+        await comecar(await api<SessaoDoApp>('/api/app/v1/entrar', { metodo: 'POST', corpo: { email, senha } }));
+      },
+      async pedirCodigo(email, finalidade) {
+        await api('/api/app/v1/codigo', { metodo: 'POST', corpo: { email, finalidade } });
+      },
+      async criarConta(dados) {
+        await comecar(await api<SessaoDoApp>('/api/app/v1/cadastro', { metodo: 'POST', corpo: dados }));
+      },
+      async redefinirSenha(dados) {
+        await comecar(await api<SessaoDoApp>('/api/app/v1/senha', { metodo: 'POST', corpo: dados }));
+      },
+      async excluirConta(dados) {
+        await api('/api/app/v1/excluir-conta', { metodo: 'POST', corpo: dados });
+        setRecado('Sua conta foi excluída, com tudo o que estava nela. A confirmação foi para o seu e-mail.');
+        await limpar();
+      },
+      recado,
+      esquecerRecado: () => setRecado(null),
+      async sair() {
+        try {
+          await api('/api/app/v1/sair', { metodo: 'POST' });
+        } catch {
+          // Sem rede: o token sai daqui mesmo assim (e vence sozinho no servidor), e os avisos da conta param.
+          await soltarEndereco();
+        }
+        await limpar();
+      },
+      async atualizar() {
+        const { pessoa: quem } = await api<{ pessoa: Pessoa | null }>('/api/portal/sessao');
+        if (quem) setPessoa(quem);
+        else await limpar();
+      },
+    }),
+    [situacao, pessoa, recado, comecar, limpar],
+  );
+
+  return <Contexto value={valor}>{children}</Contexto>;
+}

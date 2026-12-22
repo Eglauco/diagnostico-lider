@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <title>Player do app Liderança Adulta</title>
+    <!--
+      O player das aulas no app Liderança Adulta (21/12/2026). O app abre esta página numa WebView (no celular) ou num
+      iframe (no navegador, em desenvolvimento) para o vídeo do Vimeo tocar com o endereço do portal: o Vimeo só deixa
+      tocar onde a incorporação foi liberada (Vimeo > Privacidade > Onde pode ser incorporado), como no site.
+      Os controles são os do app: esta página só toca, conta o tempo e avisa o app (pronto, tempo, tocando, pausado,
+      fim, carregando, carregado, erro); o app manda play, pause, ir (para um segundo), som (ligado ou não) e
+      velocidade.
+      O endereço traz o vídeo no hash: #v=<id>&h=<hash>&t=<segundo de onde começar>; com &mudo=1, começa sem som (o
+      trailer que toca sozinho na página do conteúdo).
+      Os parâmetros do Vimeo são os mesmos do site (frontend/src/app/portal/video/vimeo.ts): mude os dois juntos.
+    -->
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #000;
+        overflow: hidden;
+      }
+      iframe {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border: 0;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <script src="https://player.vimeo.com/api/player.js"></script>
+    <script>
+      (function () {
+        'use strict';
+        var nativo = !!window.ReactNativeWebView;
+        function avisar(mensagem) {
+          if (nativo) window.ReactNativeWebView.postMessage(JSON.stringify(mensagem));
+          else if (window.parent !== window)
+            window.parent.postMessage({ playerDoApp: mensagem }, '*');
+        }
+
+        var busca = new URLSearchParams(location.hash.slice(1));
+        var id = busca.get('v') || '';
+        var hash = busca.get('h') || '';
+        var inicio = Number(busca.get('t') || 0);
+        // Só números no id e letras e números no hash: o endereço do iframe nunca recebe outra coisa.
+        if (!/^\d+$/.test(id) || (hash && !/^[0-9a-zA-Z]+$/.test(hash)) || !window.Vimeo) {
+          avisar({ tipo: 'erro', mensagem: 'Não conseguimos abrir este vídeo.' });
+          return;
+        }
+
+        var parametros = new URLSearchParams({
+          dnt: '1',
+          title: '0',
+          byline: '0',
+          portrait: '0',
+          playsinline: '1',
+          autopause: '0',
+          pip: '0',
+          autoplay: '1',
+          controls: '0',
+          keyboard: '0',
+        });
+        if (hash) parametros.set('h', hash);
+        if (busca.get('mudo') === '1') parametros.set('muted', '1');
+        var iframe = document.createElement('iframe');
+        iframe.src = 'https://player.vimeo.com/video/' + id + '?' + parametros;
+        iframe.allow = 'autoplay; fullscreen; encrypted-media';
+        iframe.referrerPolicy = 'strict-origin-when-cross-origin';
+        iframe.tabIndex = -1;
+        document.body.appendChild(iframe);
+
+        var player = new window.Vimeo.Player(iframe);
+        var duracao = 0;
+        var ultimoTempo = 0;
+
+        player.on('play', function () {
+          avisar({ tipo: 'tocando' });
+        });
+        player.on('pause', function () {
+          avisar({ tipo: 'pausado' });
+        });
+        player.on('ended', function () {
+          avisar({ tipo: 'fim', duracao: duracao });
+        });
+        player.on('bufferstart', function () {
+          avisar({ tipo: 'carregando' });
+        });
+        player.on('bufferend', function () {
+          avisar({ tipo: 'carregado' });
+        });
+        player.on('timeupdate', function (e) {
+          if (e.duration) duracao = e.duration;
+          var agora = Date.now();
+          if (agora - ultimoTempo < 240) return;
+          ultimoTempo = agora;
+          avisar({ tipo: 'tempo', segundos: e.seconds, duracao: duracao });
+        });
+        player.on('error', function (e) {
+          if (!e || !e.method)
+            avisar({
+              tipo: 'erro',
+              mensagem: 'O vídeo não carregou. Confira a internet e tente de novo.',
+            });
+        });
+
+        player
+          .ready()
+          .then(function () {
+            return player.getDuration();
+          })
+          .then(function (d) {
+            duracao = d;
+            // Volta ao ponto onde a pessoa parou; quem parou no fim da aula começa do início.
+            if (inicio > 1 && inicio < d - 2) return player.setCurrentTime(inicio);
+          })
+          .then(function () {
+            // Só os vídeos com a velocidade liberada no Vimeo aceitam mudar: o app mostra o botão se este aceitar.
+            return player.setPlaybackRate(1).then(
+              function () {
+                return true;
+              },
+              function () {
+                return false;
+              },
+            );
+          })
+          .then(function (velocidade) {
+            avisar({ tipo: 'pronto', duracao: duracao, velocidade: velocidade });
+            return player.play();
+          })
+          .catch(function () {
+            // O navegador recusou tocar sozinho: o app mostra o play e a pessoa toca.
+            avisar({ tipo: 'pausado' });
+          });
+
+        function receber(comando) {
+          if (!comando || typeof comando !== 'object') return;
+          if (comando.tipo === 'play') player.play().catch(function () {});
+          else if (comando.tipo === 'pause') player.pause().catch(function () {});
+          else if (comando.tipo === 'som') player.setMuted(!comando.ligado).catch(function () {});
+          else if (comando.tipo === 'velocidade' && isFinite(comando.valor))
+            player.setPlaybackRate(Math.min(2, Math.max(0.5, comando.valor))).catch(function () {});
+          else if (comando.tipo === 'ir' && isFinite(comando.segundos)) {
+            // O Vimeo não avisa o fim de um pulo direto para o último instante: um segundo antes, o fim acontece tocando.
+            var destino =
+              duracao > 2 ? Math.min(Math.max(0, comando.segundos), duracao - 1) : comando.segundos;
+            player.setCurrentTime(destino).catch(function () {});
+          }
+        }
+        // No celular, o app chama window.receber; no navegador, manda uma mensagem do app que abriu esta página.
+        window.receber = receber;
+        window.addEventListener('message', function (e) {
+          if (e.source === window.parent && e.data && e.data.paraOPlayer)
+            receber(e.data.paraOPlayer);
+        });
+      })();
+    </script>
+  </body>
+</html>

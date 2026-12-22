@@ -69,8 +69,12 @@ class CartoesDaComunidade {
 		Map<Long, Membro> autores = mapaDeMembros(posts.stream().map(PostDaComunidade::getAutorId).filter(Objects::nonNull).toList());
 		Set<Long> reagidos = c.equipe() ? Set.of() : consultas.reagidos(c.contaId(), POST, ids);
 		Set<Long> seguidos = c.equipe() ? Set.of() : consultas.seguidos(c.contaId(), ids);
+		// Quem tem bloqueios não vê as respostas dessas pessoas: o número também não as conta.
+		Map<Long, Integer> visiveis = c.equipe() || consultas.bloqueiosDe(c.contaId()).isEmpty() ? null
+				: consultas.respostasQueVe(ids, c.contaId());
 		return posts.stream()
-			.map(p -> resumo(p, autores, reagidos.contains(p.getId()), seguidos.contains(p.getId()), c.contaId()))
+			.map(p -> resumo(p, autores, reagidos.contains(p.getId()), seguidos.contains(p.getId()), c.contaId(),
+					visiveis == null ? p.getRespostas() : visiveis.getOrDefault(p.getId(), 0)))
 			.toList();
 	}
 
@@ -125,9 +129,10 @@ class CartoesDaComunidade {
 				: consultas.reagidos(c.contaId(), RESPOSTA, respostas.stream().map(RespostaDaComunidade::getId).toList());
 	}
 
-	private static PostResumo resumo(PostDaComunidade p, Map<Long, Membro> autores, boolean reagiu, boolean seguindo, Long leitor) {
+	private static PostResumo resumo(PostDaComunidade p, Map<Long, Membro> autores, boolean reagiu, boolean seguindo, Long leitor,
+			int respostas) {
 		return new PostResumo(String.valueOf(p.getId()), p.getTipo().naApi(), p.getAutorId() == null ? null : autores.get(p.getAutorId()),
-				p.getCriadoEm(), p.getTexto(), p.getConteudo(), p.getAjudou(), p.getApoio(), reagiu, p.getRespostas(), seguindo,
+				p.getCriadoEm(), p.getTexto(), p.getConteudo(), p.getAjudou(), p.getApoio(), reagiu, respostas, seguindo,
 				p.isFixado(), p.getAutorId() != null && p.getAutorId().equals(leitor));
 	}
 

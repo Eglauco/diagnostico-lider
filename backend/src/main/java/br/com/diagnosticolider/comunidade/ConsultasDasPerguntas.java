@@ -47,6 +47,29 @@ class ConsultasDasPerguntas {
 				""").setParameter("pergunta", pergunta).getSingleResult()).intValue();
 	}
 
+	/** Todas as perguntas em que a conta marcou "Eu também". */
+	@SuppressWarnings("unchecked")
+	Set<Long> marcadasPor(Long conta) {
+		List<Object> linhas = em.createNativeQuery("select pergunta_id from comunidade_pergunta_eu_tambem where conta_id = :conta")
+			.setParameter("conta", conta)
+			.getResultList();
+		Set<Long> ids = new HashSet<>();
+		linhas.forEach(r -> ids.add(((Number) r).longValue()));
+		return ids;
+	}
+
+	/** Reconta o "Eu também" de várias perguntas (a conta que tinha marcado saiu). */
+	void recontarVarias(Collection<Long> perguntas) {
+		if (perguntas.isEmpty()) {
+			return;
+		}
+		em.createNativeQuery("""
+				update comunidade_pergunta p
+				set eu_tambem = (select count(*) from comunidade_pergunta_eu_tambem e where e.pergunta_id = p.id)
+				where p.id in (:perguntas)
+				""").setParameter("perguntas", perguntas).executeUpdate();
+	}
+
 	/** Das perguntas dadas, as que a conta marcou. */
 	@SuppressWarnings("unchecked")
 	Set<Long> marcadas(Long conta, Collection<Long> perguntas) {

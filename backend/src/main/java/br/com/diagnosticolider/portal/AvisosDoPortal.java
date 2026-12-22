@@ -18,6 +18,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -100,8 +101,11 @@ public class AvisosDoPortal {
 		AMANHA, SEGUNDA
 	}
 
-	/** sinoSem: as categorias desligadas no sino. proximoResumo: "segunda-feira, 14 de dezembro, a partir das 7h". */
-	public record Preferencias(boolean resumoSemanal, List<String> sinoSem, String proximoResumo) {
+	/**
+	 * sinoSem: as categorias desligadas no sino. pushSem: os assuntos que não tocam o celular ({@link AssuntoDoPush}).
+	 * proximoResumo: "segunda-feira, 14 de dezembro, a partir das 7h".
+	 */
+	public record Preferencias(boolean resumoSemanal, List<String> sinoSem, List<String> pushSem, String proximoResumo) {
 	}
 
 	/** O que a página do descadastro mostra: o e-mail mascarado ("cl•••@empresa.com.br") e se o resumo está ligado. */
@@ -271,6 +275,15 @@ public class AvisosDoPortal {
 		return comPreferencia(pessoa, (p, agora) -> contagem(visiveis(pessoa.contaId(), p, agora), p.getVistosEm()));
 	}
 
+	/** Quantos avisos novos a conta tem, sem atualizar o sino (o número no ícone do app no iPhone). */
+	int novosDaConta(Long contaId) {
+		Integer novos = transacao.execute(s -> {
+			PreferenciaPortal p = preferenciaDa(contaId);
+			return contagem(visiveis(contaId, p, clock.instant()), p.getVistosEm()).novos();
+		});
+		return novos == null ? 0 : novos;
+	}
+
 	// ------------------------------------------------------------------ mexer
 
 	/** Abriu o sino: o contador zera (os avisos continuam não lidos). */
@@ -318,7 +331,7 @@ public class AvisosDoPortal {
 			if (!ADIAVEIS.contains(a.getTipo())) {
 				throw new NaoEncontradoException("Este aviso não pode ser adiado.");
 			}
-			a.adiar(quandoVolta(agora, para));
+			a.adiar(quandoVolta(agora, para), agora);
 		});
 	}
 
@@ -334,8 +347,12 @@ public class AvisosDoPortal {
 		return comPreferencia(pessoa, (p, agora) -> preferenciasDe(p, agora));
 	}
 
-	/** Liga ou desliga o resumo semanal e escolhe o que aparece no sino (as essenciais aparecem sempre). */
-	public Preferencias salvar(PortalService.Pessoa pessoa, boolean resumoSemanal, Collection<String> sinoSem) {
+	/**
+	 * Liga ou desliga o resumo semanal e escolhe o que aparece no sino (as essenciais aparecem sempre) e o que toca o
+	 * celular. pushSem nulo: não mexe (o site e as versões do app de antes do push não mandam).
+	 */
+	public Preferencias salvar(PortalService.Pessoa pessoa, boolean resumoSemanal, Collection<String> sinoSem,
+			Collection<String> pushSem) {
 		Set<TipoDeAviso.Categoria> sem = EnumSet.noneOf(TipoDeAviso.Categoria.class);
 		for (String nome : sinoSem == null ? List.<String>of() : sinoSem) {
 			for (TipoDeAviso.Categoria c : TipoDeAviso.Categoria.values()) {
@@ -347,6 +364,9 @@ public class AvisosDoPortal {
 		return comPreferencia(pessoa, (p, agora) -> {
 			p.resumo(resumoSemanal, PreferenciaPortal.Origem.PREFERENCIAS, agora);
 			p.semNoSino(sem);
+			if (pushSem != null) {
+				p.semNoCelular(pushSem.stream().map(AssuntoDoPush::doNome).filter(Objects::nonNull).toList());
+			}
 			return preferenciasDe(p, agora);
 		});
 	}
@@ -354,6 +374,7 @@ public class AvisosDoPortal {
 	/** Com o envio desligado (RESUMO_SEMANAL_ATIVO), a página não promete a data do próximo resumo. */
 	private Preferencias preferenciasDe(PreferenciaPortal p, Instant agora) {
 		return new Preferencias(p.isResumoSemanal(), p.semNoSino().stream().map(Enum::name).toList(),
+				AssuntoDoPush.nomes(p.semNoCelular()),
 				p.isResumoSemanal() && propriedades.resumoSemanal().ativo() ? proximoResumo(agora) : null);
 	}
 

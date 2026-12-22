@@ -16,6 +16,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import br.com.diagnosticolider.comunidade.ComunidadeDtos.Bloqueado;
+import br.com.diagnosticolider.comunidade.ComunidadeDtos.Bloquear;
 import br.com.diagnosticolider.comunidade.ComunidadeDtos.ConteudosQueSigo;
 import br.com.diagnosticolider.comunidade.ComunidadeDtos.Dispensar;
 import br.com.diagnosticolider.comunidade.ComunidadeDtos.Inicio;
@@ -136,6 +138,18 @@ class ComunidadeController {
 	List<Membro> sugeridos(@RequestParam(required = false) Integer sugeridos, @RequestParam(required = false) String comunidade,
 			PortalService.Pessoa pessoa) {
 		return perfis.sugeridos(pessoa, comunidade, sugeridos);
+	}
+
+	/** Quem você bloqueou (para desbloquear). */
+	@GetMapping("/bloqueios")
+	List<Bloqueado> bloqueados(PortalService.Pessoa pessoa) {
+		return perfis.bloqueados(pessoa);
+	}
+
+	/** Bloqueia ou desbloqueia o líder do código. Devolve a lista de quem você bloqueou. */
+	@PutMapping("/lideres/{codigo}/bloqueio")
+	List<Bloqueado> bloquear(@PathVariable String codigo, @RequestBody Bloquear pedido, PortalService.Pessoa pessoa) {
+		return perfis.bloquear(pessoa, codigo, pedido.bloqueado());
 	}
 
 	@PutMapping("/perfil")

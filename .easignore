@@ -1,0 +1,27 @@
+# O que NÃO vai para a Expo ao gerar o app (eas build). Este arquivo substitui o .gitignore no envio, por isso repete aqui
+# os segredos. Só a pasta app/ sobe: o servidor, o site e os documentos não têm a ver com o build.
+/*
+!/app
+
+# Dependências e o que é gerado
+**/node_modules/
+app/.expo/
+app/dist/
+app/web-build/
+app/ios/
+app/android/
+app/.claude/
+app/.vscode/
+
+# Segredos e configuração desta máquina
+**/.env
+**/.env.*
+**/*firebase-adminsdk*.json
+**/*service-account*.json
+**/*.p8
+**/*.p12
+**/*.pem
+**/*.key
+**/*.jks
+**/*.mobileprovision
+app/public/teste-local-*.txt

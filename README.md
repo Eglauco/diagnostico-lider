@@ -11,6 +11,7 @@ posiciona o líder na **curva da carreira** (subida, platô, queda).
 | Backend   | Java 27 · Spring Boot 4.2 (Web MVC, Data JPA, Validation, Thymeleaf, Actuator)    |
 | Banco     | PostgreSQL 18 · Flyway                                                            |
 | Frontend  | Angular 22 (zoneless, signals, Signal Forms, `@Service`) · Tailwind CSS 4.3       |
+| App       | Expo SDK 58 · React Native 0.88 · React 19.3 (Android e iOS), em `app/`           |
 | PDF       | HTML (Thymeleaf, ou a página do navegador limpa pelo jsoup) → Chromium: Gotenberg 9 em produção, Chrome local em dev |
 | E-mail    | Resend (API HTTP) em produção, log em dev                                         |
 | Arquivos  | Railway Bucket (S3, AWS SDK v2) para as logomarcas; disco local em dev            |
@@ -48,6 +49,7 @@ frontend/  Angular
   palco/         Modo Palco: a página da plateia (/p/{codigo}) e o telão (/telao/{chave})
   portal/        Portal do Líder: /portal-lider, trilhas e palestras no formato de streaming; em conta/,
                  entrar, criar o acesso e trocar a senha
+app/       Liderança Adulta: o Portal do Líder em app para Android e iOS (ver app/README.md)
 Dockerfile Build único para o Railway
 ```
 
@@ -1169,8 +1171,10 @@ telas de entrada, o player e a avaliação já nasceram para o celular).
   - **A tela de entrada:** um mural de capas do catálogo passando devagar ao fundo (no celular, uma faixa
     no alto), com o formulário por cima; rótulos dentro dos campos, mostrar a senha, o código em seis
     casas que o celular preenche sozinho e o reenvio depois de 30 s.
-- **O que a pessoa faz fica na conta** (`GET`/`PUT /api/portal/estado`): Minha lista, avaliações, onde
-  parou e lembretes acompanham a pessoa no celular e no computador.
+- **O que a pessoa faz fica na conta** (`GET`/`PATCH /api/portal/estado`): Minha lista, avaliações, onde
+  parou e lembretes acompanham a pessoa no celular e no computador. Cada aparelho manda só o que mudou
+  nele e recebe o estado já junto (`MudancasDoEstado`, com o registro travado), então dois aparelhos
+  abertos na mesma conta não apagam o que o outro fez. Ao voltar para a aba ou para o app, ele lê de novo.
 - **Personalizado pelo diagnóstico:** a faixa e a dimensão mais fraca do diagnóstico mais recente montam
   o destaque e as fileiras ("Indicados para quem está no platô", "Porque o seu diagnóstico mostrou:
   Direção") e o "Indicado para você" dos títulos. A fileira da dimensão junta os conteúdos dos temas que o
@@ -1345,7 +1349,8 @@ telas de entrada, o player e a avaliação já nasceram para o celular).
 | POST   | `/api/portal/senha`              | `{ email, codigo, senha }`: troca a senha e entra (409 para a equipe do painel: troca no painel) |
 | POST   | `/api/portal/sair`               | Sai deste aparelho                                                 |
 | GET    | `/api/portal/estado`             | Minha lista, avaliações, onde parou e lembretes (`{ dados }`)      |
-| PUT    | `/api/portal/estado`             | Guarda o mesmo (até 60 mil caracteres)                             |
+| PATCH  | `/api/portal/estado`             | Junta só o que mudou (`{ mudancas: { campo: { por, tirar } } }`, até 60 mil caracteres no total) e devolve `{ dados }` |
+| PUT    | `/api/portal/estado`             | O estado inteiro de uma vez: só para as abas abertas desde antes do PATCH |
 | POST   | `/api/portal/uso`                | O tempo assistido e a visita (`{ conteudo, aula, segundos, aparelho }`; sem conteúdo, só a visita); 204 |
 | POST   | `/api/portal/tentativas`         | Corrige a avaliação de um módulo (`{ chave, conteudo, modulo, duracao, aparelho, respostas }`) e devolve `{ acertos, total, numero }` |
 | GET    | `/api/portal/convite/{diagnostico}` | O nome e o e-mail do diagnóstico concluído e se já tem conta (a equipe do painel já tem) |
@@ -1532,8 +1537,8 @@ Duas escolhas provisórias: a **revisão sugerida** é uma só, até a revisão 
 4. **Medir de verdade.** Um grupo de comparação que não recebe o resumo por algumas semanas mostra se ele
    aumenta o estudo.
 
-Ainda não existe: fuso de cada líder (tudo em Brasília), descadastro respondendo "SAIR" e notificação push
-ou WhatsApp.
+Ainda não existe: fuso de cada líder no e-mail (tudo em Brasília), descadastro respondendo "SAIR" e aviso por WhatsApp.
+O push existe só no app: "Avisos no celular (push)", em App Liderança Adulta.
 
 | Método | Caminho                                         | O que faz |
 |--------|-------------------------------------------------|-----------|
@@ -1545,11 +1550,60 @@ ou WhatsApp.
 | POST   | `/api/portal/avisos/{id}/remover` e `/restaurar` | Tira do sino e desfaz |
 | POST   | `/api/portal/avisos/{id}/adiar`                 | `{ para: AMANHA \| SEGUNDA }` |
 | GET    | `/api/portal/avisos/preferencias`               | O resumo ligado, o próximo envio e as categorias desligadas |
-| PUT    | `/api/portal/avisos/preferencias`               | `{ resumoSemanal, sinoSem }` |
+| PUT    | `/api/portal/avisos/preferencias`               | `{ resumoSemanal, sinoSem, pushSem }` (sem `pushSem`, os assuntos do celular ficam como estão) |
 | GET    | `/api/portal/avisos/resumo-semanal`             | A prévia do e-mail da própria pessoa (HTML; nada é enviado) |
 | GET    | `/api/public/avisos/descadastro?t=…`            | O estado (e-mail mascarado e se recebe); 404 com link que não vale |
 | POST   | `/api/public/avisos/descadastro?t=…`            | Para de receber (também o um clique dos provedores) |
 | POST   | `/api/public/avisos/descadastro/desfazer?t=…` e `/continuar?t=…` | Volta a receber; "Sim, quero continuar" |
+
+### App Liderança Adulta
+
+O Portal do Líder em app (Expo, Android e iOS), com a mesma conta e a mesma API do site. Rotas, telas e como gerar os
+builds: `app/README.md`.
+
+- **Sessão:** o app manda `Authorization: Bearer` (180 dias) e guarda o acesso renovado que volta no cabeçalho
+  `X-Acesso-Portal`; o site segue com o cookie. O que é só do app fica em `/api/app/v1`: `config`, `codigo`,
+  `cadastro`, `entrar`, `senha`, `sair` e `excluir-conta`.
+- **Cadastro direto:** no app a conta nasce sem o diagnóstico (V52). No site, continua valendo o diagnóstico individual.
+- **Excluir a conta** (V53): no app e em `/excluir-conta` no site, com o código do e-mail
+  (`POST /api/app/v1/excluir-conta` e `POST /api/portal/excluir-conta`). A conta sai com tudo o que depende dela, a
+  foto sai da S3, os números dos posts dos colegas são recontados, os avisos que citam as conversas dela saem do sino dos
+  colegas, e um e-mail confirma. O diagnóstico respondido no site fica. A equipe do painel não sai por aqui.
+- **Bloquear um líder** (V53): `PUT /api/portal/comunidade/lideres/{codigo}/bloqueio` e
+  `GET /api/portal/comunidade/bloqueios`. Vale nos dois sentidos e é filtrado no servidor: conversas, respostas (e o
+  número delas), perfil, busca e avisos. A tela de bloquear existe só no app; no site, o filtro já vale.
+
+#### Avisos no celular (push)
+
+O sino é a fonte: todo push nasce de um aviso que já está em `portal_aviso` (V54), e quem não ativa não perde nada.
+
+| Assunto | O que toca o celular | Canal no Android |
+|---------|----------------------|------------------|
+| Comunidade | respostas às suas conversas, resposta do mentor e conversas novas no que você segue | `comunidade` |
+| Loja | o andamento do pedido e o item acompanhado | `loja` |
+| Estudos | certificado pronto, estreia com lembrete e o aviso que a pessoa adiou | `estudos` |
+
+Novidades, revisões, "Sua semana" e o resto ficam só no sino.
+
+- **Sem incomodar:** das 21h às 8h, no fuso do aparelho, nada toca (sai de manhã). Mais de 3 de uma vez viram um aviso só,
+  a Comunidade manda no máximo 6 por dia para cada aparelho, o certificado espera 10 minutos (a pessoa costuma estar com
+  ele na tela) e um aviso com mais de 24 horas não toca mais. O texto da moderação é genérico, porque aparece na tela
+  bloqueada. As regras estão em `RegrasDoPush.java`.
+- **O caminho:** a cada 20 segundos, `AgendadorDoPush` põe na fila (`portal_push`) o que é novo e manda em lotes de 100
+  ao serviço da Expo, que entrega à Apple e ao Google. Falhou, tenta de novo até 6 vezes, com pausa maior a cada vez.
+  Depois de 15 minutos, os recibos dizem o que a Apple e o Google aceitaram (não que o celular mostrou); o aparelho sem o
+  app é desligado sozinho.
+- **Celular sem rede:** no Android, o Google guarda só um aviso por aparelho até ele voltar; os outros ficam no sino.
+- **Quem está fora do app** também recebe a estreia e o certificado: uma rodada a cada 10 minutos atualiza o sino dessas
+  pessoas.
+- **Sair da conta** desliga o aparelho; entrar com outra conta no mesmo aparelho passa os avisos para ela.
+- **Em desenvolvimento**, `PUSH_PROVEDOR=log` (o padrão) só escreve no log o que sairia.
+
+| Método | Caminho | O que faz |
+|--------|---------|-----------|
+| POST   | `/api/portal/push/aparelho` | `{ token, plataforma, fuso, versao }`: liga os avisos neste aparelho (só com a sessão do app) |
+| POST   | `/api/portal/push/aparelho/desligar` | `{ token }`: desliga |
+| POST   | `/api/portal/push/teste` | `{ token }`: manda um aviso de teste (um a cada 20 segundos); `{ deVerdade }` diz se saiu ou se foi só para o log |
 
 ### Conteúdos do portal (painel)
 
@@ -1753,6 +1807,9 @@ Variáveis do serviço **app**:
 | `RESUMO_SEMANAL_DIA`, `RESUMO_SEMANAL_HORA` | quando começa a sair, no horário de Brasília (padrão `MONDAY` e `7`) |
 | `RESUMO_SEMANAL_LOTE`, `RESUMO_SEMANAL_PAUSA` | e-mails por rodada de 10 minutos e a pausa entre eles (padrão `100` e `600ms`) |
 | `RESUMO_SEMANAL_TETO` | resumos por dia, no máximo (padrão `0`, sem teto); no plano gratuito da Resend, use um teto para sobrar cota |
+| `PUSH_PROVEDOR`   | `log` (padrão, nada sai) ou `expo`: os avisos no celular do app. Ligue ao publicar o app |
+| `EXPO_ACCESS_TOKEN` | token da Expo (expo.dev, Access tokens), só se a segurança extra do push estiver ligada no projeto da Expo |
+| `PUSH_SILENCIO`   | `false` tira o silêncio das 21h às 8h (padrão `true`; use só para testar à noite) |
 
 O Railway só libera SMTP no plano Pro, por isso o e-mail usa a API HTTP da Resend.
 

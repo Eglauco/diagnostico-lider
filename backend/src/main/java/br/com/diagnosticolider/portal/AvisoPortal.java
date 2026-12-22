@@ -69,6 +69,10 @@ class AvisoPortal {
 	@Column(name = "expira_em")
 	private Instant expiraEm;
 
+	/** Quando a pessoa pediu para lembrar depois (nulo: nunca): o lembrete também toca o celular. */
+	@Column(name = "adiado_em")
+	private Instant adiadoEm;
+
 	protected AvisoPortal() {
 	}
 
@@ -140,9 +144,10 @@ class AvisoPortal {
 	 * Adia: o aviso some e volta na hora pedida como novo e não lido, no alto da lista. Só o que é da
 	 * pessoa (as novidades do portal não têm por que voltar).
 	 */
-	void adiar(Instant ate) {
+	void adiar(Instant ate, Instant agora) {
 		quando = ate;
 		lidoEm = null;
+		adiadoEm = agora;
 	}
 
 	/** Está no sino agora: não foi ocultado, já chegou a hora dele e não venceu. */

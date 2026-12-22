@@ -1,10 +1,11 @@
 import { HttpClient } from '@angular/common/http';
-import { computed, effect, inject, Service, signal, untracked } from '@angular/core';
+import { computed, DOCUMENT, effect, inject, Service, signal, untracked } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { aulasDe, Titulo } from './catalogo';
 import { CatalogoDoPortal } from './catalogo-do-portal';
 import { ContaPortal } from './conta/conta-portal';
+import { aplicarMudancas, mudancasEntre } from './mudancas-do-estado';
 
 export type Avaliacao = 'nao' | 'gostei' | 'amei';
 
@@ -19,6 +20,8 @@ export interface Progresso {
   concluido?: boolean;
   /** Quando terminou pela primeira vez. Os registros de antes não têm: neles vale o quando. */
   concluidoEm?: number;
+  /** Tirado da fileira Continuar assistindo no app (volta quando a pessoa assiste de novo). */
+  foraDoContinuar?: boolean;
 }
 
 /**
@@ -100,15 +103,19 @@ const existe = (t: Titulo | null): t is Titulo => t !== null;
 /**
  * O que a pessoa faz no portal (Minha lista, avaliações, onde parou, lembretes e as provas dos
  * módulos), guardado na conta:
- * acompanha a pessoa no celular e no computador. Lê do servidor quando alguém entra e salva logo
- * depois de cada mudança; quem sai leva tudo junto (o aparelho volta a ficar vazio).
+ * acompanha a pessoa no celular e no computador. Lê do servidor quando alguém entra e ao voltar para
+ * a aba, e manda logo depois de cada mudança só o que mudou: o que a pessoa faz em outro aparelho não
+ * se perde. Quem sai leva tudo junto (o aparelho volta a ficar vazio).
  */
 @Service()
 export class PortalEstado {
   private readonly http = inject(HttpClient);
   private readonly conta = inject(ContaPortal);
   private readonly catalogo = inject(CatalogoDoPortal);
+  private readonly documento = inject(DOCUMENT);
   private readonly dados = signal<Guardado>(VAZIO);
+  /** O que o servidor tinha na última resposta: a diferença para os dados é o que falta mandar. */
+  private base: Guardado = VAZIO;
   private doEmail: string | null = null;
   private espera: ReturnType<typeof setTimeout> | undefined;
   /** Os envios vão em fila: um nunca chega antes do anterior. */
@@ -123,7 +130,7 @@ export class PortalEstado {
   /** Começados e não terminados (ou concluídos que a pessoa está revendo), do mais recente para o mais antigo. */
   readonly continuar = computed(() =>
     Object.entries(this.progresso())
-      .filter(([, p]) => !p.concluido || revendo(p))
+      .filter(([, p]) => !p.foraDoContinuar && (!p.concluido || revendo(p)))
       .sort((a, b) => b[1].quando - a[1].quando)
       .map(([id]) => this.catalogo.titulo(id))
       .filter(existe),
@@ -155,10 +162,18 @@ export class PortalEstado {
         clearTimeout(this.espera);
         this.espera = undefined;
         this.doEmail = email;
+        this.base = VAZIO;
+        this.enviando = Promise.resolve();
         this.dados.set(VAZIO);
         this.carregado.set(false);
         if (email) void this.lerDoServidor(email);
       });
+    });
+    // Saiu da aba: manda o que faltava. Voltou: traz o que a pessoa fez em outro aparelho.
+    this.documento.addEventListener('visibilitychange', () => {
+      if (!this.doEmail || !this.carregado()) return;
+      if (this.documento.visibilityState === 'hidden') void this.salvarAgora();
+      else void this.sincronizar();
     });
   }
 
@@ -272,19 +287,9 @@ export class PortalEstado {
   }
 
   private async lerDoServidor(email: string): Promise<void> {
-    try {
-      const resposta = await firstValueFrom(
-        this.http.get<{ dados: string | null }>('/api/portal/estado'),
-      );
-      // Se a pessoa trocou (ou saiu) enquanto lia, não mistura.
-      if (this.doEmail !== email || !resposta.dados) return;
-      const lido = JSON.parse(resposta.dados) as Partial<Guardado>;
-      this.dados.set({ ...VAZIO, ...lido });
-    } catch {
-      /* sem o que já estava guardado: começa vazio e o próximo clique salva */
-    } finally {
-      if (this.doEmail === email) this.carregado.set(true);
-    }
+    await this.sincronizar();
+    // Se a pessoa trocou (ou saiu) enquanto lia, não mistura.
+    if (this.doEmail === email) this.carregado.set(true);
   }
 
   /**
@@ -295,7 +300,7 @@ export class PortalEstado {
     if (this.espera !== undefined) {
       clearTimeout(this.espera);
       this.espera = undefined;
-      this.salvar();
+      void this.sincronizar();
     }
     await this.enviando;
   }
@@ -306,22 +311,45 @@ export class PortalEstado {
     clearTimeout(this.espera);
     this.espera = setTimeout(() => {
       this.espera = undefined;
-      this.salvar();
+      void this.sincronizar();
     }, ESPERA_PARA_SALVAR);
   }
 
-  /** Põe um envio na fila. Ele leva o que estiver guardado na hora de sair (o mais novo). */
-  private salvar(): void {
+  /**
+   * Põe um envio na fila: manda o que mudou desde a última resposta (se nada mudou, só lê) e recebe o
+   * estado já junto com o dos outros aparelhos.
+   */
+  private sincronizar(): Promise<void> {
     const email = this.doEmail;
     this.enviando = this.enviando.then(async () => {
       if (!email || this.doEmail !== email) return;
+      const enviado = this.dados();
+      const mudancas = mudancasEntre(this.base, enviado);
       try {
-        await firstValueFrom(
-          this.http.put('/api/portal/estado', { dados: JSON.stringify(this.dados()) }),
+        const resposta = await firstValueFrom(
+          Object.keys(mudancas).length
+            ? this.http.patch<{ dados: string | null }>('/api/portal/estado', { mudancas })
+            : this.http.get<{ dados: string | null }>('/api/portal/estado'),
         );
+        if (this.doEmail === email) this.receber(resposta.dados, enviado);
       } catch {
-        /* a próxima mudança tenta de novo */
+        /* o que faltou mandar continua na diferença: vai na próxima mudança ou ao voltar para a aba */
       }
     });
+    return this.enviando;
+  }
+
+  /** Guarda a resposta do servidor, com o que a pessoa mudou aqui depois do envio por cima. */
+  private receber(resposta: string | null, enviado: Guardado): void {
+    const lido = resposta ? (JSON.parse(resposta) as Partial<Guardado>) : null;
+    const doServidor: Guardado = { ...VAZIO, ...lido };
+    const agora = this.dados();
+    if (JSON.stringify(doServidor) === JSON.stringify(agora)) {
+      // Nada de novo: fica o mesmo objeto, e as telas não se redesenham.
+      this.base = agora;
+      return;
+    }
+    this.base = doServidor;
+    this.dados.set(aplicarMudancas(doServidor, mudancasEntre(enviado, agora)));
   }
 }

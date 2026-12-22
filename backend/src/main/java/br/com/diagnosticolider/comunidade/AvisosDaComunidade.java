@@ -48,6 +48,8 @@ class AvisosDaComunidade {
 		para.remove(quemRespondeu);
 		// Quem denunciou a conversa não a vê mais: nem os avisos dela.
 		para.removeAll(consultas.quemOcultou(CartoesDaComunidade.POST, post.getId()));
+		// Quem bloqueou quem respondeu (ou foi bloqueado por ele) não vê a resposta: nem o aviso dela.
+		para.removeAll(consultas.bloqueiosDe(quemRespondeu));
 		String texto = "“" + RegrasDaComunidade.comeco(post.getTexto(), TRECHO) + "”";
 		for (Long conta : naComunidade(para, post.getComunidade())) {
 			boolean autor = conta.equals(post.getAutorId());
@@ -63,6 +65,9 @@ class AvisosDaComunidade {
 		}
 		Set<Long> para = new LinkedHashSet<>(consultas.seguidoresDoConteudo(post.getConteudo()));
 		para.remove(post.getAutorId());
+		if (post.getAutorId() != null) {
+			para.removeAll(consultas.bloqueiosDe(post.getAutorId()));
+		}
 		String texto = RegrasDaComunidade.primeiroNome(nomeDoAutor) + " escreveu: “" + RegrasDaComunidade.comeco(post.getTexto(), TRECHO) + "”";
 		for (Long conta : naComunidade(para, post.getComunidade())) {
 			avisos.daComunidade(conta, chave(post), "Conversa nova sobre " + nomeDoConteudo, texto, RegrasDaComunidade.link(post.getId()),

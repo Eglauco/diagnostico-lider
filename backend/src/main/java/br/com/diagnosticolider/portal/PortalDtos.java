@@ -2,6 +2,7 @@ package br.com.diagnosticolider.portal;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import jakarta.validation.Valid;
@@ -98,8 +99,16 @@ final class PortalDtos {
 	record NovaSenha(@NotBlank String email, @NotBlank String codigo, @NotBlank String senha) {
 	}
 
+	/** Excluir a conta: o e-mail e o código que foi para ele (finalidade EXCLUSAO). */
+	record ExcluirConta(@NotBlank String email, @NotBlank String codigo) {
+	}
+
 	/** dados: o JSON do front (Minha lista, avaliações, onde parou); null antes do primeiro uso. */
 	record Estado(String dados) {
+	}
+
+	/** Só o que a pessoa mudou, por campo do estado ("lista", "progresso"…). */
+	record MudarEstado(Map<String, MudancasDoEstado.Mudanca> mudancas) {
 	}
 
 }

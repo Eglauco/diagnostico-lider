@@ -59,6 +59,9 @@ public class PortalService {
 
 	public static final Duration LEMBRAR = Duration.ofDays(30);
 
+	/** No app, o aparelho fica conectado por 180 dias desde o último uso (como nos apps de vídeo). */
+	public static final Duration LEMBRAR_NO_APP = Duration.ofDays(180);
+
 	static final Duration VALIDADE_CODIGO = Duration.ofMinutes(10);
 
 	/** O prazo de 30 dias é estendido no máximo uma vez por hora (evita gravar a cada chamada). */
@@ -168,6 +171,15 @@ public class PortalService {
 	 */
 	@Transactional
 	public void pedirCodigo(String bruto, FinalidadeCodigo finalidade, String ip) {
+		pedirCodigo(bruto, finalidade, ip, false);
+	}
+
+	/**
+	 * peloApp: o pedido veio do app Liderança Adulta, onde o cadastro é direto, sem o diagnóstico (decisão do dono em
+	 * 21/12/2026): qualquer e-mail recebe o código de criar o acesso.
+	 */
+	@Transactional
+	public void pedirCodigo(String bruto, FinalidadeCodigo finalidade, String ip, boolean peloApp) {
 		String email = normalizar(bruto);
 		Emails.problema(email).ifPresent(problema -> {
 			throw RegraNegocioException.comStatus(HttpStatus.BAD_REQUEST, problema);
@@ -187,10 +199,14 @@ public class PortalService {
 		protecao.pediu(email, ip);
 		Usuario daEquipe = daEquipe(email).orElse(null);
 		if (daEquipe != null) {
+			if (finalidade == FinalidadeCodigo.EXCLUSAO) {
+				log.info("Código de excluir a conta pedido pela equipe do painel: as contas da equipe saem pelo painel.");
+				return;
+			}
 			avisarEquipe(daEquipe, finalidade);
 			return;
 		}
-		boolean pode = finalidade == FinalidadeCodigo.CADASTRO ? temAcesso(email) : temConta;
+		boolean pode = finalidade == FinalidadeCodigo.CADASTRO ? peloApp || temAcesso(email) : temConta;
 		if (!pode) {
 			log.info("Código do portal ({}) pedido para um e-mail sem acesso.", finalidade);
 			return;
@@ -198,9 +214,12 @@ public class PortalService {
 		Instant agora = clock.instant();
 		String codigo = "%06d".formatted(ALEATORIO.nextInt(1_000_000));
 		codigos.save(new CodigoPortal(email, finalidade, hash(codigo), agora, agora.plus(VALIDADE_CODIGO)));
+		boolean exclusao = finalidade == FinalidadeCodigo.EXCLUSAO;
 		var modelo = new CodigoPortalEmail(codigo, finalidade == FinalidadeCodigo.CADASTRO, "10 minutos",
-				urlPublica + "/portal-lider");
-		enviar(email, codigo + " é o seu código do Portal do Líder", "email/acesso-portal", modelo);
+				urlPublica + "/portal-lider", peloApp, exclusao);
+		String assunto = exclusao ? codigo + " é o seu código para excluir a conta"
+				: codigo + (peloApp ? " é o seu código do Liderança Adulta" : " é o seu código do Portal do Líder");
+		enviar(email, assunto, "email/acesso-portal", modelo);
 	}
 
 	/** No lugar do código, a equipe recebe o caminho: entrar com a senha do painel e trocá-la por lá. */
@@ -219,6 +238,13 @@ public class PortalService {
 	@Transactional(noRollbackFor = RegraNegocioException.class)
 	public Entrada criarConta(String bruto, String codigoDigitado, String senha, String nomeBruto, String ip,
 			String aparelho) {
+		return criarConta(bruto, codigoDigitado, senha, nomeBruto, ip, aparelho, false);
+	}
+
+	/** peloApp: o cadastro direto do app, sem o diagnóstico; a conta vale como líder mesmo assim. */
+	@Transactional(noRollbackFor = RegraNegocioException.class)
+	public Entrada criarConta(String bruto, String codigoDigitado, String senha, String nomeBruto, String ip,
+			String aparelho, boolean peloApp) {
 		String email = normalizar(bruto);
 		String nome = nomeBruto == null ? "" : nomeBruto.strip().replaceAll("\\s+", " ");
 		if (nome.length() < 2 || nome.length() > 120) {
@@ -233,13 +259,18 @@ public class PortalService {
 		if (daEquipe(email).isPresent()) {
 			throw RegraNegocioException.conflito(EQUIPE_ENTRA_COM_O_PAINEL);
 		}
-		if (!temAcesso(email)) {
+		boolean doDiagnostico = temAcesso(email);
+		if (!doDiagnostico && !peloApp) {
 			throw RegraNegocioException.comStatus(HttpStatus.FORBIDDEN, "Este e-mail não tem acesso ao Portal do Líder.");
 		}
 		Instant agora = clock.instant();
 		c.usar(agora);
-		ContaPortal conta = contas.save(new ContaPortal(email, nome, senhas.encode(senha), agora));
-		return criarAcesso(conta, aparelho, agora);
+		var nova = new ContaPortal(email, nome, senhas.encode(senha), agora);
+		if (!doDiagnostico) {
+			nova.nasceuNoApp();
+		}
+		ContaPortal conta = contas.save(nova);
+		return criarAcesso(conta, aparelho, agora, peloApp);
 	}
 
 	/**
@@ -250,6 +281,11 @@ public class PortalService {
 	 */
 	@Transactional(noRollbackFor = RegraNegocioException.class)
 	public Entrada entrar(String bruto, String senha, String ip, String aparelho) {
+		return entrar(bruto, senha, ip, aparelho, false);
+	}
+
+	@Transactional(noRollbackFor = RegraNegocioException.class)
+	public Entrada entrar(String bruto, String senha, String ip, String aparelho, boolean peloApp) {
 		String email = normalizar(bruto);
 		protecao.bloqueioDeTentativa(email, ip)
 			.or(() -> protecaoDoPainel.bloqueioDoEmail(email))
@@ -275,12 +311,18 @@ public class PortalService {
 			// A senha da conta não vale para a equipe (vale a do painel): fica uma aleatória, que ninguém sabe.
 			conta = contas.save(new ContaPortal(email, nomeDaConta(daEquipe), senhas.encode(tokenAleatorio()), agora));
 		}
-		return criarAcesso(conta, aparelho, agora);
+		return criarAcesso(conta, aparelho, agora, peloApp);
 	}
 
 	/** Esqueci a senha: o código do e-mail e a senha nova. Os outros aparelhos saem; este fica conectado. */
 	@Transactional(noRollbackFor = RegraNegocioException.class)
 	public Entrada redefinirSenha(String bruto, String codigoDigitado, String senha, String ip, String aparelho) {
+		return redefinirSenha(bruto, codigoDigitado, senha, ip, aparelho, false);
+	}
+
+	@Transactional(noRollbackFor = RegraNegocioException.class)
+	public Entrada redefinirSenha(String bruto, String codigoDigitado, String senha, String ip, String aparelho,
+			boolean peloApp) {
 		String email = normalizar(bruto);
 		validarSenha(senha);
 		CodigoPortal c = conferirCodigo(email, FinalidadeCodigo.SENHA, codigoDigitado, ip);
@@ -294,7 +336,7 @@ public class PortalService {
 		c.usar(agora);
 		conta.trocarSenha(senhas.encode(senha), agora);
 		protecao.acertou(email);
-		return criarAcesso(conta, aparelho, agora);
+		return criarAcesso(conta, aparelho, agora, peloApp);
 	}
 
 	/**
@@ -304,6 +346,12 @@ public class PortalService {
 	 */
 	@Transactional(noRollbackFor = RegraNegocioException.class)
 	public Entrada trocarSenha(Pessoa pessoa, String atual, String nova, String ip, String aparelho, String tokenAtual) {
+		return trocarSenha(pessoa, atual, nova, ip, aparelho, tokenAtual, false);
+	}
+
+	@Transactional(noRollbackFor = RegraNegocioException.class)
+	public Entrada trocarSenha(Pessoa pessoa, String atual, String nova, String ip, String aparelho, String tokenAtual,
+			boolean peloApp) {
 		if (pessoa.equipe()) {
 			throw RegraNegocioException.conflito(EQUIPE_TROCA_NO_PAINEL);
 		}
@@ -331,7 +379,38 @@ public class PortalService {
 		conta.trocarSenha(senhas.encode(nova), agora);
 		protecao.acertou(email);
 		sair(tokenAtual);
-		return criarAcesso(conta, aparelho, agora);
+		return criarAcesso(conta, aparelho, agora, peloApp);
+	}
+
+	/** A conta que acabou de sair: o nome (para o e-mail de confirmação) e a chave da foto (que sai da S3 depois). */
+	public record ContaExcluida(long contaId, String email, String nome, String foto) {
+	}
+
+	/**
+	 * Exclui a conta de vez (no app, em Meu perfil, e na página pública /excluir-conta, sem o app): o código que foi
+	 * por e-mail confirma, e a conta sai com tudo o que é dela, porque o banco apaga em cascata o progresso, os
+	 * certificados, os pontos, os créditos, os pedidos da Loja, o endereço, o perfil e o que a pessoa escreveu na
+	 * comunidade (V53). Os aparelhos conectados saem junto. Os acertos refazem o que foi calculado a partir da pessoa (os
+	 * números dos posts dos colegas). A equipe do painel não sai por aqui.
+	 */
+	@Transactional(noRollbackFor = RegraNegocioException.class)
+	public ContaExcluida excluirConta(String bruto, String codigoDigitado, String ip, List<AoExcluirConta> acertos) {
+		String email = normalizar(bruto);
+		if (daEquipe(email).isPresent()) {
+			throw RegraNegocioException.conflito("Contas da equipe do painel saem pelo painel, não por aqui.");
+		}
+		CodigoPortal c = conferirCodigo(email, FinalidadeCodigo.EXCLUSAO, codigoDigitado, ip);
+		ContaPortal conta = contas.findByEmail(email)
+			.orElseThrow(() -> naoEntrou("Este código venceu ou já foi usado. Peça um novo."));
+		c.usar(clock.instant());
+		protecao.acertou(email);
+		var excluida = new ContaExcluida(conta.getId(), email, conta.getNome(), conta.getFoto());
+		List<Runnable> depois = acertos.stream().map(a -> a.preparar(excluida.contaId())).toList();
+		contas.delete(conta);
+		contas.flush();
+		depois.forEach(Runnable::run);
+		log.info("Conta {} do portal excluída a pedido da pessoa.", excluida.contaId());
+		return excluida;
 	}
 
 	private CodigoPortal conferirCodigo(String email, FinalidadeCodigo finalidade, String digitado, String ip) {
@@ -355,9 +434,9 @@ public class PortalService {
 		return c;
 	}
 
-	private Entrada criarAcesso(ContaPortal conta, String aparelho, Instant agora) {
+	private Entrada criarAcesso(ContaPortal conta, String aparelho, Instant agora, boolean peloApp) {
 		String token = tokenAleatorio();
-		acessos.save(new AcessoPortal(conta.getId(), hash(token), agora, LEMBRAR, aparelho));
+		acessos.save(new AcessoPortal(conta.getId(), hash(token), agora, peloApp ? LEMBRAR_NO_APP : LEMBRAR, aparelho, peloApp));
 		conta.acessou(agora);
 		return new Entrada(token, pessoaDe(conta, true));
 	}
@@ -386,12 +465,21 @@ public class PortalService {
 		if (doPainel != null && doPainel.getCredenciaisEm().isAfter(acesso.getCriadoEm())) {
 			return Optional.empty();
 		}
-		boolean renovado = acesso.usar(agora, LEMBRAR, RENOVAR_A_CADA);
+		boolean renovado = acesso.usar(agora, acesso.isPeloApp() ? LEMBRAR_NO_APP : LEMBRAR, RENOVAR_A_CADA);
 		if (renovado) {
 			conta.acessou(agora);
 		}
 		boolean equipe = doPainel != null && doPainel.isAtivo();
 		return Optional.of(pessoaDe(conta, equipe, renovado));
+	}
+
+	/** O acesso deste aparelho no app (o push vale enquanto ele valer); vazio se o token não é de um acesso do app. */
+	@Transactional(readOnly = true)
+	Optional<Long> acessoDoApp(String token) {
+		if (token == null || token.isBlank()) {
+			return Optional.empty();
+		}
+		return acessos.findByTokenHash(hash(token)).filter(AcessoPortal::isPeloApp).map(AcessoPortal::getId);
 	}
 
 	@Transactional
@@ -494,8 +582,9 @@ public class PortalService {
 				dimensaoFracaCodigo = fraca.getDimensao().getCodigo();
 			}
 		}
-		return new Pessoa(conta.getId(), email, conta.getNome(), !feitos.isEmpty(), equipe, faixa, faixaTitulo, dimensaoFraca,
-				dimensaoFracaCodigo, renovado, conta.getFoto());
+		// Líder: fez um diagnóstico com este e-mail ou criou a conta no app (o cadastro de lá não pede o diagnóstico).
+		return new Pessoa(conta.getId(), email, conta.getNome(), !feitos.isEmpty() || conta.isCadastroPeloApp(), equipe, faixa,
+				faixaTitulo, dimensaoFraca, dimensaoFracaCodigo, renovado, conta.getFoto());
 	}
 
 	private static void validarSenha(String senha) {

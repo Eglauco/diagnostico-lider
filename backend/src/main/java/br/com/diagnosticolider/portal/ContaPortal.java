@@ -69,6 +69,10 @@ class ContaPortal {
 	@Column(name = "pontos_conferidos_em")
 	private Instant pontosConferidosEm;
 
+	/** A conta nasceu no app Liderança Adulta, sem o diagnóstico (V52): vale como líder mesmo assim. */
+	@Column(name = "cadastro_pelo_app", nullable = false)
+	private boolean cadastroPeloApp;
+
 	protected ContaPortal() {
 	}
 
@@ -79,6 +83,11 @@ class ContaPortal {
 		this.criadaEm = agora;
 		this.credenciaisEm = agora;
 		this.ultimoAcesso = agora;
+	}
+
+	/** O cadastro direto no app, sem o diagnóstico individual. */
+	void nasceuNoApp() {
+		this.cadastroPeloApp = true;
 	}
 
 	void trocarSenha(String hash, Instant agora) {
@@ -163,6 +172,10 @@ class ContaPortal {
 
 	boolean isNomeNoRanking() {
 		return nomeNoRanking;
+	}
+
+	boolean isCadastroPeloApp() {
+		return cadastroPeloApp;
 	}
 
 }

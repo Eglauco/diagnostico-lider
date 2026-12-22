@@ -61,6 +61,15 @@ management:
 app:
   # Endereço público do front, usado nos links do e-mail.
   url-publica: ${APP_URL_PUBLICA:http://localhost:4200}
+  # Origens que podem chamar a API pelo navegador, separadas por vírgula. Só em desenvolvimento (backend/.env), para
+  # o app Liderança Adulta rodando no navegador (Expo web). No Railway fica vazio: o app no celular não usa CORS.
+  cors-origens: ${APP_CORS_ORIGENS:}
+  # O app Liderança Adulta: abaixo da versão mínima ele pede para atualizar; abaixo da recomendada, avisa. O aviso é
+  # um recado de manutenção mostrado no app (vazio: nenhum).
+  aplicativo:
+    versao-minima: ${APP_VERSAO_MINIMA:1.0.0}
+    versao-recomendada: ${APP_VERSAO_RECOMENDADA:1.0.0}
+    aviso: ${APP_AVISO:}
   pdf:
     # chrome: usa o Chrome/Edge instalado (dev, sem Docker). gotenberg: serviço Gotenberg (produção).
     motor: ${PDF_MOTOR:chrome}
@@ -111,6 +120,14 @@ app:
       # Quantos resumos por dia, no máximo (0: sem teto). No plano gratuito do Resend (100 e-mails por dia),
       # um teto deixa cota para o código de acesso e os PDFs; o resto sai no dia seguinte.
       teto: ${RESUMO_SEMANAL_TETO:0}
+  # O push do app Liderança Adulta. log: só no console (desenvolvimento). expo: sai de verdade, pelo serviço da Expo
+  # (no Railway: PUSH_PROVEDOR=expo). EXPO_ACCESS_TOKEN é o token da conta da Expo, exigido com a "Enhanced Security
+  # for Push Notifications" ligada. PUSH_SILENCIO=false deixa tocar das 21h às 8h: só para testar.
+  push:
+    provedor: ${PUSH_PROVEDOR:log}
+    url: ${PUSH_URL:https://exp.host/--/api/v2/push}
+    token-de-acesso: ${EXPO_ACCESS_TOKEN:}
+    silencio: ${PUSH_SILENCIO:true}
   # Os e-mails dos pedidos da Loja (o pedido confirmado, o envio, a recusa e o cancelamento pela equipe).
   # LOJA_EMAILS=false desliga só esses e-mails (o sino continua avisando): para testar pedidos sem enviar.
   loja:

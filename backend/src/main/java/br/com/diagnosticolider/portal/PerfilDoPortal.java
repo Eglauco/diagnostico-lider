@@ -211,6 +211,11 @@ public class PerfilDoPortal {
 		return HexFormat.of().formatHex(bytes);
 	}
 
+	/** A foto de uma conta que saiu (a exclusão da conta): as duas larguras saem da S3. */
+	void apagarFoto(long contaId, String chave) {
+		apagarDepoisDoCommit(contaId, chave);
+	}
+
 	/** A foto de antes só sai depois que o banco confirmar a troca (se a troca falhar, ela continua valendo). */
 	private void apagarDepoisDoCommit(long contaId, String chave) {
 		if (chave == null) {

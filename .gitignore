@@ -2,6 +2,10 @@
 .env
 .env.*
 .claude/settings.local.json
+# As chaves de serviço do push e das lojas (vão para o cofre da Expo, nunca para o Git)
+*firebase-adminsdk*.json
+*service-account*.json
+AuthKey_*.p8
 # As senhas das contas de teste do portal (scripts/dados-de-teste/popular.mjs)
 scripts/dados-de-teste/acesso-de-teste.txt
 scripts/dados-de-teste/acesso-de-teste-producao.txt

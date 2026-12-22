@@ -7,6 +7,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.web.csrf.CsrfToken;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -18,6 +19,8 @@ import org.springframework.web.bind.annotation.RestController;
 import br.com.diagnosticolider.portal.PortalDtos.Cadastro;
 import br.com.diagnosticolider.portal.PortalDtos.Entrar;
 import br.com.diagnosticolider.portal.PortalDtos.Estado;
+import br.com.diagnosticolider.portal.PortalDtos.ExcluirConta;
+import br.com.diagnosticolider.portal.PortalDtos.MudarEstado;
 import br.com.diagnosticolider.portal.PortalDtos.NovaSenha;
 import br.com.diagnosticolider.portal.PortalDtos.PedirCodigo;
 import br.com.diagnosticolider.portal.PortalDtos.PessoaDto;
@@ -48,14 +51,20 @@ class PortalController {
 
 	private final AvisosDoPortal avisos;
 
+	private final ExclusaoDaConta exclusao;
+
+	private final EstadoDoLider estadoDoLider;
+
 	PortalController(PortalService portal, UsoNoPortal uso, IndicacoesDoPortal indicacoes, TentativasNoPortal tentativas,
-			JornadaDoLider jornada, AvisosDoPortal avisos) {
+			JornadaDoLider jornada, AvisosDoPortal avisos, ExclusaoDaConta exclusao, EstadoDoLider estadoDoLider) {
 		this.portal = portal;
 		this.uso = uso;
 		this.indicacoes = indicacoes;
 		this.tentativas = tentativas;
 		this.jornada = jornada;
 		this.avisos = avisos;
+		this.exclusao = exclusao;
+		this.estadoDoLider = estadoDoLider;
 	}
 
 	/** Quem está neste aparelho (null: ninguém). Também entrega o cookie XSRF-TOKEN do login. */
@@ -108,6 +117,16 @@ class PortalController {
 		return sessaoDe(entrada.pessoa());
 	}
 
+	/**
+	 * Exclui a conta com o código do e-mail: a página pública /excluir-conta (o Google pede um caminho na web, sem o
+	 * app). Quem não tem conta nunca recebe o código, então a resposta não revela quem tem.
+	 */
+	@PostMapping("/excluir-conta")
+	@ResponseStatus(HttpStatus.NO_CONTENT)
+	void excluirConta(@RequestBody @Validated ExcluirConta pedido, HttpServletRequest request) {
+		exclusao.excluir(pedido.email(), pedido.codigo(), request.getRemoteAddr(), false);
+	}
+
 	@PostMapping("/sair")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void sair(HttpServletRequest request, HttpServletResponse response) {
@@ -120,6 +139,16 @@ class PortalController {
 		return new Estado(portal.estado(pessoa));
 	}
 
+	/** Junta só o que mudou neste aparelho e devolve o estado já com o que os outros fizeram. */
+	@PatchMapping("/estado")
+	Estado mudarEstado(PortalService.Pessoa pessoa, @RequestBody MudarEstado pedido) {
+		Estado junto = new Estado(estadoDoLider.mudar(pessoa.contaId(), pedido.mudancas()));
+		// Começou ou concluiu um conteúdo: o sino se atualiza na próxima leitura.
+		avisos.mudou(pessoa.contaId());
+		return junto;
+	}
+
+	/** O estado inteiro de uma vez: só para as abas do site abertas desde antes do PATCH. */
 	@PutMapping("/estado")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void salvarEstado(PortalService.Pessoa pessoa, @RequestBody Estado estado) {

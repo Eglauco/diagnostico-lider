@@ -20,6 +20,14 @@ final class ComunidadeDtos {
 	record Membro(String codigo, String nome, String linha, String momento, String cor, String foto) {
 	}
 
+	/** Um líder que você bloqueou (a lista de desbloquear), desde quando. */
+	record Bloqueado(Membro membro, Instant desde) {
+	}
+
+	/** Bloquear (true) ou desbloquear (false) um líder. */
+	record Bloquear(boolean bloqueado) {
+	}
+
 	/** lideres: quem aceitou os combinados; ativos: quem escreveu ou reagiu em 30 dias. Os dois só a partir de 5. */
 	record Comunidade(String chave, String titulo, String quemLe, Integer lideres, Integer ativos,
 			List<String> regras) {

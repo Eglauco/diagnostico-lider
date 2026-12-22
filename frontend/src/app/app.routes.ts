@@ -49,6 +49,14 @@ export const routes: Routes = [
     title: 'Certificado · Portal do Líder',
     loadComponent: () => import('./certificado/certificado-pagina').then((m) => m.CertificadoPagina),
   },
+  // Excluir a conta sem o app (o Google Play pede um endereço na web; a LGPD também). A conta do app Liderança
+  // Adulta é a mesma do Portal do Líder.
+  {
+    path: 'excluir-conta',
+    title: 'Excluir a conta · Liderança Adulta',
+    loadComponent: () =>
+      import('./excluir-conta/excluir-conta-pagina').then((m) => m.ExcluirContaPagina),
+  },
   // O Portal do Gestor (/portal-gestor e o antigo /acompanhar) saiu em 21/12/2026: o gestor só recebe os e-mails.
   // Os links antigos caem na página não encontrada, como qualquer endereço que não existe.
   // Portal do Líder: as trilhas e palestras da Alê Prates e mentores, para quem tem conta.

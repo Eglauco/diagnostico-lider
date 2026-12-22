@@ -31,7 +31,8 @@ class AvisosController {
 	record Adiar(Adiamento para) {
 	}
 
-	record NovasPreferencias(boolean resumoSemanal, List<String> sinoSem) {
+	/** pushSem nulo: quem salvou não conhece o push (o site), e o que estava fica. */
+	record NovasPreferencias(boolean resumoSemanal, List<String> sinoSem, List<String> pushSem) {
 	}
 
 	private final AvisosDoPortal avisos;
@@ -94,7 +95,7 @@ class AvisosController {
 
 	@PutMapping("/preferencias")
 	Preferencias salvar(PortalService.Pessoa pessoa, @RequestBody NovasPreferencias corpo) {
-		return avisos.salvar(pessoa, corpo.resumoSemanal(), corpo.sinoSem());
+		return avisos.salvar(pessoa, corpo.resumoSemanal(), corpo.sinoSem(), corpo.pushSem());
 	}
 
 	/**

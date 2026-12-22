@@ -42,10 +42,19 @@ class AcessoPortal {
 	@Column(length = MAXIMO_APARELHO)
 	private String aparelho;
 
+	/** Entrou pelo app (V52): o token vai no cabeçalho Authorization e vale mais tempo. */
+	@Column(name = "pelo_app", nullable = false)
+	private boolean peloApp;
+
 	protected AcessoPortal() {
 	}
 
 	AcessoPortal(Long contaId, String tokenHash, Instant agora, Duration validade, String aparelho) {
+		this(contaId, tokenHash, agora, validade, aparelho, false);
+	}
+
+	AcessoPortal(Long contaId, String tokenHash, Instant agora, Duration validade, String aparelho, boolean peloApp) {
+		this.peloApp = peloApp;
 		this.contaId = contaId;
 		this.tokenHash = tokenHash;
 		this.criadoEm = agora;
@@ -72,8 +81,16 @@ class AcessoPortal {
 		encerradoEm = agora;
 	}
 
+	Long getId() {
+		return id;
+	}
+
 	Long getContaId() {
 		return contaId;
+	}
+
+	boolean isPeloApp() {
+		return peloApp;
 	}
 
 	Instant getCriadoEm() {

@@ -13,7 +13,7 @@ interface PontoPortalRepository extends JpaRepository<PontoPortal, Long> {
 
 	/**
 	 * Quem pontuou no mês, no ranking de todos os líderes do portal (desde 19/12/2026), já em ordem: mais pontos primeiro e, no empate, quem chegou antes (a última conquista do mês mais
-	 * cedo). Só quem fez o diagnóstico. Sem empresa nenhuma: desde 20/12/2026 o líder do portal não tem vínculo com
+	 * cedo). Só quem fez o diagnóstico ou se cadastrou pelo app Liderança Adulta (que não pede o diagnóstico, V52). Sem empresa nenhuma: desde 20/12/2026 o líder do portal não tem vínculo com
 	 * empresa (nem no painel). Fora: contas desativadas e a equipe do painel
 	 * (desde 21/12/2026 estar na lista de gestores de uma empresa não tira ninguém: o gestor não tem mais o portal).
 	 *
@@ -31,7 +31,8 @@ interface PontoPortalRepository extends JpaRepository<PontoPortal, Long> {
 			    group by p.conta_id
 			    having sum(p.pontos) > 0
 			), contas as (
-			    select s.conta_id, s.pontos, s.chegou, c.nome, c.nome_no_ranking, lower(c.email) as email, c.foto
+			    select s.conta_id, s.pontos, s.chegou, c.nome, c.nome_no_ranking, lower(c.email) as email, c.foto,
+			           c.cadastro_pelo_app
 			    from soma s
 			    join portal_conta c on c.id = s.conta_id and c.ativa
 			)
@@ -39,7 +40,8 @@ interface PontoPortalRepository extends JpaRepository<PontoPortal, Long> {
 			from contas c
 			left join comunidade_membro m on m.conta_id = c.conta_id and m.comunidade = 'aberta'
 			     and m.aceitou_regras_em is not null and m.oculto_em is null
-			where exists (select 1 from diagnostico d where d.status = 'CONCLUIDO' and lower(d.email) = c.email)
+			where (c.cadastro_pelo_app
+			       or exists (select 1 from diagnostico d where d.status = 'CONCLUIDO' and lower(d.email) = c.email))
 			  and not exists (select 1 from usuario u where lower(u.email) = c.email)
 			order by c.pontos desc, c.chegou asc, c.conta_id asc
 			""")

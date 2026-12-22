@@ -2,7 +2,9 @@ package br.com.diagnosticolider.portal;
 
 import java.time.Instant;
 import java.util.Arrays;
+import java.util.Collection;
 import java.util.EnumSet;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -47,6 +49,9 @@ class PreferenciaPortal {
 	@Column(name = "sino_sem", nullable = false, length = 200)
 	private String sinoSem;
 
+	@Column(name = "push_sem", nullable = false, length = 200)
+	private String pushSem;
+
 	@Column(nullable = false, length = 64, unique = true)
 	private String token;
 
@@ -63,6 +68,7 @@ class PreferenciaPortal {
 		this.contaId = contaId;
 		this.resumoSemanal = true;
 		this.sinoSem = "";
+		this.pushSem = "";
 		this.token = token;
 		this.criadaEm = agora;
 	}
@@ -115,6 +121,24 @@ class PreferenciaPortal {
 			.sorted()
 			.map(Enum::name)
 			.collect(Collectors.joining(","));
+	}
+
+	/** Os assuntos que não tocam o celular (o app Liderança Adulta). */
+	Set<AssuntoDoPush> semNoCelular() {
+		return assuntos(pushSem);
+	}
+
+	void semNoCelular(Collection<AssuntoDoPush> assuntos) {
+		this.pushSem = assuntos.stream().distinct().sorted().map(Enum::name).collect(Collectors.joining(","));
+	}
+
+	/** Os assuntos escritos na coluna ("COMUNIDADE,LOJA"); um que não existe mais fica de fora. */
+	static Set<AssuntoDoPush> assuntos(String nomes) {
+		Set<AssuntoDoPush> lidos = EnumSet.noneOf(AssuntoDoPush.class);
+		if (nomes != null) {
+			Arrays.stream(nomes.split(",")).map(String::strip).map(AssuntoDoPush::doNome).filter(Objects::nonNull).forEach(lidos::add);
+		}
+		return lidos;
 	}
 
 	/** Abriu o sino: o contador zera (os avisos continuam não lidos). */

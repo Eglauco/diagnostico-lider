@@ -24,7 +24,8 @@ import jakarta.persistence.Query;
  * <p>
  * O que um leitor vê de um post, de uma resposta ou de um perfil sai de um lugar só ({@link #postVisivel},
  * {@link #respostaVisivel} e {@link #membroVisivel}): nem apagado, nem escondido de todos (por uma denúncia grave ou
- * pela moderação), nem denunciado por ele (comunidade_oculto_para). Todas as listas passam por ali.
+ * pela moderação), nem denunciado por ele (comunidade_oculto_para), nem de alguém que ele bloqueou ou que o bloqueou
+ * (comunidade_bloqueio, V53). Todas as listas passam por ali.
  */
 @Repository
 class ConsultasDaComunidade {
@@ -226,6 +227,21 @@ class ConsultasDaComunidade {
 		return respostas(sql);
 	}
 
+	/** Quantas respostas o leitor vê em cada conversa (as sem nenhuma ficam de fora): para quem tem bloqueios. */
+	@SuppressWarnings("unchecked")
+	Map<Long, Integer> respostasQueVe(Collection<Long> posts, Long leitor) {
+		Map<Long, Integer> mapa = new HashMap<>();
+		if (posts.isEmpty()) {
+			return mapa;
+		}
+		Sql sql = new Sql("select r.post_id, count(*) from comunidade_resposta r where r.post_id in (:posts)").com("posts", posts);
+		respostaVisivel(sql, "r", leitor);
+		sql.mais("group by r.post_id");
+		((List<Object[]>) sql.query(em, null).getResultList())
+			.forEach(l -> mapa.put(((Number) l[0]).longValue(), ((Number) l[1]).intValue()));
+		return mapa;
+	}
+
 	/** Reconta as respostas da conversa (as que aparecem). Devolve o total. */
 	int recontarRespostas(Long post) {
 		Sql sql = new Sql("""
@@ -288,6 +304,53 @@ class ConsultasDaComunidade {
 				set ajudou = (select count(*) from comunidade_reacao x where x.alvo = 'RESPOSTA' and x.alvo_id = r.id and x.tipo = 'AJUDOU')
 				where r.id = :resposta
 				returning r.ajudou""").com("resposta", resposta));
+	}
+
+	/** Onde uma conta participou: as conversas em que respondeu e os posts e as respostas em que reagiu. */
+	record Participacao(Set<Long> conversas, Set<Long> posts, Set<Long> respostas) {
+	}
+
+	/** Onde a conta participou, para recontar os números dos colegas depois que ela sair ({@link #recontar}). */
+	Participacao participacaoDe(Long conta) {
+		return new Participacao(
+				ids(new Sql("select distinct post_id from comunidade_resposta where autor_id = :conta").com("conta", conta)),
+				ids(new Sql("select alvo_id from comunidade_reacao where conta_id = :conta and alvo = 'POST'").com("conta", conta)),
+				ids(new Sql("select alvo_id from comunidade_reacao where conta_id = :conta and alvo = 'RESPOSTA'").com("conta", conta)));
+	}
+
+	/**
+	 * Apaga do sino dos colegas os avisos das conversas que a conta escreveu: eles citam o texto dela (a chave é
+	 * "comunidade:post:{id}:{dia}", de AvisosDaComunidade).
+	 */
+	void apagarAvisosDasConversasDe(Long conta) {
+		em.createNativeQuery("""
+				delete from portal_aviso a using comunidade_post p
+				where p.autor_id = :conta and a.tipo = 'COMUNIDADE' and a.chave like 'comunidade:post:' || p.id || ':%'
+				""").setParameter("conta", conta).executeUpdate();
+	}
+
+	/** Reconta os números das conversas, dos posts e das respostas dados (os que saíram junto com a conta são pulados). */
+	void recontar(Participacao p) {
+		if (!p.conversas().isEmpty()) {
+			Sql sql = new Sql("""
+					update comunidade_post p
+					set respostas = (select count(*) from comunidade_resposta r where r.post_id = p.id""");
+			respostaVisivel(sql, "r", null);
+			sql.mais(") where p.id in (:posts)").com("posts", p.conversas()).query(em, null).executeUpdate();
+		}
+		if (!p.posts().isEmpty()) {
+			new Sql("""
+					update comunidade_post p
+					set ajudou = (select count(*) from comunidade_reacao x where x.alvo = 'POST' and x.alvo_id = p.id and x.tipo = 'AJUDOU'),
+					    apoio = (select count(*) from comunidade_reacao x where x.alvo = 'POST' and x.alvo_id = p.id and x.tipo = 'APOIO')
+					where p.id in (:posts)""").com("posts", p.posts()).query(em, null).executeUpdate();
+		}
+		if (!p.respostas().isEmpty()) {
+			new Sql("""
+					update comunidade_resposta r
+					set ajudou = (select count(*) from comunidade_reacao x where x.alvo = 'RESPOSTA' and x.alvo_id = r.id and x.tipo = 'AJUDOU')
+					where r.id in (:respostas)""").com("respostas", p.respostas()).query(em, null).executeUpdate();
+		}
 	}
 
 	/** Dos alvos dados, os que a conta marcou. */
@@ -526,6 +589,7 @@ class ConsultasDaComunidade {
 	private static void postVisivel(Sql sql, String p, Long leitor) {
 		sql.e(p + ".apagado_em is null").e(p + ".oculto_em is null");
 		naoOcultoPara(sql, "POST", p + ".id", leitor);
+		semBloqueio(sql, p + ".autor_id", leitor);
 	}
 
 	/**
@@ -535,8 +599,10 @@ class ConsultasDaComunidade {
 	private static void respostaVisivel(Sql sql, String r, Long leitor) {
 		sql.e(r + ".apagado_em is null").e(r + ".oculto_em is null");
 		naoOcultoPara(sql, "RESPOSTA", r + ".id", leitor);
+		semBloqueio(sql, r + ".autor_id", leitor);
 		Sql pai = new Sql("select 1 from comunidade_resposta pai where pai.id = " + r + ".pai_id and pai.apagado_em is null and pai.oculto_em is null");
 		naoOcultoPara(pai, "RESPOSTA", "pai.id", leitor);
+		semBloqueio(pai, "pai.autor_id", leitor);
 		sql.e("(" + r + ".pai_id is null or exists (" + pai.texto + "))");
 		sql.parametros.putAll(pai.parametros);
 	}
@@ -548,6 +614,7 @@ class ConsultasDaComunidade {
 	private static void membroVisivel(Sql sql, String m, Long leitor) {
 		sql.e(m + ".oculto_em is null");
 		naoOcultoPara(sql, "PERFIL", m + ".conta_id", leitor);
+		semBloqueio(sql, m + ".conta_id", leitor);
 	}
 
 	/** E o leitor não denunciou o alvo (a coluna do id dele). */
@@ -557,6 +624,77 @@ class ConsultasDaComunidade {
 		}
 		sql.e("not exists (select 1 from comunidade_oculto_para op where op.conta_id = :ocultoPara and op.alvo = '" + alvo
 				+ "' and op.alvo_id = " + coluna + ")").com("ocultoPara", leitor);
+	}
+
+	/**
+	 * E nenhum dos dois bloqueou o outro (a coluna da conta do autor ou do líder): o bloqueio vale nos dois sentidos.
+	 * O autor nulo (a Pergunta de segunda) nunca está bloqueado.
+	 */
+	private static void semBloqueio(Sql sql, String coluna, Long leitor) {
+		if (leitor == null) {
+			return;
+		}
+		sql.e("not exists (select 1 from comunidade_bloqueio bl where (bl.conta_id = :bloqueioDe and bl.bloqueado_id = " + coluna
+				+ ") or (bl.bloqueado_id = :bloqueioDe and bl.conta_id = " + coluna + "))").com("bloqueioDe", leitor);
+	}
+
+	// ------------------------------------------------------------------ o bloqueio entre líderes
+
+	/** Um dos dois bloqueou o outro (nos dois sentidos). */
+	boolean bloqueio(Long a, Long b) {
+		if (a == null || b == null || a.equals(b)) {
+			return false;
+		}
+		return numero(new Sql("""
+				select count(*) from comunidade_bloqueio
+				where (conta_id = :a and bloqueado_id = :b) or (conta_id = :b and bloqueado_id = :a)""").com("a", a).com("b", b)) > 0;
+	}
+
+	/** Quem a conta bloqueou e quem a bloqueou: os avisos de um não chegam ao outro. */
+	Set<Long> bloqueiosDe(Long conta) {
+		return ids(new Sql("""
+				select bloqueado_id from comunidade_bloqueio where conta_id = :conta
+				union select conta_id from comunidade_bloqueio where bloqueado_id = :conta""").com("conta", conta));
+	}
+
+	void bloquear(Long conta, Long alvo, Instant agora) {
+		em.createNativeQuery("""
+				insert into comunidade_bloqueio (conta_id, bloqueado_id, criado_em) values (:conta, :alvo, :agora)
+				on conflict do nothing
+				""").setParameter("conta", conta).setParameter("alvo", alvo).setParameter("agora", agora).executeUpdate();
+	}
+
+	void desbloquear(Long conta, Long alvo) {
+		em.createNativeQuery("delete from comunidade_bloqueio where conta_id = :conta and bloqueado_id = :alvo")
+			.setParameter("conta", conta)
+			.setParameter("alvo", alvo)
+			.executeUpdate();
+	}
+
+	/** Um líder que a pessoa bloqueou, para a lista de desbloquear (o nome e a foto vêm da conta do portal). */
+	record Bloqueado(Cartao cartao, Instant desde) {
+	}
+
+	/** Quem a conta bloqueou nesta comunidade, o mais recente primeiro. */
+	List<Bloqueado> bloqueadosPor(String comunidade, Long conta) {
+		Sql sql = new Sql("""
+				select m.conta_id, m.codigo, c.nome, m.linha, m.momento, c.foto, bl.criado_em
+				from comunidade_bloqueio bl
+				join comunidade_membro m on m.conta_id = bl.bloqueado_id and m.comunidade = :comunidade
+				join portal_conta c on c.id = m.conta_id
+				where bl.conta_id = :conta
+				order by bl.criado_em desc""").com("conta", conta).com("comunidade", comunidade);
+		List<Bloqueado> lista = new ArrayList<>();
+		for (Object[] r : lista(sql)) {
+			Instant desde = switch (r[6]) {
+				case Instant i -> i;
+				case java.time.OffsetDateTime o -> o.toInstant();
+				case java.sql.Timestamp t -> t.toInstant();
+				default -> throw new IllegalStateException("Data inesperada: " + r[6]);
+			};
+			lista.add(new Bloqueado(cartao(r), desde));
+		}
+		return lista;
 	}
 
 	// ------------------------------------------------------------------ apoio

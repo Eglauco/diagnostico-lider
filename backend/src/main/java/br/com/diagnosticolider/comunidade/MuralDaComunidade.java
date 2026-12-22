@@ -317,11 +317,14 @@ class MuralDaComunidade {
 
 	// ------------------------------------------------------------------ apoio
 
-	/** O post visível nesta comunidade (o leitor vê e não o denunciou). Fora disso, 404. */
+	/**
+	 * O post visível nesta comunidade (o leitor vê, não o denunciou e nenhum dos dois bloqueou o outro). Fora disso,
+	 * 404.
+	 */
 	private PostDaComunidade visivel(Contexto c, String id) {
 		PostDaComunidade p = existente(id);
 		exigirNaComunidade(c, p);
-		if (consultas.ocultoPara(c.contaId(), CartoesDaComunidade.POST, p.getId())) {
+		if (consultas.ocultoPara(c.contaId(), CartoesDaComunidade.POST, p.getId()) || consultas.bloqueio(c.contaId(), p.getAutorId())) {
 			throw ErrosDaComunidade.naoEncontrado(ErrosDaComunidade.CONVERSA_NAO_ENCONTRADA);
 		}
 		return p;
@@ -339,15 +342,17 @@ class MuralDaComunidade {
 		}
 	}
 
-	/** A resposta visível para o leitor (ela e a de cima: nem fora do ar nem denunciadas por ele). */
+	/** A resposta visível para o leitor (ela e a de cima: nem fora do ar, nem denunciadas por ele, nem de um bloqueio). */
 	private RespostaDaComunidade respostaVisivel(Contexto c, String id) {
 		RespostaDaComunidade r = respostas.findById(numero(id, ErrosDaComunidade.RESPOSTA_NAO_ENCONTRADA))
 			.filter(RespostaDaComunidade::visivel)
 			.filter(x -> !consultas.ocultoPara(c.contaId(), CartoesDaComunidade.RESPOSTA, x.getId()))
+			.filter(x -> !consultas.bloqueio(c.contaId(), x.getAutorId()))
 			.orElseThrow(() -> ErrosDaComunidade.naoEncontrado(ErrosDaComunidade.RESPOSTA_NAO_ENCONTRADA));
 		if (r.getPaiId() != null && respostas.findById(r.getPaiId())
 			.filter(RespostaDaComunidade::visivel)
 			.filter(x -> !consultas.ocultoPara(c.contaId(), CartoesDaComunidade.RESPOSTA, x.getId()))
+			.filter(x -> !consultas.bloqueio(c.contaId(), x.getAutorId()))
 			.isEmpty()) {
 			throw ErrosDaComunidade.naoEncontrado(ErrosDaComunidade.RESPOSTA_NAO_ENCONTRADA);
 		}

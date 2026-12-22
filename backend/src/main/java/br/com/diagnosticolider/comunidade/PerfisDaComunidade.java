@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import br.com.diagnosticolider.compartilhado.Datas;
+import br.com.diagnosticolider.comunidade.ComunidadeDtos.Bloqueado;
 import br.com.diagnosticolider.comunidade.ComunidadeDtos.Cargo;
 import br.com.diagnosticolider.comunidade.ComunidadeDtos.Certificado;
 import br.com.diagnosticolider.comunidade.ComunidadeDtos.Comunidade;
@@ -161,6 +162,44 @@ class PerfisDaComunidade {
 		return perfis.fotoDaConta(alvo.getContaId(), chave, largura);
 	}
 
+	// ------------------------------------------------------------------ o bloqueio
+
+	/**
+	 * Bloqueia (ou desbloqueia) um líder pelo código do perfil (Apple 1.2 e Google pedem): nenhum dos dois vê mais as
+	 * conversas, as respostas e o perfil do outro, e os avisos de um não chegam ao outro. O bloqueado não é avisado.
+	 * Desbloquear desfaz só o bloqueio de quem pede. Devolve a lista de quem você bloqueou.
+	 */
+	@Transactional
+	public List<Bloqueado> bloquear(PortalService.Pessoa pessoa, String codigo, boolean bloqueado) {
+		Contexto c = entrada.paraEscrever(pessoa);
+		MembroDaComunidade alvo = membros.findByCodigo(codigo == null ? "" : codigo.strip())
+			.filter(m -> m.getComunidade().equals(c.comunidade()))
+			.orElseThrow(() -> ErrosDaComunidade.naoEncontrado(ErrosDaComunidade.LIDER_NAO_ENCONTRADO));
+		if (alvo.getContaId().equals(c.contaId())) {
+			throw ErrosDaComunidade.pedidoInvalido("Você não pode bloquear o seu próprio perfil.");
+		}
+		if (bloqueado) {
+			consultas.bloquear(c.contaId(), alvo.getContaId(), entrada.agora());
+		}
+		else {
+			consultas.desbloquear(c.contaId(), alvo.getContaId());
+		}
+		return bloqueados(c);
+	}
+
+	/** Quem você bloqueou, o mais recente primeiro (para desbloquear). */
+	@Transactional(readOnly = true)
+	public List<Bloqueado> bloqueados(PortalService.Pessoa pessoa) {
+		return bloqueados(entrada.paraLer(pessoa, null));
+	}
+
+	private List<Bloqueado> bloqueados(Contexto c) {
+		return consultas.bloqueadosPor(c.comunidade(), c.contaId())
+			.stream()
+			.map(b -> new Bloqueado(CartoesDaComunidade.membro(b.cartao()), b.desde()))
+			.toList();
+	}
+
 	// ------------------------------------------------------------------ o que você segue
 
 	/** Segue (ou deixa de seguir) um conteúdo: o sino avisa as conversas novas sobre ele nesta comunidade. */
@@ -215,13 +254,14 @@ class PerfisDaComunidade {
 
 	/**
 	 * O líder do código, se quem lê pode vê-lo: mesma comunidade e já aceitou os combinados (ou é você), o perfil não
-	 * está escondido de todos e quem lê não o denunciou.
+	 * está escondido de todos, quem lê não o denunciou e nenhum dos dois bloqueou o outro.
 	 */
 	private Optional<MembroDaComunidade> visivel(Contexto c, String codigo) {
 		return membros.findByCodigo(codigo == null ? "" : codigo.strip())
 			.filter(m -> podeVer(c, m))
 			.filter(m -> m.getContaId().equals(c.contaId())
-					|| (m.visivel() && !consultas.ocultoPara(c.contaId(), CartoesDaComunidade.PERFIL, m.getContaId())));
+					|| (m.visivel() && !consultas.ocultoPara(c.contaId(), CartoesDaComunidade.PERFIL, m.getContaId())
+							&& !consultas.bloqueio(c.contaId(), m.getContaId())));
 	}
 
 	private static boolean podeVer(Contexto c, MembroDaComunidade m) {
