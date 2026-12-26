@@ -1,0 +1,132 @@
+footer {
+  display: grid;
+  overflow: clip;
+  padding: clamp(56px, 9svh, 110px) var(--margem) 0;
+  color: #c4d2cc;
+}
+/* Na política de privacidade, a margem é a do texto dela. */
+footer.simples {
+  padding-inline: 20px;
+  padding-bottom: calc(40px + env(safe-area-inset-bottom));
+}
+@media (min-width: 640px) {
+  footer.simples {
+    padding-inline: max(32px, calc(50% - 588px));
+  }
+}
+.frase {
+  max-width: 13em;
+  font-family: var(--font-display);
+  font-size: clamp(28px, 7.8vw, 40px);
+  font-stretch: 94%;
+  font-weight: 540;
+  letter-spacing: -0.03em;
+  line-height: 1.04;
+  color: var(--color-nevoa);
+}
+nav {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  column-gap: 16px;
+  margin-top: 28px;
+}
+nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  font-size: 16px;
+  line-height: 1.2;
+  text-underline-offset: 4px;
+}
+nav a:hover {
+  text-decoration: underline;
+}
+.acesso {
+  display: flex;
+  gap: 12px;
+  margin-top: 26px;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.acesso svg {
+  flex: none;
+  width: 28px;
+  height: 28px;
+}
+.acesso a {
+  display: inline-block;
+  margin-block: -14px;
+  padding-block: 14px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.direitos {
+  margin-top: 22px;
+  font-size: 15px;
+}
+/* O nome vai de uma margem à outra e encosta no fim da página; o urso senta nele. */
+.letreiro {
+  position: relative;
+  display: grid;
+  margin-top: calc(48px + 0.9em);
+  padding-bottom: calc(0.14em + env(safe-area-inset-bottom));
+  font-family: var(--font-display);
+  font-size: calc((100vw - 2 * var(--margem)) / 3.4);
+  font-stretch: 88%;
+  font-weight: 640;
+  letter-spacing: -0.035em;
+  line-height: 0.9;
+  white-space: nowrap;
+  color: #17473b;
+}
+.banco {
+  position: relative;
+  justify-self: start;
+}
+.urso {
+  position: absolute;
+  right: 0.02em;
+  bottom: 0.7em;
+  width: 1.2em;
+  aspect-ratio: 800 / 770;
+}
+.urso :is(img, canvas) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.urso img.saiu {
+  visibility: hidden;
+}
+@media (min-width: 1024px), (orientation: landscape) and (min-width: 700px) {
+  footer {
+    grid-template-columns: 1.1fr 1fr;
+    column-gap: 6vw;
+  }
+  .frase {
+    grid-row: span 2;
+    font-size: clamp(32px, 3.5vw, calc(64 * var(--u)));
+  }
+  nav {
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    margin-top: -8px;
+  }
+  .direitos {
+    align-self: end;
+  }
+  .acesso {
+    max-width: calc(512 * var(--u));
+  }
+  .direitos {
+    grid-column: 1 / -1;
+    margin-top: 30px;
+  }
+  .letreiro {
+    grid-column: 1 / -1;
+    display: block;
+    margin-top: calc(40px + 0.72em);
+    font-size: calc((100vw - 2 * var(--margem)) / 5.78);
+  }
+}

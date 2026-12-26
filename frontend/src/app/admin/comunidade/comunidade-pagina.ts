@@ -13,21 +13,28 @@ import { numero } from '../../compartilhado/formatos';
 import { MANTER_ROLAGEM } from '../../compartilhado/rolagem';
 import { DenunciasDaComunidade } from './denuncias-da-comunidade';
 import { FilaDoMentor } from './fila-do-mentor';
+import { MensagensNoPainel } from './mensagens-no-painel';
 import { PainelDaComunidade } from './painel-da-comunidade';
 import { PerguntasDeSegundaNoPainel } from './perguntas-de-segunda';
 
-/** As abas da página (?aba=). Sem nada, as perguntas ao mentor. */
-type AbaDaComunidade = 'mentor' | 'denuncias' | 'pergunta-de-segunda';
+/** As abas da página (?aba=). Sem nada, as perguntas das aulas. */
+type AbaDaComunidade = 'mentor' | 'denuncias' | 'mensagens' | 'pergunta-de-segunda';
 
 /**
- * /administrador/comunidade: as perguntas que os líderes fizeram nas aulas, que a equipe responde em nome do mentor
- * quando puder, as denúncias (?aba=denuncias) e a lista da Pergunta de segunda
- * (?aba=pergunta-de-segunda). Desde 19/12/2026 há uma só comunidade para todos os líderes do portal, e desde
+ * /administrador/comunidade: as perguntas que os líderes fizeram nas aulas (as que esperam a equipe e as que
+ * esperam os mentores), as denúncias (?aba=denuncias), as chaves e os números das mensagens entre líderes
+ * (?aba=mensagens) e a lista da Pergunta de segunda (?aba=pergunta-de-segunda). Desde 19/12/2026 há uma só comunidade para todos os líderes do portal, e desde
  * 20/12/2026 sem empresa nenhuma. Os números das abas vêm de GET /contagens.
  */
 @Component({
   selector: 'app-comunidade-pagina',
-  imports: [RouterLink, FilaDoMentor, DenunciasDaComunidade, PerguntasDeSegundaNoPainel],
+  imports: [
+    RouterLink,
+    FilaDoMentor,
+    DenunciasDaComunidade,
+    MensagensNoPainel,
+    PerguntasDeSegundaNoPainel,
+  ],
   styleUrl: './comunidade.css',
   styles: `
     .abas {
@@ -92,8 +99,9 @@ type AbaDaComunidade = 'mentor' | 'denuncias' | 'pergunta-de-segunda';
         <p class="sobretitulo">Portal do Líder</p>
         <h1 class="display mt-2 text-[40px] leading-none font-bold sm:text-[52px]">Comunidade</h1>
         <p class="mt-3 text-[16px] leading-snug text-abeto-2">
-          Uma comunidade só para todos os líderes do portal. Aqui você responde as perguntas ao mentor, revê as denúncias e escolhe as
-          perguntas de segunda.
+          Uma comunidade só para todos os líderes do portal. Aqui você responde as perguntas à
+          equipe, acompanha as dos mentores, revê as denúncias, cuida das mensagens entre líderes e
+          escolhe as perguntas de segunda.
         </p>
       </div>
 
@@ -103,11 +111,11 @@ type AbaDaComunidade = 'mentor' | 'denuncias' | 'pergunta-de-segunda';
           [state]="manter"
           [attr.aria-current]="abaAtual() === 'mentor' ? 'page' : null"
         >
-          Perguntas ao mentor
+          Perguntas das aulas
           @if (painel.contagens()?.perguntasAbertas; as n) {
             <span class="conta" aria-hidden="true">{{ numero(n) }}</span>
             <span class="sr-only"
-              >({{ n === 1 ? '1 sem resposta' : numero(n) + ' sem resposta' }})</span
+              >({{ n === 1 ? '1 esperando a equipe' : numero(n) + ' esperando a equipe' }})</span
             >
           }
         </a>
@@ -127,6 +135,14 @@ type AbaDaComunidade = 'mentor' | 'denuncias' | 'pergunta-de-segunda';
         </a>
         <a
           routerLink="/administrador/comunidade"
+          [queryParams]="{ aba: 'mensagens' }"
+          [state]="manter"
+          [attr.aria-current]="abaAtual() === 'mensagens' ? 'page' : null"
+        >
+          Mensagens
+        </a>
+        <a
+          routerLink="/administrador/comunidade"
           [queryParams]="{ aba: 'pergunta-de-segunda' }"
           [state]="manter"
           [attr.aria-current]="abaAtual() === 'pergunta-de-segunda' ? 'page' : null"
@@ -138,6 +154,9 @@ type AbaDaComunidade = 'mentor' | 'denuncias' | 'pergunta-de-segunda';
       @switch (abaAtual()) {
         @case ('denuncias') {
           <app-denuncias-da-comunidade />
+        }
+        @case ('mensagens') {
+          <app-mensagens-no-painel />
         }
         @case ('pergunta-de-segunda') {
           <app-perguntas-de-segunda />
@@ -156,9 +175,11 @@ export class ComunidadePagina {
 
   constructor() {
     void this.painel.atualizarContagens();
-    // No celular as três abas não cabem: a faixa rola de lado até a aba aberta (a página não rola).
+    // No celular as abas não cabem: a faixa rola de lado até a aba aberta (a página não rola). Os números chegam depois e
+    // alargam as abas: a conta é refeita com eles.
     afterRenderEffect(() => {
       this.abaAtual();
+      this.painel.contagens();
       const faixa = this.abas().nativeElement;
       const atual = faixa.querySelector<HTMLElement>('[aria-current="page"]');
       if (!atual) return;
@@ -171,12 +192,14 @@ export class ComunidadePagina {
   protected readonly manter = MANTER_ROLAGEM;
   protected readonly numero = numero;
 
-  /** ?aba=denuncias ou ?aba=pergunta-de-segunda (sem nada, as perguntas ao mentor). */
+  /** ?aba=denuncias, ?aba=mensagens ou ?aba=pergunta-de-segunda (sem nada, as perguntas das aulas). */
   readonly aba = input<string | undefined>();
 
   protected readonly abaAtual = computed<AbaDaComunidade>(() => {
     const aba = this.aba();
-    return aba === 'denuncias' || aba === 'pergunta-de-segunda' ? aba : 'mentor';
+    return aba === 'denuncias' || aba === 'mensagens' || aba === 'pergunta-de-segunda'
+      ? aba
+      : 'mentor';
   });
   /** As denúncias e as contestações que esperam alguém decidir. */
   protected readonly paraDecidir = computed(() => {

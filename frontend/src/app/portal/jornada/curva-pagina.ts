@@ -151,7 +151,8 @@ import { VisaoDaJornada } from './visao-da-jornada';
                 </li>
                 <li>
                   O resultado é calculado pelas suas respostas, sem ninguém escolher por você. Se
-                  algo não parecer certo, fale com a equipe da plataforma.
+                  algo não parecer certo,
+                  <a class="j-link" routerLink="/portal-lider/suporte">fale com o Suporte</a>.
                 </li>
               </ul>
             </details>
@@ -174,7 +175,7 @@ import { VisaoDaJornada } from './visao-da-jornada';
               diagnóstico feito pelo link de uma empresa fica com ela e não aparece aqui.
             </p>
             <div class="j-acoes">
-              <a class="j-botao j-botao-verde" routerLink="/">Fazer o meu diagnóstico</a>
+              <a class="j-botao j-botao-verde" routerLink="/diagnostico">Fazer o meu diagnóstico</a>
             </div>
           </section>
         </div>

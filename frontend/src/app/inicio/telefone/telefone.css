@@ -1,0 +1,66 @@
+/* As medidas são frações da largura do aparelho (cqw), para ele ter as mesmas proporções em qualquer tamanho. */
+:host {
+  display: block;
+  aspect-ratio: 9 / 19.1;
+  container-type: inline-size;
+  transform-style: preserve-3d;
+}
+.corpo {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+}
+.lamina,
+.frente,
+.reflexo {
+  position: absolute;
+  inset: 0;
+  border-radius: 16.5cqw;
+}
+.lamina {
+  background: linear-gradient(115deg, #7d827f, #2b2f2e 18%, #565b59 46%, #1c1f1e 72%, #8b918d);
+  transform: translateZ(calc(var(--z) * -9cqw));
+}
+.lamina:first-child {
+  background: linear-gradient(135deg, #b9bebb, #3c4140 22%, #6d7370 50%, #2a2e2d 78%, #a3a9a5);
+}
+.frente {
+  inset: 0.9cqw;
+  padding: 3cqw;
+  border-radius: 15.6cqw;
+  background: #020404;
+  box-shadow: inset 0 0 0 0.5cqw #2b302e;
+  transform: translateZ(0.4px);
+}
+.visor {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 12.8cqw;
+  background: #0b1a16;
+}
+.camera {
+  position: absolute;
+  top: 6.4cqw;
+  left: 50%;
+  width: 26cqw;
+  height: 7.4cqw;
+  border-radius: 9cqw;
+  background: #000;
+  translate: -50% 0;
+}
+/* A luz da janela no vidro: anda quando o aparelho gira. */
+.reflexo {
+  inset: 3cqw;
+  border-radius: 12.8cqw;
+  background: linear-gradient(
+    112deg,
+    transparent calc(24% + var(--reflexo, 0) * 60%),
+    rgb(255 255 255 / 0.13) calc(30% + var(--reflexo, 0) * 60%),
+    rgb(255 255 255 / 0.04) calc(46% + var(--reflexo, 0) * 60%),
+    transparent calc(47% + var(--reflexo, 0) * 60%)
+  );
+  pointer-events: none;
+}

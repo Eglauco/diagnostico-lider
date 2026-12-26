@@ -9,13 +9,14 @@ import { useSessao } from '@/api/sessao';
 import type { Colocado, PosicaoDaPessoa, Proximo, Ranking } from '@/api/tipos';
 import { contagem, numero } from '@/dominio/formatos';
 import { COR_ANONIMA, corDe, letrasDoCirculo } from '@/dominio/iniciais';
+import { mentorDe, soMentor } from '@/dominio/perguntas';
 import { extrato, NAO_VALE, nomeDoDia, REGRA, REGRAS } from '@/dominio/ranking';
 import { Avatar } from '@/ui/avatar';
-import { BarraDeProgresso, BotaoDeIcone, Botao, Chip, Falha, Texto, tocar, Toque } from '@/ui/base';
+import { BarraDeProgresso, BotaoDeIcone, Botao, Chip, Falha, Texto, tocar, Toque, Vazio } from '@/ui/base';
 import { Cabecalho } from '@/ui/cabecalho';
 import { Folha } from '@/ui/folha';
 import { Icone } from '@/ui/icones';
-import { useEspacoDaBarra } from '@/ui/medidas';
+import { useColuna, useEspacoDaBarra } from '@/ui/medidas';
 import { cor, esp, fonte, MARGEM, raio } from '@/ui/tema';
 
 type Periodo = 'mes' | 'ano';
@@ -38,7 +39,11 @@ const capitalizar = (s: string) => s.charAt(0).toLocaleUpperCase('pt-BR') + s.sl
 export default function PaginaDoRanking() {
   const ranking = useRanking();
   const r = ranking.data;
+  const { pessoa } = useSessao();
+  // Os mentores não pontuam: veem o Top 10 como os líderes veem, sem a posição nem a chave do nome.
+  const mentor = !!mentorDe(pessoa) && !pessoa?.papeis.includes('EQUIPE');
   const espacoDaBarra = useEspacoDaBarra();
+  const coluna = useColuna();
   const [periodo, setPeriodo] = useState<Periodo>('mes');
   const [comoFunciona, setComoFunciona] = useState(false);
 
@@ -61,7 +66,9 @@ export default function PaginaDoRanking() {
         titulo="Ranking"
         acao={<BotaoDeIcone icone="info" rotulo="Como o ranking funciona" aoTocar={() => setComoFunciona(true)} />}
       />
-      {ranking.isError && !r ? (
+      {soMentor(pessoa) ? (
+        <Vazio icone="ranking" titulo="O ranking é dos líderes" texto="Contas de mentor não pontuam nem têm posição." />
+      ) : ranking.isError && !r ? (
         <Falha
           mensagem={(ranking.error as Error)?.message || 'Não deu para carregar o ranking. Confira a conexão.'}
           aoTentar={() => void ranking.refetch()}
@@ -70,7 +77,7 @@ export default function PaginaDoRanking() {
         <ActivityIndicator color={cor.texto} style={{ marginTop: esp.xl }} />
       ) : (
         <ScrollView
-          contentContainerStyle={[estilos.conteudo, { paddingBottom: espacoDaBarra }]}
+          contentContainerStyle={[estilos.conteudo, coluna, { paddingBottom: espacoDaBarra }]}
           refreshControl={
             <RefreshControl
               refreshing={ranking.isRefetching}
@@ -85,10 +92,16 @@ export default function PaginaDoRanking() {
             <Chip rotulo={capitalizar(r.mes)} ativo={periodo === 'mes'} aoTocar={() => setPeriodo('mes')} />
             <Chip rotulo={String(r.anual.ano)} ativo={periodo === 'ano'} aoTocar={() => setPeriodo('ano')} />
           </View>
-          <SuaPosicao r={r} placar={placar} periodo={periodo} />
+          {mentor ? (
+            <View style={estilos.posicao}>
+              <Texto>Os mentores não entram no ranking: aqui você vê o Top 10 como os líderes veem.</Texto>
+            </View>
+          ) : (
+            <SuaPosicao r={r} placar={placar} periodo={periodo} />
+          )}
           <Top r={r} placar={placar} periodo={periodo} />
-          {periodo === 'mes' ? <DoMes r={r} /> : null}
-          <ChaveDoNome r={r} />
+          {periodo === 'mes' && !mentor ? <DoMes r={r} /> : null}
+          {mentor ? null : <ChaveDoNome r={r} />}
           <View style={estilos.creditos}>
             <Icone nome="creditos" tamanho={22} cor={cor.ouro} />
             <Texto style={{ flex: 1 }}>
@@ -421,7 +434,7 @@ function ComoFunciona({ r, aberta, aoFechar }: { r: Ranking; aberta: boolean; ao
 
 const estilos = StyleSheet.create({
   tela: { flex: 1, backgroundColor: cor.fundo },
-  conteudo: { paddingHorizontal: MARGEM, gap: esp.lg, width: '100%', maxWidth: 640, alignSelf: 'center' },
+  conteudo: { paddingHorizontal: MARGEM, gap: esp.lg },
   periodos: { flexDirection: 'row', gap: esp.xs },
   posicao: { gap: esp.sm, padding: esp.md, borderRadius: raio.campo, backgroundColor: cor.camada2 },
   tituloDaPosicao: { fontFamily: fonte.titulo, fontSize: 18, lineHeight: 23, color: cor.texto },

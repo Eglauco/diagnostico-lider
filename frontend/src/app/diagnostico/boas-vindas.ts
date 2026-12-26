@@ -1,4 +1,5 @@
 import { Component, input, output } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 import { Curva } from '../compartilhado/curva';
 import { CreditoDiagnostico, MarcaEmpresaCabecalho } from '../compartilhado/marca-empresa';
@@ -10,7 +11,7 @@ export type Retomada =
 
 @Component({
   selector: 'app-boas-vindas',
-  imports: [CreditoDiagnostico, Curva, MarcaEmpresaCabecalho],
+  imports: [CreditoDiagnostico, Curva, MarcaEmpresaCabecalho, RouterLink],
   host: { class: 'flex min-h-dvh flex-col' },
   template: `
     <header class="flex items-center justify-between gap-3 px-5 pt-5 sm:px-8 sm:pt-8">
@@ -87,12 +88,19 @@ export type Retomada =
             <!-- Link da empresa: o RH acompanha quem participou (para cobrar quem falta), nunca o resultado. -->
             <p class="mx-auto mt-3 max-w-sm text-center text-[13px] leading-snug text-abeto-2">
               Usamos seus dados para gerar e enviar o seu diagnóstico. {{ e.nome }} vê que você participou, nunca o seu resultado nem as suas respostas.
+              <a class="hidden font-medium underline underline-offset-4 sm:inline" routerLink="/privacidade">Privacidade</a>
             </p>
           } @else {
-            <p class="mt-3 text-center text-[13px] text-abeto-2">Usamos seus dados apenas para gerar e enviar o seu diagnóstico.</p>
+            <p class="mx-auto mt-3 max-w-sm text-center text-[13px] leading-snug text-abeto-2">
+              Usamos seus dados para enviar o seu diagnóstico e falar com você pelo WhatsApp.
+              <a class="font-medium underline underline-offset-4" routerLink="/privacidade">Privacidade</a>
+            </p>
           }
           @if (empresa()) {
-            <p class="mt-2 flex justify-center sm:hidden"><app-credito-diagnostico class="inline-flex" /></p>
+            <p class="mt-2 flex items-center justify-center gap-1 text-[13px] text-abeto-2 sm:hidden">
+              <app-credito-diagnostico class="inline-flex" />
+              <a class="-my-4 px-3 py-4 font-medium underline underline-offset-4" routerLink="/privacidade">Privacidade</a>
+            </p>
           }
         }
       }

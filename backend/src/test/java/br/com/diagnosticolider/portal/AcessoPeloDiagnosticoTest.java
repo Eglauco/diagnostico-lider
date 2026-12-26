@@ -64,7 +64,7 @@ class AcessoPeloDiagnosticoTest {
 		PasswordEncoder senhas = mock(PasswordEncoder.class);
 		portal = new PortalService(contas, codigos, mock(AcessoPortalRepository.class), mock(EstadoPortalRepository.class),
 				diagnosticos, usuarios, new ProtecaoPortal(relogio),
-				new ProtecaoLogin(relogio), senhas, correio, templates, relogio,
+				new ProtecaoLogin(relogio), mock(MentoresDoPortal.class), senhas, correio, templates, relogio,
 				new AppProperties("https://exemplo.com", null, null, null, null));
 	}
 

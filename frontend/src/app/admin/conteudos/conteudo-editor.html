@@ -542,7 +542,9 @@
           </section>
         }
 
-        <app-conteudo-estrutura [conteudo]="c" (mudou)="mudou($event)" />
+        <app-conteudo-clipes class="block" [conteudo]="c" (mudou)="mudou($event)" />
+
+        <app-conteudo-estrutura class="block" [conteudo]="c" (mudou)="mudou($event)" />
 
         <section class="bloco" aria-labelledby="titulo-apagar">
           <h2 id="titulo-apagar" class="bloco-titulo">Apagar o conteúdo</h2>

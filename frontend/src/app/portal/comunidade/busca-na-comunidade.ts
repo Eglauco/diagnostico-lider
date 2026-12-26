@@ -50,7 +50,14 @@ export interface BuscaViva {
 
 /** O que você abriu por último: um perfil (com o nome, a cor e a foto de quando você viu) ou uma roda. */
 export type Visto =
-  | { tipo: 'lider'; id: string; nome: string; cor: string; foto: string | null }
+  | {
+      tipo: 'lider';
+      id: string;
+      nome: string;
+      cor: string;
+      foto: string | null;
+      foco?: string | null;
+    }
   | { tipo: 'roda'; id: string };
 
 /** Abaixo disso, a busca ainda não procura: mostra os recentes. */

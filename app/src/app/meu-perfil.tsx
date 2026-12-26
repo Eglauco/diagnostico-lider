@@ -1,30 +1,26 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useRef, useState, type ComponentRef } from 'react';
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { api, ErroDaApi } from '@/api/cliente';
 import { usePerfil } from '@/api/consultas';
+import { useAjustesDasMensagens } from '@/api/mensagens';
 import { useSessao } from '@/api/sessao';
 import type { Perfil, PerfilSalvo } from '@/api/tipos';
 import { escolherFoto, prepararFoto, type OrigemDaFoto } from '@/dominio/foto-do-perfil';
+import { mentorDe } from '@/dominio/perguntas';
 import { formatarTelefone, problemaTelefone } from '@/dominio/telefone';
 import { Avatar } from '@/ui/avatar';
 import { Botao, Falha, Texto, tocar, Toque } from '@/ui/base';
 import { Cabecalho } from '@/ui/cabecalho';
 import { Campo } from '@/ui/campo';
 import { Folha, type ItemDaFolha } from '@/ui/folha';
-import { Icone } from '@/ui/icones';
+import { Icone, type NomeDoIcone } from '@/ui/icones';
+import { useColuna } from '@/ui/medidas';
+import { useMensagensNoAr } from '@/ui/mensagens/icone';
+import { RolagemDeCampos } from '@/ui/rolagem';
 import { cor, esp, fonte, MARGEM, raio } from '@/ui/tema';
 
 const NOME_MAXIMO = 120;
@@ -38,6 +34,7 @@ const SEM_CONEXAO = 'Não deu para salvar agora. Confira a conexão e tente de n
 export default function MeuPerfil() {
   const perfil = usePerfil();
   const margens = useSafeAreaInsets();
+  const coluna = useColuna();
   return (
     <View style={estilos.tela}>
       <Cabecalho titulo="Meu perfil" />
@@ -49,39 +46,83 @@ export default function MeuPerfil() {
       ) : !perfil.data ? (
         <ActivityIndicator color={cor.texto} style={{ marginTop: esp.xl }} />
       ) : (
-        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-          <ScrollView
-            contentContainerStyle={[estilos.conteudo, { paddingBottom: margens.bottom + esp.xxl }]}
-            keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="on-drag"
+        <RolagemDeCampos
+          contentContainerStyle={[estilos.conteudo, coluna, { paddingBottom: margens.bottom + esp.xxl }]}
+        >
+          <FotoDoPerfil perfil={perfil.data} />
+          {/* A chave refaz o formulário quando o salvo muda (salvou aqui ou recarregou). */}
+          <DadosDoPerfil key={`${perfil.data.nome}|${perfil.data.whatsapp}`} perfil={perfil.data} />
+          <SenhaDoPerfil />
+          <View style={estilos.leva}>
+            <MensagensDoPerfil />
+            <LevaA
+              icone="sino"
+              nome="Avisos no celular"
+              dica="Escolha o que o app avisa neste celular"
+              aoTocar={() => router.push('/avisos-no-celular')}
+            />
+          </View>
+          <Toque
+            accessibilityRole="link"
+            accessibilityHint="Abre a tela para excluir a sua conta e os seus dados"
+            onPress={() => router.push('/excluir-conta')}
+            style={estilos.excluir}
           >
-            <FotoDoPerfil perfil={perfil.data} />
-            {/* A chave refaz o formulário quando o salvo muda (salvou aqui ou recarregou). */}
-            <DadosDoPerfil key={`${perfil.data.nome}|${perfil.data.whatsapp}`} perfil={perfil.data} />
-            <SenhaDoPerfil />
-            <Toque
-              accessibilityRole="link"
-              accessibilityHint="Escolha o que o app avisa neste celular"
-              onPress={() => router.push('/avisos-no-celular')}
-              style={estilos.avisos}
-            >
-              <Icone nome="sino" tamanho={22} cor={cor.texto2} />
-              <Text style={estilos.textoDosAvisos}>Avisos no celular</Text>
-              <Icone nome="direita" tamanho={18} cor={cor.texto3} />
-            </Toque>
-            <Toque
-              accessibilityRole="link"
-              accessibilityHint="Abre a tela para excluir a sua conta e os seus dados"
-              onPress={() => router.push('/excluir-conta')}
-              style={estilos.excluir}
-            >
-              <Icone nome="lixeira" tamanho={18} cor={cor.erro} />
-              <Text style={estilos.textoDoExcluir}>Excluir a conta</Text>
-            </Toque>
-          </ScrollView>
-        </KeyboardAvoidingView>
+            <Icone nome="lixeira" tamanho={18} cor={cor.erro} />
+            <Text style={estilos.textoDoExcluir}>Excluir a conta</Text>
+          </Toque>
+        </RolagemDeCampos>
       )}
     </View>
+  );
+}
+
+/** Uma linha que leva a outra tela de ajustes. */
+function LevaA({
+  icone,
+  nome,
+  frase,
+  dica,
+  aoTocar,
+}: {
+  icone: NomeDoIcone;
+  nome: string;
+  frase?: string;
+  dica: string;
+  aoTocar: () => void;
+}) {
+  return (
+    <Toque accessibilityRole="link" accessibilityHint={dica} onPress={aoTocar} style={estilos.avisos}>
+      <Icone nome={icone} tamanho={22} cor={cor.texto2} />
+      <View style={{ flex: 1 }}>
+        <Text style={estilos.textoDosAvisos}>{nome}</Text>
+        {frase ? <Texto variante="legenda">{frase}</Texto> : null}
+      </View>
+      <Icone nome="direita" tamanho={18} cor={cor.texto3} />
+    </Toque>
+  );
+}
+
+/** As mensagens no Meu perfil: como estão e o caminho para os ajustes. Quem não tem mensagens não vê. */
+function MensagensDoPerfil() {
+  const noAr = useMensagensNoAr();
+  const { data: ajustes } = useAjustesDasMensagens(noAr);
+  if (!noAr) return null;
+  const { ligadas } = ajustes ?? {};
+  return (
+    <LevaA
+      icone="conversa"
+      nome="Mensagens"
+      frase={
+        ligadas === true
+          ? 'Ligadas: os outros líderes podem falar com você.'
+          : ligadas === false
+            ? 'Desligadas: ninguém manda mensagem para você.'
+            : 'Converse em particular com outros líderes.'
+      }
+      dica="Abre os ajustes das mensagens"
+      aoTocar={() => router.push(ligadas === null ? '/mensagens' : '/mensagens/ajustes')}
+    />
   );
 }
 
@@ -191,7 +232,9 @@ function FotoDoPerfil({ perfil }: { perfil: Perfil }) {
         </Text>
       ) : (
         <Texto variante="legenda" style={{ textAlign: 'center' }}>
-          A foto aparece no seu perfil da comunidade e no ranking.
+          {mentorDe(pessoa)
+            ? 'Ela aparece só para você, no app. Nas respostas e na comunidade fica a foto do seu cadastro de mentor: para mudar, fale com o Suporte.'
+            : 'A foto aparece no seu perfil da comunidade e no ranking.'}
         </Texto>
       )}
       <Folha aberta={menu} titulo="Foto do perfil" itens={itens} aoFechar={() => setMenu(false)} />
@@ -203,6 +246,7 @@ type CampoDosDados = 'nome' | 'whatsapp';
 
 function DadosDoPerfil({ perfil }: { perfil: Perfil }) {
   const guardar = useGuardarPerfil();
+  const mentor = mentorDe(useSessao().pessoa);
   const [nome, setNome] = useState(perfil.nome);
   const [whatsapp, setWhatsapp] = useState(formatarTelefone(perfil.whatsapp ?? ''));
   const [tentou, setTentou] = useState(false);
@@ -271,7 +315,11 @@ function DadosDoPerfil({ perfil }: { perfil: Perfil }) {
           editou('nome');
         }}
         erro={erros.nome}
-        ajuda="É como o app chama você. O nome dos certificados fica em Certificados."
+        ajuda={
+          mentor
+            ? `É como o app chama você. Nas respostas e na comunidade aparece ${mentor.nome}, do seu cadastro de mentor: para mudar, fale com o Suporte.`
+            : 'É como o app chama você. O nome dos certificados fica em Certificados.'
+        }
         autoComplete="name"
         textContentType="name"
         autoCapitalize="words"
@@ -453,9 +501,6 @@ const estilos = StyleSheet.create({
   conteudo: {
     paddingHorizontal: MARGEM,
     gap: esp.lg,
-    width: '100%',
-    maxWidth: 560,
-    alignSelf: 'center',
   },
   foto: { alignItems: 'center', gap: esp.xs, paddingTop: esp.sm },
   areaDaFoto: { width: 112, height: 112, borderRadius: 56 },
@@ -484,16 +529,18 @@ const estilos = StyleSheet.create({
   email: { fontFamily: fonte.textoMedio, fontSize: 15, color: cor.texto2 },
   status: { fontFamily: fonte.textoMedio, fontSize: 14, lineHeight: 20, textAlign: 'center' },
   quem: { flexDirection: 'row', alignItems: 'center', gap: esp.xs },
+  leva: { gap: esp.xs },
   avisos: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: esp.sm,
     minHeight: 56,
     paddingHorizontal: esp.md,
+    paddingVertical: esp.sm,
     borderRadius: raio.campo,
     backgroundColor: cor.camada,
   },
-  textoDosAvisos: { flex: 1, fontFamily: fonte.textoForte, fontSize: 16, color: cor.texto },
+  textoDosAvisos: { fontFamily: fonte.textoForte, fontSize: 16, color: cor.texto },
   excluir: {
     flexDirection: 'row',
     alignItems: 'center',

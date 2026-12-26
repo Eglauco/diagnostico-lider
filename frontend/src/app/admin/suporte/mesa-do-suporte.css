@@ -1,0 +1,175 @@
+:host {
+  position: relative;
+  display: grid;
+  min-height: 25rem;
+  flex: 1;
+  grid-template-columns: 20rem minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  overflow: hidden;
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--color-linha);
+}
+.listas {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-right: 1px solid var(--color-linha);
+  background: #f8faf9;
+  scrollbar-color: var(--color-linha) transparent;
+  scrollbar-width: thin;
+}
+.conversa {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+.ficha {
+  min-height: 0;
+  border-left: 1px solid var(--color-linha);
+}
+.nenhuma {
+  display: grid;
+  min-height: 0;
+  place-content: center;
+  overflow-y: auto;
+  padding: 32px;
+}
+/* O contorno do cartão fica por cima do que rola por dentro. */
+:host::after {
+  content: '';
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  border-radius: 24px;
+  box-shadow: inset 0 0 0 1px var(--color-linha);
+  pointer-events: none;
+}
+@media (width >= 80rem) {
+  :host(.com-conversa) {
+    grid-template-columns: 20rem minmax(0, 1fr) 20.5rem;
+  }
+  :host(.com-conversa.sem-lista) {
+    grid-template-columns: minmax(0, 1fr) 21.5rem;
+  }
+}
+@media (width < 80rem) {
+  :host(.sem-lista) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (51.25rem <= width < 64rem) {
+  :host(:not(.sem-lista)) {
+    grid-template-columns: 17.5rem minmax(0, 1fr);
+  }
+}
+
+.fundo {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  background: rgb(15 43 38 / 0.28);
+  animation: aparecer 180ms ease;
+}
+.por-cima {
+  position: absolute;
+  z-index: 6;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: min(23rem, 100%);
+  background: #fff;
+  box-shadow: -24px 0 60px -30px rgb(15 43 38 / 0.55);
+  animation: entrar 240ms var(--ease-mola);
+}
+@keyframes entrar {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+@keyframes aparecer {
+  from {
+    opacity: 0;
+  }
+}
+
+/* No celular: as listas rolam com a página, e a conversa ocupa a tela inteira, por cima do menu do painel. */
+@media (width < 51.25rem) {
+  :host {
+    display: block;
+    min-height: 0;
+    flex: none;
+    overflow: visible;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+  }
+  :host::after {
+    display: none;
+  }
+  .listas {
+    overflow: visible;
+    margin: 0 -14px;
+    border: 0;
+    background: none;
+  }
+  .conversa {
+    position: fixed;
+    z-index: 45;
+    top: var(--topo, 0);
+    right: 0;
+    left: 0;
+    height: var(--altura, 100dvh);
+    padding-top: env(safe-area-inset-top);
+    background: #fff;
+    animation: entrar 220ms var(--ease-mola);
+  }
+}
+
+/* Sem conversa aberta: os números de hoje. */
+.hoje {
+  width: min(27rem, 100%);
+}
+.hoje h2 {
+  font-size: 17px;
+  font-weight: 700;
+}
+.hoje dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px 28px;
+  margin-top: 12px;
+}
+.hoje dt {
+  color: var(--color-abeto-2);
+  font-size: 14px;
+}
+.hoje dd {
+  font: 700 26px/1.15 var(--font-display);
+  font-stretch: 84%;
+  font-variant-numeric: tabular-nums;
+}
+.nota-do-horario {
+  margin-bottom: 30px;
+  color: var(--color-abeto-2);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.nota-do-horario h2 {
+  color: var(--color-abeto);
+}
+.nota-do-horario .botao-link {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+}
+.listas .hoje {
+  width: auto;
+  margin: 10px 14px 24px;
+  padding: 20px 8px 0;
+  border-top: 1px solid var(--color-linha);
+}
+.listas .nota-do-horario {
+  margin-bottom: 20px;
+}

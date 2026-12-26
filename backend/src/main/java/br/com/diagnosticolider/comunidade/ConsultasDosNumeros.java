@@ -28,6 +28,7 @@ class ConsultasDosNumeros {
 		return numero(em.createNativeQuery("""
 				select count(*) from comunidade_membro m join portal_conta c on c.id = m.conta_id
 				where m.aceitou_regras_em is not null and c.ativa
+				  and not exists (select 1 from mentor_acesso ma where ma.email = c.email and ma.ativo)
 				"""));
 	}
 
@@ -39,6 +40,7 @@ class ConsultasDosNumeros {
 		return numero(periodo(em.createNativeQuery("""
 				select count(*) from comunidade_membro m join portal_conta c on c.id = m.conta_id
 				where m.aceitou_regras_em is not null and c.ativa
+				  and not exists (select 1 from mentor_acesso ma where ma.email = c.email and ma.ativo)
 				  and (exists (select 1 from comunidade_post p
 				               where p.autor_id = m.conta_id and p.criado_em >= :inicio and p.criado_em < :fim)
 				    or exists (select 1 from comunidade_resposta r
@@ -60,14 +62,14 @@ class ConsultasDosNumeros {
 	}
 
 	/**
-	 * As perguntas ao mentor que os líderes dos líderes fizeram no período e quantas delas já têm resposta:
+	 * As perguntas das aulas (sem as feitas à equipe, que são particulares) que os líderes dos líderes fizeram no período e quantas delas já têm resposta:
 	 * [perguntas, respondidas].
 	 */
 	long[] perguntas(Instant inicio, Instant fim) {
 		Object[] r = (Object[]) periodo(em.createNativeQuery("""
 				select count(*), count(*) filter (where q.resposta_id is not null)
 				from comunidade_pergunta q join comunidade_membro m on m.conta_id = q.conta_id
-				where q.apagada_em is null and q.criado_em >= :inicio and q.criado_em < :fim
+				where q.apagada_em is null and not q.particular and q.criado_em >= :inicio and q.criado_em < :fim
 				"""), inicio, fim).getSingleResult();
 		return new long[] { ((Number) r[0]).longValue(), ((Number) r[1]).longValue() };
 	}

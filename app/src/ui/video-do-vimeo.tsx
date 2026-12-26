@@ -6,21 +6,31 @@ import { SITE } from '@/api/cliente';
 
 /** O que o app manda para a página do player (frontend/public/player-do-app.html). */
 export interface ComandoDoPlayer {
-  tipo: 'play' | 'pause' | 'ir' | 'som' | 'velocidade';
+  tipo: 'play' | 'pause' | 'ir' | 'som' | 'velocidade' | 'clipe';
   segundos?: number;
-  /** Do 'som': ligado ou mudo. */
+  /** Do 'som' e do 'clipe': ligado ou mudo. */
   ligado?: boolean;
   /** Da 'velocidade': 1 é a normal. */
   valor?: number;
+  /** Do 'clipe': o vídeo desta página (outro: troca sem recarregar), se é a vez dele e se volta ao começo ao parar. */
+  v?: string;
+  h?: string;
+  tocar?: boolean;
+  voltar?: boolean;
 }
 
 /** O que a página do player avisa ao app. */
 export interface EventoDoPlayer {
-  tipo: 'pronto' | 'tempo' | 'tocando' | 'pausado' | 'fim' | 'carregando' | 'carregado' | 'erro';
+  /** 'pagina': a página abriu e já escuta os comandos (o vídeo ainda carrega). */
+  tipo: 'pagina' | 'pronto' | 'tempo' | 'tocando' | 'pausado' | 'fim' | 'carregando' | 'carregado' | 'erro';
+  /** De que vídeo o aviso fala (a página dos clipes troca de vídeo). */
+  video?: string;
   segundos?: number;
   duracao?: number;
   /** No 'pronto': se o Vimeo deixa mudar a velocidade deste vídeo. */
   velocidade?: boolean;
+  /** No 'pausado': o aparelho não deixou tocar sozinho (é a pessoa que toca). */
+  recusado?: boolean;
   mensagem?: string;
 }
 
@@ -82,6 +92,9 @@ export function VideoDoVimeo({ endereco, aoEvento, ref }: PropsDoVideo) {
         onError={() =>
           aoEvento({ tipo: 'erro', mensagem: 'O vídeo não carregou. Confira a internet e tente de novo.' })
         }
+        // O Android e o iOS fecham a página quando falta memória: sem isto, ficaria um quadro preto.
+        onRenderProcessGone={() => aoEvento({ tipo: 'erro', mensagem: 'O vídeo parou. Tente de novo.' })}
+        onContentProcessDidTerminate={() => aoEvento({ tipo: 'erro', mensagem: 'O vídeo parou. Tente de novo.' })}
         onHttpError={() => aoEvento({ tipo: 'erro', mensagem: 'O vídeo não carregou agora. Tente de novo.' })}
       />
     </View>

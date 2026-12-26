@@ -1,0 +1,130 @@
+.pergunta + .explica {
+  margin-top: 8px;
+}
+.pequena {
+  margin-top: 14px;
+  color: rgba(255, 255, 255, 0.66);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.depois {
+  margin-top: 8px;
+}
+strong {
+  display: block;
+  margin-top: 6px;
+  color: #fff;
+}
+.antigas {
+  margin-left: -10px;
+}
+.mensagens {
+  position: relative;
+  max-height: min(340px, 42vh);
+  margin: 10px -10px 0;
+  padding: 0 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+.mensagens label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 56px;
+  padding: 4px 0;
+  cursor: pointer;
+}
+.mensagens input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.bola {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid rgba(255, 255, 255, 0.5);
+  border-radius: 50%;
+}
+.bola app-icone {
+  visibility: hidden;
+}
+input:checked + .bola {
+  border-color: var(--pl-destaque);
+  background: var(--pl-destaque);
+  color: var(--pl-sobre-destaque);
+}
+input:checked + .bola app-icone {
+  visibility: visible;
+}
+input:focus-visible + .bola {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+input:disabled ~ * {
+  opacity: 0.5;
+}
+.balao {
+  display: grid;
+  min-width: 0;
+  padding: 8px 14px 9px;
+  border-radius: 6px 18px 18px;
+  background: #2a2c31;
+  font-size: 15px;
+  line-height: 1.4;
+}
+.minha .balao {
+  background: #17502f;
+}
+.balao b {
+  color: #8fe9b2;
+  font-size: 13px;
+  font-weight: 600;
+}
+.dita {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+small {
+  margin-top: 2px;
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 12.5px;
+}
+.motivo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 50px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 15.5px;
+  line-height: 1.35;
+  cursor: pointer;
+}
+.motivo:first-of-type {
+  margin-top: 10px;
+}
+.prazo {
+  margin: 0;
+  padding: 10px 0 12px 34px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+.motivo input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--pl-destaque);
+}

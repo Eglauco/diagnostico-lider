@@ -12,7 +12,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ThreadLocalRandom;
 import java.util.regex.Pattern;
 
 import org.slf4j.Logger;
@@ -64,6 +63,8 @@ class PushDoPortal {
 
 	private final AvisosDoPortal avisos;
 
+	private final List<MensagensNoCelular> conversas;
+
 	private final PortalService portal;
 
 	private final ContaPortalRepository contas;
@@ -76,11 +77,12 @@ class PushDoPortal {
 
 	private final ConcurrentHashMap<Long, Instant> testes = new ConcurrentHashMap<>();
 
-	PushDoPortal(FilaDoPush fila, ServicoDePush servico, AvisosDoPortal avisos, PortalService portal, ContaPortalRepository contas,
-			RetratoDoLider retratos, PushProperties propriedades, Clock clock) {
+	PushDoPortal(FilaDoPush fila, ServicoDePush servico, AvisosDoPortal avisos, List<MensagensNoCelular> conversas, PortalService portal,
+			ContaPortalRepository contas, RetratoDoLider retratos, PushProperties propriedades, Clock clock) {
 		this.fila = fila;
 		this.servico = servico;
 		this.avisos = avisos;
+		this.conversas = conversas;
 		this.portal = portal;
 		this.contas = contas;
 		this.retratos = retratos;
@@ -120,7 +122,7 @@ class PushDoPortal {
 		var mensagem = new RegrasDoPush.Mensagem(AssuntoDoPush.ESTUDOS.canal(), "Funcionou!",
 				"É assim que os avisos chegam no seu celular.", "/portal-lider/avisos", false);
 		Resposta resposta = servico
-			.enviar(List.of(new Envio(token, mensagem, null, avisos.novosDaConta(pessoa.contaId()), "teste")))
+			.enviar(List.of(new Envio(token, mensagem, null, noIcone(pessoa.contaId()), "teste")))
 			.getFirst();
 		if (resposta.resultado() != Resultado.ACEITO) {
 			log.warn("O teste de push da conta {} não saiu: {}", pessoa.contaId(), resposta.erro());
@@ -201,7 +203,7 @@ class PushDoPortal {
 			Map<Long, Integer> numeros = new HashMap<>();
 			List<Resposta> respostas = servico.enviar(saem.stream()
 				.map(p -> new Envio(p.token(), p.mensagem(), p.mensagem().resumo() ? null : p.avisoId(),
-						numeros.computeIfAbsent(p.contaId(), avisos::novosDaConta),
+						numeros.computeIfAbsent(p.contaId(), this::noIcone),
 						p.mensagem().resumo() ? "resumo" : "aviso-" + p.avisoId()))
 				.toList());
 			int fora = 0;
@@ -220,6 +222,11 @@ class PushDoPortal {
 		if (aceitos + comProblema > 0) {
 			log.info("Push: {} enviados, {} com problema", aceitos, comProblema);
 		}
+	}
+
+	/** O número no ícone do app: o sino, as mensagens e o Suporte. */
+	private int noIcone(Long conta) {
+		return avisos.novosDaConta(conta) + conversas.stream().mapToInt(c -> c.novas(conta)).sum();
 	}
 
 	/** Entre a decisão e o envio a pessoa pode ter lido, saído da conta ou ido dormir. */
@@ -252,18 +259,8 @@ class PushDoPortal {
 				fila.saiu(p.aparelhoId(), agora, agora);
 			}
 			case RECUSADO -> fila.falhou(p.id(), r.erro(), agora);
-			case TENTAR_DE_NOVO -> tentarDeNovo(p.id(), p.tentativas(), r.erro(), agora);
+			case TENTAR_DE_NOVO -> fila.tentarDeNovo(p.id(), p.tentativas(), r.erro(), agora);
 		}
-	}
-
-	private void tentarDeNovo(long id, int tentativas, String erro, Instant agora) {
-		if (tentativas >= RegrasDoPush.TENTATIVAS) {
-			fila.falhou(id, "desistiu depois de " + tentativas + " tentativas: " + erro, agora);
-			return;
-		}
-		// Um pouco de acaso: as mensagens que falharam juntas não voltam todas no mesmo segundo.
-		long espera = (long) (RegrasDoPush.espera(tentativas).toMillis() * (1 + ThreadLocalRandom.current().nextDouble(0.25)));
-		fila.voltar(id, agora.plusMillis(espera), erro, true);
 	}
 
 	// ------------------------------------------------------------------ 4. os recibos
@@ -294,7 +291,7 @@ class PushDoPortal {
 						fila.saiu(e.aparelhoId(), e.enviadoEm(), agora);
 					}
 					case RECUSADO -> fila.falhou(e.id(), r.erro(), agora);
-					case TENTAR_DE_NOVO -> tentarDeNovo(e.id(), e.tentativas(), r.erro(), agora);
+					case TENTAR_DE_NOVO -> fila.tentarDeNovo(e.id(), e.tentativas(), r.erro(), agora);
 				}
 			}
 			depois = pagina.getLast().id();

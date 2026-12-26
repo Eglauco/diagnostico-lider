@@ -1,0 +1,120 @@
+@if (conversa(); as c) {
+  @if (fecha()) {
+    <button
+      #fechar
+      type="button"
+      class="m-icone fechar"
+      [attr.aria-label]="emGaveta() ? 'Fechar' : 'Esconder esta coluna'"
+      [title]="emGaveta() ? 'Fechar' : 'Esconder esta coluna'"
+      (click)="fechou.emit()"
+    >
+      <app-icone nome="fechar" [tamanho]="20" [espessura]="1.8" />
+    </button>
+  }
+  @if (comTopo()) {
+    <div class="quem">
+      <app-avatar-da-comunidade
+        [nome]="c.nome"
+        [cor]="c.pessoa?.cor ?? '#4a4d55'"
+        [foto]="c.pessoa?.foto ?? null"
+        [foco]="c.pessoa?.foco ?? null"
+        [tamanho]="92"
+      />
+      <h2 class="nome">{{ c.nome }}</h2>
+      @if (c.pessoa; as p) {
+        @if (p.mentor) {
+          <app-selo-do-mentor />
+        }
+        @if (p.linha) {
+          <p class="linha">{{ p.linha | pontoPreso }}</p>
+        }
+        @if (c.recebe) {
+          <a class="m-texto" [routerLink]="p | paraOPerfil">Ver o perfil</a>
+        }
+      } @else {
+        <p class="linha">
+          O que a pessoa escreveu saiu com a conta. O que você escreveu continua aqui.
+        </p>
+      }
+    </div>
+  }
+  @if (!aceita() && !emGaveta()) {
+    <app-em-comum [conversa]="c" />
+  }
+
+  @if (c.temas.length) {
+    <section>
+      <h2>Topa ajudar com</h2>
+      <ul class="temas">
+        @for (t of c.temas; track t) {
+          <li>{{ t }}</li>
+        }
+      </ul>
+    </section>
+  }
+
+  @if (aceita()) {
+    @if (combinados().length) {
+      <section>
+        <h2>Combinados de vocês</h2>
+        <ul>
+          @for (k of combinados(); track k.c.id) {
+            <li>
+              <button type="button" class="combinado" (click)="irAoCombinado(k.c)">
+                <app-subida
+                  [ate]="k.ate"
+                  [largura]="60"
+                  [altura]="40"
+                  [ponto]="6"
+                  [apagada]="k.c.situacao === 'desfeito'"
+                />
+                <span
+                  ><b>{{ k.c.texto }}</b
+                  ><span>{{ k.linha }}</span></span
+                >
+              </button>
+            </li>
+          }
+        </ul>
+        @if (escondidos(); as n) {
+          <button type="button" class="m-texto" (click)="todos.set(true)">
+            {{ n === 1 ? 'Ver mais um' : 'Ver mais ' + n }}
+          </button>
+        }
+      </section>
+    }
+    @if (aulas().length) {
+      <section>
+        <h2>Aulas que vocês trocaram</h2>
+        <ul>
+          @for (a of aulas(); track a.t.conteudo + a.t.aula) {
+            <li>
+              <a
+                class="aula"
+                [routerLink]="['/portal-lider/assistir', a.t.conteudo]"
+                [queryParams]="a.query"
+              >
+                <span class="foto">
+                  @if (a.foto; as f) {
+                    <img [ngSrc]="f" [focoDe]="f" fill ngSrcset="240w, 480w" sizes="96px" alt="" />
+                  }
+                </span>
+                <span>{{ a.t.nome ?? a.t.conteudoNome }}</span>
+              </a>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  } @else {
+    @if (naComunidade(); as n) {
+      <section>
+        <h2>Na comunidade</h2>
+        <p class="frase">{{ n }}</p>
+      </section>
+    }
+    @if (!comTopo() && c.recebe && c.pessoa; as p) {
+      <a class="m-texto perfil" [routerLink]="p | paraOPerfil">Ver o perfil</a>
+    }
+  }
+}

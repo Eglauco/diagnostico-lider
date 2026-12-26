@@ -1,0 +1,112 @@
+.cena {
+  --dentro: 99;
+  --convite: 1;
+  --luz: 1;
+  --abertas: 1;
+}
+.cena.anda {
+  --dentro: 0;
+  --convite: 0;
+  --luz: 0;
+  --abertas: 0;
+  height: 290svh;
+}
+.preso {
+  isolation: isolate;
+}
+:is(img, canvas) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.abertas img {
+  opacity: var(--abertas);
+}
+canvas {
+  opacity: 0;
+}
+canvas.rodando {
+  opacity: 1;
+}
+/* A luz do corredor entra na sala. */
+.luz {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    58% 34% at 50% 47%,
+    rgb(255 226 176 / 0.72),
+    rgb(255 190 110 / 0.24) 46%,
+    transparent 76%
+  );
+  mix-blend-mode: screen;
+  opacity: calc(var(--luz) * 0.8);
+}
+.preso::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to bottom, rgb(5 13 11 / 0.8), rgb(5 13 11 / 0.36) 26%, transparent 42%),
+    linear-gradient(to top, var(--noite), rgb(5 13 11 / 0.72) 16%, transparent 44%);
+}
+.titulo,
+.convite {
+  position: absolute;
+  z-index: 1;
+  inset-inline: var(--margem);
+}
+.titulo {
+  top: max(76px, 11svh);
+}
+.titulo span {
+  opacity: clamp(0.08, var(--dentro) - var(--i), 1);
+}
+.convite {
+  bottom: calc(max(16px, 3.4svh) + env(safe-area-inset-bottom));
+  text-align: center;
+  opacity: var(--convite);
+  translate: 0 calc((1 - var(--convite)) * 26px);
+}
+.anda:not(.no-fim) .convite {
+  pointer-events: none;
+}
+.convite .botao-primario {
+  width: 100%;
+}
+.convite p {
+  margin-top: 10px;
+  font-size: 15px;
+  color: #d3ddd8;
+}
+@media (orientation: landscape) and (min-width: 700px) {
+  .luz {
+    background: radial-gradient(
+      34% 44% at 50% 45%,
+      rgb(255 226 176 / 0.72),
+      rgb(255 190 110 / 0.24) 46%,
+      transparent 76%
+    );
+  }
+  .titulo {
+    top: clamp(60px, 9.4svh, calc(110 * var(--u)));
+    max-width: 11em;
+    margin-inline: auto;
+    text-align: center;
+  }
+  .convite {
+    bottom: clamp(24px, 6svh, calc(72 * var(--u)));
+  }
+  .convite .botao-primario {
+    width: auto;
+    padding-inline: 40px;
+  }
+}
+
+/* O tablet em pé. */
+@media (orientation: portrait) and (min-width: 700px) {
+  .convite .botao-primario {
+    max-width: 23rem;
+  }
+}

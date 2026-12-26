@@ -25,13 +25,15 @@ final class PortalDtos {
 	}
 
 	/**
-	 * papeis: LIDER (concluiu o diagnóstico) e EQUIPE (painel).
+	 * papeis: LIDER (concluiu o diagnóstico), EQUIPE (painel) e MENTOR (responde as perguntas das aulas dele).
+	 * mentor: o cadastro público do mentor (nulo para os outros).
 	 * faixa e dimensaoFraca (o nome e o código, que liga aos temas): do diagnóstico individual mais recente (null
 	 * para quem não fez; o da empresa não entra no portal). indicados: os conteúdos indicados à pessoa (slugs, o mais recente primeiro).
-	 * foto: o endereço da foto de perfil pequena (null sem foto).
+	 * foto: o endereço da foto de perfil pequena (null sem foto). conta: a marca que o site devolve em cada chamada
+	 * ({@link MarcaDaConta}).
 	 */
 	record PessoaDto(String nome, String email, String inicial, List<String> papeis, String faixa, String faixaTitulo,
-			String dimensaoFraca, String dimensaoFracaCodigo, List<String> indicados, String foto) {
+			String dimensaoFraca, String dimensaoFracaCodigo, List<String> indicados, String foto, MentorDto mentor, String conta) {
 
 		static PessoaDto de(PortalService.Pessoa p, List<String> indicados) {
 			List<String> papeis = new ArrayList<>();
@@ -41,12 +43,21 @@ final class PortalDtos {
 			if (p.equipe()) {
 				papeis.add("EQUIPE");
 			}
+			if (p.mentor()) {
+				papeis.add("MENTOR");
+			}
 			String inicial = p.nome().isBlank() ? "?" : p.nome().substring(0, 1).toUpperCase(java.util.Locale.ROOT);
 			String foto = p.foto() == null ? null : PerfilDoPortal.endereco(p.foto(), PerfilDoPortal.LARGURAS_DA_FOTO.getFirst());
 			return new PessoaDto(p.nome(), p.email(), inicial, papeis, p.faixa(), p.faixaTitulo(), p.dimensaoFraca(),
-					p.dimensaoFracaCodigo(), List.copyOf(indicados), foto);
+					p.dimensaoFracaCodigo(), List.copyOf(indicados), foto,
+					p.mentor() ? new MentorDto(String.valueOf(p.comoMentor().id()), p.comoMentor().nome()) : null,
+					MarcaDaConta.de(p.contaId()));
 		}
 
+	}
+
+	/** id: o da página do mentor no portal. */
+	record MentorDto(String id, String nome) {
 	}
 
 	/** Meu perfil: o nome e o WhatsApp (vazio tira o número). */

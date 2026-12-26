@@ -222,7 +222,7 @@ import { Grupo, grupoDe } from './quando';
     .status {
       position: fixed;
       right: 0;
-      bottom: calc(16px + env(safe-area-inset-bottom));
+      bottom: calc(16px + var(--pl-embaixo, 0px) + env(safe-area-inset-bottom));
       left: 0;
       z-index: 20;
       display: flex;

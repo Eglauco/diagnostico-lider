@@ -61,7 +61,7 @@ function caminho(p: [number, number][]): string {
 
 /**
  * A sua curva do mês: os pontos acumulados dia a dia (a curva verde que sobe até o ponto, como o
- * símbolo da Alê Prates), a linha tracejada de quem está em 10º hoje e o resto do mês pela frente.
+ * símbolo do Alê Prates), a linha tracejada de quem está em 10º hoje e o resto do mês pela frente.
  * Passar o dedo ou o mouse mostra os pontos de cada dia.
  */
 @Component({

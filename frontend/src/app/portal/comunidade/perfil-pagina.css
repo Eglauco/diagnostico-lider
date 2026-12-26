@@ -155,6 +155,15 @@
   align-items: center;
   gap: 6px;
 }
+/* No celular, o "Mandar mensagem" ocupa a largura. */
+.mandar {
+  margin-top: 18px;
+}
+@media (max-width: 599px) {
+  .heroi-texto {
+    width: 100%;
+  }
+}
 /* Você denunciou este perfil: o ⋯ sai e o aviso fica na capa, para quem enxerga também saber que foi enviado. */
 .denunciado {
   display: flex;
@@ -308,6 +317,32 @@
   color: #c9f5da;
   font-size: 14px;
   font-weight: 600;
+}
+/* O tema que abre a mensagem: um alvo inteiro, com o avião de papel. */
+.temas .abre {
+  padding: 0;
+}
+.temas a {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 48px;
+  padding: 0 16px 0 18px;
+  border-radius: 999px;
+  color: #dcfae7;
+  font-size: 15px;
+  text-decoration: none;
+  transition: background-color 150ms;
+}
+.temas a app-icone {
+  color: var(--pl-destaque);
+}
+.temas a:hover {
+  background: rgba(47, 203, 107, 0.16);
+}
+.temas a:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
 }
 
 /* Atividade */
@@ -542,4 +577,12 @@ section.secao:first-of-type {
   outline: 2px solid #fff;
   outline-offset: 4px;
   border-radius: 4px;
+}
+
+/* O selo "Mentor" e o caminho para a página dele. */
+.de-mentor {
+  margin: 10px 0 0;
+}
+.de-mentor app-selo-do-mentor {
+  margin-left: 0;
 }

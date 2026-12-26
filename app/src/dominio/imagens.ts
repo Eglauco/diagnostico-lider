@@ -50,7 +50,8 @@ export function fonteDaImagem(src: string | null | undefined, larguraNaTela: num
   if (!src) return null;
   if (!src.startsWith('arquivo:')) {
     if (src.startsWith('/')) return { uri: API + src, cacheKey: API + src, headers: cabecalhoDeAcesso() };
-    return { uri: src, cacheKey: src };
+    // Um endereço da S3 (a foto do mentor) vem assinado e muda a cada leitura: a chave é o arquivo, sem a assinatura.
+    return { uri: src, cacheKey: chaveDe(src) };
   }
   const imagem = REGISTRO.get(chaveDe(src));
   if (!imagem) return null;
@@ -60,6 +61,12 @@ export function fonteDaImagem(src: string | null | undefined, larguraNaTela: num
   );
   const [largura, uri] = imagem.tamanhos.find(([l]) => l >= precisa) ?? imagem.tamanhos[imagem.tamanhos.length - 1];
   return { uri, cacheKey: `${chaveDe(src)}@${largura}` };
+}
+
+/** "50% 20%" (o foco da foto de um mentor), no formato do contentPosition do expo-image. */
+export function posicaoDe(foco: string | null | undefined): { left: `${number}%`; top: `${number}%` } | 'center' {
+  const [, x, y] = /^(\d+(?:\.\d+)?)% (\d+(?:\.\d+)?)%$/.exec(foco?.trim() ?? '') ?? [];
+  return x && y ? { left: `${Number(x)}%`, top: `${Number(y)}%` } : 'center';
 }
 
 /** O ponto de foco (o que não pode sair do recorte), no formato do contentPosition do expo-image. */

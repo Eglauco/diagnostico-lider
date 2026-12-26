@@ -18,7 +18,6 @@ import {
   formatoDo,
   fotoDaAula,
   iniciais,
-  normalizar,
   rotaDoMentor,
   rotuloDaAula,
   siglaDo,
@@ -30,24 +29,12 @@ import { TextoMarcado } from '../comunidade/texto-marcado';
 import { PortalGrade } from '../grade/portal-grade';
 import { Icone } from '../icone';
 import { FocoDaFoto } from '../imagens';
-import { destacar, Pedaco, pertoDaPalavra, termosDe } from '../texto-achado';
+import { marcar, pertoDaPalavra } from '../texto-achado';
 
 /** Quantas aulas e quantos materiais aparecem antes do "Ver todas". */
 const PRIMEIRAS = 6;
 /** Com mais conteúdos que isso, a grade empurra as aulas para baixo: o topo ganha o atalho para elas. */
 const GRADE_LONGA = 4;
-
-/**
- * O termo em destaque: a frase inteira, quando ela aparece inteira; senão, cada palavra, menos as de 1 ou 2 letras ("a",
- * "de"), que marcariam o texto todo (elas só ficam quando são tudo o que foi buscado).
- */
-function marcar(texto: string, termo: string): Pedaco[] {
-  const termos = termosDe(termo);
-  const frase = termos.join(' ');
-  if (termos.length > 1 && normalizar(texto).includes(frase)) return destacar(texto, [frase]);
-  const longas = termos.filter((p) => p.length >= 3);
-  return destacar(texto, longas.length ? longas : termos);
-}
 
 /** "1 aula", "12 aulas". */
 const contar = (n: number, um: string, varios: string) => `${numero(n)} ${n === 1 ? um : varios}`;

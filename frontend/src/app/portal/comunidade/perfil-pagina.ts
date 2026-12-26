@@ -17,9 +17,13 @@ import { MANTER_ROLAGEM } from '../../compartilhado/rolagem';
 import { duracao, nomeDaCategoria, primeiroNome, Titulo } from '../catalogo';
 import { CatalogoDoPortal } from '../catalogo-do-portal';
 import { Icone } from '../icone';
+import { Confirmar } from '../mensagens/confirmar';
+import { MandarMensagem, situacaoDaPessoa } from '../mensagens/mandar-mensagem';
+import { MensagensDoPortal } from '../mensagens/mensagens-do-portal';
 import { PortalEstado } from '../portal-estado';
 import { ABRIR_ESCREVER_DE_FORA } from './abrir-escrever';
 import { AvatarDaComunidade } from './avatar-da-comunidade';
+import { SeloDoMentor } from './selo-do-mentor';
 import { BuscaNaComunidade } from './busca-na-comunidade';
 import { CapaDoConteudo } from './capa-do-conteudo';
 import { CampoDeBusca } from './campo-de-busca';
@@ -30,7 +34,9 @@ import { DenunciaDialogo } from './denuncia-dialogo';
 import { MotivoDaDenuncia } from './motivos-da-denuncia';
 import { EditarPerfil } from './editar-perfil';
 import { MolduraDaComunidade } from './moldura-da-comunidade';
+import { CaminhoDoPerfil, ParaOPerfil } from './para-o-perfil';
 import { emOrdem, periodo } from './perfis-da-comunidade';
+import { PontoPreso } from './ponto-preso';
 
 /** Quantos itens da atividade aparecem antes do "Ver mais". */
 const NA_ATIVIDADE = 3;
@@ -47,10 +53,14 @@ type Leitura = 'lendo' | 'pronto' | 'nao-esta' | 'falhou';
  * "Pergunte-me sobre" e a trajetória), no meio a atividade (conversas e respostas) e os certificados que ele escolheu
  * mostrar, e ao lado mais líderes da comunidade. No celular, nessa ordem. No seu perfil, o "Editar perfil" (?editar=1)
  * e quem vê o quê. Tudo de GET /lideres/<codigo>; o perfil que não aparece para você (outra comunidade, saiu, escondido
- * ou denunciado por você) dá "não está disponível".
+ * ou denunciado por você) dá "não está disponível". O mentor não tem perfil aqui: o endereço leva à página dele, na parte
+ * da comunidade (só o mentor sem conteúdo à mostra, que não tem página, fica com este).
+ *
+ * No perfil de um colega, o "Mandar mensagem" leva à conversa com ele, e cada tema do "Pergunte-me sobre" abre a
+ * mensagem já com o assunto. Quem não está recebendo tem a frase no lugar do botão.
  *
  * Fica de fora, pelas regras do estudo da comunidade: a faixa do diagnóstico, a posição no ranking, o e-mail, o
- * WhatsApp, mensagem direta, seguidores e quem visitou o perfil. Todo perfil pode ser denunciado (⋯).
+ * WhatsApp, seguidores e quem visitou o perfil. Todo perfil pode ser denunciado e bloqueado (⋯).
  */
 @Component({
   selector: 'app-perfil-pagina',
@@ -58,12 +68,17 @@ type Leitura = 'lendo' | 'pronto' | 'nao-esta' | 'falhou';
     RouterLink,
     Icone,
     AvatarDaComunidade,
+    SeloDoMentor,
     CampoDeBusca,
     CapaDoConteudo,
     CapaDoPerfil,
+    Confirmar,
     DenunciaDialogo,
     EditarPerfil,
+    MandarMensagem,
     MolduraDaComunidade,
+    ParaOPerfil,
+    PontoPreso,
   ],
   templateUrl: './perfil-pagina.html',
   styleUrls: [
@@ -88,6 +103,8 @@ export class PerfilPagina {
   private readonly portal = inject(PortalEstado);
   private readonly router = inject(Router);
   private readonly location = inject(Location);
+  private readonly caminho = inject(CaminhoDoPerfil);
+  protected readonly mensagens = inject(MensagensDoPortal);
   private readonly documento = inject(DOCUMENT);
 
   protected readonly fmt = numero;
@@ -196,7 +213,30 @@ export class PerfilPagina {
       .slice(0, OUTROS),
   );
 
-  // ——— Editar e denunciar ———
+  // ——— As mensagens ———
+
+  /** O que dá para fazer com esta pessoa (nulo no seu perfil e enquanto o servidor não responde). */
+  protected readonly situacao = situacaoDaPessoa(() =>
+    this.lido() && !this.eu() ? this.id() : null,
+  );
+  protected readonly comMensagens = computed(
+    () => !this.eu() && !this.denunciado() && this.mensagens.disponivel(),
+  );
+  /** Com um pedido à espera (seu ou da pessoa), não dá para perguntar outra coisa. */
+  protected readonly pedidoAberto = computed(() => {
+    const s = this.situacao()?.situacao;
+    return s === 'pedido-enviado' || s === 'pedido-recebido';
+  });
+  /** Tocar num tema abre a mensagem com o assunto (de quem não está recebendo, os temas só se leem). */
+  protected readonly temasAbrem = computed(
+    () => this.comMensagens() && !this.pedidoAberto() && this.situacao()?.recebe !== false,
+  );
+
+  // ——— Editar, bloquear e denunciar ———
+
+  protected readonly bloqueando = signal(false);
+  /** Bloquear de fato (a janela de confirmação chama). */
+  protected readonly bloquear = () => this.mensagens.bloquear(this.id() ?? '', true);
 
   protected readonly editando = computed(
     () => this.eu() && this.estado.podeEscrever() && !!this.editarNaUrl(),
@@ -237,6 +277,7 @@ export class PerfilPagina {
             nome: m.nome,
             cor: m.cor,
             foto: m.foto,
+            foco: m.foco,
           }),
         );
     });
@@ -270,6 +311,15 @@ export class PerfilPagina {
     try {
       const p = await this.estado.lerPerfil(codigo);
       if (codigo !== this.id()) return;
+      // O mentor tem uma página só (a guarda da rota já leva até ela; aqui, quando a leitura demorou).
+      const doMentor = p && this.caminho.doMentor(p.membro);
+      if (doMentor) {
+        void this.router.navigateByUrl(doMentor, { replaceUrl: true });
+        return;
+      }
+      const bloqueada = p ? null : await this.queVoceBloqueou(codigo);
+      if (codigo !== this.id()) return;
+      this.bloqueada.set(bloqueada);
       this.lido.set(p);
       this.leitura.set(p ? 'pronto' : 'nao-esta');
     } catch (e) {
@@ -307,6 +357,46 @@ export class PerfilPagina {
   protected denunciar(): void {
     this.menuAberto.set(false);
     this.denunciando.set(true);
+  }
+
+  protected pedirBloqueio(): void {
+    this.menuAberto.set(false);
+    this.bloqueando.set(true);
+  }
+
+  /** Quem você bloqueou não aparece mais na comunidade: no lugar do perfil, dá para desbloquear. */
+  protected readonly bloqueada = signal<Membro | null>(null);
+  protected readonly desbloqueando = signal(false);
+
+  private async queVoceBloqueou(codigo: string): Promise<Membro | null> {
+    try {
+      const bloqueios = await this.estado.lerBloqueios();
+      return bloqueios.find((b) => b.membro.codigo === codigo)?.membro ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  protected async desbloquear(m: Membro): Promise<void> {
+    if (this.desbloqueando()) return;
+    this.desbloqueando.set(true);
+    const falha = await this.mensagens.bloquear(m.codigo, false);
+    this.desbloqueando.set(false);
+    if (!falha) this.estado.mudouOBloqueio(m.codigo);
+    this.mensagens.dizer(falha ?? `Você desbloqueou ${primeiroNome(m.nome)}.`);
+  }
+
+  /** Bloqueou: o perfil some para você, então a volta é para o mural. */
+  protected async bloqueou(): Promise<void> {
+    const [codigo, nome] = [this.id(), this.primeiro()];
+    await this.router.navigate(['/portal-lider/comunidade']);
+    if (codigo) this.estado.mudouOBloqueio(codigo);
+    this.mensagens.dizer(`Você bloqueou ${nome}. Para desbloquear, vá em Mensagens, Ajustes.`);
+  }
+
+  protected desistiuDoBloqueio(): void {
+    this.bloqueando.set(false);
+    setTimeout(() => this.documento.querySelector<HTMLElement>('.perfil-menu .mais')?.focus());
   }
 
   /** Fechou a denúncia: desistiu, o foco volta para o ⋯; enviou, vai para o nome (o ⋯ saiu). */

@@ -6,14 +6,17 @@ import org.hibernate.annotations.DynamicUpdate;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 /**
- * A resposta do mentor, dada pela equipe do painel em nome dele: fica na aula, embaixo das perguntas que responde (uma
- * ou várias parecidas, da mesma aula). respondidaPor: quem da equipe respondeu (o id e o nome, para o histórico).
+ * A resposta a uma pergunta (ou a várias parecidas da mesma aula): fica embaixo delas. Desde a V56, quem responde assina:
+ * o mentor (autor MENTOR, com o nome e a foto do cadastro dele) ou a equipe do painel (EQUIPE). respondidaPor: quem
+ * escreveu (na equipe, o id e o nome do usuário, só para o histórico do painel).
  */
 @Entity
 @Table(name = "comunidade_resposta_do_mentor")
@@ -24,10 +27,11 @@ class RespostaDoMentor {
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
 
-	@Column(nullable = false, length = 120)
+	/** Nulo, como a aula, só na resposta a perguntas feitas fora de uma aula. */
+	@Column(length = 120)
 	private String conteudo;
 
-	@Column(nullable = false, length = 40)
+	@Column(length = 40)
 	private String aula;
 
 	@Column(nullable = false, length = 4000)
@@ -48,9 +52,26 @@ class RespostaDoMentor {
 	@Column(name = "editada_por", length = 120)
 	private String editadaPor;
 
+	/** MENTOR: assina o mentor; EQUIPE: a equipe da plataforma. */
+	@Enumerated(EnumType.STRING)
+	@Column(nullable = false)
+	private DestinoDaPergunta autor = DestinoDaPergunta.EQUIPE;
+
+	/** O cadastro do mentor (nulo se ele saiu do catálogo: o nome fica). */
+	@Column(name = "mentor_id")
+	private Long mentorId;
+
+	@Column(name = "mentor_nome", length = 120)
+	private String mentorNome;
+
+	/** Quantos tocaram em "Resolveu minha dúvida" (o banco reconta). */
+	@Column(nullable = false)
+	private int resolveu;
+
 	protected RespostaDoMentor() {
 	}
 
+	/** A resposta da equipe do painel. */
 	RespostaDoMentor(String conteudo, String aula, String texto, Instant agora, Long usuarioId, String usuarioNome) {
 		this.conteudo = conteudo;
 		this.aula = aula;
@@ -60,11 +81,36 @@ class RespostaDoMentor {
 		this.respondidaPor = usuarioNome;
 	}
 
-	/** A equipe corrigiu o texto (quem perguntou não é avisado de novo). */
+	/** A resposta do próprio mentor. */
+	static RespostaDoMentor doMentor(String conteudo, String aula, String texto, Instant agora, long mentorId, String mentorNome) {
+		RespostaDoMentor r = new RespostaDoMentor(conteudo, aula, texto, agora, null, mentorNome);
+		r.autor = DestinoDaPergunta.MENTOR;
+		r.mentorId = mentorId;
+		r.mentorNome = mentorNome;
+		return r;
+	}
+
+	/** Quem respondeu corrigiu o texto (quem perguntou não é avisado de novo). */
 	void corrigir(String novo, Instant agora, String usuarioNome) {
 		texto = novo;
 		editadaEm = agora;
 		editadaPor = usuarioNome;
+	}
+
+	boolean doMentor() {
+		return autor == DestinoDaPergunta.MENTOR;
+	}
+
+	Long getMentorId() {
+		return mentorId;
+	}
+
+	String getMentorNome() {
+		return mentorNome;
+	}
+
+	int getResolveu() {
+		return resolveu;
 	}
 
 	Long getId() {

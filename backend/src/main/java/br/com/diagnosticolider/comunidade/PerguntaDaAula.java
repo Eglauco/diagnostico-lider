@@ -1,11 +1,14 @@
 package br.com.diagnosticolider.comunidade;
 
 import java.time.Instant;
+import java.util.Objects;
 
 import org.hibernate.annotations.DynamicUpdate;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -13,8 +16,12 @@ import jakarta.persistence.Table;
 
 /**
  * Uma pergunta ao mentor, feita numa aula (o conteúdo pelo endereço e a aula pelo id do portal, "a" + id). Todos que
- * assistem a aula veem, sem nome; comunidade é sempre "aberta" (a de todos, desde a V50). O "Eu também" o banco
- * reconta ({@link ConsultasDasPerguntas}). respostaId: a resposta do mentor (nula: ainda sem resposta).
+ * assistem a aula veem, sem o nome de quem perguntou (a não ser que a pessoa escolha mostrar); comunidade é sempre
+ * "aberta" (a de todos, desde a V50). O "Eu também" o banco reconta ({@link ConsultasDasPerguntas}). respostaId: a
+ * resposta (nula: ainda sem resposta).
+ * <p>
+ * Desde a V56, a pergunta também pode ir para a equipe da plataforma: é particular (só quem perguntou e quem responde
+ * veem) e pode não ter aula. E "Perguntar de novo" continua a conversa: continuaDeId é sempre a primeira pergunta.
  */
 @Entity
 @Table(name = "comunidade_pergunta")
@@ -31,10 +38,11 @@ class PerguntaDaAula {
 	@Column(nullable = false, length = 24)
 	private String comunidade;
 
-	@Column(nullable = false, length = 120)
+	/** Nulo, como a aula, só nas perguntas à equipe feitas fora de uma aula. */
+	@Column(length = 120)
 	private String conteudo;
 
-	@Column(nullable = false, length = 40)
+	@Column(length = 40)
 	private String aula;
 
 	@Column(nullable = false, length = 600)
@@ -58,6 +66,31 @@ class PerguntaDaAula {
 	@Column(nullable = false)
 	private String busca;
 
+	@Enumerated(EnumType.STRING)
+	@Column(nullable = false)
+	private DestinoDaPergunta destino = DestinoDaPergunta.MENTOR;
+
+	@Column(nullable = false)
+	private boolean particular;
+
+	@Enumerated(EnumType.STRING)
+	@Column(name = "quem_ve_o_nome", nullable = false)
+	private QuemVeONome quemVeONome = QuemVeONome.NINGUEM;
+
+	@Column(name = "continua_de_id")
+	private Long continuaDeId;
+
+	/** Desde quando ela espera quem responde hoje (passar adiante recomeça a conta). */
+	@Column(name = "chegou_em", nullable = false)
+	private Instant chegouEm;
+
+	/** Quem passou a pergunta adiante (nulo: ela está com quem a recebeu). */
+	@Column(name = "passada_por", length = 120)
+	private String passadaPor;
+
+	@Column(name = "lembrada_em")
+	private Instant lembradaEm;
+
 	protected PerguntaDaAula() {
 	}
 
@@ -71,6 +104,37 @@ class PerguntaDaAula {
 		this.noVideo = noVideo;
 		this.busca = busca;
 		this.criadoEm = agora;
+		this.chegouEm = agora;
+	}
+
+	/** Uma pergunta à equipe, como eram antes do Suporte: só quem perguntou e a equipe veem. */
+	void paraAEquipe() {
+		destino = DestinoDaPergunta.EQUIPE;
+		particular = true;
+	}
+
+	void mostrarNome(QuemVeONome quem) {
+		quemVeONome = quem;
+	}
+
+	/** Continua uma conversa: vai para quem respondeu por último e herda as escolhas da primeira pergunta. */
+	void continuar(PerguntaDaAula primeira, PerguntaDaAula ultima) {
+		continuaDeId = primeira.id;
+		destino = ultima.destino;
+		particular = primeira.particular;
+		quemVeONome = primeira.quemVeONome;
+	}
+
+	/** Passa a pergunta para quem deve responder (o mentor passa para a equipe, a equipe passa para o mentor). */
+	void passar(DestinoDaPergunta para, String quem, Instant agora) {
+		destino = para;
+		passadaPor = quem;
+		chegouEm = agora;
+		lembradaEm = null;
+	}
+
+	void lembrada(Instant agora) {
+		lembradaEm = agora;
 	}
 
 	/** Quem perguntou apagou (só sem resposta): some para todos. */
@@ -95,7 +159,7 @@ class PerguntaDaAula {
 
 	/** É da mesma aula (o mesmo conteúdo e a mesma aula). */
 	boolean mesmaAula(PerguntaDaAula outra) {
-		return conteudo.equals(outra.conteudo) && aula.equals(outra.aula);
+		return Objects.equals(conteudo, outra.conteudo) && Objects.equals(aula, outra.aula);
 	}
 
 	Long getId() {
@@ -144,6 +208,39 @@ class PerguntaDaAula {
 
 	String getBusca() {
 		return busca;
+	}
+
+	DestinoDaPergunta getDestino() {
+		return destino;
+	}
+
+	boolean isParticular() {
+		return particular;
+	}
+
+	QuemVeONome getQuemVeONome() {
+		return quemVeONome;
+	}
+
+	Long getContinuaDeId() {
+		return continuaDeId;
+	}
+
+	/** A primeira pergunta da conversa (ela mesma, se é a primeira). */
+	Long raiz() {
+		return continuaDeId == null ? id : continuaDeId;
+	}
+
+	Instant getChegouEm() {
+		return chegouEm;
+	}
+
+	String getPassadaPor() {
+		return passadaPor;
+	}
+
+	Instant getLembradaEm() {
+		return lembradaEm;
 	}
 
 }

@@ -1,0 +1,137 @@
+@if (suporte.inicio(); as i) {
+  <div class="rolagem">
+    <div class="miolo">
+      @if (i.aviso) {
+        <p class="aviso" role="status">
+          <app-icone nome="info" [tamanho]="20" [espessura]="1.8" />
+          <span>{{ i.aviso }}</span>
+        </p>
+      }
+      @if (porVer(); as p) {
+        <a class="por-ver" [routerLink]="[caminho, p.id()]">
+          <app-rosto-da-equipe
+            [nome]="p.estado()?.atendente?.nome ?? null"
+            [foto]="p.estado()?.atendente?.foto ?? null"
+            [tamanho]="40"
+          />
+          <span>
+            <b>{{ p.estado()?.barra?.texto }}</b>
+            <span>Atendimento {{ p.estado()?.protocolo }}</span>
+          </span>
+          <app-icone nome="seta-direita" [tamanho]="20" [espessura]="2" />
+        </a>
+      }
+
+      <div class="gente" aria-hidden="true">
+        @for (q of i.equipe.slice(0, 4); track $index) {
+          <app-rosto-da-equipe [nome]="q.nome" [foto]="q.foto" [tamanho]="56" />
+        } @empty {
+          <app-rosto-da-equipe [tamanho]="56" />
+        }
+      </div>
+      <h2 tabindex="-1" #titulo>
+        {{ nome() ? 'Oi, ' + nome() + '!' : 'Oi!' }} Como podemos ajudar?
+      </h2>
+      @if (uma()) {
+        <app-horario-de-agora (abrir)="sobre.emit()" />
+      }
+      <p class="conta">
+        @if (!i.ligado) {
+          {{ uma() ? '' : 'O Suporte volta em breve.' }} Enquanto isso, veja se uma destas respostas
+          resolve.
+        } @else if (i.funcionamento.aberto) {
+          {{ i.media ?? i.atendendo }}
+        } @else {
+          Pode escrever agora: o seu recado entra na fila, e avisamos quando respondermos.
+        }
+      </p>
+
+      @if (assunto(); as s) {
+        <div class="escolhido" #escolhido>
+          <p>{{ s.nome }}</p>
+          <button type="button" class="m-texto" (click)="trocar()">Trocar o assunto</button>
+        </div>
+        @if (s.dicas.length) {
+          <section class="dicas" [attr.aria-labelledby]="'dicas-' + s.id">
+            <h3 [id]="'dicas-' + s.id" tabindex="-1" #tituloDasDicas>Isto costuma resolver</h3>
+            @for (d of s.dicas; track $index) {
+              <details name="dicas-do-suporte">
+                <summary>
+                  {{ d.pergunta }}
+                  <app-icone nome="seta-baixo" [tamanho]="20" [espessura]="1.9" />
+                </summary>
+                <p>{{ d.resposta }}</p>
+                @if (d.link) {
+                  <button type="button" class="m-texto" (click)="abrir(d.link)">
+                    {{ d.linkTexto }}
+                    <app-icone nome="seta-direita" [tamanho]="17" [espessura]="2.1" />
+                  </button>
+                }
+              </details>
+            }
+          </section>
+        }
+        @if (i.ligado) {
+          <p class="siga">
+            {{ s.dicas.length ? 'Não resolveu? Escreva' : 'Conte o que aconteceu' }} aqui embaixo. A
+            equipe já recebe o assunto.
+          </p>
+        }
+      } @else {
+        <ul class="assuntos" aria-label="Escolha o assunto" #assuntos>
+          @for (s of i.assuntos; track s.id) {
+            <li>
+              <button type="button" (click)="escolher(s)">
+                <app-icone-do-assunto [icone]="s.icone" />
+                {{ s.nome }}
+              </button>
+            </li>
+          }
+        </ul>
+      }
+
+      @if (i.ligado) {
+        <div class="junto">
+          <p>
+            @if (comContexto()) {
+              Vai junto, para a equipe entender: <b>{{ vaiJunto() }}</b>.
+            } @else {
+              Vai só o que você escrever.
+            }
+          </p>
+          <button type="button" class="m-texto" (click)="comContexto.set(!comContexto())">
+            {{ comContexto() ? 'Tirar' : 'Pôr de volta' }}
+          </button>
+        </div>
+      }
+    </div>
+  </div>
+  @if (i.ligado) {
+    <div class="pe" appPeDoSuporte>
+      <app-escrever-ao-suporte
+        [rotulo]="
+          assunto()
+            ? 'Conte o que aconteceu'
+            : i.funcionamento.aberto
+              ? 'Escreva para o Suporte'
+              : 'Deixe o seu recado'
+        "
+        (mandou)="comecar($event)"
+      />
+      <button type="button" class="registro" (click)="sobre.emit()">
+        A conversa fica registrada. Não envie senhas nem dados de cartão. <u>Saiba mais</u>
+      </button>
+    </div>
+  }
+} @else if (suporte.erroDoInicio(); as erro) {
+  <div class="nada" role="alert">
+    <app-icone nome="suporte" [tamanho]="40" [espessura]="1.6" />
+    <p>{{ erro }}</p>
+    <button type="button" class="m-botao m-claro" #deNovo (click)="tentar()">Tentar de novo</button>
+  </div>
+} @else {
+  <div class="nada" role="status">
+    <span class="m-girando" aria-hidden="true"></span>
+    <span class="sr-only">Abrindo o Suporte…</span>
+  </div>
+}

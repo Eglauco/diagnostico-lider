@@ -68,7 +68,7 @@ import { ProcuraDoCertificado } from './procura-do-certificado';
               <div class="texto">
                 <h2 id="verificado-titulo">Sobre este certificado</h2>
                 <p>
-                  Emitido pelo Portal do Líder, da {{ c.emissor.nome ?? 'Alê Prates' }}, em
+                  Emitido por {{ c.emissor.nome ?? 'Alê Prates' }}, no Portal do Líder, em
                   {{ emitidoEm() }}. Este endereço confirma a autenticidade a qualquer momento:
                   quem abrir vê o nome, o conteúdo e as datas, nunca o e-mail.
                 </p>
@@ -236,7 +236,7 @@ export class CertificadoPagina {
     this.aviso.set('');
     const dados = {
       title: `Certificado: ${c.conteudoNome}`,
-      text: `Concluí ${c.conteudoNome} no Portal do Líder, da Alê Prates.`,
+      text: `Concluí ${c.conteudoNome} no Portal do Líder, do Alê Prates.`,
       url: c.endereco,
     };
     if (typeof navegador.share === 'function') {

@@ -35,6 +35,8 @@ const ICONES: Record<TipoDeAviso, NomeDoIcone> = {
   EM_BREVE: 'sino',
   LOJA: 'sacola',
   COMUNIDADE: 'conversa',
+  MENTOR: 'conversa',
+  COMBINADO: 'combinado',
 };
 
 /** Os avisos de conteúdo mostram a capa; os da pessoa (certificado, revisão, semana…), um ícone. */

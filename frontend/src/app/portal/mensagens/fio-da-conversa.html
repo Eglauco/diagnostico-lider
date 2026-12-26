@@ -1,0 +1,88 @@
+<div
+  #caixa
+  class="caixa"
+  role="log"
+  aria-live="off"
+  [attr.aria-label]="'Mensagens com ' + (conversa()?.nome ?? '')"
+  (scroll)="rolou()"
+  (keydown)="tecla($event)"
+>
+  <div #conteudo class="conteudo">
+    <div class="comeco">
+      @if (falhaDeAntes()) {
+        <p>Não deu para buscar as mensagens de antes.</p>
+        <button type="button" class="m-texto" (click)="tentarAntes()">Tentar de novo</button>
+      } @else if (conversa()?.temAntes) {
+        <span class="m-girando" aria-hidden="true"></span>
+      } @else {
+        @if (apresentar() && conversa(); as c) {
+          <app-comeco-da-conversa [conversa]="c" />
+        }
+        @if (conversa()?.situacao === 'aceita') {
+          @if (!conversa()?.impedimento) {
+            <p class="calma">Responda quando puder.</p>
+          }
+          <a class="cuidado" routerLink="/portal-lider/mensagens/ajustes/cuidados">
+            <app-icone nome="cadeado" [tamanho]="16" [espessura]="1.9" /> Esta conversa é só de
+            vocês dois.
+            <span>Veja como cuidamos dela.</span>
+          </a>
+        }
+        @if (conversa()?.sobre; as s) {
+          @if (s.tipo === 'post' && s.post) {
+            <a class="sobre" [routerLink]="['/portal-lider/comunidade/conversa', s.post]">
+              <app-icone nome="conversa" [tamanho]="17" [espessura]="1.8" />
+              <span>Começou no mural: {{ s.texto }}</span>
+            </a>
+          } @else {
+            <p class="sobre">
+              <app-icone nome="conversa" [tamanho]="17" [espessura]="1.8" />
+              <span>Sobre o tema: {{ s.texto }}</span>
+            </p>
+          }
+        }
+      }
+    </div>
+
+    @for (d of dias(); track d.chave) {
+      <section [attr.aria-label]="d.rotulo">
+        <h3 class="dia" [class.some]="preso() === d.chave && !rolando()">
+          <span>{{ d.rotulo }}</span>
+        </h3>
+        @for (l of d.linhas; track l.m.chave) {
+          @if (l.marco) {
+            <p class="marco">
+              <span>{{ novasMensagens(marco()?.quantas ?? 0) }}</span>
+            </p>
+          }
+          <app-bolha
+            [class.chega]="l.chegou"
+            [m]="l.m"
+            [primeira]="l.primeira"
+            [ultima]="l.ultima"
+            [estado]="l.estado"
+            [nova]="l.chegou"
+            [destacada]="destacada() === l.m.seq"
+            [attr.data-chave]="l.m.chave"
+            [attr.tabindex]="comTab() === l.m.chave ? 0 : -1"
+            (focusin)="entrou(l.m.chave)"
+          />
+        }
+      </section>
+    }
+    @if (digitando()) {
+      <div class="escrevendo chega" aria-hidden="true"><i></i><i></i><i></i></div>
+    }
+  </div>
+</div>
+
+@if (longe()) {
+  <button type="button" class="descer" [class.com-numero]="novas()" (click)="irAoFim()">
+    @if (novas()) {
+      {{ novasMensagens(novas()) }}
+    } @else {
+      <span class="sr-only">Ir para o fim da conversa</span>
+    }
+    <app-icone nome="seta-baixo" [tamanho]="20" [espessura]="2" />
+  </button>
+}

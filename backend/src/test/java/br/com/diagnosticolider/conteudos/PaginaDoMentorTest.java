@@ -28,9 +28,11 @@ class PaginaDoMentorTest {
 
 	private final MentorRepository mentores = mock(MentorRepository.class);
 
+	private final AcessoNoCadastro acessos = mock(AcessoNoCadastro.class);
+
 	private final VitrineAdminService servico = new VitrineAdminService(mock(ConteudoRepository.class), mentores, mock(ColecaoRepository.class),
 			mock(VitrineRepository.class), mock(FileiraPersonalizadaRepository.class), mock(ArquivosDoCatalogo.class), mock(QuemEsta.class),
-			mock(TemaRepository.class), mock(CategoriaRepository.class));
+			mock(TemaRepository.class), mock(CategoriaRepository.class), acessos);
 
 	// ------------------------------------------------------------------ links
 
@@ -94,11 +96,11 @@ class PaginaDoMentorTest {
 	@Test
 	void criarCompletaOsLinksLimpaOsTextosEPoeNoFim() {
 		when(mentores.ultimaPosicao()).thenReturn(7);
-		when(mentores.save(any(Mentor.class))).thenAnswer(i -> i.getArgument(0));
+		when(mentores.save(any(Mentor.class))).thenAnswer(i -> comId(i.getArgument(0), 8L));
 
 		MentorResumo novo = servico.criarMentor(new MentorPedido(" Beatriz Nogueira ", "Mentora de carreira.", " Liderança de\n alta performance ",
 				"Primeiro parágrafo.  \r\n\r\n\r\n\r\nSegundo parágrafo.", "  “Liderar é servir.”  ", "beatriz-nogueira", "@Bia.Nogueira",
-				"bianogueira.com.br"));
+				"bianogueira.com.br", null));
 
 		assertThat(novo.nome()).isEqualTo("Beatriz Nogueira");
 		assertThat(novo.especialidade()).isEqualTo("Liderança de alta performance");
@@ -116,7 +118,7 @@ class PaginaDoMentorTest {
 
 	@Test
 	void linkInvalidoNaoSalvaNada() {
-		assertThatThrownBy(() -> servico.criarMentor(new MentorPedido("Paulo Lima", "", "", "", "", "", "", "javascript:alert(1)")))
+		assertThatThrownBy(() -> servico.criarMentor(new MentorPedido("Paulo Lima", "", "", "", "", "", "", "javascript:alert(1)", null)))
 			.isInstanceOf(RegraNegocioException.class);
 		verify(mentores, never()).save(any(Mentor.class));
 	}
@@ -127,7 +129,7 @@ class PaginaDoMentorTest {
 		m.perfil("Vendas", "Bio antiga", "Frase antiga", "https://www.linkedin.com/in/diego/", "", "", AGORA);
 		when(mentores.findById(3L)).thenReturn(Optional.of(m));
 
-		MentorResumo editado = servico.atualizarMentor(3L, new MentorPedido("Diego Tavares", "", "Negociação", "", "", "", "", ""));
+		MentorResumo editado = servico.atualizarMentor(3L, new MentorPedido("Diego Tavares", "", "Negociação", "", "", "", "", "", null));
 
 		assertThat(editado.especialidade()).isEqualTo("Negociação");
 		assertThat(editado.bio()).isEmpty();
@@ -135,6 +137,34 @@ class PaginaDoMentorTest {
 		assertThat(editado.linkedin()).isEmpty();
 		// A posição não muda ao editar.
 		assertThat(m.getPosicao()).isEqualTo(2);
+	}
+
+	/** O e-mail e a senha vão no mesmo pedido: quem guarda o acesso recebe o mentor já com o id, na mesma transação. */
+	@Test
+	void oAcessoVaiJuntoComOCadastro() {
+		when(mentores.save(any(Mentor.class))).thenAnswer(i -> comId(i.getArgument(0), 8L));
+		var acesso = new AcessoNoCadastro.Acesso("ATIVO", "bia@exemplo.test", "MENTOR", null, 0);
+		when(acessos.de(8L)).thenReturn(acesso);
+		var pedido = new AcessoNoCadastro.Pedido("bia@exemplo.test", "senha-forte-1");
+
+		MentorResumo novo = servico.criarMentor(new MentorPedido(" Beatriz Nogueira ", "", "", "", "", "", "", "", pedido));
+
+		verify(acessos).guardar(8L, "Beatriz Nogueira", pedido);
+		assertThat(novo.acesso()).isEqualTo(acesso);
+	}
+
+	@Test
+	void semOAcessoNoPedidoEleFicaComoEsta() {
+		when(mentores.findById(3L)).thenReturn(Optional.of(mentor(3L, "Diego Tavares", 2)));
+
+		servico.atualizarMentor(3L, new MentorPedido("Diego Tavares", "Nova bio", "", "", "", "", "", "", null));
+
+		verify(acessos, never()).guardar(org.mockito.ArgumentMatchers.anyLong(), any(), any());
+	}
+
+	private static Mentor comId(Mentor m, Long id) {
+		ReflectionTestUtils.setField(m, "id", id);
+		return m;
 	}
 
 	// ------------------------------------------------------------------ a ordem

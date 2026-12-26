@@ -156,6 +156,13 @@ export const ROTAS_ADMIN: Routes = [
           import('./comunidade/comunidade-pagina').then((m) => m.ComunidadePagina),
       },
       {
+        // O Suporte (/api/admin/suporte): a mesa em que a equipe atende os líderes ao vivo, o histórico, os números e os
+        // ajustes (?aba=). O que está aberto fica no endereço (?atendimento=).
+        path: 'suporte',
+        title: 'Suporte · Administrador',
+        loadComponent: () => import('./suporte/suporte-pagina').then((m) => m.SuportePagina),
+      },
+      {
         path: 'usuarios',
         title: 'Usuários · Administrador',
         loadComponent: () => import('./acesso/admin-usuarios').then((m) => m.AdminUsuarios),

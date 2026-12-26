@@ -31,7 +31,9 @@ export type TipoDeAviso =
   | 'NOVO_MODULO'
   | 'EM_BREVE'
   | 'LOJA'
-  | 'COMUNIDADE';
+  | 'COMUNIDADE'
+  | 'MENTOR'
+  | 'COMBINADO';
 
 /** O que a pessoa liga e desliga no sino (as essenciais aparecem sempre). */
 export type Categoria = 'ESSENCIAIS' | 'REVISOES' | 'RITMO' | 'NOVIDADES' | 'COMUNIDADE';

@@ -73,6 +73,10 @@ class ContaPortal {
 	@Column(name = "cadastro_pelo_app", nullable = false)
 	private boolean cadastroPeloApp;
 
+	/** A conta nasceu do acesso de mentor (V56): sem o papel de mentor, e sem outro, ela não entra mais. */
+	@Column(name = "cadastro_de_mentor", nullable = false)
+	private boolean cadastroDeMentor;
+
 	protected ContaPortal() {
 	}
 
@@ -88,6 +92,23 @@ class ContaPortal {
 	/** O cadastro direto no app, sem o diagnóstico individual. */
 	void nasceuNoApp() {
 		this.cadastroPeloApp = true;
+	}
+
+	/** A conta do mentor, criada sem o diagnóstico. */
+	void nasceuComoMentor() {
+		this.cadastroDeMentor = true;
+	}
+
+	/** A conta que a equipe criou no cadastro do mentor: ele ainda não entrou. */
+	void nasceuNoCadastroDoMentor() {
+		nasceuComoMentor();
+		this.ultimoAcesso = null;
+	}
+
+	/** O e-mail do mentor mudou no cadastro: a conta e a senha são as mesmas, e quem estava conectado entra de novo. */
+	void mudarEmail(String novo, Instant agora) {
+		this.email = novo;
+		this.credenciaisEm = agora;
 	}
 
 	void trocarSenha(String hash, Instant agora) {
@@ -176,6 +197,10 @@ class ContaPortal {
 
 	boolean isCadastroPeloApp() {
 		return cadastroPeloApp;
+	}
+
+	boolean isCadastroDeMentor() {
+		return cadastroDeMentor;
 	}
 
 }

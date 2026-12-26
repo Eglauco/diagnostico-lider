@@ -1,0 +1,260 @@
+/* As perguntas de uma aula na tela do mentor, com o campo da resposta (item-do-mentor.ts). */
+:host {
+  display: block;
+  min-width: 0;
+  padding: 18px 16px;
+  border-radius: 20px;
+  background: var(--pl-superficie);
+  scroll-margin-top: 96px;
+}
+@media (min-width: 64rem) {
+  :host {
+    padding: 24px 26px;
+  }
+}
+p,
+h2,
+ul {
+  margin: 0;
+}
+ul {
+  padding: 0;
+  list-style: none;
+}
+.aula {
+  color: var(--pl-texto-2);
+  font: 600 14px/1.4 var(--pl-fonte);
+  overflow-wrap: anywhere;
+}
+.quantas {
+  margin-top: 2px;
+  color: var(--pl-texto-2);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+.pergunta {
+  margin-top: 14px;
+}
+.pergunta + .pergunta {
+  padding-top: 14px;
+  border-top: 1px solid var(--pl-linha);
+}
+.pergunta.pedida {
+  border-radius: 12px;
+  box-shadow: 0 0 0 8px rgba(47, 203, 107, 0.14);
+  background: rgba(47, 203, 107, 0.14);
+}
+.marcar {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  min-height: 48px;
+  cursor: pointer;
+}
+.marcar input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 1px 0 0;
+  accent-color: var(--pl-destaque);
+  cursor: pointer;
+}
+.texto {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+  white-space: pre-line;
+}
+.detalhes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 14px;
+  margin-top: 6px;
+  color: var(--pl-texto-2);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.com-caixa .detalhes,
+.com-caixa .antes {
+  padding-left: 38px;
+}
+.detalhes strong {
+  color: #fff;
+  font-weight: 600;
+}
+.ver,
+.passar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  font: 600 14px/1.2 var(--pl-fonte);
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 255, 255, 0.35);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.antes {
+  color: var(--pl-texto-2);
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+.antes summary {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  color: #fff;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 255, 255, 0.35);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.antes p {
+  padding: 4px 0 4px 12px;
+  border-left: 2px solid var(--pl-linha);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.antes .antes-pergunta {
+  color: #fff;
+  font-weight: 600;
+}
+.confirmar {
+  margin-top: 8px;
+  padding: 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.07);
+  font-size: 15px;
+  line-height: 1.45;
+}
+
+.compor {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--pl-linha);
+}
+.compor label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 16px;
+  font-weight: 600;
+}
+textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 132px;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.28);
+  color: #fff;
+  font: 400 16px/1.5 var(--pl-fonte);
+  field-sizing: content;
+  max-height: 60dvh;
+  resize: vertical;
+}
+textarea[aria-invalid='true'] {
+  border-color: #ff9a9a;
+}
+.sob {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 6px;
+  color: var(--pl-texto-2);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.sob .conta {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.erro {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: #ffb3ab;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.erro app-icone {
+  flex: none;
+  margin-top: 2px;
+}
+.nota {
+  margin-top: 8px;
+  color: var(--pl-texto-2);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-top: 14px;
+}
+.botoes .j-botao[aria-disabled='true'] {
+  cursor: progress;
+  opacity: 0.7;
+}
+
+.resposta {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.06);
+}
+.resposta.pedida {
+  box-shadow: 0 0 0 2px var(--pl-destaque);
+}
+.assina {
+  color: var(--pl-texto-2);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+.assina b {
+  color: #fff;
+  font-size: 15px;
+}
+.resposta .dita {
+  margin-top: 8px;
+  font-size: 15.5px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.resolveu {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  color: var(--pl-destaque);
+  font-size: 14px;
+  font-weight: 600;
+}
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+textarea:focus-visible,
+input:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

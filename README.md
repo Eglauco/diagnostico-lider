@@ -4,6 +4,9 @@ Diagnóstico de carreira para líderes: o líder abre um link, responde um quest
 (pensado para o celular) e recebe o resultado na tela e em PDF por e-mail. O resultado
 posiciona o líder na **curva da carreira** (subida, platô, queda).
 
+Desde 24/12/2026 o site abre com a página da **Liderança Adulta**, o nome definitivo da marca, e o diagnóstico geral fica em
+`/diagnostico`: é por ele que o líder entra no Portal do Líder pelo site. Ver **Site público**.
+
 ## Stack
 
 | Camada    | Tecnologia                                                                        |
@@ -38,14 +41,20 @@ backend/   Spring Boot (pacote por funcionalidade)
   empresa/       empresa, paleta de cores, logomarca, foto da apresentação e cargos
   apresentador/  a marca de quem apresenta o resultado para a diretoria (nome e logo)
   palco/         Modo Palco: o questionário relâmpago e anônimo da palestra, o telão ao vivo e o resumo da sala
+  site/          as páginas que o build já entrega prontas (a inicial e a de privacidade), o robots.txt e o sitemap.xml
+  mensagens/     Mensagens entre líderes: pedidos, conversas (cifradas), combinados, dois olhares e denúncias
+  suporte/       o atendimento ao vivo: a fila, a mesa da equipe, o registro que só acrescenta, os números e os ajustes
+  temporeal/     as linhas ao vivo (WebSocket), que só avisam o que mudou: a do portal e do app, e a da mesa do Suporte
   arquivos/      onde ficam os arquivos (o bucket S3) e o ArquivosAApagar, que tira da S3 na subida o que
                  uma migração deixou de usar
   db/migration/  Flyway (V2 traz o questionário de exemplo)
 frontend/  Angular
+  inicio/        a página inicial, da Liderança Adulta: a sala com as nove crianças, a dinâmica e a semana no portal
+  privacidade/   a política de privacidade, do site e do app
   diagnostico/   questionário: uma etapa por tela, progresso salvo no aparelho
   resultado/     resultado com a curva, dimensões, próximos passos e download do PDF
   admin/         painel; em apresentacao/ e resultado/, a apresentação para a diretoria; em
-                 desenvolvimento/, o Desenvolvimento dos líderes
+                 desenvolvimento/, o Desenvolvimento dos líderes; em suporte/, a central do Suporte
   palco/         Modo Palco: a página da plateia (/p/{codigo}) e o telão (/telao/{chave})
   portal/        Portal do Líder: /portal-lider, trilhas e palestras no formato de streaming; em conta/,
                  entrar, criar o acesso e trocar a senha
@@ -57,7 +66,7 @@ Dockerfile Build único para o Railway
 
 - **Questionário orientado a dados e versionado.** Mudar perguntas é criar uma nova versão.
   Cada diagnóstico aponta para a versão respondida, então resultados antigos continuam corretos.
-- **Campanha = link.** Sem empresa é o link geral (`/`); com empresa (`/c/{codigo}`), os
+- **Campanha = link.** Sem empresa é o link geral (`/diagnostico`); com empresa (`/c/{codigo}`), os
   diagnósticos entram no relatório consolidado daquela empresa (`diagnostico.empresa_id`).
   O líder nunca digita a empresa: no link de empresa ela vem do próprio link; no geral, não há.
 - **Empresa nasce com o link.** Cadastrar uma empresa no painel cria a campanha `/c/{codigo}`
@@ -110,7 +119,17 @@ ARMAZENAMENTO_PREFIXO=desenvolvimento
 
 Na subida, o log diz onde os arquivos estão ("Arquivos em: ...").
 
-Links de exemplo: `/` (link geral) e `/c/demo` (vinculado à "Empresa Demonstração").
+As Mensagens entre líderes e as conversas do Suporte ficam cifradas no banco. A chave também vai no `backend/.env`, e sem ela a
+aplicação não sobe:
+
+```properties
+MENSAGENS_CHAVE=...
+```
+
+São 32 bytes em base64. Para gerar uma: `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`.
+Trocou ou perdeu a chave, as conversas já gravadas não abrem mais.
+
+Links de exemplo: `/diagnostico` (link geral) e `/c/demo` (vinculado à "Empresa Demonstração").
 
 ## API pública
 
@@ -135,6 +154,129 @@ Links de exemplo: `/` (link geral) e `/c/demo` (vinculado à "Empresa Demonstra�
 | GET    | `/api/public/telao/{chave}/ao-vivo`                   | O que muda a cada 3 s: total, faixas, pontos, escolhas e quantos chegaram no último minuto |
 
 Erros seguem `application/problem+json` (RFC 9457); validação traz o mapa `campos`.
+
+## Site público
+
+### Página inicial (Liderança Adulta)
+
+O endereço `/` é a página da Liderança Adulta (`frontend/src/app/inicio/`), desde 24/12/2026. Até esse dia ali ficava o diagnóstico
+geral, que agora mora em `/diagnostico`; um endereço antigo (`/?passo=2`) é levado para lá. Os links das empresas (`/c/{codigo}`), os
+convites (`/i/{token}`) e os resultados não mudaram.
+
+A página é um filme numa sala só, de uma noite até a manhã, e ele anda com a rolagem da pessoa. Às 22:47, há um urso de pelúcia na
+cadeira do presidente; no fim, as portas se abrem para a mesma sala, com a cadeira de quem lidera esperando quem lê.
+
+| Parte | Pasta | Do que é feita |
+|-------|-------|----------------|
+| A noite, e a câmera que entra no olho do urso | `noite/` | foto com relevo e filme da rolagem, desenhados em WebGL |
+| Os três cuidados que não cuidam (o sanduíche, a meta, o resgate) e a pesquisa | `cuidados/` | fotos recortadas, um filme e um vídeo curto sem som |
+| Quantas crianças há na sua sala? | `roda/` | nove objetos, cada um fotografado de 40 lados, numa roda em WebGL |
+| O amanhecer e a mesa do jeito adulto | `manha/` | um filme e a mesma mesa, com a sombra das janelas |
+| Uma semana no portal | `portal/` (o aparelho está em `telefone/`) | HTML e CSS em 3D, sem imagem de tela |
+| A curva da carreira e os três passos | `comece/` | a curva em WebGL; os passos em HTML e CSS |
+| O Alê, as empresas e as dúvidas | `quem/`, `empresas/`, `duvidas/` | fotos de verdade dele, em camadas |
+| As portas e o rodapé | `fim/`, `rodape/` | um filme; no rodapé, o urso, do lado de fora, vira para quem chegou |
+
+- **O motor** (`motor/`) é nosso, sem biblioteca de animação nem de 3D: `rolagem.ts` (uma conta por quadro para todas as cenas),
+  `filme.ts` (o filme que anda com o dedo), `video-de-fundo.ts`, `gl.ts` (o pouco de WebGL que a página usa), `ciclo.ts` (o que se
+  mexe sozinho só anda enquanto aparece), `escritor.ts` e `aos-poucos.ts`. A rolagem é a do navegador: nada a prende nem muda a
+  velocidade dela.
+- **Para quem pede menos movimento** (`motor/aparelho.ts`), a página é a mesma, parada: cada cena tem a composição final em HTML, na
+  ordem de leitura. É também o que sai pronto do build. A classe `anda` liga o movimento de uma cena.
+- **Com a economia de dados ligada ou a rede lenta,** as cenas andam com fotos no lugar dos filmes, e a roda mostra uma criança por vez:
+  1,4 MB na página inteira do celular, contra 10 MB. Sem WebGL, também ficam as fotos.
+- **Leitor de tela e teclado:** o que uma cena mostra aos poucos está sempre na página, só com a opacidade em zero. Com
+  `visibility: hidden`, ou com `content-visibility` na cena, o leitor de tela não encontra o texto e o Tab pula o botão. O botão que só
+  aparece num ponto da cena leva `[appApareceEm]` (`motor/aparece-em.ts`): quando o foco chega nele, a página vai até lá.
+- **Os tamanhos:** quem manda nas cenas é a posição da tela. Deitada, a partir de 700 px de largura, é a composição do computador, com
+  um ajuste para o celular deitado (até 500 px de altura); em pé, é a do celular, maior no tablet. `--u`, em `pagina.css`, vale um pixel
+  de uma tela de 1.920 x 1.080, e todo limite de tamanho da composição deitada é um múltiplo dele: numa tela de 2.560 px, o desenho é o
+  mesmo, maior. As partes de texto (empresas, dúvidas e rodapé) mudam em 1.024 px.
+- **O começo é leve de propósito:** só a abertura é calculada ao abrir. As outras partes nascem com uma altura estimada (a classe
+  `depois` e `--altura`, em `inicio-pagina.ts`) e entram nas folgas do navegador (`aos-poucos.ts`). Mudou a altura de uma parte?
+  Acerte a estimativa dela: com 100 px de erro, a barra de rolagem pula e quem volta do diagnóstico cai fora do lugar. O
+  `marca/pagina-inicial/scripts/alturas-todas.cjs` mede as partes em várias telas, e o `ajuste.cjs` calcula a conta.
+- **As imagens** ficam em `inicio/imagens/` e entram por `import … with { loader: 'file' }`: saem em `media/` com o resumo do conteúdo
+  no nome e valem um ano no navegador. Cada cena tem a versão deitada e a em pé. Um `.filme` é um arquivo só: 4 bytes com o tamanho do
+  cabeçalho, o cabeçalho em JSON (`l`, `a`, `tipo`, `ordem`, `tam`) e os quadros em AVIF, na ordem em que servem mais cedo.
+- **O som** (`som/`) nasce desligado, e nada dele é baixado antes de a pessoa tocar no alto-falante do cabeçalho: são 14 arquivos, 0,9 MB
+  no total. Três ambientes ficam ao fundo (a cidade à noite, a manhã e uma nota grave) e onze sons curtos marcam um ponto da cena ou um
+  toque na roda. O roteiro, com o que toca em cada cena e em que altura dela, é `ROTEIRO`, em `som/trilha.ts`; os volumes são `VOLUME`
+  e `VOLUME_DOS_CURTOS`, no mesmo arquivo. Mudou o tempo de uma cena? Confira os `marcos` dela. A escolha não é guardada, e o botão não
+  aparece para quem pede menos movimento nem com a economia de dados. Os sons foram gerados por IA, e nenhum deles tem voz.
+- **Girar o celular ou recarregar não perde o lugar:** `motor/mesmo-lugar.ts` devolve a pessoa ao mesmo ponto da mesma cena quando a
+  largura muda, porque a altura das cenas depende da tela. Ao recarregar, quem devolve é o navegador (`compartilhado/rolagem.ts`), e isso
+  só vale para as páginas que saem prontas do build. Um link com âncora (`/#empresas`) desce até a parte dela.
+- **"Fazer meu diagnóstico"** está na abertura, no fim da roda, no fim do portal, nos passos e nas portas. No cabeçalho, ele aparece
+  depois que o da abertura sai da tela, e o cabeçalho volta quando a pessoa sobe um pouco.
+- **Os originais** (os quadros, os filmes e os sons gerados, as fotos do Alê em alta e os scripts que recortam, tratam e exportam) ficam em
+  `marca/pagina-inicial/`, fora do Git. As salas e os objetos foram gerados por IA; **as fotos do Alê são todas de verdade**, só com
+  corte, cor, luz e fundo tratados aqui. Nenhuma imagem, voz ou vídeo dele é gerado.
+- **As nove crianças** ficam em `roda/criancas.ts` (o nome, a descrição e a atitude adulta que entra no lugar): a roda e "Escolha uma
+  para esta semana" leem dali. Nada do que a pessoa marca sai da página.
+- **Todo número tem a fonte ao lado:** Gartner 2026 (a pesquisa), Levine e Cohen 2018 (a mesa) e ABTD 2025/2026 (o portal).
+- **Escrito à mão, e precisa mudar junto:**
+  - o horário do Suporte (`portal/portal.html`), quando ele mudar nos Ajustes do Suporte;
+  - "3 perguntas" (na abertura, na roda, nos passos e nas portas) e "uns 2 minutos" (nos passos), quando o questionário do link geral mudar;
+  - as abas do telefone (`abas`, em `portal/portal.ts`), quando as do app mudarem (`app/src/ui/barra-de-abas.tsx`);
+  - "O aplicativo está chegando às lojas" (no portal e nas dúvidas): quando ele for público, troque pelos links das lojas;
+  - "Preciso pagar alguma coisa? Hoje, não.", quando houver mensalidade.
+- **Os nomes e o e-mail num lugar só:** `compartilhado/nomes.ts`. O portal ainda vai mudar de nome: as páginas públicas usam
+  `PORTAL`, com as formas que levam artigo ("no Portal", "na Academia"). O e-mail se repete nos dados para o Google
+  (`PaginasPublicasController.dadosDoSite`).
+- **A imagem da prévia do link** (WhatsApp, LinkedIn) é `frontend/public/inicio/previa-1.jpg`, a abertura com o título, em
+  1.200 x 630. Uma imagem nova leva um nome novo (eles guardam a antiga pelo endereço) e o texto dela em `PaginasPublicasController`.
+
+### Política de privacidade
+
+`/privacidade` (`frontend/src/app/privacidade/`) vale para o site e para o app, que abre essa página; as lojas pedem um endereço
+público. Ela só diz o que o sistema faz. Mudou um prazo, um fornecedor ou quem vê o quê? Mude a página junto, com uma versão nova
+em `responsavel.ts` (`VERSOES`). Onde está cada coisa:
+
+| O que a página diz | Onde está |
+|--------------------|-----------|
+| Registro de acesso: 6 meses | `portal/RegistroDeAcessos.GUARDA` |
+| Sem uso, o site desconecta em 30 dias e o app, em 180 | `portal/PortalService.LEMBRAR` e `LEMBRAR_NO_APP` |
+| Mensagem apagada: 14 dias; de uma conta excluída: 30 dias; denunciada: 6 meses, ou 3 anos nos casos graves | `mensagens/RegrasDasMensagens`: `APAGADA_GUARDADA_POR`, `EXCLUIDA_GUARDADA_POR`, `COPIA_GUARDADA_POR` e `COPIA_GRAVE_GUARDADA_POR` |
+| Suporte: a conversa, 5 anos; as imagens, 6 meses | os Ajustes do Suporte, no painel (`guarda_da_conversa` e `guarda_das_imagens`, em meses) |
+| Endereço de um pedido da Loja: 90 dias depois do fim | `loja/AgendadorDaLoja.GUARDA_DO_ENDERECO` |
+| Código do aparelho: 90 dias depois de desligar os avisos | `portal/PushDoPortal.faxina` |
+| Os cookies | `portal/CookiePortal`, `acesso/SegurancaConfig` (`XSRF-TOKEN`) e os do Vimeo com `dnt=1` |
+| O que a empresa recebe | `convite/ParticipacaoService` e os dois e-mails de `acompanhamento/` |
+| O que sai com a conta | `portal/` (a exclusão) e cada `AoExcluirConta` |
+
+- **Falta preencher**, em `responsavel.ts`: a razão social, o CNPJ, o endereço e o encarregado dos dados. Enquanto estiverem
+  vazios, a página mostra só a marca e o e-mail.
+- **Sem prazo no sistema:** o diagnóstico, os convites e o registro dos e-mails ficam até alguém pedir para apagar, e a página diz isso.
+
+### Como o site é entregue
+
+O build do Angular escreve três HTML: `index.html` (a página inicial, já pronta), `privacidade/index.html` (também pronta) e
+`index.csr.html` (a casca vazia em que o navegador monta as outras telas). Quem diz quais saem prontas é `app.routes.server.ts`. Em
+produção não há Node: tudo é arquivo dentro do jar.
+
+| Endereço | Quem responde |
+|----------|---------------|
+| `/` e `/privacidade` | `site/PaginasPublicasController`: a página pronta, com o endereço oficial (canonical) e a imagem da prévia do link |
+| `/diagnostico` e `/c/{codigo}` | `campanha/PreviaLinkController`: a casca, com o título e as tags da prévia |
+| `/certificado` e `/certificado/{codigo}` | `portal/CertificadosController`: a casca, com as tags do certificado |
+| as outras telas | `config/SpaWebConfig`: a casca. `ROTAS_DO_SITE` repete as rotas de `app.routes.ts`, e um teste confere |
+| o que não existe | 404 com "Não encontramos esta página" (`ApiExceptionHandler`); a API e os arquivos respondem o 404 de sempre |
+| `/robots.txt` e `/sitemap.xml` | `site/PaginasPublicasController` |
+
+- **Busca:** o que é de uma pessoa, de uma empresa ou da equipe sai com `X-Robots-Tag: noindex` (`SpaWebConfig.FORA_DA_BUSCA`). O
+  `robots.txt` deixa tudo aberto de propósito: o buscador só vê o `noindex` se puder abrir o endereço.
+- **Cache:** o arquivo com o resumo do conteúdo no nome (`main-…js`, `chunk-…js`, `styles-…css`, `media/`) vale por um ano. O resto
+  é conferido sempre, pelo ETag, que é fraco: com o forte, o Tomcat manda o arquivo sem comprimir.
+- **Para ver as páginas prontas aqui:** o `ng serve` monta tudo no navegador. Gere o build
+  (`npm --prefix frontend run build`), copie `frontend/dist/frontend/browser/*` para `backend/target/classes/static/`, reinicie o
+  backend (cada página é montada uma vez) e abra `http://localhost:8080`. No fim, apague essa pasta: senão a porta 8080 continua
+  com o site velho.
+- **Numa página pronta,** nada pode usar `window`, `document` ou `localStorage` ao nascer (use `afterNextRender`), e todo `@defer`
+  precisa de um gatilho `hydrate`.
+- **As letras:** no alto de `styles.css`, a letra do aparelho é ajustada à largura da nossa, para a página não pular quando a certa
+  chega. No `body` e na classe `display`, a lista de letras fica por extenso: com a variável, o build não põe os `@font-face` no HTML.
+  Os títulos da página inicial são mais largos e têm a lista e o ajuste deles (`inicio/inicio-pagina.ts`).
 
 ## Painel administrativo
 
@@ -220,7 +362,9 @@ O painel do administrador usa até **1.440 px** no computador: o token
 `/administrador` e `/api/admin/**` exigem login (Spring Security). Sem perfis por enquanto:
 todo usuário acessa tudo, inclusive a gestão de usuários em `/administrador/usuarios`.
 
-- **Sessão** em cookie `SESSAO_PAINEL` HttpOnly, SameSite=Lax (Secure em HTTPS), 12 h sem uso.
+- **Sessão** em cookie `SESSAO_PAINEL` HttpOnly, SameSite=Lax (Secure em HTTPS), 12 h sem uso. As leituras que a tela faz sozinha
+  (quem está logado e as do Suporte) não contam como uso, senão um painel esquecido aberto nunca sairia: a lista está em
+  `SessaoValidaFilter.SOZINHAS`, e uma leitura automática nova no painel entra nela.
   As chamadas que alteram dados levam o token CSRF (cookie `XSRF-TOKEN` → cabeçalho
   `X-XSRF-TOKEN`, enviado sozinho pelo Angular). O questionário público continua sem login.
 - **Senhas** com BCrypt (`{bcrypt}` do `DelegatingPasswordEncoder`), mínimo de 8 caracteres.
@@ -228,6 +372,8 @@ todo usuário acessa tudo, inclusive a gestão de usuários em `/administrador/u
   login até a janela passar (HTTP 429).
 - **Desativar ou trocar a senha** de alguém derruba as sessões abertas dessa pessoa na hora
   (`usuario.credenciais_em`, conferido a cada chamada). Ninguém desativa o próprio acesso.
+- **Sair** só conta que saiu quando o servidor confirma. Sem internet, a conta continua aberta e a tela diz isso (no portal também).
+- **Atende no Suporte:** no cadastro de cada pessoa, o nome que o líder vê, a foto e a primeira mensagem (ver "Suporte").
 - **Primeiro acesso:** criado na subida a partir de `ADMIN_EMAIL` e `ADMIN_SENHA` (e `ADMIN_NOME`),
   só se ainda não houver nenhum usuário. Localmente essas variáveis ficam em `backend/.env`
   (fora do Git). Não existe tela pública de primeiro cadastro.
@@ -1109,7 +1255,7 @@ líderes (migração V46). Desde a V47 ninguém aparece com a empresa ao lado do
 `loja_pedido.empresa_id` e `portal_indicacao.empresa_id` (as indicações repetidas por e-mail e conteúdo viraram uma,
 a mais recente) e deixou `comunidade = 'aberta'` nas quatro tabelas da comunidade. A empresa continua só no
 diagnóstico da empresa (`diagnostico.empresa_id`, campanhas, convites, gestores). No Top 10 aparecem o primeiro nome e a inicial do sobrenome ("Juliana R."), com o link para o
-perfil do líder na comunidade (`/portal-lider/comunidade/lider/{codigo}`, e a foto dele, quando aceitou os combinados e
+perfil do líder na comunidade (`/portal-lider/comunidade/lider/{codigo}`, e a foto dele, quando aceitou as regras da comunidade e
 não foi ocultado pela moderação). A chave "Mostrar meu nome no ranking" (Ranking › Sua participação) vem ligada para
 todos desde a V49 (20/12/2026, decisão do dono: "vamos criar essa competitividade"); quem desligar aparece só com as
 iniciais ("J. R."), sem link nem foto. **Ranking do mês e do ano:** o Top 10 troca entre o mês (o que abre) e o ano do
@@ -1130,10 +1276,10 @@ líderes de várias empresas lendo). O ranking é um só (`PontoPortalRepository
 uma vez o aviso "Seu nome agora aparece no ranking" (chave `ranking-com-nome` no estado da conta, desde 20/12/2026;
 antes era "Agora o portal junta os líderes de todas as empresas", chave `portal-unico`).
 
-A plataforma de desenvolvimento para quem fez o diagnóstico, com as trilhas e palestras da Alê Prates e
+A plataforma de desenvolvimento para quem fez o diagnóstico, com as trilhas e palestras do Alê Prates e
 de mentores, no formato de streaming, em `/portal-lider`. Os conteúdos vêm do painel (ver **Conteúdos do
 portal**, logo abaixo): o portal lê os publicados e os "em breve" em `GET /api/portal/catalogo`, todos
-liberados. O catálogo de exemplo (`portal/catalogo-exemplo.ts`, mentores fictícios menos a Alê Prates)
+liberados. O catálogo de exemplo (`portal/catalogo-exemplo.ts`, mentores fictícios menos o Alê Prates)
 só serve para entrar no painel como rascunho. O desktop veio primeiro; o celular é a próxima etapa (as
 telas de entrada, o player e a avaliação já nasceram para o celular).
 
@@ -1230,7 +1376,8 @@ telas de entrada, o player e a avaliação já nasceram para o celular).
   - embaixo, "Todos os mentores": um cartão em pé por mentor, na ordem do painel, com a foto (sem ela,
     as iniciais), o nome, a especialidade e quantos conteúdos ele tem.
 - **Página do mentor** (`portal/paginas/mentor-pagina.ts`, `/mentores/{id}-{nome}`; vale o id, e um
-  endereço com o nome antigo vira o de agora):
+  endereço com o nome antigo vira o de agora). Desde 23/12/2026 é a única página dele, com o que antes ficava no perfil da
+  comunidade. De cima para baixo:
   - a capa de ponta a ponta (`portal/mentor-midia`, a mesma do carrossel da tela Mentores): a enviada
     no painel; sem ela, uma montada com a foto (a própria foto desfocada ao fundo e a foto nítida à
     direita, em cima no celular); sem foto, o fundo desenhado com as iniciais;
@@ -1240,20 +1387,28 @@ telas de entrada, o player e a avaliação já nasceram para o celular).
     cima ficam a pausa (no fim, "Ver os trailers de novo") e o som. Param com a janela de detalhes ou a
     prévia de um conteúdo aberta, com a capa fora da tela e com a aba escondida. No celular passa só o do
     conteúdo principal (poupa o plano de dados); com "menos movimento" no aparelho, nenhum;
-  - o botão de assistir só existe com um trailer na tela, e é o do conteúdo dele: "Assistir" (ou
-    "Continuar", no conteúdo que a pessoa começou) em cima e o nome do conteúdo embaixo. Com o rosto (antes
-    do primeiro trailer, entre um e outro, no fim, sem conteúdo com trailer ou com "menos movimento"), a
-    capa fica só com o "Sobre {nome}". A vaga do botão abre e fecha devagar (na largura; no celular, na
-    altura), e o "Sobre" desliza junto em vez de pular. Com o mouse ou o foco do teclado em cima, o
-    botão não troca nem some, para o clique ir ao conteúdo que a pessoa leu. Os nomes dos conteúdos ficam
-    todos na mesma célula, então a largura do botão é a do maior; no celular, o nome comprido quebra em
-    duas linhas;
+  - dois botões na capa. O de assistir ("Assistir", ou "Continuar" no que a pessoa começou, com o nome do conteúdo
+    embaixo) é o do trailer que passa; com o rosto na tela, o do conteúdo principal. Com o mouse ou o foco do teclado em
+    cima, ele não troca, para o clique ir ao conteúdo que a pessoa leu. O de perguntar abre a janela "Perguntar a {nome}"
+    (`?perguntar=1`, `perguntar-ao-mentor.ts`): a pessoa escolhe o conteúdo e a aula e escreve no formulário das aulas;
   - a capa corta com `overflow: clip` (e não só `hidden`): assim, um "rolar até" num botão não desliza
     o fundo ampliado. O mesmo vale para o carrossel da tela Mentores;
-  - o nome, a especialidade e a frase (com as aspas verdes) e o "Sobre {nome}", que rola até a bio;
-  - os conteúdos com ele, uma grade por categoria, na ordem do painel (os mais vistos antes, os em breve no fim);
-  - o "Sobre": a bio completa (sem ela, a mini bio), em parágrafos, e os links (LinkedIn, Instagram e
-    site, em outra aba).
+  - o índice fixo (Conteúdos, Dúvidas, Comunidade, Sobre; `mentor-indice.ts`). Não são abas: o toque só desce até a parte, e
+    tudo continua na mesma página. Uma parte sem nada não aparece, nem no índice;
+  - os conteúdos com ele (`mentor-conteudos.ts`), com o caminho da pessoa: "Você concluiu 1 de 4", a barra, "faltam…" e
+    "você concluiu". Os começados vêm antes e os em breve, no fim;
+  - as dúvidas que ele respondeu nas aulas (`mentor-duvidas.ts`; até 30, as que mais resolveram primeiro), com "Ver na aula".
+    Nunca as particulares, nem o nome de quem perguntou;
+  - a comunidade (`mentor-comunidade.ts`): as conversas e as respostas dele e o "Ir para o mural";
+  - o "Sobre": a bio completa (sem ela, a mini bio), em parágrafos, e os links (LinkedIn, Instagram e site, em outra aba);
+  - os outros mentores (`mentor-outros.ts`).
+- **Quem chega pela comunidade** cai na mesma página, já na parte dela (`#comunidade`): os links usam `paraOPerfil`
+  (`portal/comunidade/para-o-perfil.ts`), e o endereço antigo do perfil do mentor é levado para cá
+  (`mentorNaPaginaDele`, em `portal.routes.ts`). O perfil dos líderes continua em `/comunidade/lider/{codigo}`.
+- **O que muda conforme quem vê:** o mentor sem acesso fica sem a comunidade e sem o Perguntar; a equipe do painel só lê
+  (sem o Perguntar); o próprio mentor vê "Responder perguntas" e escolhe os temas do "Pergunte-me sobre" (`?editar=1`). A
+  bio, a especialidade, a foto e os links são os do cadastro, e quem muda é a equipe. O "⋯" da capa denuncia o perfil; no
+  app, também bloqueia: some a comunidade do mentor, e os conteúdos ficam.
 - **Mentor clicável:** o nome da fileira "Com {nome}" (com o "Ver tudo" que aparece com o mouse; no
   toque, só a seta), o "Quem ensina" e a linha "Mentoria" da janela de detalhes levam à página do
   mentor. Um nome sem cadastro no painel fica sem link.
@@ -1295,11 +1450,11 @@ telas de entrada, o player e a avaliação já nasceram para o celular).
 - **Janela de detalhes** (`?t={id}` em qualquer página, o link pode ser compartilhado):
   - o vídeo e o Assistir, o Continuar (também na revisão) ou, no concluído, o Ver de novo (recomeça da
     primeira aula);
+  - a Minha lista, a avaliação e o Compartilhar (ver "Mensagens entre líderes");
   - o nível (N1 a N3);
   - as aulas por módulo, com o progresso de cada uma e a avaliação do módulo (a última nota e o
     Refazer);
-  - o desafio prático (marcar como feito), os materiais de apoio e quem ensina (cada um leva à página
-    do mentor);
+  - os materiais de apoio e quem ensina (cada um leva à página do mentor);
   - os títulos semelhantes;
   - o "Sobre".
 
@@ -1310,11 +1465,13 @@ telas de entrada, o player e a avaliação já nasceram para o celular).
     esconde, e o play e os 10 s ficam no meio da tela, ao alcance do polegar.
   - Tem linha do tempo, volume, aulas da trilha, materiais de apoio (abrem em outra aba e pausam o
     vídeo), legendas, velocidade e tela cheia. Atalhos: espaço/K, ← →, ↑ ↓, M e F.
+  - O Compartilhar fica no alto, junto dos outros controles, e nos cartões do fim da aula. O vídeo espera a
+    janela fechar e volta a tocar, a não ser que a pessoa tenha ido para outro app.
   - Guarda onde a pessoa parou a cada 15 s, ao pausar e ao sair, e volta ao mesmo ponto.
   - No fim da aula, um destes:
     - a próxima aula, com contagem de 8 s (Ficar aqui ou Esc cancela);
     - no fim do módulo, o convite para a avaliação;
-    - no fim do título, a conclusão com o desafio prático.
+    - no fim do título, a conclusão.
   - Se o vídeo não carrega, o aviso diz o motivo (vídeo fora do domínio, não encontrado, com senha ou
     sem conexão) e o Tentar de novo volta ao mesmo ponto; se o Vimeo se recupera sozinho, o aviso sai.
 - **Avaliação do módulo** (`portal/prova`):
@@ -1326,9 +1483,9 @@ telas de entrada, o player e a avaliação já nasceram para o celular).
   - a última nota fica na conta (nos detalhes do conteúdo e no player), com o Refazer e o caminho para o
     próximo módulo; só o painel do administrador vê a nota de cada tentativa e as respostas, na aba
     Avaliações do painel do líder;
-  - no último módulo, o desafio prático aparece no resultado;
+
   - no celular, o botão fica no pé da tela, perto do polegar.
-- **Identidade:** a experiência segue o padrão dos serviços de streaming, com a marca da Alê Prates:
+- **Identidade:** a experiência segue o padrão dos serviços de streaming, com a marca do Alê Prates:
   - o logo de uma cor, branco no escuro;
   - Bricolage condensada nos nomes, Instrument Sans no texto e o verde ascensão como destaque;
   - ícones próprios.
@@ -1582,6 +1739,12 @@ O sino é a fonte: todo push nasce de um aviso que já está em `portal_aviso` (
 | Comunidade | respostas às suas conversas, resposta do mentor e conversas novas no que você segue | `comunidade` |
 | Loja | o andamento do pedido e o item acompanhado | `loja` |
 | Estudos | certificado pronto, estreia com lembrete e o aviso que a pessoa adiou | `estudos` |
+| Perguntas das aulas | só para os mentores: pergunta nova e pergunta parada há 3 dias | `mentor` |
+| Mensagens | mensagem nova, pedido de conversa, pedido aceito e o "Como foi?" de um combinado | `mensagens` e, das 21h às 8h, `mensagens-noite` (sem som) |
+| Suporte | a vez na fila, a resposta da equipe, o lembrete de quem parou de responder e o fim do atendimento | `suporte` e, das 21h às 8h, `mensagens-noite`, a não ser que a pessoa tenha escrito há menos de meia hora |
+
+As mensagens e o Suporte são a exceção à regra do sino: vão direto da conversa para a fila, só para o app 1.1.0 ou mais novo (ver
+"Mensagens entre líderes" e "Suporte").
 
 Novidades, revisões, "Sua semana" e o resto ficam só no sino.
 
@@ -1605,6 +1768,225 @@ Novidades, revisões, "Sua semana" e o resto ficam só no sino.
 | POST   | `/api/portal/push/aparelho/desligar` | `{ token }`: desliga |
 | POST   | `/api/portal/push/teste` | `{ token }`: manda um aviso de teste (um a cada 20 segundos); `{ deVerdade }` diz se saiu ou se foi só para o log |
 
+### Mentores com acesso e as perguntas das aulas
+
+O mentor tem conta no portal e no app (V56), nunca no painel. Responde as perguntas dos conteúdos que ensina e
+participa da comunidade com o selo **Mentor** e a foto do cadastro. Fica fora do ranking, da Loja, do Desenvolvimento e
+das contagens de líderes, a não ser que também seja líder (mesmo e-mail).
+
+- **Dar o acesso:** no cadastro do mentor (**Conteúdos**, **Mentores**), com o e-mail e a senha dele. O painel sugere uma
+  senha forte e, ao salvar, mostra os dois com um botão de copiar; o mentor troca a senha em Meu perfil. O e-mail é opcional:
+  vazio, o mentor não entra. No mesmo lugar a equipe troca o e-mail (a conta e a senha seguem), define outra senha, desativa e
+  reativa. Quem cuida das contas é `portal/AcessosDosMentores`, na mesma transação do cadastro (`conteudos/AcessoNoCadastro`).
+- **De quem é a senha:** a do cadastro vale só para a conta que nasceu ali. Se o e-mail já é de um líder ou de alguém da equipe,
+  a pessoa ganha o papel de mentor e entra com a senha que já usa; o painel nunca muda a senha de um líder.
+- **Quem responde:** a pergunta de uma aula vai ao mentor, e a resposta fica na aula, para todos. O que é sobre a plataforma vai para
+  o **Suporte**, que abre já com a aula em que a pessoa está: na tela de perguntar, "É sobre a plataforma? Fale com o Suporte". Até
+  24/12/2026 havia também a pergunta **À equipe**, que só a pessoa e a equipe viam: as antigas continuam em Minhas perguntas, com as
+  respostas.
+- **Quem assina:** a resposta do mentor sai com o nome e a foto dele; a da equipe, como **Equipe da plataforma**. Com dois
+  mentores no conteúdo, os dois recebem e a primeira resposta resolve. Sem mentor com acesso, a equipe responde.
+- **Quem vê o nome do líder** (escolha por pergunta, e dá para mudar depois): Ninguém (o padrão), Só o mentor ou Todos na
+  aula. O nome escondido não sai do servidor.
+- **Depois da resposta:** "Resolveu minha dúvida" ou "Perguntar de novo" (até 10 perguntas na mesma conversa).
+- **Passar adiante:** o mentor passa para a equipe o que não é da aula, e a equipe passa ao mentor o que é. Uma particular
+  passada ao mentor continua particular; respondida pela equipe, ela nunca aparece para o mentor.
+- **A tela do mentor** (`/portal-lider/mentor`): sem resposta (a que espera há mais tempo primeiro), respondidas nos últimos 90
+  dias (para corrigir) e os avisos por e-mail. O link de um aviso abre na pergunta; se ela foi excluída ou passada, a tela diz.
+- **Avisos ao mentor:** no sino e no celular (assunto Perguntas das aulas), e por e-mail
+  (`email/perguntas-das-aulas.html`): na hora (a primeira logo, as seguintes juntas a cada 3 horas), uma vez por dia (às 8h) ou
+  desligado. A pergunta parada há 3 dias volta uma vez como lembrete. O e-mail nunca leva o nome de quem perguntou.
+- **A equipe** responde em **Comunidade**, no painel, e cada pessoa liga ou desliga o próprio e-mail de perguntas (nasce
+  desligado).
+
+| Método | Caminho | O que faz |
+|--------|---------|-----------|
+| GET    | `/api/admin/comunidade/fila` | As perguntas (`?situacao=`, `?conteudo=`, `?quem=equipe\|mentores`) |
+| POST, PUT | `/api/admin/comunidade/respostas`, `/respostas/{id}` | Responde (`{ perguntas, texto }`) e corrige, como equipe |
+| POST   | `/api/admin/comunidade/perguntas/{id}/passar` | Passa ao mentor |
+| GET, PUT | `/api/admin/comunidade/perguntas-por-email` | O e-mail de perguntas de quem está no painel |
+| GET    | `/api/portal/mentor/perguntas` · `/esperando` | A fila do mentor e quantas esperam |
+| POST, PUT | `/api/portal/mentor/respostas`, `/respostas/{id}` | Responde e corrige |
+| POST   | `/api/portal/mentor/perguntas/{id}/passar` | Passa para a equipe |
+| GET, PUT | `/api/portal/mentor/avisos` | `{ avisoPorEmail: NA_HORA, UMA_VEZ_POR_DIA ou DESLIGADO }` |
+| GET, POST | `/api/portal/comunidade/perguntas` | As perguntas de uma aula (`?conteudo=`, `?aula=`) e perguntar |
+| POST   | `/api/portal/comunidade/perguntas/{id}/de-novo` | Pergunta de novo na mesma conversa |
+| PUT    | `/api/portal/comunidade/perguntas/{id}/nome` · `/eu-tambem` | Quem vê o nome; "Eu também" |
+| DELETE | `/api/portal/comunidade/perguntas/{id}` | O líder exclui a pergunta dele |
+| PUT    | `/api/portal/comunidade/respostas-das-aulas/{id}/resolveu` | "Resolveu minha dúvida" |
+| GET    | `/api/portal/comunidade/minhas-perguntas` | Todas as perguntas do líder, com as respostas |
+| GET    | `/api/portal/comunidade/mentores/{id}` | O que a página do mentor mostra além do catálogo (`PaginasDosMentores`): `{ responde, suaPagina, duvidas, perfil }`. O perfil vem nulo, nunca um erro, para o mentor sem acesso, bloqueado, denunciado por quem lê ou ocultado |
+
+### Mensagens entre líderes
+
+Conversas de duas pessoas no site e no app (V57 a V59, 23/12/2026). Usam os líderes e os mentores; a equipe do painel, não.
+
+- **Cada um liga ou desliga.** Na primeira vez a pessoa escolhe "Ativar mensagens" ou "Agora não", e muda quando quiser em
+  Mensagens, Ajustes. Desligou: ninguém novo escreve, e as conversas que ela tem ficam só para ler. O mentor nasce desligado.
+- **Começa por um pedido:** uma mensagem de texto de até 300 caracteres, sem link, e-mail nem telefone. A outra pessoa aceita
+  ou não. Vale um pedido por pessoa, até 10 por dia (5 nos primeiros 30 dias da conta) e 20 esperando resposta. Escrever de
+  volta é aceitar.
+- **Quem pediu nunca sabe da recusa**, e a frase é a mesma para quem desligou, bloqueou ou foi pausado: "{Nome} não está recebendo
+  mensagens.". Uma tela, um contador ou um horário que mostre a diferença é um defeito. O perfil, o "Lida" e o "É hoje" da outra
+  pessoa dependem só do `recebe` que o servidor manda. (Na comunidade, quem bloqueou some do mural e o perfil não abre: é o
+  bloqueio de lá, e as Mensagens não acrescentam outra pista.)
+- **Pedido apagado:** se a outra pessoa ainda não tinha lido, ele some. Se já tinha, ela fica sabendo que foi apagado e pode denunciar
+  por 14 dias.
+- **Na conversa:** texto, reações, responder, editar (15 minutos, até 20 vezes), apagar para os dois, uma aula (com o ponto do vídeo), busca,
+  silenciar, fixar e arquivar. "digitando…" aparece sempre; "Lida", só se os dois ligarem (nasce desligado). Não existem "online",
+  "visto por último" nem "entregue".
+- **Compartilhar** (`portal/compartilhar/` no site; `folha-de-compartilhar.tsx` no app): a mesma janela na página do conteúdo e durante a
+  aula, com os rostos de quem já conversa com a pessoa.
+  - Manda o conteúdo, ou a aula que está na tela (do começo ou do ponto em que a pessoa está), para até 5 conversas de uma vez, com
+    um recado só. No fim de tudo, vai o conteúdo, não a última aula. Se uma falhar, só ela continua escolhida.
+  - Para quem está fora das conversas: "Copiar o link" (no site) e "Outros apps" (o compartilhar do aparelho, quando ele tem). O link
+    abre o conteúdo, ou a aula já no ponto.
+  - Sem conversa aceita, com as mensagens desligadas ou pausadas, a janela diz o que falta e leva até lá. A conta da equipe, que não
+    tem mensagens, e os conteúdos em breve só têm o link e os outros apps.
+- **Combinado:** uma ação com dia (até 60 dias, 3 abertos por pessoa em cada conversa). O outro toca em "Estou junto". Às 17h30 do dia,
+  no fuso de quem combinou, chega "Como foi?" (Fiz, Ainda não, Remarcar), com um lembrete só, dois dias depois. Não vale pontos.
+- **Mesma aula, dois olhares:** uma pergunta sobre uma aula. As duas respostas abrem juntas, quando os dois responderem.
+- **Ofensa pesada** (`PalavrasOfensivas`): não sai num pedido, num combinado nem na comunidade. Numa conversa aceita, chega coberta
+  ("Esta mensagem pode ofender. Ver"), e na lista, na citação, na busca e no aviso aparece só "Mensagem que pode ofender".
+- **O texto fica cifrado** no banco (AES-256-GCM, `CifraDasMensagens`, com a `MENSAGENS_CHAVE`) e nunca vai para o log, o e-mail nem
+  mensagem de erro. O servidor tem a chave: não escreva em lugar nenhum "ponta a ponta" nem "ninguém consegue ler".
+- **A equipe não lê conversas.** Numa denúncia, a equipe vê só a cópia das mensagens que a pessoa marcou, e cada abertura fica
+  registrada. A cópia sai 180 dias depois da decisão (3 anos num caso grave confirmado). O que foi apagado e o texto de antes de
+  cada edição (`mensagem_antes`, V59) ficam guardados por 14 dias, só para uma denúncia.
+- **Excluir a conta** tira na hora, para os dois lados, tudo o que a pessoa escreveu ("Mensagem apagada: conta excluída"), e
+  uma cópia fica 30 dias só para uma denúncia.
+- **Registro de acesso** (Marco Civil, art. 15): conta, endereço e hora, no máximo um por hora, guardados por 6 meses
+  (`portal_registro`). Só diz que a pessoa entrou.
+
+**No painel** (Comunidade): a aba **Mensagens** tem as chaves gerais (mensagens, pedidos novos, links e quem pode começar), quem
+está pausado e os números, sem nome e sem texto. Cada chave é gravada sozinha: a que não vai na chamada fica como está. As denúncias
+de mensagens ficam na fila das outras. "Pausar as mensagens" vale
+por 7 dias, 30 dias ou até a equipe liberar; a pessoa pode contestar, e a equipe pode encerrar a pausa antes. Uma denúncia grave, ou
+três pessoas diferentes em 30 dias, impede a pessoa de começar conversas novas até a decisão (as que ela tem continuam). Ela só lê
+"Novas conversas estão pausadas no momento.", a mesma frase da chave geral: a tela não conta que houve uma denúncia.
+
+**Tempo real:** tudo o que grava vai pela API; o WebSocket (`/api/portal/tempo-real`, o mesmo do Suporte) só avisa o que mudou. Cada conversa tem uma
+`versao`: recebeu a seguinte, a tela aplica; pulou uma, busca em `/mudancas`. Sem a linha, a tela consulta de tempos em tempos (4 s
+com a conversa aberta, 30 s na lista, 60 s no ícone). Cada pessoa tem até 8 linhas: na nona, a mais antiga fecha com o código 4008 e
+aquela tela fica só na consulta até voltar a ser vista. Os avisos ficam na memória de um servidor só: com uma segunda réplica no
+Railway, quem estiver na outra só vê as novidades na consulta (o passo seguinte seria o `pg_notify`).
+
+**Duas contas no mesmo navegador:** o site manda em cada chamada a marca da conta que abriu a página (`X-Conta`, e `?conta=` na
+linha). Se outra pessoa entrou depois, em outra aba, o servidor responde 412 sem gravar nada, e a tela pede para recarregar.
+
+**Limites por pessoa** (`RitmoDasMensagens`), a cada 30 segundos: 20 mensagens, 80 mudanças (reações, silenciar, rascunho), 60
+aberturas de conversa e 40 buscas. Passou, a API responde 429 com a frase pronta para a tela.
+
+**Avisos:** o número do ícone é separado do sino. O push só diz quem escreveu, a não ser que a pessoa ligue "Mostrar o texto no
+aviso"; vai só para o app 1.1.0 ou mais novo, que tem os canais. O e-mail (no máximo um por dia, só com os nomes, de quem ficou 6
+horas sem abrir) nasce desligado: `MENSAGENS_EMAIL_ATIVO=true` liga.
+
+A conversa se chama pelo código do perfil da outra pessoa. Tudo em `/api/portal/mensagens`:
+
+| Método | Caminho | O que faz |
+|--------|---------|-----------|
+| GET    | `/` · `/contador` | A lista com os ajustes e o "É hoje" · só o número do ícone |
+| GET, PUT | `/ajustes` | Ligar, desligar, "Lida", texto no aviso e e-mail |
+| GET    | `/pessoas` · `/busca` · `/pergunta` | Com quem conversar (`?tema=`, `?busca=`), com `impedimento` e `frase` quando não dá para começar agora · busca nas mensagens (`?q=`, `?codigo=`) · a pergunta sugerida para os dois olhares |
+| GET    | `/{codigo}` · `/situacao` · `/mensagens` · `/mudancas` | A conversa · se dá para escrever · as mais antigas (`?antesDe=`, `?desde=`) · o que mudou (`?desde=versao`) |
+| POST   | `/{codigo}/mensagens` | Escreve (texto, aula, combinado ou dois olhares), com uma `chave` do aparelho: repetir não duplica |
+| PUT, DELETE | `/{codigo}/mensagens/{seq}` · `/reacao` | Edita · apaga para os dois · reage |
+| POST   | `/{codigo}/aceitar` · `/recusar` · `/denuncias` | O pedido e a denúncia |
+| PUT, DELETE | `/{codigo}/leitura` · `/opcoes` · `/rascunho` · `/{codigo}` | Leu até · silenciar, fixar, arquivar · rascunho · limpar só para mim |
+| PUT, POST | `/combinados/{id}/junto` · `/combinados/{id}/resposta` · `/olhares/{id}/resposta` | "Estou junto" · "Como foi?" · a resposta dos dois olhares |
+| GET, PUT | `/api/admin/mensagens/geral` · `/numeros` · `/pausadas` | As chaves gerais · os números · quem está pausado |
+| POST   | `/api/admin/mensagens/pausadas/{id}/liberar` · `/denuncias/{id}/abrir` | Encerra a pausa · abre a cópia de uma denúncia (e registra) |
+
+Para ver a tela cheia no banco local, depois do `comunidade-local.mjs`:
+
+```bash
+node scripts/dados-de-teste/mensagens-local.mjs criar    # as conversas da Juliana Rocha (ou --para e-mail)
+node scripts/dados-de-teste/mensagens-local.mjs apagar   # desfaz o que o criar fez
+```
+
+### Suporte (atendimento ao vivo)
+
+O líder fala com a equipe em tempo real no portal (`/portal-lider/suporte`) e no app; a equipe responde só no painel
+(`/administrador/suporte`). V60 a V62, 24/12/2026. O estudo, com as fontes, está em `reports/` (fora do Git).
+
+**Por que não é nas Mensagens.** Nas Mensagens a equipe não lê; no Suporte ela lê, registra e guarda. Por isso ele tem entrada e tela
+próprias, com o mesmo jeito de conversar, e a tela de Mensagens leva até ele por um atalho.
+
+- **Quem atende** é marcado em **Usuários**, "Atende no Suporte": o nome que o líder vê, a foto e a primeira mensagem. Não há perfil
+  restrito: quem atende vê o painel inteiro, como todo usuário. Um líder não pode se chamar "Suporte", "Equipe" e parecidos
+  (`compartilhado/NomeDePessoa`), para ninguém se passar pela equipe na comunidade nem nas Mensagens.
+- **Começar:** a pessoa escolhe o assunto, vê até 3 dicas dele e escreve. Vão junto a tela ou a aula em que ela estava e o aparelho
+  (ela vê e pode tirar). Vale um atendimento aberto por conta, com protocolo (`2026-000123`), e ninguém edita nem apaga mensagem. Quem
+  está sem internet pode escrever: a mensagem fica na tela e sai quando a internet volta, uma vez só.
+- **A fila** mostra o lugar e uma faixa ("Costuma levar de 5 a 10 minutos"), nunca uma promessa; acima de uma hora, ou sem ninguém
+  disponível, não sai número. Dá para escrever, mandar imagens e sair da tela enquanto espera: a barra do Suporte acompanha a pessoa.
+  A espera conta só as horas de atendimento. A ordem está em `OrdemDaFila`: quem voltou, quem espera na tela e, por último, os recados
+  (o que já esperou 2 horas de atendimento entra junto de quem espera na tela). A conta da faixa está em `ContaDaEspera`.
+- **Fora do horário** a mensagem vira um **recado**, com o lugar guardado, e a tela diz quando a equipe volta. Se a pessoa estiver com a
+  tela aberta na hora de abrir, passa a esperar ao vivo. A equipe responde ao recado, e a conversa espera a pessoa voltar: até ela
+  escrever de novo, não sai lembrete e ninguém encerra por falta de resposta (só o sistema, em 2 dias).
+- **A equipe assume** uma conversa (ou "Atender o próximo"), até 3 por pessoa (Ajustes). Dá para passar para outra pessoa, devolver,
+  anotar (só a equipe vê), usar respostas prontas (`/` no campo) e abrir a ficha do líder.
+- **Quem atende e some** não prende ninguém (`PresencaDaEquipe`). Volta para o começo da fila a conversa de quem assumiu e não escreveu
+  em 10 minutos, de quem fechou o painel há mais de um minuto e de quem está longe do computador há 10 minutos com o líder esperando. Com
+  uma hora sem mexer no painel, a pessoa passa a "Em pausa".
+- **O líder que parou de responder** recebe um lembrete em 5 minutos; depois de 10, quem atende pode "Avisar e esperar mais 5 min" ou
+  encerrar por inatividade; o sistema encerra sozinho em 2 dias, com um aviso uma hora antes. Tudo o que ele escrever cancela a
+  contagem. "Encerrado sem a sua resposta" nunca conta como resolvido.
+- **Ninguém encerra por cima de uma mensagem nova:** a mesa manda até onde quem atende viu (`lidaAte`), e o servidor responde 409 se o
+  líder escreveu depois.
+- **No fim**, o líder dá a nota de 0 a 10, diz se resolveu e comenta (dá para mudar por 7 dias), pede a cópia em PDF por e-mail e pode
+  continuar a mesma conversa por 7 dias; a equipe também pode retomar. A nota de 0 a 6, ou o "não resolveu", vai para "Pede atenção".
+- **Avisos:** a barra, o número e o som na tela; no celular, o push abre direto na conversa e não toca com ela aberta. Quem não abriu a
+  resposta em 10 minutos recebe um e-mail, um só até voltar à conversa. A equipe recebe um e-mail quando alguém espera e ninguém está disponível, ou
+  quando a fila toca há 10 minutos e ninguém assume (no máximo um a cada 30 minutos). O texto da conversa não vai no push nem no
+  e-mail. As duas chaves de e-mail estão em Ajustes.
+- **As horas** que o servidor escreve são as de Brasília, o fuso da equipe. O portal e o app passam para o relógio de quem lê, e dizem
+  "horário de Brasília" ao lado dos dias e horas de atendimento; o push usa o fuso do aparelho.
+
+**No painel**, quatro partes (`?aba=`): **Atender** (as minhas conversas, a fila e a equipe), **Histórico** (busca por protocolo, nome ou
+e-mail, filtros, Excel e PDF), **Números** (pedidos por dia e por hora, espera, primeira resposta, NPS, assuntos e equipe) e **Ajustes**
+(`&parte=`: abrir ou fechar agora, horário e feriados, assuntos e dicas, respostas prontas, tempos e guarda, quem atende e registro). O
+NPS aparece a partir de 10 notas, e a média de cada pessoa a partir de 30: não há ranking entre quem atende. No tempo de conversa, cada
+silêncio conta até 10 minutos.
+
+**O registro** (`suporte_registro`) guarda cada passo: quem assumiu, passou, encerrou, leu a ficha, mudou um ajuste. Só acrescenta (o banco
+recusa mudar ou apagar), e cada linha leva a marca da anterior (`CorrenteDoRegistro`). Há uma corrente por atendimento e uma geral, a dos
+ajustes. Toda madrugada, a última marca de cada uma vai para um arquivo na S3 (`suporte/registro/`): se alguém mexer no banco, a conferência
+do painel aponta a linha.
+
+**A guarda:** a conversa e o registro dela saem em 5 anos, e as imagens em 6 meses (Ajustes; vale confirmar os prazos com um advogado); o
+registro geral fica. Diminuir um prazo apaga o que já passou dele, e por isso a tela pede uma confirmação à parte. Os textos ficam cifrados
+com a mesma chave das Mensagens (`MENSAGENS_CHAVE`). **Excluir a conta** apaga na hora os textos, as imagens, o nome e o aparelho; ficam só
+os números (as horas, o assunto e a nota), sem a pessoa.
+
+**Tempo real:** o portal e o app usam a mesma linha das Mensagens (`/api/portal/tempo-real`), e a mesa, a dela
+(`/api/admin/suporte/tempo-real`). As linhas só avisam: tudo é gravado pela API, e a consulta de tempos em tempos vale sem elas.
+
+| Método | Caminho | O que faz |
+|--------|---------|-----------|
+| GET    | `/api/portal/suporte` · `/agora` | A abertura (horário, assuntos, dicas e o atendimento de agora) · só o atendimento de agora. Desligado nos Ajustes: 503 com `codigo: "fora-do-ar"` |
+| GET, POST | `/api/portal/suporte/atendimentos` | Os atendimentos da pessoa (`?antes=`) · abre um, com a `chave` do aparelho: repetir não duplica |
+| GET    | `/api/portal/suporte/atendimentos/{id}` | O estado e as mensagens (`?depois=seq`) |
+| POST   | `/atendimentos/{id}/mensagens` · `/imagens` | Escreve · manda uma imagem (até 5 MB) |
+| PUT, POST | `/atendimentos/{id}/leitura` · `/resolveu` · `/encerrar` · `/reabrir` | Leu até · responde ao "Resolveu?" · encerra ou sai da fila · continua a conversa |
+| PUT, POST | `/atendimentos/{id}/avaliacao` · `/copia` | A nota · a cópia em PDF por e-mail |
+| GET, POST | `/api/admin/suporte/mesa` · `/proximo` | A mesa inteira · atende o próximo da fila |
+| PUT    | `/api/admin/suporte/eu/situacao` | `disponivel`, `pausa` ou `fora` |
+| POST   | `/api/admin/suporte/atendimentos/{id}/…` | `assumir`, `mensagens`, `imagens`, `notas`, `transferir`, `devolver`, `perguntar`, `avisar`, `encerrar`, `retomar` |
+| GET    | `/api/admin/suporte/atendimentos/{id}/…` | `lider` (a ficha), `registro` e `atendimento.pdf` |
+| GET    | `/api/admin/suporte/historico` · `/historico.xlsx` · `/numeros` | O histórico, a planilha e os números do período (até 366 dias) |
+| GET, PUT, POST, DELETE | `/api/admin/suporte/ajustes/…` · `/atendentes/…` | Os ajustes · quem atende e a foto |
+| GET    | `/api/admin/suporte/registro` · `/registro/conferencia` | O registro geral e a conferência |
+
+Para ver o Histórico e os Números cheios no banco local:
+
+```bash
+node scripts/dados-de-teste/suporte-local.mjs criar    # 120 dias de atendimentos de exemplo e duas pessoas que atendem
+node scripts/dados-de-teste/suporte-local.mjs fila     # três líderes na fila e um conversando agora, para testar a mesa
+node scripts/dados-de-teste/suporte-local.mjs apagar   # desfaz o que o criar e o fila fizeram
+```
+
 ### Conteúdos do portal (painel)
 
 Os administradores montam os conteúdos do Portal do Líder no painel, em **Conteúdos**
@@ -1623,8 +2005,16 @@ na regra no meio do caminho.
     - nome e endereço (`/assistir/{endereço}`, que não muda depois de publicado), resumo e ano;
     - para quem (o nível N1 a N3: lidera há pouco, já lidera um time ou lidera líderes), temas (até 6,
       os da aba Temas), clima, faixas do diagnóstico, prêmios, selo, Original e popularidade;
-    - até 4 mentores, o trailer e o desafio prático (a missão da trilha);
+    - até 4 mentores e o trailer;
   - **capa:** o navegador prepara os JPEGs em 640, 1280 e 1920 px, e a pessoa marca o ponto de foco;
+  - **clipes** (V55, `admin/conteudos/conteudo-clipes.ts`): vídeos em pé que passam na aba Clipes do app.
+    - Até 10 por conteúdo, cada um com o link do Vimeo, até 3 minutos e na proporção 9:16. Um vídeo deitado, um que
+      não incorpora ou um repetido é recusado com o motivo.
+    - A frase (opcional, até 200 caracteres) aparece embaixo do nome; vazia, o app mostra o resumo.
+    - Cada mudança (adicionar, frase, ordem, tirar) salva na hora, sem o "Salvar" do conteúdo, e tocar na imagem mostra
+      como o clipe fica no app.
+    - A imagem vem do Vimeo e vai para o bucket em 480 e 1080 px. Aparecem no app os clipes dos conteúdos publicados e
+      dos em breve;
   - **módulos e aulas:** o link do Vimeo de cada aula. O painel busca o título, a duração e a miniatura
     no oEmbed do Vimeo e aceita o link da página, o do player ou o código de incorporação inteiro;
   - **materiais de apoio** por aula: PDF, Word, Excel ou PowerPoint até 20 MB (o tipo é conferido pelo
@@ -1639,6 +2029,8 @@ na regra no meio do caminho.
   O painel diz o que falta. Para anunciar como Em breve, o resumo, a capa e a estreia; para publicar, o
   resumo, a capa, o vídeo de cada aula e aulas em todos os módulos.
 - **Mentores** (`/administrador/conteudos/mentores`):
+  - o e-mail e a senha com que o mentor entra no portal e no app ficam no cadastro dele (ver **Mentores com acesso e as
+    perguntas das aulas**), e a lista mostra quem tem acesso e quantas perguntas esperam;
   - a lista na ordem da página Mentores do portal, mudada pelas setas (a lista muda na hora e a ordem
     vai ao servidor um pouco depois do último toque; o foco segue o mentor). Mentor novo entra no fim;
   - nome, especialidade (até 80), mini bio (400, a de "Quem ensina") e foto (240 e 640 px);
@@ -1712,9 +2104,13 @@ na regra no meio do caminho.
 | POST   | `/api/admin/conteudos/{id}/aulas/{aulaId}/materiais` | Envia um material (multipart: `arquivo`) |
 | PUT    | `/api/admin/conteudos/{id}/materiais/{materialId}` | Renomeia (`{ nome }`) |
 | DELETE | `/api/admin/conteudos/{id}/materiais/{materialId}` | Apaga |
+| POST   | `/api/admin/conteudos/{id}/clipes` | Adiciona um clipe (`{ vimeo, frase }`) e devolve o conteúdo inteiro, como as outras três |
+| PUT    | `/api/admin/conteudos/{id}/clipes/ordem` | A ordem dos clipes (`{ ids }`) |
+| PUT, DELETE | `/api/admin/conteudos/{id}/clipes/{clipeId}` | Muda a frase (`{ frase }`) ou tira o clipe e as imagens dele |
 | GET    | `/api/admin/vimeo?link=` | O que o Vimeo diz do vídeo: título, duração e miniatura |
 | POST   | `/api/admin/conteudos/importar-exemplo` | Grava como rascunho o catálogo de exemplo que o painel envia (`{ conteudos, colecoes }`) |
-| GET, POST, PUT, DELETE | `/api/admin/mentores`, `/api/admin/mentores/{id}` | Os mentores, na ordem da página Mentores (`{ nome, miniBio, especialidade, bio, frase, linkedin, instagram, site }`; um link que não dá para entender dá 422 com o motivo) |
+| GET, POST, PUT, DELETE | `/api/admin/mentores`, `/api/admin/mentores/{id}` | Os mentores, na ordem da página Mentores (`{ nome, miniBio, especialidade, bio, frase, linkedin, instagram, site, acesso: { email, senha } }`; um link que não dá para entender dá 422 com o motivo; sem `acesso`, ele fica como está; o e-mail ou a senha que não vale volta em `campos`, e nada é salvo) |
+| PUT    | `/api/admin/mentores/{id}/acesso` | `{ ativo }`: desativa ou reativa o acesso do mentor ao portal e ao app |
 | PUT    | `/api/admin/mentores/ordem` | A ordem da página Mentores (`{ ids }`; os que ficam de fora vão para o fim, na ordem de antes) |
 | PUT, DELETE | `/api/admin/mentores/{id}/foto` | A foto (multipart: `tamanho240`, `tamanho640`, `focoX`, `focoY`) |
 | PUT, DELETE | `/api/admin/mentores/{id}/capa` | A capa da página do mentor (multipart: `tamanho640`, `tamanho1280`, `tamanho1920`, `focoX`, `focoY`) |
@@ -1752,22 +2148,24 @@ No Resend: Webhooks → Add endpoint com a URL de produção e os eventos `email
 
 ### Prévia do link no WhatsApp
 
-Quando o RH manda o link (`/c/{codigo}` ou `/`), o WhatsApp, o LinkedIn, o Telegram e o iMessage
+Quando alguém manda o link (`/c/{codigo}` ou `/diagnostico`), o WhatsApp, o LinkedIn, o Telegram e o iMessage
 mostram uma prévia com imagem: a curva da carreira com "Você está aqui?", a pergunta do
 diagnóstico e, no link de uma empresa, a logo (ou o monograma) e as cores dela.
 
-- **Por que o backend serve o `index.html` desses links:** quem monta a prévia não roda
-  JavaScript, só lê as tags Open Graph do HTML. O `PreviaLinkController` devolve o mesmo
-  `index.html` do Angular, trocando as tags `og:*`, `twitter:*` e `description` pelas do link
+- **Por que o backend serve o HTML desses links:** quem monta a prévia não roda
+  JavaScript, só lê as tags Open Graph do HTML. O `PreviaLinkController` devolve a casca do site
+  (`index.csr.html`), trocando o título e as tags `og:*`, `twitter:*` e `description` pelos do link
   (convite com o nome da empresa e o endereço absoluto da imagem). As outras rotas do front seguem
   pelo `SpaWebConfig`.
+- **A página inicial e a de privacidade** têm outra imagem, a `frontend/public/inicio/previa-1.jpg` (1200×630, com o título). Mudou
+  o desenho, mude o nome do arquivo (`PaginasPublicasController.PREVIA`): o WhatsApp guarda a antiga pelo endereço.
 - **A imagem** sai do template `templates/previa/link.html` pelo mesmo motor do PDF (Chrome local
   ou rota de screenshot do Gotenberg) e é convertida em JPEG (~80 KB; o WhatsApp não mostra
   imagens grandes). Fica em memória por versão: o endereço muda quando o nome, as cores ou a logo
   da empresa mudam (ou `PreviaLinkService.DESENHO`, quando o desenho muda), e o app busca a nova.
 - **Testar localmente:** o `ng serve` (porta 4200) não passa por aqui. Gere o front
   (`npm --prefix frontend run build`), copie `frontend/dist/frontend/browser/*` para
-  `backend/target/classes/static/` e abra `http://localhost:8080/c/demo`.
+  `backend/target/classes/static/`, reinicie o backend e abra `http://localhost:8080/c/demo`.
 - **O WhatsApp guarda a prévia** de cada endereço por um tempo. Para ver uma mudança no celular,
   mande o link com um parâmetro novo (ex.: `/c/demo?v=2`).
 
@@ -1787,7 +2185,7 @@ Variáveis do serviço **app**:
 | `PGHOST` … `PGPASSWORD`, `PGPORT`, `PGDATABASE`, `PGUSER` | referências ao serviço Postgres (`${{Postgres.PGHOST}}` etc.) |
 | `PORT`             | `8080`                                        |
 | `GOTENBERG_URL`    | `http://gotenberg.railway.internal:3000`      |
-| `APP_URL_PUBLICA`  | domínio público do app (links do e-mail)      |
+| `APP_URL_PUBLICA`  | o endereço oficial do site: os links dos e-mails e dos certificados, o canonical, o sitemap e a imagem da prévia |
 | `EMAIL_PROVEDOR`   | `log` (padrão) ou `resend`                    |
 | `RESEND_API_KEY`   | chave da Resend, quando `EMAIL_PROVEDOR=resend` |
 | `EMAIL_REMETENTE`  | padrão `Diagnóstico do Líder <diagnostico@terasoftware.com.br>` |
@@ -1810,6 +2208,46 @@ Variáveis do serviço **app**:
 | `PUSH_PROVEDOR`   | `log` (padrão, nada sai) ou `expo`: os avisos no celular do app. Ligue ao publicar o app |
 | `EXPO_ACCESS_TOKEN` | token da Expo (expo.dev, Access tokens), só se a segurança extra do push estiver ligada no projeto da Expo |
 | `PUSH_SILENCIO`   | `false` tira o silêncio das 21h às 8h (padrão `true`; use só para testar à noite) |
+| `MENSAGENS_CHAVE` | **obrigatória**: 32 bytes em base64, a chave que cifra as conversas das Mensagens e do Suporte (sem ela a aplicação não sobe). Use uma diferente da local e guarde uma cópia fora do Railway: sem a chave, as conversas não abrem mais |
+| `MENSAGENS_EMAIL_ATIVO` | `true` liga o e-mail de quem ficou horas sem abrir uma mensagem (padrão `false`) |
+| `RAILWAY_DEPLOYMENT_OVERLAP_SECONDS`, `RAILWAY_DEPLOYMENT_DRAINING_SECONDS` | `10` e `30`: numa publicação, a versão antiga termina o que começou e as linhas ao vivo passam para a nova |
+
+**Uma publicação encerra as sessões do painel.** Quem atende no Suporte entra e volta a atender; a fila e as conversas
+ficam como estavam, e o portal e o app não perdem a sessão. Prefira publicar fora do horário de atendimento. A aplicação roda numa
+instância só: quem está na tela, quem atende e as linhas ao vivo ficam na memória dela.
+
+### O domínio liderancaadulta.com.br
+
+Registrado no Registro.br e, desde 24/12/2026, com o DNS no Cloudflare (plano grátis): o DNS do Registro.br não consegue apontar o
+endereço sem "www" para o Railway. O serviço **app** do Railway tem os dois endereços. O oficial é o sem "www"; o `www.` só leva a ele,
+na mesma página (`EnderecoOficialFilter`, que compara com `APP_URL_PUBLICA`).
+
+| Registro no Cloudflare | Para quê |
+|------------------------|----------|
+| CNAME `@` e `www` | o destino que o Railway dá a cada um dos dois endereços |
+| TXT `_railway-verify` e `_railway-verify.www` | provam ao Railway que o domínio é nosso: sem eles, o endereço responde 404 |
+| MX `.`, TXT `v=spf1 -all` e TXT `_dmarc` | dizem que o domínio ainda não recebe nem envia e-mail: mudam juntos quando ele tiver |
+
+**A nuvem dos dois CNAME fica cinza ("DNS only").** Laranja, todo o tráfego passaria por dentro do Cloudflare, e o servidor poderia
+receber o IP dele no lugar do IP de quem acessa, que é o do limite de tentativas de senha e o do registro de acesso. A política de
+privacidade também teria de citar o Cloudflare.
+
+**O que falta,** nesta ordem:
+
+1. terminar o DNSSEC, que impede alguém de desviar o domínio para outro servidor. No Cloudflare ele está ligado; falta colar o registro DS
+   no Registro.br (o domínio, "Alterar servidores DNS", "+ DNSSEC"): key tag `2371` e digest
+   `A7BB56FC1FC5A12C48A685023CA5E80B2C116B6B2FED8FF9FB1CAC623CC4C2AF` (algoritmo 13, digest do tipo 2). Sem ele, o endereço abre do mesmo
+   jeito. **Com ele, tire o DS antes de trocar os servidores DNS do domínio:** senão o endereço para de abrir;
+2. criar o `contato@liderancaadulta.com.br`: a página inicial, o rodapé e a política já mandam escrever para ele. O Railway não recebe
+   e-mail (não há como abrir a porta 25). O Email Routing do Cloudflare encaminha de graça para um e-mail que já existe, e a política
+   passa a citar o Cloudflare;
+3. quando os vídeos forem para a conta própria do Vimeo, liberar neles o domínio novo, sem tirar o antigo;
+4. verificar o domínio na Resend, trocar `EMAIL_REMETENTE` e o endereço do webhook;
+5. no app, trocar o endereço padrão (`app/src/api/cliente.ts` e `app/eas.json`) e gerar a versão nova.
+
+O endereço antigo **continua respondendo, sem redirecionar**: a versão 1.0.0 do app chama `/api/**` e `player-do-app.html` nele, e o QR
+Code dos certificados já emitidos aponta para ele. O canonical já diz ao Google qual é o oficial. No endereço novo, quem tem conta
+entra de novo uma vez.
 
 O Railway só libera SMTP no plano Pro, por isso o e-mail usa a API HTTP da Resend.
 

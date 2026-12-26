@@ -65,6 +65,23 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+.nome:has(app-selo-do-mentor) {
+  align-items: center;
+  justify-content: flex-start;
+  gap: 2px;
+}
+.com-tempo {
+  display: flex;
+  gap: 4px;
+}
+.com-tempo .quando {
+  font-weight: inherit;
+}
+.cargo {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .texto {
   margin: 8px 0 0;
   font-size: 15px;
@@ -147,6 +164,7 @@
   color: #fff;
 }
 .mais:focus-visible,
+.menu-painel a:focus-visible,
 .menu-painel button:focus-visible {
   outline: 2px solid #fff;
   outline-offset: -2px;
@@ -162,7 +180,8 @@
   background: #2a2c31;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
 }
-.menu-painel button {
+.menu-painel button,
+.menu-painel a {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -175,8 +194,10 @@
   color: #fff;
   font: 500 15px/1.2 var(--pl-fonte);
   text-align: left;
+  text-decoration: none;
   cursor: pointer;
 }
+.menu-painel a:hover,
 .menu-painel button:hover {
   background: rgba(255, 255, 255, 0.08);
 }

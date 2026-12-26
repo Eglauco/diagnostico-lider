@@ -1,0 +1,175 @@
+<app-janela
+  [titulo]="passo() === 'pronto' ? 'Denúncia enviada' : 'Denunciar'"
+  [ocupada]="enviando()"
+  [comVolta]="passo() === 'motivo'"
+  (voltou)="irAoPasso('mensagens')"
+  (fechou)="aoFechar()"
+>
+  @switch (passo()) {
+    @case ('mensagens') {
+      <h3 class="pergunta">Quais mensagens a equipe deve ver?</h3>
+      <p class="explica">
+        Ela só vai ler as que você marcar{{ comApagadas() ? ', mesmo as que foram apagadas' : '' }}.
+      </p>
+      @if (mesa.conversa()?.temAntes) {
+        <button type="button" class="m-texto antigas" (click)="maisAntigas()">
+          @if (lendo()) {
+            <span class="m-girando" aria-hidden="true"></span>
+          }
+          Ver mais antigas
+        </button>
+      }
+      <ul #lista class="mensagens">
+        @for (m of opcoes(); track m.seq) {
+          <li [attr.data-opcao]="m.seq">
+            <label [class.minha]="m.minha">
+              <input
+                type="checkbox"
+                [checked]="m.marcada"
+                [disabled]="cheia() && !m.marcada"
+                (change)="marcar(m.seq)"
+              />
+              <span class="bola" aria-hidden="true">
+                <app-icone nome="ok" [tamanho]="16" [espessura]="2.8" />
+              </span>
+              <span class="balao">
+                @if (m.minha) {
+                  <b>Você</b>
+                }
+                <span class="dita">{{ m.texto }}</span>
+                <small>{{ m.quando }}</small>
+              </span>
+            </label>
+          </li>
+        } @empty {
+          <li class="explica">Não há mensagens nesta conversa.</li>
+        }
+      </ul>
+      @if (rotuloDoContexto(); as r) {
+        <button type="button" class="m-texto antigas" (click)="incluirContexto()">
+          <app-icone nome="mais" [tamanho]="18" [espessura]="2" /> {{ r }}
+        </button>
+      }
+      @if (cheia()) {
+        <p class="explica pequena">Dá para marcar até {{ limite }} mensagens.</p>
+      }
+      @if (!semConta() && !mesa.conversa()?.bloqueada) {
+        <div class="escolha">
+          <div>
+            <b id="bloquear-tambem">Bloquear também</b>
+            <span id="bloquear-explica">Vocês deixam de se falar e de se ver na comunidade.</span>
+          </div>
+          <app-chave
+            [ligada]="bloquear()"
+            nome="bloquear-tambem"
+            descricao="bloquear-explica"
+            (mudou)="bloquear.set($event)"
+          />
+        </div>
+      }
+      @if (!semConta()) {
+        <p class="explica pequena">
+          Não contamos quem denunciou. Mas são só vocês dois na conversa, então a outra pessoa pode
+          deduzir.
+        </p>
+      }
+    }
+    @case ('motivo') {
+      <fieldset>
+        <legend class="pergunta">O que está errado?</legend>
+        @for (m of motivos; track m.id) {
+          <label class="motivo">
+            <input
+              type="radio"
+              name="motivo-da-denuncia"
+              [value]="m.id"
+              [checked]="motivo()?.id === m.id"
+              (change)="motivo.set(m)"
+            />
+            <span>{{ m.rotulo }}</span>
+          </label>
+          <!-- Logo abaixo do que foi escolhido: no fim da lista, um telefone de ajuda ficaria fora da tela. -->
+          <div aria-live="polite">
+            @if (motivo()?.id === m.id) {
+              <p class="explica pequena prazo">
+                Alguém da plataforma revê {{ m.grave ? 'em poucas horas' : 'em até 24 horas' }}.
+                @if (m.ajuda) {
+                  <strong>{{ m.ajuda }}</strong>
+                }
+              </p>
+            }
+          </div>
+        }
+      </fieldset>
+      <label class="etiqueta" for="nota-da-denuncia"
+        >Quer contar mais? <span>(opcional)</span></label
+      >
+      <div class="campo">
+        <textarea
+          #campo
+          id="nota-da-denuncia"
+          rows="3"
+          autocapitalize="sentences"
+          aria-describedby="conta-da-nota"
+          [attr.maxlength]="limiteDaNota"
+          [value]="nota()"
+          (input)="nota.set(campo.value)"
+        ></textarea>
+        <p id="conta-da-nota" class="conta">{{ nota().length }} de {{ limiteDaNota }}</p>
+      </div>
+    }
+    @case ('pronto') {
+      <div role="status">
+        <h3 class="pergunta">Recebemos sua denúncia.</h3>
+        <p class="explica depois">
+          Avisamos você aqui quando ela for analisada.
+          @if (mesa.conversa()?.bloqueada) {
+            {{ mesa.nome() }} não fala mais com você.
+          }
+        </p>
+        @if (motivo()?.ajuda; as a) {
+          <p class="explica depois">
+            <strong>{{ a }}</strong>
+          </p>
+        }
+      </div>
+    }
+  }
+
+  <div pe>
+    @switch (passo()) {
+      @case ('mensagens') {
+        @if (falha(); as f) {
+          <p class="m-falha" role="alert"><app-icone nome="alerta" [tamanho]="18" /> {{ f }}</p>
+        }
+        <button
+          type="button"
+          class="m-botao m-claro pe-largo"
+          [attr.aria-disabled]="!comRecebida() || null"
+          (click)="seguir()"
+        >
+          Continuar
+        </button>
+      }
+      @case ('motivo') {
+        @if (falha(); as f) {
+          <p class="m-falha" role="alert"><app-icone nome="alerta" [tamanho]="18" /> {{ f }}</p>
+        }
+        <button
+          type="button"
+          class="m-botao m-claro pe-largo"
+          [attr.aria-disabled]="!motivo() || enviando() || null"
+          (click)="enviar()"
+        >
+          @if (enviando()) {
+            <span class="m-girando" aria-hidden="true"></span>
+          }
+          Enviar a denúncia
+        </button>
+      }
+      @case ('pronto') {
+        <button type="button" class="m-botao m-claro pe-largo" (click)="terminar()">Fechar</button>
+      }
+    }
+  </div>
+</app-janela>

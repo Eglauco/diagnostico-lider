@@ -12,7 +12,7 @@ import { notaDe, passouCom, useEstado } from '@/dominio/estado';
 import { BarraDeProgresso, Botao, BotaoDeIcone, Falha, Texto, tocar, Toque } from '@/ui/base';
 import { voltar } from '@/ui/cabecalho';
 import { Icone } from '@/ui/icones';
-import { cor, esp, fonte, MARGEM, raio } from '@/ui/tema';
+import { cor, esp, fonte, MARGEM, noPeDaTela, raio } from '@/ui/tema';
 
 const LETRAS = 'ABCDEFGHIJ';
 /** Os segundos que o servidor aceita, de uma pergunta e da avaliação inteira. */
@@ -396,7 +396,7 @@ function Prova({ titulo, modulo: mod }: { titulo: Titulo; modulo: Modulo }) {
           </>
         ) : null}
       </ScrollView>
-      <View style={[estilos.rodape, { paddingBottom: Math.max(margens.bottom, esp.md) }]}>
+      <View style={[estilos.rodape, { paddingBottom: noPeDaTela(margens.bottom, esp.md) }]}>
         {indice > 0 ? (
           <Botao rotulo="Voltar" tipo="secundario" aoTocar={() => irPara(indice - 1)} style={{ flex: 1 }} />
         ) : null}

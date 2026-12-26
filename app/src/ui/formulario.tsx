@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BotaoDeIcone, Texto } from './base';
 import { Marca } from './marca';
+import { RolagemDeCampos } from './rolagem';
 import { cor, esp, MARGEM } from './tema';
 
 /**
@@ -26,14 +27,12 @@ export function TelaDeFormulario({
 }) {
   const margens = useSafeAreaInsets();
   return (
-    <KeyboardAvoidingView style={estilos.tela} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView
+    <View style={estilos.tela}>
+      <RolagemDeCampos
         contentContainerStyle={[
           estilos.conteudo,
           { paddingTop: margens.top + esp.xs, paddingBottom: margens.bottom + esp.lg },
         ]}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
       >
         <View style={estilos.topo}>
           {voltar ? (
@@ -58,8 +57,8 @@ export function TelaDeFormulario({
           {children}
         </View>
         {rodape ? <View style={estilos.rodape}>{rodape}</View> : null}
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </RolagemDeCampos>
+    </View>
   );
 }
 

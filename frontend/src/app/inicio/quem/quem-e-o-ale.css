@@ -1,0 +1,343 @@
+/* Quanto a luz do palco já acendeu na chegada: escrito só em quem o usa (motor/escritor.ts). */
+@property --chegando {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+/* A palestra: a parede, o Alê e as costas da plateia são camadas. A câmera começa atrás das cabeças e sobe. */
+.palestra {
+  --sobe: 1;
+  --acende: 1;
+  --dentro-0: 99;
+  --dentro-1: 99;
+  --assim: 1;
+}
+.palestra.anda {
+  --sobe: 0;
+  --acende: 0;
+  --dentro-0: 0;
+  --dentro-1: 0;
+  --assim: 0;
+  height: 260svh;
+}
+.foto {
+  --l: 100svh;
+  --falta: calc(1 - var(--sobe));
+  position: absolute;
+  top: 0;
+  left: calc(53% - var(--l) * 0.586);
+  width: var(--l);
+  aspect-ratio: 1600 / 1604;
+}
+.foto > * {
+  position: absolute;
+  will-change: transform;
+}
+.foto img {
+  height: auto;
+}
+.parede {
+  inset: 0;
+  width: 100%;
+  scale: calc(1.02 + var(--falta) * 0.07);
+}
+.ale {
+  left: 45.31%;
+  top: 5.24%;
+  width: 26.56%;
+  transform-origin: 50% 100%;
+  translate: 0 calc(var(--falta) * 5%);
+  scale: calc(1 + var(--falta) * 0.1);
+}
+.direita {
+  left: 61%;
+  top: 62.34%;
+  width: 39%;
+  transform-origin: 100% 100%;
+  scale: calc(1 + var(--falta) * 0.9);
+}
+.esquerda {
+  left: 0;
+  top: 41.4%;
+  width: 65.63%;
+  transform-origin: 0 100%;
+  scale: calc(1 + var(--falta) * 0.62);
+}
+.escuro {
+  --chegando: 1;
+  inset: -20%;
+  background: var(--noite);
+  opacity: calc(0.95 - var(--chegando) * 0.74 - var(--acende) * 0.21);
+}
+/* O alto da cena começa na cor do pé da anterior, e clareia com o palco. */
+.palestra .preso::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0 0 auto;
+  height: 18%;
+  background: linear-gradient(var(--noite), transparent);
+  opacity: calc(1 - var(--acende));
+}
+.palestra:not(.anda) .preso::before {
+  opacity: 1;
+}
+.palestra .preso::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(transparent 38%, rgb(5 13 11 / 0.8) 66%, var(--noite));
+}
+figure {
+  position: absolute;
+  z-index: 1;
+  inset-inline: var(--margem);
+  bottom: calc(max(20px, 3.4svh) + env(safe-area-inset-bottom));
+}
+blockquote.titulo {
+  font-size: clamp(30px, min(8.8vw, 5.4svh), 60px);
+  letter-spacing: -0.035em;
+  line-height: 1;
+}
+.parte {
+  display: block;
+}
+.parte-0 {
+  --dentro: var(--dentro-0);
+}
+.parte-1 {
+  --dentro: var(--dentro-1);
+}
+.palavra {
+  opacity: clamp(0.13, var(--dentro) - var(--i), 1);
+}
+figcaption {
+  margin-top: 16px;
+  font-size: 16px;
+  color: #b9c8c2;
+  opacity: var(--assim);
+}
+
+/* O retrato: o nome fica entre o fundo e ele. */
+.quem {
+  --fundo: 1;
+  --nome: 1;
+  --texto: 1;
+  --perto: 0.5;
+  --sai: 0;
+  display: grid;
+}
+.quem.anda {
+  --fundo: 0;
+  --nome: 0;
+  --texto: 0;
+  --perto: 0;
+  height: 260svh;
+}
+.quem > * {
+  grid-area: 1 / 1;
+}
+.quem .preso {
+  min-width: 0;
+}
+.fundo {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(70% 46% at 50% 40%, #2c6153, #14332c 48%, transparent 100%);
+  opacity: var(--fundo);
+}
+.nome-dele {
+  font-family: var(--font-display);
+  font-size: min(57vw, 35svh);
+  font-stretch: 88%;
+  font-weight: 620;
+  letter-spacing: -0.032em;
+  line-height: 0.8;
+  color: var(--color-nevoa);
+}
+.nome-1,
+.nome-2 {
+  position: absolute;
+  left: calc(var(--margem) - 0.05em);
+}
+.nome-1 {
+  top: max(74px, 11svh);
+  translate: 0 calc((1 - var(--nome)) * 0.86em - var(--sai) * 22svh);
+  opacity: min(1, var(--nome) * 3);
+}
+.nome-2 {
+  z-index: 3;
+  bottom: 12svh;
+  font-size: min(43vw, 30svh);
+  translate: 0 calc((1 - var(--nome)) * 0.5em - var(--sai) * 22svh);
+  opacity: calc(var(--nome) - var(--sai) * 1.5);
+}
+.retrato {
+  --a: max(78svh, 152vw);
+  position: absolute;
+  z-index: 2;
+  top: 24svh;
+  left: calc(52% - var(--a) * 0.3467);
+  width: auto;
+  max-width: none;
+  height: var(--a);
+  aspect-ratio: 1300 / 1620;
+  transform-origin: 43% 24%;
+  translate: 0 calc(var(--sai) * -22svh);
+  scale: calc(1.05 - var(--perto) * 0.05);
+}
+canvas.retrato {
+  opacity: 0;
+}
+canvas.pronta {
+  opacity: 1;
+}
+/* Sem a luz própria, a foto acende junto com a cena. */
+.anda img.retrato {
+  opacity: var(--fundo);
+}
+.anda img.apagada {
+  opacity: 0;
+}
+.sobre {
+  position: relative;
+  z-index: 4;
+  align-self: end;
+  padding: 30svh var(--margem) calc(64px + env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, rgb(5 13 11 / 0.86) 24svh, var(--noite) 60%);
+  font-size: 19px;
+  line-height: 1.45;
+  color: #d3ddd8;
+}
+.sobre p + p {
+  margin-top: 16px;
+}
+
+@media (orientation: landscape) and (min-width: 700px) {
+  .foto {
+    --l: max(100svh, 62vw);
+    left: auto;
+    right: 0;
+  }
+  .palestra .preso::after {
+    background:
+      linear-gradient(90deg, var(--noite) 26%, transparent 60%),
+      linear-gradient(transparent 58%, var(--noite) 99%);
+  }
+  figure {
+    right: auto;
+    top: 0;
+    bottom: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    width: 50vw;
+  }
+  blockquote.titulo {
+    max-width: 10.4em;
+    font-size: clamp(30px, min(4.9vw, 10.4svh), calc(96 * var(--u)));
+    line-height: 0.96;
+  }
+  .parte + .parte {
+    margin-top: 0.34em;
+  }
+  figcaption {
+    margin-top: 28px;
+    font-size: clamp(16px, 1.3vw, calc(20 * var(--u)));
+  }
+  .fundo {
+    background: radial-gradient(46% 62% at 40% 42%, #2c6153, #14332c 46%, transparent 100%);
+  }
+  .nome-dele {
+    font-size: min(20vw, 46svh);
+  }
+  .nome-1,
+  .nome-2 {
+    top: 13svh;
+    bottom: auto;
+    translate: 0 calc((1 - var(--nome)) * 0.8em);
+    opacity: min(1, var(--nome) * 3);
+  }
+  .nome-2 {
+    z-index: 1;
+    left: auto;
+    right: var(--margem);
+    font-size: inherit;
+  }
+  .retrato {
+    --a: 97svh;
+    top: auto;
+    bottom: -2svh;
+    translate: none;
+    left: calc(39.5vw - var(--a) * 0.3467);
+  }
+  .sobre {
+    position: sticky;
+    top: 0;
+    align-self: start;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    width: 34vw;
+    height: 100svh;
+    margin-left: auto;
+    padding: 0 var(--margem) 9svh 0;
+    background: none;
+    font-size: clamp(16px, 1.35vw, calc(22 * var(--u)));
+    opacity: var(--texto);
+  }
+  /* Nas telas mais quadradas o texto chega no braço dele: a sombra o escurece. */
+  .sobre::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 34% 0 0 -40%;
+    background: linear-gradient(90deg, transparent, rgb(5 13 11 / 0.84) 42%);
+    mask-image: linear-gradient(transparent, #000 34%);
+  }
+}
+
+/* Parada, em pé: o texto não fica em cima dele. Vem embaixo da foto, que termina no escuro. */
+@media (orientation: portrait), (max-width: 699.98px) {
+  .quem:not(.anda) .sobre {
+    grid-area: 2 / 1;
+    padding-top: 0;
+    background: none;
+  }
+  .quem:not(.anda) .preso::after {
+    content: '';
+    position: absolute;
+    z-index: 2;
+    inset: auto 0 0;
+    height: 30svh;
+    background: linear-gradient(transparent, var(--noite));
+  }
+}
+
+/* O celular deitado: o texto é mais largo, para caber embaixo do sobrenome. No mais estreito, ele fica no lugar dele. */
+@media (orientation: landscape) and (min-width: 700px) and (max-height: 500px) {
+  .sobre {
+    width: 45vw;
+    padding-bottom: 7svh;
+  }
+  .sobre::before {
+    top: 47%;
+    mask-image: linear-gradient(transparent, #000 16%);
+  }
+  .quem:not(.anda) .nome-dele {
+    font-size: min(12vw, 26svh);
+  }
+}
+@media (orientation: landscape) and (min-width: 700px) and (max-width: 800px) and (max-height: 500px) {
+  .anda .nome-2 {
+    opacity: calc(var(--nome) * 3 - var(--texto) * 4);
+  }
+}
+
+/* O tablet em pé. */
+@media (orientation: portrait) and (min-width: 700px) {
+  .sobre p {
+    max-width: 36rem;
+    font-size: 21px;
+  }
+}

@@ -13,11 +13,11 @@ import { PainelDaComunidade } from './painel-da-comunidade';
 import { PlantaoDaComunidade } from './plantao-da-comunidade';
 
 /**
- * Denúncias: do prazo mais curto para o mais longo (GET /api/admin/comunidade/denuncias). Nos
- * motivos graves (conteúdo íntimo e risco de vida, 2 h; crime contra a mulher, 6 h) o alvo some na hora e a revisão vem
- * depois; nos outros (24 h) fica visível até a decisão. "Para decidir" traz também as contestações de quem teve algo
- * removido; "Decididas", o registro do que já foi decidido. Ao lado, os prazos e o plantão (quem recebe o e-mail das
- * denúncias graves).
+ * Denúncias: do prazo mais curto para o mais longo (GET /api/admin/comunidade/denuncias), as do mural e as das mensagens
+ * entre líderes na mesma fila. Nos motivos graves (criança ou adolescente, conteúdo íntimo e risco de vida, 2 h; crime
+ * contra a mulher, 6 h) o alvo some na hora e a revisão vem depois; nos outros (24 h) fica visível até a decisão. "Para
+ * decidir" traz também as contestações de quem teve algo removido ou pausado; "Decididas", o registro do que já foi
+ * decidido. Ao lado, os prazos e o plantão (quem recebe o e-mail das denúncias graves).
  */
 @Component({
   selector: 'app-denuncias-da-comunidade',
@@ -58,6 +58,10 @@ import { PlantaoDaComunidade } from './plantao-da-comunidade';
           <ul class="prazos mt-3">
             <li>
               <span class="horas">2 h</span
+              ><span>Envolve criança ou adolescente. Some para todos na hora.</span>
+            </li>
+            <li>
+              <span class="horas">2 h</span
               ><span>Conteúdo íntimo sem consentimento. Some para todos na hora.</span>
             </li>
             <li>
@@ -78,12 +82,18 @@ import { PlantaoDaComunidade } from './plantao-da-comunidade';
               >
             </li>
             <li>
-              <span class="horas">24 h</span><span>A contestação de quem teve algo removido.</span>
+              <span class="horas">24 h</span
+              ><span>A contestação de quem teve algo removido ou pausado.</span>
             </li>
           </ul>
           <p class="ajuda mt-3">
-            Prazos do Decreto 12.976/2026; o de risco de vida é escolha da plataforma. Quem denuncia
-            violência contra a mulher vê o Ligue 180 na tela da denúncia.
+            Prazos do Decreto 12.976/2026; o de risco de vida e o de criança ou adolescente são
+            escolha da plataforma. Quem denuncia violência contra a mulher vê o Ligue 180 na tela da
+            denúncia.
+          </p>
+          <p class="ajuda mt-3">
+            Nas mensagens entre líderes, os prazos são os mesmos. No motivo grave, ou com 3 pessoas
+            denunciando, a pessoa não começa conversas novas até a decisão.
           </p>
         </div>
 
@@ -128,7 +138,7 @@ import { PlantaoDaComunidade } from './plantao-da-comunidade';
           <section class="mt-10" aria-labelledby="contestacoes-titulo">
             <h2 id="contestacoes-titulo" class="bloco-titulo">Contestações</h2>
             <p class="ajuda mt-1">
-              Quem teve algo removido pediu para rever a decisão. Prazo de 24 h.
+              Quem teve algo removido ou pausado pediu para rever a decisão. Prazo de 24 h.
             </p>
             @if (carregandoContestacoes() && !contestacoes().length) {
               <p class="ajuda mt-4" role="status">Carregando as contestações…</p>

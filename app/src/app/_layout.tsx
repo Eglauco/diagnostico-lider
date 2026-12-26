@@ -10,16 +10,23 @@ import { DarkTheme, SplashScreen, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import * as SystemUI from 'expo-system-ui';
 import { useEffect } from 'react';
-import { AppState, Platform } from 'react-native';
+import { AppState, Platform, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 
 import { ErroDaApi } from '@/api/cliente';
 import { ProvedorDaSessao, useSessao } from '@/api/sessao';
 import { useEstado } from '@/dominio/estado';
 import { presente } from '@/dominio/uso';
 import { BarraDeAbas } from '@/ui/barra-de-abas';
+import { FolhaDeCompartilhar } from '@/ui/folha-de-compartilhar';
 import { liberarGiro } from '@/ui/giro';
+import { useOAltoOcupado } from '@/ui/medidas';
+import { OuvinteDasMensagens } from '@/ui/mensagens/ouvinte';
+import { OuvinteAoVivo } from '@/ui/ouvinte-ao-vivo';
 import { ConviteDoPush, OuvinteDoPush } from '@/ui/push';
+import { RecadoDoApp } from '@/ui/recado-do-app';
+import { BarraDoSuporte } from '@/ui/suporte/barra';
 import { cor } from '@/ui/tema';
 
 void SplashScreen.preventAutoHideAsync();
@@ -70,13 +77,16 @@ export default function Raiz() {
   if (!fontes && !falhaDasFontes) return null;
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: cor.fundo }}>
-      <QueryClientProvider client={consultas}>
-        <ThemeProvider value={TEMA}>
-          <ProvedorDaSessao>
-            <Navegacao />
-          </ProvedorDaSessao>
-        </ThemeProvider>
-      </QueryClientProvider>
+      {/* De borda a borda: no app instalado já é assim; no Expo Go, só com isto o campo encosta no teclado. */}
+      <KeyboardProvider statusBarTranslucent navigationBarTranslucent preserveEdgeToEdge>
+        <QueryClientProvider client={consultas}>
+          <ThemeProvider value={TEMA}>
+            <ProvedorDaSessao>
+              <Navegacao />
+            </ProvedorDaSessao>
+          </ThemeProvider>
+        </QueryClientProvider>
+      </KeyboardProvider>
     </GestureHandlerRootView>
   );
 }
@@ -89,6 +99,7 @@ function Navegacao() {
   const { situacao } = useSessao();
   const carregar = useEstado((e) => e.carregar);
   const limpar = useEstado((e) => e.limpar);
+  const noAlto = useOAltoOcupado();
 
   useEffect(() => {
     if (situacao === 'abrindo') return;
@@ -118,43 +129,57 @@ function Navegacao() {
   return (
     <>
       <StatusBar style="light" />
-      <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: cor.fundo }, animation: 'default' }}>
-        <Stack.Protected guard={!dentro}>
-          <Stack.Screen name="entrar" />
-          <Stack.Screen name="criar-conta" />
-          <Stack.Screen name="esqueci-a-senha" />
-        </Stack.Protected>
-        <Stack.Protected guard={dentro}>
-          <Stack.Screen name="(abas)" />
-          <Stack.Screen name="conteudo/[id]" options={ABRIR_DE_BAIXO} />
-          <Stack.Screen
-            name="assistir/[id]"
-            options={{ animation: 'fade', orientation: 'all', gestureEnabled: false }}
-          />
-          <Stack.Screen name="avisos" />
-          <Stack.Screen name="avisos-no-celular" />
-          <Stack.Screen name="ranking" />
-          <Stack.Screen name="loja/index" />
-          <Stack.Screen name="loja/[id]" />
-          <Stack.Screen name="certificados" />
-          <Stack.Screen name="avaliacoes" />
-          <Stack.Screen name="avaliacao/[id]/[modulo]" />
-          <Stack.Screen name="meu-perfil" />
-          <Stack.Screen name="minha-lista" options={ABRIR_DE_BAIXO} />
-          <Stack.Screen name="categoria/[id]" options={ABRIR_DE_BAIXO} />
-          <Stack.Screen name="novidades" options={ABRIR_DE_BAIXO} />
-          <Stack.Screen name="post/[id]" />
-          <Stack.Screen name="lider/[codigo]" />
-          <Stack.Screen name="perfil-na-comunidade" />
-          <Stack.Screen name="busca-na-comunidade" options={{ animation: 'fade' }} />
-          <Stack.Screen name="loja/pedidos" />
-          <Stack.Screen name="escrever" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="excluir-conta" />
-          <Stack.Screen name="pessoas-bloqueadas" />
-        </Stack.Protected>
-      </Stack>
+      <View style={{ flex: 1, paddingTop: noAlto }}>
+        <Stack
+          screenOptions={{ headerShown: false, contentStyle: { backgroundColor: cor.fundo }, animation: 'default' }}
+        >
+          <Stack.Protected guard={!dentro}>
+            <Stack.Screen name="entrar" />
+            <Stack.Screen name="criar-conta" />
+            <Stack.Screen name="esqueci-a-senha" />
+          </Stack.Protected>
+          <Stack.Protected guard={dentro}>
+            <Stack.Screen name="(abas)" />
+            <Stack.Screen name="conteudo/[id]" options={ABRIR_DE_BAIXO} />
+            <Stack.Screen name="assistir/[id]" options={{ animation: 'fade', gestureEnabled: false }} />
+            <Stack.Screen name="avisos" />
+            <Stack.Screen name="avisos-no-celular" />
+            <Stack.Screen name="ranking" />
+            <Stack.Screen name="loja/index" />
+            <Stack.Screen name="loja/[id]" />
+            <Stack.Screen name="certificados" />
+            <Stack.Screen name="avaliacoes" />
+            <Stack.Screen name="avaliacao/[id]/[modulo]" />
+            <Stack.Screen name="meu-perfil" />
+            <Stack.Screen name="minha-lista" options={ABRIR_DE_BAIXO} />
+            <Stack.Screen name="categoria/[id]" options={ABRIR_DE_BAIXO} />
+            <Stack.Screen name="novidades" options={ABRIR_DE_BAIXO} />
+            <Stack.Screen name="post/[id]" />
+            <Stack.Screen name="lider/[codigo]" />
+            <Stack.Screen name="mentores/[id]" />
+            <Stack.Screen name="perfil-na-comunidade" />
+            <Stack.Screen name="busca-na-comunidade" options={{ animation: 'fade' }} />
+            <Stack.Screen name="loja/pedidos" />
+            <Stack.Screen name="escrever" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="perguntas/[id]" options={ABRIR_DE_BAIXO} />
+            <Stack.Screen name="perguntar" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="minhas-perguntas" />
+            <Stack.Screen name="mentor/index" />
+            <Stack.Screen name="mentor/responder" options={{ presentation: 'modal' }} />
+            <Stack.Screen name="excluir-conta" />
+            <Stack.Screen name="pessoas-bloqueadas" />
+            <Stack.Screen name="mensagens" />
+            <Stack.Screen name="suporte" />
+          </Stack.Protected>
+        </Stack>
+      </View>
       {dentro ? <BarraDeAbas /> : null}
+      {dentro ? <BarraDoSuporte /> : null}
+      {dentro ? <RecadoDoApp /> : null}
+      {dentro ? <FolhaDeCompartilhar /> : null}
       <OuvinteDoPush />
+      <OuvinteDasMensagens />
+      <OuvinteAoVivo />
       {dentro ? <ConviteDoPush /> : null}
     </>
   );

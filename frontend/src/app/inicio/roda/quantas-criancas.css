@@ -1,0 +1,512 @@
+:host {
+  display: block;
+  --noite: #050d0b;
+  background: var(--noite);
+  color: var(--color-nevoa);
+}
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-stretch: 96%;
+  font-weight: 560;
+  letter-spacing: -0.035em;
+  line-height: 0.98;
+  text-wrap: balance;
+}
+.topo {
+  padding: 96px 20px 28px;
+}
+h2 {
+  font-size: clamp(46px, 13.6vw, 76px);
+  line-height: 0.92;
+}
+.topo p {
+  margin-top: 18px;
+  max-width: 36rem;
+  font-size: 18px;
+  color: #b9c8c2;
+}
+.topo strong {
+  font-weight: 600;
+  color: var(--color-nevoa);
+}
+
+.palco {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+}
+.mesa {
+  position: relative;
+  height: 47svh;
+  min-height: 250px;
+  overflow: hidden;
+  user-select: none;
+  touch-action: pan-y;
+}
+.girando {
+  cursor: grab;
+}
+.girando:active {
+  cursor: grabbing;
+}
+.mesa > img:not(.parada),
+canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.desfocada {
+  transition: opacity 1100ms linear;
+}
+.desfocada.some {
+  opacity: 0;
+}
+.mesa::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to top, var(--noite), transparent 24%),
+    linear-gradient(to bottom, var(--noite), transparent 26%);
+  pointer-events: none;
+}
+.parada {
+  position: absolute;
+  left: 50%;
+  bottom: 9%;
+  max-width: 62%;
+  height: 58%;
+  object-fit: contain;
+  object-position: bottom;
+  translate: -50% 0;
+  filter: brightness(0.72);
+  transition: filter 300ms;
+}
+.parada.acesa {
+  filter: none;
+}
+
+.painel {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 0 20px 16px;
+}
+.ficha {
+  min-height: 150px;
+}
+.grupo {
+  font-size: 16px;
+  font-weight: 500;
+  color: #9db0a8;
+}
+.ficha h3 {
+  margin-top: 4px;
+  font-size: clamp(28px, 8.9vw, 44px);
+  outline: none;
+}
+.ficha h3 ~ p {
+  margin-top: 10px;
+  max-width: 30rem;
+  font-size: 18px;
+  line-height: 1.42;
+  color: #d3ddd8;
+}
+.troca > * {
+  animation: chega 420ms var(--ease-mola) both;
+}
+.troca h3 {
+  animation-delay: 40ms;
+}
+.troca h3 ~ p {
+  animation-delay: 90ms;
+}
+@keyframes chega {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+}
+
+.comandos {
+  display: flex;
+  gap: 8px;
+}
+.lado,
+.tem,
+.tirar,
+.simples {
+  min-height: 56px;
+  border-radius: 999px;
+  font-weight: 600;
+  transition:
+    background-color 200ms,
+    color 200ms,
+    border-color 200ms,
+    transform 160ms var(--ease-mola);
+}
+:is(.lado, .tem, .tirar):active {
+  transform: scale(0.97);
+}
+.lado {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: clamp(48px, 14vw, 56px);
+  background: rgb(237 242 239 / 0.1);
+}
+.lado:hover {
+  background: rgb(237 242 239 / 0.2);
+}
+svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.tem {
+  display: inline-flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 12px 0 8px;
+  border: 1.5px solid rgb(237 242 239 / 0.5);
+  font-size: clamp(16px, 4.4vw, 17px);
+  white-space: nowrap;
+}
+.tem:hover {
+  border-color: var(--color-nevoa);
+}
+.visto {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+.visto svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: 3.4;
+  opacity: 0;
+  scale: 0.4;
+  transition:
+    opacity 160ms,
+    scale 260ms var(--ease-mola);
+}
+.tem[aria-pressed='true'] {
+  background: var(--color-nevoa);
+  border-color: var(--color-nevoa);
+  color: var(--color-abeto);
+}
+.tem[aria-pressed='true'] .visto {
+  background: var(--color-abeto);
+  border-color: var(--color-abeto);
+  color: var(--color-nevoa);
+}
+.tem[aria-pressed='true'] svg {
+  opacity: 1;
+  scale: 1;
+}
+
+.placar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.placar p {
+  margin-top: 8px;
+  font-size: 15px;
+  line-height: 1.35;
+  color: #b9c8c2;
+}
+.placar b {
+  display: block;
+  font-weight: 600;
+  color: var(--color-nevoa);
+}
+.pontos {
+  display: flex;
+  gap: 7px;
+}
+.pontos i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgb(237 242 239 / 0.22);
+  transition:
+    background-color 300ms,
+    box-shadow 300ms;
+}
+.pontos .acesa {
+  background: #ffc27a;
+}
+.pontos .atual {
+  box-shadow:
+    0 0 0 2px var(--noite),
+    0 0 0 3.5px rgb(237 242 239 / 0.8);
+}
+.tirar {
+  flex: none;
+  padding: 0 20px;
+  background: rgb(237 242 239 / 0.1);
+  font-size: 16px;
+  color: #b9c8c2;
+}
+.tirar.pronto {
+  background: #ffc27a;
+  color: #22150a;
+}
+
+.fim {
+  display: grid;
+  gap: 6px;
+}
+.claro {
+  --color-acao: var(--color-nevoa);
+  --color-acao-forte: #fff;
+  --color-sobre-acao: var(--color-abeto);
+  box-shadow: none;
+}
+.simples {
+  font-size: 16px;
+  color: #b9c8c2;
+}
+.simples:hover {
+  color: var(--color-nevoa);
+}
+
+.lugar {
+  padding: 72px 20px 24px;
+}
+.lugar h3 {
+  font-size: clamp(34px, 9.4vw, 56px);
+}
+.lugar ul {
+  margin: 26px 0 32px;
+  display: grid;
+}
+.lugar li {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  gap: 18px;
+  align-items: center;
+  padding: 20px 0;
+  border-top: 1px solid rgb(237 242 239 / 0.14);
+}
+.lugar li img {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+  filter: grayscale(1) brightness(0.7);
+}
+.saiu {
+  font-size: 15px;
+  color: #9db0a8;
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+}
+.entra {
+  margin-top: 4px;
+  font-size: 19px;
+  line-height: 1.35;
+  font-weight: 500;
+}
+.espelho {
+  padding: 20px 20px 56px;
+  font-size: 15px;
+  line-height: 1.4;
+  color: #9db0a8;
+}
+.outro {
+  margin-top: 36px;
+  font-size: 18px;
+  color: #d3ddd8;
+}
+.contorno {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 58px;
+  margin-top: 16px;
+  padding-inline: 30px;
+  border: 1.5px solid rgb(237 242 239 / 0.5);
+  border-radius: 999px;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--color-nevoa);
+  transition: border-color 200ms;
+}
+.contorno:hover {
+  border-color: var(--color-nevoa);
+}
+
+/* Numa tela muito estreita, o botão do meio fica em duas linhas: as setas não podem sair da tela. */
+@media (max-width: 359.98px) {
+  .tem {
+    line-height: 1.15;
+    text-align: left;
+    white-space: normal;
+  }
+}
+
+@media (min-width: 640px) {
+  .topo,
+  .painel,
+  .lugar,
+  .espelho {
+    padding-inline: 32px;
+  }
+  .lugar .botao-primario {
+    min-width: 320px;
+  }
+  .contorno {
+    max-width: 23rem;
+  }
+}
+
+/* Deitado e no computador, a mesa ocupa a tela inteira e o texto fica nos cantos dela. */
+@media (orientation: landscape) and (min-width: 700px) {
+  .dinamica {
+    position: relative;
+    --u: max(1px, min(100vw / 1920, 100svh / 1080));
+    --margem: 4vw;
+  }
+  .topo {
+    position: absolute;
+    z-index: 2;
+    inset: 0 0 auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, calc(368 * var(--u)));
+    gap: 40px;
+    align-items: start;
+    justify-content: space-between;
+    padding: clamp(72px, 12svh, calc(112 * var(--u))) var(--margem) 0;
+    pointer-events: none;
+  }
+  h2 {
+    max-width: 9em;
+    font-size: clamp(40px, min(5.4vw, 11svh), calc(96 * var(--u)));
+  }
+  .topo p {
+    margin-top: 6px;
+    font-size: clamp(16px, 1.25vw, calc(19 * var(--u)));
+  }
+  .palco {
+    height: 100svh;
+    min-height: 520px;
+  }
+  .mesa {
+    position: absolute;
+    inset: 0;
+    height: auto;
+  }
+  .mesa::after {
+    background:
+      linear-gradient(to top, var(--noite), transparent 30%),
+      linear-gradient(to bottom, var(--noite), transparent 34%),
+      linear-gradient(
+        to right,
+        rgb(5 13 11 / 0.6),
+        transparent 34%,
+        transparent 66%,
+        rgb(5 13 11 / 0.6)
+      );
+  }
+  .tem {
+    padding: 0 26px 0 20px;
+  }
+  .painel {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: end;
+    gap: 32px;
+    margin-top: auto;
+    flex: none;
+    padding: 0 var(--margem) clamp(20px, 5svh, calc(48 * var(--u)));
+    pointer-events: none;
+  }
+  .painel :is(button, a) {
+    pointer-events: auto;
+  }
+  .ficha {
+    min-height: 0;
+    max-width: calc(400 * var(--u));
+  }
+  .ficha h3 {
+    font-size: clamp(30px, min(3.1vw, 7svh), calc(52 * var(--u)));
+  }
+  .ficha h3 ~ p {
+    font-size: clamp(16px, 1.25vw, calc(19 * var(--u)));
+  }
+  .placar {
+    justify-content: flex-end;
+    text-align: right;
+  }
+  .pontos {
+    justify-content: flex-end;
+  }
+  .placar p {
+    max-width: calc(240 * var(--u));
+  }
+  .fim {
+    grid-column: 3;
+    justify-self: end;
+  }
+  .lugar {
+    padding: 120px var(--margem) 40px;
+  }
+  .lugar ul {
+    grid-template-columns: 1fr 1fr;
+    column-gap: 56px;
+  }
+  .espelho {
+    padding: 24px var(--margem) 64px;
+    text-align: center;
+  }
+  .contorno {
+    display: inline-flex;
+  }
+}
+/* O celular deitado: a contagem fica em cima do botão. */
+@media (orientation: landscape) and (min-width: 700px) and (max-width: 1023px) {
+  .painel {
+    gap: 20px;
+  }
+  .placar {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 12px;
+  }
+}
+
+/* O tablet em pé: a mesa é mais alta, e os comandos não atravessam a tela. */
+@media (orientation: portrait) and (min-width: 700px) {
+  .mesa {
+    height: 56svh;
+  }
+  .comandos,
+  .fim {
+    max-width: 28rem;
+  }
+  .ficha h3 ~ p {
+    font-size: 20px;
+  }
+}

@@ -1,31 +1,21 @@
 import { Image } from 'expo-image';
-import { useIsFocused } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { AppState, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 
 import { SITE } from '@/api/cliente';
 import type { Titulo } from '@/dominio/catalogo';
 import { fonteDaImagem, focoDa } from '@/dominio/imagens';
 
+import { useAVista } from './a-vista';
 import { BarraDeProgresso, BotaoDeIcone, Toque } from './base';
+import { useCompartilhando } from './compartilhar';
 import { Icone } from './icones';
 import { cor } from './tema';
 import { VideoDoVimeo, type ControleDoVideo, type EventoDoPlayer } from './video-do-vimeo';
 
 /** A capa fica um instante parada antes de a prévia começar. */
 const ESPERA = 1200;
-
-/** O app na frente e a tela à vista: a prévia só existe assim (abrir o player ou outra página para o vídeo). */
-function useAVista(): boolean {
-  const focada = useIsFocused();
-  const [ativo, setAtivo] = useState(true);
-  useEffect(() => {
-    const assinatura = AppState.addEventListener('change', (estado) => setAtivo(estado === 'active'));
-    return () => assinatura.remove();
-  }, []);
-  return focada && ativo;
-}
 
 /**
  * O topo da página do conteúdo, como nos apps de vídeo: a capa e, logo depois, o trailer tocando sem som, com o botão
@@ -44,6 +34,7 @@ export function Previa({
   aoAssistir: (() => void) | null;
   rotuloDoPlay: string;
 }) {
+  // Abrir o player ou outra página para o vídeo.
   const aVista = useAVista();
   const menosMovimento = useReducedMotion();
   const [comecou, setComecou] = useState(false);
@@ -65,6 +56,12 @@ export function Previa({
       setFracao(0);
     };
   }, [pode]);
+
+  // A folha de compartilhar por cima: o trailer espera e continua de onde estava.
+  const comFolha = useCompartilhando((e) => e.aberta);
+  useEffect(() => {
+    video.current?.enviar({ tipo: comFolha ? 'pause' : 'play' });
+  }, [comFolha]);
 
   function aoEvento(e: EventoDoPlayer) {
     if (e.tipo === 'tempo' && (e.segundos ?? 0) > 0.2) {

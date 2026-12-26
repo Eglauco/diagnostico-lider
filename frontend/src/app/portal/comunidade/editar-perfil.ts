@@ -28,6 +28,8 @@ const PRIMEIRO_ANO = 1960;
  * perfil, o "Sobre", o "Pergunte-me sobre" (até 5 temas) e a trajetória (até 10 cargos). A foto e o nome ficam no Meu
  * perfil, que vale para o portal inteiro. Salvar manda para o servidor (PUT /perfil, com o momento e os certificados
  * como estavam); se não der, a janela fica aberta com o que deu errado. Fechar sem salvar descarta o que mudou.
+ *
+ * O mentor só escolhe os temas: a página dele mostra a bio e a especialidade do cadastro do painel, uma vez só.
  */
 @Component({
   selector: 'app-editar-perfil',
@@ -45,6 +47,7 @@ export class EditarPerfil {
   readonly salvou = output<void>();
 
   protected readonly estado = inject(ComunidadeDoPortal);
+  protected readonly soOsTemas = !!this.estado.voce()?.mentor;
   protected readonly limites = LIMITES;
   protected readonly maximoDeTemas = MAXIMO_DE_TEMAS;
   protected readonly maximoDeCargos = MAXIMO_DE_CARGOS;
@@ -93,7 +96,7 @@ export class EditarPerfil {
   protected readonly anuncio = signal('');
 
   private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogo');
-  private readonly papel = viewChild.required<ElementRef<HTMLInputElement>>('papel');
+  private readonly papel = viewChild<ElementRef<HTMLInputElement>>('papel');
   private readonly documento = inject(DOCUMENT);
   private readonly origem =
     this.documento.activeElement instanceof HTMLElement &&
@@ -124,7 +127,7 @@ export class EditarPerfil {
     afterNextRender(() => {
       this.dialogo().nativeElement.showModal();
       // No celular, o teclado não abre sozinho: o foco vai para o primeiro campo só no computador.
-      if (this.largo()) this.papel().nativeElement.focus();
+      if (this.largo()) this.papel()?.nativeElement.focus();
     });
   }
 

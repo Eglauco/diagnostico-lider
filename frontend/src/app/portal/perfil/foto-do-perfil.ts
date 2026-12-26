@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 
 import { problemaDe } from '../../api/diagnostico-api';
+import { ContaPortal } from '../conta/conta-portal';
 import { Icone } from '../icone';
 import { Perfil, PerfilDoPortal } from './perfil-do-portal';
 import { prepararFoto } from './preparar-foto';
@@ -75,9 +76,14 @@ import { prepararFoto } from './preparar-foto';
         {{ status() }}
       </p>
       <p class="j-quem">
-        <app-icone nome="cadeado" [tamanho]="16" />Ela aparece no topo do portal, no lugar da sua
-        inicial, e na comunidade, para os líderes do portal e a equipe que cuida dela. Nenhuma
-        empresa vê.
+        <app-icone nome="cadeado" [tamanho]="16" />
+        @if (mentor()) {
+          Ela aparece só para você, no topo do portal. Nas respostas e na comunidade fica a foto do
+          seu cadastro de mentor: para mudar, fale com o Suporte.
+        } @else {
+          Ela aparece no topo do portal, no lugar da sua inicial, e na comunidade, para os líderes e
+          mentores do portal e a equipe que cuida dela. Nenhuma empresa vê.
+        }
       </p>
     </section>
   `,
@@ -165,6 +171,7 @@ import { prepararFoto } from './preparar-foto';
   `,
 })
 export class FotoDoPerfil {
+  protected readonly mentor = inject(ContaPortal).mentor;
   private readonly perfis = inject(PerfilDoPortal);
   private readonly botaoFoto = viewChild<ElementRef<HTMLButtonElement>>('botaoFoto');
 

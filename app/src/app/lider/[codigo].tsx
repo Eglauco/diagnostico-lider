@@ -1,13 +1,15 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { api, ErroDaApi } from '@/api/cliente';
 import { foiDenunciado, reagirAoPost, useDenunciados } from '@/api/comunidade';
 import { useCatalogo, useInicioDaComunidade, usePerfilDoLider } from '@/api/consultas';
+import { useSituacaoCom } from '@/api/mensagens';
 import type { InicioDaComunidade, PerfilDoLider } from '@/api/tipos';
 import { contar, fotoGrande, inicialDe, mesEAno, MOMENTOS, primeiroNomeDe, quando } from '@/dominio/comunidade';
+import { rotaDoPerfil } from '@/dominio/mentores';
 import { Avatar } from '@/ui/avatar';
 import { BotaoDeIcone, Botao, Chip, Falha, Texto, Toque, Vazio } from '@/ui/base';
 import { Cabecalho, voltar } from '@/ui/cabecalho';
@@ -16,16 +18,22 @@ import { FolhaDeDenuncia, recadoDaDenuncia, type AlvoParaDenunciar } from '@/ui/
 import { Folha } from '@/ui/folha';
 import { Icone } from '@/ui/icones';
 import { abrirPost, CartaoDoPost, RecadoDeDenuncia } from '@/ui/post';
-import { useEspacoDaBarra } from '@/ui/medidas';
+import { useColuna, useEspacoDaBarra } from '@/ui/medidas';
+import { abrirConversa } from '@/ui/mensagens/abrir';
+import { MandarMensagem } from '@/ui/mensagens/entradas';
+import { useMensagensNoAr } from '@/ui/mensagens/icone';
+import { SeloDoMentor } from '@/ui/selo-do-mentor';
 import { cor, esp, fonte, MARGEM, raio } from '@/ui/tema';
 
 /**
  * O perfil de um líder na comunidade: quem ele é (sobre, temas, trajetória, certificados que ele mostra) e o que
- * escreveu. Nunca a faixa do diagnóstico, a posição no ranking, o e-mail ou o WhatsApp.
+ * escreveu. Nunca a faixa do diagnóstico, a posição no ranking, o e-mail ou o WhatsApp. O mentor tem uma página só: quem
+ * chega aqui pelo código dele (o ranking, um link antigo) vai para ela, já na parte da comunidade.
  */
 export default function PerfilNaComunidade() {
   const { codigo } = useLocalSearchParams<{ codigo: string }>();
   const consulta = usePerfilDoLider(codigo);
+  const catalogo = useCatalogo();
   const inicio = useInicioDaComunidade().data;
   const denunciados = useDenunciados((s) => s.itens);
   const p = consulta.data;
@@ -39,6 +47,10 @@ export default function PerfilNaComunidade() {
         <RecadoDeDenuncia texto={recadoDaDenuncia('perfil', false)} />
       </View>
     );
+  }
+  const esperandoOsMentores = !!p?.membro.mentor && catalogo.isPending;
+  if (p?.membro.mentor && catalogo.catalogo?.mentores.some((m) => m.id === p.membro.mentor)) {
+    return <Redirect href={rotaDoPerfil(p.membro, catalogo.catalogo.mentores)} />;
   }
   return (
     <View style={estilos.tela}>
@@ -58,7 +70,7 @@ export default function PerfilNaComunidade() {
             />
           )}
         </>
-      ) : !p ? (
+      ) : !p || esperandoOsMentores ? (
         <>
           <Cabecalho titulo="Perfil" />
           <ActivityIndicator color={cor.texto} style={{ marginTop: esp.xl }} />
@@ -87,6 +99,7 @@ function Perfil({
   aoAtualizar: () => void;
 }) {
   const espacoDaBarra = useEspacoDaBarra();
+  const coluna = useColuna();
   const consultas = useQueryClient();
   const { titulo } = useCatalogo();
   const denunciados = useDenunciados((s) => s.itens);
@@ -102,6 +115,12 @@ function Perfil({
   const podeEscrever = !!inicio?.aceitouRegras && !inicio.somenteLeitura;
   const primeiro = primeiroNomeDe(m.nome);
   const mostra = !!inicio?.meuPerfil?.mostrarCertificados;
+  // Dá para falar com a pessoa: pelo botão ou por um dos temas em que ela topa ajudar.
+  const comMensagens = useMensagensNoAr() && !!inicio && !eu;
+  const { data: situacao } = useSituacaoCom(m.codigo, comMensagens);
+  // Com um pedido à espera (dela ou meu), não dá para perguntar outra coisa.
+  const pedidoAberto = situacao?.situacao === 'pedido-enviado' || situacao?.situacao === 'pedido-recebido';
+  const temasAbrem = comMensagens && !pedidoAberto && situacao?.recebe !== false;
 
   async function alternarCertificados() {
     const perfil = inicio?.meuPerfil;
@@ -121,6 +140,67 @@ function Perfil({
     }
   }
 
+  const sobre = p.sobre ? (
+    <Secao titulo="Sobre">
+      <Texto selectable>{p.sobre}</Texto>
+    </Secao>
+  ) : eu && podeEscrever ? (
+    <Secao titulo="Sobre">
+      <Texto>Conte em poucas linhas como você lidera e o que está aprendendo. É o que os colegas leem primeiro.</Texto>
+      <Botao
+        rotulo="Escrever o sobre"
+        icone="editar"
+        tipo="fantasma"
+        aoTocar={() => router.push('/perfil-na-comunidade')}
+      />
+    </Secao>
+  ) : null;
+
+  const temas = p.temas.length ? (
+    <Secao titulo="Pergunte-me sobre">
+      <View style={estilos.temas}>
+        {p.temas.map((t) =>
+          temasAbrem ? (
+            <Toque
+              key={t}
+              accessibilityRole="button"
+              accessibilityLabel={`Perguntar a ${primeiro} sobre ${t}`}
+              onPress={() => abrirConversa(m.codigo, { tema: t })}
+              style={[estilos.tema, estilos.temaQueAbre]}
+            >
+              <Text style={estilos.textoDoTema}>{t}</Text>
+              <Icone nome="enviar" tamanho={16} cor={cor.destaque} />
+            </Toque>
+          ) : (
+            <View key={t} style={estilos.tema}>
+              <Text style={estilos.textoDoTema}>{t}</Text>
+            </View>
+          ),
+        )}
+      </View>
+      {temasAbrem ? (
+        <Texto variante="legenda">Toque num tema para perguntar a {primeiro}.</Texto>
+      ) : !eu && podeEscrever && !pedidoAberto ? (
+        <Texto variante="legenda">
+          Para perguntar, escreva no mural: {primeiro} e os outros líderes da comunidade veem.
+        </Texto>
+      ) : null}
+    </Secao>
+  ) : eu && podeEscrever ? (
+    <Secao titulo="Pergunte-me sobre">
+      <Texto>
+        Escolha até 5 temas em que você topa ajudar colegas, como &quot;Escala de turnos&quot; ou &quot;Primeira
+        liderança&quot;.
+      </Texto>
+      <Botao
+        rotulo="Escolher os temas"
+        icone="mais"
+        tipo="fantasma"
+        aoTocar={() => router.push('/perfil-na-comunidade')}
+      />
+    </Secao>
+  ) : null;
+
   return (
     <>
       <Cabecalho
@@ -132,7 +212,7 @@ function Perfil({
         }
       />
       <ScrollView
-        contentContainerStyle={[estilos.conteudo, { paddingBottom: espacoDaBarra }]}
+        contentContainerStyle={[estilos.conteudo, coluna, { paddingBottom: espacoDaBarra }]}
         refreshControl={
           <RefreshControl
             refreshing={atualizando}
@@ -145,12 +225,19 @@ function Perfil({
       >
         <View style={[estilos.capa, { backgroundColor: m.cor }]} aria-hidden />
         <View style={estilos.foto}>
-          <Avatar foto={fotoGrande(m.foto) ?? m.foto} inicial={inicialDe(m.nome)} tamanho={112} fundo={m.cor} />
+          <Avatar
+            foto={fotoGrande(m.foto) ?? m.foto}
+            foco={m.foco}
+            inicial={inicialDe(m.nome)}
+            tamanho={112}
+            fundo={m.cor}
+          />
         </View>
         <View style={estilos.quem}>
           <Text style={estilos.nome} accessibilityRole="header">
             {m.nome}
           </Text>
+          {m.mentor ? <SeloDoMentor /> : null}
           {m.linha ? <Texto>{m.linha}</Texto> : null}
           <View style={estilos.fatos}>
             {m.momento ? (
@@ -166,6 +253,11 @@ function Perfil({
               </View>
             ) : null}
           </View>
+          {comMensagens ? (
+            <View style={{ marginTop: esp.xs }}>
+              <MandarMensagem codigo={m.codigo} nome={m.nome} situacao={situacao} />
+            </View>
+          ) : null}
           {eu && podeEscrever ? (
             <View style={estilos.botoes}>
               <Botao
@@ -187,53 +279,10 @@ function Perfil({
           ) : null}
         </View>
 
-        {p.sobre ? (
-          <Secao titulo="Sobre">
-            <Texto selectable>{p.sobre}</Texto>
-          </Secao>
-        ) : eu && podeEscrever ? (
-          <Secao titulo="Sobre">
-            <Texto>
-              Conte em poucas linhas como você lidera e o que está aprendendo. É o que os colegas leem primeiro.
-            </Texto>
-            <Botao
-              rotulo="Escrever o sobre"
-              icone="editar"
-              tipo="fantasma"
-              aoTocar={() => router.push('/perfil-na-comunidade')}
-            />
-          </Secao>
-        ) : null}
-
-        {p.temas.length ? (
-          <Secao titulo="Pergunte-me sobre">
-            <View style={estilos.temas}>
-              {p.temas.map((t) => (
-                <View key={t} style={estilos.tema}>
-                  <Text style={estilos.textoDoTema}>{t}</Text>
-                </View>
-              ))}
-            </View>
-            {!eu && podeEscrever ? (
-              <Texto variante="legenda">
-                Para perguntar, escreva no mural: {primeiro} e os outros líderes da comunidade veem.
-              </Texto>
-            ) : null}
-          </Secao>
-        ) : eu && podeEscrever ? (
-          <Secao titulo="Pergunte-me sobre">
-            <Texto>
-              Escolha até 5 temas em que você topa ajudar colegas, como &quot;Escala de turnos&quot; ou &quot;Primeira
-              liderança&quot;.
-            </Texto>
-            <Botao
-              rotulo="Escolher os temas"
-              icone="mais"
-              tipo="fantasma"
-              aoTocar={() => router.push('/perfil-na-comunidade')}
-            />
-          </Secao>
-        ) : null}
+        {/* No meu, primeiro quem eu sou; no de um colega, o que dá para perguntar vem antes. */}
+        {eu ? sobre : null}
+        {temas}
+        {eu ? null : sobre}
 
         {p.trajetoria.length ? (
           <Secao titulo="Trajetória">
@@ -412,7 +461,7 @@ function Secao({ titulo, children }: { titulo: string; children: React.ReactNode
 
 const estilos = StyleSheet.create({
   tela: { flex: 1, backgroundColor: cor.fundo },
-  conteudo: { gap: esp.lg, width: '100%', maxWidth: 720, alignSelf: 'center' },
+  conteudo: { gap: esp.lg },
   capa: { height: 96, marginHorizontal: MARGEM, borderRadius: raio.folha, opacity: 0.85 },
   foto: {
     alignSelf: 'flex-start',
@@ -436,7 +485,8 @@ const estilos = StyleSheet.create({
     borderRadius: raio.pilula,
     backgroundColor: cor.camada2,
   },
-  textoDoTema: { fontFamily: fonte.textoMedio, fontSize: 14, color: cor.texto },
+  temaQueAbre: { flexDirection: 'row', alignItems: 'center', gap: esp.xs, minHeight: 48, paddingHorizontal: esp.md },
+  textoDoTema: { flexShrink: 1, fontFamily: fonte.textoMedio, fontSize: 14, color: cor.texto },
   cargo: { flexDirection: 'row', gap: esp.sm, alignItems: 'flex-start' },
   ponto: { width: 10, height: 10, borderRadius: 5, marginTop: 6, backgroundColor: cor.destaque },
   certificado: {

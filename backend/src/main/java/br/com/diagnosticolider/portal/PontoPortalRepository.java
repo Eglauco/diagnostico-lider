@@ -43,6 +43,7 @@ interface PontoPortalRepository extends JpaRepository<PontoPortal, Long> {
 			where (c.cadastro_pelo_app
 			       or exists (select 1 from diagnostico d where d.status = 'CONCLUIDO' and lower(d.email) = c.email))
 			  and not exists (select 1 from usuario u where lower(u.email) = c.email)
+			  and not exists (select 1 from mentor_acesso ma where ma.email = c.email and ma.ativo)
 			order by c.pontos desc, c.chegou asc, c.conta_id asc
 			""")
 	List<Object[]> colocados(Instant inicio, Instant fim);

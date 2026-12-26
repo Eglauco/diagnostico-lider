@@ -5,7 +5,8 @@ import { problemaDe } from '../../api/diagnostico-api';
 /**
  * A mensagem de uma falha da API da Comunidade para a tela: a do servidor (o problem+json traz { mensagem, detail } e,
  * num 422, os `campos`; vale primeiro o do campo pedido), a de quem está sem internet ou a `padrao`, que diz o que
- * fazer. Fica num arquivo à parte para o painel (admin/comunidade) usar sem levar o estado do Portal do Líder junto.
+ * fazer. Com a `padrao` vazia, só volta o que o servidor explicou. Fica num arquivo à parte para o painel
+ * (admin/comunidade) usar sem levar o estado do Portal do Líder junto.
  */
 export function falhaDe(erro: unknown, padrao: string, campo?: string): string {
   if (erro instanceof HttpErrorResponse) {
@@ -17,7 +18,7 @@ export function falhaDe(erro: unknown, padrao: string, campo?: string): string {
       if (typeof corpo.mensagem === 'string' && corpo.mensagem) return corpo.mensagem;
       if (typeof corpo.detail === 'string' && corpo.detail) return corpo.detail;
     }
-    if (erro.status === 0) return problemaDe(erro).detail ?? padrao;
+    if (erro.status === 0 && padrao) return problemaDe(erro).detail ?? padrao;
   }
   return padrao;
 }

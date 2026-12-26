@@ -1,0 +1,142 @@
+<section class="cena escura anda" #cena data-escuro aria-labelledby="titulo-dos-passos">
+  <div class="preso">
+    <h2 class="sr-only" id="titulo-dos-passos">Como funciona o diagnóstico</h2>
+    <div class="mundo" aria-hidden="true">
+      <span class="luz"></span>
+      <div class="giro" #giro>
+        <div class="folha">
+          <div class="papel">
+            <p class="cabeca"><b>Liderança Adulta</b> Diagnóstico de carreira</p>
+            <p class="veredito">Carreira no platô</p>
+            <svg viewBox="0 0 360 210">
+              <path class="area" [attr.d]="g.area" />
+              <path class="base" [attr.d]="g.proximaCurva" />
+              <path class="linha" [attr.d]="g.curva" />
+              <circle [attr.cx]="voce.x" [attr.cy]="voce.y" r="9" />
+            </svg>
+            @for (d of dimensoes; track d.nome) {
+              <p class="dimensao">
+                {{ d.nome }} <b>{{ d.nota }}</b>
+                <i [style.--v]="d.nota / 100"></i>
+              </p>
+            }
+            <span class="escrito"></span><span class="escrito"></span><span class="escrito"></span>
+          </div>
+        </div>
+
+        <app-telefone>
+          <div class="telas">
+            <div class="tela clara">
+              <p class="andar">
+                @for (i of [1, 2, 3]; track i) {
+                  <i [class.feito]="i === 1"></i>
+                }
+              </p>
+              <p class="rotulo-da-tela"><b>Direção</b> · Pergunta 1 de 3</p>
+              <p class="enunciado">
+                Quando você pensa nos próximos dois anos da sua carreira, o que mais se parece com a
+                sua realidade?
+              </p>
+              @for (o of opcoes; track o; let i = $index) {
+                <p class="alternativa" [class.marcada]="i === 1">
+                  <span>{{ 'ABCD'[i] }}</span> {{ o }}
+                </p>
+              }
+            </div>
+
+            <div class="tela clara">
+              <p class="exemplo">Um resultado de exemplo</p>
+              <p class="momento"><i></i> Seu momento</p>
+              <p class="veredito">Carreira no platô</p>
+              <p class="resumo">
+                Você chegou longe, mas o ritmo diminuiu. O próximo salto não vai acontecer sozinho.
+              </p>
+              <div class="quadro">
+                <svg viewBox="0 0 360 210">
+                  <path class="area" [attr.d]="g.area" />
+                  <path class="base" [attr.d]="g.proximaCurva" />
+                  <path class="linha" [attr.d]="g.curva" pathLength="1" />
+                  <g class="voce">
+                    <circle [attr.cx]="voce.x" [attr.cy]="voce.y" r="17" />
+                    <circle [attr.cx]="voce.x" [attr.cy]="voce.y" r="9" />
+                  </g>
+                </svg>
+              </div>
+              <p class="indice">Índice de movimento <b>52</b></p>
+            </div>
+
+            <div class="tela portal">
+              <img
+                [src]="fotos.cadeira"
+                width="1080"
+                height="1920"
+                alt=""
+                loading="lazy"
+                decoding="async"
+              />
+              <p class="chamada">Conversas<br />difíceis</p>
+              <p class="assistir">
+                <svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z" /></svg> Assistir
+              </p>
+              <p class="fileira">Novidades</p>
+              <div class="capas">
+                <img
+                  [src]="fotos.mesa"
+                  width="1080"
+                  height="1920"
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                />
+                <img
+                  [src]="fotos.manha"
+                  width="1080"
+                  height="1920"
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                />
+                <img
+                  [src]="fotos.cadeira"
+                  width="1080"
+                  height="1920"
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                />
+              </div>
+            </div>
+          </div>
+        </app-telefone>
+      </div>
+    </div>
+
+    <p class="marcadores" aria-hidden="true">
+      @for (p of passos; track p.nome; let i = $index) {
+        <i [style.--i]="i"></i>
+      }
+    </p>
+    <ol>
+      @for (p of passos; track p.nome; let i = $index) {
+        <li [style.--i]="i" [class.agora]="agora() === i">
+          <span class="algarismo" aria-hidden="true">{{ i + 1 }}</span>
+          <div class="conta">
+            <h3 class="nome">{{ p.nome }}</h3>
+            <p class="texto">{{ p.texto }}</p>
+          </div>
+        </li>
+      }
+    </ol>
+    <div class="convite" [class.pode]="agora() === 2" [appApareceEm]="0.78">
+      <a class="botao-primario claro" routerLink="/diagnostico">
+        Fazer meu diagnóstico <span class="seta" aria-hidden="true">→</span>
+      </a>
+    </div>
+    <!-- O fim da cena: a sala da tela do telefone enche a página. -->
+    <picture class="mergulho">
+      <source media="(orientation: portrait)" [srcset]="fotos.cadeira" />
+      <img [src]="fotos.sala" width="1600" height="906" alt="" loading="lazy" decoding="async" />
+    </picture>
+    <div class="escurece" aria-hidden="true"></div>
+  </div>
+</section>

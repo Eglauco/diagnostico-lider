@@ -4,7 +4,7 @@ import { Categoria, Colecao, Modulo, Titulo } from './catalogo';
  * O catálogo de exemplo do Portal do Líder: conteúdos inventados (trilhas e palestras) para desenhar as telas.
  * Nenhuma imagem de fora (regra do projeto: toda imagem fica na S3): a capa de cada um é a do conteúdo
  * publicado com o mesmo id, quando há (fotoDoExemplo); os trailers são vídeos de exemplo do Vimeo. Os
- * mentores, menos a Alê Prates, são nomes de exemplo. Não aparece mais no portal (que mostra o que o
+ * mentores, menos o Alê Prates, são nomes de exemplo. Não aparece mais no portal (que mostra o que o
  * painel publica): o painel do RH ainda o usa nos números de exemplo, e o painel de conteúdos o traz
  * para o banco como rascunho ("Trazer o catálogo de exemplo").
  */
@@ -55,7 +55,7 @@ export const TITULOS_DE_EXEMPLO: Titulo[] = [
     categoria: 'trilhas',
     nome: 'Destrave a sua carreira',
     resumo:
-      'Você entrega, o time confia em você e mesmo assim a carreira não anda. Em três módulos, a Alê Prates mostra onde a curva trava e o que fazer em cada fase para voltar a subir.',
+      'Você entrega, o time confia em você e mesmo assim a carreira não anda. Em três módulos, o Alê Prates mostra onde a curva trava e o que fazer em cada fase para voltar a subir.',
     foto: fotoDoExemplo('trilhas'),
     video: { vimeo: VIDEO.timeNaMesa },
     ano: 2026,
@@ -515,7 +515,7 @@ export const TITULOS_DE_EXEMPLO: Titulo[] = [
     categoria: 'palestras',
     nome: 'A curva da carreira',
     resumo:
-      'Toda carreira de liderança desenha uma curva: sobe, achata e, se nada mudar, desce. A Alê Prates mostra em que ponto a maioria trava e o que separa quem volta a subir.',
+      'Toda carreira de liderança desenha uma curva: sobe, achata e, se nada mudar, desce. O Alê Prates mostra em que ponto a maioria trava e o que separa quem volta a subir.',
     foto: fotoDoExemplo('a-curva-da-carreira'),
     video: { vimeo: VIDEO.quadroBranco },
     ano: 2026,

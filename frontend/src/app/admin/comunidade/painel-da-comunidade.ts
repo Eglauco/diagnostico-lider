@@ -3,27 +3,37 @@ import { inject, Service, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import {
+  ChavesDasMensagens,
   ContagensDaComunidade,
   ContestacaoNoPainel,
   DecisaoDaContestacao,
   DecisaoDaDenuncia,
   DenunciaNoPainel,
   ItemDaFila,
+  MensagemDenunciada,
+  MudancaNasChaves,
+  NumerosDasMensagens,
   PerguntaDeSegunda,
   PerguntasDeSegunda,
+  PerguntasPorEmail,
+  PessoaPausada,
   Plantao,
+  PrazoDaPausa,
+  QuemResponde,
   SituacaoDaFila,
   SituacaoDasDenuncias,
 } from './dados-do-painel-da-comunidade';
 
-/** A Comunidade no painel: a fila das perguntas ao mentor e a moderação (/api/admin/comunidade). */
+/** A Comunidade no painel: a fila das perguntas das aulas e a moderação (/api/admin/comunidade). */
 export const API_DA_COMUNIDADE_NO_PAINEL = '/api/admin/comunidade';
 const API = API_DA_COMUNIDADE_NO_PAINEL;
+/** As Mensagens entre líderes: as chaves gerais, os números e as mensagens de uma denúncia. */
+const API_DAS_MENSAGENS = '/api/admin/mensagens';
 const enc = encodeURIComponent;
 
 /**
- * O painel da Comunidade: as perguntas que os líderes fizeram nas aulas (a equipe responde em nome do mentor, e uma
- * resposta pode cobrir várias perguntas da mesma aula), as denúncias de todas as comunidades, as contestações e o
+ * O painel da Comunidade: as perguntas que os líderes fizeram nas aulas (a equipe responde e assina como
+ * equipe; o mentor responde na tela dele, no portal e no app), as denúncias de todas as comunidades, as contestações e o
  * plantão. As contagens das abas ficam aqui, para as duas abas atualizarem o mesmo número depois de cada ação.
  */
 @Service()
@@ -43,12 +53,13 @@ export class PainelDaComunidade {
     }
   }
 
-  // ——— Perguntas ao mentor ———
+  // ——— Perguntas das aulas ———
 
-  async fila(situacao: SituacaoDaFila): Promise<ItemDaFila[]> {
+  /** quem: só as que esperam a equipe ou só as que esperam os mentores (nas respondidas, quem respondeu). */
+  async fila(situacao: SituacaoDaFila, quem: QuemResponde): Promise<ItemDaFila[]> {
     const r = await firstValueFrom(
       this.http.get<{ itens?: ItemDaFila[] }>(`${API}/fila`, {
-        params: new HttpParams().set('situacao', situacao),
+        params: new HttpParams().set('situacao', situacao).set('quem', quem),
       }),
     );
     return r.itens ?? [];
@@ -66,6 +77,22 @@ export class PainelDaComunidade {
     );
   }
 
+  /** Passa uma pergunta que espera a equipe para o mentor do conteúdo (ele recebe o aviso). */
+  async passarParaOMentor(pergunta: string): Promise<void> {
+    await firstValueFrom(this.http.post(`${API}/perguntas/${enc(pergunta)}/passar`, null));
+  }
+
+  perguntasPorEmail(): Promise<PerguntasPorEmail> {
+    return firstValueFrom(this.http.get<PerguntasPorEmail>(`${API}/perguntas-por-email`));
+  }
+
+  /** Liga ou desliga para você o e-mail com as perguntas que esperam a equipe. */
+  ligarPerguntasPorEmail(ligado: boolean): Promise<PerguntasPorEmail> {
+    return firstValueFrom(
+      this.http.put<PerguntasPorEmail>(`${API}/perguntas-por-email`, { ligado }),
+    );
+  }
+
   // ——— Denúncias ———
 
   async denuncias(situacao: SituacaoDasDenuncias): Promise<DenunciaNoPainel[]> {
@@ -77,11 +104,18 @@ export class PainelDaComunidade {
     return (r.denuncias ?? []).map((d) => ({ ...d, notas: d.notas ?? [] }));
   }
 
-  async decidir(id: string, decisao: DecisaoDaDenuncia, nota: string): Promise<void> {
+  /** prazo: só ao remover mensagens, por quanto tempo a pessoa fica sem trocar mensagens. */
+  async decidir(
+    id: string,
+    decisao: DecisaoDaDenuncia,
+    nota: string,
+    prazo: PrazoDaPausa | null = null,
+  ): Promise<void> {
     await firstValueFrom(
       this.http.post(`${API}/denuncias/${enc(id)}/decisao`, {
         decisao,
         nota: nota.trim() || null,
+        prazo,
       }),
     );
   }
@@ -95,6 +129,42 @@ export class PainelDaComunidade {
 
   async decidirContestacao(id: string, decisao: DecisaoDaContestacao): Promise<void> {
     await firstValueFrom(this.http.post(`${API}/contestacoes/${enc(id)}/decisao`, { decisao }));
+  }
+
+  // ——— Mensagens entre líderes ———
+
+  /** Abre as mensagens que quem denunciou marcou. O servidor registra quem abriu e quando. */
+  abrirMensagens(denuncia: string): Promise<MensagemDenunciada[]> {
+    return firstValueFrom(
+      this.http.post<MensagemDenunciada[]>(
+        `${API_DAS_MENSAGENS}/denuncias/${enc(denuncia)}/abrir`,
+        null,
+      ),
+    );
+  }
+
+  chavesDasMensagens(): Promise<ChavesDasMensagens> {
+    return firstValueFrom(this.http.get<ChavesDasMensagens>(`${API_DAS_MENSAGENS}/geral`));
+  }
+
+  /** Troca as chaves gerais: valem para todos os líderes na hora. */
+  trocarChavesDasMensagens(mudanca: MudancaNasChaves): Promise<ChavesDasMensagens> {
+    return firstValueFrom(this.http.put<ChavesDasMensagens>(`${API_DAS_MENSAGENS}/geral`, mudanca));
+  }
+
+  numerosDasMensagens(): Promise<NumerosDasMensagens> {
+    return firstValueFrom(this.http.get<NumerosDasMensagens>(`${API_DAS_MENSAGENS}/numeros`));
+  }
+
+  pessoasPausadas(): Promise<PessoaPausada[]> {
+    return firstValueFrom(this.http.get<PessoaPausada[]>(`${API_DAS_MENSAGENS}/pausadas`));
+  }
+
+  /** Acaba com a pausa antes do prazo (denuncia: a decisão que pausou). A pessoa recebe um aviso. */
+  async liberarMensagens(denuncia: string): Promise<void> {
+    await firstValueFrom(
+      this.http.post(`${API_DAS_MENSAGENS}/pausadas/${enc(denuncia)}/liberar`, null),
+    );
   }
 
   // ——— Pergunta de segunda ———

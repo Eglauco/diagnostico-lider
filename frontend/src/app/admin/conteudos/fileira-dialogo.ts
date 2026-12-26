@@ -267,7 +267,7 @@ const normalizar = (texto: string) =>
               autocomplete="off"
               autocapitalize="sentences"
               enterkeyhint="done"
-              placeholder="Ex.: Escolhidos pela Alê para o seu primeiro mês"
+              placeholder="Ex.: Escolhidos pelo Alê para o seu primeiro mês"
               [value]="f.frase"
               (input)="alterar({ frase: campoFrase.value })"
               (keydown.enter)="$event.preventDefault(); campoFrase.blur()"

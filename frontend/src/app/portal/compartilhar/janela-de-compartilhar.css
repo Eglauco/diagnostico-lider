@@ -1,0 +1,209 @@
+.tudo {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.tudo > [hidden],
+.pe[hidden] {
+  display: none;
+}
+
+/* O que vai: a aula ou o conteúdo e, no meio de uma aula, de onde o vídeo começa. */
+.aula {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px;
+  border-radius: 16px;
+  background: #26282c;
+}
+.foto {
+  position: relative;
+  flex: none;
+  width: 112px;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #0c2b26;
+}
+.foto img {
+  object-fit: cover;
+}
+.aula p {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+}
+.aula b,
+.aula p span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.aula b {
+  font: 700 16.5px/1.25 var(--pl-fonte-titulo);
+}
+.aula p span {
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 14px;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+.aula p .ponto {
+  color: #7fe3a7;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.comecos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.comecos label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 18px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 999px;
+  font: 600 15px/1.2 var(--pl-fonte);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.comecos label:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+.comecos label:has(input:checked) {
+  border-color: #fff;
+  background: #fff;
+  color: #0b0b0c;
+}
+.comecos label:has(input:focus-visible) {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.comecos input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+/* No lugar dos rostos, o caminho até eles (ativar as mensagens, começar uma conversa). */
+.caminho {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: calc(100% + 20px);
+  min-height: 68px;
+  margin: 0 -10px;
+  padding: 10px;
+  border: 0;
+  border-radius: 16px;
+  background: none;
+  color: #fff;
+  font: 400 14.5px/1.4 var(--pl-fonte);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.caminho:hover {
+  background: rgba(255, 255, 255, 0.06);
+}
+.caminho > app-icone {
+  flex: none;
+  color: rgba(255, 255, 255, 0.6);
+}
+.quadrado {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: rgba(47, 203, 107, 0.16);
+  color: var(--pl-destaque);
+}
+.textos {
+  display: grid;
+  flex: 1;
+  gap: 1px;
+  min-width: 0;
+}
+.textos b {
+  font-size: 16px;
+  font-weight: 600;
+}
+.textos span {
+  color: rgba(255, 255, 255, 0.7);
+  text-wrap: pretty;
+}
+
+/* O pé: antes de escolher alguém, o link e os outros apps; depois, o recado e o botão de mandar. */
+.pe {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 12px;
+}
+/* A mesma altura nos dois: os rostos não saem do lugar entre um clique e outro. */
+.pe.com-rostos {
+  min-height: 136px;
+}
+.pe .campo {
+  margin: 0;
+}
+.pe textarea {
+  max-height: 116px;
+}
+.pe .m-falha {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.convite {
+  margin: auto 0;
+  color: rgba(255, 255, 255, 0.74);
+  font-size: 15px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.fora {
+  display: flex;
+  gap: 8px;
+}
+.fora .m-botao {
+  flex: 1;
+  min-height: 52px;
+  padding: 0 10px;
+  font-size: 15.5px;
+}
+
+/* Celular deitado: os rostos vêm antes da aula e o pé encolhe: são eles que precisam aparecer sem rolar. */
+@media (max-height: 480px) {
+  .tudo {
+    flex-direction: column-reverse;
+    gap: 14px;
+  }
+  .pe {
+    gap: 8px;
+  }
+  .pe.com-rostos {
+    min-height: 0;
+  }
+  .pe textarea {
+    min-height: 50px;
+    max-height: 74px;
+  }
+  .convite {
+    display: none;
+  }
+  .fora .m-botao {
+    min-height: 48px;
+  }
+}

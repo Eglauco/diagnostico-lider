@@ -1,6 +1,7 @@
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import * as ImagePicker from 'expo-image-picker';
-import { Platform } from 'react-native';
+
+import { arquivoParaEnvio } from '@/api/arquivo-para-envio';
 
 /**
  * As larguras que o servidor espera (PerfilDoPortal.LARGURAS_DA_FOTO, e LARGURAS_DA_FOTO em
@@ -62,13 +63,7 @@ export async function prepararFoto(foto: ImagePicker.ImagePickerAsset): Promise<
     const imagem = await contexto.renderAsync();
     try {
       const jpeg = await imagem.saveAsync({ format: SaveFormat.JPEG, compress: 0.86 });
-      const nome = `foto-${largura}.jpg`;
-      if (Platform.OS === 'web') {
-        formulario.append(`tamanho${largura}`, await (await fetch(jpeg.uri)).blob(), nome);
-      } else {
-        // No React Native, o arquivo vai pelo endereço local (o fetch lê do disco ao enviar).
-        formulario.append(`tamanho${largura}`, { uri: jpeg.uri, name: nome, type: 'image/jpeg' } as unknown as Blob);
-      }
+      formulario.append(`tamanho${largura}`, await arquivoParaEnvio(jpeg.uri), `foto-${largura}.jpg`);
     } finally {
       imagem.release();
       contexto.release();

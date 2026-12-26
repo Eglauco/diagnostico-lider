@@ -2,16 +2,17 @@ import { Component, inject, signal } from '@angular/core';
 
 import { DadosDoPerfil } from './dados-do-perfil';
 import { FotoDoPerfil } from './foto-do-perfil';
+import { MensagensDoPerfil } from './mensagens-do-perfil';
 import { Perfil, PerfilDoPortal } from './perfil-do-portal';
 import { SenhaDoPerfil } from './senha-do-perfil';
 
 /**
- * Meu perfil (/portal-lider/meu-perfil): a foto, o nome, o WhatsApp e a senha da conta. No celular, um cartão embaixo do outro; no computador, a foto à esquerda e os
- * formulários à direita.
+ * Meu perfil (/portal-lider/meu-perfil): a foto, o nome, o WhatsApp e a senha da conta, com o atalho para os ajustes das
+ * mensagens. No celular, um cartão embaixo do outro; no computador, a foto à esquerda e os formulários à direita.
  */
 @Component({
   selector: 'app-meu-perfil-pagina',
-  imports: [DadosDoPerfil, FotoDoPerfil, SenhaDoPerfil],
+  imports: [DadosDoPerfil, FotoDoPerfil, MensagensDoPerfil, SenhaDoPerfil],
   template: `
     <header class="cabeca">
       <h1>Meu perfil</h1>
@@ -22,6 +23,7 @@ import { SenhaDoPerfil } from './senha-do-perfil';
       <div class="perfil">
         <app-foto-do-perfil class="area-foto" [perfil]="p" (mudou)="perfil.set($event)" />
         <app-dados-do-perfil class="area-dados" [perfil]="p" (mudou)="perfil.set($event)" />
+        <app-mensagens-do-perfil class="area-mensagens" />
         <app-senha-do-perfil class="area-senha" [email]="p.email" />
       </div>
     } @else if (erro()) {
@@ -50,7 +52,8 @@ import { SenhaDoPerfil } from './senha-do-perfil';
         grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
         grid-template-areas:
           'foto dados'
-          'foto senha';
+          'mensagens senha';
+        grid-template-rows: auto 1fr;
         align-items: start;
         gap: 20px;
       }
@@ -59,6 +62,9 @@ import { SenhaDoPerfil } from './senha-do-perfil';
       }
       .area-dados {
         grid-area: dados;
+      }
+      .area-mensagens {
+        grid-area: mensagens;
       }
       .area-senha {
         grid-area: senha;

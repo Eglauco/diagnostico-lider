@@ -1,0 +1,219 @@
+@if (mesa(); as m) {
+  <!-- O que fazer agora: começar, voltar ou chamar o próximo. -->
+  <div class="agora">
+    @if (central.saiuSemQuerer(); as motivo) {
+      <div class="cartaz atencao" role="status">
+        @if (motivo === 'caiu') {
+          <h2>Você saiu do atendimento</h2>
+          <p>
+            O painel ficou sem conexão ou foi fechado. Quem esperava uma resposta sua voltou para a
+            fila.
+          </p>
+        } @else {
+          <h2>Você entrou em pausa</h2>
+          <p>
+            A fila não toca para você. Quem esperava uma resposta sua pode ter voltado para a fila.
+          </p>
+        }
+        <button
+          type="button"
+          class="botao-mesa forte"
+          [attr.aria-busy]="central.mudando() !== null"
+          (click)="situar('disponivel')"
+        >
+          Voltar a atender
+        </button>
+        <button type="button" class="botao-link mais-tarde" (click)="central.deixarAssim()">
+          {{ motivo === 'caiu' ? 'Continuar fora' : 'Continuar em pausa' }}
+        </button>
+      </div>
+    } @else if (central.situacao() === 'fora') {
+      <div class="cartaz">
+        <h2>{{ m.minhas.length ? 'Você está fora do atendimento' : 'Pronto para atender?' }}</h2>
+        <p>
+          @if (m.fila.length) {
+            {{
+              m.fila.length === 1 ? '1 pessoa espera' : numero(m.fila.length) + ' pessoas esperam'
+            }}
+            na fila.
+          }
+          A fila toca neste navegador, e o líder vê quem está com ele.
+        </p>
+        <button
+          type="button"
+          class="botao-mesa forte"
+          [attr.aria-busy]="central.mudando() !== null"
+          (click)="situar('disponivel')"
+        >
+          <app-icone nome="suporte" [tamanho]="19" />
+          Começar a atender
+        </button>
+      </div>
+    } @else if (central.situacao() === 'pausa') {
+      <div class="cartaz">
+        <h2>Você está em pausa</h2>
+        <p>Suas conversas continuam. A fila não toca para você.</p>
+        <button
+          type="button"
+          class="botao-mesa forte"
+          [attr.aria-busy]="central.mudando() !== null"
+          (click)="situar('disponivel')"
+        >
+          Voltar a atender
+        </button>
+      </div>
+    } @else if (primeiro()) {
+      <button
+        type="button"
+        class="proximo"
+        [attr.aria-busy]="chamando()"
+        [disabled]="chamando()"
+        (click)="proximo()"
+      >
+        <span>
+          <strong>{{ chamando() ? 'Assumindo…' : 'Atender o próximo' }}</strong>
+          <small>{{ esperaDoPrimeiro() }}</small>
+        </span>
+        <app-icone nome="proxima" [tamanho]="22" />
+      </button>
+      @if (cheia()) {
+        <p class="nota-da-mesa">
+          Você já está com {{ andando() }} {{ andando() === 1 ? 'conversa' : 'conversas' }} em
+          andamento, o combinado por pessoa.
+        </p>
+      }
+    } @else {
+      <p class="fila-vazia">
+        <app-icone nome="ok" [tamanho]="18" [espessura]="2.4" />
+        Ninguém na fila. O painel avisa quando alguém chamar.
+      </p>
+    }
+    @if (central.situacao() !== 'fora' && central.toques.som() && central.toques.somPreso()) {
+      <p class="nota-da-mesa">O navegador liga o som no seu primeiro clique nesta página.</p>
+    }
+    @if (falha(); as f) {
+      <p class="nota-da-mesa texto-urgente" role="alert">{{ f }}</p>
+    }
+  </div>
+
+  @if (m.minhas.length) {
+    <section aria-labelledby="mesa-minhas">
+      <h2 id="mesa-minhas">
+        Suas conversas <span class="conta calma">{{ m.minhas.length }}</span>
+      </h2>
+      <ul>
+        @for (i of m.minhas; track i.id) {
+          <li>
+            <app-item-da-mesa
+              [item]="i"
+              lista="minhas"
+              [aberto]="aberto() === i.id"
+              [trocando]="aberto() !== null"
+            />
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  @if (m.fila.length) {
+    <section aria-labelledby="mesa-fila">
+      <h2 id="mesa-fila">
+        Fila <span class="conta">{{ m.fila.length }}</span>
+      </h2>
+      <ol>
+        @for (i of m.fila; track i.id) {
+          <li>
+            <app-item-da-mesa
+              [item]="i"
+              lista="fila"
+              [aberto]="aberto() === i.id"
+              [trocando]="aberto() !== null"
+            />
+          </li>
+        }
+      </ol>
+    </section>
+  }
+
+  @if (m.atencao) {
+    <a
+      class="pede-atencao"
+      [routerLink]="[]"
+      [queryParams]="{ aba: 'historico', avaliacao: 'atencao' }"
+    >
+      <app-icone nome="alerta" [tamanho]="20" />
+      <span>
+        {{ m.atencao === 1 ? '1 avaliação pede' : numero(m.atencao) + ' avaliações pedem' }} atenção
+        <small>Nota baixa ou problema que não foi resolvido</small>
+      </span>
+      <app-icone nome="seta-direita" [tamanho]="18" />
+    </a>
+  }
+
+  @if (m.doTime.length) {
+    <section aria-labelledby="mesa-time">
+      <h2 id="mesa-time">
+        Com o time <span class="conta calma">{{ m.doTime.length }}</span>
+      </h2>
+      <ul>
+        @for (i of m.doTime; track i.id) {
+          <li>
+            <app-item-da-mesa
+              [item]="i"
+              lista="time"
+              [aberto]="aberto() === i.id"
+              [trocando]="aberto() !== null"
+            />
+          </li>
+        }
+      </ul>
+    </section>
+  }
+
+  @if (equipe().length) {
+    <section class="equipe" aria-labelledby="mesa-equipe">
+      <h2 id="mesa-equipe">Equipe</h2>
+      <ul>
+        @for (p of equipe(); track p.id) {
+          <li class="pessoa">
+            <app-rosto
+              [nome]="p.nomeNoPainel"
+              [foto]="p.foto"
+              [lado]="30"
+              [equipe]="true"
+              [situacao]="p.situacao"
+            />
+            <span class="min-w-0 flex-1 truncate" [title]="p.nomeNoPainel">
+              {{ p.nome }}{{ p.id === m.eu?.id ? ' (você)' : '' }}
+            </span>
+            <span class="quieto">
+              {{
+                p.situacao === 'disponivel'
+                  ? p.conversas === 1
+                    ? '1 conversa'
+                    : p.conversas + ' conversas'
+                  : nomes[p.situacao]
+              }}
+            </span>
+          </li>
+        }
+      </ul>
+    </section>
+  }
+} @else if (central.naoAbriu()) {
+  <div class="agora">
+    <div class="cartaz" role="alert">
+      <h2>A mesa não abriu</h2>
+      <p>Confira a internet. O painel tenta de novo sozinho.</p>
+      <button type="button" class="botao-mesa" (click)="central.lerMesa()">Tentar agora</button>
+    </div>
+  </div>
+} @else {
+  <div class="agora" aria-busy="true">
+    <span class="sr-only">Abrindo a mesa…</span>
+    @for (n of [0, 1, 2, 3]; track n) {
+      <div class="osso" [style.--n]="n"></div>
+    }
+  </div>
+}

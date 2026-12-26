@@ -9,7 +9,7 @@ import { ComunidadeDoPortal } from './comunidade-do-portal';
 /**
  * O topo das páginas da Comunidade: o nome da comunidade, quantos líderes ela tem, quem lê o que se escreve aqui e,
  * embaixo, a linha que separa o topo do mural. Na roda de um conteúdo e nos resultados da busca, compacto (a volta para
- * a comunidade). À direita, a busca da comunidade (depois de aceitar os combinados, na primeira visita). A comunidade é
+ * a comunidade). À direita, a busca da comunidade (depois de aceitar as regras, na primeira visita). A comunidade é
  * uma só, de todos os líderes; a equipe do painel só lê.
  */
 @Component({

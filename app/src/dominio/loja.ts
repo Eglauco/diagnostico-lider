@@ -101,6 +101,12 @@ export function lojaFechada(loja: Pick<Loja, 'trocas'>): { titulo: string; texto
       texto:
         'Contas da equipe só consultam a Loja: quem faz pedidos são os líderes. O catálogo é o mesmo para todos eles.',
     };
+  if (loja.trocas.motivo === 'mentor')
+    return {
+      titulo: 'Sua conta é de mentor',
+      texto:
+        'Contas de mentor só consultam a Loja: quem faz pedidos são os líderes, com os créditos que juntam estudando.',
+    };
   return {
     titulo: 'Os pedidos da Loja abrem em breve',
     texto:

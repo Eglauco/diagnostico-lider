@@ -7,11 +7,13 @@ import { normalizar } from '../catalogo';
 import { Icone } from '../icone';
 import { ABRIR_ESCREVER_DE_FORA } from './abrir-escrever';
 import { AvatarDaComunidade } from './avatar-da-comunidade';
+import { SeloDoMentor } from './selo-do-mentor';
 import { BuscaNaComunidade, ConversaAchada, MINIMO, TipoDeResultado } from './busca-na-comunidade';
 import { CapaDoConteudo } from './capa-do-conteudo';
 import { ComunidadeDoPortal } from './comunidade-do-portal';
 import { contar, quando } from './dados-da-comunidade';
 import { MolduraDaComunidade } from './moldura-da-comunidade';
+import { ParaOPerfil } from './para-o-perfil';
 import { TextoMarcado } from './texto-marcado';
 
 /** No "Tudo", quantos de cada tipo antes do "Ver todos". */
@@ -38,8 +40,10 @@ const TIPOS: { id: TipoDeResultado; nome: string; um: string; varios: string }[]
     RouterLink,
     Icone,
     AvatarDaComunidade,
+    SeloDoMentor,
     CapaDoConteudo,
     MolduraDaComunidade,
+    ParaOPerfil,
     TextoMarcado,
   ],
   templateUrl: './resultados-da-busca.html',

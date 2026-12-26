@@ -172,6 +172,35 @@ public class AvisosDoPortal {
 	}
 
 	/**
+	 * Um aviso do mentor (uma pergunta nova numa aula dele, o lembrete das que esperam): entra direto no sino, na
+	 * transação de quem chamou. A mesma chave não entra duas vezes.
+	 */
+	public void doMentor(Long contaId, String chave, String titulo, String texto, String link, String conteudo) {
+		Instant agora = clock.instant();
+		TipoDeAviso tipo = TipoDeAviso.MENTOR;
+		avisos.criar(contaId, tipo.name(), cortar(chave, 200), cortar(titulo, 200), cortar(texto, 600), link, conteudo, agora, agora,
+				agora.plus(tipo.validade()));
+	}
+
+	/** A pergunta já não espera o mentor (respondida, passada para a equipe ou excluída): o aviso sai do sino. */
+	public void resolvidoParaOMentor(String chave) {
+		avisos.ocultarDeTodos(TipoDeAviso.MENTOR, chave, clock.instant());
+	}
+
+	/** O "Como foi?" de um combinado das Mensagens. O que foi combinado não vem no texto: o sino não é cifrado. */
+	public void doCombinado(Long contaId, String chave, String titulo, String texto, String link) {
+		Instant agora = clock.instant();
+		TipoDeAviso tipo = TipoDeAviso.COMBINADO;
+		avisos.criar(contaId, tipo.name(), cortar(chave, 200), cortar(titulo, 200), cortar(texto, 600), link, null, agora, agora,
+				agora.plus(tipo.validade()));
+	}
+
+	/** A pessoa contou como foi (ou apagou o combinado): a pergunta sai do sino. */
+	public void resolvidoOCombinado(String chave) {
+		avisos.ocultarDeTodos(TipoDeAviso.COMBINADO, chave, clock.instant());
+	}
+
+	/**
 	 * Atualiza o sino da pessoa, se faz tempo (ou se forcar). Duas abas ao mesmo tempo: só uma atualiza. Um
 	 * problema aqui não impede de ler o sino (fica o que já estava).
 	 */

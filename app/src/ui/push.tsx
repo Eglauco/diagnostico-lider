@@ -1,15 +1,20 @@
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import type { NotificationResponse } from 'expo-notifications';
-import { router, usePathname } from 'expo-router';
+import { router, usePathname, type Href } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
 import { AppState, Platform, StyleSheet, Text, View } from 'react-native';
 
+import { useAoVivo } from '@/api/ao-vivo';
 import { api, SITE } from '@/api/cliente';
 import { useContagemDeAvisos } from '@/api/consultas';
+import { porEmDia, relerInicio, useContadorDeMensagens } from '@/api/mensagens';
 import {
   conferirPush,
   convitePossivel,
+  dispensarAvisosDasMensagens,
+  dispensarAvisosDoSino,
+  dispensarAvisosDoSuporte,
   dispensarConvite,
   entrouNoPush,
   fecharConvite,
@@ -19,13 +24,25 @@ import {
   usePush,
 } from '@/api/push';
 import { useSessao } from '@/api/sessao';
+import { atualDe, atualizarOSuporte, doNumero, novasDoSuporte, useSuporte } from '@/api/suporte';
 import type { ContagemDeAvisos } from '@/api/tipos';
 import { rotaDoLink } from '@/dominio/links';
-import { caminhoDaRota, CONVITES, dadosDaNotificacao, type MotivoDoConvite } from '@/dominio/push';
+import { usaMensagens } from '@/dominio/mensagens';
+import { mentorDe } from '@/dominio/perguntas';
+import {
+  caminhoDaRota,
+  CONVITES,
+  dadosDaNotificacao,
+  doAtendimento,
+  ehDeConversa,
+  type MotivoDoConvite,
+} from '@/dominio/push';
 
 import { BotaoDeIcone, Botao, Texto, tocar } from './base';
 import { Folha } from './folha';
 import { Icone } from './icones';
+import { abrirConversa, listaNaTela } from './mensagens/abrir';
+import { abrirAtendimento } from './suporte/abrir';
 import { cor, esp, fonte, raio } from './tema';
 
 // ------------------------------------------------------------------ a notificação que chega e a que é tocada
@@ -35,30 +52,68 @@ let telaAtual = '/';
 
 const naTelaDela = (url: string | null) => caminhoDaRota(rotaDoLink(url)) === telaAtual && !!url;
 
-// Com o app aberto: um aviso discreto, sem som; nada na conversa aberta, e só na lista durante uma aula.
+/** O atendimento está aberto na frente da pessoa (o endereço dele pode ser só "/suporte"). */
+function atendimentoNaTela(id: number): boolean {
+  const s = useSuporte.getState();
+  return !!s.naTela && doNumero(s, id)?.ref === s.naTela;
+}
+
+// Com o app aberto: um aviso discreto, sem som; nada na conversa aberta, e só na lista durante uma aula. O do Suporte aparece e
+// toca em qualquer outra tela, também na aula: a pessoa está esperando por ele, e tem alguém do outro lado.
 notificacoes?.setNotificationHandler({
-  handleNotification: (n) => {
-    const { url } = dadosDaNotificacao(n.request.content.data);
-    const aqui = naTelaDela(url);
+  handleNotification: ({ request: r }) => {
+    const { url } = dadosDaNotificacao(r.content.data);
+    const daConversa = ehDeConversa(r.identifier, r.content.data);
+    const atendimento = doAtendimento(r.identifier, r.content.data);
+    const doSuporte = atendimento !== null;
+    const aqui = doSuporte ? atendimentoNaTela(atendimento) : naTelaDela(url) || (daConversa && listaNaTela());
+    const mostrar = !aqui && (doSuporte || !telaAtual.startsWith('/assistir/'));
     return Promise.resolve({
-      shouldShowBanner: !aqui && !telaAtual.startsWith('/assistir/'),
+      shouldShowBanner: mostrar,
       shouldShowList: !aqui,
-      shouldPlaySound: false,
+      // O Android só põe por cima da tela o que tem som: uma mensagem aparece; os outros avisos vão quietos para a bandeja.
+      shouldPlaySound: mostrar && (doSuporte || (Platform.OS === 'android' && daConversa)),
       shouldSetBadge: true,
     });
   },
 });
 
-/** O que mudou com o aviso: o sino, a lista e, se for de uma conversa, a conversa. */
-function atualizarCom(consultas: QueryClient, url: string | null) {
+/** O que mudou com o aviso: o sino, a lista e, se for de uma conversa, de um atendimento ou de uma pergunta, ela. */
+function atualizarCom(consultas: QueryClient, { url, conversa }: ReturnType<typeof dadosDaNotificacao>) {
+  if (/^\/portal-lider\/suporte(\/|$)/.test(url ?? '')) {
+    atualizarOSuporte();
+    return;
+  }
+  if (conversa) {
+    // Com a linha aberta, a mensagem já chegou por ela.
+    if (!useAoVivo.getState().ligado) porEmDia(consultas);
+    return;
+  }
   void consultas.invalidateQueries({ queryKey: ['avisos', 'contagem'] });
   void consultas.invalidateQueries({ queryKey: ['avisos', 'lista'] });
-  const post = /^\/post\/(.+)$/.exec(caminhoDaRota(rotaDoLink(url)) ?? '')?.[1];
+  const caminho = caminhoDaRota(rotaDoLink(url)) ?? '';
+  if (caminho.startsWith('/mensagens')) void relerInicio(consultas);
+  const post = /^\/post\/(.+)$/.exec(caminho)?.[1];
   if (post) void consultas.invalidateQueries({ queryKey: ['comunidade', 'post', post] });
+  if (caminho === '/mentor') void consultas.invalidateQueries({ queryKey: ['mentor'] });
+  if (caminho === '/minhas-perguntas' || caminho.startsWith('/perguntas/'))
+    void consultas.invalidateQueries({ queryKey: ['perguntas'] });
 }
 
 /** Os toques já abertos: o de quem abriu o app chega pelo "último toque" e, às vezes, também pelo ouvinte. */
 const abertos = new Set<string>();
+
+/** As telas que põem no alto a pergunta que o aviso pede. */
+const COM_PEDIDO = /^\/(mentor|minhas-perguntas|perguntas\/)/;
+
+/** Abre a tela do aviso. Se a pessoa já está nela, só quando o aviso pede algo lá dentro. */
+function irPara(rota: Href, jaEsta: boolean) {
+  if (typeof rota === 'object' && rota.pathname === '/mensagens/[codigo]') {
+    const { codigo, ...pedido } = rota.params as { codigo: string };
+    abrirConversa(codigo, pedido, true);
+  } else if (!jaEsta) router.push(rota);
+  else if (COM_PEDIDO.test(caminhoDaRota(rota) ?? '')) router.replace(rota);
+}
 
 function abrirNotificacao(consultas: QueryClient, resposta: NotificationResponse) {
   const { identifier, content } = resposta.notification.request;
@@ -66,23 +121,30 @@ function abrirNotificacao(consultas: QueryClient, resposta: NotificationResponse
   notificacoes?.clearLastNotificationResponse();
   if (abertos.has(chave)) return;
   abertos.add(chave);
-  const { url, aviso } = dadosDaNotificacao(content.data);
+  const dados = dadosDaNotificacao(content.data);
+  const { url, aviso } = dados;
   if (aviso) {
     void api<ContagemDeAvisos>(`/api/portal/avisos/${aviso}/lido`, { metodo: 'POST', corpo: { lido: true } })
       .then((c) => consultas.setQueryData(['avisos', 'contagem'], c))
       .catch(() => undefined)
-      .finally(() => atualizarCom(consultas, url));
+      .finally(() => atualizarCom(consultas, dados));
   } else {
-    atualizarCom(consultas, url);
+    atualizarCom(consultas, dados);
+  }
+  // Direto na conversa com a equipe, de onde a pessoa estiver.
+  const atendimento = doAtendimento(identifier, content.data);
+  if (atendimento !== null) {
+    abrirAtendimento(atendimento);
+    return;
   }
   const rota = rotaDoLink(url);
-  if (rota && !naTelaDela(url)) router.push(rota);
-  else if (!rota && url) void WebBrowser.openBrowserAsync(SITE + url);
+  if (rota) irPara(rota, naTelaDela(url));
+  else if (url) void WebBrowser.openBrowserAsync(SITE + url);
 }
 
 /**
  * O push enquanto o app está aberto, sem nada na tela: registra o aparelho de quem entrou, abre a tela certa quando a
- * pessoa toca numa notificação (também a que abriu o app) e mantém o número do ícone igual ao do sino.
+ * pessoa toca numa notificação (também a que abriu o app) e mantém o número do ícone igual ao do sino e das mensagens.
  */
 export function OuvinteDoPush() {
   const { situacao, pessoa } = useSessao();
@@ -90,15 +152,17 @@ export function OuvinteDoPush() {
   const tela = usePathname();
   const dentro = situacao === 'dentro';
   const email = dentro ? pessoa?.email : undefined;
+  const mentor = !!mentorDe(pessoa);
+  const mensagens = usaMensagens(pessoa);
 
   useEffect(() => {
     telaAtual = tela;
   }, [tela]);
 
   useEffect(() => {
-    if (email) void entrouNoPush(email);
+    if (email) void entrouNoPush(email, { mentor, mensagens });
     else if (situacao === 'fora') void saiuDoPush();
-  }, [situacao, email]);
+  }, [situacao, email, mentor, mensagens]);
 
   // Voltou ao app: a permissão pode ter mudado nos ajustes do sistema.
   useEffect(() => {
@@ -121,7 +185,7 @@ export function OuvinteDoPush() {
         void conferirPush(false, token);
       }),
       n.addNotificationReceivedListener((recebida) =>
-        atualizarCom(consultas, dadosDaNotificacao(recebida.request.content.data).url),
+        atualizarCom(consultas, dadosDaNotificacao(recebida.request.content.data)),
       ),
       n.addNotificationResponseReceivedListener((resposta) => abrirNotificacao(consultas, resposta)),
     ];
@@ -130,17 +194,34 @@ export function OuvinteDoPush() {
     return () => assinaturas.forEach((a) => a.remove());
   }, [dentro, consultas]);
 
-  return dentro && notificacoes ? <NumeroNoIcone /> : null;
+  return dentro && notificacoes ? <NumeroNoIcone mensagens={mensagens} /> : null;
 }
 
-/** O número no ícone do app (iPhone) é o do sino; com tudo visto, a bandeja do celular também fica limpa. */
-function NumeroNoIcone() {
+/**
+ * O número no ícone do app (iPhone) é o do sino mais o das mensagens e o do Suporte. Com um deles visto, a bandeja do celular
+ * perde os avisos dele e guarda os dos outros.
+ */
+function NumeroNoIcone({ mensagens: usa }: { mensagens: boolean }) {
   const novos = useContagemDeAvisos().data?.novos;
+  const lidas = useContadorDeMensagens(usa).data?.total;
+  const mensagens = usa ? lidas : 0;
+  const suporte = useSuporte((s) => (s.emDia ? novasDoSuporte(s) : undefined));
+  const semSuporte = useSuporte((s) => s.emDia && !atualDe(s));
+  const total =
+    novos === undefined || mensagens === undefined || suporte === undefined ? undefined : novos + mensagens + suporte;
   useEffect(() => {
-    if (novos === undefined || !notificacoes) return;
-    if (Platform.OS === 'ios') void notificacoes.setBadgeCountAsync(novos).catch(() => undefined);
-    if (!novos) void notificacoes.dismissAllNotificationsAsync().catch(() => undefined);
+    if (total !== undefined && Platform.OS === 'ios')
+      void notificacoes?.setBadgeCountAsync(total).catch(() => undefined);
+  }, [total]);
+  useEffect(() => {
+    if (novos === 0) void dispensarAvisosDoSino();
   }, [novos]);
+  useEffect(() => {
+    if (mensagens === 0) void dispensarAvisosDasMensagens();
+  }, [mensagens]);
+  useEffect(() => {
+    if (semSuporte) void dispensarAvisosDoSuporte(null);
+  }, [semSuporte]);
   return null;
 }
 
@@ -190,7 +271,7 @@ export function ConviteDoPush() {
 }
 
 /** O mesmo convite, em cartão, dentro de uma tela (os Avisos, o pedido feito). Some quando não cabe convidar. */
-export function CartaoDoPush({ motivo }: { motivo: MotivoDoConvite }) {
+export function CartaoDoPush({ motivo, fundo = cor.camada }: { motivo: MotivoDoConvite; fundo?: string }) {
   const [agora] = useState(Date.now);
   const possivel = usePush((e) => convitePossivel(e, agora));
   const ocupado = usePush((e) => e.ocupado);
@@ -200,14 +281,14 @@ export function CartaoDoPush({ motivo }: { motivo: MotivoDoConvite }) {
 
   if (ligou)
     return (
-      <View style={[estilos.cartao, estilos.linha]} accessibilityLiveRegion="polite">
+      <View style={[estilos.cartao, estilos.linha, { backgroundColor: fundo }]} accessibilityLiveRegion="polite">
         <Icone nome="check" tamanho={20} cor={cor.sucesso} />
         <Texto style={{ flex: 1, color: cor.texto }}>Avisos ativados neste celular.</Texto>
       </View>
     );
   if (!possivel && !erro) return null;
   return (
-    <View style={estilos.cartao}>
+    <View style={[estilos.cartao, { backgroundColor: fundo }]}>
       <View style={estilos.topo}>
         <View style={estilos.selo}>
           <Icone nome="sino" tamanho={22} cor={cor.destaque} />
@@ -243,7 +324,7 @@ export function CartaoDoPush({ motivo }: { motivo: MotivoDoConvite }) {
 const estilos = StyleSheet.create({
   convite: { gap: esp.sm, paddingHorizontal: esp.md, paddingTop: esp.xxs },
   linha: { flexDirection: 'row', alignItems: 'center', gap: esp.xs },
-  cartao: { gap: esp.sm, padding: esp.md, borderRadius: raio.folha, backgroundColor: cor.camada },
+  cartao: { gap: esp.sm, padding: esp.md, borderRadius: raio.folha },
   topo: { flexDirection: 'row', alignItems: 'flex-start', gap: esp.sm },
   selo: {
     width: 40,

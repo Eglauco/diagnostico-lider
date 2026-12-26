@@ -33,11 +33,17 @@ import {
   Titulo,
 } from '../catalogo';
 import { CatalogoDoPortal } from '../catalogo-do-portal';
+import { JanelaDeCompartilhar } from '../compartilhar/janela-de-compartilhar';
 import { PerguntasDaAula } from '../comunidade/perguntas-da-aula';
 import { PerguntasDoPortal } from '../comunidade/perguntas-do-portal';
 import { Icone, NomeDoIcone } from '../icone';
 import { DadosDosCertificados, oQueFalta } from '../jornada/dados-dos-certificados';
+
+import { MensagensDoPortal } from '../mensagens/mensagens-do-portal';
+import { RecadoDasMensagens } from '../mensagens/recado-das-mensagens';
 import { PortalEstado, revendo } from '../portal-estado';
+import { queryDaAula } from '../suporte/aula-do-endereco';
+import { BarraDoSuporte } from '../suporte/barra-do-suporte';
 import { UsoDoPortal } from '../uso-do-portal';
 import { carregarSdkDoVimeo, iframeDoVimeo } from '../video/vimeo';
 
@@ -62,18 +68,14 @@ function relogio(segundos: number): string {
   return h ? `${h}:${String(m).padStart(2, '0')}:${resto}` : `${m}:${resto}`;
 }
 
-/** O que dizer quando o Vimeo não toca o vídeo (pelo nome do erro do SDK). */
+/** Erros do SDK do Vimeo que só a equipe resolve, no cadastro do vídeo: bloqueado para o portal, apagado ou com senha. */
+const SO_A_EQUIPE = ['PrivacyError', 'NotFoundError', 'PasswordError'];
+
+/** O que dizer quando o vídeo não toca. O botão que leva ao Suporte fica logo embaixo. */
 function falhaDo(erro: unknown): string {
-  switch ((erro as { name?: string } | null)?.name) {
-    case 'PrivacyError':
-      return 'Este vídeo não pode tocar neste endereço. Avise a equipe do portal: no Vimeo, ele precisa permitir a incorporação aqui.';
-    case 'NotFoundError':
-      return 'Este vídeo não foi encontrado no Vimeo. Avise a equipe do portal.';
-    case 'PasswordError':
-      return 'Este vídeo está com senha no Vimeo. Avise a equipe do portal.';
-    default:
-      return 'Não deu para carregar o vídeo. Confira a sua conexão e tente de novo.';
-  }
+  return SO_A_EQUIPE.includes((erro as { name?: string } | null)?.name ?? '')
+    ? 'Não conseguimos abrir este vídeo. Avise o Suporte: a mensagem já leva qual é a aula.'
+    : 'Não deu para carregar o vídeo. Confira a sua conexão e tente de novo.';
 }
 
 /**
@@ -81,12 +83,20 @@ function falhaDo(erro: unknown): string {
  * portal por cima, que somem com o vídeo rodando e voltam ao mexer o mouse (no celular, ao tocar na
  * tela): a linha do tempo, o som, as aulas do conteúdo, os materiais de apoio, as legendas, a
  * velocidade e a próxima aula. No fim da última aula de um módulo com avaliação, chama para a
- * avaliação; no fim do título, a conclusão (e o certificado). Atalhos: espaço ou K (play/pausa), ← e →
- * (10 s), ↑ e ↓ (volume), M (som) e F (tela cheia).
+ * avaliação; no fim do título, a conclusão (e o certificado). No alto, e em cada fim, o Compartilhar: a
+ * aula (do começo ou do ponto em que está) vai para uma conversa ou para fora do portal, e o vídeo espera
+ * a janela fechar. Atalhos: espaço ou K (play/pausa), ← e → (10 s), ↑ e ↓ (volume), M (som) e F (tela cheia).
  */
 @Component({
   selector: 'app-player-pagina',
-  imports: [RouterLink, Icone, PerguntasDaAula],
+  imports: [
+    RouterLink,
+    Icone,
+    JanelaDeCompartilhar,
+    PerguntasDaAula,
+    RecadoDasMensagens,
+    BarraDoSuporte,
+  ],
   templateUrl: './player-pagina.html',
   styleUrls: [
     './player-pagina.css',
@@ -107,6 +117,10 @@ export class PlayerPagina {
   readonly aula = input<string>();
   /** ?perguntas=1 (o link do aviso de resposta, por exemplo): a aula abre com as perguntas abertas e o vídeo parado. */
   readonly comPerguntas = input<string | undefined>(undefined, { alias: 'perguntas' });
+  /** ?pergunta=15 (o aviso da resposta): as perguntas abrem já nesta. */
+  readonly pergunta = input<string | undefined>();
+  /** ?em=134 (o ponto do vídeo de uma pergunta): a aula abre nesse segundo, e não de onde a pessoa parou. */
+  readonly em = input<string | undefined>();
 
   private readonly router = inject(Router);
   private readonly local = inject(Location);
@@ -129,6 +143,7 @@ export class PlayerPagina {
   private readonly botaoPerguntas = viewChild<ElementRef<HTMLButtonElement>>('botaoPerguntas');
   /** As perguntas ao mentor de cada aula (a contagem do botão e a gaveta leem do mesmo lugar). */
   private readonly perguntasAoMentor = inject(PerguntasDoPortal);
+  private readonly mensagens = inject(MensagensDoPortal);
   private readonly player = signal<Player | null>(null);
   /** Muda para montar o player de novo (o "Tentar de novo"). */
   private readonly tentativa = signal(0);
@@ -212,13 +227,21 @@ export class PlayerPagina {
     () => this.painel() === 'perguntas' && this.estreita(),
   );
   protected readonly mostrarControles = signal(true);
-  protected readonly relatado = signal(false);
   protected readonly fim = signal<Fim | null>(null);
   /** A avaliação e a conclusão são diálogos sobre o player; o cartão da próxima aula, não. */
   protected readonly fimCobre = computed(
     () => this.fim() === 'avaliacao' || this.fim() === 'concluiu',
   );
   protected readonly contagem = signal(0);
+  /** A aula (nula: o conteúdo todo) e o ponto dela que vão na janela de compartilhar. Nulo: a janela está fechada. */
+  protected readonly compartilhando = signal<{
+    aula: Aula | null;
+    segundos: number | null;
+  } | null>(null);
+  /** Num conteúdo de um vídeo só, a aula é o próprio conteúdo. */
+  protected readonly rotuloDoCompartilhar = computed(() =>
+    this.variasAulas() ? 'Compartilhar esta aula' : 'Compartilhar este conteúdo',
+  );
   /** O ícone que pisca no meio da tela ao pausar, voltar ou avançar. */
   protected readonly aceno = signal<{ nome: NomeDoIcone; chave: number } | null>(null);
 
@@ -246,6 +269,8 @@ export class PlayerPagina {
   private relogioDaContagem: ReturnType<typeof setInterval> | undefined;
   private ultimoGuardado = 0;
   private navegou = false;
+  /** O que o vídeo faz quando a janela de compartilhar fechar: segue de onde parou (nulo: já estava parado). */
+  private depoisDeCompartilhar: (() => void) | null = null;
   /** Enquanto a pessoa arrasta a linha do tempo, o vídeo não puxa o marcador de volta. */
   private arrastando = false;
   /** Se o último toque na tela foi com o dedo (ou caneta): aí o toque mostra e esconde os controles. */
@@ -255,6 +280,11 @@ export class PlayerPagina {
     // Enquanto a navegação até o player acontece, a última concluída é a de antes: se existe, a
     // pessoa veio de dentro do portal e o voltar do histórico a leva de volta para lá.
     this.navegou = !!this.router.lastSuccessfulNavigation();
+
+    // Atrás do player, a página fica preta de ponta a ponta (ver html.portal-cinema em styles.css).
+    const raiz = this.documento.documentElement;
+    raiz.classList.add('portal-cinema');
+    inject(DestroyRef).onDestroy(() => raiz.classList.remove('portal-cinema'));
 
     // Uma aula, um player: trocar de aula desmonta o anterior (guardando onde parou) e monta o novo.
     effect((aoLimpar) => {
@@ -269,7 +299,7 @@ export class PlayerPagina {
         ? iframeDoVimeo(aula.video, { autoplay: 0, controls: 0, keyboard: 0 }, aula.nome)
         : null;
       if (!iframe) {
-        this.falhou.set('Esta aula ainda não tem vídeo. Avise a equipe do portal.');
+        this.falhou.set('Esta aula ainda não tem vídeo.');
         return;
       }
       iframe.tabIndex = -1;
@@ -335,6 +365,8 @@ export class PlayerPagina {
     this.estreita.set(!!estreita?.matches);
     estreita?.addEventListener('change', mudouALargura);
 
+    inject(DestroyRef).onDestroy(this.mensagens.ligar());
+
     this.mexeu();
     inject(DestroyRef).onDestroy(() => {
       estreita?.removeEventListener('change', mudouALargura);
@@ -348,6 +380,8 @@ export class PlayerPagina {
   private reiniciar(): void {
     clearInterval(this.relogioDaContagem);
     this.fim.set(null);
+    this.compartilhando.set(null);
+    this.depoisDeCompartilhar = null;
     this.falhou.set(null);
     this.carregando.set(true);
     this.tocando.set(false);
@@ -360,7 +394,11 @@ export class PlayerPagina {
   }
 
   private ligar(player: Player, t: Titulo, aula: Aula): void {
-    player.on('play', () => this.tocando.set(true));
+    player.on('play', () => {
+      this.tocando.set(true);
+      // A janela de compartilhar abriu enquanto ele ainda começava.
+      if (this.compartilhando()) this.esperarOCompartilhar(player);
+    });
     player.on('playing', () => {
       this.carregando.set(false);
       // O Vimeo se recupera sozinho de um erro passageiro (a rede que oscilou): o aviso sai.
@@ -412,11 +450,14 @@ export class PlayerPagina {
       this.duracao.set(duracao);
       // Também na revisão de um concluído; quem parou no fim da aula começa do início.
       const p = this.estado.progressoDe(t.id);
-      if (p && p.aula === aula.id && p.segundos > 1 && p.segundos < duracao - 2) {
-        await player.setCurrentTime(p.segundos);
+      const pedido = Number(this.em());
+      const inicio =
+        pedido > 0 ? pedido : p && p.aula === aula.id && p.segundos > 1 ? p.segundos : null;
+      if (inicio !== null && inicio < duracao - 2) {
+        await player.setCurrentTime(inicio);
         if (!vigente()) return;
-        this.tempo.set(p.segundos);
-        this.ultimoGuardado = p.segundos;
+        this.tempo.set(inicio);
+        this.ultimoGuardado = inicio;
       }
       await player.setVolume(this.volume()).catch(nada);
       if (this.velocidade() !== 1)
@@ -432,16 +473,21 @@ export class PlayerPagina {
       this.carregando.set(false);
       // Com as perguntas ao mentor abertas, o vídeo espera parado.
       if (this.painel() === 'perguntas') return;
-      try {
-        await player.setMuted(this.mudo());
-        await player.play();
-      } catch {
-        if (!vigente()) return;
-        // Sem um toque antes, o navegador só deixa o vídeo começar sem som.
-        await player.setMuted(true).catch(nada);
-        this.mudo.set(true);
-        await player.play().catch(nada);
-      }
+      const tocar = async () => {
+        try {
+          await player.setMuted(this.mudo());
+          await player.play();
+        } catch {
+          if (!vigente() || this.compartilhando()) return;
+          // Sem um toque antes, o navegador só deixa o vídeo começar sem som.
+          await player.setMuted(true).catch(nada);
+          this.mudo.set(true);
+          await player.play().catch(nada);
+        }
+      };
+      // Com a janela de compartilhar aberta, ele começa quando ela fechar.
+      if (this.compartilhando()) this.depoisDeCompartilhar = () => void tocar();
+      else await tocar();
     } catch (erro) {
       if (vigente()) this.falhou.set(falhaDo(erro));
     }
@@ -557,6 +603,34 @@ export class PlayerPagina {
     this.contagem.set(0);
   }
 
+  /**
+   * Compartilhar a aula que está na tela, com o ponto dela (no fim, não há um ponto), ou o conteúdo todo. O vídeo e a
+   * contagem para a próxima aula esperam.
+   */
+  protected compartilhar(oConteudo = false): void {
+    clearInterval(this.relogioDaContagem);
+    this.contagem.set(0);
+    const player = this.player();
+    if (player && this.tocando()) this.esperarOCompartilhar(player);
+    this.compartilhando.set({
+      aula: oConteudo ? null : this.aulaAtual(),
+      segundos: this.fim() ? null : Math.floor(this.tempo()),
+    });
+  }
+
+  private esperarOCompartilhar(player: Player): void {
+    void player.pause().catch(nada);
+    this.depoisDeCompartilhar = () => void player.play().catch(nada);
+  }
+
+  /** A janela fechou: o vídeo segue, menos quando a pessoa foi para outro app. */
+  protected fechouOCompartilhar(saiu: boolean): void {
+    const seguir = this.depoisDeCompartilhar;
+    this.depoisDeCompartilhar = null;
+    this.compartilhando.set(null);
+    if (!saiu) seguir?.();
+  }
+
   /** O "aos 02:14" de uma pergunta: o vídeo vai até ali; no celular, a folha das perguntas sai da frente. */
   protected irAoPonto(segundos: number): void {
     this.buscar(segundos);
@@ -573,9 +647,11 @@ export class PlayerPagina {
     else if (this.podeTelaCheia) void this.host.nativeElement.requestFullscreen().catch(nada);
   }
 
+  /** Um problema com o vídeo: o Suporte abre sabendo qual é a aula e em que minuto. */
   protected relatar(): void {
-    this.relatado.set(true);
-    setTimeout(() => this.relatado.set(false), 3500);
+    void this.router.navigate(['/portal-lider/suporte'], {
+      queryParams: queryDaAula(this.id(), this.aulaAtual()?.id ?? null, this.tempo()),
+    });
   }
 
   /** Voltar: para a página de onde a pessoa veio, ou para os detalhes do título. */
@@ -696,6 +772,8 @@ export class PlayerPagina {
 
   protected tecla(evento: KeyboardEvent): void {
     if (evento.ctrlKey || evento.metaKey || evento.altKey) return;
+    // A janela de compartilhar cuida das teclas dela.
+    if (this.compartilhando()) return;
     // Com um diálogo do fim aberto, o vídeo de trás não responde: só o Esc, que fecha o diálogo.
     if (this.fimCobre() && evento.key !== 'Escape') return;
     const alvo = evento.target as HTMLElement;

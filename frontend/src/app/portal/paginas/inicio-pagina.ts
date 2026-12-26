@@ -48,7 +48,7 @@ const maisVistos = (a: Titulo, b: Titulo) => b.popularidade - a.popularidade;
     } @else {
       <app-portal-a-caminho
         titulo="Os primeiros conteúdos estão a caminho"
-        texto="A Alê Prates e a equipe estão preparando os conteúdos do portal. Quando o primeiro estrear, ele aparece aqui e no sino, lá em cima."
+        texto="O Alê Prates e a equipe estão preparando os conteúdos do portal. Quando o primeiro estrear, ele aparece aqui e no sino, lá em cima."
       />
     }
     <div class="pl-fileiras">

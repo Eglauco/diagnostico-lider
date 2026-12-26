@@ -1,0 +1,217 @@
+:host {
+  display: block;
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0 20px max(24px, env(safe-area-inset-bottom));
+  background: #fff;
+  font-size: 14.5px;
+  line-height: 1.45;
+  scrollbar-color: var(--color-linha) transparent;
+  scrollbar-width: thin;
+}
+.alto {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  display: flex;
+  min-height: 64px;
+  align-items: center;
+  justify-content: space-between;
+  margin-right: -10px;
+  background: #fff;
+}
+.alto h2 {
+  font-size: 17px;
+  font-weight: 700;
+}
+section {
+  padding: 16px 0;
+  border-top: 1px solid var(--color-linha);
+}
+.pessoa {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 0 12px;
+  border-top: 0;
+}
+.alto + .pessoa {
+  padding-top: 2px;
+}
+.pessoa h2 {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.etiquetas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 4px;
+}
+h3 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+  font-size: 14.5px;
+  font-weight: 700;
+}
+.quieto {
+  color: var(--color-abeto-2);
+  font-size: 13.5px;
+}
+.contato {
+  display: grid;
+  gap: 5px;
+  padding-bottom: 14px;
+}
+section .contato {
+  padding-bottom: 0;
+}
+.contato div {
+  display: grid;
+  grid-template-columns: 7.6rem minmax(0, 1fr);
+  align-items: baseline;
+  gap: 10px;
+}
+/* O e-mail e o WhatsApp pegam a linha toda: cortados, não servem para conferir. */
+.contato .inteiro {
+  display: block;
+}
+.contato dt {
+  color: var(--color-abeto-2);
+  font-size: 13.5px;
+}
+.contato dd {
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+.onde {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  margin-top: 4px;
+}
+.onde app-icone {
+  flex: none;
+  margin-top: 1px;
+  color: var(--color-abeto-2);
+}
+.estudo {
+  margin-top: 8px;
+}
+.estudo p:first-child {
+  font-weight: 600;
+}
+.barra {
+  height: 4px;
+  margin-top: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-linha);
+}
+.barra i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--color-abeto);
+}
+.contas {
+  margin-top: 12px;
+}
+.linha {
+  padding: 6px 0;
+}
+.linha a {
+  display: block;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--color-linha);
+  text-underline-offset: 3px;
+}
+.linha a:hover {
+  text-decoration-color: currentColor;
+}
+.linha a:focus-visible {
+  outline: 2px solid var(--color-abeto);
+  outline-offset: 2px;
+}
+.todos {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+}
+.so-equipe {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-abeto-2);
+  font-size: 13px;
+  font-weight: 500;
+}
+textarea {
+  display: block;
+  width: 100%;
+  min-height: 60px;
+  max-height: 14rem;
+  field-sizing: content;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--color-nevoa-2);
+  box-shadow: inset 0 0 0 1px var(--color-linha);
+  caret-color: var(--color-brasa);
+  font-size: 15px;
+  line-height: 1.45;
+  outline: none;
+  resize: vertical;
+}
+textarea::placeholder {
+  color: #5d746d;
+}
+textarea:focus {
+  background: #fff;
+  box-shadow: inset 0 0 0 2px var(--color-abeto);
+}
+.nota {
+  margin-top: 10px;
+  padding: 9px 12px 10px;
+  border-radius: 14px;
+  background: var(--color-plato-suave);
+}
+.nota .quieto {
+  color: #6b4400;
+}
+.escrito {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.falha {
+  margin-top: 8px;
+  color: var(--tom-urgente);
+  font-weight: 600;
+}
+.excluida {
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--color-nevoa);
+}
+.osso {
+  display: block;
+  height: 16px;
+  margin-bottom: 10px;
+  border-radius: 8px;
+  background: var(--color-nevoa);
+}
+.osso.curto {
+  width: 60%;
+}
+@media (pointer: coarse), (width < 56rem) {
+  textarea {
+    font-size: 16px;
+  }
+}

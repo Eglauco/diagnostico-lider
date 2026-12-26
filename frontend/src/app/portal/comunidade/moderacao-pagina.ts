@@ -18,8 +18,9 @@ import { RouterLink } from '@angular/router';
 
 import { dataCompleta, numero } from '../../compartilhado/formatos';
 import { Icone } from '../icone';
+import { fimDaPausa } from '../mensagens/regras-das-mensagens';
 import {
-  AlvoDaDenuncia,
+  AlvoDaModeracao,
   ComunidadeDoPortal,
   ContestacaoDoAutor,
   DecisaoDaModeracao,
@@ -34,7 +35,7 @@ const LIMITE = 1000;
 type Leitura = 'lendo' | 'pronta' | 'nao-existe' | 'falhou';
 
 /** As palavras de cada alvo: "uma conversa sua", "A sua conversa", "ela". */
-const PALAVRAS: Record<AlvoDaDenuncia, { uma: string; a: string; ela: string; texto: string }> = {
+const PALAVRAS: Record<AlvoDaModeracao, { uma: string; a: string; ela: string; texto: string }> = {
   post: {
     uma: 'uma conversa sua',
     a: 'A sua conversa',
@@ -48,7 +49,45 @@ const PALAVRAS: Record<AlvoDaDenuncia, { uma: string; a: string; ela: string; te
     texto: 'O que estava escrito',
   },
   perfil: { uma: 'o seu perfil', a: 'O seu perfil', ela: 'ele', texto: 'O que estava no perfil' },
+  mensagens: { uma: 'as suas mensagens', a: 'As suas mensagens', ela: 'elas', texto: '' },
 };
+
+/**
+ * As mensagens não saem do ar: a pessoa fica um tempo sem poder escrever. O texto delas não se repete aqui. No fim da
+ * pausa, {resto} diz se ela já pode conversar ou se outra decisão ainda vale (e aí o título é o de comOutra).
+ */
+const DAS_MENSAGENS = {
+  restaurado: {
+    titulo: 'As suas mensagens voltaram',
+    comOutra: 'Desfizemos esta decisão',
+    texto: 'Revimos a sua contestação. {resto}',
+    decisao: 'Desfeita depois da contestação',
+  },
+  liberado: {
+    titulo: 'As suas mensagens voltaram',
+    comOutra: 'Esta pausa acabou',
+    texto: 'A equipe encerrou a pausa em {data}. {resto}',
+    decisao: 'Pausa encerrada',
+  },
+  acabou: {
+    titulo: 'A pausa das suas mensagens acabou',
+    comOutra: 'Esta pausa acabou',
+    texto: 'A pausa acabou em {data}. {resto}',
+    decisao: 'Mensagens pausadas',
+  },
+  removido: {
+    titulo: 'Pausamos as suas mensagens',
+    texto:
+      'Alguém da plataforma analisou uma denúncia e viu que mensagens suas não seguem as regras da comunidade. As mensagens denunciadas foram apagadas; o resto das conversas continua com você.',
+    decisao: 'Mensagens pausadas',
+  },
+  /** Sem pausa, não há o que contar: o servidor nem abre a página de uma denúncia em análise ou sem problema. */
+  mantido: {
+    titulo: 'As suas mensagens continuam',
+    texto: 'Você não precisa fazer nada.',
+    decisao: 'Sem mudança',
+  },
+} as const;
 
 /**
  * /portal-lider/comunidade/moderacao/<id>: o que a moderação decidiu sobre algo seu (o aviso do sino leva até aqui). O
@@ -275,10 +314,12 @@ const PALAVRAS: Record<AlvoDaDenuncia, { uma: string; a: string; ela: string; te
                 </div>
               </dl>
 
-              <figure class="trecho">
-                <figcaption>{{ palavras().texto }}</figcaption>
-                <blockquote>{{ d.trecho }}</blockquote>
-              </figure>
+              @if (d.trecho && d.alvo !== 'mensagens') {
+                <figure class="trecho">
+                  <figcaption>{{ palavras().texto }}</figcaption>
+                  <blockquote>{{ d.trecho }}</blockquote>
+                </figure>
+              }
 
               @if (contestacao(); as c) {
                 <section class="secao" aria-labelledby="moderacao-contestacao">
@@ -295,9 +336,14 @@ const PALAVRAS: Record<AlvoDaDenuncia, { uma: string; a: string; ela: string; te
                       <p class="estado" data-tom="bom">
                         <app-icone nome="ok" [tamanho]="18" />
                         <span
-                          >Revimos e você tem razão: {{ palavras().ela }} voltou para a comunidade{{
-                            c.decididaEm ? ' em ' + dataCompleta(c.decididaEm) : ''
-                          }}.</span
+                          >Revimos e você tem razão:
+                          {{
+                            d.alvo !== 'mensagens'
+                              ? palavras().ela + ' voltou para a comunidade'
+                              : outraPausa()
+                                ? 'esta decisão foi desfeita'
+                                : 'as suas mensagens voltaram'
+                          }}{{ c.decididaEm ? ' em ' + dataCompleta(c.decididaEm) : '' }}.</span
                         >
                       </p>
                     }
@@ -312,13 +358,15 @@ const PALAVRAS: Record<AlvoDaDenuncia, { uma: string; a: string; ela: string; te
                       </p>
                     }
                     @default {
-                      <p class="estado" data-tom="espera">
-                        <app-icone nome="relogio" [tamanho]="18" />
-                        <span
-                          >Em revisão. Alguém da plataforma lê a sua contestação em até 24 horas, e
-                          a resposta chega no sino.</span
-                        >
-                      </p>
+                      @if (!d.liberadaEm) {
+                        <p class="estado" data-tom="espera">
+                          <app-icone nome="relogio" [tamanho]="18" />
+                          <span
+                            >Em revisão. Alguém da plataforma lê a sua contestação em até 24 horas,
+                            e a resposta chega no sino.</span
+                          >
+                        </p>
+                      }
                     }
                   }
                 </section>
@@ -376,7 +424,7 @@ const PALAVRAS: Record<AlvoDaDenuncia, { uma: string; a: string; ela: string; te
                     </div>
                   </form>
                 </section>
-              } @else if (removido() && d.contestavelAte) {
+              } @else if (removido() && d.contestavelAte && !d.liberadaEm) {
                 <p class="c-so-leitura leitura-prazo">
                   <app-icone nome="relogio" [tamanho]="18" /> O prazo para contestar terminou em
                   {{ dataCompleta(d.contestavelAte) }}.
@@ -384,8 +432,8 @@ const PALAVRAS: Record<AlvoDaDenuncia, { uma: string; a: string; ela: string; te
               }
 
               <p class="c-aviso">
-                <app-icone nome="cadeado" [tamanho]="16" /> Só você vê esta página. Ninguém fica
-                sabendo quem denunciou.
+                <app-icone nome="cadeado" [tamanho]="16" /> Só você vê esta página. Não contamos a
+                ninguém quem denunciou.
               </p>
             </article>
           }
@@ -435,12 +483,34 @@ export class ModeracaoPagina {
     const d = this.decisao();
     return d?.motivoNome || motivoDe(d?.motivo)?.rotulo || 'Outro motivo';
   });
+  /** Quando a pausa das mensagens acabou: a equipe liberou antes, ou o prazo passou (nula: ainda vale, ou não houve). */
+  private readonly fimDela = computed(() => {
+    const d = this.decisao();
+    if (d?.liberadaEm) return d.liberadaEm;
+    return d?.pausadaAte && Date.parse(d.pausadaAte) <= this.agora() ? d.pausadaAte : null;
+  });
+  /** Até quando outra decisão ainda segura as mensagens: "até 30 de dezembro, às 14h" (nula: nenhuma). */
+  protected readonly outraPausa = computed(() => {
+    const ate = this.decisao()?.outraPausaAte;
+    return ate && Date.parse(ate) > this.agora() ? fimDaPausa(ate, this.agora()) : null;
+  });
+  /** A decisão sobre as mensagens, com as palavras dela (nula nos outros alvos). */
+  private readonly dasMensagens = computed(() => {
+    if (this.decisao()?.alvo !== 'mensagens') return null;
+    if (this.restaurado()) return DAS_MENSAGENS.restaurado;
+    if (this.fimDela()) return DAS_MENSAGENS[this.decisao()?.liberadaEm ? 'liberado' : 'acabou'];
+    return this.removido() ? DAS_MENSAGENS.removido : DAS_MENSAGENS.mantido;
+  });
   protected readonly nomeDaDecisao = computed(() => {
+    const m = this.dasMensagens();
+    if (m) return m.decisao;
     if (this.restaurado()) return 'Restaurado depois da contestação';
     if (this.removido()) return 'Removido';
     return this.situacao() === 'mantido' ? 'Mantido' : 'Em revisão';
   });
   protected readonly titulo = computed(() => {
+    const m = this.dasMensagens();
+    if (m) return this.outraPausa() && 'comOutra' in m ? m.comOutra : m.titulo;
     const p = this.palavras();
     if (this.restaurado()) return `${p.a} voltou para a comunidade`;
     if (this.removido()) {
@@ -453,6 +523,19 @@ export class ModeracaoPagina {
       : `${p.a} está em revisão`;
   });
   protected readonly explicacao = computed(() => {
+    const m = this.dasMensagens();
+    const pausa = this.decisao()?.pausadaAte;
+    const outra = this.outraPausa();
+    if (m === DAS_MENSAGENS.removido && pausa) {
+      const alem = outra ? ` Outra decisão vale por mais tempo: ${outra}.` : '';
+      return `${m.texto} A pausa vale ${fimDaPausa(pausa, this.agora())}.${alem}`;
+    }
+    if (m) {
+      const resto = outra
+        ? `Outra decisão ainda vale: as suas mensagens ficam pausadas ${outra}.`
+        : 'Você já pode conversar de novo.';
+      return m.texto.replace('{data}', dataCompleta(this.fimDela())).replace('{resto}', resto);
+    }
     const p = this.palavras();
     if (this.restaurado())
       return `Revimos a sua contestação e ${p.ela} aparece de novo para todos.`;
@@ -466,7 +549,7 @@ export class ModeracaoPagina {
   /** Removido, sem contestação e dentro do prazo (24 horas depois da decisão). */
   protected readonly podeContestar = computed(() => {
     const d = this.decisao();
-    if (!d || !this.removido() || d.contestacao || !d.contestavelAte) return false;
+    if (!d || !this.removido() || d.contestacao || !d.contestavelAte || d.liberadaEm) return false;
     const ate = Date.parse(d.contestavelAte);
     return Number.isFinite(ate) && ate > this.agora();
   });

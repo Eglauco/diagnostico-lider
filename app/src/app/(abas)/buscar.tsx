@@ -10,15 +10,19 @@ import {
   buscar,
   buscarAulas,
   buscarMateriais,
+  buscarMentores,
   emAlta,
   formatoDo,
   fotoDaAula,
+  iniciais,
   rotuloDaAula,
   tamanhoDoArquivo,
   temasDe,
 } from '@/dominio/catalogo';
 import { fonteDaImagem } from '@/dominio/imagens';
+import { rotaDaPaginaDoMentor } from '@/dominio/mentores';
 import { atenderFocoDaBusca, useToqueNaAbaAtual } from '@/ui/abas';
+import { Avatar } from '@/ui/avatar';
 import { BotaoDeIcone, Chip, Falha, Texto, Toque } from '@/ui/base';
 import { NomeDaFileira } from '@/ui/fileira';
 import { Grade } from '@/ui/grade';
@@ -29,13 +33,13 @@ import { cor, esp, fonte, MARGEM, raio } from '@/ui/tema';
 
 /**
  * A busca, como nos apps de vídeo: a aba abre com o teclado de pé e o campo no alto; sem nada digitado, os temas numa
- * linha e as sugestões (os mais vistos); digitando, os conteúdos em grade, as aulas e os materiais de apoio que têm as
+ * linha e as sugestões (os mais vistos); digitando, os mentores, os conteúdos em grade, as aulas e os materiais de apoio que têm as
  * palavras (as mesmas regras do site).
  */
 export default function Buscar() {
   const margens = useSafeAreaInsets();
   const espacoDaBarra = useEspacoDaBarra();
-  const { titulos, disponiveis, top10, isError, error, refetch } = useCatalogo();
+  const { catalogo, titulos, disponiveis, top10, isError, error, refetch } = useCatalogo();
   const [termo, setTermo] = useState('');
   const [focado, setFocado] = useState(false);
   const adiado = useDeferredValue(termo.trim());
@@ -64,12 +68,13 @@ export default function Buscar() {
     () =>
       adiado
         ? {
+            mentores: buscarMentores(adiado, catalogo?.mentores ?? []).slice(0, 6),
             titulos: buscar(adiado, titulos),
             aulas: buscarAulas(adiado, titulos).slice(0, 12),
             materiais: buscarMateriais(adiado, titulos).slice(0, 12),
           }
         : null,
-    [adiado, titulos],
+    [adiado, titulos, catalogo],
   );
   const sugeridos = useMemo(() => emAlta(disponiveis, 12), [disponiveis]);
   const temas = useMemo(() => temasDe(disponiveis), [disponiveis]);
@@ -151,7 +156,7 @@ export default function Buscar() {
               </View>
             </View>
           </>
-        ) : achados.titulos.length + achados.aulas.length + achados.materiais.length === 0 ? (
+        ) : achados.mentores.length + achados.titulos.length + achados.aulas.length + achados.materiais.length === 0 ? (
           <View style={[estilos.secao, { paddingTop: esp.xl, alignItems: 'center', gap: esp.sm }]}>
             <Texto variante="subtitulo" style={{ textAlign: 'center' }}>
               Nada com “{adiado}”
@@ -160,6 +165,35 @@ export default function Buscar() {
           </View>
         ) : (
           <>
+            {achados.mentores.length ? (
+              <View style={estilos.secao}>
+                <Texto variante="fileira" accessibilityRole="header">
+                  {achados.mentores.length === 1 ? 'Mentor' : 'Mentores'}
+                </Texto>
+                {achados.mentores.map((m) => (
+                  <Toque
+                    key={m.id}
+                    accessibilityRole="link"
+                    accessibilityHint="Abre a página do mentor"
+                    onPress={() => router.push(rotaDaPaginaDoMentor(m.id))}
+                    style={estilos.aula}
+                  >
+                    <Avatar foto={m.foto} inicial={iniciais(m.nome)} tamanho={56} fundo={cor.abeto} />
+                    <View style={{ flex: 1, gap: 2 }}>
+                      <Text style={estilos.nome} numberOfLines={1}>
+                        {m.nome}
+                      </Text>
+                      {m.especialidade ? (
+                        <Texto variante="legenda" numberOfLines={2}>
+                          {m.especialidade}
+                        </Texto>
+                      ) : null}
+                    </View>
+                    <Icone nome="direita" tamanho={18} cor={cor.texto3} />
+                  </Toque>
+                ))}
+              </View>
+            ) : null}
             {achados.titulos.length ? (
               <View style={{ gap: esp.xs }}>
                 <View style={{ flexDirection: 'row', paddingHorizontal: MARGEM }}>

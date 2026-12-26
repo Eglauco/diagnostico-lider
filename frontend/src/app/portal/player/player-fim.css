@@ -74,12 +74,38 @@
 .pl-fim-secundario:hover {
   background: rgba(128, 130, 138, 0.62);
 }
+/* Compartilhar: um convite discreto, embaixo do que importa ali. */
+.pl-fim-compartilhar {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 8px;
+  min-height: 48px;
+  margin: 0 0 -10px -10px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: rgba(255, 255, 255, 0.84);
+  font: 600 15px/1.2 var(--pl-fonte);
+  cursor: pointer;
+}
+.pl-fim-compartilhar:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
 .pl-fim-principal:focus-visible,
 .pl-fim-secundario:focus-visible,
+.pl-fim-compartilhar:focus-visible,
 .pl-fim-fechar:focus-visible,
 .pl-fim-marcar:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 2px;
+}
+
+/* Com o cartão do meio aberto, o recado ("Conteúdo enviado para Renata.") desce até o pé da tela e não cobre os botões. */
+.pl-fim-fundo ~ app-recado-das-mensagens {
+  --m-recado-em: 14px;
 }
 
 /* O cartão do meio, sobre o vídeo escurecido (rola se a tela for baixa, como o celular deitado). */
@@ -167,6 +193,10 @@
 }
 .pl-fim-conclusao .pl-fim-botoes {
   justify-content: center;
+}
+.pl-fim-conclusao .pl-fim-compartilhar {
+  justify-self: center;
+  margin-left: 0;
 }
 .pl-fim-curva {
   width: 88px;

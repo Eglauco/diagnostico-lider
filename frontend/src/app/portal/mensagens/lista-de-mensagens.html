@@ -1,0 +1,182 @@
+<header class="topo">
+  <h1>Mensagens</h1>
+  <a
+    class="m-icone"
+    routerLink="/portal-lider/mensagens/ajustes"
+    aria-label="Ajustes das mensagens"
+    title="Ajustes"
+  >
+    <app-icone nome="engrenagem" [tamanho]="23" [espessura]="1.7" />
+  </a>
+  @if (mensagens.podeComecar()) {
+    <a
+      class="m-icone"
+      routerLink="/portal-lider/mensagens/nova"
+      aria-label="Nova mensagem"
+      title="Nova mensagem"
+    >
+      <app-icone nome="nova-mensagem" [tamanho]="23" [espessura]="1.7" />
+    </a>
+  }
+</header>
+
+<div class="busca" role="search">
+  <app-icone nome="busca" [tamanho]="20" [espessura]="1.8" />
+  <input
+    #campo
+    type="search"
+    placeholder="Buscar pessoas e mensagens"
+    aria-label="Buscar pessoas e mensagens"
+    enterkeyhint="search"
+    autocomplete="off"
+    spellcheck="false"
+    maxlength="80"
+    [value]="termo()"
+    (input)="digitou(campo.value)"
+    (keydown.escape)="digitou('')"
+  />
+  @if (termo()) {
+    <button type="button" class="limpar" aria-label="Limpar a busca" (click)="limparBusca(campo)">
+      <app-icone nome="fechar" [tamanho]="18" />
+    </button>
+  }
+</div>
+
+@if (termo().trim().length >= 2) {
+  <div class="rolagem">
+    <app-resultado-da-busca [q]="buscado()" />
+  </div>
+} @else if (!mensagens.carregada()) {
+  <div class="rolagem">
+    @if (mensagens.erro(); as erro) {
+      <div class="c-erro lado" role="alert">
+        <p><app-icone nome="alerta" [tamanho]="20" /> {{ erro }}</p>
+        <button type="button" class="m-botao m-cinza" (click)="mensagens.carregar(true)">
+          Tentar de novo
+        </button>
+      </div>
+    } @else {
+      <p class="sr-only" role="status">Abrindo as suas mensagens…</p>
+      @for (n of [1, 2, 3, 4, 5, 6]; track n) {
+        <div class="esboco" aria-hidden="true">
+          <span class="c-esqueleto bola"></span>
+          <span><span class="c-esqueleto"></span><span class="c-esqueleto curto"></span></span>
+        </div>
+      }
+    }
+  </div>
+} @else {
+  @if (filtro() === 'arquivadas') {
+    <div class="nas-arquivadas">
+      <button
+        #saida
+        type="button"
+        class="m-icone"
+        aria-label="Voltar para todas"
+        (click)="filtrar('todas')"
+      >
+        <app-icone nome="voltar" [tamanho]="22" [espessura]="1.8" />
+      </button>
+      <h2>Arquivadas</h2>
+    </div>
+  } @else if (mensagens.conversas().length) {
+    <div class="filtros" role="group" aria-label="Filtrar as conversas">
+      @for (f of filtros(); track f.id) {
+        <button type="button" [attr.aria-pressed]="filtro() === f.id" (click)="filtrar(f.id)">
+          {{ f.nome }}
+          @if (f.quantas) {
+            <span><span aria-hidden="true">·</span> {{ numero(f.quantas) }}</span>
+          }
+        </button>
+      }
+    </div>
+  }
+
+  <div class="rolagem">
+    <app-atalho-do-suporte class="lado" [atras]="atras()" />
+    <app-avisos-do-estado class="lado" [naLista]="true" />
+
+    @if (hoje(); as h) {
+      <app-e-hoje class="lado" [hoje]="h" />
+    }
+
+    @if (mensagens.pedidos().length && filtro() !== 'arquivadas') {
+      <a
+        class="pedidos"
+        [class.aberta]="pedidoAberto()"
+        [attr.aria-current]="pedidoAberto() ? 'page' : null"
+        [routerLink]="linkDosPedidos()"
+      >
+        <span class="dois" aria-hidden="true">
+          @for (p of mensagens.pedidos().slice(0, 2); track p.codigo) {
+            <app-avatar-da-comunidade
+              [nome]="p.nome"
+              [cor]="p.pessoa?.cor ?? '#4a4d55'"
+              [foto]="p.pessoa?.foto ?? null"
+              [foco]="p.pessoa?.foco ?? null"
+              [tamanho]="mensagens.pedidos().length === 1 ? 42 : 30"
+            />
+          }
+        </span>
+        <span class="textos">
+          <b>{{
+            mensagens.pedidos().length === 1 ? 'Pedido de conversa' : 'Pedidos de conversa'
+          }}</b>
+          <span>{{ quemPediu() }}</span>
+        </span>
+        @if (quandoOPedido(); as q) {
+          <span class="sr-only">, {{ q }}</span>
+        }
+        <span class="m-numero">{{ numero(mensagens.pedidos().length) }}</span>
+      </a>
+    }
+
+    <ul class="conversas" (focusin)="focou($event)">
+      @for (i of naLista(); track i.codigo) {
+        <li [attr.data-codigo]="i.codigo">
+          <app-linha-da-conversa [item]="i" [digitando]="mensagens.digitando().has(i.codigo)" />
+        </li>
+      }
+    </ul>
+
+    @if (semConversas()) {
+      @if (!mensagens.podeComecar()) {
+        <!-- Só o aviso (no alto) diz o que falta: convidar para escrever, aqui, não faria sentido. -->
+      } @else if (uma()) {
+        <app-com-quem-falar class="assuntos" />
+      } @else if (!mensagens.pedidos().length) {
+        <div class="vazia">
+          <b>Nenhuma conversa ainda</b>
+          <p>Quando você mandar a primeira mensagem, ela aparece aqui.</p>
+        </div>
+      }
+    } @else if (!naLista().length && filtro() !== 'todas') {
+      <p class="vazia">
+        @switch (filtro()) {
+          @case ('nao-lidas') {
+            Você já leu tudo.
+          }
+          @case ('combinados') {
+            Nenhum combinado aberto. Numa conversa, use o + e escolha “Um combinado”.
+          }
+          @default {
+            Nenhuma conversa arquivada.
+          }
+        }
+      </p>
+    }
+
+    @if (filtro() === 'todas' && arquivadas().length) {
+      <button #entrada type="button" class="arquivadas" (click)="filtrar('arquivadas')">
+        <app-icone nome="arquivar" [tamanho]="22" [espessura]="1.7" />
+        <span>Arquivadas</span>
+        @if (novasNasArquivadas(); as n) {
+          <span class="m-numero"
+            >{{ numero(n) }}<span class="sr-only"> com mensagem nova</span></span
+          >
+        }
+        <span class="quantas">{{ numero(arquivadas().length) }}</span>
+      </button>
+    }
+  </div>
+}

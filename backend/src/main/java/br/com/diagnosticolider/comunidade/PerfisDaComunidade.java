@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import br.com.diagnosticolider.compartilhado.Datas;
+import br.com.diagnosticolider.compartilhado.PalavrasOfensivas;
 import br.com.diagnosticolider.comunidade.ComunidadeDtos.Bloqueado;
 import br.com.diagnosticolider.comunidade.ComunidadeDtos.Cargo;
 import br.com.diagnosticolider.comunidade.ComunidadeDtos.Certificado;
@@ -100,7 +101,16 @@ class PerfisDaComunidade {
 		if (sobre.length() > RegrasDaComunidade.SOBRE) {
 			throw ErrosDaComunidade.invalido("O “Sobre” pode ter até 1.000 caracteres.", "sobre");
 		}
+		if (PalavrasOfensivas.pesada(linha)) {
+			throw ErrosDaComunidade.invalido(ErrosDaComunidade.SEM_OFENSA, "linha");
+		}
+		if (PalavrasOfensivas.pesada(sobre)) {
+			throw ErrosDaComunidade.invalido(ErrosDaComunidade.SEM_OFENSA, "sobre");
+		}
 		List<String> temas = temas(pedido.temas());
+		if (temas.stream().anyMatch(PalavrasOfensivas::pesada)) {
+			throw ErrosDaComunidade.invalido(ErrosDaComunidade.SEM_OFENSA, "temas");
+		}
 		List<Cargo> trajetoria = trajetoria(pedido.trajetoria(), LocalDate.ofInstant(entrada.agora(), Datas.FUSO).getYear());
 		String momento = pedido.momento() == null || pedido.momento().isBlank() ? null : pedido.momento().strip();
 		if (momento != null && !RegrasDaComunidade.MOMENTOS.contains(momento)) {
@@ -119,11 +129,23 @@ class PerfisDaComunidade {
 	@Transactional
 	public PerfilDoLider perfil(PortalService.Pessoa pessoa, String comunidade, String codigo) {
 		Contexto c = entrada.paraLer(pessoa, comunidade);
-		MembroDaComunidade alvo = visivel(c, codigo)
+		return membros.findByCodigo(codigo == null ? "" : codigo.strip())
+			.flatMap(alvo -> perfil(c, alvo))
 			.orElseThrow(() -> ErrosDaComunidade.naoEncontrado(ErrosDaComunidade.LIDER_NAO_ENCONTRADO));
+	}
+
+	/** O perfil de uma conta (a página do mentor mostra o dele). Vazio: ela não entrou na comunidade ou quem lê não a vê. */
+	Optional<PerfilDoLider> daConta(Contexto c, long conta) {
+		return membros.findById(conta).flatMap(alvo -> perfil(c, alvo));
+	}
+
+	private Optional<PerfilDoLider> perfil(Contexto c, MembroDaComunidade alvo) {
+		if (!visivel(c, alvo)) {
+			return Optional.empty();
+		}
 		Membro membro = cartoes.mapaDeMembros(List.of(alvo.getContaId())).get(alvo.getContaId());
 		if (membro == null) {
-			throw ErrosDaComunidade.naoEncontrado(ErrosDaComunidade.LIDER_NAO_ENCONTRADO);
+			return Optional.empty();
 		}
 		boolean eu = alvo.getContaId().equals(c.contaId());
 		List<Certificado> lista = eu || alvo.isMostrarCertificados()
@@ -131,8 +153,8 @@ class PerfisDaComunidade {
 				: null;
 		List<PostResumo> conversas = cartoes.resumos(
 				consultas.doAutor(c.comunidade(), alvo.getContaId(), c.contaId(), RegrasDaComunidade.NO_PERFIL), c);
-		return new PerfilDoLider(membro, alvo.desde(), alvo.getSobre(), JsonDoPerfil.temas(alvo.getTemas()),
-				JsonDoPerfil.trajetoria(alvo.getTrajetoria()), lista, conversas, respostasDoPerfil(c, alvo));
+		return Optional.of(new PerfilDoLider(membro, alvo.desde(), alvo.getSobre(), JsonDoPerfil.temas(alvo.getTemas()),
+				JsonDoPerfil.trajetoria(alvo.getTrajetoria()), lista, conversas, respostasDoPerfil(c, alvo)));
 	}
 
 	/** Alguns líderes da comunidade ao acaso, que aceitaram os combinados, sem você. */
@@ -153,7 +175,7 @@ class PerfisDaComunidade {
 		if (alvo == null) {
 			return Optional.empty();
 		}
-		if (!pessoa.equipe()) {
+		if (!pessoa.equipe() || pessoa.mentor()) {
 			Contexto c = entrada.paraLer(pessoa, null);
 			if (!podeVer(c, alvo)) {
 				return Optional.empty();
@@ -253,15 +275,13 @@ class PerfisDaComunidade {
 	}
 
 	/**
-	 * O líder do código, se quem lê pode vê-lo: mesma comunidade e já aceitou os combinados (ou é você), o perfil não
+	 * Quem lê pode ver este líder: mesma comunidade e já aceitou os combinados (ou é você), o perfil não
 	 * está escondido de todos, quem lê não o denunciou e nenhum dos dois bloqueou o outro.
 	 */
-	private Optional<MembroDaComunidade> visivel(Contexto c, String codigo) {
-		return membros.findByCodigo(codigo == null ? "" : codigo.strip())
-			.filter(m -> podeVer(c, m))
-			.filter(m -> m.getContaId().equals(c.contaId())
-					|| (m.visivel() && !consultas.ocultoPara(c.contaId(), CartoesDaComunidade.PERFIL, m.getContaId())
-							&& !consultas.bloqueio(c.contaId(), m.getContaId())));
+	private boolean visivel(Contexto c, MembroDaComunidade m) {
+		return podeVer(c, m) && (m.getContaId().equals(c.contaId())
+				|| (m.visivel() && !consultas.ocultoPara(c.contaId(), CartoesDaComunidade.PERFIL, m.getContaId())
+						&& !consultas.bloqueio(c.contaId(), m.getContaId())));
 	}
 
 	private static boolean podeVer(Contexto c, MembroDaComunidade m) {

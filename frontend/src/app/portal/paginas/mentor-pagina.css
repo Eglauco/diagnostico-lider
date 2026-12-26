@@ -1,6 +1,8 @@
-/* A página de um mentor: a capa do topo e os conteúdos (a imagem fica em mentor-midia; o "Sobre", em
-   mentor-sobre.css). */
+/* A página de um mentor: a capa do topo e os avisos (a imagem fica em mentor-midia; o "Sobre", em mentor-sobre.css; as
+   outras partes, cada uma no seu componente). */
 :host {
+  /* Onde uma parte para ao rolar até ela: embaixo do cabeçalho (76 px) e do índice (65 px). */
+  --mp-topo: 160px;
   display: block;
 }
 
@@ -49,12 +51,13 @@
   gap: 6px;
   height: 48px;
   padding: 0 18px 0 12px;
+  border: 0;
   border-radius: 999px;
   background: rgb(20 21 23 / 0.55);
   color: #fff;
-  font-size: 15px;
-  font-weight: 600;
+  font: 600 15px/1 var(--pl-fonte);
   text-decoration: none;
+  cursor: pointer;
   backdrop-filter: blur(10px);
   transition: background-color 150ms;
 }
@@ -74,17 +77,23 @@
     transform: translateY(14px);
   }
 }
-.pl-capa-selo {
+/* O selo "Mentor", quantos conteúdos e, no computador, que ele responde as dúvidas. */
+.pl-capa-linha {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 12px;
   margin: 0 0 14px;
-  color: var(--pl-destaque);
-  font-size: 12.5px;
-  font-weight: 700;
-  letter-spacing: 2.4px;
-  text-transform: uppercase;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
   text-shadow: 0 1px 8px rgb(0 0 0 / 0.5);
+}
+.pl-capa-linha app-selo-do-mentor {
+  margin-left: 0;
+  padding: 5px 10px;
+  background: rgb(19 58 36 / 0.86);
+  color: #5be08f;
+  text-shadow: none;
 }
 .pl-capa-nome {
   max-width: 10ch;
@@ -129,23 +138,112 @@
 .pl-capa-frase p::after {
   content: '”';
 }
-/* O vão entre o botão do conteúdo e o "Sobre" fica dentro da vaga do botão (mentor-trailers.css). */
 .pl-botoes {
   display: flex;
-  flex-wrap: wrap;
-  row-gap: 12px;
+  gap: 12px;
 }
 .pl-botoes .pl-botao {
   height: 56px;
 }
+.pl-botao-perguntar {
+  flex: none;
+  animation: pl-aparece 260ms ease-out;
+}
+@keyframes pl-aparece {
+  from {
+    opacity: 0;
+  }
+}
 
-/* ---------------------------------------------------------------- os conteúdos */
-.pl-mentor-grupo .pl-secao-titulo {
-  margin-top: 40px;
+/* Os controles do canto de cima: a pausa e o som dos trailers e o menu ⋯. */
+.pl-capa-controles {
+  position: absolute;
+  top: 18px;
+  right: 20px;
+  display: flex;
+  gap: 8px;
+}
+.pl-capa-botao {
+  width: 48px;
+  height: 48px;
+  border-width: 1px;
+  backdrop-filter: blur(10px);
+}
+.pl-menu-do-mentor {
+  position: relative;
+}
+.pl-menu-painel {
+  position: absolute;
+  top: 54px;
+  right: 0;
+  z-index: 5;
+  min-width: 240px;
+  padding: 6px;
+  border-radius: 12px;
+  background: #2a2c31;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 0.5);
+}
+.pl-menu-painel a,
+.pl-menu-painel button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #fff;
+  font: 500 15px/1.2 var(--pl-fonte);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.pl-menu-painel a:hover,
+.pl-menu-painel button:hover {
+  background: rgb(255 255 255 / 0.08);
+}
+
+/* ---------------------------------------------------------------- os avisos */
+/* A página é a sua, você denunciou o perfil, ou as dúvidas e a comunidade não abriram. */
+.pl-sua-pagina {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 24px var(--pl-margem) 0;
+  padding: 14px 18px;
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 1px var(--pl-linha);
+  color: var(--pl-texto-2);
+  font-size: 15px;
+  line-height: 1.45;
+}
+.pl-sua-pagina app-icone {
+  flex: none;
+}
+.pl-sua-pagina button {
+  flex: none;
+  min-height: 48px;
+  margin: -6px 0 -6px auto;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--pl-botao-cinza);
+  color: #fff;
+  font: 600 15px/1 var(--pl-fonte);
+  cursor: pointer;
 }
 
 /* ---------------------------------------------------------------- celular */
 @media (max-width: 799px) {
+  /* O índice toma o lugar do cabeçalho (65 px). */
+  :host {
+    --mp-topo: 84px;
+  }
+  .pl-so-largo {
+    display: none;
+  }
   .pl-capa {
     height: min(84dvh, 680px);
     margin-top: 8px;
@@ -153,7 +251,12 @@
   }
   .pl-veu,
   .montada .pl-veu {
-    background: linear-gradient(to top, rgb(0 0 0 / 0.92) 0%, rgb(0 0 0 / 0.6) 40%, rgb(0 0 0 / 0) 68%);
+    background: linear-gradient(
+      to top,
+      rgb(0 0 0 / 0.92) 0%,
+      rgb(0 0 0 / 0.6) 40%,
+      rgb(0 0 0 / 0) 68%
+    );
   }
   .pl-voltar {
     top: 12px;
@@ -170,7 +273,12 @@
     position: absolute;
     inset: -72px 0 0;
     z-index: -1;
-    background: linear-gradient(to top, rgb(0 0 0 / 0.5), rgb(0 0 0 / 0.5) calc(100% - 72px), rgb(0 0 0 / 0));
+    background: linear-gradient(
+      to top,
+      rgb(0 0 0 / 0.5),
+      rgb(0 0 0 / 0.5) calc(100% - 72px),
+      rgb(0 0 0 / 0)
+    );
   }
   .pl-capa-nome {
     margin-bottom: 12px;
@@ -190,19 +298,41 @@
   .pl-capa-frase p {
     font-size: 16px;
   }
-  /* Os botões enchem a linha: um embaixo do outro no celular estreito, lado a lado se couberem. */
+  .pl-capa-linha {
+    margin-bottom: 10px;
+  }
+  .pl-capa-controles {
+    top: 12px;
+    right: 12px;
+  }
+  .pl-sua-pagina {
+    flex-wrap: wrap;
+    padding: 14px 16px;
+  }
+  .pl-sua-pagina span {
+    flex: 1 1 0;
+  }
+  .pl-sua-pagina button {
+    flex: 1 1 100%;
+    margin: 0;
+  }
+  /* Assistir e Perguntar dividem a linha; o nome do conteúdo quebra em duas em vez de ser cortado. */
   .pl-botoes {
-    row-gap: 0;
+    gap: 8px;
   }
   .pl-botoes .pl-botao {
-    height: 48px;
-    flex: 1 1 auto;
-    justify-content: center;
+    height: auto;
+    min-height: 56px;
+  }
+  .pl-botao-perguntar {
+    padding: 0 20px;
+    font-size: 16px;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pl-capa-texto {
+  .pl-capa-texto,
+  .pl-botao-perguntar {
     animation: none;
   }
 }

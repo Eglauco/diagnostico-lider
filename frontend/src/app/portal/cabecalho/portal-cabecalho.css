@@ -60,6 +60,39 @@
   font-weight: 600;
 }
 
+/* As perguntas que esperam o mentor, ao lado de "Perguntas" (e do "Navegar", quando o menu está fechado). */
+.pl-quantas {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  margin-left: 4px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--pl-destaque);
+  color: var(--pl-sobre-destaque);
+  font: 800 11.5px/1 var(--pl-fonte);
+}
+/* No "Navegar", o número fica por cima do canto: não toma o lugar do sino e do avatar no celular. */
+.pl-navegar-botao .pl-quantas {
+  position: absolute;
+  top: -7px;
+  right: -9px;
+  min-width: 17px;
+  height: 17px;
+  margin: 0;
+  padding: 0 4px;
+  font-size: 10px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .pl-navegar {
   position: relative;
   display: none;
@@ -99,6 +132,10 @@
 }
 .pl-icone-botao:hover {
   background: rgba(255, 255, 255, 0.14);
+}
+/* Na página das mensagens, a bolha fica cheia e o ícone ganha o fundo do item escolhido no menu. */
+.pl-mensagens.ativo {
+  background: rgba(255, 255, 255, 0.17);
 }
 /* O sino é um link para a página de avisos no celular e o botão do painel no computador. */
 .pl-sino-link {
@@ -330,6 +367,13 @@
   text-align: left;
   cursor: pointer;
 }
+.pl-nao-saiu {
+  margin: 0;
+  padding: 4px 16px 10px;
+  color: #ffb4b4;
+  font-size: 14px;
+  line-height: 1.4;
+}
 
 a:focus-visible,
 button:focus-visible {
@@ -354,22 +398,32 @@ button:focus-visible {
   }
 }
 @media (max-width: 599px) {
-  /* Logo, Navegar e três alvos de 48 px (busca, sino e perfil) cabem em 360 px. */
+  /* O símbolo da marca, Navegar e quatro alvos de 48 px (busca, mensagens, sino e perfil) cabem em 360 px. */
   .pl-cab {
     gap: 8px;
     height: 64px;
   }
-  .pl-logo img {
-    height: 28px;
-  }
-  /* O logo menor continua com alvo de toque de 48 px de altura. */
+  /* Só o símbolo do logo (o quadrado do começo da imagem), com alvo de toque de 48 px. */
   .pl-logo {
-    display: flex;
-    align-items: center;
-    min-height: 48px;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    margin: 0 -7px;
+  }
+  .pl-logo-corte {
+    display: block;
+    width: 34px;
+    overflow: hidden;
+  }
+  .pl-logo img {
+    max-width: none;
   }
   .pl-navegar-botao {
     min-height: 48px;
+  }
+  .pl-navegar-botao .pl-quantas {
+    top: 3px;
   }
   .pl-acoes {
     gap: 0;
@@ -381,6 +435,14 @@ button:focus-visible {
   .pl-busca .pl-icone-botao {
     width: 46px;
     height: 46px;
+  }
+  /* Fechada, sem a borda: o botão da lupa tem os 48 px inteiros de toque. */
+  .pl-busca:not(.aberta) {
+    border: 0;
+  }
+  .pl-busca:not(.aberta) .pl-icone-botao {
+    width: 48px;
+    height: 48px;
   }
   /* O alvo do perfil passa um pouco da margem; o avatar fica alinhado com ela. */
   .pl-avatar-botao {
@@ -399,10 +461,15 @@ button:focus-visible {
     margin-left: 0;
     background: rgb(11, 12, 13);
   }
-  .pl-sino-link {
+  .pl-sino-link,
+  .pl-mensagens {
     display: grid;
     width: 48px;
     height: 48px;
+  }
+  /* O alvo tem 48 px; o fundo do escolhido fica do tamanho do computador. */
+  .pl-mensagens.ativo {
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.17) 21px, transparent 21.5px);
   }
   .pl-sino-botao {
     display: none;
@@ -435,7 +502,7 @@ button:focus-visible {
   }
 }
 @media (max-width: 374px) {
-  .pl-logo img {
-    height: 25px;
+  .pl-cab {
+    gap: 4px;
   }
 }

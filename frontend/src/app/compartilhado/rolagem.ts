@@ -1,5 +1,5 @@
-import { ViewportScroller } from '@angular/common';
-import { DOCUMENT, inject } from '@angular/core';
+import { isPlatformBrowser, ViewportScroller } from '@angular/common';
+import { DOCUMENT, inject, PLATFORM_ID } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, Scroll } from '@angular/router';
 import { filter } from 'rxjs';
@@ -11,29 +11,57 @@ import { filter } from 'rxjs';
  */
 export const MANTER_ROLAGEM = { manterRolagem: true } as const;
 
+/** Numa fileira que rola para o lado (abas, períodos), deixa o item escolhido inteiro na tela. */
+export function mostrarNaFileira(fileira: HTMLElement, item: HTMLElement | null): void {
+  if (item) fileira.scrollLeft = item.offsetLeft - (fileira.clientWidth - item.offsetWidth) / 2;
+}
+
+/** A página abriu por um endereço: nem recarregada, nem pelo voltar do navegador. */
+function abriuPorLink(): boolean {
+  const [abertura] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
+  return abertura?.type === 'navigate';
+}
+
 /**
  * A rolagem entre navegações (no lugar do scrollPositionRestoration do roteador, que não tem
  * exceção): tela nova abre no topo, inclusive cada pergunta do questionário; voltar e avançar
  * devolvem a posição de antes; navegação com MANTER_ROLAGEM não rola; com âncora (#id), desce até
- * ela. Chame uma vez, no App.
+ * ela. Recarregar devolve a pessoa ao mesmo lugar nas páginas que saem prontas do build: quem faz
+ * isso é o navegador. Chame uma vez, no App.
  */
 export function cuidarDaRolagem() {
   const router = inject(Router);
   const rolagem = inject(ViewportScroller);
   const documento = inject(DOCUMENT);
   // Só esta função decide: sem isso o navegador também restaura a posição no voltar, por conta própria.
-  rolagem.setHistoryScrollRestoration('manual');
+  // Com a página fora da tela, quem decide é ele: o celular descarta a aba parada e a abre de novo depois.
+  const quemDecide = () =>
+    rolagem.setHistoryScrollRestoration(documento.hidden ? 'auto' : 'manual');
+  if (isPlatformBrowser(inject(PLATFORM_ID))) {
+    documento.addEventListener('visibilitychange', quemDecide);
+    window.addEventListener('pagehide', () => rolagem.setHistoryScrollRestoration('auto'));
+  }
+  let abrindo = true;
   router.events
     .pipe(
       filter((e): e is Scroll => e instanceof Scroll && e.routerEvent instanceof NavigationEnd),
       takeUntilDestroyed(),
     )
     .subscribe((e) => {
+      if (abrindo) {
+        abrindo = false;
+        quemDecide();
+        // A página já chegou no meio: a pessoa recarregou, ou rolou antes de o JavaScript ficar pronto. Quem abriu um link com
+        // âncora desce até ela de novo: a página pode ter mudado de altura desde que o navegador desceu.
+        const jaDesceu = rolagem.getScrollPosition()[1] > 0;
+        if (jaDesceu && !(e.anchor && abriuPorLink())) return;
+      }
       const posicao = e.position;
       if (posicao) {
         // Voltar: a tela ainda está carregando os dados, então a posição é reaplicada quando ela cresce.
         rolagem.scrollToPosition(posicao);
-        for (const espera of [150, 500]) setTimeout(() => rolagem.scrollToPosition(posicao), espera);
+        for (const espera of [150, 500])
+          setTimeout(() => rolagem.scrollToPosition(posicao), espera);
         return;
       }
       const estado = history.state as { manterRolagem?: boolean } | null;

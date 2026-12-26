@@ -1,0 +1,180 @@
+:host {
+  display: block;
+}
+.grande {
+  max-width: 15em;
+  margin: 0;
+  font: 800 clamp(26px, 3.1vw, 38px) / 1.12 var(--pl-fonte-titulo);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.abre {
+  max-width: 38em;
+  margin: 14px 0 0;
+  color: rgba(255, 255, 255, 0.76);
+  font-size: 17px;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+h3 {
+  margin: 26px 0 10px;
+  font: 700 18px/1.25 var(--pl-fonte-titulo);
+  letter-spacing: -0.005em;
+}
+
+.busca {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 48px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.07);
+  color: rgba(255, 255, 255, 0.6);
+}
+.busca:focus-within {
+  background: rgba(255, 255, 255, 0.1);
+  outline: 2px solid rgba(255, 255, 255, 0.85);
+}
+.busca > app-icone {
+  position: absolute;
+  left: 16px;
+  pointer-events: none;
+}
+.busca input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0 14px 0 46px;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: #fff;
+  font: 400 16px/1 var(--pl-fonte);
+  outline: none;
+}
+.busca input::placeholder {
+  color: rgba(255, 255, 255, 0.6);
+}
+.busca input::-webkit-search-cancel-button {
+  display: none;
+}
+.limpar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: #fff;
+  cursor: pointer;
+}
+
+/* A lista achada, logo depois do campo (entre os dois, só a conta para o leitor de tela). */
+.busca + .sr-only + app-pessoas-para-falar {
+  margin-top: 12px;
+}
+
+.temas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 24px 0 18px;
+}
+h3 + .temas {
+  margin-top: 0;
+}
+.temas button {
+  min-height: 44px;
+  padding: 0 18px;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 999px;
+  background: none;
+  color: #fff;
+  font: 600 15px/1.2 var(--pl-fonte);
+  cursor: pointer;
+}
+.temas button:hover {
+  border-color: rgba(255, 255, 255, 0.6);
+}
+.temas button[aria-pressed='true'] {
+  border-color: #fff;
+  background: #fff;
+  color: #0b0b0c;
+}
+.temas .c-esqueleto {
+  height: 44px;
+  border-radius: 999px;
+}
+.lendo {
+  opacity: 0.55;
+  transition: opacity 150ms 200ms;
+}
+.cartoes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(232px, 1fr));
+  gap: 12px;
+}
+.cartao-esboco {
+  height: 210px;
+}
+/* Não dá para começar conversa nenhuma agora: a frase no meio, como no lado vazio da lista. */
+.parada {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
+  min-height: min(56vh, 420px);
+  color: rgba(255, 255, 255, 0.4);
+  text-align: center;
+}
+.parada p {
+  max-width: 24em;
+  margin: 0;
+  color: rgba(255, 255, 255, 0.78);
+  font-size: 16.5px;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+.nada {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 18px 0 0;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 15.5px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.nada:not(.girando) {
+  display: block;
+}
+.nada a {
+  color: #7fe3a7;
+  font-weight: 600;
+}
+.m-nota {
+  margin-top: 26px;
+}
+
+/* No celular, os assuntos numa linha que rola de lado, até a borda da tela. */
+@media (max-width: 599px) {
+  .abre {
+    font-size: 16px;
+  }
+  .temas {
+    flex-wrap: nowrap;
+    margin-right: -20px;
+    margin-left: -20px;
+    padding: 0 20px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .temas button {
+    flex: none;
+    min-height: 48px;
+    white-space: nowrap;
+  }
+}

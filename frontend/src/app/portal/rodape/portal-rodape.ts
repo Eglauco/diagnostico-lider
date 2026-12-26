@@ -9,7 +9,9 @@ const LINKS_FIXOS = [
   { rotulo: 'Minha jornada', link: '/portal-lider/minha-jornada' },
   { rotulo: 'Temas', link: '/portal-lider/temas' },
   { rotulo: 'Mentores', link: '/portal-lider/mentores' },
-  { rotulo: 'Diagnóstico do Líder', link: '/' },
+  { rotulo: 'Suporte', link: '/portal-lider/suporte' },
+  { rotulo: 'Diagnóstico do Líder', link: '/diagnostico' },
+  { rotulo: 'Privacidade e cookies', link: '/privacidade' },
 ];
 
 /** O rodapé: os atalhos do portal, o código do serviço (para o suporte) e a assinatura da marca. */
@@ -34,7 +36,7 @@ const LINKS_FIXOS = [
     .pl-rodape {
       max-width: 1000px;
       margin: 24px auto 0;
-      padding: 40px var(--pl-margem) 48px;
+      padding: 40px var(--pl-margem) calc(48px + var(--pl-embaixo, 0px));
       color: var(--pl-texto-3);
       font-size: 13px;
     }

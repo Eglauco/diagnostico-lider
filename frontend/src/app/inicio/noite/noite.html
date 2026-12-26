@@ -1,0 +1,68 @@
+<section #cena class="cena" data-escuro aria-labelledby="titulo-da-abertura">
+  <div class="preso" #preso>
+    <picture>
+      <source
+        media="(orientation: portrait)"
+        type="image/avif"
+        [srcset]="fotos.emPe"
+        sizes="max(100vw, 57vh)"
+      />
+      <source media="(orientation: portrait)" [srcset]="fotos.emPeAntiga" />
+      <source type="image/avif" [srcset]="fotos.larga" sizes="max(100vw, 179vh)" />
+      <img
+        #foto
+        class="foto"
+        [src]="fotos.largaAntiga"
+        width="1600"
+        height="898"
+        alt="Uma sala de reunião à noite. Na cadeira do presidente, um urso de pelúcia, embaixo de uma luminária. Em cima da mesa, um telefone de brinquedo, um cata-vento e blocos de montar."
+        fetchpriority="high"
+        decoding="async"
+      />
+    </picture>
+    <canvas #fundo class="tela" [class.pronta]="pronta()" aria-hidden="true"></canvas>
+
+    <div class="folha">
+      <h1 id="titulo-da-abertura">
+        <span class="palavras">
+          <span class="lideranca">Liderança</span>&ngsp;<span class="adulta">Adulta</span> </span
+        >&ngsp;
+        <canvas
+          #frente
+          class="tela da-frente"
+          [class.pronta]="pronta()"
+          aria-hidden="true"
+        ></canvas>
+        <span class="respeito">é exigir com respeito.</span>
+      </h1>
+      <p class="sobre">Com Alê Prates, quem lidera aprende isso um pouco toda semana.</p>
+      <div class="convite" [appApareceEm]="0">
+        <a
+          class="botao-primario claro"
+          routerLink="/diagnostico"
+          appAoSair
+          (saiu)="botaoFora.emit($event)"
+        >
+          Fazer meu diagnóstico <span class="seta" aria-hidden="true">→</span>
+        </a>
+        <p>3 perguntas sobre a sua carreira. É&nbsp;grátis.</p>
+      </div>
+    </div>
+
+    @for (f of falas; track $index; let ultima = $last) {
+      <!-- A última frase é o título das três cenas de baixo. -->
+      <p
+        class="fala"
+        [class]="'fala-' + $index"
+        [attr.id]="ultima ? 'titulo-das-cenas' : null"
+        [attr.role]="ultima ? 'heading' : null"
+        [attr.aria-level]="ultima ? 2 : null"
+        #fala
+      >
+        @for (palavra of f.palavras; track $index) {
+          <span [style.--i]="$index">{{ palavra }}</span>&ngsp;
+        }
+      </p>
+    }
+  </div>
+</section>

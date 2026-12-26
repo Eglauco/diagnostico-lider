@@ -6,10 +6,16 @@ import type { NomeDoIcone } from '@/ui/icones';
  * As regras do push no app, sem a biblioteca nem a rede. Os assuntos e os canais do Android são os mesmos do servidor
  * (backend/.../portal/AssuntoDoPush.java): mude os dois juntos. Um canal que não existe no aparelho não mostra nada.
  */
-export type AssuntoDoPush = 'COMUNIDADE' | 'LOJA' | 'ESTUDOS';
+export type AssuntoDoPush = 'COMUNIDADE' | 'LOJA' | 'ESTUDOS' | 'MENTOR' | 'MENSAGENS' | 'SUPORTE';
 
 export interface Assunto {
   id: AssuntoDoPush;
+  /** Só para quem é mentor (os outros não veem o assunto nem o canal). */
+  doMentor?: boolean;
+  /** Só para quem usa as mensagens (a equipe do painel não usa). */
+  dasMensagens?: boolean;
+  /** Aparece por cima da tela do celular: alguém está do outro lado, esperando. */
+  porCima?: boolean;
   /** O canal do Android (nos ajustes do sistema, a pessoa vê o nome e a descrição). */
   canal: string;
   nome: string;
@@ -17,12 +23,37 @@ export interface Assunto {
   icone: NomeDoIcone;
 }
 
-export const ASSUNTOS: Assunto[] = [
+const TODOS: Assunto[] = [
+  {
+    id: 'MENTOR',
+    canal: 'mentor',
+    nome: 'Perguntas das suas aulas',
+    descricao: 'Uma dúvida nova num conteúdo seu e o lembrete das que esperam resposta.',
+    icone: 'aulas',
+    doMentor: true,
+  },
+  {
+    id: 'MENSAGENS',
+    canal: 'mensagens',
+    nome: 'Mensagens',
+    descricao: 'Quem escreveu para você, os pedidos de conversa e o dia dos seus combinados.',
+    icone: 'conversa',
+    dasMensagens: true,
+    porCima: true,
+  },
+  {
+    id: 'SUPORTE',
+    canal: 'suporte',
+    nome: 'Suporte',
+    descricao: 'A sua vez na fila e as respostas da equipe.',
+    icone: 'suporte',
+    porCima: true,
+  },
   {
     id: 'COMUNIDADE',
     canal: 'comunidade',
     nome: 'Comunidade',
-    descricao: 'Respostas às suas conversas e conversas novas no que você segue.',
+    descricao: 'Respostas às suas conversas e às suas perguntas nas aulas, e conversas novas no que você segue.',
     icone: 'comunidade',
   },
   {
@@ -41,10 +72,27 @@ export const ASSUNTOS: Assunto[] = [
   },
 ];
 
+/** Quem está no app, para os assuntos: o das perguntas das aulas é só dos mentores, e o das mensagens, de quem usa. */
+export interface QuemRecebe {
+  mentor: boolean;
+  mensagens: boolean;
+}
+
+export const assuntosDe = (quem: QuemRecebe): Assunto[] =>
+  TODOS.filter((a) => (quem.mentor || !a.doMentor) && (quem.mensagens || !a.dasMensagens));
+
+/** O canal das mensagens e do Suporte das 21h às 8h: aparecem no celular, sem som. Não é um assunto. */
+export const CANAL_DA_NOITE = {
+  canal: 'mensagens-noite',
+  nome: 'Mensagens e Suporte à noite',
+  descricao: 'O que chega das 21h às 8h, sem som.',
+} as const;
+
 // ------------------------------------------------------------------ o convite
 
 /** De onde veio o convite para ativar: o texto fala do que a pessoa acabou de fazer. */
-export type MotivoDoConvite = 'lembrete' | 'comunidade' | 'loja' | 'avisos';
+export type MotivoDoConvite =
+  'lembrete' | 'comunidade' | 'pergunta' | 'mentor' | 'loja' | 'mensagens' | 'suporte' | 'avisos';
 
 export const CONVITES: Record<MotivoDoConvite, { titulo: string; texto: string }> = {
   lembrete: {
@@ -55,13 +103,30 @@ export const CONVITES: Record<MotivoDoConvite, { titulo: string; texto: string }
     titulo: 'Saiba quando responderem',
     texto: 'Quando chegar uma resposta na conversa, avisamos no seu celular, e você continua de onde parou.',
   },
+  pergunta: {
+    titulo: 'Saiba quando a resposta chegar',
+    texto: 'Quando responderem a sua pergunta, avisamos no seu celular, e o toque abre a resposta.',
+  },
+  mentor: {
+    titulo: 'Saiba quando perguntarem',
+    texto: 'Quando um líder tirar uma dúvida numa aula sua, avisamos no seu celular.',
+  },
   loja: {
     titulo: 'Acompanhe o seu pedido',
     texto: 'Quando o pedido andar, avisamos no seu celular.',
   },
+  mensagens: {
+    titulo: 'Saiba quando escreverem para você',
+    texto: 'Quando chegar uma mensagem ou aceitarem o seu pedido, avisamos no seu celular, e o toque abre a conversa.',
+  },
+  suporte: {
+    titulo: 'Saiba quando chegar a sua vez',
+    texto: 'Pode fechar o app: avisamos no seu celular quando a equipe responder, e o toque abre a conversa.',
+  },
   avisos: {
     titulo: 'Receba os avisos no celular',
-    texto: 'Respostas na comunidade, pedidos da Loja, certificados prontos e as estreias que você espera.',
+    texto:
+      'Mensagens, respostas do Suporte e da comunidade, pedidos da Loja, certificados prontos e as estreias que você espera.',
   },
 };
 
@@ -99,13 +164,37 @@ export const registroEmDia = (r: Registro, fuso: string, versao: string, agora: 
 
 // ------------------------------------------------------------------ o toque na notificação
 
-/** O que o servidor manda junto da notificação: o caminho do portal e o número do aviso (o resumo não tem número). */
-export function dadosDaNotificacao(dados: unknown): { url: string | null; aviso: string | null } {
-  const d = (dados && typeof dados === 'object' ? dados : {}) as { url?: unknown; aviso?: unknown };
+/**
+ * O que o servidor manda junto da notificação: o caminho do portal, o número do aviso (o resumo não tem número) e, nas
+ * mensagens entre líderes, com quem é a conversa (essas não passam pelo sino).
+ */
+export function dadosDaNotificacao(dados: unknown): {
+  url: string | null;
+  aviso: string | null;
+  conversa: string | null;
+} {
+  const d = (dados && typeof dados === 'object' ? dados : {}) as { url?: unknown; aviso?: unknown; conversa?: unknown };
   return {
     url: typeof d.url === 'string' && d.url.startsWith('/') ? d.url : null,
     aviso: typeof d.aviso === 'string' && /^\d+$/.test(d.aviso) ? d.aviso : null,
+    conversa: typeof d.conversa === 'string' && d.conversa ? d.conversa : null,
   };
+}
+
+/** A etiqueta que o servidor dá às notificações de uma conversa no Android (backend/.../portal/PushDasConversas.java). */
+const ETIQUETA_DA_CONVERSA = /[?&]tag=conversa-/;
+
+/** A notificação é de uma conversa. Com o app fechado, o Android a mostra sozinho e só a etiqueta conta isso. */
+export const ehDeConversa = (identificador: string, dados: unknown) =>
+  !!dadosDaNotificacao(dados).conversa || ETIQUETA_DA_CONVERSA.test(identificador);
+
+/** O número do atendimento do Suporte de que a notificação fala, pelo link ou pela etiqueta (nulo: ela não é do Suporte). */
+export function doAtendimento(identificador: string, dados: unknown): number | null {
+  const [, id] =
+    /^\/portal-lider\/suporte\/(\d+)/.exec(dadosDaNotificacao(dados).url ?? '') ??
+    /[?&]tag=suporte-(\d+)/.exec(identificador) ??
+    [];
+  return id ? Number(id) : null;
 }
 
 /** O endereço de uma rota como o expo-router mostra ("/post/12"), para saber se a pessoa já está nela. */

@@ -36,9 +36,6 @@
         }
       </p>
       <div class="pl-topo-direita">
-        @if (relatado()) {
-          <p class="pl-relatado" role="status">Obrigado! Vamos verificar este vídeo.</p>
-        }
         <button
           type="button"
           class="pl-botao-player pl-mudo-no-topo"
@@ -47,6 +44,18 @@
         >
           <app-icone [nome]="mudo() ? 'mudo' : 'som'" [tamanho]="30" />
         </button>
+        @if (aulaAtual() && !emBreve()) {
+          <button
+            type="button"
+            class="pl-botao-player pl-compartilhar"
+            (click)="compartilhar()"
+            aria-haspopup="dialog"
+            [attr.aria-label]="rotuloDoCompartilhar()"
+          >
+            <app-icone nome="compartilhar" [tamanho]="28" />
+            <span>Compartilhar</span>
+          </button>
+        }
         <button
           type="button"
           class="pl-botao-player"
@@ -356,6 +365,7 @@
             [titulo]="t"
             [aula]="a"
             [tempo]="tempo()"
+            [pedida]="pergunta()"
             [attr.aria-modal]="perguntasCobrem() ? 'true' : null"
             (irPara)="irAoPonto($event)"
             (fechar)="painel.set(null)"
@@ -431,6 +441,9 @@
             Tentar de novo
           </button>
         }
+        <button type="button" class="pl-fim-secundario" (click)="relatar()">
+          Falar com o Suporte
+        </button>
         <button type="button" class="pl-fim-secundario" (click)="sair()">Voltar</button>
       </div>
     </div>
@@ -469,9 +482,14 @@
                 </button>
               }
             </div>
-            <p id="pl-fim-aviso" class="sr-only">
-              Começa sozinha em 8 segundos. Para continuar nesta aula, escolha Ficar aqui.
-            </p>
+            <button type="button" class="pl-fim-compartilhar" (click)="compartilhar()">
+              <app-icone nome="compartilhar" [tamanho]="20" /> Compartilhar esta aula
+            </button>
+            @if (contagem() > 0) {
+              <p id="pl-fim-aviso" class="sr-only">
+                Começa sozinha em 8 segundos. Para continuar nesta aula, escolha Ficar aqui.
+              </p>
+            }
           </div>
         </div>
       }
@@ -510,6 +528,9 @@
                 {{ proximaAula() ? 'Pular para a próxima aula' : 'Agora não' }}
               </button>
             </div>
+            <button type="button" class="pl-fim-compartilhar" (click)="compartilhar()">
+              <app-icone nome="compartilhar" [tamanho]="20" /> {{ rotuloDoCompartilhar() }}
+            </button>
           </section>
         </div>
       }
@@ -580,10 +601,24 @@
               <a #acaoDoFim class="pl-fim-principal" routerLink="/portal-lider">Voltar ao portal</a>
             }
           </div>
+          <button type="button" class="pl-fim-compartilhar" (click)="compartilhar(true)">
+            <app-icone nome="compartilhar" [tamanho]="20" /> Compartilhar este conteúdo
+          </button>
         </section>
       </div>
     }
   }
+
+  @if (compartilhando(); as c) {
+    <app-janela-de-compartilhar
+      [titulo]="t"
+      [aula]="c.aula"
+      [segundos]="c.segundos"
+      (fechou)="fechouOCompartilhar($event)"
+    />
+  }
+  <app-recado-das-mensagens />
+  <app-barra-do-suporte soQuandoChama />
 } @else if (semCatalogo()) {
   <div class="pl-nao-achou" role="alert">
     <p>Não deu para carregar os conteúdos. Confira a sua conexão e tente de novo.</p>

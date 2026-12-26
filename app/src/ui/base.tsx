@@ -6,6 +6,7 @@ import {
   Pressable,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
   type PressableProps,
   type StyleProp,
@@ -48,10 +49,15 @@ export function Toque({
   );
 }
 
+/** A letra grande, nos ajustes do aparelho: ali o nome de um botão pode ocupar duas linhas, em vez de acabar em "…". */
+export const useLetraGrande = () => useWindowDimensions().fontScale > 1.1;
+
 type TipoDeBotao = 'primario' | 'secundario' | 'destaque' | 'fantasma' | 'perigo';
 
 interface PropsDoBotao {
   rotulo: string;
+  /** O nome para o leitor de tela, quando o rótulo é curto demais sem o que está em volta ("Perguntar a Diego"). */
+  nome?: string;
   aoTocar?: () => void;
   tipo?: TipoDeBotao;
   icone?: NomeDoIcone;
@@ -73,6 +79,7 @@ const CORES_DO_BOTAO: Record<TipoDeBotao, { fundo: string; texto: string; borda?
 
 export function Botao({
   rotulo,
+  nome,
   aoTocar,
   tipo: t = 'primario',
   icone,
@@ -84,10 +91,11 @@ export function Botao({
 }: PropsDoBotao) {
   const c = CORES_DO_BOTAO[t];
   const parado = desligado || carregando;
+  const letraGrande = useLetraGrande();
   return (
     <Toque
       accessibilityRole="button"
-      accessibilityLabel={rotulo}
+      accessibilityLabel={nome ?? rotulo}
       accessibilityHint={dica}
       accessibilityState={{ disabled: !!parado, busy: !!carregando }}
       disabled={parado}
@@ -105,7 +113,10 @@ export function Botao({
       ) : (
         <>
           {icone ? <Icone nome={icone} tamanho={22} cor={c.texto} cheio={icone === 'play'} /> : null}
-          <Text style={[tipo.botao, { color: c.texto }]} numberOfLines={1}>
+          <Text
+            style={[tipo.botao, { color: c.texto }, letraGrande && estilos.nomeGrande]}
+            numberOfLines={letraGrande ? 2 : 1}
+          >
             {rotulo}
           </Text>
         </>
@@ -123,6 +134,7 @@ export function BotaoDeIcone({
   corDoIcone = cor.texto,
   cheio,
   fundo,
+  desligado,
   style,
 }: {
   icone: NomeDoIcone;
@@ -132,12 +144,15 @@ export function BotaoDeIcone({
   corDoIcone?: string;
   cheio?: boolean;
   fundo?: string;
+  desligado?: boolean;
   style?: StyleProp<ViewStyle>;
 }) {
   return (
     <Toque
       accessibilityRole="button"
       accessibilityLabel={rotulo}
+      accessibilityState={desligado ? { disabled: true } : undefined}
+      disabled={desligado}
       onPress={aoTocar}
       hitSlop={8}
       style={[estilos.botaoDeIcone, fundo ? { backgroundColor: fundo } : null, style]}
@@ -263,11 +278,13 @@ const estilos = StyleSheet.create({
     minHeight: ALVO,
     borderRadius: raio.botao,
     paddingHorizontal: esp.lg,
+    paddingVertical: esp.xxs,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: esp.xs,
   },
+  nomeGrande: { flexShrink: 1, textAlign: 'center' },
   cheio: { alignSelf: 'stretch' },
   desligado: { opacity: 0.45 },
   botaoDeIcone: {

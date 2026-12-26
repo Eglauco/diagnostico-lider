@@ -7,6 +7,10 @@
 //   node scripts/dados-de-teste/comunidade-local.mjs ritual   -> respostas e Apoio na Pergunta de segunda.
 //   node scripts/dados-de-teste/comunidade-local.mjs mais     -> a comunidade cheia para apresentar: mais 14 líderes,
 //        três semanas de conversas, Perguntas de segunda anteriores e respostas dos mentores fictícios (veja mais()).
+//   node scripts/dados-de-teste/comunidade-local.mjs mentores -> os mentores fictícios com acesso, publicando e
+//        respondendo na comunidade, e assinando as respostas das aulas (veja mentores()). Precisa do "mais".
+//   node scripts/dados-de-teste/comunidade-local.mjs assinar-respostas -> só a parte das aulas, onde o "mentores" já rodou.
+//   node scripts/dados-de-teste/comunidade-local.mjs apagar-mentores -> desfaz só o "mentores".
 //   node scripts/dados-de-teste/comunidade-local.mjs apagar-mais -> desfaz só o "mais".
 //   node scripts/dados-de-teste/comunidade-local.mjs apagar   -> apaga as contas (e tudo que pende delas), as Perguntas
 //        de segunda e as respostas do mentor criadas depois do criar, e o arquivo de acesso (e o "mais", se rodou).
@@ -366,7 +370,7 @@ async function ritual() {
 // "mais": a comunidade cheia para apresentar. Mais líderes fictícios (cada um com a cópia de um diagnóstico concluído de
 // um líder do "criar", na Construtora Horizonte ou sem empresa), três semanas de conversas, as Perguntas de segunda das
 // duas semanas anteriores e perguntas aos mentores, algumas já respondidas. As respostas são só dos mentores fictícios
-// (nunca da Alê Prates, que é real) e entram direto no banco, sem e-mail. Os líderes do "criar" e o próprio e-mail ficam
+// (nunca do Alê Prates, que é real) e entram direto no banco, sem e-mail. Os líderes do "criar" e o próprio e-mail ficam
 // de fora das reações automáticas da Juliana e da Camila, para você marcar na apresentação.
 const MAIS = join(PASTA, 'comunidade-local-mais.json');
 
@@ -845,6 +849,7 @@ async function mais() {
 
 /** Desfaz o "mais": contas novas (e o que pende delas), cópias dos diagnósticos, rituais anteriores, respostas dos mentores. */
 function apagarMais() {
+  if (existsSync(DOS_MENTORES)) apagarMentores();
   if (!existsSync(MAIS)) throw new Error('Nada a apagar: o "mais" não rodou (ou já foi apagado).');
   const f = JSON.parse(readFileSync(MAIS, 'utf8'));
   const emails = Object.values(NOVOS).map((n) => `'${n.email}'`).join(', ');
@@ -875,7 +880,281 @@ function apagarMais() {
   console.log('o "mais" foi desfeito: contas, cópias dos diagnósticos, rituais anteriores e respostas dos mentores');
 }
 
+// ------------------------------------------------------------------ os mentores na comunidade
+
+// mentores: os mentores fictícios com acesso (V56) publicam, respondem os líderes e respondem a Pergunta de segunda, com o
+// selo e a foto do cadastro. O Alê Prates fica de fora: é real, e ninguém escreve no nome dele. O e-mail das perguntas
+// nasce desligado. Para entrar como um deles, defina uma senha no cadastro do mentor (Conteúdos, Mentores). Cada item leva
+// [dias atrás, hora] no horário de Brasília. Sem a Juliana e a Camila: as respostas aos posts delas ficam no sino, sem ler.
+const DOS_MENTORES = join(PASTA, 'comunidade-local-mentores.json');
+
+const MENTORES = {
+  ferraz: { mentor: 'Juliana Ferraz', email: 'juliana.ferraz@exemplo.com' },
+  beatriz: { mentor: 'Beatriz Nogueira', email: 'beatriz.nogueira@exemplo.com' },
+  moura: { mentor: 'Rafael Moura', email: 'rafael.moura@exemplo.com' },
+  marina: { mentor: 'Marina Castro', email: 'marina.castro@exemplo.com' },
+  diego: { mentor: 'Diego Tavares', email: 'diego.tavares@exemplo.com' },
+  paulo: { mentor: 'Paulo Lima', email: 'paulo.lima@exemplo.com' },
+};
+
+const POSTS_DOS_MENTORES = [
+  { k: 'm-90-dias', de: 'ferraz', em: [7, '10:40'], c: 'primeiros-90-dias', ajudam: ['vanessa', 'gustavo', 'thiago', 'aline', 'sergio'],
+    t: 'Os primeiros 90 dias assustam porque parecem uma prova. Eu prefiro tratar como uma entrevista em que quem pergunta é você:\n\nO que funciona aqui e ninguém valoriza?\nO que todo mundo sabe que está errado e ninguém fala?\nQuem eu preciso conhecer logo?\n\nAnote as respostas e não prometa nada ainda.' },
+  { k: 'm-ex-colegas', de: 'paulo', em: [5, '18:30'], c: 'do-tecnico-ao-gestor', ajudam: ['lucas', 'thiago', 'roberto', 'marcos', 'gustavo', 'eduardo'],
+    t: 'Para quem virou gestor do time em que trabalhava: na primeira semana, três conversas bastam. Com o seu gestor, sobre o que ele espera de você. Com o time, sobre o que muda e o que não muda. E com quem também queria a vaga, em particular. A terceira é a que mais gente pula.' },
+  { k: 'm-silencio', de: 'marina', em: [3, '12:20'], c: 'equipes-que-confiam', ajudam: ['renata', 'bruna', 'claudia', 'fernanda', 'patricia', 'simone', 'vinicius'],
+    t: 'Muita gente contou aqui que o time ficou em silêncio na primeira conversa sobre erros. É assim mesmo. Quase nunca é falta de interesse: as pessoas estão conferindo se é seguro falar. Três coisas ajudam:\n\n1. Comece por um erro seu, de verdade.\n2. Agradeça a quem falou primeiro, mesmo que o assunto seja ruim.\n3. Resolva uma coisa pequena antes da próxima conversa.' },
+  { k: 'm-fim-de-ano', de: 'beatriz', em: [2, '19:15'], c: 'visibilidade-sem-vaidade', ajudam: ['patricia', 'aline', 'leonardo', 'mariana'],
+    t: 'Fim de ano é uma ótima hora para contar o que o seu time fez, e pouca gente conta. Escreva três linhas: o problema que existia, o que o time fez e o que mudou. Mande para o seu gestor com o nome de quem fez. Isso não é se exibir, é dar o crédito a quem merece.' },
+  { k: 'm-uma-frase', de: 'moura', em: [1, '08:10'], c: 'conversas-dificeis', ajudam: ['sergio', 'tatiane', 'eduardo', 'roberto', 'henrique'],
+    t: 'Antes de uma conversa difícil, eu escrevo uma frase: o que eu quero que continue bom entre nós depois dela? Com isso claro, fica mais fácil acertar o tom. Qual conversa você está adiando? Não precisa dizer com quem, só o assunto.' },
+  { k: 'm-ia', de: 'diego', em: [0, '09:05'], c: 'lideranca-na-era-da-ia', ajudam: ['henrique', 'leonardo', 'simone'],
+    t: 'Quero ouvir vocês: qual tarefa da sua semana você já passou para a IA, e qual você não passaria de jeito nenhum?' },
+];
+
+// [conversa, quem, texto, quando, chave da resposta, em qual resposta]. Conversa: uma daqui, ou o começo do texto de outra.
+const RESPOSTAS_COM_MENTORES = [
+  ['m-90-dias', 'vanessa', '“O que todo mundo sabe e ninguém fala” rendeu a melhor conversa que eu tive na loja.', [7, '13:25'], 'a1'],
+  ['m-90-dias', 'ferraz', 'E você não prometeu resolver na hora, Vanessa? Essa é a parte mais difícil.', [7, '15:10'], null, 'a1'],
+  ['m-90-dias', 'vanessa', 'Quase. Falei que ia voltar ao assunto em duas semanas, e voltei.', [7, '17:42'], null, 'a1'],
+  ['m-90-dias', 'gustavo', 'Vou levar as três perguntas para o meu encarregado mais antigo.', [6, '07:35']],
+
+  ['m-ex-colegas', 'lucas', 'A terceira eu pulei. Ainda dá tempo?', [5, '20:05'], 'b1'],
+  ['m-ex-colegas', 'paulo', 'Dá, Lucas. Comece por aí mesmo: “eu devia ter falado com você antes”. Depois pergunte como essa pessoa quer crescer e escute até o fim.', [4, '08:20'], null, 'b1'],
+  ['m-ex-colegas', 'lucas', 'Falei hoje no almoço. Ele agradeceu por eu ter tocado no assunto.', [4, '14:15'], null, 'b1'],
+  ['m-ex-colegas', 'roberto', 'Eu levei meses para ter essa conversa. Quanto antes, melhor.', [4, '18:50']],
+
+  ['m-silencio', 'renata', 'O terceiro ponto foi o que destravou aqui. Consertamos a iluminação da frente 2 e, na semana seguinte, todo mundo falou.', [3, '14:40'], 'c1'],
+  ['m-silencio', 'marina', 'Que exemplo bom, Renata! O time viu que falar muda alguma coisa.', [3, '17:05'], null, 'c1'],
+  ['m-silencio', 'bruna', 'Vou começar pelo meu erro na integração de novembro. Dá um frio na barriga.', [2, '09:30'], 'c2'],
+  ['m-silencio', 'marina', 'Dá mesmo. Conte o que aconteceu e o que você faz diferente hoje. Dois minutos são suficientes.', [2, '12:15'], null, 'c2'],
+  ['m-silencio', 'claudia', 'Salvei para a reunião de janeiro.', [1, '18:20']],
+
+  ['m-fim-de-ano', 'patricia', 'Mandei sobre o contrato de concreto, com o nome da analista logo no começo. O diretor respondeu para ela, com cópia para mim.', [1, '10:50'], 'd1'],
+  ['m-fim-de-ano', 'beatriz', 'É isso, Patrícia! O diretor agora sabe quem ela é e o que ela fez.', [1, '12:30'], null, 'd1'],
+  ['m-fim-de-ano', 'aline', 'E quando o gestor não responde?', [0, '11:40'], 'd2'],
+  ['m-fim-de-ano', 'beatriz', 'Acontece bastante. Leve as mesmas três linhas para a próxima conversa de vocês. O que importa é ele ficar sabendo.', [0, '13:55'], null, 'd2'],
+
+  ['m-uma-frase', 'sergio', 'A do encarregado que trabalha bem, mas não ouve ninguém. Estou adiando desde outubro.', [1, '12:05'], 'e1'],
+  ['m-uma-frase', 'moura', 'Sérgio, diga o que ele faz bem e depois o efeito do resto: “quando você decide sem ouvir o time, a frente precisa refazer o serviço”. Leve uma situação recente, uma só.', [1, '14:30'], null, 'e1'],
+  ['m-uma-frase', 'sergio', 'Vou chamar ele amanhã cedo, antes do café.', [1, '19:10'], null, 'e1'],
+  ['m-uma-frase', 'tatiane', 'A minha era sobre atraso na passagem de plantão. Fiz na semana passada e foi bem mais curta do que eu imaginava.', [1, '20:25']],
+  ['m-uma-frase', 'eduardo', 'Salário. É a que eu mais enrolo.', [0, '07:50'], 'e2'],
+  ['m-uma-frase', 'moura', 'Nessa, o pior é ficar em silêncio. Diga o que você já sabe, o que ainda não sabe e quando vai voltar ao assunto.', [0, '12:10'], null, 'e2'],
+
+  ['m-ia', 'henrique', 'Passei o resumo das reuniões. Não passaria a avaliação do time.', [0, '10:15']],
+  ['m-ia', 'leonardo', 'O primeiro rascunho das propostas já é dela. A conversa com o cliente continua minha.', [0, '12:35']],
+  ['m-ia', 'simone', 'Passei a organização das planilhas. A escala de folgas, não: tem história ali que a IA não conhece.', [0, '15:20'], 'f1'],
+  ['m-ia', 'diego', 'Reparem que os três “não passaria” envolvem pessoas. É um bom critério: a IA ajuda a preparar, e quem decide é você.', [0, '18:45']],
+
+  // Nas conversas dos líderes.
+  ['Meus primeiros 90 dias como coordenadora', 'ferraz', 'Juliana, eu teria procurado menos defeitos e conhecido mais gente: quem decide de verdade e quem todo mundo chama quando algo trava. Para fechar os 90 dias, leve duas perguntas ao seu gestor: o que eu devo continuar fazendo? O que eu ainda não vi?', [0, '10:20']],
+  ['Alguém tem um jeito simples de acompanhar as metas', 'diego', 'Três números numa página só, sempre no mesmo dia e na mesma hora. Se uma meta não muda nenhuma decisão sua, ela pode sair da planilha.', [1, '16:10']],
+  ['Fiz o roteiro de situação, comportamento e impacto pela primeira vez', 'moura', 'Repare no que você fez, Juliana: contou o impacto e parou de falar. Essa pausa deu espaço para ele trazer a solução. Vale repetir na próxima.', [1, '09:35']],
+  ['A primeira avaliação de desempenho que eu conduzo', 'moura', 'Gustavo, as dicas daqui já seguram bem a conversa. Eu só acrescentaria um ensaio: fale em voz alta, uma vez, a frase mais difícil.', [3, '16:30'], 'g1'],
+  ['A primeira avaliação de desempenho que eu conduzo', 'gustavo', 'Ensaiei no carro e mudei a frase três vezes. Valeu!', [1, '18:05'], null, 'g1'],
+  ['Alguém tem um modelo de conversa de carreira', 'ferraz', 'Henrique, eu começo com uma pergunta: “daqui a dois anos, que tipo de problema você quer que todos tragam para você?”. Quem quer ser especialista costuma responder com um assunto. Quem quer ser gestor fala de pessoas.', [3, '10:15'], 'h1'],
+  ['Alguém tem um modelo de conversa de carreira', 'henrique', 'Fiz a pergunta para os dois. Um respondeu na hora e o outro pediu o fim de semana para pensar.', [1, '11:25'], null, 'h1'],
+  ['Alguém tem um modelo de conversa de carreira', 'ferraz', 'Ótimo sinal: ele levou a sério. Marque a volta dessa conversa agora, antes que a semana engula.', [1, '13:40'], null, 'h1'],
+  ['Meu time começou a usar IA para revisar código', 'diego', 'A regra da Mariana já resolve muito. Eu somaria mais um combinado: uma tarefa por semana sem IA, escolhida pelo próprio júnior. Nela você enxerga o que ele já sabe fazer.', [4, '11:20']],
+  ['Faz um mês que virei supervisor', 'paulo', 'Thiago, eu trocaria a ferramenta por uma pergunta: “o que está te atrasando?”. Você continua perto do serviço, e quem faz é ele.', [6, '08:15'], 'i1'],
+  ['Faz um mês que virei supervisor', 'thiago', 'Fiz essa pergunta ontem. O problema era a bancada longe demais, não a pessoa.', [4, '07:45'], null, 'i1'],
+  ['Estamos fechando o ano com duas entregas', 'marina', 'Cláudia, separe os dois momentos. Na comemoração, conte o que cada um fez, pelo nome. O plano do próximo ano fica para outro dia. Quando os dois vêm juntos, o time só lembra do segundo.', [4, '19:05'], 'j1'],
+  ['Estamos fechando o ano com duas entregas', 'claudia', 'Vou fazer assim: café na sexta só para comemorar, e o plano em janeiro.', [3, '08:10'], null, 'j1'],
+];
+
+/** A Pergunta de segunda desta semana: líderes e mentores na mesma conversa. */
+const NO_RITUAL = [
+  ['aline', 'Pedimos material sem conferir a medida no local. Agora alguém mede antes, sempre. O que ainda não virou aprendizado é o retrabalho da pintura.', [1, '13:05']],
+  ['vanessa', 'Deixei a escala do feriado para a última hora. Este ano ela saiu com um mês de antecedência.', [1, '14:20']],
+  ['marina', 'O meu foi contratar com pressa. Virou aprendizado quando eu parei de chamar de azar e passei a fazer uma conversa a mais antes de decidir.', [1, '17:30'], 'r1'],
+  ['bruna', 'Uma conversa a mais, Marina: com quem?', [1, '19:45'], null, 'r1'],
+  ['marina', 'Com alguém do time que vai trabalhar todo dia com essa pessoa. Muda bastante o que a gente enxerga.', [0, '08:30'], null, 'r1'],
+  ['eduardo', 'Prometi prazo sem falar com o fornecedor. Hoje eu ligo antes. O que ainda não virou: avisar o time cedo quando o prazo muda.', [0, '09:40'], 'r2'],
+  ['paulo', 'Eduardo, uma ideia para o segundo: avise mesmo sem a data nova. “O prazo mudou, e até quinta eu digo para quando” já ajuda o time a se organizar.', [0, '12:50'], null, 'r2'],
+];
+const APOIO_NOS_MENTORES = ['aline', 'vanessa', 'bruna', 'eduardo', 'sergio', 'tatiane'];
+
+/** O que os mentores marcam com "Ajudou" nas conversas dos líderes. */
+const AJUDOU_DOS_MENTORES = [
+  ['moura', 'Tive a conversa difícil que estava adiando'],
+  ['diego', 'Bloqueei a sexta à tarde para conversar'],
+  ['marina', 'Combinei com a equipe que toda sexta'],
+  ['paulo', 'Faz um mês que virei supervisor'],
+];
+
+async function mentores() {
+  if (!existsSync(SENHAS) || !existsSync(MAIS)) throw new Error('Rode "criar" e "mais" antes do "mentores".');
+  if (existsSync(DOS_MENTORES)) throw new Error('O "mentores" já rodou. Rode "apagar-mentores" antes de rodar de novo.');
+  const emails = Object.values(MENTORES).map((m) => `'${m.email}'`).join(', ');
+  if (sql(`select count(*) from portal_conta where email in (${emails})`) !== '0') throw new Error('Algum e-mail dos mentores já tem conta.');
+  for (const m of Object.values(MENTORES)) {
+    m.id = sql(`select id from conteudo_mentor where nome = '${esc(m.mentor)}'`);
+    if (!m.id) throw new Error(`${m.mentor} não está no cadastro de mentores.`);
+    if (sql(`select count(*) from mentor_acesso where mentor_id = ${m.id}`) !== '0') throw new Error(`${m.mentor} já tem acesso.`);
+  }
+  const post = (inicio) => {
+    const id = sql(`select id from comunidade_post where texto like '${esc(inicio)}%' and apagado_em is null and oculto_em is null order by id limit 1`);
+    if (!id) throw new Error(`Não achei a conversa: ${inicio}`);
+    return id;
+  };
+  const ids = {};
+  for (const [onde] of RESPOSTAS_COM_MENTORES) if (!onde.startsWith('m-')) ids[onde] ??= post(onde);
+  for (const [, inicio] of AJUDOU_DOS_MENTORES) ids[inicio] ??= post(inicio);
+  const ritual = sql(`select id from comunidade_post where tipo = 'RITUAL' and comunidade = 'aberta' and fixado and apagado_em is null and oculto_em is null`);
+
+  const feito = {
+    inicio: sql('select now()'), ultimoAviso: Number(sql('select coalesce(max(id), 0) from portal_aviso')),
+    respostas: [], reacoes: [], tocados: [],
+  };
+  const guardar = () => writeFileSync(DOS_MENTORES, JSON.stringify(feito));
+  guardar();
+
+  // A conta e o acesso, como o cadastro do mentor no painel faz.
+  const senhas = JSON.parse(readFileSync(SENHAS, 'utf8'));
+  for (const m of Object.values(MENTORES)) {
+    const senha = senhaAleatoria();
+    const sal = randomBytes(8);
+    const hash = `{pbkdf2}${Buffer.concat([sal, pbkdf2Sync(senha, sal, 185_000, 32, 'sha1')]).toString('hex')}`;
+    sql(`insert into portal_conta (email, nome, senha_hash, criada_em, credenciais_em, ativa, cadastro_de_mentor)
+        values ('${m.email}', '${esc(m.mentor)}', '${hash}', now() - interval '8 days', now() - interval '8 days', true, true);
+      insert into mentor_acesso (mentor_id, email, ativo, criado_em, aviso_por_email, email_ate)
+        values (${m.id}, '${m.email}', true, now() - interval '8 days', 'DESLIGADO', now());`);
+    senhas[m.email] = senha;
+  }
+  writeFileSync(SENHAS, JSON.stringify(senhas));
+  console.log(`${Object.keys(MENTORES).length} mentores com acesso`);
+
+  const quem = { ...LIDERES, ...NOVOS, ...Object.fromEntries(Object.entries(MENTORES).map(([k, m]) => [k, { ...m, nome: m.mentor }])) };
+  const usados = new Set([
+    ...Object.keys(MENTORES), ...APOIO_NOS_MENTORES, ...NO_RITUAL.map(([de]) => de),
+    ...POSTS_DOS_MENTORES.flatMap((p) => p.ajudam), ...RESPOSTAS_COM_MENTORES.map(([, de]) => de),
+  ]);
+  const s = {};
+  const em = ([dias, hora]) => `least((((now() at time zone 'America/Sao_Paulo')::date - ${dias} + time '${hora}') at time zone 'America/Sao_Paulo'), now() - interval '1 minute')`;
+  try {
+    for (const k of usados) s[k] = await entrar(quem[k]);
+    for (const k of Object.keys(MENTORES)) await s[k].chamar('POST', '/comunidade/regras');
+
+    const datas = [];
+    for (const p of POSTS_DOS_MENTORES) {
+      ids[p.k] = (await s[p.de].chamar('POST', '/comunidade/posts', { texto: p.t, conteudo: p.c })).id;
+      datas.push(`update comunidade_post set criado_em = ${em(p.em)} where id = ${ids[p.k]};`);
+    }
+    const responder = async (onde, de, t, quando, chave, na) => {
+      const id = (await s[de].chamar('POST', `/comunidade/posts/${onde}/respostas`, { texto: t, naResposta: na ? ids[na] : null })).id;
+      if (chave) ids[chave] = id;
+      feito.respostas.push(id);
+      datas.push(`update comunidade_resposta set criado_em = ${em(quando)} where id = ${id};`);
+      return id;
+    };
+    const doMentor = [];
+    for (const [onde, de, t, quando, chave, na] of RESPOSTAS_COM_MENTORES) {
+      const id = await responder(ids[onde], de, t, quando, chave, na);
+      if (MENTORES[de]) doMentor.push(id);
+    }
+    if (ritual) for (const [de, t, quando, chave, na] of NO_RITUAL) await responder(ritual, de, t, quando, chave, na);
+    guardar();
+    console.log(`${POSTS_DOS_MENTORES.length} conversas dos mentores e ${feito.respostas.length} respostas`);
+
+    const reagir = async (q, alvo, id) => {
+      await s[q].chamar('PUT', '/comunidade/reacoes', { alvo, id, ligado: true });
+      feito.reacoes.push([alvo.toUpperCase(), id, quem[q].email]);
+    };
+    for (const p of POSTS_DOS_MENTORES) for (const q of p.ajudam) await reagir(q, 'post', ids[p.k]);
+    const plateia = ['renata', 'thiago', 'patricia', 'sergio', 'bruna', 'leonardo', 'lucas'];
+    for (const [i, id] of doMentor.entries()) for (let j = 0; j < i % 4; j++) await reagir(plateia[(i + j) % plateia.length], 'resposta', id);
+    if (ritual) for (const q of APOIO_NOS_MENTORES) await reagir(q, 'post', ritual);
+    for (const [q, inicio] of AJUDOU_DOS_MENTORES) await reagir(q, 'post', ids[inicio]);
+
+    // As datas: as conversas e as respostas na hora de cada uma; a última atividade, as reações e os avisos vão atrás.
+    feito.tocados = [...new Set([...POSTS_DOS_MENTORES.map((p) => ids[p.k]), ...RESPOSTAS_COM_MENTORES.map(([onde]) => ids[onde]), ...(ritual ? [ritual] : [])])];
+    guardar();
+    sql(`${datas.join('\n')}
+      update comunidade_post p set ultima_atividade_em = greatest(p.criado_em, (select max(r.criado_em) from comunidade_resposta r where r.post_id = p.id and r.apagado_em is null))
+        where p.id in (${feito.tocados.join(', ')});
+      update comunidade_reacao x set criado_em = least(coalesce(
+          (select p.criado_em + interval '50 minutes' from comunidade_post p where x.alvo = 'POST' and p.id = x.alvo_id),
+          (select r.criado_em + interval '20 minutes' from comunidade_resposta r where x.alvo = 'RESPOSTA' and r.id = x.alvo_id), x.criado_em), now())
+        where x.criado_em >= '${feito.inicio}';
+      update comunidade_membro set aceitou_regras_em = now() - interval '8 days', criado_em = now() - interval '8 days'
+        where conta_id in (select id from portal_conta where email in (${emails}));
+      update portal_aviso a set quando = p.ultima_atividade_em, criado_em = p.ultima_atividade_em, expira_em = p.ultima_atividade_em + interval '30 days',
+          lido_em = case when p.ultima_atividade_em < now() - interval '2 days' then p.ultima_atividade_em + interval '3 hours' end
+        from comunidade_post p where a.id > ${feito.ultimoAviso} and a.chave like 'comunidade:post:%' and p.id = split_part(a.chave, ':', 3)::bigint;`);
+    feito.ultimoAvisoDepois = Number(sql('select coalesce(max(id), 0) from portal_aviso'));
+    guardar();
+  } finally {
+    for (const x of Object.values(s)) await x.sair();
+  }
+  assinarRespostas(feito);
+  guardar();
+  console.log('pronto: abra a Comunidade como qualquer líder');
+}
+
+/**
+ * As respostas das aulas do "mais", escritas para o mentor do conteúdo, passam a ser assinadas por ele (aparecem na aula e
+ * nas "Dúvidas que {nome} respondeu" da página dele). Quem perguntou e quem marcou "Eu também" marcam "Resolveu minha
+ * dúvida", menos numa a cada três. Só nas respostas criadas aqui, e só com os mentores fictícios.
+ */
+function assinarRespostas(feito) {
+  const doMais = JSON.parse(readFileSync(MAIS, 'utf8')).respostasDoMentor ?? [];
+  const nomes = Object.values(MENTORES).map((m) => `'${esc(m.mentor)}'`).join(', ');
+  feito.respostasDasAulas = !doMais.length ? [] : sql(`update comunidade_resposta_do_mentor r set autor = 'MENTOR', mentor_id = m.id, mentor_nome = m.nome, respondida_por = m.nome
+      from conteudo c join conteudo_do_mentor cm on cm.conteudo_id = c.id join conteudo_mentor m on m.id = cm.mentor_id
+      where c.slug = r.conteudo and m.nome in (${nomes}) and r.id in (${doMais.join(', ')}) and r.autor = 'EQUIPE'
+      returning r.id`).split('\n').map((x) => x.trim()).filter((x) => /^\d+$/.test(x));
+  if (!feito.respostasDasAulas.length) return;
+  const ids = feito.respostasDasAulas.join(', ');
+  sql(`insert into comunidade_resposta_resolveu (conta_id, resposta_id, criado_em)
+      select distinct q.conta, q.resposta, now() from (
+        select p.conta_id conta, p.resposta_id resposta from comunidade_pergunta p where p.resposta_id in (${ids})
+        union all
+        select e.conta_id, p.resposta_id from comunidade_pergunta_eu_tambem e join comunidade_pergunta p on p.id = e.pergunta_id where p.resposta_id in (${ids})) q
+      where q.resposta % 3 <> 1 on conflict do nothing;
+    update comunidade_resposta_do_mentor r set resolveu = (select count(*) from comunidade_resposta_resolveu x where x.resposta_id = r.id) where r.id in (${ids});`);
+  console.log(`${feito.respostasDasAulas.length} respostas das aulas assinadas pelos mentores`);
+}
+
+/** O "assinar-respostas": para o banco em que o "mentores" rodou antes de as respostas das aulas serem assinadas. */
+function assinarDepois() {
+  if (!existsSync(DOS_MENTORES)) throw new Error('Rode "mentores" antes.');
+  const feito = JSON.parse(readFileSync(DOS_MENTORES, 'utf8'));
+  if (feito.respostasDasAulas?.length) throw new Error('As respostas das aulas já estão assinadas.');
+  assinarRespostas(feito);
+  writeFileSync(DOS_MENTORES, JSON.stringify(feito));
+}
+
+/** Desfaz o "mentores": as contas e os acessos (com tudo o que escreveram), as respostas dos líderes e as reações de lá. */
+function apagarMentores() {
+  if (!existsSync(DOS_MENTORES)) throw new Error('Nada a apagar: o "mentores" não rodou (ou já foi apagado).');
+  const f = JSON.parse(readFileSync(DOS_MENTORES, 'utf8'));
+  const emails = Object.values(MENTORES).map((m) => `'${m.email}'`).join(', ');
+  const reacoes = f.reacoes.map(([alvo, id, email]) => `('${alvo}', ${id}, '${email}')`).join(', ');
+  sql(`delete from portal_aviso where id > ${f.ultimoAviso} and id <= ${f.ultimoAvisoDepois ?? 2147483647} and tipo = 'COMUNIDADE';
+    ${reacoes ? `delete from comunidade_reacao x using (values ${reacoes}) v(alvo, id, email), portal_conta c where c.email = v.email and x.conta_id = c.id and x.alvo = v.alvo and x.alvo_id = v.id;` : ''}
+    delete from comunidade_resposta where id in (${f.respostas.length ? f.respostas.join(', ') : 'null'});
+    delete from comunidade_resposta_resolveu where resposta_id in (${f.respostasDasAulas?.length ? f.respostasDasAulas.join(', ') : 'null'});
+    update comunidade_resposta_do_mentor set autor = 'EQUIPE', mentor_id = null, mentor_nome = null, respondida_por = 'Dados de teste', resolveu = 0
+      where id in (${f.respostasDasAulas?.length ? f.respostasDasAulas.join(', ') : 'null'});
+    delete from mentor_acesso where email in (${emails});
+    delete from portal_conta where email in (${emails}) and cadastro_de_mentor;
+    delete from comunidade_reacao x where x.alvo = 'POST' and not exists (select 1 from comunidade_post p where p.id = x.alvo_id);
+    delete from comunidade_reacao x where x.alvo = 'RESPOSTA' and not exists (select 1 from comunidade_resposta r where r.id = x.alvo_id);
+    update comunidade_post p set respostas = (select count(*) from comunidade_resposta r where r.post_id = p.id and r.apagado_em is null),
+      ajudou = (select count(*) from comunidade_reacao x where x.alvo = 'POST' and x.alvo_id = p.id and x.tipo = 'AJUDOU'),
+      apoio = (select count(*) from comunidade_reacao x where x.alvo = 'POST' and x.alvo_id = p.id and x.tipo = 'APOIO'),
+      ultima_atividade_em = greatest(p.criado_em, (select max(r.criado_em) from comunidade_resposta r where r.post_id = p.id and r.apagado_em is null));
+    update comunidade_resposta r set ajudou = (select count(*) from comunidade_reacao x where x.alvo = 'RESPOSTA' and x.alvo_id = r.id);`);
+  const senhas = JSON.parse(readFileSync(SENHAS, 'utf8'));
+  for (const m of Object.values(MENTORES)) delete senhas[m.email];
+  writeFileSync(SENHAS, JSON.stringify(senhas));
+  unlinkSync(DOS_MENTORES);
+  console.log('o "mentores" foi desfeito: acessos, contas, conversas e respostas');
+}
+
 function apagar() {
+  if (existsSync(DOS_MENTORES)) apagarMentores();
   if (existsSync(MAIS)) apagarMais();
   if (!existsSync(ESTADO)) throw new Error('Nada a apagar: o "criar" não rodou (ou já foi apagado).');
   const antes = JSON.parse(readFileSync(ESTADO, 'utf8'));
@@ -892,5 +1171,8 @@ if (modo === 'criar') await criar();
 else if (modo === 'ritual') await ritual();
 else if (modo === 'mais') await mais();
 else if (modo === 'apagar-mais') apagarMais();
+else if (modo === 'mentores') await mentores();
+else if (modo === 'assinar-respostas') assinarDepois();
+else if (modo === 'apagar-mentores') apagarMentores();
 else if (modo === 'apagar') apagar();
-else console.log('Use: criar | ritual | mais | apagar-mais | apagar');
+else console.log('Use: criar | ritual | mais | mentores | assinar-respostas | apagar-mentores | apagar-mais | apagar');

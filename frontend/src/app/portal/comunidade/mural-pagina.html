@@ -22,7 +22,8 @@
     <section class="boas-vindas" aria-labelledby="boas-vindas-titulo">
       <h2 id="boas-vindas-titulo" class="c-titulo">Boas-vindas à sua comunidade</h2>
       <p class="c-texto">
-        Aqui você troca com outros líderes do portal o que funcionou na prática, tira dúvidas e conversa sobre os conteúdos que está fazendo.
+        Aqui você troca com outros líderes do portal o que funcionou na prática, tira dúvidas e
+        conversa sobre os conteúdos que está fazendo.
       </p>
 
       <h3 class="c-subtitulo">Quem vê o quê</h3>
@@ -32,8 +33,8 @@
             ><app-icone nome="pessoas" [tamanho]="20"
           /></span>
           <span
-            ><strong>O mural</strong> é lido pelos líderes do portal e pela equipe que cuida da
-            comunidade, só para fazer valer as regras e rever denúncias.</span
+            ><strong>O mural</strong> é lido pelos líderes e mentores do portal e pela equipe que
+            cuida da comunidade, só para fazer valer as regras e rever denúncias.</span
           >
         </li>
         <li>
@@ -162,15 +163,12 @@
       <ng-template #compor>
         @if (estado.podeEscrever() && estado.voce(); as eu) {
           <div class="compor">
-            <a
-              class="compor-foto"
-              [routerLink]="['/portal-lider/comunidade/lider', eu.codigo]"
-              aria-label="Ver o seu perfil"
-            >
+            <a class="compor-foto" [routerLink]="eu | paraOPerfil" aria-label="Ver o seu perfil">
               <app-avatar-da-comunidade
                 [nome]="eu.nome"
                 [cor]="eu.cor"
                 [foto]="estado.fotoDeVoce()"
+                [foco]="estado.voce()?.foco ?? null"
                 [tamanho]="48"
               />
             </a>
@@ -218,7 +216,7 @@
         <p id="publicado" class="publicado" role="status">
           <app-icone nome="ok" [tamanho]="18" /> Publicado{{
             naRoda() ? ', aqui e na página do conteúdo' : ''
-          }}. Só os líderes desta comunidade e a equipe que cuida dela veem.
+          }}. Só os líderes e mentores desta comunidade e a equipe que cuida dela veem.
         </p>
       }
 
@@ -355,7 +353,7 @@
       } @else if (filtro() === 'conversas-que-sigo') {
         <div class="vazio">
           <p>
-            Você ainda não segue nenhuma conversa. Abra uma conversa e toque em "Seguir" para
+            Você ainda não segue nenhuma conversa. Abra uma conversa e escolha "Seguir" para
             encontrá-la aqui depois.
           </p>
           <a class="j-botao j-botao-cinza" routerLink="/portal-lider/comunidade" [state]="manter"
@@ -378,7 +376,7 @@
             >
           } @else {
             <p>
-              Você ainda não segue nenhum conteúdo. Nas conversas de um conteúdo, toque em "Seguir"
+              Você ainda não segue nenhum conteúdo. Nas conversas de um conteúdo, escolha "Seguir"
               no alto para encontrá-las aqui.
             </p>
             <a class="j-botao j-botao-cinza" routerLink="/portal-lider/comunidade" [state]="manter"
@@ -452,8 +450,8 @@
           <app-icone nome="mais" [tamanho]="22" /> Escrever
         </a>
       }
-      <section class="so-computador lado-cartao" aria-labelledby="combinados-titulo">
-        <h2 id="combinados-titulo" class="c-titulo-pequeno">Combinados da comunidade</h2>
+      <section class="so-computador lado-cartao" aria-labelledby="regras-titulo">
+        <h2 id="regras-titulo" class="c-titulo-pequeno">Regras da comunidade</h2>
         <ol class="regras">
           @for (r of c.regras; track r) {
             <li>{{ r }}</li>

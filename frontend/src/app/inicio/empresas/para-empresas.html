@@ -1,0 +1,98 @@
+<section id="empresas" aria-labelledby="titulo-das-empresas">
+  <h2 class="titulo" id="titulo-das-empresas">
+    Para empresas que querem resultado sem infantilizar as pessoas.
+  </h2>
+
+  <div class="pilha" #pilha>
+    <article class="cartao retrato-do-grupo" #cartao [style.--i]="0">
+      <div class="dentro">
+        <div class="dizer">
+          <h3 class="nome">O diagnóstico das lideranças</h3>
+          <p class="texto">
+            Um link para todos os líderes. Você acompanha quem já respondeu e recebe o retrato do
+            grupo.
+          </p>
+        </div>
+        <app-colina />
+        <span class="coberto"></span>
+      </div>
+    </article>
+
+    <article class="cartao palestra" #cartao [style.--i]="1">
+      <div class="dentro">
+        <p class="passa" aria-hidden="true">tirando as crianças da sala</p>
+        <div class="dizer">
+          <h3 class="nome">A palestra</h3>
+          <p class="tema">“Liderança Adulta: tirando as crianças da sala.”</p>
+          <p class="texto">
+            São 60 minutos, e mais 15 de conversa, para líderes de todos os níveis e times de RH, em
+            empresas e convenções.
+          </p>
+        </div>
+        <img
+          [src]="fotos.falando"
+          alt="Alê Prates falando, com as mãos em movimento"
+          width="900"
+          height="1371"
+          loading="lazy"
+          decoding="async"
+        />
+        <span class="coberto"></span>
+      </div>
+    </article>
+
+    <article class="cartao treino" #cartao [style.--i]="2">
+      <div class="dentro">
+        <img
+          [src]="fotos.treinamento"
+          alt="Alê Prates rindo durante um treinamento, ao lado do cavalete"
+          width="1440"
+          height="1297"
+          loading="lazy"
+          decoding="async"
+        />
+        <div class="dizer">
+          <h3 class="nome">O treinamento</h3>
+          <p class="texto">
+            Para a liderança inteira trocar comportamentos infantis por hábitos de adulto, com
+            prática no próprio time.
+          </p>
+        </div>
+        <span class="coberto"></span>
+      </div>
+    </article>
+  </div>
+
+  <div class="conversa">
+    <div>
+      <h3 class="nome">Fale com a gente</h3>
+      <p class="texto">Conte quantos líderes são e o que está acontecendo na sala.</p>
+      <a class="botao-primario" [href]="'mailto:' + email + '?subject=' + assunto">
+        Pedir uma proposta <span class="seta" aria-hidden="true">→</span>
+      </a>
+      <p class="email">Ou escreva para <app-email-de-contato /></p>
+      <app-botao-de-copiar
+        [texto]="email"
+        rotulo="Copiar o e-mail"
+        feito="E-mail copiado"
+        classe="w-full sm:w-auto"
+      />
+    </div>
+    <div>
+      <h3 class="nome">Quem decide é outra pessoa?</h3>
+      <p class="texto">Mande esta mensagem para ela:</p>
+      <p class="recado">{{ recado }}</p>
+      <div class="acoes">
+        <app-botao-de-copiar
+          [texto]="comLink"
+          rotulo="Copiar a mensagem"
+          feito="Mensagem copiada"
+          classe="grow sm:grow-0"
+        />
+        <button type="button" class="botao-secundario grow sm:grow-0" (click)="noWhatsApp()">
+          Mandar no WhatsApp
+        </button>
+      </div>
+    </div>
+  </div>
+</section>

@@ -12,8 +12,17 @@ interface ServicoDePush {
 
 	int RECIBOS = 1000;
 
-	/** numero: o número no ícone do app no iPhone. agrupar: o mesmo valor substitui a notificação anterior na tela. */
-	record Envio(String token, RegrasDoPush.Mensagem mensagem, Long avisoId, int numero, String agrupar) {
+	/**
+	 * numero: o número no ícone do app no iPhone. agrupar: o mesmo valor substitui a notificação anterior na tela. conversa: o
+	 * endereço da conversa, nas mensagens entre líderes (nulo: um aviso do sino). semSom: chega sem tocar nem acender a tela.
+	 */
+	record Envio(String token, RegrasDoPush.Mensagem mensagem, Long avisoId, int numero, String agrupar, String conversa, boolean semSom) {
+
+		/** Um aviso do sino. */
+		Envio(String token, RegrasDoPush.Mensagem mensagem, Long avisoId, int numero, String agrupar) {
+			this(token, mensagem, avisoId, numero, agrupar, null, false);
+		}
+
 	}
 
 	enum Resultado {

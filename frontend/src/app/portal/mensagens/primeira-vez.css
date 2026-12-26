@@ -1,0 +1,173 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.conta {
+  flex: 1;
+  width: 100%;
+  max-width: 580px;
+  min-height: 0;
+  margin: 0 auto;
+  padding: clamp(20px, 5vh, 56px) 28px 12px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+.amostra {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 26px;
+}
+.amostra p {
+  max-width: 78%;
+  margin: 0;
+  padding: 10px 16px 11px;
+  border-radius: 18px;
+  font-size: 16px;
+  line-height: 1.42;
+}
+.dela {
+  justify-self: start;
+  border-bottom-left-radius: 6px !important;
+  background: #24262a;
+}
+.minha {
+  justify-self: end;
+  border-bottom-right-radius: 6px !important;
+  background: #17502f;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .amostra p {
+    animation: chega 420ms cubic-bezier(0.25, 0.9, 0.3, 1.1) both;
+  }
+  .amostra .minha {
+    animation-delay: 620ms;
+  }
+}
+@keyframes chega {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+  }
+}
+h2 {
+  max-width: 14em;
+  margin: 0;
+  font: 800 clamp(28px, 4.2vw, 36px) / 1.1 var(--pl-fonte-titulo);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.esperam {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0 0;
+  color: #8fe9b2;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.rostos {
+  display: flex;
+}
+.rostos:empty {
+  display: none;
+}
+.rostos app-avatar-da-comunidade + app-avatar-da-comunidade {
+  margin-left: -5px;
+  box-shadow: 0 0 0 2px #111214;
+}
+ul {
+  display: grid;
+  gap: 20px;
+  margin: 26px 0 0;
+  padding: 0;
+  list-style: none;
+}
+ul li {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+.caixa {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: rgba(47, 203, 107, 0.14);
+  color: #7fe3a7;
+}
+h3 {
+  margin: 0;
+  font: 600 16.5px/1.35 var(--pl-fonte);
+}
+li p {
+  margin: 2px 0 0;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 15px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.cuidados {
+  margin: 10px 0 0 50px;
+}
+.pe {
+  flex: none;
+  width: 100%;
+  max-width: 580px;
+  margin: 0 auto;
+  padding: 0 28px 32px;
+}
+/* Com as regras abertas, elas rolam aqui, e os botões continuam na tela. */
+.aceite {
+  max-height: 38vh;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+.pe .m-falha {
+  margin: 0 0 10px;
+}
+.acoes {
+  display: flex;
+  gap: 10px;
+  padding-top: 8px;
+}
+.nao {
+  background: none;
+  color: rgba(255, 255, 255, 0.8);
+}
+.nao:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+/* Com altura de sobra, os botões vêm logo depois do texto, e não no pé da tela. */
+@media (min-width: 600px) {
+  :host {
+    justify-content: safe center;
+  }
+  .conta {
+    flex: 0 1 auto;
+  }
+}
+@media (max-width: 599px) {
+  .conta {
+    padding: 12px 20px 8px;
+  }
+  .pe {
+    padding: 0 16px calc(10px + env(safe-area-inset-bottom));
+  }
+  .aceite {
+    padding: 0 4px;
+  }
+  .acoes {
+    flex-direction: column;
+    gap: 8px;
+  }
+  .cuidados {
+    margin: 6px 0 0 -10px;
+  }
+}

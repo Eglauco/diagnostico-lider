@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { api, ErroDaApi } from '@/api/cliente';
@@ -16,6 +16,9 @@ import { voltar } from '@/ui/cabecalho';
 import { Dialogo } from '@/ui/dialogo';
 import { Escolha } from '@/ui/escolha';
 import { Icone } from '@/ui/icones';
+import { useColuna } from '@/ui/medidas';
+import { textoParaOMural } from '@/ui/mensagens/passar';
+import { RolagemDeCampos } from '@/ui/rolagem';
 import { cor, esp, fonte, MARGEM, raio } from '@/ui/tema';
 
 /**
@@ -26,9 +29,12 @@ export default function Escrever() {
   const params = useLocalSearchParams<{ conteudo?: string }>();
   const consultas = useQueryClient();
   const margens = useSafeAreaInsets();
+  const coluna = useColuna();
   const inicio = useInicioDaComunidade().data;
   const { titulos, titulo } = useCatalogo();
-  const [texto, setTexto] = useState('');
+  // O que a pessoa contou em "Como foi?", nas mensagens, e quis dividir com o mural: ela revê antes de publicar.
+  const [texto, setTexto] = useState(() => (textoParaOMural.ver() ?? '').slice(0, LIMITE_DO_POST));
+  useEffect(() => textoParaOMural.limpar(), []);
   const [conteudo, setConteudo] = useState<string | null>(params.conteudo ?? null);
   const [escolhendo, setEscolhendo] = useState(false);
   const [descartar, setDescartar] = useState(false);
@@ -79,10 +85,10 @@ export default function Escrever() {
           <Texto>
             {inicio.somenteLeitura
               ? 'Contas da equipe só leem a comunidade.'
-              : 'Aceite os combinados da comunidade antes de escrever.'}
+              : 'Aceite as regras da comunidade antes de escrever.'}
           </Texto>
           {inicio.somenteLeitura ? null : (
-            <Botao rotulo="Ver os combinados" aoTocar={() => router.navigate('/comunidade')} cheio />
+            <Botao rotulo="Ver as regras" aoTocar={() => router.navigate('/comunidade')} cheio />
           )}
         </View>
       </View>
@@ -103,10 +109,7 @@ export default function Escrever() {
   ];
   const restam = LIMITE_DO_POST - texto.length;
   return (
-    <KeyboardAvoidingView
-      style={[estilos.tela, { paddingTop: Platform.OS === 'ios' ? esp.xs : margens.top }]}
-      behavior={Platform.OS === 'web' ? undefined : 'padding'}
-    >
+    <View style={[estilos.tela, { paddingTop: Platform.OS === 'ios' ? esp.xs : margens.top }]}>
       <View style={estilos.barra}>
         <BotaoDeIcone icone="fechar" rotulo="Fechar" aoTocar={fechar} />
         <Text style={estilos.titulo} accessibilityRole="header">
@@ -121,7 +124,7 @@ export default function Escrever() {
           style={{ paddingHorizontal: esp.md }}
         />
       </View>
-      <ScrollView contentContainerStyle={estilos.conteudo} keyboardShouldPersistTaps="handled">
+      <RolagemDeCampos contentContainerStyle={[estilos.conteudo, coluna, { paddingBottom: margens.bottom + esp.lg }]}>
         <TextInput
           value={texto}
           onChangeText={(t) => setTexto(t.slice(0, LIMITE_DO_POST))}
@@ -180,7 +183,7 @@ export default function Escrever() {
         <View style={estilos.aviso}>
           <Icone nome="trancado" tamanho={18} cor={cor.texto3} />
           <Texto variante="legenda" style={{ flex: 1 }}>
-            Só os líderes da comunidade e a equipe que cuida dela leem. Fale da situação, não da pessoa.
+            Só os líderes e mentores da comunidade e a equipe que cuida dela leem. Fale da situação, não da pessoa.
           </Texto>
         </View>
         {erro ? (
@@ -188,7 +191,7 @@ export default function Escrever() {
             {erro}
           </Text>
         ) : null}
-      </ScrollView>
+      </RolagemDeCampos>
 
       <Escolha aberta={escolhendo} rotulo="Sobre qual conteúdo" opcoes={opcoes} aoFechar={() => setEscolhendo(false)} />
       <Dialogo
@@ -204,7 +207,7 @@ export default function Escrever() {
         }}
         aoFechar={() => setDescartar(false)}
       />
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
@@ -212,7 +215,7 @@ const estilos = StyleSheet.create({
   tela: { flex: 1, backgroundColor: cor.fundo },
   barra: { flexDirection: 'row', alignItems: 'center', gap: esp.xs, paddingHorizontal: esp.xs, minHeight: 56 },
   titulo: { flex: 1, fontFamily: fonte.titulo, fontSize: 18, color: cor.texto },
-  conteudo: { gap: esp.sm, padding: MARGEM, width: '100%', maxWidth: 640, alignSelf: 'center' },
+  conteudo: { gap: esp.sm, padding: MARGEM },
   campo: {
     minHeight: 180,
     padding: 0,

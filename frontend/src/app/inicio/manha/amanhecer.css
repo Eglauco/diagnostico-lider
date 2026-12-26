@@ -1,0 +1,90 @@
+.cena {
+  --titulo: 1;
+  --texto: 1;
+  --luz: 1;
+  background: var(--noite);
+  color: #fff;
+}
+.cena.anda {
+  --luz: 0;
+  height: 280svh;
+}
+:is(img, canvas) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.manha img {
+  opacity: var(--luz);
+}
+canvas {
+  opacity: 0;
+}
+canvas.rodando {
+  opacity: 1;
+}
+.preso::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to bottom, rgb(5 13 11 / 0.72), transparent 40%),
+    linear-gradient(to top, rgb(5 13 11 / 0.9) 8%, rgb(5 13 11 / 0.5) 34%, transparent 52%);
+}
+.titulo,
+.texto,
+.relogio {
+  position: absolute;
+  z-index: 1;
+  inset-inline: var(--margem);
+}
+.titulo {
+  top: max(76px, 11svh);
+  font-size: clamp(38px, 11.2vw, 76px);
+  opacity: var(--titulo);
+  translate: 0 calc((1 - var(--titulo)) * 32px);
+}
+.texto {
+  bottom: max(28px, 5svh);
+  color: #fff;
+  opacity: var(--texto);
+  translate: 0 calc((1 - var(--texto)) * 24px);
+}
+.relogio {
+  bottom: calc(max(28px, 5svh) + 150px);
+  font-size: 18px;
+}
+.relogio b {
+  display: block;
+  margin-top: 2px;
+  font-family: var(--font-display);
+  font-size: clamp(56px, 18vw, 104px);
+  font-stretch: 90%;
+  font-weight: 420;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.05em;
+  line-height: 0.86;
+}
+@media (orientation: landscape) and (min-width: 700px) {
+  .titulo {
+    top: clamp(56px, 9svh, calc(100 * var(--u)));
+    font-size: clamp(40px, min(5.4vw, 10.5svh), calc(100 * var(--u)));
+    text-align: center;
+  }
+  .texto {
+    right: var(--margem);
+    bottom: clamp(24px, 7svh, calc(72 * var(--u)));
+    left: auto;
+    max-width: calc(432 * var(--u));
+  }
+  .relogio {
+    right: auto;
+    bottom: clamp(24px, 7svh, calc(72 * var(--u)));
+    font-size: clamp(16px, 1.3vw, calc(20 * var(--u)));
+  }
+  .relogio b {
+    font-size: clamp(64px, min(9vw, 18svh), calc(170 * var(--u)));
+  }
+}

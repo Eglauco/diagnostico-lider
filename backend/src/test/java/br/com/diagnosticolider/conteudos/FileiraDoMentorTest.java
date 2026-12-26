@@ -29,7 +29,7 @@ class FileiraDoMentorTest {
 
 	private final VitrineAdminService servico = new VitrineAdminService(mock(ConteudoRepository.class), mentores, mock(ColecaoRepository.class), vitrines,
 			mock(FileiraPersonalizadaRepository.class), mock(ArquivosDoCatalogo.class), mock(QuemEsta.class), mock(TemaRepository.class),
-			mock(CategoriaRepository.class));
+			mock(CategoriaRepository.class), mock(AcessoNoCadastro.class));
 
 	FileiraDoMentorTest() {
 		when(vitrines.findById(Vitrine.UNICA)).thenReturn(Optional.of(vitrine));

@@ -141,6 +141,11 @@ public class Conteudo {
 	@OrderBy("ordem")
 	private List<Modulo> modulos = new ArrayList<>();
 
+	/** Os vídeos curtos em pé da tela Clipes do app, na ordem do painel. */
+	@OneToMany(mappedBy = "conteudo", cascade = CascadeType.ALL, orphanRemoval = true)
+	@OrderBy("ordem")
+	private List<Clipe> clipes = new ArrayList<>();
+
 	protected Conteudo() {
 	}
 
@@ -245,6 +250,10 @@ public class Conteudo {
 	/** Todas as aulas, na ordem dos módulos. */
 	List<Aula> aulas() {
 		return modulos.stream().flatMap(m -> m.getAulas().stream()).toList();
+	}
+
+	public List<Clipe> getClipes() {
+		return clipes;
 	}
 
 	public Long getId() {

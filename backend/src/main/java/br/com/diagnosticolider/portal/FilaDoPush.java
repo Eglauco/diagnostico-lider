@@ -11,6 +11,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ThreadLocalRandom;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
@@ -25,12 +26,20 @@ import org.springframework.transaction.annotation.Transactional;
 class FilaDoPush {
 
 	/** O acesso do aparelho (d) ainda vale. */
-	private static final String ACESSO_VALE = """
+	static final String ACESSO_VALE = """
 			exists (select 1 from portal_acesso s join portal_conta c on c.id = s.conta_id
 			         where s.id = d.acesso_id and s.conta_id = d.conta_id and s.encerrado_em is null and s.expira_em > :agora
 			           and c.ativa and c.credenciais_em <= s.criado_em
 			           and not exists (select 1 from usuario u
 			                            where lower(u.email) = lower(c.email) and u.credenciais_em > s.criado_em))
+			""";
+
+	/**
+	 * O aparelho (d) tem o app 1.1.0 ou mais novo, o primeiro com os canais das Mensagens: num app anterior, o Android não
+	 * mostraria nada.
+	 */
+	static final String APP_COM_MENSAGENS = """
+			case when d.versao ~ '^[0-9]{1,6}(\\.[0-9]{1,6}){0,3}$' then string_to_array(d.versao, '.')::int[] >= array[1, 1, 0] else false end
 			""";
 
 	/** Uma mensagem reservada para sair. vale: o aparelho ainda é desta pessoa e está ligado; lido: ela já viu no sino. */
@@ -122,8 +131,8 @@ class FilaDoPush {
 				   and (p.vistos_em is null or p.vistos_em < greatest(a.quando, a.criado_em))
 				   and not exists (select 1 from portal_push e
 				                    where e.aparelho_id = d.id and e.aviso_id = a.id and e.quando = a.quando)
-				   and
-				""" + ACESSO_VALE + " order by d.id, a.quando, a.id limit :limite")
+				   and (a.tipo <> 'COMBINADO' or
+				""" + APP_COM_MENSAGENS + ") and " + ACESSO_VALE + " order by d.id, a.quando, a.id limit :limite")
 			.param("fusos", fusos)
 			.param("agora", data(agora))
 			.param("desde", data(agora.minus(RegrasDoPush.VALE_POR)))
@@ -190,7 +199,7 @@ class FilaDoPush {
 	List<Pendente> reservar(Instant agora, Instant ate, int lote) {
 		List<Long> ids = banco.sql("""
 				with proximas as (
-				    select id from portal_push where situacao = 'PENDENTE' and proxima_em <= :agora
+				    select id from portal_push where situacao = 'PENDENTE' and aviso_id is not null and proxima_em <= :agora
 				     order by proxima_em, id limit :lote for update skip locked)
 				update portal_push p set tentativas = p.tentativas + 1, proxima_em = :ate
 				  from proximas where p.id = proximas.id
@@ -254,13 +263,33 @@ class FilaDoPush {
 			.update();
 	}
 
-	/** Volta para a fila até uma hora. contar: falso quando não foi uma tentativa (só era noite para a pessoa). */
+	/**
+	 * Volta para a fila até uma hora. contar: falso quando não foi uma tentativa (só era noite para a pessoa). Numa conversa em
+	 * que outra mensagem já espera neste aparelho, não volta: a outra conta tudo.
+	 */
 	void voltar(long id, Instant em, String motivo, boolean contar) {
-		banco.sql("""
-				update portal_push set situacao = 'PENDENTE', proxima_em = :em, motivo = :motivo, ticket = null,
+		int voltou = banco.sql("""
+				update portal_push p set situacao = 'PENDENTE', proxima_em = :em, motivo = :motivo, ticket = null,
 				       tentativas = tentativas - :desconto
-				 where id = :id
+				 where p.id = :id
+				   and not exists (select 1 from portal_push o
+				                    where (o.conversa_id = p.conversa_id or o.atendimento_id = p.atendimento_id) and o.aparelho_id = p.aparelho_id
+				                      and o.situacao = 'PENDENTE' and o.id <> p.id)
 				""").param("em", data(em)).param("motivo", motivo).param("desconto", contar ? 0 : 1).param("id", id).update();
+		if (voltou == 0) {
+			dispensar(id, "outra mensagem já espera", em);
+		}
+	}
+
+	/** A falha é passageira: tenta de novo mais tarde, cada vez mais longe, até desistir. */
+	void tentarDeNovo(long id, int tentativas, String erro, Instant agora) {
+		if (tentativas >= RegrasDoPush.TENTATIVAS) {
+			falhou(id, "desistiu depois de " + tentativas + " tentativas: " + erro, agora);
+			return;
+		}
+		// Um pouco de acaso: as mensagens que falharam juntas não voltam todas no mesmo segundo.
+		long espera = (long) (RegrasDoPush.espera(tentativas).toMillis() * (1 + ThreadLocalRandom.current().nextDouble(0.25)));
+		voltar(id, agora.plusMillis(espera), erro, true);
 	}
 
 	// ------------------------------------------------------------------ os recibos

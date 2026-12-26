@@ -1,0 +1,48 @@
+/* Os cartões que aparecem no fim da conversa: a fila, o "Resolveu?", o prazo e a avaliação. */
+:host {
+  display: block;
+  margin-top: 18px;
+  container: cartao / inline-size;
+}
+.cartao {
+  box-sizing: border-box;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 22px;
+  background: #1b1c1f;
+}
+.cartao h3 {
+  margin: 0;
+  font: 700 20px/1.25 var(--pl-fonte-titulo);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.cartao p {
+  margin: 6px 0 0;
+  color: rgba(255, 255, 255, 0.74);
+  font-size: 15.5px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+.botoes .m-botao {
+  flex: 1 1 auto;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cartao {
+    animation: cartao-chega 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+}
+@keyframes cartao-chega {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}

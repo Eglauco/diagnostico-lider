@@ -61,6 +61,11 @@ export const tipo = {
 
 /** Espaços na grade de 4. */
 export const esp = { xxs: 4, xs: 8, sm: 12, md: 16, lg: 24, xl: 32, xxl: 48 } as const;
+/**
+ * O espaço embaixo do que fica preso no pé da tela. A barra de três botões do Android (48) leva o respiro por cima dela; a
+ * faixa do iPhone (34) e a dos gestos do Android (24) já são o respiro.
+ */
+export const noPeDaTela = (barra: number, respiro: number) => (barra > 40 ? barra + respiro : Math.max(barra, respiro));
 
 export const raio = { cartaz: 6, botao: 6, campo: 8, folha: 16, pilula: 999 } as const;
 

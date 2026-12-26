@@ -3,6 +3,7 @@ package br.com.diagnosticolider.comunidade;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -88,6 +89,45 @@ class ConsultasDaModeracao {
 				""").setParameter("denuncias", denuncias).getResultList();
 		linhas.forEach(r -> mapa.computeIfAbsent(((Number) r[0]).longValue(), x -> new ArrayList<>()).add((String) r[1]));
 		return mapa;
+	}
+
+	/**
+	 * Até quando vale a pausa das mensagens de uma conta, somando as decisões que ainda contam: a que acaba por último (nulo: nenhuma
+	 * vale agora).
+	 */
+	Instant pausaQueVale(Long conta, Instant agora) {
+		return em.createQuery("""
+				from DenunciaDaComunidade d where d.alvo = :alvo and d.alvoId = :conta and d.situacao = :situacao and d.liberadaEm is null
+				""", DenunciaDaComunidade.class)
+			.setParameter("alvo", DenunciaDaComunidade.Alvo.MENSAGENS)
+			.setParameter("conta", conta)
+			.setParameter("situacao", DenunciaDaComunidade.Situacao.REMOVIDO)
+			.getResultStream()
+			.filter(d -> d.pausada(agora))
+			.map(DenunciaDaComunidade::pausadaAte)
+			.max(Comparator.naturalOrder())
+			.orElse(null);
+	}
+
+	/** Quantas mensagens foram marcadas em cada denúncia de mensagens. */
+	@SuppressWarnings("unchecked")
+	Map<Long, Integer> quantasMensagens(Collection<Long> denuncias) {
+		Map<Long, Integer> mapa = new LinkedHashMap<>();
+		if (denuncias.isEmpty()) {
+			return mapa;
+		}
+		List<Object[]> linhas = em.createNativeQuery("""
+				select denuncia_id, count(*) from mensagem_denunciada where denuncia_id in (:denuncias) group by denuncia_id
+				""").setParameter("denuncias", denuncias).getResultList();
+		linhas.forEach(r -> mapa.put(((Number) r[0]).longValue(), ((Number) r[1]).intValue()));
+		return mapa;
+	}
+
+	/** A conta vai sair: as denúncias dos posts, das respostas e do perfil dela saem junto (as de mensagens ficam). */
+	void apagarDaConta(Long conta) {
+		em.createNativeQuery("delete from comunidade_denuncia where autor_id = :conta and alvo <> 'MENSAGENS'")
+			.setParameter("conta", conta)
+			.executeUpdate();
 	}
 
 	/** Quem denunciou deixa de ver o alvo. Falso se já não via (já tinha denunciado). */

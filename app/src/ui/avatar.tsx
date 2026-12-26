@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { fonteDaImagem } from '@/dominio/imagens';
+import { focoDa, fonteDaImagem, posicaoDe } from '@/dominio/imagens';
 
 import { cor, fonte } from './tema';
 
@@ -14,8 +14,11 @@ export function Avatar({
   inicial,
   tamanho = 40,
   fundo,
+  foco,
 }: {
   foto?: string | null;
+  /** O ponto de foco da foto ("50% 20%"): a do mentor vem do cadastro dele, sem o recorte redondo (a do catálogo traz o seu). */
+  foco?: string | null;
   inicial: string;
   tamanho?: number;
   /** A cor do círculo sem foto (sem ela: a cor de destaque, com o texto escuro). */
@@ -33,7 +36,13 @@ export function Avatar({
       aria-hidden
     >
       {fonteDaFoto ? (
-        <Image source={fonteDaFoto} style={StyleSheet.absoluteFill} contentFit="cover" accessible={false} />
+        <Image
+          source={fonteDaFoto}
+          style={StyleSheet.absoluteFill}
+          contentFit="cover"
+          contentPosition={foco ? posicaoDe(foco) : focoDa(foto)}
+          accessible={false}
+        />
       ) : (
         <Text
           style={[

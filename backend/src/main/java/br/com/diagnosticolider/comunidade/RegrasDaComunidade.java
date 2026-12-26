@@ -62,6 +62,9 @@ final class RegrasDaComunidade {
 	/** Quantas conversas e respostas o perfil mostra. */
 	static final int NO_PERFIL = 20;
 
+	/** Quantas dúvidas respondidas nas aulas a página do mentor mostra. */
+	static final int DUVIDAS_DO_MENTOR = 30;
+
 	/** Quantos rostos a página do conteúdo mostra. */
 	static final int ROSTOS = 3;
 
@@ -80,6 +83,9 @@ final class RegrasDaComunidade {
 
 	/** O ponto do vídeo de uma pergunta vai até 24 horas (em segundos). */
 	static final int NO_VIDEO_MAXIMO = 86_400;
+
+	/** "Perguntar de novo": quantas perguntas cabem numa conversa (a primeira conta). */
+	static final int PERGUNTAS_POR_CONVERSA = 10;
 
 	/** A fila "respondidas" do painel mostra as respostas dos últimos 90 dias. */
 	static final Duration JANELA_DAS_RESPONDIDAS = Duration.ofDays(90);
@@ -100,7 +106,7 @@ final class RegrasDaComunidade {
 	static final List<String> REGRAS = List.of("Fale da situação, não da pessoa. Não diga quem disse nem de que área é.",
 			"Aqui há líderes de várias empresas: salários, reajustes, benefícios e planos da sua empresa ficam fora.",
 			"Aqui ninguém vende nada, nem recruta, nem cobra participação.",
-			"Viu algo errado? Toque em ⋯ e denuncie: o post some para você na hora e alguém revê.");
+			"Viu algo errado? Use o ⋯ para denunciar: o post some para você na hora e alguém revê.");
 
 	/** O momento de liderança que o próprio líder declara. */
 	static final Set<String> MOMENTOS = Set.of("primeira", "lideres", "gerencia", "transicao");
@@ -127,7 +133,7 @@ final class RegrasDaComunidade {
 	 * Quem lê o que se escreve aqui, na linha de baixo do título: os líderes do portal e a equipe do painel, que lê para
 	 * cuidar das regras e das denúncias (só leitura). Nenhuma empresa lê.
 	 */
-	static final String QUEM_LE = "Os líderes do Portal do Líder e a equipe que cuida da comunidade leem o que se escreve aqui. Nenhuma empresa lê.";
+	static final String QUEM_LE = "Os líderes e os mentores do Portal do Líder e a equipe que cuida da comunidade leem o que se escreve aqui. Nenhuma empresa lê.";
 
 	/** O número só a partir de 5 (nulo abaixo disso). */
 	static Integer contagem(long n) {
@@ -168,9 +174,24 @@ final class RegrasDaComunidade {
 		return "/portal-lider/comunidade?post=" + postId;
 	}
 
-	/** O link do sino para as perguntas de uma aula: o player abre a aula com as perguntas abertas. */
-	static String linkDaAula(String conteudo, String aula) {
-		return "/portal-lider/assistir/" + conteudo + "?aula=" + aula + "&perguntas=1";
+	/** O link do sino para uma pergunta de uma aula: o player abre a aula com as perguntas abertas, nesta. */
+	static String linkDaAula(String conteudo, String aula, Long pergunta) {
+		return "/portal-lider/assistir/" + conteudo + "?aula=" + aula + "&perguntas=1&pergunta=" + pergunta;
+	}
+
+	/** O link do sino do mentor: a tela dele, com a pergunta à vista. */
+	static String linkDoMentor(Long pergunta) {
+		return "/portal-lider/mentor?pergunta=" + pergunta;
+	}
+
+	/** O link do sino do mentor para uma resposta que ele já deu. */
+	static String linkDaRespostaDoMentor(Long resposta) {
+		return "/portal-lider/mentor?resposta=" + resposta;
+	}
+
+	/** O link do sino para uma pergunta sua à equipe (ela não aparece para os outros na aula). */
+	static String linkDaMinhaPergunta(Long pergunta) {
+		return "/portal-lider/minhas-perguntas?pergunta=" + pergunta;
 	}
 
 	/** O link do sino para a decisão sobre uma publicação sua (com o pedido de revisão). */

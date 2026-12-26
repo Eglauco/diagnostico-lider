@@ -48,10 +48,10 @@ export type ResultadoDaTroca =
   | { tipo: 'feito'; pedido: Pedido }
   | { tipo: 'falha'; codigo: string; texto: string; campo: string | null };
 
-/** Os pedidos para você: ligados, ou o motivo (a chave geral ou a conta da equipe). A Loja é uma só para todos. */
+/** Os pedidos para você: ligados, ou o motivo (a chave geral, ou a conta da equipe ou de um mentor). A Loja é uma só para todos. */
 export interface Trocas {
   ligadas: boolean;
-  motivo: 'geral' | 'equipe' | null;
+  motivo: 'geral' | 'equipe' | 'mentor' | null;
 }
 
 interface MovimentoDaApi extends Omit<Movimento, 'quando'> {

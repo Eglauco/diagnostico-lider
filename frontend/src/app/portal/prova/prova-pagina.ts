@@ -4,6 +4,7 @@ import {
   afterNextRender,
   Component,
   computed,
+  DestroyRef,
   DOCUMENT,
   effect,
   ElementRef,
@@ -22,8 +23,11 @@ import { ContaPortal } from '../conta/conta-portal';
 import { Icone } from '../icone';
 import { DadosDosCertificados } from '../jornada/dados-dos-certificados';
 import { notaDe, passouCom, PortalEstado } from '../portal-estado';
+import { BarraDoSuporte } from '../suporte/barra-do-suporte';
+import { CAMINHO, SuporteDoPortal } from '../suporte/suporte-do-portal';
 import { aparelhoDe } from '../uso-do-portal';
 import {
+  EmPausa,
   novaChave,
   ResultadoDaTentativa,
   TentativaPronta,
@@ -43,11 +47,13 @@ type ErroDaNota = 'rede' | 'saiu' | 'invalida';
  * respostas certas não aparecem em momento nenhum: assim a avaliação continua valendo para os
  * colegas. A última nota fica na conta (aparece nos detalhes do conteúdo e no player) e o painel vê
  * a nota de cada tentativa. No conteúdo de um vídeo só, é "a avaliação", sem falar em módulo. Fica
- * fora do layout, sem o cabeçalho do portal: a atenção vai toda para a pergunta.
+ * fora do layout, sem o cabeçalho do portal: a atenção vai toda para a pergunta. Só o Suporte aparece, no alto, e quando é a vez
+ * da pessoa: ela vai até a conversa e, na volta, continua da mesma pergunta.
  */
 @Component({
   selector: 'app-prova-pagina',
-  imports: [RouterLink, Icone],
+  imports: [RouterLink, Icone, BarraDoSuporte],
+  host: { '[style.--pl-no-alto]': "suporte.chamando() ? '64px' : null" },
   templateUrl: './prova-pagina.html',
   styleUrls: ['./prova-pagina.css', './prova-pergunta.css', './prova-resultado.css'],
 })
@@ -62,6 +68,7 @@ export class ProvaPagina {
   private readonly conta = inject(ContaPortal);
   private readonly tentativas = inject(TentativasDoPortal);
   protected readonly estado = inject(PortalEstado);
+  protected readonly suporte = inject(SuporteDoPortal);
   /** Passou na última avaliação que faltava: o certificado do conteúdo sai aqui mesmo. */
   protected readonly certificados = inject(DadosDosCertificados);
   private readonly enunciado = viewChild<ElementRef<HTMLElement>>('enunciado');
@@ -154,10 +161,38 @@ export class ProvaPagina {
       conferiu = true;
       untracked(() => {
         const guardada = this.tentativas.semNota(t.id, this.numero());
+        const pausa = this.tentativas.sairDaPausa(t.id, this.numero());
         if (guardada) this.retomar(guardada);
+        else if (pausa) this.continuar(pausa);
         else this.comecou = this.desdeAPergunta = performance.now();
       });
     });
+    inject(DestroyRef).onDestroy(() => this.pausar());
+  }
+
+  /** Saiu para responder ao Suporte, no meio das perguntas. */
+  private pausar(): void {
+    const para = this.router.currentNavigation()?.finalUrl?.toString() ?? '';
+    if (this.etapa() !== 'perguntas' || !para.startsWith(CAMINHO)) return;
+    this.contarTempo();
+    this.tentativas.emPausa = {
+      conteudo: this.id(),
+      modulo: this.numero(),
+      chave: this.chave,
+      indice: this.indice(),
+      respostas: this.respostas(),
+      tempos: this.tempos,
+      duracao: performance.now() - this.comecou,
+    };
+  }
+
+  private continuar(p: EmPausa): void {
+    this.chave = p.chave;
+    this.tempos = p.tempos;
+    this.respostas.set(p.respostas);
+    this.indice.set(Math.min(p.indice, this.perguntas().length - 1));
+    this.desdeAPergunta = performance.now();
+    this.comecou = this.desdeAPergunta - p.duracao;
   }
 
   protected marcar(alternativa: string): void {

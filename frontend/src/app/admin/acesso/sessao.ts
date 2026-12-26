@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject, Service, signal } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
-import { catchError, firstValueFrom, throwError } from 'rxjs';
+import { catchError, firstValueFrom, throwError, timeout } from 'rxjs';
 
 export interface UsuarioSessao {
   id: number;
@@ -12,6 +12,8 @@ export interface UsuarioSessao {
 }
 
 const API = '/api/auth';
+/** Quanto o Sair espera o servidor antes de contar que não deu (ms). */
+const ESPERA_AO_SAIR = 10_000;
 export const ROTA_ENTRAR = '/administrador/entrar';
 
 /**
@@ -26,6 +28,8 @@ export class SessaoPainel {
   readonly usuario = signal<UsuarioSessao | null>(null);
   /** Outra tela pediu para abrir "Trocar minha senha" (o diálogo mora no layout). */
   readonly pedidoTrocaDeSenha = signal(0);
+  /** Escolheu sair: a resposta que ainda estava no caminho volta sem sessão, mas não é uma sessão que terminou. */
+  saiu = false;
 
   /** Pergunta ao servidor quem está logado (e recebe o cookie CSRF para o login). */
   async conferir(): Promise<UsuarioSessao | null> {
@@ -33,6 +37,7 @@ export class SessaoPainel {
     const sessao = await firstValueFrom(this.http.get<{ usuario: UsuarioSessao | null }>(`${API}/sessao`));
     this.usuario.set(sessao.usuario);
     this.conferida = true;
+    if (sessao.usuario) this.saiu = false;
     return sessao.usuario;
   }
 
@@ -40,15 +45,20 @@ export class SessaoPainel {
     const usuario = await firstValueFrom(this.http.post<UsuarioSessao>(`${API}/entrar`, { email, senha }));
     this.usuario.set(usuario);
     this.conferida = true;
+    this.saiu = false;
     return usuario;
   }
 
+  /** Encerra a sessão no servidor. Sem resposta dele, ela continua valendo: a exceção sobe, e a tela conta que a conta segue aberta. */
   async sair(): Promise<void> {
+    this.saiu = true;
     try {
-      await firstValueFrom(this.http.post(`${API}/sair`, null));
-    } finally {
-      this.encerrada();
+      await firstValueFrom(this.http.post(`${API}/sair`, null).pipe(timeout(ESPERA_AO_SAIR)));
+    } catch (e) {
+      this.saiu = false;
+      throw e;
     }
+    this.encerrada();
   }
 
   trocarSenha(senhaAtual: string, novaSenha: string): Promise<unknown> {
@@ -98,9 +108,10 @@ export const exigeLogin: CanActivateFn = async (_rota, estado) => {
 /** Quem já está logado não precisa ver a tela de entrar. */
 export const soVisitante: CanActivateFn = async (rota) => {
   const sessao = inject(SessaoPainel);
+  const router = inject(Router);
   try {
     if (await sessao.conferir()) {
-      return inject(Router).parseUrl(destinoSeguro(rota.queryParamMap.get('voltar')));
+      return router.parseUrl(destinoSeguro(rota.queryParamMap.get('voltar')));
     }
   } catch {
     // Segue para a tela de entrar.
@@ -116,7 +127,7 @@ export const sessaoExpiradaInterceptor: HttpInterceptorFn = (pedido, proximo) =>
     catchError((erro: unknown) => {
       if (erro instanceof HttpErrorResponse && erro.status === 401 && pedido.url.startsWith('/api/admin')) {
         sessao.encerrada();
-        if (!router.url.startsWith(ROTA_ENTRAR)) {
+        if (!sessao.saiu && !router.url.startsWith(ROTA_ENTRAR)) {
           void router.navigate([ROTA_ENTRAR], { queryParams: { voltar: router.url, motivo: 'sessao' } });
         }
       }

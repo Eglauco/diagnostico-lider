@@ -36,7 +36,7 @@
   margin: 0;
 }
 
-/* O nome desenhado, no estilo do logo da Alê Prates: a linha de cima leve, a de baixo forte. */
+/* O nome desenhado, no estilo do logo do Alê Prates: a linha de cima leve, a de baixo forte. */
 .pl-colecao-nome {
   display: flex;
   flex-direction: column;

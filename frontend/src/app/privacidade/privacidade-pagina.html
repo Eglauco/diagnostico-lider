@@ -1,0 +1,403 @@
+<header class="border-b border-linha">
+  <div class="mx-auto flex h-16 w-full max-w-[1240px] items-center px-5 sm:px-8 lg:h-19">
+    <a
+      class="inline-flex min-h-12 items-center rounded-lg"
+      routerLink="/"
+      aria-label="Liderança Adulta, início"
+      ><app-marca-da-lideranca
+    /></a>
+  </div>
+</header>
+
+<main
+  class="mx-auto w-full max-w-[1240px] px-5 pb-20 sm:px-8 lg:grid lg:grid-cols-[17rem_minmax(0,46rem)] lg:justify-between lg:gap-x-16 lg:pb-28"
+>
+  <div class="pt-10 lg:col-span-2 lg:pt-16">
+    <h1 class="display text-[clamp(40px,11.4vw,76px)] leading-[0.96] font-extrabold">
+      Política de Privacidade
+    </h1>
+    <p class="mt-5 max-w-[38rem] text-[18px] text-abeto-2 sm:text-[20px]">
+      Vale para este site e para o aplicativo {{ responsavel.marca }}. A conta é uma só, e a
+      política também.
+    </p>
+    <p class="mt-2 text-[16px] text-abeto-2">
+      Versão {{ versoes[0].numero }}, de {{ versoes[0].data }}.
+    </p>
+  </div>
+
+  <nav class="hidden pt-12 lg:block" aria-label="Partes desta política">
+    <div class="sticky top-6">
+      <ng-container [ngTemplateOutlet]="indice" />
+    </div>
+  </nav>
+
+  <div class="min-w-0">
+    <section
+      class="mt-8 rounded-[24px] bg-abeto [--foco:var(--color-brasa)] px-5 py-6 text-white sm:px-8 sm:py-8 lg:mt-12"
+      aria-labelledby="em-resumo"
+    >
+      <h2 id="em-resumo" class="display text-[28px] leading-tight font-bold">Em resumo</h2>
+      <ul class="mt-3">
+        @for (r of resumo; track r.para) {
+          <li class="border-t border-white/15 first:border-t-0">
+            <a
+              class="group flex min-h-12 items-center justify-between gap-4 py-3 text-[17px]"
+              routerLink="/privacidade"
+              [fragment]="r.para"
+            >
+              <span class="underline-offset-4 group-hover:underline">{{ r.texto }}</span>
+              <svg
+                class="size-5 shrink-0 opacity-70"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+                focusable="false"
+              >
+                <path d="M12 5v14M6 13l6 6 6-6" />
+              </svg>
+            </a>
+          </li>
+        }
+      </ul>
+    </section>
+
+    <details class="group mt-4 rounded-[24px] border-2 border-linha px-5 lg:hidden">
+      <summary
+        class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 text-[17px] font-semibold [&::-webkit-details-marker]:hidden"
+      >
+        O que tem nesta página
+        <svg
+          class="size-6 shrink-0 transition-transform duration-200 group-open:rotate-45"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          stroke-linecap="round"
+          aria-hidden="true"
+          focusable="false"
+        >
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+      </summary>
+      <nav class="pb-4" aria-label="Partes desta política">
+        <ng-container [ngTemplateOutlet]="indice" />
+      </nav>
+    </details>
+
+    <section id="quem-cuida" class="parte" aria-labelledby="t-quem-cuida">
+      <h2 id="t-quem-cuida" class="display">Quem cuida dos seus dados?</h2>
+      <p>
+        Quem decide sobre os seus dados é a
+        @if (responsavel.razaoSocial) {
+          <strong>{{ responsavel.razaoSocial }}</strong>, CNPJ {{ responsavel.cnpj }},
+          {{ responsavel.endereco }}, dona da marca {{ responsavel.marca }}.
+        } @else {
+          <strong>{{ responsavel.marca }}</strong>.
+        }
+        A lei chama isso de controlador. As empresas que trabalham para nós, como a que hospeda o
+        site, usam os dados só para o serviço que prestam. São os operadores.
+      </p>
+      <p>
+        @if (responsavel.encarregado) {
+          A pessoa encarregada dos dados é <strong>{{ responsavel.encarregado }}</strong>.
+        }
+        Para qualquer assunto de privacidade, escreva para o e-mail abaixo, com a palavra
+        “Privacidade” no assunto.
+      </p>
+      <ng-container [ngTemplateOutlet]="contato" />
+    </section>
+
+    <section id="dados" class="parte" aria-labelledby="t-dados">
+      <h2 id="t-dados" class="display">Quais dados usamos, para quê e por quanto tempo?</h2>
+      <p>
+        Cada ficha é um assunto, sempre com as mesmas cinco respostas. Para ter uma conta, só o
+        nome, o e-mail e a senha são obrigatórios.
+      </p>
+      <div class="mt-6 grid gap-4">
+        @for (f of fichas; track f.nome) {
+          <app-ficha-de-dados [ficha]="f" />
+        }
+      </div>
+      <p>
+        Nas palestras ao vivo, você responde pelo celular sem dizer quem é: não guardamos nome,
+        e-mail nem IP.
+      </p>
+      <p class="text-[16px]! text-abeto-2">
+        A base na lei é a da LGPD, a Lei Geral de Proteção de Dados (Lei 13.709/2018), no artigo 7º:
+        “o serviço que você pediu” é o inciso V; “interesse legítimo”, o IX; “obrigação legal”, o
+        II; “defesa de direitos”, o VI.
+      </p>
+    </section>
+
+    <section id="quem-ve" class="parte" aria-labelledby="t-quem-ve">
+      <h2 id="t-quem-ve" class="display">Quem vê o quê?</h2>
+      <dl class="mt-5 grid gap-5">
+        @for (v of quemVe; track v.quem) {
+          <div class="border-t-2 border-linha pt-4">
+            <dt class="text-[18px] font-semibold">{{ v.quem }}</dt>
+            <dd class="mt-1 text-[17px] text-abeto-2">{{ v.oQue }}</dd>
+          </div>
+        }
+      </dl>
+    </section>
+
+    <!-- Quando o link pessoal do convite deixar de abrir o resultado (ou sair do relatório da empresa), os dois últimos parágrafos mudam. -->
+    <section id="empresa" class="parte" aria-labelledby="t-empresa">
+      <h2 id="t-empresa" class="display">Uma empresa convidou você?</h2>
+      <p>
+        Para mandar o convite do diagnóstico, a empresa nos passa o seu nome, o seu e-mail e, se
+        quiser, o seu cargo. Quem responde por essa lista é ela.
+      </p>
+      <p>
+        Nos dias úteis, quem cuida do diagnóstico na empresa recebe um relatório de participação: o
+        seu nome, o cargo, o e-mail, se você já respondeu e o andamento do convite, como o dia em
+        que você abriu, em que aparelho e quantas perguntas respondeu.
+      </p>
+      <p>
+        O relatório não traz as suas respostas nem o seu resultado. Do grupo, mostramos à empresa só
+        os números, e só com 3 respostas ou mais. Num grupo pequeno, quem conhece bem as pessoas
+        pode imaginar quem é quem.
+      </p>
+      <p>
+        Enquanto você não responde, o relatório leva também o seu link pessoal, para a empresa poder
+        mandar de novo. Depois que você responde, esse link abre o seu resultado. Se quiser que ele
+        deixe de funcionar, escreva para nós.
+      </p>
+      <p>
+        <strong>{{ portal.No }}, a conta é sua:</strong> a empresa não recebe nada do que você
+        estuda, pergunta ou responde ali.
+      </p>
+    </section>
+
+    <section id="nao-fazemos" class="parte" aria-labelledby="t-nao-fazemos">
+      <h2 id="t-nao-fazemos" class="display">O que não fazemos</h2>
+      <ul class="lista">
+        @for (n of naoFazemos; track n) {
+          <li>{{ n }}</li>
+        }
+      </ul>
+    </section>
+
+    <section id="com-quem" class="parte" aria-labelledby="t-com-quem">
+      <h2 id="t-com-quem" class="display">Com quem compartilhamos?</h2>
+      <p>Só com quem faz a plataforma funcionar, e só o necessário.</p>
+      <ul class="mt-5 grid gap-4">
+        @for (f of fornecedores; track f.nome) {
+          <li class="rounded-[20px] bg-white px-5 py-5 sm:px-7">
+            <h3 class="text-[19px] font-semibold">{{ f.nome }}</h3>
+            <p class="mt-1 text-[17px]">{{ f.faz }}</p>
+            <p class="mt-1 text-[16px] text-abeto-2">
+              Recebe {{ f.recebe }}
+              @if (f.onde) {
+                Fica nos {{ f.onde }}.
+              }
+            </p>
+          </li>
+        }
+      </ul>
+      <p>Uma autoridade pode receber dados quando a lei ou um juiz mandar.</p>
+    </section>
+
+    <section id="fora-do-brasil" class="parte destaque" aria-labelledby="t-fora-do-brasil">
+      <h2 id="t-fora-do-brasil" class="display">Os seus dados saem do Brasil?</h2>
+      <p>
+        <strong>Sim.</strong> Os servidores que hospedam a plataforma ficam nos Estados Unidos, e a
+        maioria dos nossos fornecedores também.
+      </p>
+      <ul class="lista">
+        <li><strong>O que vai:</strong> tudo o que está nas fichas desta página.</li>
+        <li>
+          <strong>Para quê:</strong> só para a plataforma funcionar. Sem a hospedagem e a entrega
+          dos e-mails, não dá para prestar o serviço que você pediu (LGPD, artigo 33, IX).
+        </li>
+        <li>
+          <strong>Por quanto tempo:</strong> pelos mesmos prazos das fichas, sem parar enquanto a
+          conta existir.
+        </li>
+        <li>
+          <strong>Quem responde:</strong> nós, por todo o caminho. Cada fornecedor responde pela
+          segurança do serviço que presta.
+        </li>
+        <li>
+          <strong>Os seus direitos</strong> valem do mesmo jeito. Escreva para nós ou para a ANPD, a
+          autoridade brasileira que cuida do assunto.
+        </li>
+      </ul>
+    </section>
+
+    <section id="direitos" class="parte" aria-labelledby="t-direitos">
+      <h2 id="t-direitos" class="display">Quais são os seus direitos?</h2>
+      <p>Pela LGPD (artigos 18 e 20), você pode:</p>
+      <ul class="lista">
+        @for (d of direitos; track d) {
+          <li>{{ d }}</li>
+        }
+      </ul>
+      <p>
+        Muita coisa você resolve na hora, na sua conta: mudar o nome, a foto e o WhatsApp, esconder
+        o nome no ranking, desligar os avisos e as mensagens, e excluir a conta. Para o resto,
+        escreva para nós. É grátis, e a resposta sai em até 15 dias. Podemos pedir uma confirmação
+        de que é você.
+      </p>
+      <p>
+        A resposta não resolveu? Guarde o e-mail e
+        <a
+          href="https://www.gov.br/pt-br/servicos/abrir-requerimento-relacionado-a-lgpd"
+          target="_blank"
+          rel="noopener"
+          >reclame na ANPD<span class="sr-only"> (abre em outra aba)</span></a
+        >
+        ou no Procon.
+      </p>
+    </section>
+
+    <section id="excluir-conta" class="parte destaque" aria-labelledby="t-excluir-conta">
+      <h2 id="t-excluir-conta" class="display">Como excluir a conta?</h2>
+      <p>
+        No aplicativo, em Meu perfil. Aqui no site, sem precisar do aplicativo, pelo botão abaixo.
+        Um código no seu e-mail confirma que é você, e a conta sai na hora.
+      </p>
+      <p class="mt-5!">
+        <a class="botao-primario w-full no-underline! sm:w-auto" routerLink="/excluir-conta"
+          >Excluir a minha conta</a
+        >
+      </p>
+      <h3>O que sai junto</h3>
+      <ul class="lista">
+        @for (s of sai; track s) {
+          <li>{{ s }}</li>
+        }
+      </ul>
+      <h3>O que fica, e por quê</h3>
+      <ul class="lista">
+        @for (f of fica; track f.oQue) {
+          <li>
+            <strong>{{ f.oQue }}</strong>, {{ f.porQue }}
+          </li>
+        }
+      </ul>
+    </section>
+
+    <section id="resultado" class="parte" aria-labelledby="t-resultado">
+      <h2 id="t-resultado" class="display">Como o resultado do diagnóstico é calculado?</h2>
+      <p>
+        O sistema soma os pontos das suas respostas e mostra em que faixa da curva a sua carreira
+        está: travada, no platô ou em ascensão. A conta é automática e usa só o que você respondeu.
+        Se quiser entender ou discutir o resultado, escreva para nós, e uma pessoa olha com você.
+      </p>
+    </section>
+
+    <section id="cookies" class="parte" aria-labelledby="t-cookies">
+      <h2 id="t-cookies" class="display">Usamos cookies?</h2>
+      <p>
+        Só os necessários, para manter você conectado e proteger a plataforma e os vídeos. Por isso,
+        não aparece uma faixa pedindo a sua autorização.
+      </p>
+      <dl class="mt-5 grid gap-5">
+        @for (c of cookies; track c.nome) {
+          <div class="border-t-2 border-linha pt-4">
+            <dt class="text-[17px] font-semibold wrap-break-word">{{ c.nome }}</dt>
+            <dd class="mt-1 text-[17px] text-abeto-2">{{ c.paraQue }} Dura {{ c.quanto }}.</dd>
+          </div>
+        }
+      </dl>
+      <p>
+        O navegador também guarda, no seu aparelho, o que facilita o uso: o diagnóstico que você
+        começou, os rascunhos, o último e-mail que você usou para entrar e as suas preferências de
+        tela. Limpar os dados do navegador apaga tudo isso. O aplicativo não usa cookies: a chave de
+        acesso fica no cofre do celular.
+      </p>
+    </section>
+
+    <section id="seguranca" class="parte" aria-labelledby="t-seguranca">
+      <h2 id="t-seguranca" class="display">Como protegemos os seus dados?</h2>
+      <p>
+        A conexão é criptografada. A senha fica guardada de um jeito que nem nós conseguimos ler. As
+        mensagens entre líderes e as conversas com o Suporte ficam cifradas no banco de dados. Cada
+        pessoa da equipe entra com a própria conta, e a leitura de uma mensagem denunciada e cada
+        passo de um atendimento ficam registrados.
+      </p>
+      <p>
+        Nenhum sistema é totalmente seguro. Se acontecer um incidente que possa prejudicar você,
+        avisamos você e a ANPD no prazo da lei.
+      </p>
+    </section>
+
+    <section id="idade" class="parte" aria-labelledby="t-idade">
+      <h2 id="t-idade" class="display">Quem pode usar a plataforma?</h2>
+      <p>
+        Maiores de 18 anos. Ela foi feita para quem trabalha e lidera, e não criamos contas para
+        crianças nem adolescentes. Se você souber de uma conta de menor de idade, escreva para nós:
+        a conta sai, com os dados.
+      </p>
+    </section>
+
+    <section id="mudancas" class="parte" aria-labelledby="t-mudancas">
+      <h2 id="t-mudancas" class="display">E se esta política mudar?</h2>
+      <p>
+        Quando mudar para que usamos os dados, com quem compartilhamos ou por quanto tempo
+        guardamos, avisamos por e-mail e na plataforma antes de valer. Todas as versões ficam aqui:
+      </p>
+      <ul class="lista">
+        @for (v of versoes; track v.numero) {
+          <li>
+            <strong>{{ v.numero }}</strong>, de {{ v.data }}. {{ v.oQueMudou }}
+          </li>
+        }
+      </ul>
+    </section>
+
+    <section id="contato" class="parte" aria-labelledby="t-contato">
+      <h2 id="t-contato" class="display">Fale com a gente</h2>
+      <p>
+        Para usar um direito, tirar uma dúvida ou denunciar um conteúdo sem ter conta, escreva para:
+      </p>
+      <ng-container [ngTemplateOutlet]="contato" />
+      <p>
+        Com a conta aberta, dá para denunciar na própria conversa ou no próprio post, e falar com o
+        Suporte.
+      </p>
+    </section>
+  </div>
+</main>
+
+<app-rodape-do-inicio simples />
+
+<ng-template #indice>
+  <ul>
+    @for (i of partes; track i.id) {
+      <li>
+        <a
+          class="flex min-h-12 items-center py-1.5 text-[16px] leading-snug text-abeto-2 underline-offset-4 hover:text-abeto hover:underline lg:min-h-10"
+          routerLink="/privacidade"
+          [fragment]="i.id"
+          >{{ i.nome }}</a
+        >
+      </li>
+    }
+  </ul>
+</ng-template>
+
+<ng-template #contato>
+  <div
+    class="mt-5 rounded-[20px] bg-white px-5 py-5 sm:flex sm:items-center sm:justify-between sm:gap-6 sm:px-7"
+  >
+    <a
+      class="inline-block py-3 text-[clamp(15px,4.4vw,19px)] leading-tight font-semibold"
+      [href]="'mailto:' + email + '?subject=Privacidade'"
+      ><app-email-de-contato
+    /></a>
+    <div class="mt-2 sm:mt-0">
+      <app-botao-de-copiar
+        [texto]="email"
+        rotulo="Copiar o e-mail"
+        feito="E-mail copiado"
+        classe="w-full sm:w-auto"
+      />
+    </div>
+  </div>
+</ng-template>

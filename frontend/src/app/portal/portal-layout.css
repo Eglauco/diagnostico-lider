@@ -5,7 +5,7 @@
   --pl-linha: rgba(255, 255, 255, 0.14);
   --pl-texto-2: rgba(255, 255, 255, 0.74);
   --pl-texto-3: rgba(255, 255, 255, 0.52);
-  /* O verde ascensão da Alê Prates: a cor de destaque (progresso, selos, nível). */
+  /* O verde ascensão do Alê Prates: a cor de destaque (progresso, selos, nível). */
   --pl-destaque: #2fcb6b;
   --pl-sobre-destaque: #07101f;
   --pl-botao-cinza: rgba(128, 130, 138, 0.42);
@@ -13,6 +13,8 @@
   --pl-fonte-titulo: var(--font-display);
   --pl-vao: 8px;
   --pl-curva: cubic-bezier(0.25, 0.8, 0.25, 1);
+  /* A altura do cabeçalho: a barra do Suporte, quando fica no alto, vem logo abaixo dele. */
+  --pl-topo: 76px;
 
   display: block;
   min-height: 100dvh;
@@ -26,8 +28,42 @@
 main {
   display: block;
   min-height: 70vh;
+  padding-top: var(--pl-no-alto, 0px);
   padding-bottom: 56px;
   outline: none;
+}
+
+/* As Mensagens: a tela tem a altura da janela, quem rola são as colunas de dentro, e o rodapé sai. No celular, com
+   uma conversa aberta, a conversa tem o cabeçalho dela e o do portal também sai. O --pl-altura vem da página quando o
+   teclado do iPhone cobre a tela sem diminuir a janela. */
+:host(.cheia) {
+  display: flex;
+  flex-direction: column;
+  height: min(100dvh, var(--pl-altura, 100dvh));
+  min-height: 0;
+  /* clip, e não hidden: levar o foco para dentro não empurra a tela. */
+  overflow: clip;
+}
+:host(.cheia) main {
+  flex: 1;
+  min-height: 0;
+  padding-bottom: 0;
+}
+:host(.cheia) app-portal-rodape {
+  display: none;
+}
+@media (max-width: 599px) {
+  :host {
+    --pl-topo: 64px;
+  }
+}
+@media (max-width: 839px) {
+  :host(.sem-cabecalho) {
+    --pl-topo: 0px;
+  }
+  :host(.sem-cabecalho) app-portal-cabecalho {
+    display: none;
+  }
 }
 
 .pl-pular {

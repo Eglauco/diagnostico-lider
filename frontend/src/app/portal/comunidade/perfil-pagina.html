@@ -46,6 +46,11 @@
                 </button>
                 @if (menuAberto()) {
                   <div class="menu-painel">
+                    @if (mensagens.disponivel()) {
+                      <button type="button" (click)="pedirBloqueio()">
+                        <app-icone nome="bloquear" [tamanho]="18" /> Bloquear {{ primeiro() }}
+                      </button>
+                    }
                     <button type="button" (click)="denunciar()">
                       <app-icone nome="bandeira" [tamanho]="18" /> Denunciar este perfil
                     </button>
@@ -62,12 +67,16 @@
             [nome]="m.nome"
             [cor]="m.cor"
             [foto]="fotoDaCapa()"
+            [foco]="m.foco"
             [tamanho]="largo() ? 168 : 96"
           />
           <div class="heroi-texto">
             <h1 id="perfil-nome" class="nome" tabindex="-1">{{ m.nome }}</h1>
+            @if (m.mentor) {
+              <p class="de-mentor"><app-selo-do-mentor /></p>
+            }
             @if (m.linha) {
-              <p class="papel">{{ m.linha }}</p>
+              <p class="papel">{{ m.linha | pontoPreso }}</p>
             }
             <ul class="onde">
               @if (m.momento) {
@@ -77,6 +86,9 @@
                 <li><app-icone nome="calendario" [tamanho]="16" /> Na comunidade desde {{ d }}</li>
               }
             </ul>
+            @if (comMensagens()) {
+              <app-mandar-mensagem class="mandar" [codigo]="m.codigo" [situacao]="situacao()" />
+            }
             @if (!eu() && denunciado()) {
               <p class="denunciado">
                 <app-icone nome="bandeira" [tamanho]="16" />
@@ -113,16 +125,27 @@
         </section>
       }
 
-      <!-- Pergunte-me sobre: sem mensagem direta, a pergunta vai para o mural. -->
+      <!-- Pergunte-me sobre: cada tema abre a mensagem com o assunto; sem as mensagens, a pergunta vai para o mural. -->
       @if (p.temas.length) {
         <section class="secao" aria-labelledby="perfil-temas">
           <h2 id="perfil-temas" class="secao-titulo">Pergunte-me sobre</h2>
           <ul class="temas">
             @for (t of p.temas; track t) {
-              <li>{{ t }}</li>
+              @if (temasAbrem()) {
+                <li class="abre">
+                  <a [routerLink]="['/portal-lider/mensagens', id()]" [queryParams]="{ tema: t }"
+                    ><span class="sr-only">Perguntar sobre </span>{{ t }}
+                    <app-icone nome="enviar" [tamanho]="15"
+                  /></a>
+                </li>
+              } @else {
+                <li>{{ t }}</li>
+              }
             }
           </ul>
-          @if (!eu() && estado.podeEscrever()) {
+          @if (temasAbrem()) {
+            <p class="c-aviso">Escolha um tema para perguntar a {{ primeiro() }}.</p>
+          } @else if (!eu() && estado.podeEscrever() && !pedidoAberto()) {
             <p class="c-aviso">
               <app-icone nome="conversa" [tamanho]="16" />
               Para perguntar, escreva no mural: {{ primeiro() }} e os outros líderes da comunidade
@@ -325,6 +348,16 @@
     @if (editando()) {
       <app-editar-perfil (fechou)="fecharEditar()" (salvou)="salvou()" />
     }
+    @if (bloqueando()) {
+      <app-confirmar
+        [titulo]="'Bloquear ' + primeiro() + '?'"
+        texto="Vocês deixam de se falar e de ver as conversas e o perfil um do outro. Não avisamos a outra pessoa, e você pode desbloquear quando quiser."
+        sim="Bloquear"
+        [acao]="bloquear"
+        (feito)="bloqueou()"
+        (fechou)="desistiuDoBloqueio()"
+      />
+    }
     @if (denunciando()) {
       <app-denuncia-dialogo
         oQue="perfil"
@@ -356,14 +389,33 @@
       <app-icone nome="seta-esquerda" [tamanho]="20" /> Voltar ao mural
     </a>
     <section class="c-cartao nao-achou" aria-labelledby="perfil-nao-achou">
-      <h1 id="perfil-nao-achou" class="c-titulo">Este perfil não está disponível</h1>
-      <p class="c-texto">
-        Ele pode ser de outra comunidade, ter saído, estar em revisão ou ter sido denunciado por
-        você. No mural, você encontra quem está por aqui.
-      </p>
-      <div class="j-acoes">
-        <a class="j-botao j-botao-verde" routerLink="/portal-lider/comunidade">Ir para o mural</a>
-      </div>
+      @if (bloqueada(); as b) {
+        <h1 id="perfil-nao-achou" class="c-titulo">Você bloqueou {{ b.nome }}</h1>
+        <p class="c-texto">
+          Vocês não trocam mensagens nem se veem na comunidade. A pessoa não recebe aviso de que
+          você bloqueou.
+        </p>
+        <div class="j-acoes">
+          <a class="j-botao j-botao-verde" routerLink="/portal-lider/comunidade">Ir para o mural</a>
+          <button
+            type="button"
+            class="j-botao j-botao-cinza"
+            [attr.aria-busy]="desbloqueando()"
+            (click)="desbloquear(b)"
+          >
+            Desbloquear
+          </button>
+        </div>
+      } @else {
+        <h1 id="perfil-nao-achou" class="c-titulo">Este perfil não está disponível</h1>
+        <p class="c-texto">
+          A pessoa pode ter saído, estar em revisão ou ter sido denunciada por você. No mural, você
+          encontra quem está por aqui.
+        </p>
+        <div class="j-acoes">
+          <a class="j-botao j-botao-verde" routerLink="/portal-lider/comunidade">Ir para o mural</a>
+        </div>
+      }
     </section>
   }
 
@@ -374,7 +426,8 @@
         <section class="cartao" aria-labelledby="perfil-quem-ve">
           <h2 id="perfil-quem-ve" class="secao-titulo pequeno">Quem vê o seu perfil</h2>
           <p class="cartao-texto">
-            Os líderes do Portal do Líder e a equipe que cuida da comunidade. Nenhuma empresa vê.
+            Os líderes e mentores do Portal do Líder e a equipe que cuida da comunidade. Nenhuma
+            empresa vê.
           </p>
           <p class="c-aviso">
             <app-icone nome="cadeado" [tamanho]="16" /> Nunca aparecem: a sua faixa no diagnóstico,
@@ -391,15 +444,21 @@
           <ul class="outros">
             @for (o of outros(); track o.codigo) {
               <li>
-                <a class="outro" [routerLink]="['/portal-lider/comunidade/lider', o.codigo]">
+                <a class="outro" [routerLink]="o | paraOPerfil">
                   <app-avatar-da-comunidade
                     [nome]="o.nome"
                     [cor]="o.cor"
                     [foto]="estado.fotoDe(o)"
+                    [foco]="o.foco"
                     [tamanho]="48"
                   />
                   <span class="outro-texto">
-                    <b>{{ o.nome }}</b>
+                    <b
+                      >{{ o.nome }}
+                      @if (o.mentor) {
+                        <app-selo-do-mentor />
+                      }
+                    </b>
                     @if (o.linha) {
                       <span>{{ o.linha }}</span>
                     }

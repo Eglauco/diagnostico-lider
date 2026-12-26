@@ -12,10 +12,10 @@ import br.com.diagnosticolider.acesso.UsuarioLogado;
  * usuário e o nome, como o histórico da Store guarda.
  */
 @Component
-class QuemDaEquipe {
+public class QuemDaEquipe {
 
 	/** id: o usuário do painel (nulo fora do painel); nome: como aparece no histórico. */
-	record Autor(Long id, String nome) {
+	public record Autor(Long id, String nome) {
 	}
 
 	private final QuemEsta quem;
@@ -24,7 +24,7 @@ class QuemDaEquipe {
 		this.quem = quem;
 	}
 
-	Autor agora() {
+	public Autor agora() {
 		Authentication a = SecurityContextHolder.getContext().getAuthentication();
 		Long id = a != null && a.getPrincipal() instanceof UsuarioLogado u ? u.getId() : null;
 		return new Autor(id, quem.nome());

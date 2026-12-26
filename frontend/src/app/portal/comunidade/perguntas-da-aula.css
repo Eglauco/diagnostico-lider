@@ -1,4 +1,4 @@
-/* O que vai dentro da gaveta das perguntas ao mentor (quem a abre decide onde ela fica). */
+/* O que vai dentro da gaveta das perguntas da aula (quem a abre decide onde ela fica). */
 :host {
   display: flex;
   flex-direction: column;
@@ -72,7 +72,9 @@ h2 {
   background: rgba(255, 255, 255, 0.16);
 }
 
+/* Relativa para os textos só do leitor de tela rolarem com ela, sem esticar a página do player. */
 .corpo {
+  position: relative;
   flex: 1;
   min-height: 0;
   overflow-y: auto;
@@ -80,103 +82,29 @@ h2 {
   padding: 16px max(20px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom))
     max(20px, env(safe-area-inset-left));
 }
-.confirmacao app-icone {
-  margin-top: 1px;
-  color: var(--pl-destaque, #2fcb6b);
-}
 
-.perguntar {
-  display: grid;
-  gap: 10px;
-}
-.rotulo {
-  font-size: 16px;
-  font-weight: 600;
-}
-.campo {
-  box-sizing: border-box;
-  width: 100%;
-  min-height: 104px;
-  padding: 12px 14px;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  border-radius: 12px;
-  background: rgba(0, 0, 0, 0.28);
-  color: #fff;
-  font: 400 16px/1.45 var(--pl-fonte, var(--font-sans));
-  resize: vertical;
-}
-.campo::placeholder {
-  color: var(--pl-texto-3, rgba(255, 255, 255, 0.52));
-}
-.campo[aria-invalid='true'] {
-  border-color: #ff9a9a;
-}
-.sob-campo {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  margin-top: -4px;
-  font-size: 13px;
-  line-height: 1.4;
-}
-.erro {
-  color: #ff9a9a;
-}
-.contador {
-  margin-left: auto;
-  color: var(--pl-texto-2, rgba(255, 255, 255, 0.74));
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.marcar {
-  display: flex;
+/* O caminho para "Minhas perguntas" e, para quem ensina o conteúdo, o de responder. */
+.minhas {
+  display: inline-flex;
   align-items: center;
+  gap: 4px;
+  min-height: 48px;
+  margin-top: 6px;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.minhas:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.sua-aula {
+  display: grid;
   gap: 12px;
-  min-height: 48px;
-  color: var(--pl-texto-2, rgba(255, 255, 255, 0.74));
-  font-size: 15px;
-  cursor: pointer;
-}
-.marcar input {
-  flex: none;
-  width: 22px;
-  height: 22px;
-  margin: 0;
-  accent-color: var(--pl-destaque, #2fcb6b);
-  cursor: pointer;
-}
-.enviar {
-  min-height: 48px;
-  padding: 0 22px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--pl-destaque, #2fcb6b);
-  color: var(--pl-sobre-destaque, #07101f);
-  font: 700 16px/1.1 var(--pl-fonte, var(--font-sans));
-  cursor: pointer;
-  transition: background-color 150ms;
-}
-.enviar:hover {
-  background: #4bdb82;
-}
-.privacidade {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  color: var(--pl-texto-2, rgba(255, 255, 255, 0.74));
-  font-size: 13px;
-  line-height: 1.45;
-}
-.privacidade app-icone {
-  margin-top: 1px;
-}
-.confirmacao:not(:empty) {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin-top: 14px;
-  padding: 12px 14px;
-  border-radius: 12px;
+  justify-items: start;
+  padding: 16px;
+  border-radius: 14px;
   background: rgba(47, 203, 107, 0.12);
   font-size: 15px;
   line-height: 1.45;
@@ -194,25 +122,6 @@ h2 {
   color: var(--pl-texto-2, rgba(255, 255, 255, 0.74));
   font-size: 15px;
   line-height: 1.5;
-}
-
-/* Enviando: o botão fica, mas não manda de novo. */
-.enviar[aria-disabled='true'] {
-  cursor: progress;
-  opacity: 0.7;
-}
-.falha {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  color: #ffd2d2;
-  font-size: 14px;
-  line-height: 1.45;
-}
-.falha app-icone {
-  flex: none;
-  margin-top: 1px;
-  color: #ff8a8a;
 }
 
 /* A equipe do painel (e quem não é líder) só lê: a explicação no lugar do campo. */
@@ -285,6 +194,8 @@ h2 {
   color: #ff8a8a;
 }
 .tentar {
+  display: inline-flex;
+  align-items: center;
   min-height: 48px;
   padding: 0 20px;
   border: 0;
@@ -292,6 +203,7 @@ h2 {
   background: rgba(255, 255, 255, 0.1);
   color: #fff;
   font: 700 15px/1.1 var(--pl-fonte, var(--font-sans));
+  text-decoration: none;
   cursor: pointer;
 }
 .tentar:hover {
@@ -299,10 +211,8 @@ h2 {
 }
 
 .fechar:focus-visible,
-.campo:focus-visible,
-.enviar:focus-visible,
-.tentar:focus-visible,
-.marcar input:focus-visible {
+.minhas:focus-visible,
+.tentar:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 2px;
 }
@@ -313,4 +223,28 @@ h2 {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* A pergunta do aviso: um contorno que aparece e some, para o olho achar. */
+.lista li {
+  border-radius: 16px;
+  outline: none;
+}
+.lista li.pedida {
+  animation: pedida 2.4s ease-out 1;
+}
+@keyframes pedida {
+  0%,
+  60% {
+    box-shadow: 0 0 0 3px rgba(47, 203, 107, 0.7);
+  }
+  100% {
+    box-shadow: 0 0 0 3px rgba(47, 203, 107, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lista li.pedida {
+    animation: none;
+    box-shadow: 0 0 0 2px rgba(47, 203, 107, 0.7);
+  }
 }

@@ -30,6 +30,10 @@ export class ErroDaApi extends Error {
   }
 }
 
+/** Sem rede ou com o servidor fora: vale tentar de novo com o mesmo pedido. O resto (403, 409, 422) é recusa. */
+export const passageiro = (e: unknown): boolean =>
+  !(e instanceof ErroDaApi) || e.status === 0 || e.status === 408 || e.status >= 500;
+
 // Os Samsung dizem um código interno no lugar de "Android" (Device.osName).
 const SISTEMA = Platform.OS === 'android' ? 'Android' : Device.osName;
 
@@ -38,7 +42,7 @@ const SISTEMA = Platform.OS === 'android' ? 'Android' : Device.osName;
  * letras sem acento, números e sinais simples: no Android, um cabeçalho com outro caractere (até o "·") derruba a
  * chamada antes de sair, e a tela diz que não há internet.
  */
-const APARELHO = [
+export const APARELHO = [
   Device.modelName ?? (Platform.OS === 'web' ? 'Navegador' : 'Celular'),
   SISTEMA && Device.osVersion ? `${SISTEMA} ${Device.osVersion}` : null,
 ]
@@ -47,8 +51,10 @@ const APARELHO = [
   .normalize('NFD')
   .replace(/[^\x20-\x7E]/g, '');
 
+export const VERSAO = Application.nativeApplicationVersion ?? '1.0.0';
+
 const CABECALHOS_DO_APP: Record<string, string> = {
-  'X-App-Versao': Application.nativeApplicationVersion ?? '1.0.0',
+  'X-App-Versao': VERSAO,
   'X-App-Plataforma': Platform.OS,
   'X-App-Aparelho': APARELHO.slice(0, 100),
 };
@@ -71,12 +77,38 @@ export function ouvir(novos: Ouvintes): void {
   ouvintes = novos;
 }
 
+/** A sessão voltou sem ninguém (/api/portal/sessao responde 200, com a pessoa nula): é a mesma coisa que um 401. */
+export const perdeuOAcesso = (): void => ouvintes.semAcesso?.();
+
 const SEM_REDE = 'Sem conexão com a internet. Confira a rede e tente de novo.';
+
+/** Quanto o relógio do servidor está à frente do deste aparelho (ms), pela hora que vem em cada resposta. */
+let adiantado = 0;
+/** Até aqui, a diferença é só o tempo que a resposta levou. */
+const FOLGA_DO_RELOGIO = 5_000;
+
+function acertarORelogio(hora: string | null): void {
+  const diferenca = Date.parse(hora ?? '') - Date.now();
+  if (!Number.isNaN(diferenca)) adiantado = Math.abs(diferenca) > FOLGA_DO_RELOGIO ? diferenca : 0;
+}
+
+/** Que horas são para o servidor: uma contagem até uma hora dele não depende do relógio do aparelho estar certo. */
+export const agoraNoServidor = (): number => Date.now() + adiantado;
+
+/**
+ * O tempo máximo de uma chamada. Numa rede que parou sem avisar, o Android a deixaria pendurada para sempre: passou
+ * disto, é como estar sem internet. O envio de arquivos tem mais tempo.
+ */
+const LIMITE = 40_000;
+const LIMITE_DOS_ARQUIVOS = 120_000;
 
 export interface Opcoes {
   metodo?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   corpo?: unknown;
+  /** Quem chamou desistiu (saiu da tela): a chamada para. */
   sinal?: AbortSignal;
+  /** Outro tempo máximo, em milissegundos. */
+  limite?: number;
   /** Um envio de arquivos (multipart), no lugar do corpo em JSON. */
   formulario?: FormData;
   /** Os parâmetros do endereço (os nulos e vazios ficam de fora). */
@@ -94,35 +126,45 @@ function comBusca(caminho: string, busca: Opcoes['busca']): string {
 /** Chama a API com o token do aparelho. Devolve o JSON (ou null nas respostas sem corpo). */
 export async function api<T>(
   caminho: string,
-  { metodo = 'GET', corpo, sinal, formulario, busca }: Opcoes = {},
+  { metodo = 'GET', corpo, sinal, formulario, busca, limite = formulario ? LIMITE_DOS_ARQUIVOS : LIMITE }: Opcoes = {},
 ): Promise<T> {
   const cabecalhos: Record<string, string> = { Accept: 'application/json', ...CABECALHOS_DO_APP };
   // O token deste pedido: se ele trocar no caminho (entrou, saiu, abriu a sessão), a resposta não mexe no novo.
   const usado = token;
   if (usado) cabecalhos.Authorization = `Bearer ${usado}`;
   if (corpo !== undefined) cabecalhos['Content-Type'] = 'application/json';
+  const chamada = new AbortController();
+  const parar = () => chamada.abort();
+  if (sinal?.aborted) parar();
+  else sinal?.addEventListener('abort', parar);
+  const relogio = setTimeout(parar, limite);
   let resposta: Response;
+  let texto: string;
   try {
     resposta = await fetch(API + comBusca(caminho, busca), {
       method: metodo,
       headers: cabecalhos,
       body: formulario ?? (corpo === undefined ? undefined : JSON.stringify(corpo)),
-      signal: sinal,
+      signal: chamada.signal,
       credentials: 'omit',
     });
+    acertarORelogio(resposta.headers.get('Date'));
+    const novo = resposta.headers.get('X-Acesso-Portal');
+    if (novo && usado && usado === token && novo !== token) {
+      token = novo;
+      ouvintes.tokenNovo?.(novo);
+    }
+    if (resposta.status === 401 && usado && usado === token && !caminho.startsWith('/api/app/v1/'))
+      ouvintes.semAcesso?.();
+    texto = await resposta.text();
   } catch (e) {
-    if ((e as Error)?.name === 'AbortError') throw e;
+    if (sinal?.aborted) throw e;
     if (__DEV__) console.warn(`A chamada ${metodo} ${caminho} não saiu:`, (e as Error)?.message);
     throw new ErroDaApi(0, SEM_REDE);
+  } finally {
+    clearTimeout(relogio);
+    sinal?.removeEventListener('abort', parar);
   }
-  const novo = resposta.headers.get('X-Acesso-Portal');
-  if (novo && usado && usado === token && novo !== token) {
-    token = novo;
-    ouvintes.tokenNovo?.(novo);
-  }
-  if (resposta.status === 401 && usado && usado === token && !caminho.startsWith('/api/app/v1/'))
-    ouvintes.semAcesso?.();
-  const texto = await resposta.text();
   const json = texto ? tentarJson(texto) : null;
   if (!resposta.ok)
     throw new ErroDaApi(

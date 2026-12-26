@@ -33,6 +33,14 @@ interface AvisoPortalRepository extends JpaRepository<AvisoPortal, Long> {
 			@Param("expira") Instant expiraEm);
 
 	/**
+	 * Tira do sino de todos o aviso de um assunto que se resolveu (a pergunta que já tem resposta), com as variações da
+	 * chave ("chave:algo").
+	 */
+	@Modifying
+	@Query("update AvisoPortal a set a.ocultoEm = :agora where a.tipo = :tipo and (a.chave = :chave or a.chave like concat(:chave, ':%')) and a.ocultoEm is null")
+	int ocultarDeTodos(@Param("tipo") TipoDeAviso tipo, @Param("chave") String chave, @Param("agora") Instant agora);
+
+	/**
 	 * A faxina: o que saiu do sino (ou venceu) há mais de 6 meses. Os avisos sem data própria (o módulo novo
 	 * e o em breve) ficam: apagados, voltariam como novos enquanto o assunto continua valendo.
 	 */

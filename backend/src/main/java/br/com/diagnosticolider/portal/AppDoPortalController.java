@@ -19,6 +19,7 @@ import br.com.diagnosticolider.portal.PortalDtos.ExcluirConta;
 import br.com.diagnosticolider.portal.PortalDtos.NovaSenha;
 import br.com.diagnosticolider.portal.PortalDtos.PedirCodigo;
 import br.com.diagnosticolider.portal.PortalDtos.PessoaDto;
+import br.com.diagnosticolider.temporeal.TempoReal;
 import jakarta.servlet.http.HttpServletRequest;
 
 /**
@@ -47,19 +48,22 @@ class AppDoPortalController {
 
 	private final ExclusaoDaConta exclusao;
 
+	private final TempoReal tempoReal;
+
 	private final String versaoMinima;
 
 	private final String versaoRecomendada;
 
 	private final String aviso;
 
-	AppDoPortalController(PortalService portal, IndicacoesDoPortal indicacoes, ExclusaoDaConta exclusao,
+	AppDoPortalController(PortalService portal, IndicacoesDoPortal indicacoes, ExclusaoDaConta exclusao, TempoReal tempoReal,
 			@Value("${app.aplicativo.versao-minima:1.0.0}") String versaoMinima,
 			@Value("${app.aplicativo.versao-recomendada:1.0.0}") String versaoRecomendada,
 			@Value("${app.aplicativo.aviso:}") String aviso) {
 		this.portal = portal;
 		this.indicacoes = indicacoes;
 		this.exclusao = exclusao;
+		this.tempoReal = tempoReal;
 		this.versaoMinima = versaoMinima;
 		this.versaoRecomendada = versaoRecomendada;
 		this.aviso = aviso == null || aviso.isBlank() ? null : aviso.strip();
@@ -105,8 +109,10 @@ class AppDoPortalController {
 
 	@PostMapping("/senha")
 	SessaoDoApp redefinirSenha(@RequestBody @Validated NovaSenha pedido, HttpServletRequest request) {
-		return sessaoDe(portal.redefinirSenha(pedido.email(), pedido.codigo(), pedido.senha(), request.getRemoteAddr(),
-				aparelho(request), true));
+		var entrada = portal.redefinirSenha(pedido.email(), pedido.codigo(), pedido.senha(), request.getRemoteAddr(), aparelho(request), true);
+		// Os outros aparelhos saíram da conta: as linhas do tempo real deles também.
+		tempoReal.fechar(entrada.pessoa().contaId());
+		return sessaoDe(entrada);
 	}
 
 	/**
@@ -123,7 +129,9 @@ class AppDoPortalController {
 	@PostMapping("/sair")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void sair(HttpServletRequest request) {
-		portal.sair(CookiePortal.ler(request));
+		String token = CookiePortal.ler(request);
+		portal.sair(token);
+		tempoReal.fecharAcesso(token);
 	}
 
 	private SessaoDoApp sessaoDe(PortalService.Entrada entrada) {

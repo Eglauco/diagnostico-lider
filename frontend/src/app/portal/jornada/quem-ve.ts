@@ -28,10 +28,11 @@ import { Icone } from '../icone';
           </ul>
         </div>
         <div class="coluna">
-          <h3><app-icone nome="pessoas" [tamanho]="20" />Os outros líderes</h3>
+          <h3><app-icone nome="pessoas" [tamanho]="20" />Os outros líderes e os mentores</h3>
           <ul>
             <li>O que você escreve na comunidade e o seu perfil de lá</li>
             <li>Seu nome no Top 10 do ranking, se você escolher mostrar</li>
+            <li>As perguntas que você faz nas aulas, com o seu nome só se você escolher</li>
           </ul>
         </div>
         <div class="coluna">
@@ -40,6 +41,7 @@ import { Icone } from '../icone';
             <li>O seu uso do portal: conteúdos, tempo, dias e horários</li>
             <li>O resultado do seu diagnóstico</li>
             <li>As notas e as respostas das avaliações</li>
+            <li>Suas conversas com o Suporte</li>
           </ul>
         </div>
       </div>

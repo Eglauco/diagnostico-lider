@@ -45,9 +45,11 @@ import {
   Titulo,
 } from '../catalogo';
 import { CatalogoDoPortal } from '../catalogo-do-portal';
+import { JanelaDeCompartilhar } from '../compartilhar/janela-de-compartilhar';
 import { ContaPortal } from '../conta/conta-portal';
 import { Icone } from '../icone';
 import { FocoDaFoto } from '../imagens';
+import { RecadoDasMensagens } from '../mensagens/recado-das-mensagens';
 import { andamentoDe } from '../previa/portal-previa';
 import { PortalEstado } from '../portal-estado';
 import { Sobreposicoes } from '../sobreposicoes';
@@ -61,8 +63,9 @@ interface MaterialDaAula {
 
 /**
  * A janela de detalhes de um título, aberta por ?t= em qualquer página do portal (o link pode ser
- * compartilhado, e o voltar do navegador fecha a janela). Por cima: o trailer, o nome e os botões;
- * depois, as informações, as aulas por módulo (com a avaliação de cada um), as
+ * compartilhado, e o voltar do navegador fecha a janela). Por cima: o trailer, o nome e os botões (o
+ * Compartilhar abre outra janela por cima desta, e o trailer espera); depois, as informações, as aulas
+ * por módulo (com a avaliação de cada um), as
  * conversas da sua comunidade sobre ele, os materiais de apoio, quem ensina, os títulos semelhantes e o "Sobre".
  */
 @Component({
@@ -76,6 +79,8 @@ interface MaterialDaAula {
     FocoDaFoto,
     PortalVideo,
     ConversasDoConteudo,
+    JanelaDeCompartilhar,
+    RecadoDasMensagens,
   ],
   templateUrl: './janela-detalhes.html',
   styleUrls: [
@@ -115,7 +120,7 @@ export class JanelaDetalhes {
   });
   /**
    * "Continuar" quando há onde retomar (também revendo um concluído); o concluído parado no fim
-   * recomeça da primeira aula ("Ver de novo": curto para caber com os três botões redondos em 360 px).
+   * recomeça da primeira aula ("Ver de novo": curto para caber com os três botões redondos dele em 360 px).
    */
   protected readonly rotuloDoPlay = computed(() => {
     const t = this.titulo();
@@ -175,6 +180,8 @@ export class JanelaDetalhes {
   /** …e já começou: só então a foto some. */
   protected readonly rodando = signal(false);
   protected readonly comSom = signal(false);
+  /** Trocou de título (ou a janela fechou): o compartilhar do anterior não fica para o próximo. */
+  protected readonly compartilhando = linkedSignal({ source: this.id, computation: () => false });
 
   /**
    * Fechar a janela volta no histórico só quando foi o próprio portal que acrescentou o ?t= à

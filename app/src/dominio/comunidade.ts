@@ -92,7 +92,17 @@ export const citaveis = (titulos: Titulo[]) =>
 // ------------------------------------------------------------------ denúncia
 
 export type MotivoDaDenuncia =
-  'intimo' | 'vida' | 'mulher' | 'assedio' | 'discriminacao' | 'falso' | 'venda' | 'confidencial' | 'outro';
+  | 'menor'
+  | 'intimo'
+  | 'vida'
+  | 'mulher'
+  | 'investida'
+  | 'assedio'
+  | 'discriminacao'
+  | 'falso'
+  | 'venda'
+  | 'confidencial'
+  | 'outro';
 
 export interface Motivo {
   id: MotivoDaDenuncia;
@@ -107,6 +117,7 @@ export interface Motivo {
 
 /** Na ordem em que aparecem na folha de denunciar. */
 export const MOTIVOS: readonly Motivo[] = [
+  { id: 'menor', rotulo: 'Envolve criança ou adolescente', horas: 2, grave: true },
   { id: 'intimo', rotulo: 'Conteúdo íntimo ou sexual', horas: 2, grave: true },
   {
     id: 'mulher',
@@ -122,6 +133,7 @@ export const MOTIVOS: readonly Motivo[] = [
     grave: true,
     ajuda: 'Se é urgente, ligue 188 (CVV, de graça, 24 horas) ou 192.',
   },
+  { id: 'investida', rotulo: 'Cantada ou investida', horas: 24 },
   { id: 'assedio', rotulo: 'Assédio ou ofensa a alguém', horas: 24 },
   { id: 'discriminacao', rotulo: 'Discriminação ou preconceito', horas: 24 },
   { id: 'falso', rotulo: 'Perfil falso ou se passando por outra pessoa', horas: 24, soPerfil: true },

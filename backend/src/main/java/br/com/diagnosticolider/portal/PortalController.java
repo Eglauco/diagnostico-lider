@@ -27,6 +27,7 @@ import br.com.diagnosticolider.portal.PortalDtos.PessoaDto;
 import br.com.diagnosticolider.portal.PortalDtos.Sessao;
 import br.com.diagnosticolider.portal.PortalDtos.TentativaEnviada;
 import br.com.diagnosticolider.portal.PortalDtos.Uso;
+import br.com.diagnosticolider.temporeal.TempoReal;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
@@ -55,8 +56,10 @@ class PortalController {
 
 	private final EstadoDoLider estadoDoLider;
 
+	private final TempoReal tempoReal;
+
 	PortalController(PortalService portal, UsoNoPortal uso, IndicacoesDoPortal indicacoes, TentativasNoPortal tentativas,
-			JornadaDoLider jornada, AvisosDoPortal avisos, ExclusaoDaConta exclusao, EstadoDoLider estadoDoLider) {
+			JornadaDoLider jornada, AvisosDoPortal avisos, ExclusaoDaConta exclusao, EstadoDoLider estadoDoLider, TempoReal tempoReal) {
 		this.portal = portal;
 		this.uso = uso;
 		this.indicacoes = indicacoes;
@@ -65,6 +68,7 @@ class PortalController {
 		this.avisos = avisos;
 		this.exclusao = exclusao;
 		this.estadoDoLider = estadoDoLider;
+		this.tempoReal = tempoReal;
 	}
 
 	/** Quem está neste aparelho (null: ninguém). Também entrega o cookie XSRF-TOKEN do login. */
@@ -113,6 +117,8 @@ class PortalController {
 			HttpServletResponse response) {
 		var entrada = portal.redefinirSenha(pedido.email(), pedido.codigo(), pedido.senha(), request.getRemoteAddr(),
 				request.getHeader(HttpHeaders.USER_AGENT));
+		// Os outros aparelhos saíram da conta: as linhas do tempo real deles também.
+		tempoReal.fechar(entrada.pessoa().contaId());
 		CookiePortal.gravar(request, response, entrada.token());
 		return sessaoDe(entrada.pessoa());
 	}
@@ -130,7 +136,9 @@ class PortalController {
 	@PostMapping("/sair")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void sair(HttpServletRequest request, HttpServletResponse response) {
-		portal.sair(CookiePortal.ler(request));
+		String token = CookiePortal.ler(request);
+		portal.sair(token);
+		tempoReal.fecharAcesso(token);
 		CookiePortal.apagar(request, response);
 	}
 

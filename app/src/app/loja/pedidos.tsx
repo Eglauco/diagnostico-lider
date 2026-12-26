@@ -13,7 +13,7 @@ import { Cabecalho } from '@/ui/cabecalho';
 import { Dialogo } from '@/ui/dialogo';
 import { Icone, type NomeDoIcone } from '@/ui/icones';
 import { COR_DO_CREDITO } from '@/ui/loja';
-import { useEspacoDaBarra } from '@/ui/medidas';
+import { useColuna, useEspacoDaBarra } from '@/ui/medidas';
 import { cor, esp, fonte, MARGEM, raio } from '@/ui/tema';
 
 type Aba = 'pedidos' | 'extrato';
@@ -22,10 +22,11 @@ type Aba = 'pedidos' | 'extrato';
 export default function PedidosEExtrato() {
   const params = useLocalSearchParams<{ aba?: string }>();
   const [aba, setAba] = useState<Aba>(params.aba === 'extrato' ? 'extrato' : 'pedidos');
+  const coluna = useColuna();
   return (
     <View style={estilos.tela}>
       <Cabecalho titulo={aba === 'pedidos' ? 'Meus pedidos' : 'Extrato'} />
-      <View style={estilos.abas} accessibilityRole="tablist">
+      <View style={[estilos.abas, coluna]} accessibilityRole="tablist">
         <Chip rotulo="Meus pedidos" icone="pedido" ativo={aba === 'pedidos'} aoTocar={() => setAba('pedidos')} />
         <Chip rotulo="Extrato" icone="extrato" ativo={aba === 'extrato'} aoTocar={() => setAba('extrato')} />
       </View>
@@ -39,6 +40,7 @@ function Pedidos() {
   const loja = useLoja();
   const consultas = useQueryClient();
   const espacoDaBarra = useEspacoDaBarra();
+  const coluna = useColuna();
   const [aCancelar, setACancelar] = useState<PedidoDaLoja | null>(null);
   const [cancelando, setCancelando] = useState(false);
   const [falha, setFalha] = useState<string | null>(null);
@@ -98,7 +100,7 @@ function Pedidos() {
   const maisBarato = l?.itens.reduce<number | null>((m, i) => (m === null || i.preco < m ? i.preco : m), null);
   return (
     <ScrollView
-      contentContainerStyle={[estilos.conteudo, { paddingBottom: espacoDaBarra }]}
+      contentContainerStyle={[estilos.conteudo, coluna, { paddingBottom: espacoDaBarra }]}
       refreshControl={
         <RefreshControl
           refreshing={pedidos.isRefetching}
@@ -320,6 +322,7 @@ function Extrato() {
   const extrato = useExtrato();
   const loja = useLoja();
   const espacoDaBarra = useEspacoDaBarra();
+  const coluna = useColuna();
   const [filtro, setFiltro] = useState<Filtro>('tudo');
 
   if (extrato.isError && !extrato.data)
@@ -350,7 +353,7 @@ function Extrato() {
   const l = loja.data;
   return (
     <ScrollView
-      contentContainerStyle={[estilos.conteudo, { paddingBottom: espacoDaBarra }]}
+      contentContainerStyle={[estilos.conteudo, coluna, { paddingBottom: espacoDaBarra }]}
       refreshControl={
         <RefreshControl
           refreshing={extrato.isRefetching}
@@ -442,7 +445,7 @@ function Numero({ rotulo, valor, destaque }: { rotulo: string; valor: string; de
 const estilos = StyleSheet.create({
   tela: { flex: 1, backgroundColor: cor.fundo },
   abas: { flexDirection: 'row', gap: esp.xs, paddingHorizontal: MARGEM, paddingBottom: esp.sm },
-  conteudo: { gap: esp.lg, paddingHorizontal: MARGEM, width: '100%', maxWidth: 720, alignSelf: 'center' },
+  conteudo: { gap: esp.lg, paddingHorizontal: MARGEM },
   recado: {
     flexDirection: 'row',
     gap: esp.sm,

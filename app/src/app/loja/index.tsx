@@ -13,15 +13,17 @@ import {
 
 import { api } from '@/api/cliente';
 import { useLoja } from '@/api/consultas';
+import { useSessao } from '@/api/sessao';
 import type { ItemDaLoja, Loja } from '@/api/tipos';
 import { numero } from '@/dominio/formatos';
 import { contaDaMeta, creditos, escada, lojaFechada, prazoDe, textoDaEscada } from '@/dominio/loja';
-import { BarraDeProgresso, BotaoDeIcone, Botao, Falha, Texto, Toque } from '@/ui/base';
+import { soMentor } from '@/dominio/perguntas';
+import { BarraDeProgresso, BotaoDeIcone, Botao, Falha, Texto, Toque, Vazio } from '@/ui/base';
 import { Cabecalho } from '@/ui/cabecalho';
 import { Folha } from '@/ui/folha';
 import { Icone } from '@/ui/icones';
 import { abrirItem, CartaoDoItem, COR_DO_CREDITO, Escada, MiniaturaDoItem } from '@/ui/loja';
-import { useEspacoDaBarra } from '@/ui/medidas';
+import { useEspacoDaBarra, useMedidas } from '@/ui/medidas';
 import { cor, esp, fonte, MARGEM, raio } from '@/ui/tema';
 
 /**
@@ -30,8 +32,12 @@ import { cor, esp, fonte, MARGEM, raio } from '@/ui/tema';
  */
 export default function PaginaDaLoja() {
   const loja = useLoja();
+  const doMentor = soMentor(useSessao().pessoa);
   const l = loja.data;
   const espacoDaBarra = useEspacoDaBarra();
+  const { tablet, deitado } = useMedidas();
+  // Com o tablet deitado, a meta (ou o aviso de que a Loja está fechada) fica ao lado do saldo.
+  const ladoALado = tablet && deitado;
   const [comoFunciona, setComoFunciona] = useState(false);
 
   useFocusEffect(
@@ -47,7 +53,13 @@ export default function PaginaDaLoja() {
         titulo="Loja"
         acao={<BotaoDeIcone icone="info" rotulo="Como a Loja funciona" aoTocar={() => setComoFunciona(true)} />}
       />
-      {loja.isError && !l ? (
+      {doMentor ? (
+        <Vazio
+          icone="loja"
+          titulo="A Loja é dos líderes"
+          texto="Quem faz pedidos são os líderes, com os créditos que juntam estudando."
+        />
+      ) : loja.isError && !l ? (
         <Falha
           mensagem={(loja.error as Error)?.message || 'Não deu para abrir a Loja. Confira a conexão.'}
           aoTentar={() => void loja.refetch()}
@@ -70,9 +82,15 @@ export default function PaginaDaLoja() {
           <Texto>
             Use seus créditos em tempo com os mentores, aulas e livros. Eles vêm do seu estudo e não vencem.
           </Texto>
-          <Saldo loja={l} />
-          <Meta loja={l} />
-          <Fechada loja={l} />
+          <View style={ladoALado ? estilos.ladoALado : estilos.umEmbaixoDoOutro}>
+            <View style={ladoALado && { flex: 3 }}>
+              <Saldo loja={l} />
+            </View>
+            <View style={ladoALado && { flex: 2 }}>
+              <Meta loja={l} />
+              <Fechada loja={l} />
+            </View>
+          </View>
           <Catalogo loja={l} />
         </ScrollView>
       )}
@@ -290,8 +308,10 @@ function ComoFunciona({ aberta, aoFechar }: { aberta: boolean; aoFechar: () => v
 
 const estilos = StyleSheet.create({
   tela: { flex: 1, backgroundColor: cor.fundo },
-  conteudo: { gap: esp.lg, paddingHorizontal: MARGEM, width: '100%', maxWidth: 960, alignSelf: 'center' },
-  saldo: { gap: esp.sm, padding: esp.md, borderRadius: raio.folha, backgroundColor: cor.camada },
+  conteudo: { gap: esp.lg, paddingHorizontal: MARGEM },
+  umEmbaixoDoOutro: { gap: esp.lg },
+  ladoALado: { flexDirection: 'row', gap: esp.sm },
+  saldo: { flexGrow: 1, gap: esp.sm, padding: esp.md, borderRadius: raio.folha, backgroundColor: cor.camada },
   rotuloDoSaldo: { fontFamily: fonte.textoMedio, fontSize: 14, color: cor.texto2 },
   linhaDoSaldo: { flexDirection: 'row', alignItems: 'center', gap: esp.xs },
   numeroDoSaldo: {
@@ -323,8 +343,8 @@ const estilos = StyleSheet.create({
     backgroundColor: cor.camada2,
   },
   nomeDoAtalho: { fontFamily: fonte.textoForte, fontSize: 15, color: cor.texto },
-  cartao: { gap: esp.sm, padding: esp.md, borderRadius: raio.folha, backgroundColor: cor.camada },
+  cartao: { flexGrow: 1, gap: esp.sm, padding: esp.md, borderRadius: raio.folha, backgroundColor: cor.camada },
   linhaDaMeta: { flexDirection: 'row', alignItems: 'center', gap: esp.sm },
-  fechada: { borderWidth: 1, borderColor: cor.linhaForte, backgroundColor: cor.abeto },
+  fechada: { justifyContent: 'center', borderWidth: 1, borderColor: cor.linhaForte, backgroundColor: cor.abeto },
   linhaDoCatalogo: { flexDirection: 'row', gap: esp.sm },
 });

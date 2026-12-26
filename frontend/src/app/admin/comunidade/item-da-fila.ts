@@ -17,19 +17,19 @@ import { falhaDe } from '../../portal/comunidade/falhas-da-comunidade';
 import { Icone } from '../../portal/icone';
 import {
   chaveDoItem,
+  espera,
   ItemDaFila,
+  LIMITE_DA_RESPOSTA,
   PerguntaNaFila,
   pontoDoVideo,
 } from './dados-do-painel-da-comunidade';
 import { PainelDaComunidade } from './painel-da-comunidade';
 
-/** Até onde vai a resposta do mentor (a mesma conta do servidor). */
-const LIMITE = 4000;
-
 /**
- * As perguntas de uma aula na fila. Sem resposta: a resposta que a equipe escreve em nome do mentor e, quando a aula tem
+ * As perguntas de uma aula na fila. Sem resposta: a resposta que a equipe escreve (e assina) e, quando a aula tem
  * mais de uma pergunta, as caixas de quais ela cobre (todas marcadas de início); publicar manda o aviso a cada pessoa.
- * Respondidas: a resposta publicada e o "Corrigir a resposta".
+ * Quando o conteúdo tem mentor com acesso, dá para passar a pergunta para ele. Respondidas: a resposta publicada com a
+ * assinatura e, só na da equipe, o "Corrigir a resposta".
  */
 @Component({
   selector: 'app-item-da-fila',
@@ -42,7 +42,16 @@ const LIMITE = 4000;
     <article class="caixa" [attr.aria-labelledby]="'titulo-' + k">
       @if (i.perguntas.length > 1) {
         <h4 [id]="'titulo-' + k" class="focavel text-[16.5px] leading-snug font-bold" tabindex="-1">
-          {{ numero(i.perguntas.length) }} perguntas {{ i.resposta ? 'parecidas' : 'desta aula' }}
+          {{ numero(i.perguntas.length) }} perguntas
+          {{
+            i.resposta
+              ? 'parecidas'
+              : !i.aula
+                ? 'sobre a plataforma'
+                : i.particular
+                  ? 'à equipe'
+                  : 'desta aula'
+          }}
         </h4>
         @if (i.resposta) {
           <ul class="parecidas mt-3">
@@ -129,18 +138,37 @@ const LIMITE = 4000;
         } @else {
           <div class="resposta-dada">
             <p class="quem">
-              <app-icone nome="selo" [tamanho]="18" /> Sua resposta · {{ quando(r.respondidaEm) }}
+              <app-icone nome="selo" [tamanho]="18" />
+              <span>
+                {{ r.autor.nome }} · {{ quando(r.respondidaEm) }}
+                @if (r.respondidaPor) {
+                  <span class="escreveu">escrita por {{ r.respondidaPor }}</span>
+                }
+              </span>
             </p>
             <p class="texto-dado mt-1.5 text-[15.5px] leading-relaxed">{{ r.texto }}</p>
             <p class="destino">
-              <app-icone nome="cadeado" [tamanho]="16" />
-              Guardada na aula, sem o nome de quem perguntou
+              <app-icone [nome]="i.particular ? 'cadeado' : 'livro'" [tamanho]="16" />
+              {{ i.particular ? 'Só quem perguntou vê' : 'Guardada na aula, para todos' }}
+              @if (r.resolveu) {
+                · resolveu a dúvida de {{ numero(r.resolveu) }}
+                {{ r.resolveu === 1 ? 'pessoa' : 'pessoas' }}
+              }
             </p>
           </div>
           <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
-            <button type="button" class="botao-pequeno" [id]="'corrigir-' + k" (click)="corrigir()">
-              <app-icone nome="lapis" [tamanho]="18" /> Corrigir a resposta
-            </button>
+            @if (r.podeCorrigir) {
+              <button
+                type="button"
+                class="botao-pequeno"
+                [id]="'corrigir-' + k"
+                (click)="corrigir()"
+              >
+                <app-icone nome="lapis" [tamanho]="18" /> Corrigir a resposta
+              </button>
+            } @else {
+              <p class="ajuda">Só o mentor corrige a resposta dele.</p>
+            }
             <p class="ajuda" role="status">{{ salva() ? 'Correção salva.' : '' }}</p>
           </div>
         }
@@ -162,7 +190,11 @@ const LIMITE = 4000;
           ></textarea>
           <ng-container [ngTemplateOutlet]="sobOCampo" />
           <p [id]="'dica-' + k" class="ajuda mt-2">
-            A resposta fica guardada na aula, sem o nome de quem perguntou.
+            {{
+              i.particular
+                ? 'Só quem perguntou vê esta resposta, assinada como Equipe da plataforma.'
+                : 'A resposta fica na aula para todos, assinada como Equipe da plataforma.'
+            }}
           </p>
           @if (i.perguntas.length > 1) {
             <p class="ajuda mt-1" aria-live="polite">
@@ -176,8 +208,41 @@ const LIMITE = 4000;
             [attr.aria-busy]="enviando() || null"
             (click)="publicarResposta()"
           >
-            {{ enviando() ? 'Publicando…' : 'Publicar resposta' }}
+            {{
+              enviando() ? 'Publicando…' : i.particular ? 'Enviar resposta' : 'Publicar resposta'
+            }}
           </button>
+          @if (i.daEquipe && i.aula && i.mentores.length && i.perguntas.length) {
+            <div class="passar">
+              <p class="ajuda">
+                É sobre o conteúdo da aula? {{ i.mentores.join(' e ') }} pode responder.
+              </p>
+              @for (p of i.perguntas; track p.id) {
+                <button
+                  type="button"
+                  class="botao-pequeno"
+                  [disabled]="passando() !== null"
+                  [attr.aria-label]="
+                    i.perguntas.length > 1 ? 'Passar para o mentor: ' + p.texto : null
+                  "
+                  (click)="passar(p.id)"
+                >
+                  {{
+                    passando() === p.id
+                      ? 'Passando…'
+                      : i.perguntas.length > 1
+                        ? 'Passar para o mentor: “' + comeco(p.texto) + '”'
+                        : 'Passar para o mentor'
+                  }}
+                </button>
+              }
+              @if (erroAoPassar(); as e) {
+                <p class="erro-campo" role="alert">
+                  <app-icone nome="alerta" [tamanho]="16" /> {{ e }}
+                </p>
+              }
+            </div>
+          }
         </div>
       }
     </article>
@@ -198,23 +263,52 @@ const LIMITE = 4000;
 
     <ng-template #detalhes let-p>
       <span class="detalhes mt-1.5">
+        @if (p.autor; as a) {
+          <span class="com-icone autor-da-pergunta">
+            <app-icone nome="pessoa" [tamanho]="16" /> {{ a.nome }}
+            @if (a.email) {
+              <span class="email-do-autor">{{ a.email }}</span>
+            }
+          </span>
+        }
         <span>{{ quando(p.criadoEm) }}</span>
+        @if (!item().resposta) {
+          <span class="espera">{{ espera(p.chegouEm) }}</span>
+        }
+        @if (p.passadaPor) {
+          <span>Passada por {{ p.passadaPor }}</span>
+        }
         @if (p.noVideo !== null && p.noVideo !== undefined) {
           <span class="com-icone"
             ><app-icone nome="play" [tamanho]="12" /> no vídeo {{ ponto(p.noVideo) }}</span
           >
         }
-        <span class="com-icone">
-          <app-icone nome="pessoas" [tamanho]="16" />
-          <span aria-hidden="true">Eu também ({{ numero(p.euTambem) }})</span>
-          <span class="sr-only"
-            >{{
-              p.euTambem === 1 ? '1 pessoa marcou' : numero(p.euTambem) + ' pessoas marcaram'
-            }}
-            Eu também</span
-          >
-        </span>
+        @if (!item().particular) {
+          <span class="com-icone">
+            <app-icone nome="pessoas" [tamanho]="16" />
+            <span aria-hidden="true">Eu também ({{ numero(p.euTambem) }})</span>
+            <span class="sr-only"
+              >{{
+                p.euTambem === 1 ? '1 pessoa marcou' : numero(p.euTambem) + ' pessoas marcaram'
+              }}
+              Eu também</span
+            >
+          </span>
+        }
       </span>
+      @if (p.antes.length) {
+        <details class="antes">
+          <summary>Continua uma conversa: ver o que veio antes</summary>
+          @for (x of p.antes; track $index) {
+            <p class="antes-pergunta">{{ x.pergunta }}</p>
+            @if (x.resposta) {
+              <p class="antes-resposta">
+                <strong>{{ x.autor?.nome }}:</strong> {{ x.resposta }}
+              </p>
+            }
+          }
+        </details>
+      }
     </ng-template>
   `,
 })
@@ -224,6 +318,8 @@ export class ItemDaFilaVista {
   readonly publicou = output<ItemDaFila>();
   /** Corrigiu a resposta (o item com o texto novo). */
   readonly corrigiu = output<ItemDaFila>();
+  /** Passou uma pergunta para o mentor (o id dela). */
+  readonly passou = output<string>();
 
   private readonly painel = inject(PainelDaComunidade);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -233,7 +329,8 @@ export class ItemDaFilaVista {
   protected readonly ponto = pontoDoVideo;
   protected readonly numero = numero;
   protected readonly quando = quando;
-  protected readonly limite = LIMITE;
+  protected readonly limite = LIMITE_DA_RESPOSTA;
+  protected readonly espera = espera;
 
   protected readonly chave = computed(() =>
     chaveDoItem(this.item()).replace(/[^a-zA-Z0-9-]/g, '-'),
@@ -267,6 +364,27 @@ export class ItemDaFilaVista {
   protected readonly enviando = signal(false);
   protected readonly corrigindo = signal(false);
   protected readonly salva = signal(false);
+
+  protected readonly passando = signal<string | null>(null);
+  protected readonly erroAoPassar = signal<string | null>(null);
+
+  protected comeco(texto: string): string {
+    return texto.length > 48 ? `${texto.slice(0, 48).trimEnd()}…` : texto;
+  }
+
+  protected async passar(id: string): Promise<void> {
+    if (this.passando()) return;
+    this.passando.set(id);
+    this.erroAoPassar.set(null);
+    try {
+      await this.painel.passarParaOMentor(id);
+      this.passou.emit(id);
+    } catch (e) {
+      this.erroAoPassar.set(falhaDe(e, 'Não deu para passar agora. Tente de novo.'));
+    } finally {
+      this.passando.set(null);
+    }
+  }
 
   protected escrever(valor: string): void {
     this.texto.set(valor);

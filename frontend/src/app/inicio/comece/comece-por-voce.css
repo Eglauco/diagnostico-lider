@@ -1,0 +1,175 @@
+.cena {
+  overflow: clip;
+}
+canvas {
+  display: none;
+}
+svg {
+  display: block;
+  width: 100%;
+  max-width: 44rem;
+  margin-top: 32px;
+  overflow: visible;
+}
+path {
+  fill: none;
+  stroke-width: 5;
+  stroke-linecap: round;
+}
+.carreira {
+  stroke: var(--color-nevoa);
+  stroke-opacity: 0.4;
+}
+.proxima {
+  stroke: var(--color-brasa);
+  stroke-width: 6;
+}
+.abre p {
+  color: #d3ddd8;
+  font-size: 19px;
+  line-height: 1.4;
+}
+.fala {
+  font-family: var(--font-display);
+  font-size: clamp(40px, 12.4vw, 66px);
+  font-stretch: 96%;
+  font-weight: 560;
+  letter-spacing: -0.04em;
+  line-height: 0.98;
+}
+/* Parada (sem movimento ou sem WebGL): tudo na ordem da leitura. */
+.cena:not(.anda) .preso {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  height: auto;
+  min-height: 100svh;
+  padding: 88px var(--margem);
+}
+.cena:not(.anda) :is(.abre p, .convite) {
+  margin-top: 18px;
+}
+.cena:not(.anda) .fala {
+  margin-top: 10px;
+  font-size: clamp(26px, 7vw, 40px);
+}
+.cena:not(.anda) .fim {
+  margin-top: 36px;
+}
+@media (orientation: landscape) and (min-width: 700px) {
+  .cena:not(.anda) .preso {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-content: center;
+    column-gap: 5vw;
+  }
+  .cena:not(.anda) :is(.abre, .fala, .fim) {
+    grid-column: 1;
+  }
+  .cena:not(.anda) svg {
+    grid-area: 1 / 2 / span 5;
+    align-self: center;
+    margin: 0;
+  }
+}
+
+.anda {
+  --abre: 0;
+  --fim: 0;
+  height: 470svh;
+}
+.anda canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 700ms linear;
+}
+.anda canvas.pronta {
+  opacity: 1;
+}
+.anda svg {
+  display: none;
+}
+.anda :is(.abre, .fala, .fim) {
+  position: absolute;
+  inset-inline: var(--margem);
+}
+.anda .abre {
+  top: max(76px, 11svh);
+  bottom: max(28px, 5svh);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  opacity: calc(1 - var(--abre));
+  translate: 0 calc(var(--abre) * -36px);
+}
+.anda .fala {
+  bottom: max(34px, 6svh);
+  pointer-events: none;
+  text-wrap: balance;
+}
+.anda .fala span {
+  opacity: clamp(0, var(--dentro, 0) - var(--i), 1);
+}
+.anda .fim {
+  top: max(76px, 11svh);
+  bottom: calc(max(16px, 3.4svh) + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  opacity: var(--fim);
+  translate: 0 calc((1 - var(--fim)) * 30px);
+  pointer-events: none;
+}
+.no-fim .fim {
+  pointer-events: auto;
+}
+.fim .titulo {
+  font-size: clamp(40px, 11.6vw, 66px);
+}
+.fim .botao-primario {
+  width: 100%;
+}
+@media (orientation: landscape) and (min-width: 700px) {
+  .anda .abre {
+    justify-content: flex-start;
+    gap: 2.6svh;
+  }
+  .abre p {
+    max-width: calc(320 * var(--u));
+    font-size: clamp(18px, 1.6vw, calc(26 * var(--u)));
+  }
+  .fala {
+    max-width: 8.4em;
+    font-size: clamp(36px, min(6vw, 13svh), calc(112 * var(--u)));
+  }
+  .anda .fala {
+    right: auto;
+  }
+  .anda :is(.fala-0, .fala-1) {
+    top: 14svh;
+    bottom: auto;
+  }
+  .anda .fim .titulo {
+    max-width: 9em;
+    font-size: clamp(40px, min(5.6vw, 11.5svh), calc(104 * var(--u)));
+  }
+  .fim .botao-primario {
+    width: auto;
+    padding-inline: 34px;
+  }
+  .anda .convite {
+    align-self: flex-end;
+  }
+}
+
+/* O tablet em pé. */
+@media (orientation: portrait) and (min-width: 700px) {
+  .fim .botao-primario {
+    max-width: 23rem;
+  }
+}

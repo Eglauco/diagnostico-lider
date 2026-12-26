@@ -1,6 +1,7 @@
 import { Component, computed, ElementRef, inject, output, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
+import { CentralDoSuporte } from '../suporte/central-do-suporte';
 import { iniciais, ROTA_ENTRAR, SessaoPainel } from './sessao';
 
 /**
@@ -24,10 +25,14 @@ import { iniciais, ROTA_ENTRAR, SessaoPainel } from './sessao';
       class="avatar relative size-10 text-[14px] ring-2 ring-white transition-transform before:absolute before:-inset-1 hover:scale-105"
       aria-controls="menu-conta"
       [attr.aria-expanded]="aberto()"
-      [attr.aria-label]="'Sua conta: ' + (usuario()?.nome ?? '')"
-      (click)="aberto.update((a) => !a)"
+      [attr.aria-label]="rotulo()"
+      (click)="naoSaiu.set(false); aberto.update((a) => !a)"
     >
       {{ sigla() }}
+      <!-- Enquanto a aba Suporte não cabe no menu, o número dela fica aqui. -->
+      @if (esperando(); as n) {
+        <span class="absolute -top-1 -right-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-white px-1 text-[12px] font-bold text-abeto tabular-nums ring-2 ring-abeto min-[52rem]:hidden" aria-hidden="true">{{ n > 99 ? '99+' : n }}</span>
+      }
     </button>
 
     @if (aberto() && usuario(); as u) {
@@ -58,7 +63,16 @@ import { iniciais, ROTA_ENTRAR, SessaoPainel } from './sessao';
               Loja e ranking
             </a>
           </li>
-          <li class="lg:hidden">
+          <li class="min-[52rem]:hidden">
+            <a routerLink="/administrador/suporte" class="flex min-h-12 items-center gap-3 px-4 text-[15px] font-medium hover:bg-nevoa-2" (click)="fechar()">
+              <svg class="text-abeto-2" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4.5 13.6V12a7.5 7.5 0 0 1 15 0v1.6M4.5 13.2h2.3a1 1 0 0 1 1 1v3.3a1 1 0 0 1-1 1H6A1.5 1.5 0 0 1 4.5 17zM19.5 13.2h-2.3a1 1 0 0 0-1 1v3.3a1 1 0 0 0 1 1h.8a1.5 1.5 0 0 0 1.5-1.5zM18.6 18.4a4 4 0 0 1-3.7 2.5H13" stroke-linecap="round" stroke-linejoin="round" /></svg>
+              <span class="flex-1">Suporte</span>
+              @if (esperando(); as n) {
+                <span class="grid h-6 min-w-6 place-items-center rounded-full bg-abeto px-1.5 text-[13px] font-bold text-white tabular-nums">{{ n > 99 ? '99+' : n }}<span class="sr-only"> esperando</span></span>
+              }
+            </a>
+          </li>
+          <li class="min-[70rem]:hidden">
             <a routerLink="/administrador/comunidade" class="flex min-h-12 items-center gap-3 px-4 text-[15px] font-medium hover:bg-nevoa-2" (click)="fechar()">
               <svg class="text-abeto-2" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3.5 5h11v8H8l-3.5 3v-3h-1z" stroke-linejoin="round" /><path d="M14.5 9h6v8h-1v3l-3.5-3H11v-4" stroke-linejoin="round" /></svg>
               Comunidade
@@ -83,7 +97,7 @@ import { iniciais, ROTA_ENTRAR, SessaoPainel } from './sessao';
             </button>
           </li>
           <li>
-            <a href="/" target="_blank" rel="noopener" class="flex min-h-12 items-center gap-3 px-4 text-[15px] font-medium hover:bg-nevoa-2" (click)="fechar()">
+            <a href="/diagnostico" target="_blank" rel="noopener" class="flex min-h-12 items-center gap-3 px-4 text-[15px] font-medium hover:bg-nevoa-2" (click)="fechar()">
               <svg class="text-abeto-2" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8" stroke-linecap="round" stroke-linejoin="round" /></svg>
               Abrir o diagnóstico<span class="sr-only"> (abre em nova aba)</span>
             </a>
@@ -101,6 +115,11 @@ import { iniciais, ROTA_ENTRAR, SessaoPainel } from './sessao';
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10" stroke-linecap="round" stroke-linejoin="round" /></svg>
             {{ saindo() ? 'Saindo…' : 'Sair' }}
           </button>
+          @if (naoSaiu()) {
+            <p class="px-4 pt-1 pb-2.5 text-[14px] leading-snug text-[#A52B40]" role="alert">
+              A sua conta continua aberta: o servidor não respondeu. Confira a internet e tente sair de novo.
+            </p>
+          }
         </div>
       </div>
     }
@@ -109,6 +128,7 @@ import { iniciais, ROTA_ENTRAR, SessaoPainel } from './sessao';
 export class MenuConta {
   private readonly sessao = inject(SessaoPainel);
   private readonly router = inject(Router);
+  private readonly suporte = inject(CentralDoSuporte);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly botao = viewChild.required<ElementRef<HTMLButtonElement>>('botao');
 
@@ -116,8 +136,14 @@ export class MenuConta {
 
   protected readonly usuario = this.sessao.usuario;
   protected readonly sigla = computed(() => iniciais(this.usuario()?.nome ?? ''));
+  protected readonly esperando = this.suporte.numero;
+  protected readonly rotulo = computed(() => {
+    const n = this.esperando();
+    return `Sua conta: ${this.usuario()?.nome ?? ''}${n ? `. Suporte: ${n} esperando` : ''}`;
+  });
   protected readonly aberto = signal(false);
   protected readonly saindo = signal(false);
+  protected readonly naoSaiu = signal(false);
 
   protected cliqueFora(evento: MouseEvent) {
     if (this.aberto() && !this.host.nativeElement.contains(evento.target as Node)) this.aberto.set(false);
@@ -136,12 +162,21 @@ export class MenuConta {
 
   protected async sair() {
     this.saindo.set(true);
+    this.naoSaiu.set(false);
+    // Quem atende sai do atendimento antes: quem espera uma resposta volta para a fila na hora.
+    await this.suporte.antesDeSair();
     try {
       await this.sessao.sair();
+    } catch {
+      // A sessão continua valendo: mostrar a tela de entrar deixaria a conta aberta para o próximo sem ninguém saber.
+      this.suporte.continuaNaConta();
+      this.naoSaiu.set(true);
+      return;
     } finally {
       this.saindo.set(false);
-      this.aberto.set(false);
-      await this.router.navigateByUrl(ROTA_ENTRAR, { replaceUrl: true });
     }
+    this.suporte.saiuDaConta();
+    this.aberto.set(false);
+    await this.router.navigateByUrl(ROTA_ENTRAR, { replaceUrl: true });
   }
 }

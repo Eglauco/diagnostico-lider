@@ -1,0 +1,336 @@
+:host {
+  display: block;
+  --noite: #050d0b;
+  --lado: 20px;
+  background: var(--noite);
+  color: var(--color-nevoa);
+}
+.cena {
+  height: 440svh;
+}
+/* A tela presa tem a altura do celular sem a barra do navegador; o que se lê e se toca fica na altura com a barra (.folha). */
+.preso {
+  position: sticky;
+  top: 0;
+  height: 100lvh;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--noite);
+}
+.foto,
+.tela {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.foto {
+  object-fit: cover;
+  scale: 1.025;
+}
+.tela {
+  opacity: 0;
+  transition: opacity 900ms linear;
+  pointer-events: none;
+}
+.tela.pronta {
+  opacity: 1;
+}
+
+/* De trás para a frente: a sala, o título, o que está na frente do título, as sombras e o resto do texto. */
+.palavras {
+  z-index: 1;
+}
+.da-frente {
+  z-index: 2;
+  height: 100lvh;
+}
+.preso::before,
+.preso::after {
+  content: '';
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+}
+.respeito,
+.sobre,
+.convite {
+  z-index: 4;
+}
+.fala {
+  z-index: 5;
+}
+.longe .da-frente {
+  visibility: hidden;
+}
+
+/* O pé da sala fecha no escuro: ali ficam o convite e as frases, e a cena de baixo começa na mesma cor. */
+.preso::after {
+  inset: auto 0 0;
+  height: 47%;
+  background: linear-gradient(
+    to top,
+    var(--noite),
+    rgb(5 13 11 / 0.8) 26%,
+    rgb(5 13 11 / 0.42) 58%,
+    transparent
+  );
+}
+.preso::before {
+  inset: 0;
+  background: linear-gradient(
+    to top,
+    rgb(5 13 11 / 0.94) 12%,
+    rgb(5 13 11 / 0.6) 34%,
+    transparent 58%
+  );
+  opacity: var(--sombra, 0);
+}
+
+.folha {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 100svh;
+}
+.folha,
+h1 {
+  pointer-events: none;
+}
+.convite a {
+  pointer-events: auto;
+}
+h1,
+.fala {
+  font-family: var(--font-display);
+  font-stretch: 96%;
+  font-weight: 560;
+  letter-spacing: -0.04em;
+  line-height: 0.92;
+}
+h1 {
+  position: absolute;
+  inset: 0;
+}
+.palavras {
+  position: absolute;
+  top: calc(64px + 1.6svh);
+  left: calc(var(--lado) - 2px);
+  right: calc(var(--lado) - 2px);
+  font-size: min(21.6vw, 14svh);
+}
+.palavras > span {
+  display: block;
+  opacity: calc(1 - var(--abre, 0) * 1.2);
+  will-change: transform;
+}
+.lideranca {
+  transform: translate3d(calc(var(--abre, 0) * -30vw), 0, 0);
+}
+.adulta {
+  transform: translate3d(calc(var(--abre, 0) * 30vw), 0, 0);
+}
+.respeito,
+.sobre,
+.convite {
+  position: absolute;
+  left: var(--lado);
+  right: var(--lado);
+  opacity: var(--convite, 1);
+  translate: 0 calc((1 - var(--convite, 1)) * 26px);
+}
+.respeito {
+  bottom: calc(180px + env(safe-area-inset-bottom));
+  font-size: clamp(30px, 9.4vw, 46px);
+  letter-spacing: -0.03em;
+  line-height: 1;
+}
+.sobre {
+  bottom: calc(122px + env(safe-area-inset-bottom));
+  font-size: clamp(15px, 4.7vw, 17px);
+  line-height: 1.4;
+  color: #d3ddd8;
+}
+.convite {
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  text-align: center;
+}
+.convite p {
+  margin-top: 10px;
+  font-size: 15px;
+  color: #c3d0ca;
+}
+.claro {
+  --color-acao: var(--color-nevoa);
+  --color-acao-forte: #fff;
+  --color-sobre-acao: var(--color-abeto);
+  width: 100%;
+  box-shadow: none;
+}
+
+/* As frases se acendem palavra por palavra, no passo da câmera. */
+.fala {
+  position: absolute;
+  left: var(--lado);
+  right: var(--lado);
+  top: calc(100svh - 30px);
+  transform: translateY(-100%);
+  font-size: clamp(40px, 12.4vw, 66px);
+  line-height: 0.98;
+  text-wrap: balance;
+  pointer-events: none;
+}
+.fala span {
+  opacity: clamp(0, var(--dentro, 0) - var(--i), 1);
+}
+.fala-2 {
+  top: 50svh;
+  transform: translateY(-50%);
+  text-align: center;
+  font-size: clamp(44px, 13.4vw, 74px);
+}
+
+/* O tablet em pé: a mesma margem das outras partes, e o botão não atravessa a tela. */
+@media (orientation: portrait) and (min-width: 700px) {
+  :host {
+    --lado: max(32px, 4vw);
+  }
+  .respeito {
+    font-size: 58px;
+  }
+  .sobre {
+    font-size: 20px;
+  }
+  .convite {
+    right: auto;
+    width: 23rem;
+  }
+}
+
+@media (orientation: landscape) {
+  :host {
+    --u: max(1px, min(100vw / 1920, 100svh / 1080));
+    --lado: 4vw;
+  }
+  /* Uma linha só, na altura das janelas: passa por trás da cadeira e da luminária. */
+  .palavras {
+    top: calc(50lvh + max(100vw / 1.781, 100lvh) * -0.17);
+    left: 0;
+    right: 0;
+    text-align: center;
+    white-space: nowrap;
+    font-size: min(12vw, 25svh);
+    transform: translateY(-50%);
+  }
+  .palavras > span {
+    display: inline-block;
+  }
+  .respeito,
+  .sobre {
+    right: 42vw;
+  }
+  .respeito {
+    bottom: calc(7svh + 40px);
+    font-size: clamp(34px, min(4.6vw, 11svh), calc(86 * var(--u)));
+  }
+  .sobre {
+    bottom: 7svh;
+    font-size: clamp(16px, 1.35vw, calc(21 * var(--u)));
+  }
+  .convite {
+    left: auto;
+    bottom: 7svh;
+  }
+  .claro {
+    width: auto;
+    padding-inline: 34px;
+  }
+  .preso::after {
+    height: 40%;
+    background: linear-gradient(to top, var(--noite), rgb(5 13 11 / 0.62) 30%, transparent);
+  }
+  .preso::before {
+    background: linear-gradient(
+      to right,
+      rgb(5 13 11 / 0.86) 10%,
+      rgb(5 13 11 / 0.5) 34%,
+      transparent 56%
+    );
+  }
+  .lado-direito::before {
+    background: linear-gradient(
+      to left,
+      rgb(5 13 11 / 0.9) 10%,
+      rgb(5 13 11 / 0.56) 34%,
+      transparent 56%
+    );
+  }
+  .fala {
+    top: 50svh;
+    transform: translateY(-50%);
+    text-wrap: wrap;
+    font-size: clamp(32px, min(5.8vw, 14svh), calc(108 * var(--u)));
+  }
+  .fala-0 {
+    right: 63vw;
+  }
+  .fala-1 {
+    left: 66vw;
+    right: 2vw;
+  }
+  .fala-2 {
+    left: 8vw;
+    right: 8vw;
+    font-size: clamp(44px, min(8.6vw, 20svh), calc(150 * var(--u)));
+    text-wrap: balance;
+  }
+}
+
+/* O celular deitado: a frase de baixo cabe em uma linha ou em duas, sem encostar na de cima. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .sobre {
+    right: 39vw;
+  }
+  .respeito {
+    bottom: calc(7svh + 52px);
+  }
+}
+
+/* Quem pediu menos movimento lê a mesma história parada: a foto, e as frases embaixo dela. */
+@media (prefers-reduced-motion: reduce) {
+  .cena {
+    height: auto;
+    padding-bottom: 72px;
+  }
+  .preso {
+    height: auto;
+    position: relative;
+    overflow: visible;
+  }
+  .foto,
+  .folha {
+    height: 100svh;
+  }
+  .foto {
+    scale: 1;
+  }
+  .preso::after {
+    top: 48svh;
+    height: 52svh;
+  }
+  .tela {
+    display: none;
+  }
+  .folha {
+    position: relative;
+  }
+  .fala {
+    position: relative;
+    inset: auto;
+    margin: 56px var(--lado) 0;
+    transform: none;
+    text-wrap: balance;
+  }
+  .fala span {
+    opacity: 1;
+  }
+}

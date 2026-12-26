@@ -58,6 +58,8 @@ public class VitrineAdminService {
 
 	private static final String SUMIU = "Uma das fileiras não existe mais. Recarregue a página.";
 
+	private static final AcessoNoCadastro.Acesso SEM_ACESSO = new AcessoNoCadastro.Acesso("SEM_ACESSO", null, null, null, 0);
+
 	private final ConteudoRepository conteudos;
 
 	private final MentorRepository mentores;
@@ -76,9 +78,11 @@ public class VitrineAdminService {
 
 	private final CategoriaRepository categorias;
 
+	private final AcessoNoCadastro acessos;
+
 	VitrineAdminService(ConteudoRepository conteudos, MentorRepository mentores, ColecaoRepository colecoes, VitrineRepository vitrines,
 			FileiraPersonalizadaRepository personalizadas, ArquivosDoCatalogo arquivos, QuemEsta quem, TemaRepository temas,
-			CategoriaRepository categorias) {
+			CategoriaRepository categorias, AcessoNoCadastro acessos) {
 		this.conteudos = conteudos;
 		this.mentores = mentores;
 		this.colecoes = colecoes;
@@ -88,6 +92,7 @@ public class VitrineAdminService {
 		this.quem = quem;
 		this.temas = temas;
 		this.categorias = categorias;
+		this.acessos = acessos;
 	}
 
 	/** O id de uma fileira personalizada pelo código da lista (FILEIRA:12 → 12); nulo para as outras. */
@@ -116,11 +121,13 @@ public class VitrineAdminService {
 		for (Conteudo c : conteudos.findAll()) {
 			c.getMentores().forEach(m -> usos.merge(m.getId(), 1L, Long::sum));
 		}
+		Map<Long, AcessoNoCadastro.Acesso> comAcesso = acessos.todos();
 		return mentores.findAllByOrderByPosicaoAscNomeAsc().stream()
-			.map(m -> MentorResumo.de(m, arquivos, usos.getOrDefault(m.getId(), 0L)))
+			.map(m -> MentorResumo.de(m, arquivos, usos.getOrDefault(m.getId(), 0L), comAcesso.getOrDefault(m.getId(), SEM_ACESSO)))
 			.toList();
 	}
 
+	/** O mentor e o acesso dele, juntos: se o e-mail ou a senha não vale, o mentor também não é criado. */
 	@Transactional
 	public MentorResumo criarMentor(MentorPedido pedido) {
 		Instant agora = Instant.now();
@@ -128,13 +135,29 @@ public class VitrineAdminService {
 		preencher(m, pedido, agora);
 		// Um mentor novo entra no fim da página Mentores (o painel muda a ordem com as setas).
 		m.posicionar(mentores.ultimaPosicao() + 1);
-		return mentor(mentores.save(m));
+		Mentor novo = mentores.save(m);
+		guardarAcesso(novo, pedido);
+		return mentor(novo);
 	}
 
 	@Transactional
 	public MentorResumo atualizarMentor(Long id, MentorPedido pedido) {
 		Mentor m = buscarMentor(id);
 		preencher(m, pedido, Instant.now());
+		guardarAcesso(m, pedido);
+		return mentor(m);
+	}
+
+	private void guardarAcesso(Mentor m, MentorPedido pedido) {
+		if (pedido.acesso() != null) {
+			acessos.guardar(m.getId(), m.getNome(), pedido.acesso());
+		}
+	}
+
+	@Transactional
+	public MentorResumo mudarSituacaoDoAcesso(Long id, boolean ativo) {
+		Mentor m = buscarMentor(id);
+		acessos.mudarSituacao(id, ativo);
 		return mentor(m);
 	}
 
@@ -234,7 +257,7 @@ public class VitrineAdminService {
 	}
 
 	private MentorResumo mentor(Mentor m) {
-		return MentorResumo.de(m, arquivos, conteudos.countByMentoresContains(m));
+		return MentorResumo.de(m, arquivos, conteudos.countByMentoresContains(m), acessos.de(m.getId()));
 	}
 
 	private Mentor buscarMentor(Long id) {

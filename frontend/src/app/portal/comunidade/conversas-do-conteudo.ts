@@ -5,6 +5,7 @@ import { Titulo } from '../catalogo';
 import { Icone } from '../icone';
 import { ABRIR_ESCREVER_DE_FORA } from './abrir-escrever';
 import { AvatarDaComunidade } from './avatar-da-comunidade';
+import { SeloDoMentor } from './selo-do-mentor';
 import { ComunidadeDoPortal } from './comunidade-do-portal';
 import { contar, PERGUNTA_PARA_COMECAR, PostResumo } from './dados-da-comunidade';
 
@@ -20,7 +21,7 @@ const NA_PAGINA = 3;
  */
 @Component({
   selector: 'app-conversas-do-conteudo',
-  imports: [RouterLink, Icone, AvatarDaComunidade],
+  imports: [RouterLink, Icone, AvatarDaComunidade, SeloDoMentor],
   styleUrls: ['../portal-base.css'],
   styles: `
     :host {
@@ -189,10 +190,16 @@ const NA_PAGINA = 3;
                       [nome]="a.nome"
                       [cor]="a.cor"
                       [foto]="estado.fotoDe(a)"
+                      [foco]="a.foco"
                     />
                   }
                   <span>
-                    <span class="quem">{{ p.autor?.nome }}</span>
+                    <span class="quem"
+                      >{{ p.autor?.nome }}
+                      @if (p.autor?.mentor) {
+                        <app-selo-do-mentor />
+                      }
+                    </span>
                     <span class="resumo">{{ p.texto }}</span>
                     <span class="dados">{{ respostas(p) }}</span>
                   </span>

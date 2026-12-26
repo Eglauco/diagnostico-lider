@@ -49,6 +49,7 @@ let proximo = 0;
             [nome]="eu.nome"
             [cor]="eu.cor"
             [foto]="estado.fotoDeVoce()"
+            [foco]="estado.voce()?.foco ?? null"
             [tamanho]="alvo() ? 32 : 40"
           />
         }

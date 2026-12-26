@@ -1,15 +1,19 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { ActivityIndicator, Linking, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { ActivityIndicator, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { api } from '@/api/cliente';
 import { desligarPush, ligarPush, SUPORTE, testarPush, usePush } from '@/api/push';
+import { useSessao } from '@/api/sessao';
 import type { PreferenciasDeAvisos } from '@/api/tipos';
-import { ASSUNTOS, type Assunto } from '@/dominio/push';
-import { Botao, Falha, Texto, tocar, Toque } from '@/ui/base';
+import { mentorDe } from '@/dominio/perguntas';
+import { assuntosDe, type Assunto } from '@/dominio/push';
+import { Botao, Falha, Texto, tocar } from '@/ui/base';
 import { Cabecalho } from '@/ui/cabecalho';
+import { Chave } from '@/ui/chave';
 import { Icone, type NomeDoIcone } from '@/ui/icones';
-import { useEspacoDaBarra } from '@/ui/medidas';
+import { useColuna, useEspacoDaBarra } from '@/ui/medidas';
+import { useMensagensNoAr } from '@/ui/mensagens/icone';
 import { cor, esp, fonte, MARGEM, raio } from '@/ui/tema';
 
 const CHAVE = ['avisos', 'preferencias'];
@@ -20,15 +24,17 @@ const CHAVE = ['avisos', 'preferencias'];
  */
 export default function AvisosNoCelular() {
   const espacoDaBarra = useEspacoDaBarra();
+  const coluna = useColuna();
+  const mensagens = useMensagensNoAr();
   return (
     <View style={estilos.tela}>
       <Cabecalho titulo="Avisos no celular" />
-      <ScrollView contentContainerStyle={[estilos.conteudo, { paddingBottom: espacoDaBarra + esp.lg }]}>
+      <ScrollView contentContainerStyle={[estilos.conteudo, coluna, { paddingBottom: espacoDaBarra + esp.lg }]}>
         <EsteCelular />
-        <Assuntos />
+        <Assuntos mensagens={mensagens} />
         <View style={estilos.notas}>
           <Nota icone="relogio" titulo="Das 21h às 8h, silêncio">
-            O que chegar à noite aparece de manhã, no horário de onde você estiver.
+            {`${mensagens ? 'As mensagens e as respostas do Suporte' : 'As respostas do Suporte'} chegam sem som, e o resto aparece de manhã, no horário de onde você estiver. Só toca quando você acabou de escrever para o Suporte.`}
           </Nota>
           <Nota icone="sino" titulo="O resto fica no app">
             As novidades, as revisões e o resumo da semana aparecem só em Avisos, sem tocar o celular.
@@ -145,13 +151,14 @@ function Teste() {
   );
 }
 
-/** Os três assuntos. São da conta: valem em todos os celulares em que a pessoa entrou. */
-function Assuntos() {
+/** Os assuntos (o das perguntas das aulas, só para o mentor). São da conta: valem em todos os celulares dela. */
+function Assuntos({ mensagens }: { mensagens: boolean }) {
   const consultas = useQueryClient();
   const preferencias = useQuery({
     queryKey: CHAVE,
     queryFn: () => api<PreferenciasDeAvisos>('/api/portal/avisos/preferencias'),
   });
+  const { pessoa } = useSessao();
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const p = preferencias.data;
@@ -201,7 +208,7 @@ function Assuntos() {
         O que avisar
       </Texto>
       <View style={[estilos.cartao, { paddingVertical: esp.xs, gap: 0 }]}>
-        {ASSUNTOS.map((a, i) => (
+        {assuntosDe({ mentor: !!mentorDe(pessoa), mensagens }).map((a, i) => (
           <View key={a.id} style={i ? estilos.divisa : null}>
             <Chave
               nome={a.nome}
@@ -222,50 +229,6 @@ function Assuntos() {
         <Texto variante="legenda">Vale em todos os celulares em que você entrou.</Texto>
       )}
     </View>
-  );
-}
-
-/** Uma linha que liga e desliga: a linha inteira é o alvo do toque; a chave só mostra. */
-function Chave({
-  nome,
-  descricao,
-  icone,
-  ligada,
-  ocupada,
-  aoTrocar,
-}: {
-  nome: string;
-  descricao: string;
-  icone: NomeDoIcone;
-  ligada: boolean;
-  ocupada?: boolean;
-  aoTrocar: (ligar: boolean) => void;
-}) {
-  return (
-    <Toque
-      accessibilityRole="switch"
-      accessibilityLabel={nome}
-      accessibilityHint={descricao}
-      accessibilityState={{ checked: ligada, busy: !!ocupada, disabled: !!ocupada }}
-      aria-checked={ligada}
-      disabled={ocupada}
-      onPress={() => aoTrocar(!ligada)}
-      style={estilos.chave}
-    >
-      <Icone nome={icone} tamanho={24} cor={ligada ? cor.destaque : cor.texto3} />
-      <View style={{ flex: 1, gap: 2 }}>
-        <Texto variante="corpoForte">{nome}</Texto>
-        <Texto variante="legenda">{descricao}</Texto>
-      </View>
-      <View pointerEvents="none" aria-hidden importantForAccessibility="no-hide-descendants">
-        <Switch
-          value={ligada}
-          focusable={false}
-          trackColor={{ false: cor.camada3, true: cor.destaque }}
-          thumbColor="#fff"
-        />
-      </View>
-    </Toque>
   );
 }
 
@@ -296,15 +259,11 @@ function Nota({ icone, titulo, children }: { icone: NomeDoIcone; titulo: string;
 const estilos = StyleSheet.create({
   tela: { flex: 1, backgroundColor: cor.fundo },
   conteudo: {
-    width: '100%',
-    maxWidth: 640,
-    alignSelf: 'center',
     gap: esp.lg,
     paddingHorizontal: MARGEM,
     paddingTop: esp.xs,
   },
   cartao: { gap: esp.sm, padding: esp.md, borderRadius: raio.folha, backgroundColor: cor.camada },
-  chave: { flexDirection: 'row', alignItems: 'center', gap: esp.sm, minHeight: 64, paddingVertical: esp.xs },
   divisa: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: cor.linha },
   notas: { gap: esp.md, paddingHorizontal: esp.xxs },
   nota: { flexDirection: 'row', alignItems: 'flex-start', gap: esp.sm },

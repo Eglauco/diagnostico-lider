@@ -8,6 +8,7 @@ import type { Titulo } from '@/dominio/catalogo';
 import { fracaoDe, useEstado } from '@/dominio/estado';
 import type { Fileira } from '@/dominio/fileiras';
 import { fonteDaImagem, focoDa } from '@/dominio/imagens';
+import { rotaDaPaginaDoMentor } from '@/dominio/mentores';
 
 import { Texto, Toque } from './base';
 import { Cartaz, CartazNumerado, CartazParaContinuar, FOLGA_DO_TOP } from './cartaz';
@@ -55,8 +56,21 @@ export function FileiraDeCartazes({
   return (
     <View style={estilos.fileira} accessibilityRole="list" accessibilityLabel={fileira.nome}>
       <View style={estilos.cabeca}>
-        {fileira.mentor ? <FotoDoMentor foto={fileira.mentor.foto} /> : null}
-        <NomeDaFileira nome={fileira.nome} frase={fileira.frase} />
+        {fileira.mentor ? (
+          <Toque
+            accessibilityRole="link"
+            accessibilityLabel={fileira.nome}
+            accessibilityHint="Abre a página do mentor"
+            onPress={() => router.push(rotaDaPaginaDoMentor(fileira.mentor!.id))}
+            style={estilos.doMentor}
+          >
+            <FotoDoMentor foto={fileira.mentor.foto} />
+            <NomeDaFileira nome={fileira.nome} frase={fileira.frase} />
+            <Icone nome="direita" tamanho={18} cor={cor.texto2} />
+          </Toque>
+        ) : (
+          <NomeDaFileira nome={fileira.nome} frase={fileira.frase} />
+        )}
         {verTudo ? (
           <Toque
             accessibilityRole="link"
@@ -162,6 +176,7 @@ function FaixaDaColecao({ fileira, top10 }: { fileira: Fileira; top10: Set<strin
 const estilos = StyleSheet.create({
   fileira: { gap: esp.xs },
   cabeca: { flexDirection: 'row', alignItems: 'center', gap: esp.sm, paddingHorizontal: MARGEM },
+  doMentor: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: esp.sm, minHeight: 48 },
   nomeNoTablet: { fontSize: 24, lineHeight: 32 },
   verTudo: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 32 },
   lista: { paddingHorizontal: MARGEM },

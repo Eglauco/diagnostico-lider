@@ -8,6 +8,8 @@
   --pl-borda-direita: max(30px, env(safe-area-inset-right));
   --pl-borda-baixo: max(22px, env(safe-area-inset-bottom));
   --pl-borda-esquerda: max(30px, env(safe-area-inset-left));
+  /* O recado ("Aula enviada para Tatiane.") fica acima dos controles. */
+  --m-recado-em: calc(var(--pl-borda-baixo) + 104px);
 
   position: fixed;
   inset: 0;
@@ -114,21 +116,15 @@
   align-items: center;
   gap: 14px;
 }
-.pl-relatado {
-  margin: 0;
-  padding: 10px 14px;
-  border-radius: 8px;
-  background: rgba(30, 31, 34, 0.92);
-  font-size: 14px;
-}
 /* No computador, o nome fica embaixo e o som ao lado do play. */
 .pl-nome-no-topo,
-.pl-mudo-no-topo,
+.pl-topo .pl-mudo-no-topo,
 .pl-centro {
   display: none;
 }
 
 .pl-base {
+  position: relative;
   padding: 0 calc(var(--pl-borda-direita) - 6px) var(--pl-borda-baixo) calc(var(--pl-borda-esquerda) - 6px);
   background: linear-gradient(to top, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0));
 }
@@ -160,6 +156,32 @@
 .pl-tempo:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 2px;
+}
+
+/* O Compartilhar, no alto: com o nome ao lado do desenho onde há espaço para ele. */
+.pl-compartilhar span {
+  display: none;
+}
+@media (min-width: 1100px) {
+  .pl-compartilhar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: auto;
+    height: 48px;
+    padding: 0 18px 0 14px;
+    border-radius: 999px;
+    font: 600 16px/1 var(--pl-fonte);
+  }
+  .pl-compartilhar span {
+    display: inline;
+  }
+  .pl-compartilhar:hover {
+    background: rgba(255, 255, 255, 0.14);
+  }
+  .pl-compartilhar:hover:not(:active) {
+    transform: none;
+  }
 }
 
 /* Quantos materiais a aula tem, no canto do clipe. */
@@ -264,6 +286,36 @@
   cursor: pointer;
 }
 
+/* Celular deitado, tablet e janelas menores: entre os botões o nome não cabe, então ele sobe para o topo. */
+@media (max-width: 1099px) {
+  .pl-nome-no-topo {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+    text-align: center;
+  }
+  .pl-nome-no-topo b,
+  .pl-nome-no-topo span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .pl-nome-no-topo b {
+    font-size: 17px;
+  }
+  .pl-nome-no-topo span {
+    color: rgba(255, 255, 255, 0.75);
+    font-size: 14px;
+  }
+  .pl-nome-no-player {
+    display: none;
+  }
+  .pl-controles {
+    grid-template-columns: 1fr auto;
+  }
+}
+
 /*
  * Celular (e janelas estreitas): o nome e o som sobem para o topo, o play e os 10 segundos vão
  * para o meio da tela e embaixo ficam só a linha do tempo e as opções. Botões de 48px.
@@ -282,36 +334,17 @@
   .pl-topo-direita {
     gap: 0;
   }
-  .pl-relatado {
-    position: absolute;
-    top: calc(100% - 8px);
-    right: var(--pl-borda-direita);
-  }
   .pl-botao-player {
     width: 48px;
     height: 48px;
-  }
-  .pl-nome-no-topo {
-    display: grid;
-    flex: 1;
-    min-width: 0;
-    margin: 0;
-    text-align: center;
-  }
-  .pl-nome-no-topo b,
-  .pl-nome-no-topo span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
   .pl-nome-no-topo b {
     font-size: 15px;
   }
   .pl-nome-no-topo span {
-    color: rgba(255, 255, 255, 0.75);
     font-size: 13px;
   }
-  .pl-mudo-no-topo {
+  .pl-topo .pl-mudo-no-topo {
     display: grid;
   }
   .pl-centro {
@@ -333,8 +366,7 @@
     height: 76px;
     background: rgba(0, 0, 0, 0.45);
   }
-  .pl-grupo-tocar,
-  .pl-nome-no-player {
+  .pl-grupo-tocar {
     display: none;
   }
   .pl-controles {

@@ -50,6 +50,9 @@ class ArquivosDoCatalogo {
 	/** A miniatura de cada aula (a imagem do vídeo no Vimeo, copiada para a S3): a lista de aulas e a tela grande. */
 	static final List<Integer> LARGURAS_DA_MINIATURA = List.of(640, 1280);
 
+	/** A imagem de um clipe, em pé (9:16): a lista do painel e a tela inteira do celular. */
+	static final List<Integer> LARGURAS_DO_CLIPE = List.of(480, 1080);
+
 	private static final int MAXIMO_IMAGEM = 2_500_000;
 
 	static final int MAXIMO_MATERIAL = 20 * 1024 * 1024;
@@ -123,6 +126,29 @@ class ArquivosDoCatalogo {
 			return null;
 		}
 		return new ConteudoDtos.Imagem(urls(l -> caminhoDaMiniatura(chave, l), LARGURAS_DA_MINIATURA), 1280, 720, 50, 50);
+	}
+
+	static String caminhoDoClipe(String chave, int largura) {
+		return "conteudos/clipes/" + chave + "-" + largura + ".jpg";
+	}
+
+	static List<String> caminhosDoClipe(String chave) {
+		return LARGURAS_DO_CLIPE.stream().map(l -> caminhoDoClipe(chave, l)).toList();
+	}
+
+	/** Grava as larguras da imagem de um clipe com uma chave nova no nome e devolve a chave. */
+	String gravarImagemDoClipe(Map<Integer, byte[]> jpegs) {
+		String chave = HexFormat.of().formatHex(aleatorio(8));
+		jpegs.forEach((largura, jpeg) -> armazenamento.gravar(caminhoDoClipe(chave, largura), jpeg, "image/jpeg"));
+		return chave;
+	}
+
+	/** A imagem de um clipe (null sem ela). */
+	ConteudoDtos.Imagem clipe(String chave) {
+		if (chave == null) {
+			return null;
+		}
+		return new ConteudoDtos.Imagem(urls(l -> caminhoDoClipe(chave, l), LARGURAS_DO_CLIPE), 1080, 1920, 50, 50);
 	}
 
 	ConteudoDtos.Imagem fundo(Colecao c) {

@@ -1,7 +1,8 @@
-import { ApplicationConfig, LOCALE_ID, provideBrowserGlobalErrorListeners } from '@angular/core';
+import { ApplicationConfig, isDevMode, LOCALE_ID, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { provideRouter, withComponentInputBinding, withInMemoryScrolling, withRouterConfig } from '@angular/router';
 import { registerLocaleData } from '@angular/common';
+import { provideClientHydration, withEventReplay } from '@angular/platform-browser';
 import localePt from '@angular/common/locales/pt';
 
 import { sessaoExpiradaInterceptor } from './admin/acesso/sessao';
@@ -25,5 +26,8 @@ export const appConfig: ApplicationConfig = {
       withInMemoryScrolling({ scrollPositionRestoration: 'disabled' }),
     ),
     { provide: LOCALE_ID, useValue: 'pt-BR' },
+    // A página inicial e a política saem prontas do build (app.routes.server.ts): o navegador aproveita esse HTML, e um clique dado
+    // antes de o JavaScript chegar é repetido depois. No "ng serve" não há página pronta para aproveitar.
+    isDevMode() ? [] : provideClientHydration(withEventReplay()),
   ],
 };

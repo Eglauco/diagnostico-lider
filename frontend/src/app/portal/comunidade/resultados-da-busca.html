@@ -86,19 +86,20 @@
                   @case ('lideres') {
                     @for (l of r.lideres.slice(0, limite); track l.membro.codigo) {
                       <li>
-                        <a
-                          class="item lider"
-                          [routerLink]="['/portal-lider/comunidade/lider', l.membro.codigo]"
-                        >
+                        <a class="item lider" [routerLink]="l.membro | paraOPerfil">
                           <app-avatar-da-comunidade
                             [nome]="l.membro.nome"
                             [cor]="l.membro.cor"
                             [foto]="estado.fotoDe(l.membro)"
+                            [foco]="l.membro.foco"
                             [tamanho]="56"
                           />
                           <span class="item-texto">
                             <span class="item-nome">
                               <app-texto-marcado [pedacos]="l.nome" />
+                              @if (l.membro.mentor) {
+                                <app-selo-do-mentor />
+                              }
                               @if (l.voce) {
                                 <span class="voce">· Você</span>
                               }
@@ -159,6 +160,7 @@
                                 [nome]="a.nome"
                                 [cor]="a.cor"
                                 [foto]="estado.fotoDe(a)"
+                                [foco]="a.foco"
                                 [tamanho]="32"
                               />
                             } @else {

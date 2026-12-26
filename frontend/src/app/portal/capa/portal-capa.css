@@ -34,6 +34,8 @@
   bottom: 12px;
   left: 12px;
   display: -webkit-box;
+  /* A linha é mais baixa que o acento da maiúscula: sem este espaço, o corte leva o til de "DECISÕES". */
+  padding-top: 0.2em;
   overflow: hidden;
   /* Quem mostra o cartão menor que numa fileira (o carrossel dos mentores) diminui o nome por aqui. */
   font-size: var(--pl-capa-nome-tamanho, clamp(17px, 1.5vw, 27px));

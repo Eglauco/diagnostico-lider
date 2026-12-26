@@ -185,6 +185,7 @@
   gap: 8px;
   height: 132px;
   margin: 16px 0 8px;
+  padding: 0 16px;
   border: 1px dashed rgba(255, 255, 255, 0.22);
   border-radius: 16px;
   color: var(--pl-destaque);
@@ -192,6 +193,8 @@
 .vazio span {
   color: var(--pl-texto-2);
   font-size: 14px;
+  text-align: center;
+  text-wrap: balance;
 }
 .voce .j-acoes {
   margin-top: 18px;

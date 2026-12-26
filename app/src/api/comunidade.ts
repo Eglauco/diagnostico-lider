@@ -9,6 +9,7 @@ import type {
   BuscaNaComunidade,
   InicioDaComunidade,
   Mural,
+  PaginaDoMentor,
   PerfilDoLider,
   Post,
   PostResumo,
@@ -25,6 +26,12 @@ const enc = encodeURIComponent;
 
 type MudarPost = (p: PostResumo) => PostResumo;
 
+/** Os perfis e as páginas dos mentores são lidos de novo (o que a pessoa escreveu ou mudou aparece lá). */
+export function relerPerfis(consultas: QueryClient): void {
+  void consultas.invalidateQueries({ queryKey: ['comunidade', 'lider'] });
+  void consultas.invalidateQueries({ queryKey: ['comunidade', 'mentor'] });
+}
+
 /** Aplica a mudança no post onde ele aparecer: no mural, na conversa aberta, nos perfis e na busca. */
 export function mudarPost(consultas: QueryClient, id: string, mudar: MudarPost): void {
   const noPost = <P extends PostResumo>(p: P): P => (p.id === id ? { ...p, ...mudar(p) } : p);
@@ -37,14 +44,16 @@ export function mudarPost(consultas: QueryClient, id: string, mudar: MudarPost):
       : d,
   );
   consultas.setQueryData<Post>(['comunidade', 'post', id], (p) => (p ? noPost(p) : p));
+  const noPerfil = (perfil: PerfilDoLider): PerfilDoLider => ({
+    ...perfil,
+    conversas: perfil.conversas.map(noPost),
+    respostas: perfil.respostas.map((r) => ({ ...r, post: noPost(r.post) })),
+  });
   consultas.setQueriesData<PerfilDoLider>({ queryKey: ['comunidade', 'lider'] }, (perfil) =>
-    perfil
-      ? {
-          ...perfil,
-          conversas: perfil.conversas.map(noPost),
-          respostas: perfil.respostas.map((r) => ({ ...r, post: noPost(r.post) })),
-        }
-      : perfil,
+    perfil ? noPerfil(perfil) : perfil,
+  );
+  consultas.setQueriesData<PaginaDoMentor>({ queryKey: ['comunidade', 'mentor'] }, (d) =>
+    d?.perfil ? { ...d, perfil: noPerfil(d.perfil) } : d,
   );
   consultas.setQueriesData<BuscaNaComunidade>({ queryKey: ['comunidade', 'busca'] }, (b) =>
     b ? { ...b, conversas: b.conversas.map((c) => ({ ...c, post: noPost(c.post) })) } : b,
@@ -126,16 +135,18 @@ export async function seguirConteudo(consultas: QueryClient, slug: string, segui
   void consultas.invalidateQueries({ queryKey: ['comunidade', 'mural', 'conteudos-que-sigo'] });
 }
 
-/** Aceitar os combinados (antes disso, dá para ler, mas não para escrever nem reagir). */
+/** Aceitar as regras da comunidade (antes disso, dá para ler, mas não para escrever nem reagir). */
 export async function aceitarRegras(consultas: QueryClient): Promise<void> {
   const inicio = await api<InicioDaComunidade>(`${COMUNIDADE}/regras`, { metodo: 'POST', corpo: {} });
   consultas.setQueryData(['comunidade', 'inicio'], inicio);
+  // Quem já escolheu as mensagens antes das regras passa a poder escrever.
+  void consultas.invalidateQueries({ queryKey: ['mensagens'] });
 }
 
 export async function publicar(consultas: QueryClient, texto: string, conteudo: string | null): Promise<PostResumo> {
   const post = await api<PostResumo>(`${COMUNIDADE}/posts`, { metodo: 'POST', corpo: { texto, conteudo } });
   void consultas.invalidateQueries({ queryKey: ['comunidade', 'mural'] });
-  void consultas.invalidateQueries({ queryKey: ['comunidade', 'lider'] });
+  relerPerfis(consultas);
   return post;
 }
 
@@ -160,7 +171,7 @@ export async function apagarPost(consultas: QueryClient, id: string): Promise<vo
   await api(`${COMUNIDADE}/posts/${enc(id)}`, { metodo: 'DELETE' });
   consultas.removeQueries({ queryKey: ['comunidade', 'post', id] });
   void consultas.invalidateQueries({ queryKey: ['comunidade', 'mural'] });
-  void consultas.invalidateQueries({ queryKey: ['comunidade', 'lider'] });
+  relerPerfis(consultas);
 }
 
 export async function apagarResposta(consultas: QueryClient, postId: string, id: string): Promise<void> {
@@ -170,8 +181,8 @@ export async function apagarResposta(consultas: QueryClient, postId: string, id:
 }
 
 /**
- * Bloquear (ou desbloquear) um líder: nenhum dos dois vê mais as conversas, as respostas e o perfil do outro. O
- * servidor já filtra; aqui a comunidade em cache é lida de novo para sumir na hora.
+ * Bloquear (ou desbloquear) um líder: nenhum dos dois vê mais as conversas, as respostas e o perfil do outro, nem manda
+ * mensagem. O servidor já filtra; aqui a comunidade e as mensagens em cache são lidas de novo para mudar na hora.
  */
 export async function bloquear(consultas: QueryClient, codigo: string, bloqueado: boolean): Promise<Bloqueado[]> {
   const lista = await api<Bloqueado[]>(`${COMUNIDADE}/lideres/${enc(codigo)}/bloqueio`, {
@@ -180,6 +191,7 @@ export async function bloquear(consultas: QueryClient, codigo: string, bloqueado
   });
   consultas.setQueryData(['comunidade', 'bloqueios'], lista);
   void consultas.invalidateQueries({ queryKey: ['comunidade'], predicate: (q) => q.queryKey[1] !== 'bloqueios' });
+  void consultas.invalidateQueries({ queryKey: ['mensagens'] });
   void consultas.invalidateQueries({ queryKey: ['avisos'] });
   return lista;
 }

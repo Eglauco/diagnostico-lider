@@ -1,0 +1,327 @@
+/* O cartão de uma pergunta da aula, com a conversa inteira (pergunta-ao-mentor.ts). */
+:host {
+  display: block;
+  padding: 16px 16px 14px;
+  border: 1px solid var(--pl-linha, rgba(255, 255, 255, 0.14));
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.04);
+  color: #fff;
+  font-family: var(--pl-fonte, var(--font-sans));
+}
+:host(.minha) {
+  border-color: rgba(47, 203, 107, 0.55);
+}
+p {
+  margin: 0;
+}
+.sua,
+.fila {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--pl-texto-2, rgba(255, 255, 255, 0.74));
+  font-size: 13px;
+  line-height: 1.4;
+}
+.sua {
+  flex-wrap: wrap;
+  margin: -6px 0 2px;
+}
+.sua app-icone,
+.fila app-icone {
+  flex: none;
+}
+.sua .mudar {
+  min-height: 48px;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: #fff;
+  font: 600 13px/1 var(--pl-fonte, var(--font-sans));
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 255, 255, 0.4);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.sua:not(:has(.mudar)) {
+  margin: 0 0 8px;
+}
+.nome-aberto {
+  margin: 0 0 14px;
+  padding: 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+/* Quem perguntou, quando a pessoa mostra o nome. */
+.autor {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  margin: -8px 0 0;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.autor:hover span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.vez {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--pl-linha, rgba(255, 255, 255, 0.14));
+}
+.vez-titulo {
+  margin-bottom: 4px;
+  color: var(--pl-texto-2, rgba(255, 255, 255, 0.74));
+  font-size: 13px;
+}
+.texto {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+  white-space: pre-line;
+}
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+  margin: 2px 0 -4px;
+}
+.quando {
+  color: var(--pl-texto-3, rgba(255, 255, 255, 0.52));
+  font-size: 13px;
+}
+/* Alvo de toque de 48 px, com a pílula de 34 px por dentro. */
+.pilula {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  font: 600 14px/1 var(--pl-fonte, var(--font-sans));
+  cursor: pointer;
+}
+.pilula > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  font-variant-numeric: tabular-nums;
+  transition: background-color 150ms;
+}
+.pilula:hover:not(:disabled) > span {
+  background: rgba(255, 255, 255, 0.17);
+}
+.pilula:disabled {
+  cursor: default;
+}
+.eu-tambem,
+.excluir {
+  margin-left: auto;
+}
+.excluir > span {
+  background: none;
+  color: #ffb3ab;
+}
+.excluir:hover > span {
+  background: rgba(255, 143, 133, 0.16);
+}
+.pilula b {
+  padding-left: 6px;
+  border-left: 1px solid rgba(255, 255, 255, 0.3);
+}
+.pilula[aria-pressed='true'] > span {
+  background: var(--pl-destaque, #2fcb6b);
+  color: var(--pl-sobre-destaque, #07101f);
+}
+.pilula[aria-pressed='true'] b {
+  border-color: rgba(7, 16, 31, 0.35);
+}
+.pilula:focus-visible {
+  outline: none;
+}
+.pilula:focus-visible > span {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.confirmar {
+  margin-top: 12px;
+  padding: 14px;
+  border-radius: 12px;
+  background: rgba(255, 143, 133, 0.1);
+}
+.confirmar-texto {
+  font-size: 15px;
+  line-height: 1.45;
+}
+.botoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.botao {
+  min-height: 48px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  font: 700 15px/1.1 var(--pl-fonte, var(--font-sans));
+  cursor: pointer;
+}
+.botao:hover {
+  background: rgba(255, 255, 255, 0.17);
+}
+.botao.verde {
+  background: var(--pl-destaque, #2fcb6b);
+  color: var(--pl-sobre-destaque, #07101f);
+}
+.botao.verde:hover {
+  background: #4bdb82;
+}
+.botao.perigo {
+  background: rgba(255, 143, 133, 0.2);
+  color: #ffd2cd;
+}
+.botao.perigo:hover {
+  background: rgba(255, 143, 133, 0.3);
+}
+.botao[aria-disabled='true'] {
+  cursor: progress;
+  opacity: 0.7;
+}
+.falha {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 10px;
+  color: #ffd2d2;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.falha app-icone {
+  flex: none;
+  margin-top: 1px;
+  color: #ff8a8a;
+}
+
+/* A resposta, com a assinatura do mentor ou da equipe. */
+.resposta {
+  margin-top: 12px;
+  padding: 14px 14px 6px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06);
+}
+.quem {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.quem p {
+  display: grid;
+  min-width: 0;
+  font-size: 15px;
+  line-height: 1.3;
+}
+.quem span:not(.rosto) {
+  color: var(--pl-texto-2, rgba(255, 255, 255, 0.74));
+  font-size: 13px;
+}
+.rosto {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #2f6e62;
+  font-size: 14px;
+  font-weight: 700;
+}
+.rosto img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.texto-resposta {
+  margin-top: 10px;
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 15px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+  white-space: pre-line;
+}
+.sob-resposta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+  margin-top: 4px;
+}
+.fila {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border: 1px dashed rgba(255, 255, 255, 0.24);
+  border-radius: 10px;
+}
+
+/* "Perguntar de novo", embaixo da última resposta. */
+.de-novo {
+  margin-top: 14px;
+}
+.de-novo label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 15px;
+  font-weight: 600;
+}
+.de-novo textarea {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 88px;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.28);
+  color: #fff;
+  font: 400 16px/1.45 var(--pl-fonte, var(--font-sans));
+  resize: vertical;
+}
+.contador {
+  margin-top: 4px;
+  color: var(--pl-texto-2, rgba(255, 255, 255, 0.74));
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.botao:focus-visible,
+.mudar:focus-visible,
+.autor:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

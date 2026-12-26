@@ -1,0 +1,146 @@
+<form (submit)="enviar($event)" novalidate>
+  @if (mesa.editando()) {
+    <div class="barra">
+      <app-icone nome="lapis" [tamanho]="20" [espessura]="1.8" />
+      <div>
+        <b>Editando</b>
+        <span>{{ mesa.editando()?.texto }}</span>
+      </div>
+      <button type="button" class="m-icone" aria-label="Cancelar a edição" (click)="cancelar()">
+        <app-icone nome="fechar" [tamanho]="20" [espessura]="1.8" />
+      </button>
+    </div>
+  } @else if (mesa.respondendo(); as r) {
+    <div class="barra">
+      <app-icone nome="responder" [tamanho]="20" [espessura]="1.8" />
+      <div>
+        <b>Respondendo a {{ r.minha ? 'você' : mesa.nome() }}</b>
+        <span>{{ mesa.resumoDe(r) }}</span>
+      </div>
+      <button
+        type="button"
+        class="m-icone"
+        aria-label="Não responder a esta mensagem"
+        (click)="cancelar()"
+      >
+        <app-icone nome="fechar" [tamanho]="20" [espessura]="1.8" />
+      </button>
+    </div>
+  }
+  @if (falha(); as f) {
+    <p class="m-falha" role="alert"><app-icone nome="alerta" [tamanho]="18" /> {{ f }}</p>
+  }
+  <div class="caixa" [class.aberta]="aberto()">
+    <button
+      #mais
+      type="button"
+      class="m-icone mais"
+      aria-label="Mandar uma aula, um combinado ou dois olhares"
+      title="Mandar uma aula, um combinado ou dois olhares"
+      aria-haspopup="menu"
+      [attr.aria-expanded]="comMais()"
+      [disabled]="!!mesa.editando()"
+      (click)="comMais.set(true)"
+    >
+      <app-icone nome="mais" [tamanho]="23" [espessura]="1.8" />
+    </button>
+    <textarea
+      #campo
+      rows="1"
+      autocapitalize="sentences"
+      [attr.enterkeyhint]="comDedo ? 'enter' : 'send'"
+      [attr.aria-label]="'Mensagem para ' + mesa.nome()"
+      [attr.aria-describedby]="comDedo ? null : 'dica-do-campo'"
+      [placeholder]="convite()"
+      (input)="escreveu()"
+      (keydown)="tecla($event)"
+    ></textarea>
+    <button
+      #carinha
+      type="button"
+      class="m-icone carinha"
+      aria-label="Pôr uma carinha"
+      title="Pôr uma carinha"
+      aria-haspopup="dialog"
+      [attr.aria-expanded]="comCarinhas()"
+      (click)="comCarinhas.set(true)"
+    >
+      <app-icone nome="carinha" [tamanho]="24" [espessura]="1.7" />
+    </button>
+    <button
+      type="submit"
+      class="enviar"
+      [attr.aria-label]="mesa.editando() ? 'Guardar a edição' : 'Enviar'"
+      [attr.aria-disabled]="vazio() || passou() || null"
+      (pointerdown)="segurarOFoco($event)"
+    >
+      @if (salvando()) {
+        <span class="m-girando" aria-hidden="true"></span>
+      } @else {
+        <app-icone [nome]="mesa.editando() ? 'ok' : 'enviar'" [tamanho]="21" [espessura]="2.4" />
+      }
+    </button>
+  </div>
+  <p class="dica" id="dica-do-campo" [class.contando]="faltam() !== null">
+    @if (faltam() !== null) {
+      <span [class.demais]="passou()">{{ conta() }}</span>
+    } @else {
+      <span>{{
+        mesa.editando() ? 'Enter guarda · Esc cancela' : 'Enter envia · Shift + Enter pula a linha'
+      }}</span>
+    }
+  </p>
+  <p class="sr-only" role="status">{{ faixa() }}</p>
+</form>
+
+@if (comMais()) {
+  <app-menu-flutuante
+    [rotulo]="'Mandar para ' + mesa.nome()"
+    [titulo]="'Mandar para ' + mesa.nome()"
+    [ancora]="mais"
+    alinhar="inicio"
+    para="cima"
+    (fechou)="comMais.set(false)"
+  >
+    <p class="titulo">Mandar para {{ mesa.nome() }}</p>
+    <button type="button" class="mi mi-grande" (click)="abrir('aula')">
+      <span class="caixinha"><app-icone nome="play" [tamanho]="20" /></span>
+      <span><b>Uma aula ou um conteúdo</b>No minuto certo: abre direto no trecho</span>
+    </button>
+    <button
+      type="button"
+      class="mi mi-grande"
+      [disabled]="combinadosCheios()"
+      (click)="abrir('combinado')"
+    >
+      <span class="caixinha"><app-icone nome="combinado" [tamanho]="22" [espessura]="1.8" /></span>
+      <span
+        ><b>Um combinado</b
+        >{{
+          combinadosCheios()
+            ? 'Você já tem três abertos aqui. Conte como foi um deles antes.'
+            : 'O que você vai praticar, e até quando'
+        }}</span
+      >
+    </button>
+    <button type="button" class="mi mi-grande" (click)="abrir('olhares')">
+      <span class="caixinha"><app-icone nome="olhares" [tamanho]="22" [espessura]="1.8" /></span>
+      <span><b>Mesma aula, dois olhares</b>Uma pergunta, e as duas respostas abrem juntas</span>
+    </button>
+  </app-menu-flutuante>
+}
+@if (comCarinhas()) {
+  <app-menu-flutuante
+    rotulo="Carinhas"
+    titulo="Carinhas"
+    [ancora]="carinha"
+    para="cima"
+    (fechou)="comCarinhas.set(false)"
+  >
+    <div class="carinhas" data-fica data-linha>
+      @for (c of carinhas; track c) {
+        <button type="button" (click)="porCarinha(c)">{{ c }}</button>
+      }
+    </div>
+  </app-menu-flutuante>
+}

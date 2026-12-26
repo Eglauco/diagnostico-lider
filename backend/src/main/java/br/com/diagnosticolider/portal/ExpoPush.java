@@ -48,10 +48,13 @@ class ExpoPush implements ServicoDePush {
 	 * Android, o FCM ignora o collapseId nas notificações: com o aparelho sem rede, ele guarda só uma, e as outras ficam no
 	 * sino (visto num tablet em 22/12/2026).
 	 * priority high: é uma notificação que a pessoa vê (a normal espera o celular parado acordar).
+	 * <p>
+	 * Nas conversas, o iPhone empilha os avisos da mesma pessoa (threadId) em vez de trocar um pelo outro (o collapseId junto
+	 * com o threadId esconde o anterior). As que chegam à noite não têm som, nem acendem a tela (interruptionLevel).
 	 */
 	@JsonInclude(JsonInclude.Include.NON_NULL)
 	record Corpo(String to, String title, String body, Map<String, String> data, int ttl, String priority, String sound,
-			Integer badge, String channelId, String tag, String collapseId, String threadId) {
+			Integer badge, String channelId, String tag, String collapseId, String threadId, String interruptionLevel) {
 
 		static Corpo de(Envio e) {
 			Map<String, String> dados = new LinkedHashMap<>();
@@ -59,8 +62,14 @@ class ExpoPush implements ServicoDePush {
 			if (e.avisoId() != null) {
 				dados.put("aviso", String.valueOf(e.avisoId()));
 			}
+			if (e.conversa() != null) {
+				dados.put("conversa", e.conversa());
+				return new Corpo(e.token(), e.mensagem().titulo(), e.mensagem().texto(), dados, VALE_POR, e.semSom() ? "normal" : "high",
+						e.semSom() ? null : "default", e.numero(), e.mensagem().canal(), e.agrupar(), null, e.agrupar(),
+						e.semSom() ? "passive" : null);
+			}
 			return new Corpo(e.token(), e.mensagem().titulo(), e.mensagem().texto(), dados, VALE_POR, "high", "default",
-					e.numero(), e.mensagem().canal(), e.agrupar(), e.agrupar(), e.mensagem().canal());
+					e.numero(), e.mensagem().canal(), e.agrupar(), e.agrupar(), e.mensagem().canal(), null);
 		}
 
 	}

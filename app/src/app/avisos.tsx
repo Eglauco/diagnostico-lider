@@ -35,6 +35,8 @@ const ICONE_DO_TIPO: Record<string, NomeDoIcone> = {
   EM_BREVE: 'relogio',
   LOJA: 'loja',
   COMUNIDADE: 'comunidade',
+  MENTOR: 'conversa',
+  COMBINADO: 'combinado',
 };
 
 /**

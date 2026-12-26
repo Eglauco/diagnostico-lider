@@ -1,6 +1,16 @@
 <header class="pl-cab">
   <a class="pl-logo" routerLink="/portal-lider" aria-label="Alê Prates: início do portal">
-    <img ngSrc="marca/ale-prates-plataforma.png" width="222" height="68" priority disableOptimizedSrcset alt="" />
+    <!-- No celular, só o símbolo: o espaço é da busca, das mensagens, do sino e do perfil. -->
+    <span class="pl-logo-corte">
+      <img
+        ngSrc="marca/ale-prates-plataforma.png"
+        width="222"
+        height="68"
+        priority
+        disableOptimizedSrcset
+        alt=""
+      />
+    </span>
   </a>
 
   <nav class="pl-menu" aria-label="Principal">
@@ -12,8 +22,13 @@
             routerLinkActive="ativo"
             [routerLinkActiveOptions]="{ exact: item.exato }"
             ariaCurrentWhenActive="page"
-            >{{ item.rotulo }}</a
-          >
+            >{{ item.rotulo }}
+            @if (item.link === linkDoMentor && esperando(); as n) {
+              <span class="pl-quantas"
+                ><span class="sr-only">, </span>{{ n }}<span class="sr-only"> esperando</span></span
+              >
+            }
+          </a>
         </li>
       }
     </ul>
@@ -21,14 +36,33 @@
 
   <!-- Em telas mais estreitas, o menu cabe num botão "Navegar". -->
   <div class="pl-navegar" data-menu>
-    <button type="button" class="pl-navegar-botao" (click)="alternar('navegar')" [attr.aria-expanded]="aberto() === 'navegar'">
+    <button
+      type="button"
+      class="pl-navegar-botao"
+      (click)="alternar('navegar')"
+      [attr.aria-expanded]="aberto() === 'navegar'"
+    >
       Navegar <app-icone nome="triangulo" [tamanho]="16" />
+      @if (esperando(); as n) {
+        <span class="pl-quantas">{{ n }}<span class="sr-only"> perguntas esperando</span></span>
+      }
     </button>
     @if (aberto() === 'navegar') {
       <ul class="pl-painel pl-painel-navegar" animate.enter="pl-painel-entra">
         @for (item of menu(); track item.link) {
           <li>
-            <a [routerLink]="item.link" routerLinkActive="ativo" [routerLinkActiveOptions]="{ exact: item.exato }">{{ item.rotulo }}</a>
+            <a
+              [routerLink]="item.link"
+              routerLinkActive="ativo"
+              [routerLinkActiveOptions]="{ exact: item.exato }"
+              >{{ item.rotulo }}
+              @if (item.link === linkDoMentor && esperando(); as n) {
+                <span class="pl-quantas"
+                  ><span class="sr-only">, </span>{{ n
+                  }}<span class="sr-only"> esperando</span></span
+                >
+              }
+            </a>
           </li>
         }
       </ul>
@@ -37,7 +71,13 @@
 
   <div class="pl-acoes">
     <div class="pl-busca" [class.aberta]="buscando()">
-      <button type="button" class="pl-icone-botao" (click)="abrirBusca()" aria-label="Buscar" [attr.tabindex]="buscando() ? -1 : 0">
+      <button
+        type="button"
+        class="pl-icone-botao"
+        (click)="abrirBusca()"
+        aria-label="Buscar"
+        [attr.tabindex]="buscando() ? -1 : 0"
+      >
         <app-icone nome="busca" [tamanho]="24" />
       </button>
       <input
@@ -60,6 +100,22 @@
         </button>
       }
     </div>
+
+    @if (mensagens.noCabecalho()) {
+      <a
+        #naPagina="routerLinkActive"
+        class="pl-icone-botao pl-mensagens"
+        routerLink="/portal-lider/mensagens"
+        routerLinkActive="ativo"
+        ariaCurrentWhenActive="page"
+        [attr.aria-label]="rotuloDasMensagens()"
+      >
+        <app-icone nome="mensagem" [tamanho]="24" [cheio]="naPagina.isActive" />
+        @if (mensagensNovas(); as n) {
+          <span class="pl-contador" aria-hidden="true">{{ n }}</span>
+        }
+      </a>
+    }
 
     <div class="pl-avisos" data-menu>
       <!-- No celular, o sino abre a página de avisos (o voltar do aparelho fecha); no computador, o painel. -->
@@ -133,12 +189,30 @@
           <ul>
             <li><a routerLink="/portal-lider/meu-perfil">Meu perfil</a></li>
             <li><a routerLink="/portal-lider/minha-jornada">Minha jornada</a></li>
-            <li><a routerLink="/portal-lider/minha-jornada" fragment="minha-lista">Minha lista</a></li>
+            <li>
+              <a routerLink="/portal-lider/minha-jornada" fragment="minha-lista">Minha lista</a>
+            </li>
+            @if (conta.mentor()) {
+              <li><a routerLink="/portal-lider/mentor">Perguntas das aulas</a></li>
+            }
+            <li><a routerLink="/portal-lider/minhas-perguntas">Minhas perguntas</a></li>
+            @if (mensagens.disponivel()) {
+              <li><a routerLink="/portal-lider/mensagens">Mensagens</a></li>
+            }
             <li><a routerLink="/portal-lider/temas">Temas</a></li>
             <li><a routerLink="/portal-lider/mentores">Mentores</a></li>
             <li><a routerLink="/portal-lider/avisos/preferencias">Avisos e e-mails</a></li>
+            <li><a routerLink="/portal-lider/suporte">Suporte</a></li>
           </ul>
-          <button type="button" class="pl-sair" (click)="sair()">Sair do portal</button>
+          <button type="button" class="pl-sair" [disabled]="saindo()" (click)="sair()">
+            {{ saindo() ? 'Saindo…' : 'Sair do portal' }}
+          </button>
+          @if (naoSaiu()) {
+            <p class="pl-nao-saiu" role="alert">
+              A sua conta continua aberta: o servidor não respondeu. Confira a internet e tente sair
+              de novo.
+            </p>
+          }
         </div>
       }
     </div>

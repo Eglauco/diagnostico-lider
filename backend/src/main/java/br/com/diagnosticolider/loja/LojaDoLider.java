@@ -413,6 +413,9 @@ class LojaDoLider {
 		if (pessoa.equipe() || contas.daEquipe(pessoa.email())) {
 			trocas = new LojaDtos.Trocas(false, "equipe");
 		}
+		else if (pessoa.mentor()) {
+			trocas = new LojaDtos.Trocas(false, "mentor");
+		}
 		else if (!geral) {
 			trocas = new LojaDtos.Trocas(false, "geral");
 		}
@@ -428,6 +431,7 @@ class LojaDoLider {
 	private static String textoDaConsulta(LojaDtos.Trocas t) {
 		return switch (t.motivo() == null ? "" : t.motivo()) {
 			case "equipe" -> "Contas da equipe do painel só consultam a Loja.";
+			case "mentor" -> "Contas de mentor só consultam a Loja.";
 			default -> "Os pedidos ainda não abriram. Seus créditos ficam guardados até lá.";
 		};
 	}

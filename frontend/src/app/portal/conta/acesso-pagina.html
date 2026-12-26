@@ -1,20 +1,4 @@
-<!--
-  O fundo: as capas do portal passando devagar, inclinadas, sob um véu escuro (no celular, uma faixa no
-  alto). As duas primeiras capas das fileiras do alto são as que aparecem primeiro: essas carregam antes.
--->
-<div class="pa-mural" aria-hidden="true">
-  <div class="pa-mural-giro">
-    @for (fileira of mural(); track $index; let f = $index) {
-      <div class="pa-mural-fileira" [class.pa-ao-contrario]="f % 2 === 1" [style.animation-duration.s]="fileira.segundos">
-        @for (foto of fileira.fotos; track $index) {
-          <span class="pa-capa">
-            <img [ngSrc]="foto + '?ar=16:9'" fill sizes="(min-width: 740px) 19vw, 40vw" alt="" [priority]="f < 4 && $index < 2" />
-          </span>
-        }
-      </div>
-    }
-  </div>
-</div>
+<app-mural-da-entrada />
 
 <div class="pa-pagina">
   <header class="pa-topo">
@@ -224,7 +208,7 @@
           <!-- O código não diz se o e-mail tem acesso (ninguém descobre e-mails por aqui): a regra fica dita. -->
           <p class="pa-reenviar">
             O código só chega para quem fez o Diagnóstico do Líder individual com este e-mail. Respondeu só pelo link da
-            sua empresa? <a class="pa-link-forte" routerLink="/">Faça o seu diagnóstico</a> (2 minutos).
+            sua empresa? <a class="pa-link-forte" routerLink="/diagnostico">Faça o seu diagnóstico</a> (2 minutos).
           </p>
         }
         @if (modo() === 'senha') {
@@ -244,13 +228,13 @@
           </p>
           <!-- O diagnóstico pela empresa não libera o portal (desde 20/12/2026): quem só fez esse faz o individual. -->
           <p class="pa-miudo">
-            Respondeu só pelo link da sua empresa? <a routerLink="/">Faça o seu diagnóstico para entrar</a>.
+            Respondeu só pelo link da sua empresa? <a routerLink="/diagnostico">Faça o seu diagnóstico para entrar</a>.
           </p>
         </div>
       } @else {
         @if (modo() === 'criar' && convite()) {
           <ul class="pa-beneficios">
-            <li><app-icone nome="play" [tamanho]="16" /> Trilhas e palestras da Alê Prates e de mentores</li>
+            <li><app-icone nome="play" [tamanho]="16" /> Trilhas e palestras do Alê Prates e de mentores</li>
             <li><app-icone nome="curva" [tamanho]="16" /> Indicações pelo resultado do seu diagnóstico</li>
             <li><app-icone nome="de-novo" [tamanho]="16" /> Continue de onde parou, no celular ou no computador</li>
           </ul>
@@ -262,7 +246,7 @@
           </p>
           @if (modo() === 'criar' && !convite()) {
             <!-- O diagnóstico pela empresa não libera o portal (desde 20/12/2026): quem só fez esse faz o individual. -->
-            <p>Ainda não fez o seu diagnóstico? <a routerLink="/">Faça o seu diagnóstico para entrar</a>.</p>
+            <p>Ainda não fez o seu diagnóstico? <a routerLink="/diagnostico">Faça o seu diagnóstico para entrar</a>.</p>
           }
           <!-- A equipe do painel não cria acesso nem troca a senha aqui: usa a do painel. -->
           @if (modo() === 'senha') {
@@ -276,6 +260,7 @@
               Nenhuma empresa vê o seu uso do portal nem o resultado do seu diagnóstico. A comunidade e o ranking são de
               todos os líderes do portal, sem empresa ao lado do nome.
             </p>
+            <p class="pa-miudo">O que fazemos com os seus dados está na <a routerLink="/privacidade">política de privacidade</a>.</p>
           }
         </div>
       }

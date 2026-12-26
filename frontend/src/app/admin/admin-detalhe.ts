@@ -8,6 +8,7 @@ import { Curva } from '../compartilhado/curva';
 import { baixarArquivo } from '../compartilhado/download';
 import { estiloFaixa } from '../compartilhado/faixas';
 import { dataCompleta, duracao, linkWhatsapp, quando, whatsappLegivel } from '../compartilhado/formatos';
+import { DIAGNOSTICO } from '../compartilhado/nomes';
 import { telaDeComputador } from '../compartilhado/util';
 import { API_ADMIN, Detalhe } from './admin-modelos';
 import { SeloStatus } from './selos';
@@ -83,7 +84,7 @@ export class AdminDetalhe {
   }
 
   protected linkDaCampanha(codigo: string): string {
-    return `${location.origin}${codigo === 'geral' ? '/' : `/c/${codigo}`}`;
+    return `${location.origin}${codigo === 'geral' ? DIAGNOSTICO : `/c/${codigo}`}`;
   }
 
   protected async baixar(d: Detalhe) {

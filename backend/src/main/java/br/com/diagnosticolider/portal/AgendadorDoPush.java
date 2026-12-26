@@ -10,6 +10,8 @@ import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
+import br.com.diagnosticolider.portal.MensagensNoCelular.Origem;
+
 /**
  * O relógio do push ({@link PushDoPortal}). A resposta na comunidade chega ao celular em até 20 segundos; o que nasce com
  * o app fechado é conferido a cada 10 minutos, e os recibos, a cada 5. As threads virtuais deixam duas rodadas se
@@ -25,9 +27,15 @@ class AgendadorDoPush {
 
 	private final PushDoPortal push;
 
+	private final PushDasConversas conversas;
+
 	private final Clock clock;
 
 	private final AtomicBoolean enviando = new AtomicBoolean();
+
+	private final AtomicBoolean conversando = new AtomicBoolean();
+
+	private final AtomicBoolean atendendo = new AtomicBoolean();
 
 	private final AtomicBoolean sincronizando = new AtomicBoolean();
 
@@ -35,8 +43,9 @@ class AgendadorDoPush {
 
 	private volatile Instant sincronizadoAte;
 
-	AgendadorDoPush(PushDoPortal push, Clock clock) {
+	AgendadorDoPush(PushDoPortal push, PushDasConversas conversas, Clock clock) {
 		this.push = push;
+		this.conversas = conversas;
 		this.clock = clock;
 	}
 
@@ -46,6 +55,21 @@ class AgendadorDoPush {
 			push.colher();
 			push.enviar();
 		});
+	}
+
+	/**
+	 * As mensagens entre líderes têm pressa: a fila delas é olhada a cada 3 segundos (vazia, é uma consulta num índice). fixedRate, e
+	 * não fixedDelay: com as threads virtuais, as de fixedDelay dividem uma thread só e uma atrasa as outras.
+	 */
+	@Scheduled(fixedRate = 3000, initialDelay = 10_000)
+	void enviarAsConversas() {
+		umaPorVez(conversando, "O push das conversas", () -> conversas.enviar(Origem.MENSAGENS));
+	}
+
+	/** O Suporte tem a mesma pressa e a própria vez: a pessoa pode estar com o celular na mão, esperando. */
+	@Scheduled(fixedRate = 3000, initialDelay = 11_500)
+	void enviarOSuporte() {
+		umaPorVez(atendendo, "O push do Suporte", () -> conversas.enviar(Origem.SUPORTE));
 	}
 
 	@Scheduled(cron = "40 2/10 * * * *", zone = "America/Sao_Paulo")

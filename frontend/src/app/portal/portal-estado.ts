@@ -169,6 +169,7 @@ export class PortalEstado {
         if (email) void this.lerDoServidor(email);
       });
     });
+    this.conta.aoSair({ antes: () => this.salvarAgora() });
     // Saiu da aba: manda o que faltava. Voltou: traz o que a pessoa fez em outro aparelho.
     this.documento.addEventListener('visibilitychange', () => {
       if (!this.doEmail || !this.carregado()) return;

@@ -16,6 +16,15 @@ scripts/dados-de-teste/acesso-comunidade-local.txt
 scripts/dados-de-teste/comunidade-local-*.json
 # Os pedidos de exemplo da Store no banco local (scripts/dados-de-teste/store-local.mjs)
 scripts/dados-de-teste/store-local-*.json
+# As conversas de exemplo no banco local (scripts/dados-de-teste/mensagens-local.mjs)
+scripts/dados-de-teste/mensagens-local.json
+# Os atendimentos de exemplo no banco local (scripts/dados-de-teste/suporte-local.mjs)
+scripts/dados-de-teste/suporte-local.json
+
+# Os estudos, as notas e os originais da marca, do cliente (o repositório é público)
+/reports/
+/research_notes/
+/marca/
 
 # Build
 **/target/

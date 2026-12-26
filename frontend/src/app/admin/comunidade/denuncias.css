@@ -127,6 +127,54 @@
   }
 }
 
+/* Por quanto tempo a pessoa fica sem trocar mensagens: cada opção é um alvo inteiro, de 48 px ou mais. */
+.pausas {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.pausas legend {
+  margin-bottom: 8px;
+  padding: 0;
+}
+.confirmar .pausas {
+  margin-top: 16px;
+}
+.pausas label {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--color-linha);
+  font-size: 15px;
+  line-height: 1.35;
+  cursor: pointer;
+}
+.pausas label:has(:checked) {
+  box-shadow: inset 0 0 0 2px var(--color-abeto);
+}
+.pausas label:has(:focus-visible) {
+  outline: 2px solid var(--color-abeto);
+  outline-offset: 2px;
+}
+.pausas input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  accent-color: var(--color-abeto);
+}
+.pausas small {
+  display: block;
+  color: var(--color-abeto-2);
+  font-size: 13.5px;
+}
+
 /* A confirmação no próprio cartão (no lugar das ações). */
 .confirmar {
   margin-top: 16px;

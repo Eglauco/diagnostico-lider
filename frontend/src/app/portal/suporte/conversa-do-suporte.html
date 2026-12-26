@@ -1,0 +1,148 @@
+<header class="topo">
+  @if (uma()) {
+    <button type="button" class="m-icone" aria-label="Voltar" (click)="voltar.emit()">
+      <app-icone nome="voltar" [tamanho]="24" [espessura]="1.8" />
+    </button>
+  }
+  <app-rosto-da-equipe
+    [nome]="quem()?.nome ?? null"
+    [foto]="quem()?.foto ?? null"
+    [tamanho]="44"
+    [selo]="!!quem()"
+  />
+  <div class="nomes">
+    <h2 [attr.aria-level]="uma() ? 1 : 2">{{ quem()?.nome ?? 'Suporte' }}</h2>
+    <p [class.digitando]="digitando()">{{ linha() }}</p>
+  </div>
+  @if (a().aberto() && a().id() && !uma()) {
+    <button type="button" class="m-botao m-cinza encerrar" (click)="encerrando.set(true)">
+      {{ naFila() ? 'Sair da fila' : 'Encerrar' }}
+    </button>
+  }
+  @if (a().id()) {
+    <button
+      #mais
+      type="button"
+      class="m-icone"
+      aria-label="Mais opções"
+      aria-haspopup="menu"
+      [attr.aria-expanded]="menu()"
+      (click)="menu.set(true)"
+    >
+      <app-icone nome="reticencias" [tamanho]="24" [espessura]="2" />
+    </button>
+    @if (menu()) {
+      <app-menu-flutuante
+        rotulo="Mais opções"
+        titulo="Atendimento"
+        [ancora]="mais"
+        (fechou)="menu.set(false)"
+      >
+        <button type="button" class="mi" (click)="copiarProtocolo()">
+          <app-icone nome="copiar" [tamanho]="21" [espessura]="1.8" />
+          Copiar o protocolo
+        </button>
+        @if (a().ultima) {
+          <button type="button" class="mi" (click)="mandarCopia()">
+            <app-icone nome="envelope" [tamanho]="21" [espessura]="1.8" />
+            Receber uma cópia por e-mail
+          </button>
+        }
+        <button type="button" class="mi" data-fica (click)="mudarSom()">
+          <app-icone
+            [nome]="suporte.toques.som() ? 'som' : 'mudo'"
+            [tamanho]="21"
+            [espessura]="1.8"
+          />
+          Som dos avisos: {{ suporte.toques.som() ? 'ligado' : 'desligado' }}
+        </button>
+        @if (uma()) {
+          <a class="mi" [routerLink]="[caminho, 'atendimentos']">
+            <app-icone nome="relogio" [tamanho]="21" [espessura]="1.8" />
+            Meus atendimentos
+          </a>
+        }
+        <button type="button" class="mi" (click)="sobre.emit()">
+          <app-icone nome="info" [tamanho]="21" [espessura]="1.8" />
+          Como funciona o Suporte
+        </button>
+        @if (a().aberto()) {
+          <hr class="mi-linha" />
+          <button type="button" class="mi mi-perigo" (click)="encerrando.set(true)">
+            <app-icone nome="fechar" [tamanho]="21" [espessura]="1.8" />
+            {{ naFila() ? 'Sair da fila' : 'Encerrar o atendimento' }}
+          </button>
+        }
+      </app-menu-flutuante>
+    }
+  }
+</header>
+
+@if (suporte.semInternet()) {
+  <p class="sem-internet" role="status">Sem internet. O que você escrever sai quando ela voltar.</p>
+}
+
+@if (a().falha(); as f) {
+  <div class="nada" role="alert">
+    <p>{{ f }}</p>
+    <button type="button" class="m-botao m-claro" (click)="tentar()">Tentar de novo</button>
+  </div>
+} @else {
+  <app-fio-do-suporte
+    [a]="a()"
+    [podeContinuar]="podeContinuar()"
+    (verImagem)="grande.set($event.url)"
+  />
+  @if (a().aberto()) {
+    @if (a().estado() || a().saindo().length) {
+      <app-escrever-ao-suporte
+        appPeDoSuporte
+        class="campo"
+        [atendimento]="a()"
+        [rotulo]="'Escreva para ' + (quem()?.nome ?? 'o Suporte')"
+        (mandou)="suporte.enviar(a(), $event)"
+      />
+    }
+  } @else {
+    <footer appPeDoSuporte>
+      @if (falha(); as f) {
+        <p class="m-falha" role="alert"><app-icone nome="alerta" [tamanho]="18" /> {{ f }}</p>
+      }
+      <p>{{ noFim() }}</p>
+      @if (outro(); as o) {
+        <a class="m-botao m-claro" [routerLink]="o.id() ? [caminho, o.id()] : [caminho]">
+          Ir para o atendimento aberto
+        </a>
+      } @else if (podeContinuar()) {
+        <button
+          type="button"
+          class="m-botao"
+          [class.m-claro]="principal()"
+          [class.m-cinza]="!principal()"
+          [disabled]="!!a().fazendo()"
+          (click)="continuar()"
+        >
+          @if (a().fazendo() === 'reabrir') {
+            <span class="m-girando" aria-hidden="true"></span>
+          }
+          Continuar a conversa
+        </button>
+      } @else {
+        <a class="m-botao m-claro" [routerLink]="[caminho]">Novo atendimento</a>
+      }
+    </footer>
+  }
+}
+
+@if (arrastando()) {
+  <div class="solte" aria-hidden="true">
+    <app-icone nome="imagem" [tamanho]="34" [espessura]="1.6" />
+    Solte a imagem aqui
+  </div>
+}
+@if (grande(); as url) {
+  <app-imagem-grande [url]="url" (fechou)="grande.set(null)" />
+}
+@if (encerrando()) {
+  <app-janela-de-encerrar [a]="a()" (fechou)="encerrando.set(false)" />
+}

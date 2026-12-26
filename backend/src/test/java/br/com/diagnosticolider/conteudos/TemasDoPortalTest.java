@@ -137,7 +137,7 @@ class TemasDoPortalTest {
 	void aHomeSoGuardaAFileiraDeUmTemaQueExiste() {
 		VitrineAdminService home = new VitrineAdminService(conteudos, mock(MentorRepository.class), mock(ColecaoRepository.class), vitrines,
 				mock(FileiraPersonalizadaRepository.class), mock(ArquivosDoCatalogo.class), mock(QuemEsta.class), temas,
-				mock(CategoriaRepository.class));
+				mock(CategoriaRepository.class), mock(AcessoNoCadastro.class));
 		when(temas.findAll()).thenReturn(List.of(tema(1L, "Carreira", "DIRECAO")));
 
 		assertThat(home.salvarVitrine(new VitrinePedido(null, "", List.of("TEMA:carreira", "TOP10"), List.of())).fileiras())

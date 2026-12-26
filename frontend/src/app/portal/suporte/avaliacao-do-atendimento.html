@@ -1,0 +1,122 @@
+<section class="cartao" [attr.aria-labelledby]="id + 't'">
+  @if (ficouSemResposta() && !abriu()) {
+    <h3 [id]="id + 't'">Ainda precisa de ajuda?</h3>
+    <p>
+      @if (podeContinuar()) {
+        Está tudo guardado: continue a conversa de onde parou, sem contar de novo.
+      } @else {
+        Está tudo guardado, e a equipe vê o que já conversamos.
+      }
+    </p>
+    <div class="botoes">
+      <button type="button" class="m-botao m-cinza" (click)="abriu.set(true)">
+        Avaliar o atendimento
+      </button>
+    </div>
+  } @else {
+    <h3 [id]="id + 't'">Como foi para você?</h3>
+    <p [id]="id + 'p'">
+      Pensando neste atendimento, de 0 a 10, quanto você recomendaria a plataforma a um amigo ou
+      colega?
+    </p>
+    <div class="notas" role="group" [attr.aria-labelledby]="id + 'p'">
+      @for (n of notas; track n) {
+        <button
+          type="button"
+          [attr.aria-pressed]="nota() === n"
+          [attr.aria-label]="'Nota ' + n"
+          (click)="dar({ nota: n })"
+        >
+          {{ n }}
+        </button>
+      }
+    </div>
+    <p class="pontas"><span>0: não recomendaria</span><span>10: recomendaria com certeza</span></p>
+    <p class="foi" role="status">
+      @if (nota() !== null && !falhas().nota) {
+        {{
+          mandando().nota === undefined
+            ? 'Nota ' + nota() + ' enviada. Dá para mudar.'
+            : 'Enviando…'
+        }}
+      }
+    </p>
+    @if (falhas().nota; as f) {
+      <p class="m-falha" role="alert"><app-icone nome="alerta" [tamanho]="18" /> {{ f }}</p>
+    }
+
+    @if (nota() !== null) {
+      <div class="mais">
+        @if (perguntarSeResolveu()) {
+          <h4 [id]="id + 'r'">Seu problema foi resolvido?</h4>
+          <div class="resolveu" role="group" [attr.aria-labelledby]="id + 'r'">
+            @for (o of respostas; track o.id) {
+              <button
+                type="button"
+                [attr.aria-pressed]="resolveu() === o.id"
+                (click)="dar({ resolveu: o.id })"
+              >
+                {{ o.nome }}
+              </button>
+            }
+          </div>
+          @if (falhas().resolveu; as f) {
+            <p class="m-falha" role="alert"><app-icone nome="alerta" [tamanho]="18" /> {{ f }}</p>
+          }
+        }
+        <label class="pergunta" [attr.for]="id + 'c'">
+          {{ perguntaDaNota(nota()!) }} <small>Se quiser, conte.</small>
+        </label>
+        <textarea
+          #campo
+          rows="2"
+          autocapitalize="sentences"
+          [id]="id + 'c'"
+          [attr.maxlength]="limite"
+          [value]="comentario()"
+          (input)="escreveu($any($event.target).value)"
+        ></textarea>
+        @if (comentario().trim()) {
+          <button
+            type="button"
+            class="m-botao m-suave comentar"
+            [disabled]="enviandoComentario() || comentarioFoi()"
+            (click)="comentar()"
+          >
+            @if (enviandoComentario()) {
+              <span class="m-girando" aria-hidden="true"></span>
+            } @else if (comentarioFoi()) {
+              <app-icone nome="ok" [tamanho]="19" [espessura]="2.2" />
+            }
+            {{ comentarioFoi() ? 'Comentário enviado' : 'Enviar comentário' }}
+          </button>
+        }
+        @if (falhas().comentario; as f) {
+          <p class="m-falha" role="alert"><app-icone nome="alerta" [tamanho]="18" /> {{ f }}</p>
+        }
+
+        <div class="fim" role="status">
+          @if (ficouFaltando()) {
+            <h4>
+              Obrigado por contar.
+              {{
+                podeContinuar()
+                  ? 'Se ainda precisar, continue a conversa aqui embaixo.'
+                  : 'A equipe vai ler.'
+              }}
+            </h4>
+          } @else {
+            <h4 class="feito">
+              <svg viewBox="0 0 28 28" aria-hidden="true" focusable="false">
+                <circle cx="14" cy="14" r="13" />
+                <path d="M8.6 14.4l3.7 3.7 7.2-7.6" />
+              </svg>
+              Obrigado! Sua avaliação ajuda a melhorar o suporte.
+            </h4>
+          }
+        </div>
+        <app-sua-aula class="aula" rotulo="De volta à sua aula" />
+      </div>
+    }
+  }
+</section>

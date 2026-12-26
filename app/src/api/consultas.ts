@@ -20,6 +20,7 @@ import type {
   JornadaDoServidor,
   Loja,
   Mural,
+  PaginaDoMentor,
   ExtratoDaLoja,
   PedidoDaLoja,
   Perfil,
@@ -80,7 +81,7 @@ export const useRanking = () => useQuery({ queryKey: ['ranking'], queryFn: () =>
 
 const COMUNIDADE = '/api/portal/comunidade';
 
-/** A entrada da comunidade: os combinados, se você já aceitou, o seu perfil e o que você segue. */
+/** A entrada da comunidade: as regras, se você já aceitou, o seu perfil e o que você segue. */
 export const useInicioDaComunidade = () =>
   useQuery({ queryKey: ['comunidade', 'inicio'], queryFn: () => api<InicioDaComunidade>(COMUNIDADE) });
 
@@ -106,6 +107,14 @@ export const usePerfilDoLider = (codigo: string | undefined) =>
     queryKey: ['comunidade', 'lider', codigo],
     queryFn: () => api<PerfilDoLider>(`${COMUNIDADE}/lideres/${encodeURIComponent(codigo!)}`),
     enabled: !!codigo,
+  });
+
+/** As dúvidas que o mentor respondeu e o que ele faz na comunidade (a capa, os conteúdos e a bio vêm do catálogo). */
+export const usePaginaDoMentor = (id: string | null | undefined) =>
+  useQuery({
+    queryKey: ['comunidade', 'mentor', id],
+    queryFn: () => api<PaginaDoMentor>(`${COMUNIDADE}/mentores/${encodeURIComponent(id!)}`),
+    enabled: !!id,
   });
 
 /** Quem você bloqueou na comunidade (Pessoas bloqueadas). */

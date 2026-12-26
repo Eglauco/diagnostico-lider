@@ -1,0 +1,90 @@
+<section class="cena palestra escura anda" #palestra data-escuro aria-label="A palestra">
+  <div class="preso">
+    <div
+      class="foto"
+      role="img"
+      aria-label="Alê Prates no palco, de braços cruzados, diante da plateia"
+    >
+      <img
+        class="parede"
+        [src]="palco.parede"
+        alt=""
+        width="1600"
+        height="1604"
+        loading="lazy"
+        decoding="async"
+      />
+      <img
+        class="ale"
+        [src]="palco.ale"
+        alt=""
+        width="425"
+        height="1376"
+        loading="lazy"
+        decoding="async"
+      />
+      <span class="escuro"></span>
+      <img
+        class="direita"
+        [src]="palco.direita"
+        alt=""
+        width="624"
+        height="604"
+        loading="lazy"
+        decoding="async"
+      />
+      <img
+        class="esquerda"
+        [src]="palco.esquerda"
+        alt=""
+        width="1050"
+        height="940"
+        loading="lazy"
+        decoding="async"
+      />
+    </div>
+    <figure>
+      <blockquote class="titulo">
+        @for (parte of frase; track $index) {
+          <span [class]="'parte parte-' + $index">
+            @for (palavra of parte; track $index) {
+              <span class="palavra" [style.--i]="$index">{{ palavra }}</span>&ngsp;
+            }
+          </span>
+        }
+      </blockquote>
+      <figcaption>É assim que o Alê começa a palestra.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="cena quem escura anda" #quem data-escuro aria-labelledby="titulo-do-ale">
+  <div class="preso">
+    <span class="fundo" aria-hidden="true"></span>
+    <h2 class="nome-dele" id="titulo-do-ale">
+      <span class="nome-1">Alê</span>&ngsp;<span class="nome-2">Prates</span>
+    </h2>
+    <img
+      class="retrato"
+      [class.apagada]="acesa()"
+      [src]="retrato.menor"
+      alt="Alê Prates, de camisa preta, olhando de frente"
+      width="900"
+      height="1122"
+      loading="lazy"
+      decoding="async"
+    />
+    <canvas class="retrato" #tela [class.pronta]="acesa()" aria-hidden="true"></canvas>
+  </div>
+  <div class="sobre">
+    <p>
+      Palestrante, escritor e educador, e CEO da Futurize. Há mais de 16 anos forma líderes em
+      grandes empresas brasileiras, com mais de 1.000 apresentações e mais de 300 empresas
+      atendidas.
+    </p>
+    <p>
+      É autor de <cite>A Reinvenção do Profissional</cite> e de
+      <cite>Resultado: a liderança além dos números</cite>.
+    </p>
+  </div>
+</section>

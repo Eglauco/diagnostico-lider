@@ -25,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.thymeleaf.ITemplateEngine;
 
 import br.com.diagnosticolider.acesso.ProtecaoLogin;
@@ -112,7 +113,7 @@ class PortalDaEquipeTest {
 		when(templates.process(anyString(), any())).thenReturn("<p>e-mail</p>");
 		portal = new PortalService(contas, codigos, acessos, mock(EstadoPortalRepository.class),
 				mock(DiagnosticoRepository.class), usuarios,
-				new ProtecaoPortal(relogio), protecaoDoPainel, senhas, correio, templates, relogio,
+				new ProtecaoPortal(relogio), protecaoDoPainel, mock(MentoresDoPortal.class), senhas, correio, templates, relogio,
 				new AppProperties("https://exemplo.com", null, null, null, null));
 	}
 
@@ -251,6 +252,22 @@ class PortalDaEquipeTest {
 			assertThat(p.equipe()).isTrue();
 			assertThat(p.lider()).isFalse();
 		});
+	}
+
+	@Test
+	void aLinhaDoTempoRealConfereOAcessoSemEstenderOPrazo() {
+		anaNaEquipe("senha-do-painel");
+		var entrada = conectar();
+		ReflectionTestUtils.setField(contas.findById(7L).orElseThrow(), "id", 7L);
+
+		relogio.agora = relogio.agora.plus(PortalService.LEMBRAR).minus(Duration.ofDays(1));
+		assertThat(portal.contaDoAcesso(entrada.token())).contains(7L);
+
+		// Uma aba esquecida aberta não conta como uso: o prazo é o do último acesso de verdade.
+		relogio.agora = relogio.agora.plus(Duration.ofDays(2));
+		assertThat(portal.contaDoAcesso(entrada.token())).isEmpty();
+		assertThat(portal.pessoa(entrada.token())).isEmpty();
+		assertThat(portal.contaDoAcesso(null)).isEmpty();
 	}
 
 	/** Entra com a senha do painel e deixa o repositório achar o acesso e a conta, como o banco acharia. */

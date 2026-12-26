@@ -1,0 +1,211 @@
+:host {
+  position: relative;
+  display: block;
+  flex: 1;
+  min-height: 0;
+}
+.caixa {
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overflow-anchor: none;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+.caixa:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, 0.5);
+  outline-offset: -2px;
+}
+.conteudo {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  max-width: 760px;
+  min-height: 100%;
+  margin: 0 auto;
+  padding: 0 24px 18px;
+}
+.comeco {
+  padding: 24px 0 4px;
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 13.5px;
+  line-height: 1.45;
+  text-align: center;
+  text-wrap: balance;
+}
+.comeco p {
+  margin: 0;
+}
+.comeco b {
+  color: rgba(255, 255, 255, 0.86);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.comeco .assunto {
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+}
+section {
+  position: relative;
+}
+.dia {
+  display: flex;
+  justify-content: center;
+  margin: 14px 0 10px;
+}
+.dia span {
+  padding: 5px 13px;
+  border-radius: 999px;
+  background: #1b1c1f;
+  color: rgba(255, 255, 255, 0.66);
+  font: 600 12.5px/1.4 var(--pl-fonte);
+}
+.marco {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 20px 0 8px;
+  color: #7fe3a7;
+  font: 600 13px/1.4 var(--pl-fonte);
+}
+.marco::before,
+.marco::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: rgba(47, 203, 107, 0.4);
+}
+
+/* Vários avisos seguidos ("perguntou", "encerrado", "continuou") formam um grupo só. */
+app-bolha-do-suporte.do-sistema + app-bolha-do-suporte.do-sistema {
+  margin-top: 0;
+}
+
+.escrevendo {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin-top: 14px;
+}
+.escrevendo span {
+  display: flex;
+  gap: 5px;
+  padding: 15px 16px;
+  border-radius: 18px 18px 18px 6px;
+  background: #24262a;
+}
+.escrevendo i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.6);
+}
+
+/* A espera sai fechando devagar: a conversa toma o lugar dela sem pular. */
+.espera {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+.espera > div {
+  min-height: 0;
+}
+.espera.vai {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+.espera.vai > div {
+  overflow: hidden;
+}
+
+.descer {
+  position: absolute;
+  right: 20px;
+  bottom: 14px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: #34373d;
+  color: #fff;
+  font: 600 14.5px/1 var(--pl-fonte);
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+.descer:hover {
+  background: #41454c;
+}
+.com-numero {
+  padding: 0 16px 0 20px;
+  background: var(--pl-destaque);
+  color: var(--pl-sobre-destaque);
+}
+.com-numero:hover {
+  background: #4bdb82;
+}
+
+.esboco {
+  display: grid;
+  gap: 12px;
+}
+.esboco i {
+  width: min(380px, 66%);
+  height: 48px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.06);
+}
+.esboco .d {
+  justify-self: end;
+  background: rgba(47, 203, 107, 0.12);
+}
+.esboco .menor {
+  width: min(220px, 40%);
+}
+
+@media (max-width: 839px) {
+  .conteudo {
+    padding: 0 12px 14px;
+  }
+  .descer {
+    right: 12px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .escrevendo i {
+    animation: digitar 1.2s ease-in-out infinite;
+  }
+  .escrevendo i:nth-child(2) {
+    animation-delay: 150ms;
+  }
+  .escrevendo i:nth-child(3) {
+    animation-delay: 300ms;
+  }
+  .espera {
+    transition:
+      grid-template-rows 420ms cubic-bezier(0.4, 0, 0.2, 1),
+      opacity 240ms ease-out;
+  }
+  .esboco i {
+    animation: respirar 1.4s ease-in-out infinite alternate;
+  }
+}
+@keyframes digitar {
+  30% {
+    opacity: 0.35;
+    transform: translateY(-3px);
+  }
+}
+@keyframes respirar {
+  to {
+    opacity: 0.45;
+  }
+}

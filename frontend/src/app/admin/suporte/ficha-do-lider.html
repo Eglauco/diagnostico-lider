@@ -1,0 +1,254 @@
+@if (porCima()) {
+  <div class="alto">
+    <h2>Ficha do líder</h2>
+    <button
+      type="button"
+      class="botao-icone"
+      data-fechar
+      aria-label="Fechar a ficha"
+      (click)="fechar.emit()"
+    >
+      <app-icone nome="fechar" [tamanho]="20" />
+    </button>
+  </div>
+}
+@if (dados(); as d) {
+  @let l = lider();
+  <section class="pessoa">
+    <app-rosto [nome]="d.resumo.nome" [foto]="d.resumo.foto" [lado]="60" />
+    <div class="min-w-0">
+      <h2>{{ d.resumo.nome }}</h2>
+      @if (l && (l.mentor || l.equipe)) {
+        <p class="etiquetas">
+          @if (l.mentor) {
+            <span class="etiqueta">Mentor</span>
+          }
+          @if (l.equipe) {
+            <span class="etiqueta">Conta da equipe</span>
+          }
+        </p>
+      }
+      @if (l?.contaDesde; as em) {
+        <p class="quieto">Conta desde {{ dia(em) }}</p>
+      }
+    </div>
+  </section>
+
+  @if (l) {
+    @if (l.conta === null) {
+      <p class="excluida">
+        Esta pessoa excluiu a conta. Os textos dela foram apagados; ficaram só os números.
+      </p>
+    } @else {
+      <dl class="contato">
+        @if (l.email) {
+          <div class="inteiro">
+            <dt>E-mail</dt>
+            <dd><app-copiar [texto]="l.email" oQue="o e-mail" /></dd>
+          </div>
+        }
+        @if (l.whatsapp) {
+          <div class="inteiro">
+            <dt>WhatsApp</dt>
+            <dd><app-copiar [texto]="telefone(l.whatsapp)" oQue="o WhatsApp" /></dd>
+          </div>
+        }
+        <div>
+          <dt>Último acesso</dt>
+          <dd>{{ quando(l.ultimoAcesso) }}</dd>
+        </div>
+      </dl>
+    }
+  } @else if (falha(); as f) {
+    <p class="falha" role="alert">
+      {{ f }}
+      <button type="button" class="botao-link" (click)="ler()">Tentar de novo</button>
+    </p>
+  } @else {
+    <div aria-busy="true">
+      <span class="sr-only">Abrindo a ficha…</span><i class="osso"></i><i class="osso curto"></i>
+    </div>
+  }
+
+  <section>
+    <h3>De onde escreveu</h3>
+    @let c = d.detalhes.contexto;
+    @if (c.onde) {
+      <p class="onde">
+        <app-icone nome="aulas" [tamanho]="18" />
+        <span>
+          {{ c.onde }}
+          @if (c.segundos !== null) {
+            <span class="quieto">em {{ tempoDoVideo(c.segundos) }}</span>
+          }
+        </span>
+      </p>
+    }
+    <p class="onde">
+      <app-icone [nome]="c.app ? 'celular' : 'computador'" [tamanho]="18" />
+      <span>
+        {{ deOnde(c) }}
+        @if (c.versao) {
+          <span class="quieto">versão {{ c.versao }}</span>
+        }
+      </span>
+    </p>
+  </section>
+
+  @if (l && l.conta !== null) {
+    <section>
+      <h3>Estudando</h3>
+      @for (a of l.aprendendo; track a.nome) {
+        <div class="estudo">
+          <p>{{ a.nome }}</p>
+          <p class="quieto">
+            @if (a.concluido) {
+              Concluído
+            } @else if (a.aula) {
+              Aula {{ a.numero }} de {{ a.aulas }}: {{ a.aula }}
+            } @else {
+              {{ a.parte }}% visto
+            }
+          </p>
+          <div class="barra" role="img" [attr.aria-label]="a.parte + '% visto'">
+            <i [style.width.%]="a.parte"></i>
+          </div>
+        </div>
+      } @empty {
+        <p class="quieto">Ainda não começou nenhum conteúdo.</p>
+      }
+      <p class="quieto contas">
+        {{ l.certificados === 1 ? '1 certificado' : numero(l.certificados) + ' certificados' }} ·
+        {{ l.creditos === 1 ? '1 crédito' : numero(l.creditos) + ' créditos' }} na Loja · mensagens
+        {{ l.mensagens ? 'ligadas' : 'desligadas' }}
+      </p>
+    </section>
+
+    @if (l.pedidos.length) {
+      <section>
+        <h3>Pedidos na Loja</h3>
+        <ul>
+          @for (p of l.pedidos; track p.numero) {
+            <li class="linha">
+              <a routerLink="/administrador/loja" [queryParams]="{ pedido: p.numero }">{{
+                p.item
+              }}</a>
+              <span class="quieto">{{ p.situacao }} · nº {{ p.numero }}</span>
+            </li>
+          }
+        </ul>
+      </section>
+    }
+  }
+
+  @if (!d.detalhes.apagadoEm) {
+    <section>
+      <h3>
+        <label for="nota-da-ficha">Notas da equipe</label>
+        <span class="so-equipe"
+          ><app-icone nome="cadeado" [tamanho]="13" [espessura]="2.2" /> o líder não vê</span
+        >
+      </h3>
+      <textarea
+        id="nota-da-ficha"
+        rows="2"
+        placeholder="Escreva uma nota"
+        autocapitalize="sentences"
+        [attr.maxlength]="limite"
+        [value]="nota()"
+        (input)="escreveuANota($any($event.target).value)"
+      ></textarea>
+      @if (falhaDaNota(); as f) {
+        <p class="falha" role="alert">{{ f }}</p>
+      }
+      @if (nota().trim()) {
+        <button
+          type="button"
+          class="botao-mesa mt-2"
+          [attr.aria-busy]="guardando()"
+          [disabled]="!!conversa().fazendo()"
+          (click)="guardar()"
+        >
+          {{ guardando() ? 'Guardando…' : 'Guardar nota' }}
+        </button>
+      }
+      @for (n of notas(); track n.id) {
+        <div class="nota">
+          <p class="quieto">{{ n.minha ? 'Você' : n.nome }} · {{ quando(n.em) }}</p>
+          <!-- prettier-ignore -->
+          <p class="escrito">{{ n.texto }}</p>
+        </div>
+      }
+    </section>
+  }
+
+  @if (l?.anteriores?.length) {
+    <section>
+      <h3>Atendimentos de antes</h3>
+      <ul>
+        @for (a of l!.anteriores; track a.id) {
+          <li class="linha">
+            <a [routerLink]="[]" [queryParams]="{ atendimento: a.id }" queryParamsHandling="merge">
+              {{ a.assunto ?? 'Sem assunto' }}
+            </a>
+            <span class="quieto">
+              {{ quando(a.abertoEm) }} · {{ a.fimPorExtenso ?? 'Aberto'
+              }}{{ a.nota === null ? '' : ' · nota ' + a.nota }}
+            </span>
+          </li>
+        }
+      </ul>
+      @if (l!.total > l!.anteriores.length + 1 && l!.email) {
+        <a
+          class="botao-link todos"
+          [routerLink]="[]"
+          [queryParams]="{ aba: 'historico', busca: l!.email }"
+          >Ver os {{ numero(l!.total) }} atendimentos</a
+        >
+      }
+    </section>
+  }
+
+  <section>
+    <h3>Este atendimento</h3>
+    <dl class="contato">
+      <div>
+        <dt>Protocolo</dt>
+        <dd><app-copiar [texto]="d.resumo.protocolo" oQue="o protocolo" /></dd>
+      </div>
+      <div>
+        <dt>Aberto</dt>
+        <dd>{{ quando(d.detalhes.abertoEm) }}</dd>
+      </div>
+      @if (d.detalhes.espera; as t) {
+        <div>
+          <dt>Esperou na fila</dt>
+          <dd>{{ t }}</dd>
+        </div>
+      }
+      @if (d.detalhes.resposta; as t) {
+        <div>
+          <dt>Primeira resposta</dt>
+          <dd>{{ t }}</dd>
+        </div>
+      }
+      @if (aberto(); as t) {
+        <div>
+          <dt>Aberto há</dt>
+          <dd>{{ t }}</dd>
+        </div>
+      } @else if (d.detalhes.conversa) {
+        <div>
+          <dt>Conversa</dt>
+          <dd>{{ d.detalhes.conversa }}</dd>
+        </div>
+      }
+      @if (d.detalhes.reaberturas) {
+        <div>
+          <dt>Reaberto</dt>
+          <dd>{{ d.detalhes.reaberturas === 1 ? '1 vez' : d.detalhes.reaberturas + ' vezes' }}</dd>
+        </div>
+      }
+    </dl>
+  </section>
+}

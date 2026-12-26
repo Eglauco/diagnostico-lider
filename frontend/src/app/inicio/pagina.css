@@ -1,0 +1,110 @@
+/* O que as partes da página nova têm em comum: as margens, os tamanhos das letras e a tela presa que anda com a rolagem. */
+:host {
+  display: block;
+  --noite: #050d0b;
+  --ambar: #ffc27a;
+  --margem: 20px;
+  /* Um pixel da tela de 1.920 por 1.080. Nas maiores ele cresce junto, e a cena fica igual em qualquer tamanho. */
+  --u: 1px;
+}
+.escura {
+  background: var(--noite);
+  color: var(--color-nevoa);
+}
+.titulo,
+.nome,
+.numero {
+  font-family: var(--font-display);
+  font-stretch: 96%;
+  font-weight: 560;
+  letter-spacing: -0.04em;
+  text-wrap: balance;
+}
+.titulo {
+  font-size: clamp(46px, 13.6vw, 76px);
+  line-height: 0.92;
+}
+.nome {
+  font-size: clamp(28px, 8.9vw, 44px);
+  letter-spacing: -0.035em;
+  line-height: 0.98;
+}
+.texto {
+  max-width: 36rem;
+  font-size: 18px;
+  line-height: 1.45;
+  color: #b9c8c2;
+}
+.fonte {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.claro {
+  --color-acao: var(--color-nevoa);
+  --color-acao-forte: #fff;
+  --color-sobre-acao: var(--color-abeto);
+  box-shadow: none;
+}
+/* Uma cena: enquanto a pessoa desce por ela, a tela fica presa e o que está dentro anda. */
+.cena {
+  position: relative;
+}
+/* A altura dela já é certa: o que há dentro só é calculado na vez dela (motor/aos-poucos.ts). Depois, fica sempre na página:
+   com content-visibility, o leitor de tela não encontra o que está dentro. */
+.cena.anda:not(.calculada) {
+  content-visibility: auto;
+}
+.preso {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: clip;
+}
+@media (min-width: 640px) {
+  :host {
+    --margem: 32px;
+  }
+}
+@media (orientation: landscape) and (min-width: 700px) {
+  :host {
+    --u: max(1px, min(100vw / 1920, 100svh / 1080));
+    --margem: 4vw;
+  }
+  .titulo {
+    font-size: clamp(40px, min(5.6vw, 11.5svh), calc(104 * var(--u)));
+  }
+  .nome {
+    font-size: clamp(30px, min(3.6vw, 7.6svh), calc(62 * var(--u)));
+  }
+  .texto {
+    font-size: clamp(16px, 1.3vw, calc(20 * var(--u)));
+  }
+}
+@media (orientation: portrait) and (min-width: 700px) {
+  :host {
+    --margem: max(32px, 4vw);
+  }
+  .titulo {
+    font-size: clamp(76px, 9.4vw, 104px);
+  }
+  .nome {
+    font-size: clamp(44px, 5.4vw, 60px);
+  }
+  .texto {
+    font-size: 20px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cena {
+    height: auto !important;
+  }
+  .preso {
+    position: relative;
+    height: auto;
+    min-height: 100svh;
+  }
+}

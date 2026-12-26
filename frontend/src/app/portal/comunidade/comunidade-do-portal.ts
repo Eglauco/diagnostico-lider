@@ -91,6 +91,32 @@ export interface PerfilDoLider {
   respostas: RespostaNaConversa[];
 }
 
+/** Uma dúvida que o mentor respondeu numa aula dele (sem o nome de quem perguntou). */
+export interface DuvidaRespondida {
+  id: string;
+  pergunta: string;
+  resposta: string;
+  respondidaEm: string;
+  /** Quantos marcaram "Resolveu minha dúvida". */
+  resolveu: number;
+  conteudo: string;
+  conteudoNome: string;
+  aula: string;
+  aulaNome: string;
+}
+
+/** GET /mentores/{id}: o que a página de um mentor mostra além do catálogo. */
+export interface PaginaDoMentor {
+  /** O mentor entra na plataforma e recebe as perguntas das aulas dele. */
+  responde: boolean;
+  /** Você é este mentor. */
+  suaPagina: boolean;
+  /** As que mais resolveram antes. */
+  duvidas: DuvidaRespondida[];
+  /** O que ele faz na comunidade (nulo: sem acesso, bloqueado, escondido ou denunciado por você). */
+  perfil: PerfilDoLider | null;
+}
+
 export interface PaginaDoMural {
   posts: PostResumo[];
   /** Só na 1ª página do mural inteiro: as conversas em alta que estavam mais para baixo. */
@@ -149,6 +175,15 @@ export { falhaDe, situacaoDe };
 /** O que se denuncia: um post, uma resposta ou o perfil de um líder (pelo código). */
 export type AlvoDaDenuncia = 'post' | 'resposta' | 'perfil';
 
+/** O que a moderação decide: o que se denuncia na comunidade e as mensagens (sem o texto delas). */
+export type AlvoDaModeracao = AlvoDaDenuncia | 'mensagens';
+
+/** Quem você bloqueou (GET /bloqueios) e desde quando. */
+export interface PessoaBloqueada {
+  membro: Membro;
+  desde: string;
+}
+
 /** A contestação de quem teve algo removido. situacao: aberta, restaurado ou mantido. */
 export interface ContestacaoDoAutor {
   argumento: string;
@@ -163,14 +198,21 @@ export interface ContestacaoDoAutor {
  */
 export interface DecisaoDaModeracao {
   id: string;
-  alvo: AlvoDaDenuncia;
-  trecho: string;
+  alvo: AlvoDaModeracao;
+  /** O começo do que foi denunciado (as mensagens não se repetem aqui). */
+  trecho: string | null;
   motivo: string;
   motivoNome?: string | null;
   situacao: string;
   decididaEm: string | null;
   contestavelAte: string | null;
   contestacao: ContestacaoDoAutor | null;
+  /** Só nas mensagens: até quando a equipe as pausou (o ano 9999 é "até a equipe liberar"). */
+  pausadaAte?: string | null;
+  /** Só nas mensagens: quando a equipe acabou com a pausa antes do prazo. */
+  liberadaEm?: string | null;
+  /** Só nas mensagens: até quando outra decisão ainda as segura, depois desta (nula: nenhuma). */
+  outraPausaAte?: string | null;
 }
 
 const enc = encodeURIComponent;
@@ -233,7 +275,7 @@ export class ComunidadeDoPortal {
   /** O que o leitor de tela ouve depois de uma ação que tira algo da tela (a conversa excluída). */
   readonly anuncio = signal('');
 
-  /** Muda quando a comunidade é lida do zero: as páginas leem tudo de novo. */
+  /** Muda quando o que aparece para você mudou (um bloqueio): as páginas leem tudo de novo. */
   readonly versao = signal(0);
 
   readonly pronta = computed(() => this.inicio() !== null);
@@ -257,8 +299,12 @@ export class ComunidadeDoPortal {
   );
   private readonly seguidos = computed(() => this.inicio()?.conteudosQueSigo ?? []);
 
-  /** A sua foto pequena: a do Meu perfil, que muda na hora quando você a troca. */
-  readonly fotoDeVoce = computed(() => this.conta.pessoa()?.foto ?? this.voce()?.foto ?? null);
+  /** A sua foto pequena: a do Meu perfil, que muda na hora quando você a troca (a do mentor é a do cadastro dele). */
+  readonly fotoDeVoce = computed(() =>
+    this.voce()?.mentor
+      ? (this.voce()?.foto ?? null)
+      : (this.conta.pessoa()?.foto ?? this.voce()?.foto ?? null),
+  );
 
   ehVoce(m: Pick<Membro, 'codigo'> | null | undefined): boolean {
     const eu = this.voce();
@@ -291,7 +337,7 @@ export class ComunidadeDoPortal {
           this.semAcesso.set(
             falhaDe(
               e,
-              'A comunidade é dos líderes que fizeram o diagnóstico e da equipe do painel.',
+              'A comunidade é dos líderes que fizeram o diagnóstico, dos mentores e da equipe do painel.',
             ),
           );
         } else {
@@ -748,6 +794,35 @@ export class ComunidadeDoPortal {
     );
     this.perfis.set(codigo, { quando: Date.now(), pedido });
     return pedido;
+  }
+
+  /** Você bloqueou ou desbloqueou alguém: o perfil sai da memória e a página aberta lê tudo de novo, já sem (ou com) ele. */
+  mudouOBloqueio(codigo: string): void {
+    this.perfis.delete(codigo);
+    this.versao.update((v) => v + 1);
+  }
+
+  /** Quem você bloqueou, o mais novo primeiro (bloquear e desbloquear ficam em MensagensDoPortal). */
+  lerBloqueios(): Promise<PessoaBloqueada[]> {
+    return firstValueFrom(this.http.get<PessoaBloqueada[]>(`${API}/bloqueios`));
+  }
+
+  /** O que já veio de cada mentor: voltar para a página dele mostra na hora, e a leitura nova entra por cima. */
+  private readonly paginasDosMentores = new Map<string, PaginaDoMentor>();
+
+  /** A página do mentor como veio da última vez (nula: ainda não leu). */
+  mentorLido(id: string): PaginaDoMentor | null {
+    return this.paginasDosMentores.get(id) ?? null;
+  }
+
+  /** As dúvidas que o mentor respondeu nas aulas e o que ele faz na comunidade (o id é o do cadastro dele). */
+  async lerMentor(id: string): Promise<PaginaDoMentor> {
+    const p = await firstValueFrom(
+      this.http.get<PaginaDoMentor>(`${API}/mentores/${enc(id)}`, { params: this.parametros() }),
+    );
+    if (p.perfil) this.guardar([...p.perfil.conversas, ...p.perfil.respostas.map((r) => r.post)]);
+    this.paginasDosMentores.set(id, p);
+    return p;
   }
 
   /** Alguns líderes da comunidade, ao acaso (o "Mais líderes"), sem você. */

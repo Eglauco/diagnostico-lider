@@ -1,0 +1,288 @@
+<div class="colunas" [class.com-coluna]="naColuna()">
+  <div class="principal">
+    @if (comBusca()) {
+      <app-busca-na-conversa (fechou)="fecharABusca()" (escolheu)="irAAchada($event)" />
+    }
+    <header class="topo" [class.escondido]="comBusca()">
+      <a
+        class="m-icone voltar"
+        routerLink="/portal-lider/mensagens"
+        aria-label="Voltar para as mensagens"
+      >
+        <app-icone nome="voltar" [tamanho]="24" [espessura]="1.8" />
+      </a>
+      @if (conversa(); as c) {
+        @if (modo() === 'conversa') {
+          <h2 class="sr-only">Conversa com {{ c.nome }}</h2>
+          <button
+            type="button"
+            class="quem"
+            [attr.aria-label]="c.nome + '. Ver sobre a pessoa'"
+            (click)="abrirSobre()"
+          >
+            <app-avatar-da-comunidade
+              [nome]="c.nome"
+              [cor]="c.pessoa?.cor ?? '#4a4d55'"
+              [foto]="c.pessoa?.foto ?? null"
+              [foco]="c.pessoa?.foco ?? null"
+              [tamanho]="44"
+            />
+            <span class="nomes">
+              <span class="nome">
+                <span>{{ c.nome }}</span>
+                @if (c.pessoa?.mentor) {
+                  <app-selo-do-mentor />
+                }
+                @if (c.silenciada) {
+                  <app-icone nome="silenciado" [tamanho]="15" [espessura]="1.9" />
+                }
+              </span>
+              @if (digitando()) {
+                <span class="linha digitando">digitando…</span>
+              } @else if (c.pessoa?.linha; as l) {
+                <span class="linha">{{ l }}</span>
+              }
+            </span>
+          </button>
+          @if (!uma()) {
+            <button
+              #lupa
+              type="button"
+              class="m-icone"
+              aria-label="Buscar nesta conversa"
+              title="Buscar nesta conversa"
+              (click)="comBusca.set(true)"
+            >
+              <app-icone nome="busca" [tamanho]="21" [espessura]="1.8" />
+            </button>
+          }
+          @if (cabeAColuna()) {
+            <button
+              type="button"
+              class="m-icone"
+              [attr.aria-label]="
+                comColuna() ? 'Esconder a coluna da pessoa' : 'Mostrar a coluna da pessoa'
+              "
+              [title]="comColuna() ? 'Esconder a coluna da pessoa' : 'Mostrar a coluna da pessoa'"
+              [attr.aria-pressed]="comColuna()"
+              (click)="comColuna() ? fecharAColuna() : abrirSobre()"
+            >
+              <app-icone nome="lado" [tamanho]="21" [espessura]="1.8" />
+            </button>
+          }
+        } @else {
+          <div class="quem">
+            @switch (modo()) {
+              @case ('pedido') {
+                <span class="nomes">
+                  <span class="nome"><span>Pedido de conversa</span></span>
+                  @if (pedidoDe(); as d) {
+                    <span class="linha">{{ d }}</span>
+                  }
+                </span>
+              }
+              @case ('escrever') {
+                <span class="nomes">
+                  <span class="nome"
+                    ><span>{{ c.pessoa ? 'Falar com ' + mesa.nome() : c.nome }}</span></span
+                  >
+                </span>
+              }
+            }
+          </div>
+        }
+        @if (modo() !== 'ativar') {
+          <button
+            #acoes
+            type="button"
+            class="m-icone"
+            aria-label="Mais ações"
+            title="Mais ações"
+            aria-haspopup="menu"
+            [attr.aria-expanded]="comMenu()"
+            (click)="comMenu.set(true)"
+          >
+            <app-icone nome="reticencias" [tamanho]="24" />
+          </button>
+          @if (comMenu()) {
+            <app-menu-flutuante
+              [rotulo]="'Ações da conversa com ' + c.nome"
+              [titulo]="c.nome"
+              [ancora]="acoes"
+              (fechou)="comMenu.set(false)"
+            >
+              @if (c.recebe && c.pessoa; as p) {
+                <a class="mi" [routerLink]="p | paraOPerfil">
+                  <app-icone nome="pessoa" [tamanho]="21" [espessura]="1.8" /> Ver o perfil
+                </a>
+              }
+              @if (modo() === 'conversa') {
+                @if (uma()) {
+                  <button type="button" class="mi" (click)="comBusca.set(true)">
+                    <app-icone nome="busca" [tamanho]="21" [espessura]="1.8" /> Buscar nesta
+                    conversa
+                  </button>
+                }
+                <button
+                  type="button"
+                  class="mi"
+                  (click)="mensagens.silenciar(c.codigo, !c.silenciada)"
+                >
+                  <app-icone
+                    [nome]="c.silenciada ? 'sino' : 'silenciado'"
+                    [tamanho]="21"
+                    [espessura]="1.8"
+                  />
+                  {{ c.silenciada ? 'Voltar a avisar' : 'Silenciar' }}
+                </button>
+                <button type="button" class="mi" (click)="mensagens.fixar(c.codigo, !c.fixada)">
+                  <app-icone nome="fixar" [tamanho]="21" [espessura]="1.8" />
+                  {{ c.fixada ? 'Soltar do alto da lista' : 'Fixar no alto da lista' }}
+                </button>
+                @if (c.situacao === 'aceita') {
+                  <button type="button" class="mi" (click)="naoLida()">
+                    <app-icone nome="nao-lida" [tamanho]="21" [espessura]="1.8" /> Marcar como não
+                    lida
+                  </button>
+                }
+                <button type="button" class="mi" (click)="arquivar()">
+                  <app-icone nome="arquivar" [tamanho]="21" [espessura]="1.8" />
+                  {{ c.arquivada ? 'Tirar das arquivadas' : 'Arquivar' }}
+                </button>
+                <hr class="mi-linha" />
+                <button type="button" class="mi" (click)="mesa.janela.set({ qual: 'limpar' })">
+                  <app-icone nome="limpar" [tamanho]="21" [espessura]="1.8" /> Limpar a conversa
+                </button>
+              }
+              @if (c.pessoa) {
+                @if (c.bloqueada) {
+                  <button type="button" class="mi" (click)="desbloquear()">
+                    <app-icone nome="bloquear" [tamanho]="21" [espessura]="1.8" /> Desbloquear
+                    {{ mesa.nome() }}
+                  </button>
+                } @else {
+                  <button
+                    type="button"
+                    class="mi mi-perigo"
+                    (click)="mesa.janela.set({ qual: 'bloquear' })"
+                  >
+                    <app-icone nome="bloquear" [tamanho]="21" [espessura]="1.8" /> Bloquear
+                    {{ mesa.nome() }}
+                  </button>
+                }
+              }
+              @if (podeDenunciar()) {
+                <button
+                  type="button"
+                  class="mi mi-perigo"
+                  (click)="mesa.janela.set({ qual: 'denunciar', marcada: null })"
+                >
+                  <app-icone nome="bandeira" [tamanho]="21" [espessura]="1.8" /> Denunciar
+                </button>
+              }
+            </app-menu-flutuante>
+          }
+        }
+      }
+    </header>
+
+    @switch (modo()) {
+      @case ('lendo') {
+        <div class="esboco" role="status">
+          <span class="sr-only">Abrindo a conversa…</span>
+          <i></i><i class="d"></i><i class="d menor"></i><i></i><i class="menor"></i
+          ><i class="d"></i>
+        </div>
+      }
+      @case ('sumiu') {
+        <div class="aviso">
+          <h2>Esta conversa não está disponível.</h2>
+          <p>A pessoa pode ter saído do portal, ou o endereço está incompleto.</p>
+          <a class="m-botao m-cinza" routerLink="/portal-lider/mensagens">Ver as suas mensagens</a>
+        </div>
+      }
+      @case ('erro') {
+        <div class="aviso" role="alert">
+          <h2>A conversa não abriu</h2>
+          <p>{{ erro() }}</p>
+          <button type="button" class="m-botao m-claro" (click)="ler()">Tentar de novo</button>
+        </div>
+      }
+      @case ('ativar') {
+        <app-primeira-vez
+          class="resto"
+          [para]="conversa()!.nome"
+          (ativou)="ler()"
+          (deixou)="voltar()"
+        />
+      }
+      @case ('escrever') {
+        <app-escrever-pedido class="resto" [tema]="tema()" [post]="post()" />
+      }
+      @case ('pedido') {
+        <app-pedido-recebido class="resto" (recusou)="depoisDeRecusar()" />
+      }
+      @default {
+        @if (valendo(); as v) {
+          <button type="button" class="faixa" (click)="tocouNaFaixa()">
+            <app-icone nome="combinado" [tamanho]="22" [espessura]="1.8" />
+            <span>
+              <b>{{ v.combinado.texto }}</b>
+              <span>{{
+                v.chegou
+                  ? 'O dia chegou: como foi?'
+                  : (v.combinado.meu
+                      ? 'Seu combinado, '
+                      : 'Combinado de ' + mesa.nomeNoMeio() + ', ') + v.quando
+              }}</span>
+            </span>
+            @if (v.chegou) {
+              <span class="contar">Contar</span>
+            } @else {
+              <app-icone nome="seta-direita" [tamanho]="20" [espessura]="1.8" />
+            }
+          </button>
+        }
+        @if (leitura() !== 'lendo' || conversa()?.saindo?.length) {
+          <app-fio-da-conversa [apresentar]="!comColuna()" [abrindo]="leitura() === 'lendo'" />
+        } @else {
+          <div class="esboco" role="status">
+            <span class="sr-only">Abrindo a conversa…</span>
+            <i></i><i class="d"></i><i class="d menor"></i><i></i>
+          </div>
+        }
+        @if (mesa.podeEscrever() || (mesa.esperando() && mesa.editando())) {
+          <app-escrever-mensagem />
+        } @else {
+          <app-impedimento class="impede" />
+        }
+      }
+    }
+  </div>
+
+  @if (naColuna()) {
+    <app-sobre-a-pessoa class="coluna" [fecha]="modo() === 'conversa'" (fechou)="fecharAColuna()" />
+  }
+  @if (comGaveta() && conversa()) {
+    <div class="veu" (click)="comGaveta.set(false)"></div>
+    <app-sobre-a-pessoa
+      class="gaveta"
+      [fecha]="true"
+      [emGaveta]="true"
+      (fechou)="comGaveta.set(false)"
+    />
+  }
+</div>
+
+@if (mesa.menu(); as a) {
+  @for (aberto of [a]; track aberto) {
+    <app-menu-da-mensagem />
+  }
+}
+@defer (when mesa.janela(); prefetch on idle) {
+  <app-janelas-da-conversa (saiu)="saiu($event)" />
+} @error {
+  @if (mesa.janela()) {
+    <app-nao-abriu />
+  }
+}

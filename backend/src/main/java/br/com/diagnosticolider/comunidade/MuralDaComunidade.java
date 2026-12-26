@@ -14,6 +14,7 @@ import java.util.regex.Pattern;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import br.com.diagnosticolider.compartilhado.PalavrasOfensivas;
 import br.com.diagnosticolider.comunidade.ComunidadeDtos.Mural;
 import br.com.diagnosticolider.comunidade.ComunidadeDtos.NovaResposta;
 import br.com.diagnosticolider.comunidade.ComunidadeDtos.NovoPost;
@@ -368,7 +369,7 @@ class MuralDaComunidade {
 		}
 	}
 
-	/** O texto de um post ou de uma resposta: sem espaços nas pontas, com as quebras de linha de sempre. */
+	/** O texto de um post, de uma resposta ou de uma pergunta: sem espaços nas pontas, com as quebras de linha de sempre e sem ofensa pesada. */
 	static String texto(String bruto, int maximo, String vazio, String longo) {
 		String t = bruto == null ? "" : bruto.replace("\r\n", "\n").replace('\r', '\n').strip();
 		if (t.isEmpty()) {
@@ -376,6 +377,9 @@ class MuralDaComunidade {
 		}
 		if (t.length() > maximo) {
 			throw ErrosDaComunidade.invalido(longo, "texto");
+		}
+		if (PalavrasOfensivas.pesada(t)) {
+			throw ErrosDaComunidade.invalido(ErrosDaComunidade.SEM_OFENSA, "texto");
 		}
 		return t;
 	}

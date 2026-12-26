@@ -18,7 +18,9 @@ import {
   DecisaoDaContestacao,
   naComunidade,
   nomeDoAutor,
+  porQuantoTempo,
 } from './dados-do-painel-da-comunidade';
+import { MensagensDenunciadas } from './mensagens-denunciadas';
 import { PainelDaComunidade } from './painel-da-comunidade';
 import { RelogioDoPrazo } from './relogio-do-prazo';
 
@@ -31,11 +33,12 @@ function textoDaDecisao(decisao: string): string {
 
 /**
  * Uma contestação: quem teve algo removido pediu para rever a decisão (prazo de 24 horas). "Restaurar" e "Manter
- * removido" pedem a confirmação no próprio cartão, com o que o autor fica sabendo; a decisão vai ao servidor.
+ * removido" pedem a confirmação no próprio cartão, com o que o autor fica sabendo; a decisão vai ao servidor. Nas
+ * mensagens entre líderes, o que se contesta é a pausa.
  */
 @Component({
   selector: 'app-cartao-de-contestacao',
-  imports: [Icone, RelogioDoPrazo],
+  imports: [Icone, MensagensDenunciadas, RelogioDoPrazo],
   styleUrls: ['../conteudos/conteudos.css', './comunidade.css', './denuncias.css'],
   host: { class: 'block' },
   template: `
@@ -51,12 +54,23 @@ function textoDaDecisao(decisao: string): string {
       <h3 [id]="'contestacao-' + c.id" class="motivo">{{ decisao() }}</h3>
       <p class="detalhes mt-2.5">
         <span>{{ autor() }}</span>
+        @if (c.motivoNome) {
+          <span>Motivo: {{ c.motivoNome }}</span>
+        }
       </p>
 
-      <figure class="trecho">
-        <figcaption>O que estava escrito</figcaption>
-        <blockquote>{{ c.trecho }}</blockquote>
-      </figure>
+      @if (dasMensagens()) {
+        <app-mensagens-denunciadas
+          [denuncia]="c.denuncia"
+          [quantas]="c.mensagens ?? 0"
+          [nome]="autor()"
+        />
+      } @else {
+        <figure class="trecho">
+          <figcaption>O que estava escrito</figcaption>
+          <blockquote>{{ c.trecho }}</blockquote>
+        </figure>
+      }
       <figure class="trecho">
         <figcaption>O que {{ primeiroNome() }} escreveu ao contestar</figcaption>
         <blockquote>“{{ c.argumento }}”</blockquote>
@@ -67,7 +81,13 @@ function textoDaDecisao(decisao: string): string {
           <p>
             <app-icone class="mt-0.5" nome="ok" [tamanho]="20" />
             <span>
-              <strong>{{ f === 'restaurar' ? 'Restaurado.' : 'Decisão mantida.' }}</strong>
+              <strong>{{
+                f !== 'restaurar'
+                  ? 'Decisão mantida.'
+                  : dasMensagens()
+                    ? 'Pausa encerrada.'
+                    : 'Restaurado.'
+              }}</strong>
               O aviso foi para {{ primeiroNome() }}. Decisão registrada agora.
             </span>
           </p>
@@ -82,10 +102,13 @@ function textoDaDecisao(decisao: string): string {
           (keydown.escape)="cancelar()"
         >
           <p [id]="'pergunta-contestacao-' + c.id" class="text-[16.5px] leading-snug font-bold">
-            {{ acao === 'restaurar' ? 'Restaurar?' : 'Manter removido?' }}
+            {{ nomeDaAcao(acao) }}?
           </p>
           <p class="mt-1.5 text-[15px] leading-snug">
-            @if (acao === 'restaurar') {
+            @if (acao === 'restaurar' && dasMensagens()) {
+              {{ primeiroNome() }} volta a conversar agora e recebe um aviso no sino. As mensagens
+              denunciadas continuam removidas.
+            } @else if (acao === 'restaurar') {
               O que foi removido volta a aparecer para todos {{ ondeFica() }}, e
               {{ primeiroNome() }} recebe um aviso no sino.
             } @else {
@@ -104,9 +127,7 @@ function textoDaDecisao(decisao: string): string {
               [attr.aria-busy]="enviando() || null"
               (click)="confirmar(acao)"
             >
-              {{
-                enviando() ? 'Registrando…' : acao === 'restaurar' ? 'Restaurar' : 'Manter removido'
-              }}
+              {{ enviando() ? 'Registrando…' : nomeDaAcao(acao) }}
             </button>
             <button type="button" class="botao-secundario" (click)="cancelar()">Cancelar</button>
           </div>
@@ -119,7 +140,7 @@ function textoDaDecisao(decisao: string): string {
             [id]="'contestacao-' + c.id + '-restaurar'"
             (click)="pedir('restaurar')"
           >
-            Restaurar
+            {{ nomeDaAcao('restaurar') }}
           </button>
           <button
             type="button"
@@ -127,7 +148,7 @@ function textoDaDecisao(decisao: string): string {
             [id]="'contestacao-' + c.id + '-manter'"
             (click)="pedir('manter')"
           >
-            Manter removido
+            {{ nomeDaAcao('manter') }}
           </button>
         </div>
       }
@@ -149,10 +170,22 @@ export class CartaoDeContestacao {
   protected readonly falha = signal<string | null>(null);
   protected readonly feita = signal<DecisaoDaContestacao | null>(null);
 
-  protected readonly decisao = computed(() => textoDaDecisao(this.contestacao().decisao));
+  protected readonly dasMensagens = computed(() => this.contestacao().tipo === 'mensagens');
+  protected readonly decisao = computed(() => {
+    const c = this.contestacao();
+    return this.dasMensagens()
+      ? `Mensagens pausadas ${porQuantoTempo(c.pausa)}`
+      : textoDaDecisao(c.decisao);
+  });
   protected readonly autor = computed(() => nomeDoAutor(this.contestacao().autor));
   protected readonly primeiroNome = computed(() => this.autor().split(' ')[0]);
   protected readonly ondeFica = computed(() => naComunidade(this.contestacao().comunidade));
+
+  /** "Restaurar" e "Manter removido"; nas mensagens, "Acabar com a pausa" e "Manter a pausa". */
+  protected nomeDaAcao(acao: DecisaoDaContestacao): string {
+    if (this.dasMensagens()) return acao === 'restaurar' ? 'Acabar com a pausa' : 'Manter a pausa';
+    return acao === 'restaurar' ? 'Restaurar' : 'Manter removido';
+  }
 
   protected pedir(acao: DecisaoDaContestacao): void {
     this.falha.set(null);

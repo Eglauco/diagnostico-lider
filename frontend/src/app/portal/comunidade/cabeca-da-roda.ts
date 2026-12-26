@@ -83,6 +83,7 @@ import { contar, ConteudoLigado } from './dados-da-comunidade';
                     [nome]="r.nome"
                     [cor]="r.cor"
                     [foto]="estado.fotoDe(r)"
+                    [foco]="r.foco"
                     [tamanho]="32"
                   />
                 }

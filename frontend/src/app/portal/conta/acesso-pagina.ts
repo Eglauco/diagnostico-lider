@@ -1,37 +1,15 @@
 import { NgOptimizedImage } from '@angular/common';
-import { HttpClient } from '@angular/common/http';
-import { Component, computed, DestroyRef, DOCUMENT, effect, ElementRef, inject, input, signal, untracked, viewChild } from '@angular/core';
+import { Component, computed, effect, ElementRef, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
-import { armazenamento, telaQueCombina, vibrar } from '../../compartilhado/util';
+import { armazenamento, vibrar } from '../../compartilhado/util';
 import { Icone } from '../icone';
-import { ImagemDoCatalogo, registrarImagens } from '../imagens';
 import { ContaPortal, ConviteDoPortal } from './conta-portal';
 import { FluxoDeAcesso, ModoDeAcesso, SENHA_MINIMA } from './fluxo-de-acesso';
 import { destinoSeguro } from './guardas';
+import { MuralDaEntrada } from './mural-da-entrada';
 
 export const ULTIMO_EMAIL = 'portal:email';
-
-/** As capas dos conteúdos publicados (na S3), que o portal entrega antes do login: só as imagens. */
-interface CapasDaEntrada {
-  capas: string[];
-  imagens: ImagemDoCatalogo[];
-}
-
-/**
- * O fundo: capas em fileiras, cada uma começando num ponto. Cada fileira tem 11 capas (cobrem até uma
- * tela de 3.400 px; com menos conteúdos, elas se repetem) e aparece duas vezes: anda metade da largura
- * e volta ao mesmo desenho, sem emenda. Sem conteúdo publicado, fica só o fundo escuro.
- */
-function montarMural(capas: readonly string[]): { fotos: string[]; segundos: number }[] {
-  if (!capas.length) return [];
-  return Array.from({ length: 7 }, (_, f) => {
-    const inicio = (f * 7) % capas.length;
-    const roda = [...capas.slice(inicio), ...capas.slice(0, inicio)];
-    const fileira = Array.from({ length: 11 }, (_, i) => roda[i % roda.length]);
-    return { fotos: [...fileira, ...fileira], segundos: 120 + f * 17 };
-  });
-}
 
 /**
  * A entrada do Portal do Líder, em três modos (o da rota): entrar com e-mail e senha; criar o acesso
@@ -42,14 +20,13 @@ function montarMural(capas: readonly string[]): { fotos: string[]; segundos: num
  */
 @Component({
   selector: 'app-acesso-pagina',
-  imports: [NgOptimizedImage, RouterLink, Icone],
+  imports: [NgOptimizedImage, RouterLink, Icone, MuralDaEntrada],
   templateUrl: './acesso-pagina.html',
-  styleUrls: ['./acesso-pagina.css', './acesso-extras.css', './acesso-mural.css'],
+  styleUrls: ['./acesso-pagina.css', './acesso-extras.css'],
 })
 export class AcessoPagina {
   private readonly conta = inject(ContaPortal);
   private readonly router = inject(Router);
-  private readonly documento = inject(DOCUMENT);
 
   /** Da rota (data.modo) e do endereço (?email=, ?nome=, ?diagnostico=, ?volta=). */
   readonly modo = input<ModoDeAcesso>('entrar');
@@ -70,15 +47,10 @@ export class AcessoPagina {
     entrou: (email) => {
       armazenamento.gravar(ULTIMO_EMAIL, email);
       vibrar();
-      void this.router.navigateByUrl(destinoSeguro(this.volta()), { replaceUrl: true });
+      this.conta.seguir(destinoSeguro(this.volta()));
     },
   });
 
-  /** No celular, a faixa do alto pede só cinco fileiras; no computador, o mural da tela toda, sete. */
-  private readonly telaLarga = telaQueCombina('(min-width: 740px)');
-  private readonly capas = signal<string[]>([]);
-  private readonly muralInteiro = computed(() => montarMural(this.capas()));
-  protected readonly mural = computed(() => (this.telaLarga() ? this.muralInteiro() : this.muralInteiro().slice(0, 5)));
   protected readonly casas = [0, 1, 2, 3, 4, 5];
   protected readonly senhaMinima = SENHA_MINIMA;
 
@@ -97,19 +69,6 @@ export class AcessoPagina {
   protected readonly parametros = computed(() => ({ email: this.f.email().trim() || null, volta: this.volta() ?? null }));
 
   constructor() {
-    inject(HttpClient)
-      .get<CapasDaEntrada>('/api/public/portal/capas')
-      .subscribe({
-        next: ({ capas, imagens }) => {
-          registrarImagens(imagens, this.documento);
-          this.capas.set(capas);
-        },
-        error: () => this.capas.set([]),
-      });
-    // O fundo escuro vale para a página toda (inclusive além da rolagem), como no portal.
-    const raiz = this.documento.documentElement;
-    raiz.classList.add('portal-escuro');
-    inject(DestroyRef).onDestroy(() => raiz.classList.remove('portal-escuro'));
     // Perguntar quem está conectado também entrega o cookie do token CSRF, que os envios precisam.
     void this.conta.carregar();
 

@@ -14,9 +14,9 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * As miniaturas que faltam na S3: as aulas de antes da regra (a imagem vinha do CDN do Vimeo) e as que o Vimeo não deu
- * na hora de colar o link. Roda ao subir (sem segurar a subida) e de hora em hora. Cada vídeo é copiado uma vez, e a
- * mesma chave vale para todas as aulas dele.
+ * As miniaturas que faltam na S3: as aulas de antes da regra (a imagem vinha do CDN do Vimeo) e as aulas e os clipes que
+ * o Vimeo não deu na hora de colar o link. Roda ao subir (sem segurar a subida) e de hora em hora. Cada vídeo de aula é
+ * copiado uma vez, e a mesma chave vale para todas as aulas dele; cada clipe tem a sua, em pé.
  */
 @Component
 class MiniaturasDasAulas {
@@ -25,12 +25,15 @@ class MiniaturasDasAulas {
 
 	private final AulaRepository aulas;
 
+	private final ClipeRepository clipes;
+
 	private final VimeoService vimeo;
 
 	private final TransactionTemplate transacao;
 
-	MiniaturasDasAulas(AulaRepository aulas, VimeoService vimeo, TransactionTemplate transacao) {
+	MiniaturasDasAulas(AulaRepository aulas, ClipeRepository clipes, VimeoService vimeo, TransactionTemplate transacao) {
 		this.aulas = aulas;
+		this.clipes = clipes;
 		this.vimeo = vimeo;
 		this.transacao = transacao;
 	}
@@ -39,11 +42,28 @@ class MiniaturasDasAulas {
 	@EventListener(ApplicationReadyEvent.class)
 	public void aoSubir() {
 		copiarAsQueFaltam();
+		copiarAsDosClipes();
 	}
 
 	@Scheduled(cron = "0 17 * * * *", zone = "America/Sao_Paulo")
 	void deHoraEmHora() {
 		copiarAsQueFaltam();
+		copiarAsDosClipes();
+	}
+
+	/** Copia a imagem dos clipes que ficaram sem ela. */
+	private synchronized void copiarAsDosClipes() {
+		try {
+			for (Clipe clipe : clipes.findByMiniaturaIsNull()) {
+				String chave = vimeo.miniaturaDoClipe(clipe.video());
+				if (chave != null) {
+					transacao.executeWithoutResult(s -> clipes.definirMiniatura(clipe.getId(), chave));
+				}
+			}
+		}
+		catch (RuntimeException e) {
+			log.warn("Imagens dos clipes: a cópia para a S3 falhou e tenta de novo na próxima hora", e);
+		}
 	}
 
 	/** Copia a miniatura de cada vídeo das aulas sem ela. Devolve quantas aulas ganharam miniatura. */

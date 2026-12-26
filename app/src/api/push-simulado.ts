@@ -23,7 +23,7 @@ const semAssinatura = () => ({ remove() {} });
 const nada = () => Promise.resolve(null);
 
 export const simulado = {
-  AndroidImportance: { DEFAULT: 5 },
+  AndroidImportance: { LOW: 4, DEFAULT: 5, HIGH: 6 },
   AndroidNotificationVisibility: { PRIVATE: 2 },
   IosAuthorizationStatus: { AUTHORIZED: 2, PROVISIONAL: 3, EPHEMERAL: 4 },
   getPermissionsAsync: permissao,
@@ -41,6 +41,8 @@ export const simulado = {
   addNotificationResponseReceivedListener: semAssinatura,
   getLastNotificationResponse: () => null,
   clearLastNotificationResponse: () => undefined,
+  getPresentedNotificationsAsync: () => Promise.resolve([]),
+  dismissNotificationAsync: nada,
   dismissAllNotificationsAsync: nada,
   setBadgeCountAsync: () => Promise.resolve(true),
 } as unknown as typeof Notificacoes;

@@ -55,6 +55,15 @@
   border-color: #fff;
   background: rgba(255, 255, 255, 0.12);
 }
+/* O desenho tem 40 px, e o dedo acerta em 48. */
+@media (pointer: coarse) {
+  .pl-circulo::after {
+    position: absolute;
+    inset: -6px;
+    border-radius: 50%;
+    content: '';
+  }
+}
 .pl-circulo-cheio {
   border-color: #fff;
   background: #fff;
@@ -94,7 +103,7 @@
   font-weight: 700;
 }
 
-/* O nome do título desenhado sobre a imagem, no estilo do logo da Alê Prates (Bricolage condensada). */
+/* O nome do título desenhado sobre a imagem, no estilo do logo do Alê Prates (Bricolage condensada). */
 .pl-nome {
   margin: 0;
   color: #fff;

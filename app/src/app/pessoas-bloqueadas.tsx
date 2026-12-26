@@ -12,15 +12,17 @@ import { diaCurto } from '@/dominio/loja';
 import { Avatar } from '@/ui/avatar';
 import { Botao, Falha, Texto, Vazio } from '@/ui/base';
 import { Cabecalho } from '@/ui/cabecalho';
+import { useColuna, useOQueFlutua } from '@/ui/medidas';
 import { cor, esp, MARGEM, raio } from '@/ui/tema';
 
 /**
- * Pessoas bloqueadas: quem você bloqueou na comunidade, o mais recente primeiro, com o desbloquear. Desbloquear não
- * avisa ninguém; as conversas e o perfil voltam a aparecer para os dois.
+ * Pessoas bloqueadas: quem você bloqueou, o mais recente primeiro, com o desbloquear. Vale para a comunidade e para as
+ * mensagens. Desbloquear não avisa ninguém; as conversas e o perfil voltam a aparecer para os dois.
  */
 export default function PessoasBloqueadas() {
   const lista = useBloqueados();
-  const margens = useSafeAreaInsets();
+  const fim = useSafeAreaInsets().bottom + esp.xxl + useOQueFlutua();
+  const coluna = useColuna();
   return (
     <View style={estilos.tela}>
       <Cabecalho titulo="Pessoas bloqueadas" />
@@ -35,13 +37,13 @@ export default function PessoasBloqueadas() {
         <Vazio
           icone="bloquear"
           titulo="Você não bloqueou ninguém"
-          texto="Para bloquear um líder, toque nos três pontos de um post, de uma resposta ou do perfil dele."
+          texto="Para bloquear alguém, toque nos três pontos de um post, de uma resposta, do perfil ou da conversa com a pessoa."
         />
       ) : (
-        <ScrollView contentContainerStyle={[estilos.conteudo, { paddingBottom: margens.bottom + esp.xxl }]}>
+        <ScrollView contentContainerStyle={[estilos.conteudo, coluna, { paddingBottom: fim }]}>
           <Texto>
-            Vocês não veem as conversas, as respostas e o perfil um do outro. Ao desbloquear, tudo volta a aparecer, e
-            ninguém é avisado.
+            Vocês não se falam e não veem as conversas, as respostas e o perfil um do outro. Ao desbloquear, tudo volta
+            a aparecer, e ninguém é avisado.
           </Texto>
           <View style={estilos.lista}>
             {lista.data.map((b) => (
@@ -73,7 +75,13 @@ function Linha({ bloqueado: b }: { bloqueado: Bloqueado }) {
   return (
     <View style={estilos.linha}>
       <View style={estilos.quem}>
-        <Avatar foto={b.membro.foto} inicial={inicialDe(b.membro.nome)} tamanho={44} fundo={b.membro.cor} />
+        <Avatar
+          foto={b.membro.foto}
+          foco={b.membro.foco}
+          inicial={inicialDe(b.membro.nome)}
+          tamanho={44}
+          fundo={b.membro.cor}
+        />
         <View style={{ flex: 1, gap: 2 }}>
           <Texto variante="corpoForte" numberOfLines={2}>
             {b.membro.nome}
@@ -97,9 +105,6 @@ const estilos = StyleSheet.create({
     paddingHorizontal: MARGEM,
     paddingTop: esp.sm,
     gap: esp.lg,
-    width: '100%',
-    maxWidth: 560,
-    alignSelf: 'center',
   },
   lista: { borderRadius: raio.campo, backgroundColor: cor.camada, overflow: 'hidden' },
   linha: {

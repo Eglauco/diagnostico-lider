@@ -61,7 +61,19 @@ enum TipoDeAviso {
 	 * A Comunidade: uma resposta numa conversa da pessoa ou numa que ela segue, ou uma conversa nova num conteúdo
 	 * que ela segue. Nasce de um fato (no máximo um por conversa e por dia): nenhum produtor o resolve, ele só vence.
 	 */
-	COMUNIDADE(Categoria.COMUNIDADE, AoResolver.NADA, Duration.ofDays(30));
+	COMUNIDADE(Categoria.COMUNIDADE, AoResolver.NADA, Duration.ofDays(30)),
+
+	/**
+	 * Só para os mentores: uma pergunta nova numa aula dele, o lembrete das que esperam e o "Resolveu minha dúvida".
+	 * Nasce de um fato; a pergunta respondida (por qualquer um), passada para a equipe ou excluída sai do sino.
+	 */
+	MENTOR(Categoria.ESSENCIAIS, AoResolver.NADA, Duration.ofDays(60)),
+
+	/**
+	 * O "Como foi?" de um combinado que a pessoa fez com um colega: no dia, e um lembrete. Nasce de um fato; quem conta como foi
+	 * (ou apaga o combinado) tira do sino. Nunca leva o que foi combinado: o sino não é cifrado.
+	 */
+	COMBINADO(Categoria.ESSENCIAIS, AoResolver.NADA, Duration.ofDays(14));
 
 	/** O que a pessoa liga e desliga no sino. As essenciais aparecem sempre. */
 	enum Categoria {

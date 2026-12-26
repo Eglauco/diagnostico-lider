@@ -264,7 +264,7 @@
 .escrever {
   position: fixed;
   right: max(16px, env(safe-area-inset-right));
-  bottom: max(16px, env(safe-area-inset-bottom));
+  bottom: calc(max(16px, env(safe-area-inset-bottom)) + var(--pl-embaixo, 0px));
   z-index: 20;
   display: inline-flex;
   align-items: center;

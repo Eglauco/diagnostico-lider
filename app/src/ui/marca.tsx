@@ -5,7 +5,7 @@ import { cor, fonte } from './tema';
 
 // As mesmas contas de frontend/src/app/compartilhado/curva-carreira.ts (e de scripts/gerar-marca.mjs, que desenha
 // o ícone): a curva da carreira (subida, platô e queda) e a próxima curva, que sobe de novo.
-const alturaNaCurva = (t: number) =>
+export const alturaNaCurva = (t: number) =>
   1 / (1 + Math.exp(-11 * (t - 0.3))) - (t > 0.66 ? ((t - 0.66) / 0.34) ** 2 * 0.42 : 0);
 const alturaNaProximaCurva = (t: number) => 0.55 + 0.68 / (1 + Math.exp(-13 * (t - 0.8)));
 

@@ -8,6 +8,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -45,8 +46,10 @@ class PushDoPortalTest {
 
 	private final AvisosDoPortal avisos = mock();
 
+	private final MensagensNoCelular mensagens = mock();
+
 	private PushDoPortal push(Instant agora, boolean silencio) {
-		return new PushDoPortal(fila, servico, avisos, mock(), mock(), mock(), new PushProperties(null, null, null, silencio),
+		return new PushDoPortal(fila, servico, avisos, List.of(mensagens), mock(), mock(), mock(), new PushProperties(null, null, null, silencio),
 				Clock.fixed(agora, ZoneOffset.UTC));
 	}
 
@@ -59,6 +62,8 @@ class PushDoPortalTest {
 	void nadaNaFila() {
 		when(fila.reservar(any(), any(), anyInt())).thenReturn(List.of());
 		when(avisos.novosDaConta(anyLong())).thenReturn(2);
+		when(mensagens.novas(anyLong())).thenReturn(3);
+		doCallRealMethod().when(fila).tentarDeNovo(anyLong(), anyInt(), any(), any());
 	}
 
 	@Test
@@ -76,7 +81,8 @@ class PushDoPortalTest {
 		assertThat(saiu.getValue()).singleElement().satisfies(e -> {
 			assertThat(e.avisoId()).isEqualTo(10);
 			assertThat(e.agrupar()).isEqualTo("aviso-10");
-			assertThat(e.numero()).isEqualTo(2);
+			// O número do ícone soma o sino e as mensagens.
+			assertThat(e.numero()).isEqualTo(5);
 		});
 		verify(fila).enviado(1, "t1", TARDE);
 		verify(fila).dispensar(2, "o aparelho não recebe mais", TARDE);

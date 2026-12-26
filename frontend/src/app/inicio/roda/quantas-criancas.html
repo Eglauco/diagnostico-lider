@@ -1,0 +1,155 @@
+<section id="criancas" class="dinamica" data-escuro aria-labelledby="titulo-das-criancas">
+  <div class="topo">
+    <h2 id="titulo-das-criancas">Quantas crianças há na sua sala?</h2>
+    <p>
+      Criança, aqui, é um comportamento, nunca uma pessoa. Todo mundo tem algum: o líder, o time e a
+      própria empresa. <strong>Marque os que você reconhece.</strong>
+    </p>
+  </div>
+
+  <div class="palco" #palco (keydown)="teclar($event)">
+    <div
+      class="mesa"
+      #mesa
+      [class.girando]="gira()"
+      (pointerdown)="pegar($event)"
+      (pointermove)="levar($event)"
+      (pointerup)="soltar($event)"
+      (pointercancel)="soltar($event)"
+    >
+      <img [src]="sala.nitida" width="1920" height="1078" alt="" loading="lazy" decoding="async" />
+      <img
+        class="desfocada"
+        [class.some]="fase() === 'adulta'"
+        [src]="sala.desfocada"
+        width="1280"
+        height="719"
+        alt=""
+        loading="lazy"
+        decoding="async"
+      />
+      <canvas #tela aria-hidden="true"></canvas>
+      @if (!gira() && fase() !== 'adulta') {
+        @for (c of [crianca()]; track c.id) {
+          <img
+            class="parada"
+            [class.acesa]="marcadas().has(c.id)"
+            [src]="objetos[c.id].foto"
+            alt=""
+            loading="lazy"
+          />
+        }
+      }
+    </div>
+
+    <div class="painel">
+      @if (fase() === 'adulta') {
+        <div class="ficha">
+          <p class="grupo">Sala de adultos</p>
+          <h3 tabindex="-1" #resultado>{{ oQueFaltava().titulo }}</h3>
+          @for (frase of oQueFaltava().frases; track frase) {
+            <p>{{ frase }}</p>
+          }
+        </div>
+        <div class="fim">
+          <button type="button" class="botao-primario claro" (click)="verLista()">
+            {{
+              tiradas().length > 1
+                ? 'Ver o que entra no lugar delas'
+                : 'Ver o que entra no lugar dela'
+            }}
+            <span class="seta para-baixo" aria-hidden="true">↓</span>
+          </button>
+          <button type="button" class="simples" (click)="recomecar()">Começar de novo</button>
+        </div>
+      } @else {
+        <div class="ficha" aria-live="polite">
+          @for (c of [crianca()]; track c.id) {
+            <div class="troca">
+              <p class="grupo">{{ grupoDe(c.id) }}</p>
+              <h3>{{ c.nome }}</h3>
+              <p>{{ c.descricao }}</p>
+            </div>
+          }
+        </div>
+        <div class="comandos">
+          <button type="button" class="lado" aria-label="Criança anterior" (click)="ir(-1)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg>
+          </button>
+          <button
+            type="button"
+            class="tem"
+            [attr.aria-pressed]="marcadas().has(crianca().id)"
+            [disabled]="fase() === 'saindo'"
+            (click)="alternar()"
+          >
+            <span class="visto" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M5.5 12.5l4.3 4.3 8.7-9.3" /></svg>
+            </span>
+            Tem na minha sala
+          </button>
+          <button type="button" class="lado" aria-label="Próxima criança" (click)="ir(1)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg>
+          </button>
+        </div>
+        <div class="placar">
+          <div>
+            <div class="pontos" aria-hidden="true">
+              @for (c of criancas; track c.id; let i = $index) {
+                <i [class.acesa]="marcadas().has(c.id)" [class.atual]="i === atual()"></i>
+              }
+            </div>
+            <p aria-live="polite">
+              @if (faltaMarcar()) {
+                Marque pelo menos uma. Todo mundo tem alguma, inclusive quem lidera.
+              } @else {
+                <b>{{ quantasNaSala() }}</b>
+                @if (marcadas().size) {
+                  Calma: nenhuma é você.
+                }
+              }
+            </p>
+          </div>
+          <button
+            type="button"
+            class="tirar"
+            [class.pronto]="marcadas().size"
+            [attr.aria-busy]="fase() === 'saindo'"
+            (click)="tirar()"
+          >
+            Tirar da sala
+          </button>
+        </div>
+      }
+    </div>
+  </div>
+
+  @if (fase() === 'adulta') {
+    <div class="lugar" #lugar>
+      <h3>Escolha uma para esta semana</h3>
+      <ul>
+        @for (c of tiradas(); track c.id) {
+          <li>
+            <img [src]="objetos[c.id].foto" alt="" loading="lazy" />
+            <div>
+              <p class="saiu">{{ c.nome }}</p>
+              <p class="entra">{{ c.adulto }}</p>
+            </div>
+          </li>
+        }
+      </ul>
+      <a class="botao-primario claro" routerLink="/diagnostico">
+        Agora, o meu diagnóstico <span class="seta" aria-hidden="true">→</span>
+      </a>
+    </div>
+  }
+  <div class="espelho">
+    <p>É um espelho, não um teste. Nada do que você marca sai desta página.</p>
+    @if (fase() !== 'adulta') {
+      <p class="outro">O diagnóstico é outra coisa: 3&nbsp;perguntas sobre a sua carreira.</p>
+      <a class="contorno" routerLink="/diagnostico">
+        Fazer meu diagnóstico <span class="seta" aria-hidden="true">→</span>
+      </a>
+    }
+  </div>
+</section>

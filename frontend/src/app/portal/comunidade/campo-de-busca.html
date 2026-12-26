@@ -40,6 +40,7 @@
                     [nome]="o.item.membro.nome"
                     [cor]="o.item.membro.cor"
                     [foto]="o.item.membro.foto"
+                    [foco]="o.item.membro.foco ?? null"
                     [tamanho]="56"
                   />
                   <span class="visto-nome">{{ o.item.membro.nome }}</span>
@@ -94,11 +95,15 @@
                   [nome]="l.membro.nome"
                   [cor]="l.membro.cor"
                   [foto]="estado.fotoDe(l.membro)"
+                  [foco]="l.membro.foco"
                   [tamanho]="40"
                 />
                 <span class="achado-texto">
                   <b>
                     <app-texto-marcado [pedacos]="l.nome" />
+                    @if (l.membro.mentor) {
+                      <app-selo-do-mentor />
+                    }
                     @if (l.voce) {
                       <span class="voce">· Você</span>
                     }

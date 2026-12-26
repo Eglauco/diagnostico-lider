@@ -24,6 +24,7 @@ import br.com.diagnosticolider.portal.PortalDtos.PerfilSalvo;
 import br.com.diagnosticolider.portal.PortalDtos.PessoaDto;
 import br.com.diagnosticolider.portal.PortalDtos.Sessao;
 import br.com.diagnosticolider.portal.PortalDtos.TrocarSenha;
+import br.com.diagnosticolider.temporeal.TempoReal;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
@@ -41,10 +42,13 @@ class PerfilController {
 
 	private final IndicacoesDoPortal indicacoes;
 
-	PerfilController(PerfilDoPortal perfis, PortalService portal, IndicacoesDoPortal indicacoes) {
+	private final TempoReal tempoReal;
+
+	PerfilController(PerfilDoPortal perfis, PortalService portal, IndicacoesDoPortal indicacoes, TempoReal tempoReal) {
 		this.perfis = perfis;
 		this.portal = portal;
 		this.indicacoes = indicacoes;
+		this.tempoReal = tempoReal;
 	}
 
 	@GetMapping
@@ -92,6 +96,8 @@ class PerfilController {
 			HttpServletResponse response) {
 		var entrada = portal.trocarSenha(pessoa, pedido.senhaAtual(), pedido.novaSenha(), request.getRemoteAddr(),
 				request.getHeader(HttpHeaders.USER_AGENT), CookiePortal.ler(request), CookiePortal.peloApp(request));
+		// Os outros aparelhos saíram: as linhas do tempo real também (este volta sozinho, com o acesso novo).
+		tempoReal.fechar(pessoa.contaId());
 		CookiePortal.gravar(request, response, entrada.token());
 		return new Sessao(pessoaDto(entrada.pessoa()));
 	}

@@ -371,7 +371,7 @@ public class CertificadosDoPortal {
 				vazioNulo(emissor.linkedinOrganizacao()));
 	}
 
-	/** A logo horizontal da Alê Prates, embutida no HTML do PDF (lida uma vez). */
+	/** A logo horizontal do Alê Prates, embutida no HTML do PDF (lida uma vez). */
 	private String logo() {
 		String lida = logo;
 		if (lida == null) {

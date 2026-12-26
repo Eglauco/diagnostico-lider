@@ -43,6 +43,20 @@ class RegrasDoPushTest {
 	}
 
 	@Test
+	void aConversaTemOCanalDelaEANoiteChegaSemSom() {
+		var aviso = new MensagensNoCelular.Aviso("Ana Prado", "Escreveu para você", "ana-prado-1", 4);
+		var dia = RegrasDoPush.daConversa(MensagensNoCelular.Origem.MENSAGENS, aviso, false);
+		assertThat(dia.canal()).isEqualTo("mensagens");
+		assertThat(dia.url()).isEqualTo("/portal-lider/mensagens/ana-prado-1");
+		assertThat(RegrasDoPush.daConversa(MensagensNoCelular.Origem.MENSAGENS, aviso, true).canal()).isEqualTo(RegrasDoPush.CANAL_DA_NOITE);
+	}
+
+	@Test
+	void oCombinadoTocaComoUmaMensagem() {
+		assertThat(AssuntoDoPush.de(TipoDeAviso.COMBINADO, "combinado:7:0", false)).isEqualTo(AssuntoDoPush.MENSAGENS);
+	}
+
+	@Test
 	void oRestoFicaNoSinoAMenosQueAPessoaTenhaPedidoParaLembrar() {
 		for (TipoDeAviso tipo : List.of(TipoDeAviso.NOVIDADE, TipoDeAviso.SEMANA, TipoDeAviso.REVISAO, TipoDeAviso.MEDIR,
 				TipoDeAviso.INDICACAO, TipoDeAviso.EM_BREVE, TipoDeAviso.NOVO_MODULO)) {

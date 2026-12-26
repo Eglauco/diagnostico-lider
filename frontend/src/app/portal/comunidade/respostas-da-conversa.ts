@@ -1,6 +1,7 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import {
+  afterNextRender,
   ChangeDetectorRef,
   Component,
   computed,
@@ -16,20 +17,23 @@ import {
 
 import { numero } from '../../compartilhado/formatos';
 import { Icone } from '../icone';
+import { MensagensDoPortal } from '../mensagens/mensagens-do-portal';
 import { AvatarDaComunidade } from './avatar-da-comunidade';
+import { SeloDoMentor } from './selo-do-mentor';
 import { CampoDeResposta } from './campo-de-resposta';
 import { ComunidadeDoPortal } from './comunidade-do-portal';
 import { AlvoDaResposta, Post, quando, Resposta } from './dados-da-comunidade';
 import { DenunciaDialogo } from './denuncia-dialogo';
 import { ExcluirDialogo } from './excluir-dialogo';
 import { MotivoDaDenuncia, motivoDe } from './motivos-da-denuncia';
+import { ParaOPerfil } from './para-o-perfil';
 
 /**
  * As respostas de uma conversa, como os comentários do LinkedIn: dois níveis (a resposta a uma resposta fica
  * embaixo dela, com a linha do fio), quem escreveu e quando e, em cada uma, "Ajudou" e "Responder". O "Responder" abre
  * o campo ali mesmo, no fim do fio daquela resposta (onde a sua vai entrar), com "Respondendo a…" em cima. A resposta
- * que você acabou de mandar pisca em verde. Nas suas, o ⋯ tem o "Excluir"; nas dos colegas, o "Denunciar" (a denunciada
- * some para você na hora, com o aviso no lugar). A equipe do painel só lê.
+ * que você acabou de mandar pisca em verde. Nas suas, o ⋯ tem o "Excluir"; nas dos colegas, o "Mandar mensagem" e o
+ * "Denunciar" (a denunciada some para você na hora, com o aviso no lugar). A equipe do painel só lê.
  */
 @Component({
   selector: 'app-respostas-da-conversa',
@@ -38,9 +42,11 @@ import { MotivoDaDenuncia, motivoDe } from './motivos-da-denuncia';
     RouterLink,
     Icone,
     AvatarDaComunidade,
+    SeloDoMentor,
     CampoDeResposta,
     DenunciaDialogo,
     ExcluirDialogo,
+    ParaOPerfil,
   ],
   host: { '(document:click)': 'fecharMenuFora($event)' },
   template: `
@@ -90,7 +96,7 @@ import { MotivoDaDenuncia, motivoDe } from './motivos-da-denuncia';
         <article class="resposta" [id]="'resposta-' + r.id" [class.nova]="r.id === nova()">
           <a
             class="para-perfil-foto"
-            [routerLink]="['/portal-lider/comunidade/lider', r.autor.codigo]"
+            [routerLink]="r.autor | paraOPerfil"
             tabindex="-1"
             aria-hidden="true"
           >
@@ -98,18 +104,19 @@ import { MotivoDaDenuncia, motivoDe } from './motivos-da-denuncia';
               [nome]="r.autor.nome"
               [cor]="r.autor.cor"
               [foto]="estado.fotoDe(r.autor)"
+              [foco]="r.autor.foco"
               [tamanho]="filha ? 32 : 40"
             />
           </a>
           <div class="corpo">
             <div class="topo">
               <p class="nome">
-                <a
-                  class="para-perfil"
-                  [routerLink]="['/portal-lider/comunidade/lider', r.autor.codigo]"
-                  >{{ r.autor.nome }}</a
-                >
-                <span class="quando">{{ quando(r.criadoEm) }}</span>
+                <a class="para-perfil" [routerLink]="r.autor | paraOPerfil">{{ r.autor.nome }}</a>
+                @if (r.autor.mentor) {
+                  <app-selo-do-mentor />
+                } @else {
+                  <span class="quando">{{ quando(r.criadoEm) }}</span>
+                }
               </p>
               @if (estado.podeEscrever()) {
                 <div class="menu">
@@ -135,6 +142,14 @@ import { MotivoDaDenuncia, motivoDe } from './motivos-da-denuncia';
                           <app-icone nome="lixeira" [tamanho]="18" /> Excluir resposta
                         </button>
                       } @else {
+                        @if (!r.autor.mentor && mensagens.disponivel()) {
+                          <a
+                            [routerLink]="['/portal-lider/mensagens', r.autor.codigo]"
+                            [queryParams]="{ post: post().id }"
+                          >
+                            <app-icone nome="mensagem" [tamanho]="18" /> Mandar mensagem
+                          </a>
+                        }
                         <button type="button" (click)="pedirDenuncia(r)">
                           <app-icone nome="bandeira" [tamanho]="18" /> Denunciar
                         </button>
@@ -144,7 +159,16 @@ import { MotivoDaDenuncia, motivoDe } from './motivos-da-denuncia';
                 </div>
               }
             </div>
-            @if (r.autor.linha) {
+            <!-- Com o selo ao lado do nome, o tempo desce para a linha da especialidade: os três não cabem no celular. -->
+            @if (r.autor.mentor) {
+              <p class="papel com-tempo">
+                @if (r.autor.linha) {
+                  <span class="cargo">{{ r.autor.linha }}</span>
+                  <span aria-hidden="true">·</span>
+                }
+                <span class="quando">{{ quando(r.criadoEm) }}</span>
+              </p>
+            } @else if (r.autor.linha) {
               <p class="papel">{{ r.autor.linha }}</p>
             }
             <p class="texto">{{ r.texto }}</p>
@@ -210,6 +234,7 @@ export class RespostasDaConversa {
   readonly excluiu = output<void>();
 
   protected readonly estado = inject(ComunidadeDoPortal);
+  protected readonly mensagens = inject(MensagensDoPortal);
   protected readonly fmt = numero;
   protected readonly quando = quando;
 
@@ -240,6 +265,16 @@ export class RespostasDaConversa {
   private abriuEm: string | null = null;
   /** O ⋯ da resposta que você pediu para excluir (o foco volta para ele se você desistir). */
   private excluirDe: string | null = null;
+
+  constructor() {
+    // Um link para uma resposta (#resposta-12, da busca e das páginas dos líderes e dos mentores): a conversa chega
+    // depois da navegação, então é aqui que a página desce até ela. Voltando, a rolagem de antes já foi devolvida.
+    afterNextRender(() => {
+      const ancora = this.documento.location.hash.slice(1);
+      if (/^resposta-\d+$/.test(ancora) && scrollY < 8)
+        this.documento.getElementById(ancora)?.scrollIntoView({ block: 'center' });
+    });
+  }
 
   protected responder(fio: Resposta, para: Resposta): void {
     this.alvo.set({ fio, para });

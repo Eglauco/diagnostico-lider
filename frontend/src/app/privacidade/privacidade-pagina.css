@@ -1,0 +1,55 @@
+/* O texto corrido das partes da política. As fichas e os cartões têm o próprio desenho. */
+.parte {
+  margin-top: 64px;
+  scroll-margin-top: 24px;
+}
+
+.parte > h2 {
+  font-size: clamp(32px, 8.8vw, 44px);
+  font-weight: 700;
+  line-height: 1.02;
+}
+
+.parte > h3 {
+  margin-top: 28px;
+  font-size: 19px;
+  font-weight: 600;
+}
+
+.parte > p {
+  margin-top: 16px;
+  font-size: 18px;
+  text-wrap: pretty;
+}
+
+.parte > p a {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.lista {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+  padding-left: 22px;
+  list-style: disc;
+  font-size: 18px;
+}
+
+.lista li::marker {
+  color: var(--color-abeto-3);
+}
+
+/* As duas partes que a lei e as lojas pedem em destaque: a ida dos dados para fora e a exclusão da conta. */
+.destaque {
+  padding: 28px 20px 30px;
+  border: 2px solid var(--color-abeto);
+  border-radius: 24px;
+}
+
+@media (min-width: 40rem) {
+  .destaque {
+    padding: 34px 32px 36px;
+  }
+}

@@ -12,25 +12,27 @@
   <div class="post" [class.fixado]="p.fixado">
     <div class="cabeca">
       @if (p.autor; as a) {
-        <a
-          class="para-perfil-foto"
-          [routerLink]="['/portal-lider/comunidade/lider', a.codigo]"
-          tabindex="-1"
-          aria-hidden="true"
-        >
-          <app-avatar-da-comunidade [nome]="a.nome" [cor]="a.cor" [foto]="estado.fotoDe(a)" />
+        <a class="para-perfil-foto" [routerLink]="a | paraOPerfil" tabindex="-1" aria-hidden="true">
+          <app-avatar-da-comunidade
+            [nome]="a.nome"
+            [cor]="a.cor"
+            [foto]="estado.fotoDe(a)"
+            [foco]="a.foco"
+          />
         </a>
         <div class="quem">
           <p class="nome">
-            <a class="para-perfil" [routerLink]="['/portal-lider/comunidade/lider', a.codigo]">{{
-              a.nome
-            }}</a>
-          </p>
-          <p class="linha">
-            @if (a.linha) {
-              {{ a.linha }} ·
+            <a class="para-perfil" [routerLink]="a | paraOPerfil">{{ a.nome }}</a>
+            @if (a.mentor) {
+              <app-selo-do-mentor />
             }
-            {{ quando(p.criadoEm) }}
+          </p>
+          <p class="linha com-tempo">
+            @if (a.linha) {
+              <span class="cargo">{{ a.linha }}</span>
+              <span aria-hidden="true">·</span>
+            }
+            <span class="tempo">{{ quando(p.criadoEm) }}</span>
           </p>
         </div>
       } @else {
@@ -61,6 +63,15 @@
                 <app-icone nome="sino" [tamanho]="18" />
                 {{ p.seguindo ? 'Parar de seguir a conversa' : 'Seguir a conversa' }}
               </button>
+              @if (p.autor && !p.autor.mentor && !p.seu && mensagens.disponivel()) {
+                <a
+                  [routerLink]="['/portal-lider/mensagens', p.autor.codigo]"
+                  [queryParams]="{ post: p.id }"
+                >
+                  <app-icone nome="mensagem" [tamanho]="18" />
+                  Mandar mensagem
+                </a>
+              }
               @if (p.seu) {
                 <button type="button" class="perigo" (click)="pedirExclusao()">
                   <app-icone nome="lixeira" [tamanho]="18" />

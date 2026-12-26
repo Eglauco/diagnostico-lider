@@ -11,7 +11,8 @@ import br.com.diagnosticolider.portal.PortalService;
 
 /**
  * Quem entra na comunidade, que é uma só para todos os líderes do portal (desde 19/12/2026), sem empresa nenhuma (desde
- * 20/12/2026). O líder ganha o seu membro no primeiro acesso. A equipe do painel só lê. Gestor que não é líder não entra.
+ * 20/12/2026). O líder ganha o seu membro no primeiro acesso. O mentor (V56) participa como um líder, com o nome e a foto
+ * do cadastro dele e o selo de mentor, mesmo se também for da equipe. A equipe do painel só lê.
  */
 @Service
 class EntradaNaComunidade {
@@ -45,10 +46,10 @@ class EntradaNaComunidade {
 	 * ?comunidade= das telas antigas, que não escolhe mais nada.
 	 */
 	Contexto paraLer(PortalService.Pessoa pessoa, String comunidadeEscolhida) {
-		if (pessoa.equipe()) {
+		if (pessoa.equipe() && !pessoa.mentor()) {
 			return new Contexto(pessoa.contaId(), pessoa.nome(), pessoa.foto(), RegrasDaComunidade.ABERTA, null);
 		}
-		if (!pessoa.lider()) {
+		if (!pessoa.lider() && !pessoa.mentor()) {
 			throw ErrosDaComunidade.proibido(ErrosDaComunidade.SO_LIDERES);
 		}
 		return doLider(pessoa);
@@ -98,7 +99,11 @@ class EntradaNaComunidade {
 		return TermosDaBusca.normalizar(nome, linha, String.join(" ", temas));
 	}
 
-	private static void exigirLider(PortalService.Pessoa pessoa) {
+	/** Escrever, perguntar e marcar: o líder e o mentor. */
+	static void exigirLider(PortalService.Pessoa pessoa) {
+		if (pessoa.mentor()) {
+			return;
+		}
 		if (pessoa.equipe()) {
 			throw ErrosDaComunidade.proibido(ErrosDaComunidade.EQUIPE_SO_LE);
 		}
@@ -112,18 +117,18 @@ class EntradaNaComunidade {
 		String chave = RegrasDaComunidade.ABERTA;
 		Instant agora = agora();
 		MembroDaComunidade membro = membros.findById(pessoa.contaId()).orElseGet(() -> criar(pessoa, chave, agora));
-		if (membro.acompanhar(buscaDoMembro(pessoa.nome(), membro.getLinha(), JsonDoPerfil.temas(membro.getTemas())), agora)) {
+		if (membro.acompanhar(buscaDoMembro(pessoa.nomePublico(), membro.getLinha(), JsonDoPerfil.temas(membro.getTemas())), agora)) {
 			// As consultas da comunidade são SQL: o nome de hoje já precisa estar no banco.
 			membros.flush();
 		}
-		return new Contexto(pessoa.contaId(), pessoa.nome(), pessoa.foto(), chave, membro);
+		return new Contexto(pessoa.contaId(), pessoa.nomePublico(), pessoa.foto(), chave, membro);
 	}
 
 	/** O membro do primeiro acesso, com um código de perfil que ninguém tem (dois acessos ao mesmo tempo criam um só). */
 	private MembroDaComunidade criar(PortalService.Pessoa pessoa, String chave, Instant agora) {
-		String busca = buscaDoMembro(pessoa.nome(), "", List.of());
+		String busca = buscaDoMembro(pessoa.nomePublico(), "", List.of());
 		for (int i = 0; i < TENTATIVAS_DO_CODIGO; i++) {
-			consultas.inserirMembro(pessoa.contaId(), RegrasDaComunidade.novoCodigo(pessoa.nome()), chave, busca, agora);
+			consultas.inserirMembro(pessoa.contaId(), RegrasDaComunidade.novoCodigo(pessoa.nomePublico()), chave, busca, agora);
 			var criado = membros.findById(pessoa.contaId());
 			if (criado.isPresent()) {
 				return criado.get();

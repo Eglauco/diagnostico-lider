@@ -27,6 +27,7 @@ import br.com.diagnosticolider.conteudos.ConteudoDtos.AlternativaPedido;
 import br.com.diagnosticolider.conteudos.ConteudoDtos.AulaDto;
 import br.com.diagnosticolider.conteudos.ConteudoDtos.AulaPedido;
 import br.com.diagnosticolider.conteudos.ConteudoDtos.CategoriaDoConteudo;
+import br.com.diagnosticolider.conteudos.ConteudoDtos.ClipeDto;
 import br.com.diagnosticolider.conteudos.ConteudoDtos.ConteudoDetalhe;
 import br.com.diagnosticolider.conteudos.ConteudoDtos.ConteudoResumo;
 import br.com.diagnosticolider.conteudos.ConteudoDtos.DadosDoConteudo;
@@ -129,8 +130,14 @@ public class ConteudoAdminService {
 				c.getPublicadoEm(), c.getAno(), c.getNivel(), c.getTemas(), c.getClima(), c.getFaixas(), c.getPremios(), c.getSelo(),
 				c.isOriginal(), c.getPopularidade(), arquivos.capa(c),
 				c.getTrailerVimeo() == null ? null : new VimeoService.Video(c.getTrailerVimeo(), c.getTrailerHash()).link(),
-				c.getPerguntaParaComecar(), c.getMentores().stream().map(m -> ConteudoDtos.MentorResumo.de(m, arquivos, 0)).toList(),
-				modulos, pendencias(c, Conteudo.Estado.PUBLICADO), c.getAtualizadoEm(), c.getAtualizadoPor());
+				c.getPerguntaParaComecar(), c.getMentores().stream().map(m -> ConteudoDtos.MentorResumo.de(m, arquivos, 0, null)).toList(),
+				modulos, c.getClipes().stream().map(this::clipe).toList(), pendencias(c, Conteudo.Estado.PUBLICADO), c.getAtualizadoEm(),
+				c.getAtualizadoPor());
+	}
+
+	private ClipeDto clipe(Clipe k) {
+		return new ClipeDto(k.getId(), k.video().link(), k.getSegundos(), k.getFrase(),
+				k.getMiniatura() == null ? null : arquivos.url(ArquivosDoCatalogo.caminhoDoClipe(k.getMiniatura(), 480)));
 	}
 
 	private AulaDto aula(Aula a) {
@@ -472,6 +479,8 @@ public class ConteudoAdminService {
 		Conteudo c = buscar(id);
 		List<String> caminhos = new ArrayList<>(ArquivosDoCatalogo.caminhosDaCapa(id, c.temCapa() ? c.getCapaVersao() : null));
 		c.aulas().forEach(a -> a.getMateriais().forEach(m -> caminhos.add(m.getArquivo())));
+		c.getClipes().stream().map(Clipe::getMiniatura).filter(Objects::nonNull)
+			.forEach(chave -> caminhos.addAll(ArquivosDoCatalogo.caminhosDoClipe(chave)));
 		Set<String> miniaturas = c.aulas().stream().map(Aula::getMiniatura).filter(Objects::nonNull).collect(Collectors.toSet());
 		// Sai das coleções e das fileiras personalizadas pelo JPA, que renumera as posições. Só com o
 		// cascade do banco, a lista ficaria com um buraco, e o Hibernate leria um conteúdo nulo no lugar.

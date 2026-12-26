@@ -1,0 +1,457 @@
+@if (dados(); as d) {
+  @let r = d.resumo;
+  <header class="topo">
+    @if (voltarPara(); as lugar) {
+      <button
+        type="button"
+        class="botao-icone"
+        [attr.aria-label]="lugar"
+        [title]="lugar"
+        (click)="voltar.emit()"
+      >
+        <app-icone nome="voltar" [tamanho]="21" />
+      </button>
+    }
+    <app-rosto
+      [nome]="r.nome"
+      [foto]="r.foto"
+      [lado]="44"
+      [situacao]="r.naTela ? 'na-tela' : null"
+    />
+    <div class="quem">
+      <h2>
+        <span class="nome">{{ r.nome }}</span>
+        @if (r.naTela) {
+          <span class="etiqueta bom" title="O líder está com o Suporte aberto agora">Na tela</span>
+        }
+        @if (r.recado && r.situacao !== 'encerrado') {
+          <span class="etiqueta" title="Escreveu fora do horário de atendimento">Recado</span>
+        }
+        @if (r.teste) {
+          <span class="etiqueta" title="Aberto por alguém da equipe, para testar">Teste</span>
+        }
+      </h2>
+      <div class="sobre">
+        <app-menu-suspenso classe="assunto" lado="esquerda" dica="Mudar o assunto">
+          <span botao class="truncate">{{ r.assunto ?? 'Escolher o assunto' }}</span>
+          <app-icone botao nome="seta-baixo" [tamanho]="14" [espessura]="2.4" />
+          <div role="group" aria-label="Assunto do atendimento">
+            @for (a of central.assuntos(); track a.id) {
+              @if (a.ativo || a.nome === r.assunto) {
+                <button
+                  type="button"
+                  class="opcao-do-menu"
+                  [disabled]="!!fazendo()"
+                  [attr.aria-pressed]="a.nome === r.assunto"
+                  (click)="trocarAssunto(a.id)"
+                >
+                  <span class="flex-1">{{ a.nome }}</span>
+                  @if (a.nome === r.assunto) {
+                    <app-icone nome="ok" [tamanho]="18" />
+                  }
+                </button>
+              }
+            }
+          </div>
+        </app-menu-suspenso>
+        <app-copiar class="protocolo" [texto]="r.protocolo" oQue="o protocolo" />
+      </div>
+    </div>
+
+    <div class="acoes">
+      @if (conversa().minha()) {
+        <button
+          type="button"
+          class="botao-mesa perguntar"
+          [disabled]="!!fazendo() || r.perguntou"
+          (click)="agir('perguntar')"
+        >
+          {{ r.perguntou ? 'Esperando a resposta' : 'Perguntar se resolveu' }}
+        </button>
+        <button
+          type="button"
+          class="botao-mesa forte encerrar"
+          [disabled]="!!fazendo()"
+          (click)="abrirEncerrar('resolvido')"
+        >
+          Encerrar
+        </button>
+      } @else if (r.situacao === 'conversa') {
+        <span class="com-quem">Com {{ r.atendente?.nome }}</span>
+      }
+      @if (comBotaoDaFicha()) {
+        <button
+          type="button"
+          class="botao-icone"
+          aria-label="Ver a ficha do líder"
+          title="Ficha do líder"
+          (click)="abrirFicha.emit()"
+        >
+          <app-icone nome="pessoa" [tamanho]="21" />
+        </button>
+      }
+      <app-menu-suspenso classe="botao-icone" rotulo="Mais ações" dica="Mais ações">
+        <app-icone botao nome="reticencias" [tamanho]="21" />
+        @if (conversa().minha()) {
+          <button
+            type="button"
+            class="opcao-do-menu so-no-estreito"
+            [disabled]="!!fazendo() || r.perguntou"
+            (click)="agir('perguntar')"
+          >
+            <app-icone nome="ok" [tamanho]="19" />
+            {{ r.perguntou ? 'Já perguntamos se resolveu' : 'Perguntar se resolveu' }}
+          </button>
+          <button
+            type="button"
+            class="opcao-do-menu so-no-celular"
+            [disabled]="!!fazendo()"
+            (click)="abrirEncerrar('resolvido')"
+          >
+            <app-icone nome="fechar" [tamanho]="19" />
+            Encerrar o atendimento
+          </button>
+          <button
+            type="button"
+            class="opcao-do-menu"
+            [disabled]="!!fazendo()"
+            (click)="janela.set('passar')"
+          >
+            <app-icone nome="pessoas" [tamanho]="19" />
+            Passar para outra pessoa
+          </button>
+          <button
+            type="button"
+            class="opcao-do-menu"
+            [disabled]="!!fazendo()"
+            (click)="agir('devolver')"
+          >
+            <app-icone nome="devolver" [tamanho]="19" />
+            Devolver para a fila
+          </button>
+          @if (podePorInatividade()) {
+            <button
+              type="button"
+              class="opcao-do-menu"
+              [disabled]="!!fazendo()"
+              (click)="abrirEncerrar('inatividade')"
+            >
+              <app-icone nome="relogio" [tamanho]="19" />
+              Encerrar por inatividade
+            </button>
+          }
+          <div class="divisa"></div>
+        }
+        <button type="button" class="opcao-do-menu" (click)="janela.set('registro')">
+          <app-icone nome="cadeado" [tamanho]="19" />
+          Ver o registro
+        </button>
+        <a class="opcao-do-menu" [href]="pdf()" download>
+          <app-icone nome="baixar" [tamanho]="19" />
+          Baixar em PDF
+        </a>
+      </app-menu-suspenso>
+    </div>
+  </header>
+
+  <div
+    #fio
+    class="fio"
+    tabindex="0"
+    role="region"
+    [attr.aria-label]="'Conversa com ' + r.nome"
+    (scroll)="rolou()"
+  >
+    <div #trilho class="trilho">
+      @if (apagado()) {
+        <p class="sem-textos">
+          Esta pessoa excluiu a conta. As mensagens, as imagens e as notas foram apagadas; ficaram
+          só os passos do atendimento.
+        </p>
+      }
+      @for (dia of dias(); track dia.chave) {
+        <h3 class="dia">{{ dia.nome }}</h3>
+        @for (i of dia.itens; track i.id) {
+          @if (i.nota === null) {
+            @let separa = marco()?.seq === i.m.seq;
+            @if (separa) {
+              <p class="marco">{{ novasMensagens(marco()!.quantas) }}</p>
+            }
+            <app-bolha-da-mesa
+              [attr.data-seq]="i.m.seq"
+              [mensagem]="i.m"
+              [continua]="i.continua && !separa"
+              [ultima]="i.ultima || marcada()?.seq === i.m.seq"
+              [nome]="i.continua || i.m.de !== 'equipe' ? null : autor(i.m.usuario, i.m.nome)"
+              [marca]="marcada()?.seq === i.m.seq ? marcada()!.texto : null"
+              (verImagem)="imagemAberta.set($event)"
+            />
+          } @else {
+            <div class="nota">
+              <p class="de-quem">
+                <app-icone nome="nota" [tamanho]="15" [espessura]="2" />
+                {{ i.nota.minha ? 'Sua nota' : 'Nota de ' + i.nota.nome }} · só a equipe vê ·
+                {{ hora(i.nota.em) }}
+              </p>
+              <!-- prettier-ignore -->
+              <p class="escrito">{{ i.nota.texto }}</p>
+            </div>
+          }
+        }
+      }
+      @for (s of conversa().saindo(); track s.chave; let primeira = $first) {
+        <app-bolha-da-mesa
+          [saindo]="s"
+          [continua]="!primeira"
+          [podeEditar]="conversa().minha()"
+          (verImagem)="imagemAberta.set($event)"
+          (deNovo)="central.tentarDeNovo(conversa())"
+          (descartar)="descartar(s)"
+        />
+      }
+      @if (escrevendo()) {
+        <p class="escrevendo">
+          <span class="pontos" aria-hidden="true"><i></i><i></i><i></i></span>
+          {{ nome() }} está escrevendo
+        </p>
+      }
+    </div>
+  </div>
+  <p class="sr-only" aria-live="polite">{{ falou() }}</p>
+  <p class="sr-only" role="status">{{ faixaFalada() }}</p>
+
+  <div class="pe">
+    @if (novas(); as n) {
+      <!-- Sem o mousedown, quem está escrevendo não perde o campo ao clicar aqui. -->
+      <button
+        type="button"
+        class="descer"
+        (mousedown)="$event.preventDefault()"
+        (click)="irAoFim()"
+      >
+        {{ novasMensagens(n) }}
+        <app-icone nome="seta-baixo" [tamanho]="16" [espessura]="2.4" />
+      </button>
+    }
+    @if (falha(); as f) {
+      <p class="falha" role="alert">
+        <app-icone nome="alerta" [tamanho]="18" />
+        {{ f }}
+      </p>
+    }
+
+    @if (conversa().minha()) {
+      @let f = faixa();
+      @if (f?.tipo === 'encerrando') {
+        <div class="faixa atencao">
+          <p>
+            @if (f.falta) {
+              Sem a resposta de {{ nome() }}, a conversa encerra em <strong>{{ f.falta }}</strong>.
+              Se vier resposta, ela continua.
+            } @else {
+              Encerrando por falta de resposta…
+            }
+          </p>
+        </div>
+      } @else if (f?.tipo === 'silencio') {
+        <div class="faixa">
+          <p>{{ nome() }} está sem responder há {{ f.ha }}.</p>
+          @if (f.pode) {
+            <div class="da-faixa">
+              <button
+                type="button"
+                class="botao-link"
+                [disabled]="!!fazendo()"
+                (click)="agir('avisar')"
+              >
+                Avisar e esperar 5 min
+              </button>
+              <button
+                type="button"
+                class="botao-link"
+                [disabled]="!!fazendo()"
+                (click)="abrirEncerrar('inatividade')"
+              >
+                Encerrar
+              </button>
+            </div>
+          }
+        </div>
+      } @else if (f?.tipo === 'recado') {
+        <div class="faixa">
+          <p>
+            {{ nome() }} deixou um recado e ainda não respondeu. Pode seguir com outras conversas: a
+            resposta chega aqui.
+            @if (f.encerraEm) {
+              Depois de {{ f.encerraEm }} sem ela, a conversa encerra sozinha.
+            }
+          </p>
+        </div>
+      } @else if (f?.tipo === 'escreva') {
+        <div class="faixa" [class.atencao]="f.quase">
+          <p>
+            {{ nome() }} espera a sua resposta. Sem ela, a conversa volta para a fila {{ f.ate }}.
+          </p>
+        </div>
+      }
+      <app-responder [conversa]="conversa()" />
+    } @else if (r.situacao === 'fila') {
+      <div class="chamada">
+        <p>
+          @if (r.preferido; as p) {
+            {{ p.id === central.mesa()?.eu?.id ? 'Você já atendeu' : p.nome + ' já atendeu' }}
+            {{ nome() }} nesta conversa.
+          } @else {
+            Leia com calma: {{ nome() }} só vê quem atende quando alguém assume.
+          }
+        </p>
+        <button
+          type="button"
+          class="botao-mesa forte grande"
+          [attr.aria-busy]="fazendo() === 'assumir'"
+          [disabled]="!!fazendo()"
+          (click)="assumir()"
+        >
+          {{ fazendo() === 'assumir' ? 'Assumindo…' : 'Assumir a conversa' }}
+        </button>
+      </div>
+    } @else if (r.situacao === 'conversa') {
+      <div class="chamada">
+        <p>{{ r.atendente?.nome }} está com esta conversa. Para escrever, assuma no lugar.</p>
+        <button
+          type="button"
+          class="botao-mesa grande"
+          [disabled]="!!fazendo()"
+          (click)="janela.set('assumir')"
+        >
+          Assumir no lugar
+        </button>
+      </div>
+    } @else {
+      <section class="fim" aria-label="Como terminou">
+        <div class="como">
+          <p>
+            <strong>{{ d.detalhes.fimPorExtenso ?? 'Encerrado' }}</strong>
+            @if (d.detalhes.encerradoEm; as em) {
+              <span>
+                {{ d.detalhes.encerradoPor ? porQuem(d.detalhes.encerradoPor) + ' · ' : '' }}há
+                {{ voltouHa(em) }}
+              </span>
+            }
+          </p>
+          @if (podeReabrir()) {
+            <button
+              type="button"
+              class="botao-mesa"
+              [disabled]="!!fazendo()"
+              (click)="agir('retomar')"
+            >
+              {{ fazendo() === 'retomar' ? 'Voltando…' : 'Voltar a falar' }}
+            </button>
+          }
+        </div>
+        @if (temAvaliacao(d.avaliacao)) {
+          <div class="avaliacao" [class.baixa]="d.avaliacao!.pedeAtencao">
+            @if (d.avaliacao!.nota !== null) {
+              <p class="placar" [attr.aria-label]="'Nota ' + d.avaliacao!.nota + ' de 10'">
+                {{ d.avaliacao!.nota }}<small>de 10</small>
+              </p>
+            }
+            <div class="min-w-0 flex-1">
+              @if (d.avaliacao!.resolveu; as quanto) {
+                <p class="resolveu">{{ resolveu[quanto] }}</p>
+              }
+              @if (d.avaliacao!.comentario; as texto) {
+                <blockquote>{{ texto }}</blockquote>
+              }
+              @if (d.avaliacao!.pedeAtencao) {
+                @if (d.avaliacao!.vistaPor; as quem) {
+                  <p class="visto">Vista por {{ quem }}</p>
+                } @else {
+                  <button
+                    type="button"
+                    class="botao-link"
+                    [disabled]="!!fazendo()"
+                    (click)="jaOlhei()"
+                  >
+                    Já olhei
+                  </button>
+                }
+              }
+            </div>
+          </div>
+        } @else {
+          <p class="sem-nota">
+            @if (!d.detalhes.atendido) {
+              Encerrou antes de alguém atender.
+            } @else if (apagado()) {
+              Terminou sem avaliação.
+            } @else {
+              {{ nome() }} ainda não avaliou este atendimento.
+            }
+          </p>
+        }
+      </section>
+    }
+  </div>
+
+  @if (soltando()) {
+    <div class="solte" aria-hidden="true">
+      <app-icone nome="imagem" [tamanho]="34" />
+      Solte a imagem aqui
+    </div>
+  }
+
+  @switch (janela()) {
+    @case ('encerrar') {
+      <app-janela-de-encerrar
+        [conversa]="conversa()"
+        [inicio]="comoEncerrar()"
+        [podePorInatividade]="podePorInatividade()"
+        (fechou)="fecharJanela()"
+      />
+    }
+    @case ('passar') {
+      <app-janela-de-passar [conversa]="conversa()" (fechou)="fecharJanela()" />
+    }
+    @case ('registro') {
+      <app-janela-do-registro
+        [atendimento]="r.id"
+        [protocolo]="r.protocolo"
+        (fechou)="fecharJanela()"
+      />
+    }
+    @case ('assumir') {
+      <app-janela-da-central titulo="Assumir no lugar?" (fechou)="fecharJanela()">
+        <p class="explica">
+          A conversa sai de {{ r.atendente?.nome }} e passa para você. {{ nome() }} recebe o aviso
+          de que outra pessoa assumiu, já com o histórico.
+        </p>
+        <div pe class="dupla">
+          <button type="button" class="botao-mesa forte grande" (click)="assumir(true)">
+            Assumir a conversa
+          </button>
+          <button type="button" class="botao-mesa grande" (click)="fecharJanela()">Voltar</button>
+        </div>
+      </app-janela-da-central>
+    }
+  }
+  @if (imagemAberta(); as i) {
+    <app-janela-da-central larga titulo="Imagem" (fechou)="imagemAberta.set(null)">
+      <img class="grande-imagem" [src]="i.url" alt="Imagem enviada na conversa, em tamanho maior" />
+    </app-janela-da-central>
+  }
+} @else if (conversa().falha(); as f) {
+  <div class="aviso-inteiro" role="alert">
+    <h2>Este atendimento não abriu</h2>
+    <p>{{ f }}</p>
+    <div class="dupla">
+      <button type="button" class="botao-mesa forte" (click)="central.buscar(conversa())">
+        Tentar de novo
+      </button>
+      <button type="button" class="botao-mesa" (click)="voltar.emit()">Voltar</button>
+    </div>
+  </div>
+} @else {
+  <div class="aviso-inteiro" aria-busy="true"><p>Abrindo a conversa…</p></div>
+}

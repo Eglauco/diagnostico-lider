@@ -45,8 +45,12 @@ export interface Membro {
   momento: Momento | null;
   /** A cor do círculo com a inicial e da capa do perfil (fixa por conta). */
   cor: string;
-  /** A foto de 128 px (a de 480 troca o "128" do fim), ou nula. */
+  /** A foto de 128 px (a de 480 troca o "128" do fim), ou nula. A do mentor vem do cadastro dele. */
   foto: string | null;
+  /** O id da página do mentor, para quem é um (nulo para os outros): vira o selo "Mentor". */
+  mentor: string | null;
+  /** Onde está o rosto na foto do mentor ("50% 20%"). */
+  foco: string | null;
 }
 
 /** Um cargo da trajetória: fim vazio quer dizer "até hoje". */

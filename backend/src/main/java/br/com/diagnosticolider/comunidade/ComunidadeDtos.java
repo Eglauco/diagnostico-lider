@@ -15,9 +15,10 @@ final class ComunidadeDtos {
 	/**
 	 * Um líder como a comunidade mostra. linha: a que ele escreveu no perfil (vazia: só o nome). momento: "primeira",
 	 * "lideres", "gerencia", "transicao" ou nulo. cor: a do avatar sem foto. foto: o endereço da foto de 128 px (o de
-	 * 480 troca o 128), nulo sem foto. Sem empresa: desde 20/12/2026 o portal não mostra de que empresa o líder veio.
+	 * 480 troca o 128), nulo sem foto. mentor: o id da página do mentor, quando o líder é um (o nome e a foto vêm do
+	 * cadastro dele, e foco diz onde está o rosto); nulo para os outros. Sem empresa: desde 20/12/2026 o portal não mostra de que empresa o líder veio.
 	 */
-	record Membro(String codigo, String nome, String linha, String momento, String cor, String foto) {
+	record Membro(String codigo, String nome, String linha, String momento, String cor, String foto, String mentor, String foco) {
 	}
 
 	/** Um líder que você bloqueou (a lista de desbloquear), desde quando. */

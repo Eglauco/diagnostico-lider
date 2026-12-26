@@ -3,74 +3,45 @@
  * 19/12/2026 há uma só comunidade, a de todos os líderes; `comunidade` ainda chega com o título dela.
  */
 
-// ——— Perguntas ao mentor: a fila ———
+// ——— Perguntas das aulas: a fila (os tipos são os mesmos da tela do mentor) ———
 
-/** abertas: só as perguntas sem resposta; respondidas: as dos últimos 90 dias, agrupadas pela resposta. */
-export type SituacaoDaFila = 'abertas' | 'respondidas';
+export * from '../../compartilhado/fila-de-perguntas';
 
-export interface AulaDaFila {
-  /** O endereço do conteúdo (slug). */
-  conteudo: string;
-  conteudoNome: string;
-  numero: number;
-  nome: string;
+/** De quem é a vez: a equipe ou os mentores. */
+export type QuemResponde = 'equipe' | 'mentores';
+
+/** O e-mail com as perguntas que esperam a equipe: se você recebe e se alguém da equipe recebe. */
+export interface PerguntasPorEmail {
+  ligado: boolean;
+  alguemRecebe: boolean;
 }
 
-export interface PerguntaNaFila {
-  id: string;
-  texto: string;
-  /** O título da comunidade de quem perguntou (o nome de quem perguntou nunca vem). */
-  comunidade: string;
-  criadoEm: string;
-  /** O ponto do vídeo onde a dúvida surgiu, em segundos. */
-  noVideo: number | null;
-  euTambem: number;
-}
-
-export interface RespostaNaFila {
-  id: string;
-  texto: string;
-  respondidaEm: string;
-}
-
-/** As perguntas de uma aula: abertas (sem resposta) ou as que uma resposta cobriu. */
-export interface ItemDaFila {
-  aula: AulaDaFila;
-  perguntas: PerguntaNaFila[];
-  resposta: RespostaNaFila | null;
-}
-
-/** As contagens das abas do painel. */
+/** As contagens das abas do painel. perguntasAbertas: as que esperam a equipe. */
 export interface ContagensDaComunidade {
   perguntasAbertas: number;
   denunciasAbertas: number;
   contestacoesAbertas: number;
-}
-
-/** A chave de uma aula na fila ("delegar-sem-largar#2"). */
-export function chaveDaAula(aula: AulaDaFila): string {
-  return `${aula.conteudo}#${aula.numero}`;
-}
-
-/** A chave de um item: a resposta, quando há; senão, a aula (as abertas vêm numa leva por aula). */
-export function chaveDoItem(item: ItemDaFila): string {
-  return item.resposta ? `resposta-${item.resposta.id}` : `aula-${chaveDaAula(item.aula)}`;
+  /** As que esperam um mentor. */
+  perguntasDosMentores: number;
 }
 
 // ——— Denúncias ———
 
 export type SituacaoDasDenuncias = 'abertas' | 'decididas';
 
-/** O que foi denunciado: "comentario" é uma resposta numa conversa. */
-export type TipoDoDenunciado = 'post' | 'comentario' | 'perfil';
+/** O que foi denunciado: "comentario" é uma resposta numa conversa; "mensagens", as que alguém mandou a outro líder. */
+export type TipoDoDenunciado = 'post' | 'comentario' | 'perfil' | 'mensagens';
+
+/** Por quanto tempo a equipe pausa as mensagens de alguém (o servidor confere). */
+export type PrazoDaPausa = '7' | '30' | 'sem-prazo';
 
 export interface DenunciaNoPainel {
   id: string;
   motivo: string;
   motivoNome: string;
   comunidade: string;
-  /** Quem escreveu o que foi denunciado (no perfil, o próprio líder). */
-  autor: { nome: string; codigo: string };
+  /** Quem escreveu o que foi denunciado (no perfil, o próprio líder). Sem código: a conta foi excluída. */
+  autor: { nome: string; codigo: string | null };
   tipo: TipoDoDenunciado;
   /** Onde estava: "no mural", "em Delegar sem medo". */
   onde: string;
@@ -82,7 +53,7 @@ export interface DenunciaNoPainel {
   recebida: string;
   /** Até quando a equipe revê (ISO). */
   prazo: string;
-  /** O motivo grave escondeu o alvo de todos na hora, até a decisão. */
+  /** O motivo grave escondeu o alvo de todos na hora, até a decisão. Nas mensagens: a pessoa não começa conversas novas. */
   ocultoNaHora: boolean;
   /** aberta, mantido, removido ou restaurado (removido e desfeito pela contestação; o servidor pode mandar em maiúsculas). */
   situacao: string;
@@ -90,6 +61,12 @@ export interface DenunciaNoPainel {
   decididaEm?: string | null;
   decididaPor?: string | null;
   notaDaDecisao?: string | null;
+  /** Só nas mensagens: quantas foram marcadas por quem denunciou (o texto a equipe abre à parte). */
+  mensagens?: number;
+  /** Só nas mensagens, depois de remover: por quanto tempo, e quem acabou com a pausa antes. */
+  pausa?: PrazoDaPausa | null;
+  liberadaEm?: string | null;
+  liberadaPor?: string | null;
 }
 
 export type DecisaoDaDenuncia = 'manter' | 'remover';
@@ -99,7 +76,9 @@ export interface ContestacaoNoPainel {
   id: string;
   denuncia: string;
   comunidade: string;
-  autor: string | { nome: string; codigo?: string };
+  autor: string | { nome: string; codigo?: string | null };
+  tipo?: TipoDoDenunciado;
+  motivoNome?: string;
   /** A decisão contestada, em texto. */
   decisao: string;
   trecho: string;
@@ -107,6 +86,8 @@ export interface ContestacaoNoPainel {
   argumento: string;
   recebida: string;
   prazo: string;
+  mensagens?: number;
+  pausa?: PrazoDaPausa | null;
 }
 
 export type DecisaoDaContestacao = 'restaurar' | 'manter';
@@ -115,6 +96,80 @@ export type DecisaoDaContestacao = 'restaurar' | 'manter';
 export interface Plantao {
   titular: string | null;
   substituta: string | null;
+}
+
+// ——— Mensagens entre líderes (/api/admin/mensagens) ———
+
+/** Quem pode começar uma conversa: qualquer líder, ou só quem já se falou no mural. */
+export type QuemComeca = 'TODOS' | 'JA_SE_FALARAM';
+
+/** As chaves gerais das Mensagens, que valem para todos os líderes. */
+export interface ChavesDasMensagens {
+  ligadas: boolean;
+  /** Dá para começar conversas novas. */
+  pedidos: boolean;
+  /** Dá para mandar links. */
+  links: boolean;
+  quemComeca: QuemComeca;
+  alteradoEm?: string | null;
+  alteradoPor?: string | null;
+}
+
+/** Só o que mudou vai ao servidor: outra pessoa da equipe pode ter mexido nas outras chaves. */
+export type MudancaNasChaves = Partial<
+  Pick<ChavesDasMensagens, 'ligadas' | 'pedidos' | 'links' | 'quemComeca'>
+>;
+
+/** Só contagens: nada do que foi escrito nem quem fala com quem. */
+export interface NumerosDasMensagens {
+  ligadas: number;
+  desligadas: number;
+  pausadasPelaEquipe: number;
+  conversas: number;
+  conversasComMensagemEm30Dias: number;
+  pedidosEm30Dias: number;
+  aceitosEm30Dias: number;
+  pedidosEsperando: number;
+  mensagensEm7Dias: number;
+  mensagensEm30Dias: number;
+  aulasEm30Dias: number;
+  combinadosAbertos: number;
+  combinadosFeitos: number;
+  olharesAbertos: number;
+  denunciasEm30Dias: number;
+}
+
+/** Quem está sem trocar mensagens por decisão da equipe. ate nulo: até a equipe liberar. */
+export interface PessoaPausada {
+  /** A denúncia decidida: é por ela que a equipe libera. */
+  denuncia: string;
+  nome: string;
+  codigo: string | null;
+  motivo: string;
+  desde: string;
+  por: string | null;
+  ate: string | null;
+}
+
+/** Uma mensagem que quem denunciou marcou. conversa: 1, 2… (uma denúncia pode juntar as de várias pessoas). */
+export interface MensagemDenunciada {
+  conversa: number;
+  doDenunciado: boolean;
+  texto: string;
+  em: string;
+}
+
+/** As pausas que a equipe pode escolher ao decidir uma denúncia de mensagens. */
+export const PAUSAS: readonly { id: PrazoDaPausa; nome: string; explica: string }[] = [
+  { id: '7', nome: '7 dias', explica: 'Para um primeiro caso, sem gravidade.' },
+  { id: '30', nome: '30 dias', explica: 'Quando a pessoa insistiu ou já teve outra pausa.' },
+  { id: 'sem-prazo', nome: 'Até a equipe liberar', explica: 'Nos casos graves.' },
+];
+
+/** "por 7 dias", "por 30 dias" ou "até a equipe liberar". */
+export function porQuantoTempo(pausa: PrazoDaPausa | null | undefined): string {
+  if (pausa === 'sem-prazo') return 'até a equipe liberar';
+  return pausa ? `por ${pausa} dias` : '';
 }
 
 // ——— Pergunta de segunda ———
@@ -146,6 +201,7 @@ export const NOMES_DO_DENUNCIADO: Record<TipoDoDenunciado, { nome: string; femin
   post: { nome: 'post', feminino: false },
   comentario: { nome: 'resposta', feminino: true },
   perfil: { nome: 'perfil', feminino: false },
+  mensagens: { nome: 'mensagens', feminino: true },
 };
 
 /** O nome de quem escreveu, venha ele como texto ou como { nome }. */
@@ -166,13 +222,4 @@ export function tempo(minutos: number): string {
   const m = total % 60;
   if (!h) return `${m} min`;
   return m ? `${h} h ${String(m).padStart(2, '0')} min` : `${h} h`;
-}
-
-/** 134 → "02:14" (ou "1:02:14"): o ponto do vídeo. */
-export function pontoDoVideo(segundos: number): string {
-  const s = Math.max(0, Math.floor(segundos));
-  const h = Math.floor(s / 3600);
-  const mm = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
-  const ss = String(s % 60).padStart(2, '0');
-  return h ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
 }

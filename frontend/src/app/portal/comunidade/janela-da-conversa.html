@@ -75,7 +75,7 @@
           @if (p.autor; as a) {
             <a
               class="para-perfil-foto"
-              [routerLink]="['/portal-lider/comunidade/lider', a.codigo]"
+              [routerLink]="a | paraOPerfil"
               tabindex="-1"
               aria-hidden="true"
             >
@@ -83,17 +83,17 @@
                 [nome]="a.nome"
                 [cor]="a.cor"
                 [foto]="estado.fotoDe(a)"
+                [foco]="a.foco"
                 [tamanho]="48"
               />
             </a>
             <div class="quem">
               <h2 id="janela-titulo" class="nome">
                 <span class="sr-only">Conversa de</span>
-                <a
-                  class="para-perfil"
-                  [routerLink]="['/portal-lider/comunidade/lider', a.codigo]"
-                  >{{ a.nome }}</a
-                >
+                <a class="para-perfil" [routerLink]="a | paraOPerfil">{{ a.nome }}</a>
+                @if (a.mentor) {
+                  <app-selo-do-mentor />
+                }
               </h2>
               @if (a.linha) {
                 <p class="linha">{{ a.linha }}</p>

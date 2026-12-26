@@ -9,8 +9,8 @@ type Campo = 'titular' | 'substituta';
 
 /**
  * O plantão das denúncias graves (GET/PUT /api/admin/comunidade/plantao): os e-mails de quem recebe o aviso na hora
- * quando alguém denuncia conteúdo íntimo, risco de vida ou crime contra a mulher. O e-mail leva só o motivo, a
- * comunidade e o link do painel, nunca o texto. A substituta é opcional; os dois são e-mails de usuários do painel.
+ * quando alguém denuncia o que envolve criança ou adolescente, conteúdo íntimo, risco de vida ou crime contra a mulher, no
+ * mural ou nas mensagens. O e-mail leva só o motivo, a comunidade e o link do painel, nunca o texto. A substituta é opcional; os dois são e-mails de usuários do painel.
  */
 @Component({
   selector: 'app-plantao-da-comunidade',
@@ -55,8 +55,9 @@ type Campo = 'titular' | 'substituta';
         <app-icone nome="pessoa" [tamanho]="20" /> Plantão das denúncias graves
       </h3>
       <p class="ajuda mt-1">
-        Conteúdo íntimo, risco de vida e crime contra a mulher avisam estes e-mails na hora, só com
-        o motivo, a comunidade e o link do painel (nunca o texto).
+        Criança ou adolescente, conteúdo íntimo, risco de vida e crime contra a mulher avisam estes
+        e-mails na hora, no mural e nas mensagens. Vai só o motivo e o link do painel, nunca o
+        texto.
       </p>
 
       @if (carregando()) {

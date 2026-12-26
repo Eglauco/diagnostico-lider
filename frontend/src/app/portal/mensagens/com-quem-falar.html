@@ -1,0 +1,137 @@
+@if (parada(); as frase) {
+  <div class="parada" role="status">
+    <app-icone nome="mensagem" [tamanho]="36" [espessura]="1.5" />
+    <p>{{ frase }}</p>
+    @if (comBusca()) {
+      <a class="m-botao m-cinza" routerLink="/portal-lider/mensagens">Ver as suas mensagens</a>
+    }
+  </div>
+} @else if (comBusca()) {
+  <div class="busca" role="search">
+    <app-icone nome="busca" [tamanho]="20" [espessura]="1.8" />
+    <input
+      #campo
+      type="search"
+      placeholder="Buscar por nome ou tema"
+      aria-label="Buscar um líder por nome ou tema"
+      enterkeyhint="search"
+      autocomplete="off"
+      spellcheck="false"
+      maxlength="80"
+      [value]="termo()"
+      (input)="digitou(campo.value)"
+      (keydown.escape)="digitou('')"
+    />
+    @if (termo()) {
+      <button type="button" class="limpar" aria-label="Limpar a busca" (click)="limparBusca(campo)">
+        <app-icone nome="fechar" [tamanho]="18" />
+      </button>
+    }
+  </div>
+} @else if (temConversas()) {
+  <h2 class="grande">Com quem você quer falar hoje?</h2>
+  <p class="abre">
+    {{
+      soConhecidos() ??
+        'Abra uma conversa ao lado ou escolha um assunto e escreva para um líder que topa ajudar.'
+    }}
+  </p>
+} @else {
+  <h2 class="grande">Alguém daqui já passou pelo que você está passando.</h2>
+  <p class="abre">
+    {{
+      soConhecidos() ??
+        'Escolha um assunto e escreva para um líder que topa ajudar. A pessoa recebe o seu pedido e decide se quer conversar.'
+    }}
+  </p>
+}
+
+@if (parada()) {
+  <!-- A frase, no alto, já diz tudo. -->
+} @else if (erro(); as e) {
+  <div class="c-erro" role="alert">
+    <p><app-icone nome="alerta" [tamanho]="20" /> {{ e }}</p>
+    <button type="button" class="m-botao m-cinza" (click)="tentarDeNovo()">Tentar de novo</button>
+  </div>
+} @else if (dados(); as d) {
+  @if (buscando()) {
+    <p class="sr-only" role="status">{{ quantas() }}</p>
+    @if (d.achadas.length && buscado()) {
+      <app-pessoas-para-falar [pessoas]="d.achadas" />
+    } @else if (buscado()) {
+      <p class="nada">
+        @if (soConhecidos()) {
+          Ninguém com “{{ buscado() }}” entre quem já falou com você no mural.
+        } @else {
+          Ninguém com “{{ buscado() }}”. Tente outro nome ou escolha um assunto. Só aparece aqui
+          quem está com as mensagens ligadas.
+        }
+      </p>
+    } @else {
+      <p class="nada girando"><span class="m-girando" aria-hidden="true"></span> Buscando…</p>
+    }
+  } @else {
+    @if (soConhecidos(); as frase) {
+      @if (comBusca()) {
+        <p class="nada">{{ frase }}</p>
+      }
+      @if (!d.jaConversaram.length) {
+        <p class="nada">
+          Responda a alguém no <a routerLink="/portal-lider/comunidade">mural da comunidade</a>:
+          quem conversa com você lá aparece aqui.
+        </p>
+      }
+    } @else if (d.temas.length) {
+      @if (comBusca()) {
+        <h3>Com o que você quer ajuda?</h3>
+      }
+      <div class="temas" role="group" aria-label="Assuntos">
+        @for (t of d.temas; track t.nome) {
+          <button type="button" [attr.aria-pressed]="tema() === t.nome" (click)="escolher(t.nome)">
+            {{ t.nome }}
+          </button>
+        }
+      </div>
+      <div [class.lendo]="lendo()">
+        <app-pessoas-para-falar [pessoas]="doTema()" [cartoes]="true" [tema]="d.tema" />
+        @if (!doTema().length && !lendo()) {
+          <p class="nada">
+            Por enquanto, ninguém está recebendo mensagens sobre este assunto. Escolha outro.
+          </p>
+        }
+      </div>
+    } @else if (!d.jaConversaram.length) {
+      <p class="nada">
+        Quando um líder escolher os assuntos em que topa ajudar, ele aparece aqui. Escolha os seus
+        no
+        <a [routerLink]="['/portal-lider/comunidade/lider', mensagens.eu()?.codigo]"
+          >seu perfil da comunidade</a
+        >.
+      </p>
+    }
+
+    @if (d.jaConversaram.length) {
+      <h3>Já conversaram com você no mural</h3>
+      <app-pessoas-para-falar [pessoas]="d.jaConversaram" />
+    }
+  }
+} @else {
+  <p class="sr-only" role="status">Abrindo os assuntos…</p>
+  <div class="temas" aria-hidden="true">
+    @for (l of [150, 110, 170, 130, 190]; track l) {
+      <span class="c-esqueleto" [style.width.px]="l"></span>
+    }
+  </div>
+  <div class="cartoes" aria-hidden="true">
+    @for (n of [1, 2, 3]; track n) {
+      <span class="c-esqueleto cartao-esboco"></span>
+    }
+  </div>
+}
+
+@if (!comBusca() && !parada()) {
+  <p class="m-nota">
+    <app-icone nome="cadeado" [tamanho]="18" [espessura]="1.8" />
+    A conversa é só de vocês dois. Você pode desligar as mensagens quando quiser, em Ajustes.
+  </p>
+}

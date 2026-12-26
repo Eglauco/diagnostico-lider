@@ -1,5 +1,6 @@
-import { useWindowDimensions } from 'react-native';
+import { useWindowDimensions, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { create } from 'zustand';
 
 import { MARGEM } from './tema';
 
@@ -15,8 +16,11 @@ export const PROPORCAO_DO_CARTAZ = 5 / 7;
 
 /** A largura a partir da qual a tela é de tablet (a mesma régua do Android: 600 dp). */
 export const LARGURA_DO_TABLET = 600;
-/** A coluna da página do conteúdo no tablet: o texto não atravessa a tela inteira. */
-export const COLUNA = 600;
+/**
+ * A coluna das telas de lista, de texto e de formulário no tablet deitado: uma linha de texto não atravessa a tela
+ * inteira. É a mesma em todas. As telas de fotos e de vídeos usam a largura toda também deitado.
+ */
+export const COLUNA = 840;
 
 export interface Medidas {
   largura: number;
@@ -49,6 +53,17 @@ export function useMedidas(): Medidas {
   return medidasDe(width, height);
 }
 
+/** A largura do miolo de uma tela, em pontos: em pé, a tela toda; com o tablet deitado, a coluna. */
+export function useLarguraDaColuna(maxima = COLUNA): number {
+  const { width, height } = useWindowDimensions();
+  return width > height ? Math.min(width, maxima) : width;
+}
+
+/** O estilo do miolo das telas de lista, de texto e de formulário, no lugar de um `maxWidth` em cada uma. */
+export function useColuna(maxima = COLUNA): ViewStyle {
+  return { width: '100%', maxWidth: useLarguraDaColuna(maxima), alignSelf: 'center' };
+}
+
 /** A largura de cada cartaz numa grade que ocupa `largura` com `colunas` colunas. */
 export const larguraNaGrade = (largura: number, colunas: number) =>
   Math.floor((largura - MARGEM * 2 - VAO * (colunas - 1)) / colunas);
@@ -57,7 +72,17 @@ export const larguraNaGrade = (largura: number, colunas: number) =>
 export const ALTURA_DA_BARRA = 64;
 export const FOLGA_DA_BARRA = 8;
 
-/** O espaço que as telas deixam embaixo para a barra de abas não cobrir o fim do conteúdo. */
+/** O que mais flutua embaixo agora (a barra do Suporte, com um atendimento aberto): quem desenha diz a altura. */
+const useFlutuando = create<{ altura: number; noAlto: number }>(() => ({ altura: 0, noAlto: 0 }));
+export const flutuaEmbaixo = (altura: number) => useFlutuando.setState({ altura });
+/** No alto ficam o voltar e os botões de cada tela: nada flutua sobre eles, as telas é que descem (app/_layout.tsx). */
+export const ocupaOAlto = (noAlto: number) => useFlutuando.setState({ noAlto });
+export const useOAltoOcupado = () => useFlutuando((e) => e.noAlto);
+
+/** Quanto a mais o fim de uma tela sobe para nada ficar embaixo do que flutua ali. */
+export const useOQueFlutua = () => useFlutuando((e) => e.altura);
+
+/** O espaço que as telas deixam embaixo para a barra de abas, e o que mais flutua ali, não cobrir o fim do conteúdo. */
 export function useEspacoDaBarra(): number {
-  return useSafeAreaInsets().bottom + FOLGA_DA_BARRA + ALTURA_DA_BARRA + 24;
+  return useSafeAreaInsets().bottom + FOLGA_DA_BARRA + ALTURA_DA_BARRA + 24 + useOQueFlutua();
 }

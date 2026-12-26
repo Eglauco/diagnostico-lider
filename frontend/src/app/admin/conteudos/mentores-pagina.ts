@@ -1,3 +1,4 @@
+import { DecimalPipe } from '@angular/common';
 import { afterNextRender, Component, computed, DestroyRef, ElementRef, inject, Injector, resource, signal, viewChild } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
@@ -5,6 +6,7 @@ import { problemaDe } from '../../api/diagnostico-api';
 import { rotaDoMentor } from '../../portal/catalogo';
 import { ConteudosAbas } from './conteudos-abas';
 import { ConteudosApi, DadosDoMentor, MentorResumo, urlDaImagem } from './conteudos-api';
+import { ETIQUETAS_DO_ACESSO, MentorAcesso } from './mentor-acesso';
 import { MentorCapa } from './mentor-capa';
 import { prepararImagem } from './preparar-imagem';
 
@@ -14,14 +16,14 @@ const VAZIO: DadosDoMentor = { nome: '', miniBio: '', especialidade: '', bio: ''
 const ESPERA_DA_ORDEM = 400;
 
 /**
- * Os mentores do portal (a Alê Prates e os convidados). A foto e a mini bio aparecem nos conteúdos; a
+ * Os mentores do portal (o Alê Prates e os convidados). A foto e a mini bio aparecem nos conteúdos; a
  * especialidade, a frase, a bio completa, os links e a capa, na página de cada um (Mentores, no
  * portal), que segue a ordem desta lista (as setas). Um mentor que está em algum conteúdo só sai depois
- * de tirado dos conteúdos.
+ * de tirado dos conteúdos. O acesso dele ao portal e ao aplicativo (e-mail e senha) fica no mesmo cadastro.
  */
 @Component({
   selector: 'app-mentores-pagina',
-  imports: [RouterLink, ConteudosAbas, MentorCapa],
+  imports: [DecimalPipe, RouterLink, ConteudosAbas, MentorAcesso, MentorCapa],
   styleUrls: ['../admin.css', './conteudos.css'],
   styles: `
     /* min-width: 0 — sem ele, a linha da grade cresce até caber o texto cortado (nowrap) e as setas
@@ -150,7 +152,7 @@ const ESPERA_DA_ORDEM = 400;
           <h1 class="display mt-2 text-[40px] leading-none font-bold sm:text-[52px]">Mentores</h1>
           <p class="mt-3 text-[16px] leading-snug text-abeto-2">
             Quem ensina nos conteúdos. A foto e a mini bio aparecem em cada conteúdo; o perfil e a capa, na página do mentor. A ordem desta lista é a da página
-            Mentores do portal: use as setas para mudar.
+            Mentores do portal: use as setas para mudar. O e-mail e a senha com que cada um entra no portal também ficam no cadastro.
           </p>
         </div>
         <button type="button" class="botao-primario w-full sm:w-auto" (click)="abrir(null)">
@@ -177,6 +179,14 @@ const ESPERA_DA_ORDEM = 400;
                   <span class="nome-mentor block text-[17px] leading-snug font-semibold">{{ m.nome }}</span>
                   <span class="block truncate text-[13.5px] leading-snug text-abeto-2">{{ m.especialidade || m.miniBio || 'Sem especialidade ainda' }}</span>
                   <span class="mt-0.5 block text-[12.5px] font-semibold text-abeto-2">{{ nosConteudos(m) }}{{ m.capa ? ' · com capa' : '' }}</span>
+                  @if (m.acesso; as a) {
+                    <span class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12.5px] font-semibold">
+                      <span class="rounded-full px-2 py-0.5 {{ etiquetas[a.situacao].classe }}">{{ etiquetas[a.situacao].texto }}</span>
+                      @if (a.situacao === 'ATIVO' && a.esperando) {
+                        <span class="text-abeto-2">{{ a.esperando === 1 ? '1 pergunta esperando' : (a.esperando | number) + ' perguntas esperando' }}</span>
+                      }
+                    </span>
+                  }
                   <span class="sr-only">, {{ i + 1 }}º na página Mentores. Editar.</span>
                 </span>
               </button>
@@ -249,7 +259,9 @@ const ESPERA_DA_ORDEM = 400;
           <label for="nome-mentor" class="campo-rotulo mt-5">Nome</label>
           <input #campoNome id="nome-mentor" class="campo" maxlength="120" autocomplete="off" [value]="dados().nome" (input)="alterar({ nome: campoNome.value })" />
 
-          <label for="especialidade-mentor" class="campo-rotulo mt-4">Especialidade <span class="font-normal text-abeto-2">(opcional)</span></label>
+          <app-mentor-acesso class="mt-5" [mentor]="editando()" (mudou)="mudou($event)" />
+
+          <label for="especialidade-mentor" class="campo-rotulo mt-6">Especialidade <span class="font-normal text-abeto-2">(opcional)</span></label>
           <input
             #campoEspecialidade
             id="especialidade-mentor"
@@ -398,6 +410,9 @@ export class MentoresPagina {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogo');
 
+  private readonly acesso = viewChild.required(MentorAcesso);
+
+  protected readonly etiquetas = ETIQUETAS_DO_ACESSO;
   protected readonly mentores = resource({ loader: () => this.api.mentores() });
   protected readonly editando = signal<MentorResumo | null>(null);
   protected readonly dados = signal<DadosDoMentor>(VAZIO);
@@ -450,11 +465,13 @@ export class MentoresPagina {
     this.dados.set(m ? dadosDe(m) : VAZIO);
     this.erro.set(null);
     this.criado.set(false);
+    this.acesso().abrir(m);
     this.dialogo().nativeElement.showModal();
   }
 
   protected fechou(): void {
     this.criado.set(false);
+    this.acesso().esquecer();
   }
 
   protected async salvar(): Promise<void> {
@@ -463,22 +480,25 @@ export class MentoresPagina {
       this.erro.set('Escreva o nome.');
       return;
     }
+    this.erro.set(null);
+    if (!this.acesso().valido()) return;
+    const acesso = this.acesso().pedido();
     this.salvando.set(true);
     this.erro.set(null);
     try {
       const m = this.editando();
-      const salvo = m ? await this.api.salvarMentor(m.id, dados) : await this.api.criarMentor(dados);
+      const salvo = m ? await this.api.salvarMentor(m.id, dados, acesso) : await this.api.criarMentor(dados, acesso);
       this.mentores.reload();
-      if (m) {
-        this.dialogo().nativeElement.close();
-      } else {
-        // Criado: fica aberto para a foto e a capa, com os links como ficaram.
-        this.editando.set(salvo);
-        this.dados.set(dadosDe(salvo));
-        this.criado.set(true);
-      }
+      this.editando.set(salvo);
+      this.dados.set(dadosDe(salvo));
+      const entregar = this.acesso().salvou(salvo, acesso);
+      // Fica aberto para a foto e a capa (criado) ou para entregar a senha nova.
+      this.criado.set(!m);
+      if (m && !entregar) this.dialogo().nativeElement.close();
     } catch (e) {
-      this.erro.set(problemaDe(e).detail ?? 'Não deu para salvar. Tente de novo.');
+      const p = problemaDe(e);
+      if (this.acesso().mostrarErros(p.campos as { email?: string; senha?: string } | undefined)) return;
+      this.erro.set(p.detail ?? 'Não deu para salvar. Tente de novo.');
     } finally {
       this.salvando.set(false);
     }
@@ -520,7 +540,8 @@ export class MentoresPagina {
   }
 
   protected async apagar(m: MentorResumo): Promise<void> {
-    if (!confirm(`Apagar ${m.nome}?`)) return;
+    const acesso = m.acesso?.email ? ' O acesso ao portal e ao aplicativo também acaba.' : '';
+    if (!confirm(`Apagar ${m.nome}?${acesso}`)) return;
     this.salvando.set(true);
     try {
       await this.api.apagarMentor(m.id);

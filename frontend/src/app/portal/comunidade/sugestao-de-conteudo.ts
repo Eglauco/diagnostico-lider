@@ -59,6 +59,7 @@ import { contar, ConteudoLigado, PERGUNTA_PARA_COMECAR } from './dados-da-comuni
                         [nome]="r.nome"
                         [cor]="r.cor"
                         [foto]="estado.fotoDe(r)"
+                        [foco]="r.foco"
                         [tamanho]="22"
                       />
                     }

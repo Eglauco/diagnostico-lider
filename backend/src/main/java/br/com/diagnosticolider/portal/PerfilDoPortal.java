@@ -16,6 +16,7 @@ import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import br.com.diagnosticolider.arquivos.Armazenamento;
+import br.com.diagnosticolider.compartilhado.NomeDePessoa;
 import br.com.diagnosticolider.compartilhado.RegraNegocioException;
 import br.com.diagnosticolider.compartilhado.Telefones;
 import br.com.diagnosticolider.diagnostico.DiagnosticoRepository;
@@ -87,6 +88,9 @@ public class PerfilDoPortal {
 		}
 		if (nome.length() > NOME_MAXIMO) {
 			throw new RegraNegocioException("O nome pode ter até %d letras.".formatted(NOME_MAXIMO)).noCampo("nome");
+		}
+		if (NomeDePessoa.pareceDaEquipe(nome)) {
+			throw new RegraNegocioException(NomeDePessoa.USE_O_SEU).noCampo("nome");
 		}
 		String whatsapp = whatsappBruto == null ? "" : whatsappBruto.strip();
 		Telefones.problema(whatsapp).ifPresent(problema -> {

@@ -1,0 +1,400 @@
+.cena {
+  --p0: 1;
+  --p1: 1;
+  --p2: 1;
+  --alto: min(100svh - 292px, 118vw);
+  background: #1d0f09;
+  color: #fff;
+}
+.cena.anda {
+  --p0: 0;
+  --p1: 0;
+  --p2: 0;
+  height: 330svh;
+}
+picture img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* A mesa sai do escuro da sala, e o pé dela fica escuro para a legenda. */
+picture::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to bottom, var(--noite), transparent 26%),
+    linear-gradient(to top, rgb(14 6 3 / 0.92) 12%, rgb(14 6 3 / 0.62) 30%, transparent 48%);
+}
+ul > li:nth-child(1) {
+  --p: var(--p0);
+  --passou: var(--p1);
+  --giro: -3.2deg;
+  --dx: -88vw;
+  --dy: 40svh;
+}
+ul > li:nth-child(2) {
+  --p: var(--p1);
+  --passou: var(--p2);
+  --giro: 2.6deg;
+  --dx: 80vw;
+  --dy: -60svh;
+}
+ul > li:nth-child(3) {
+  --p: var(--p2);
+  --passou: 0;
+  --giro: -4deg;
+  --dx: 12vw;
+  --dy: 78svh;
+}
+
+/* Cada objeto vem do alto, inclinado, e encosta na madeira; a sombra dele chega junto e se fecha. */
+.lugar {
+  --l: calc(var(--alto) * 0.77);
+  --falta: calc(1 - var(--p));
+  position: relative;
+  width: var(--l);
+  height: var(--alto);
+  container-type: inline-size;
+}
+.do-telefone {
+  --a: calc(var(--alto) * 1.13);
+  --l: calc(var(--a) * 0.471);
+  height: var(--a);
+}
+.objeto {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transform: perspective(1400px)
+    translate3d(
+      calc(var(--falta) * var(--dx)),
+      calc(var(--falta) * var(--dy)),
+      calc(var(--falta) * 560px)
+    )
+    rotateX(calc(var(--falta) * -46deg)) rotateY(calc(var(--falta) * 30deg))
+    rotateZ(calc(var(--giro) + var(--falta) * 38deg));
+}
+.sombra {
+  position: absolute;
+  inset: 1% 0 -1.5% 1%;
+  border-radius: 8px;
+  background: rgb(6 2 1 / 0.78);
+  filter: blur(13px);
+  opacity: calc(var(--p) * var(--p) * var(--p));
+  transform: translate(
+      calc(9px + var(--falta) * var(--dx) * 0.7),
+      calc(14px + var(--falta) * var(--dy) * 0.7 + var(--falta) * 90px)
+    )
+    rotate(var(--giro)) scale(calc(1 + var(--falta) * 0.35));
+}
+.do-telefone .sombra {
+  border-radius: 40px;
+}
+.sol {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  opacity: calc(var(--p) * 0.58);
+  background-image: var(--sombra-em-pe);
+  background-repeat: no-repeat;
+  --w: max(100vw, 75svh);
+  --h: calc(var(--w) / 0.75);
+  background-size: var(--w) var(--h);
+  background-position: calc((100vw - var(--w)) / 2 - var(--x, 0px))
+    calc((100svh - var(--h)) / 2 - var(--y, 0px));
+  pointer-events: none;
+}
+.do-telefone .sol {
+  border-radius: calc(var(--l) * 0.165);
+}
+
+.folha {
+  padding: 9cqw 8.4cqw 7cqw;
+  border-radius: 3px;
+  background: linear-gradient(160deg, #fbfaf5, #efece2 70%, #e6e2d6);
+  color: var(--color-abeto);
+}
+dl {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 100%;
+}
+dt {
+  color: #2b443e;
+  font-size: max(13px, 4.6cqw);
+}
+dd {
+  margin-top: 0.6cqw;
+  font-family: var(--font-display);
+  font-size: 7cqw;
+  font-stretch: 92%;
+  font-weight: 560;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+.agenda {
+  display: flex;
+  flex-direction: column;
+  padding: 0 0 6cqw;
+  border-radius: 10px;
+}
+.dia {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 11cqw 8.4cqw 5cqw;
+  border-radius: 10px 10px 0 0;
+  /* Os furos da espiral. */
+  background:
+    radial-gradient(circle at 50% 50%, #2a150c 0 1.7cqw, transparent 1.9cqw) 0 1.4cqw / 10cqw 5cqw
+      repeat-x,
+    #16372f;
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 8.6cqw;
+  font-stretch: 92%;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+.dia span {
+  font-family: var(--font-sans);
+  font-size: max(13px, 4.6cqw);
+  font-stretch: 100%;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.agenda ol {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-evenly;
+  padding-inline: 8.4cqw;
+}
+.agenda ol li {
+  padding-bottom: 2.6cqw;
+  border-bottom: 1px solid rgb(15 43 38 / 0.24);
+  font-size: max(15px, 6cqw);
+  font-weight: 500;
+  line-height: 1.25;
+}
+.meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-inline: 8.4cqw;
+  font-size: max(15px, 5.6cqw);
+}
+.meta b {
+  font-family: var(--font-display);
+  font-size: 25cqw;
+  font-stretch: 76%;
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  line-height: 0.8;
+}
+.mensagens {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 20cqw 7cqw 0;
+  color: var(--color-nevoa);
+  font-size: max(14px, 6.3cqw);
+  line-height: 1.32;
+}
+.hora {
+  color: #b4c4bd;
+  font-size: 13px;
+  text-align: center;
+}
+.balao {
+  align-self: flex-start;
+  max-width: 88%;
+  padding: 0.55em 0.8em;
+  border-radius: 16px 16px 16px 4px;
+  background: #1b352d;
+}
+.meu {
+  align-self: flex-end;
+  border-radius: 16px 16px 4px;
+  background: var(--color-nevoa);
+  color: var(--color-abeto);
+}
+
+/* No celular: os três no mesmo lugar, um por cima do outro, e a legenda troca. */
+.legenda p {
+  max-width: 25rem;
+  margin-top: 8px;
+  font-size: 17px;
+  line-height: 1.4;
+  color: #f1e9e2;
+}
+@media (orientation: portrait), (max-width: 699.98px) {
+  .anda ul > li {
+    position: absolute;
+    inset: 0;
+  }
+  .anda .lugar {
+    position: absolute;
+    top: 82px;
+    left: calc((100% - var(--l)) / 2);
+  }
+  .anda .do-telefone {
+    top: calc(82px - var(--alto) * 0.05);
+  }
+  .anda .legenda {
+    position: absolute;
+    inset: auto var(--margem) max(24px, 4svh);
+    min-height: 128px;
+    opacity: calc((var(--p) - 0.8) * 8 - var(--passou) * 3);
+  }
+  .cena:not(.anda) ul {
+    position: relative;
+    display: grid;
+    gap: 64px;
+    padding: 96px var(--margem) 72px;
+  }
+  .cena:not(.anda) .legenda {
+    margin-top: 28px;
+  }
+}
+@media (orientation: landscape) and (min-width: 700px) {
+  .cena {
+    --alto: min(62svh, 34vw);
+  }
+  .do-telefone {
+    --a: var(--alto);
+  }
+  .sol {
+    --w: max(100vw, 178.1svh);
+    --h: calc(var(--w) / 1.781);
+    background-image: var(--sombra-larga);
+  }
+  ul {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1.12fr 1.12fr 0.86fr;
+    gap: clamp(28px, 4vw, calc(84 * var(--u)));
+    align-content: center;
+    width: min(100% - 2 * var(--margem), 1500 * var(--u));
+    height: 100%;
+    margin-inline: auto;
+    padding-top: 5svh;
+  }
+  .legenda {
+    margin-top: 4svh;
+    opacity: calc((var(--p) - 0.8) * 5);
+  }
+  .legenda p {
+    font-size: clamp(15px, 1.2vw, calc(19 * var(--u)));
+  }
+  picture::after {
+    background:
+      linear-gradient(to bottom, var(--noite), transparent 22%),
+      linear-gradient(to top, rgb(14 6 3 / 0.88) 4%, rgb(14 6 3 / 0.5) 28%, transparent 44%);
+  }
+}
+
+figure {
+  padding: clamp(96px, 22svh, 220px) var(--margem) clamp(72px, 14svh, 150px);
+  background: var(--color-nevoa);
+  color: var(--color-abeto);
+}
+blockquote {
+  max-width: 17em;
+  font-family: var(--font-display);
+  font-size: clamp(33px, 9vw, 47px);
+  font-stretch: 96%;
+  font-weight: 420;
+  letter-spacing: -0.035em;
+  line-height: 1.02;
+  text-wrap: balance;
+}
+blockquote b {
+  font-weight: 700;
+}
+figcaption {
+  margin-top: 18px;
+  color: var(--color-abeto-2);
+}
+@media (orientation: landscape) and (min-width: 700px) {
+  blockquote {
+    font-size: clamp(34px, min(5vw, 10svh), calc(92 * var(--u)));
+  }
+}
+
+/* O tablet deitado: o telefone é um pouco maior que os papéis, para a conversa caber inteira. */
+@media (orientation: landscape) and (min-width: 700px) and (max-width: 1199.98px) {
+  .do-telefone {
+    --a: calc(var(--alto) * 1.12);
+    margin-top: calc(var(--alto) * -0.12);
+  }
+  .mensagens {
+    gap: 6px;
+    padding-top: 18cqw;
+    font-size: 13px;
+  }
+}
+
+/* O celular deitado: um objeto por vez, grande o bastante para ler, com a legenda ao lado. */
+@media (orientation: landscape) and (min-width: 700px) and (max-height: 500px) {
+  .cena {
+    --alto: 330px;
+  }
+  .cena:not(.anda) ul {
+    padding-block: 96px 48px;
+  }
+  .cena.anda {
+    --alto: 80svh;
+  }
+  .do-telefone {
+    --a: calc(var(--alto) * 1.1);
+  }
+  .mensagens {
+    gap: 5px;
+    padding-top: 17cqw;
+    font-size: 12px;
+  }
+  .anda ul > li {
+    position: absolute;
+    inset: 0;
+  }
+  .anda .lugar {
+    position: absolute;
+    top: 11svh;
+    left: calc(25% - var(--l) / 2);
+  }
+  .anda .do-telefone {
+    top: 7svh;
+    margin: 0;
+  }
+  .anda .legenda {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    left: 54%;
+    margin: 0;
+    translate: 0 -50%;
+    opacity: calc((var(--p) - 0.8) * 8 - var(--passou) * 3);
+  }
+}
+
+/* O tablet em pé: sobra altura para a legenda ficar embaixo do telefone. */
+@media (orientation: portrait) and (min-width: 700px) {
+  .cena {
+    --alto: min(100svh - 400px, 96vw);
+  }
+  .anda .lugar {
+    top: calc(82px + (100svh - 400px - var(--alto)) / 2);
+  }
+  .anda .do-telefone {
+    top: calc(82px + (100svh - 400px - var(--alto)) / 2 - var(--alto) * 0.05);
+  }
+  .legenda p {
+    max-width: 28rem;
+    font-size: 20px;
+  }
+}

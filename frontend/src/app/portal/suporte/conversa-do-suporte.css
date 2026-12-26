@@ -1,0 +1,131 @@
+:host {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.topo {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  min-height: 72px;
+  padding: 0 14px 0 22px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+}
+.nomes {
+  flex: 1;
+  min-width: 0;
+}
+h2,
+p {
+  margin: 0;
+}
+h2,
+.nomes p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+h2 {
+  font: 600 16.5px/1.3 var(--pl-fonte);
+}
+.nomes p {
+  color: rgba(255, 255, 255, 0.64);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.nomes .digitando {
+  color: #5be08f;
+  font-weight: 600;
+}
+.encerrar {
+  min-height: 44px;
+  padding: 0 18px;
+  font-size: 15px;
+}
+.sem-internet {
+  flex: none;
+  padding: 9px 20px;
+  background: rgba(241, 207, 143, 0.14);
+  color: #f1cf8f;
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+}
+.campo {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 796px;
+  margin: 0 auto;
+}
+footer {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px 20px;
+  padding: 14px 22px calc(16px + env(safe-area-inset-bottom));
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
+}
+footer p {
+  color: rgba(255, 255, 255, 0.68);
+  font-size: 14.5px;
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+}
+footer .m-falha {
+  flex-basis: 100%;
+  margin: 0;
+  color: #ffd2d2;
+  text-align: left;
+}
+.nada {
+  display: grid;
+  flex: 1;
+  align-content: center;
+  justify-items: center;
+  gap: 18px;
+  padding: 24px;
+  color: rgba(255, 255, 255, 0.74);
+  font-size: 16px;
+  line-height: 1.5;
+  text-align: center;
+}
+.solte {
+  position: absolute;
+  inset: 12px;
+  z-index: 6;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 12px;
+  border: 2px dashed rgba(47, 203, 107, 0.7);
+  border-radius: 20px;
+  background: rgba(17, 18, 20, 0.92);
+  font-size: 17px;
+  font-weight: 600;
+  pointer-events: none;
+}
+@media (max-width: 839px) {
+  .topo {
+    min-height: calc(64px + env(safe-area-inset-top));
+    padding: env(safe-area-inset-top) 4px 0;
+  }
+  .topo > .m-icone:first-child {
+    margin-right: -8px;
+  }
+}
+@media (max-width: 559px) {
+  footer {
+    flex-direction: column;
+    padding-inline: 16px;
+  }
+  footer .m-botao {
+    width: 100%;
+  }
+}

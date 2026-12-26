@@ -1,0 +1,125 @@
+@if (procura() !== null) {
+  <div class="prontas">
+    @if (achadas().length) {
+      <div id="prontas-da-mesa" role="listbox" aria-label="Respostas prontas">
+        @for (p of achadas(); track p.id; let i = $index) {
+          <button
+            type="button"
+            role="option"
+            tabindex="-1"
+            [id]="'pronta-' + p.id"
+            [attr.aria-selected]="marcada() === i"
+            (pointerenter)="marcada.set(i)"
+            (mousedown)="$event.preventDefault()"
+            (click)="usar(p)"
+          >
+            <span class="titulo">
+              {{ p.titulo }} <span>/{{ p.atalho }}</span>
+            </span>
+            <span class="trecho">{{ previa(p) }}</span>
+          </button>
+        }
+      </div>
+    } @else {
+      <p class="nenhuma" role="status">
+        @if (central.semAsProntas()) {
+          As respostas prontas não abriram.
+          <button
+            type="button"
+            class="botao-link"
+            (mousedown)="$event.preventDefault()"
+            (click)="central.comOsAssuntos()"
+          >
+            Tentar de novo
+          </button>
+        } @else if (central.prontas() === null) {
+          Abrindo as respostas prontas…
+        } @else if (procura()) {
+          Nenhuma resposta pronta com “{{ procura() }}”.
+          {{ comMouse ? 'Esc fecha esta lista.' : 'Feche a lista no botão do raio.' }}
+        } @else {
+          Nenhuma resposta pronta ainda. Crie as suas em Ajustes.
+        }
+      </p>
+    }
+  </div>
+}
+
+@if (imagem(); as i) {
+  <div class="previa">
+    <img [src]="i.previa" alt="A imagem que vai ser enviada" />
+    <p>
+      <strong>Imagem pronta para enviar</strong>
+      <span>Confira se ela não mostra dados de outras pessoas.</span>
+    </p>
+    <button
+      type="button"
+      class="botao-icone"
+      aria-label="Tirar a imagem"
+      (click)="tirarImagem(); campo.focus()"
+    >
+      <app-icone nome="fechar" [tamanho]="18" />
+    </button>
+  </div>
+}
+
+@if (falha(); as f) {
+  <p class="falha" role="alert">{{ f }}</p>
+}
+
+<form class="campo" (submit)="$event.preventDefault(); mandar()">
+  <div class="lado">
+    <label class="botao-icone" title="Mandar uma imagem">
+      <app-icone nome="imagem" [tamanho]="21" />
+      <span class="sr-only">Mandar uma imagem</span>
+      <input
+        type="file"
+        class="sr-only"
+        accept="image/png,image/jpeg,image/webp,image/heic,image/heif"
+        [disabled]="preparando()"
+        (change)="escolheuArquivo($event)"
+      />
+    </label>
+    <button
+      type="button"
+      class="botao-icone"
+      title="Respostas prontas ( / )"
+      aria-label="Respostas prontas"
+      [attr.aria-expanded]="procura() !== null"
+      (mousedown)="$event.preventDefault()"
+      (click)="abrirProntas()"
+    >
+      <app-icone nome="raio" [tamanho]="21" />
+    </button>
+  </div>
+  <textarea
+    #campo
+    rows="1"
+    aria-label="Escreva para o líder"
+    placeholder="Escreva a resposta"
+    autocapitalize="sentences"
+    aria-autocomplete="list"
+    [attr.aria-controls]="procura() !== null && achadas().length ? 'prontas-da-mesa' : null"
+    [attr.aria-activedescendant]="
+      procura() !== null && achadas().length ? 'pronta-' + achadas()[marcada()]?.id : null
+    "
+    [attr.maxlength]="limite"
+    [value]="texto()"
+    (input)="escreveu()"
+    (keydown)="tecla($event)"
+    (paste)="colou($event)"
+  ></textarea>
+  @if (restam() !== null) {
+    <span class="restam" [class.texto-urgente]="restam()! < 60">{{ restam() }}</span>
+  }
+  <button
+    type="submit"
+    class="enviar"
+    aria-label="Enviar"
+    title="Enviar (Enter)"
+    [disabled]="!podeMandar()"
+    (mousedown)="$event.preventDefault()"
+  >
+    <app-icone nome="enviar" [tamanho]="20" />
+  </button>
+</form>

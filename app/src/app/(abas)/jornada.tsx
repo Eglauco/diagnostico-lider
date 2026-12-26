@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SITE } from '@/api/cliente';
 import { useCatalogo, useCertificados, useContagemDeAvisos, useJornada, useLoja, useRanking } from '@/api/consultas';
+import { useEsperandoOMentor } from '@/api/perguntas';
 import { useSessao } from '@/api/sessao';
 import { disponivel, rotuloDaAula, umVideoSo, type Titulo } from '@/dominio/catalogo';
 import {
@@ -34,6 +35,7 @@ import { idsConcluidos, idsParaContinuar, useEstado } from '@/dominio/estado';
 import type { Fileira } from '@/dominio/fileiras';
 import { contagem, numero } from '@/dominio/formatos';
 import { fonteDaImagem, focoDa } from '@/dominio/imagens';
+import { mentorDe, soMentor } from '@/dominio/perguntas';
 import { useSubirAoTocarNaAba } from '@/ui/abas';
 import { Avatar } from '@/ui/avatar';
 import { BarraDeProgresso, Botao, BotaoDeIcone, Esqueleto, Falha, Texto, Toque } from '@/ui/base';
@@ -42,6 +44,8 @@ import { Folha } from '@/ui/folha';
 import { Icone, type NomeDoIcone } from '@/ui/icones';
 import { LinhaDeTitulo } from '@/ui/linha-de-titulo';
 import { useEspacoDaBarra, useMedidas } from '@/ui/medidas';
+import { BotaoDasMensagens } from '@/ui/mensagens/icone';
+import { useSituacaoDoSuporte } from '@/ui/suporte/atalho';
 import { cor, esp, fonte, MARGEM, raio } from '@/ui/tema';
 
 /**
@@ -53,6 +57,7 @@ import { cor, esp, fonte, MARGEM, raio } from '@/ui/tema';
 export default function MinhaJornada() {
   const margens = useSafeAreaInsets();
   const { pessoa, sair } = useSessao();
+  const mentor = !!mentorDe(pessoa);
   const jornada = useJornada();
   const j = jornada.data;
   const { titulo, titulosDe, disponiveis, catalogo, top10 } = useCatalogo();
@@ -146,6 +151,7 @@ export default function MinhaJornada() {
         <Text style={estilos.tituloDaBarra} accessibilityRole="header">
           Minha jornada
         </Text>
+        <BotaoDasMensagens tamanho={24} />
         <View>
           <BotaoDeIcone icone="sino" rotulo="Avisos" aoTocar={() => router.push('/avisos')} />
           {contagemDeAvisos?.naoLidos ? (
@@ -202,6 +208,7 @@ export default function MinhaJornada() {
           />
         ) : null}
 
+        {mentor ? <PerguntasEsperando /> : null}
         {passos[0] ? <ProximoPassoGrande passo={passos[0]} /> : null}
         {passos.length > 1 ? (
           <View style={estilos.secao}>
@@ -237,6 +244,23 @@ export default function MinhaJornada() {
         aoFechar={() => setMenu(false)}
         itens={[
           { chave: 'perfil', rotulo: 'Meu perfil', icone: 'perfil', aoTocar: () => router.push('/meu-perfil') },
+          ...(mentor
+            ? [
+                {
+                  chave: 'mentor',
+                  rotulo: 'Perguntas das aulas',
+                  icone: 'caderno' as const,
+                  aoTocar: () => router.push('/mentor'),
+                },
+              ]
+            : []),
+          {
+            chave: 'perguntas',
+            rotulo: 'Minhas perguntas',
+            icone: 'conversa',
+            aoTocar: () => router.push('/minhas-perguntas'),
+          },
+          { chave: 'suporte', rotulo: 'Suporte', icone: 'suporte', aoTocar: () => router.push('/suporte') },
           { chave: 'avisos', rotulo: 'Avisos', icone: 'sino', aoTocar: () => router.push('/avisos') },
           { chave: 'lista', rotulo: 'Minha lista', icone: 'mais', aoTocar: () => router.push('/minha-lista') },
           {
@@ -261,6 +285,30 @@ export default function MinhaJornada() {
           },
         ]}
       />
+    </View>
+  );
+}
+
+/** Só dos mentores: quantas perguntas das aulas dele esperam a resposta, com o caminho para responder. */
+function PerguntasEsperando() {
+  const consulta = useEsperandoOMentor(true);
+  const n = consulta.data?.esperando;
+  return (
+    <View style={{ paddingHorizontal: MARGEM }}>
+      <Toque accessibilityRole="link" onPress={() => router.push('/mentor')} style={estilos.doMentor}>
+        <Icone nome="conversa" tamanho={26} cor={n ? cor.destaque : cor.texto2} cheio={!!n} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={estilos.rotuloDoAtalho}>Perguntas das aulas</Text>
+          <Texto variante="legenda" style={n ? { color: cor.destaque } : undefined}>
+            {n === undefined
+              ? 'As dúvidas dos líderes nos seus conteúdos'
+              : n
+                ? `${contagem(n, 'pergunta espera', 'perguntas esperam')} a sua resposta`
+                : 'Nenhuma esperando a sua resposta'}
+          </Texto>
+        </View>
+        <Icone nome="direita" tamanho={18} cor={cor.texto3} />
+      </Toque>
     </View>
   );
 }
@@ -368,11 +416,13 @@ function ProximoPassoGrande({ passo: p }: { passo: ProximoPasso }) {
 
 /** Os atalhos da Minha jornada (como "Downloads" e "Minha lista" no app de vídeo): Ranking, Loja, Certificados e Avaliações. */
 function Atalhos({ passaram, paraFazer }: { passaram: number; paraFazer: number }) {
+  const { pessoa } = useSessao();
   const ranking = useRanking().data;
   const loja = useLoja().data;
   const certificados = useCertificados().data;
   const voce = ranking?.voce;
   const nCertificados = certificados?.certificados.length ?? 0;
+  const doSuporte = useSituacaoDoSuporte() ?? 'Acesso, vídeo, certificado: converse com a nossa equipe';
   const itens: { chave: string; rotulo: string; valor: string; icone: NomeDoIcone; destino: Href }[] = [
     {
       chave: 'ranking',
@@ -413,9 +463,12 @@ function Atalhos({ passaram, paraFazer }: { passaram: number; paraFazer: number 
       destino: '/avaliacoes',
     },
   ];
+  // O ranking e os créditos são dos líderes: quem é só mentor não tem posição nem saldo.
+  const doMentor = soMentor(pessoa);
+  const daPessoa = doMentor ? itens.filter((i) => i.chave !== 'ranking' && i.chave !== 'loja') : itens;
   return (
     <View style={estilos.grade}>
-      {itens.map((i) => (
+      {daPessoa.map((i) => (
         <Toque
           key={i.chave}
           accessibilityRole="button"
@@ -432,6 +485,20 @@ function Atalhos({ passaram, paraFazer }: { passaram: number; paraFazer: number 
           </View>
         </Toque>
       ))}
+      {/* Quem precisa de ajuda não procura num menu. */}
+      <Toque
+        accessibilityRole="button"
+        accessibilityLabel={`Suporte: ${doSuporte}`}
+        onPress={() => router.push('/suporte')}
+        style={[estilos.atalho, estilos.inteiro]}
+      >
+        <Icone nome="suporte" tamanho={24} cor={cor.destaque} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text style={estilos.rotuloDoAtalho}>Suporte</Text>
+          <Texto variante="legenda">{doSuporte}</Texto>
+        </View>
+        <Icone nome="direita" tamanho={18} cor={cor.texto3} />
+      </Toque>
     </View>
   );
 }
@@ -525,11 +592,17 @@ function QuemVe() {
       itens: ['Seu horário de estudo', 'A sua Minha lista', 'Seus avisos e o resumo semanal por e-mail'],
     },
     {
-      titulo: 'Os outros líderes',
+      titulo: 'Você e com quem você conversa',
+      icone: 'conversa',
+      itens: ['As suas mensagens. A equipe só lê as que alguém escolher ao denunciar.'],
+    },
+    {
+      titulo: 'Os outros líderes e os mentores',
       icone: 'comunidade',
       itens: [
         'O que você escreve na comunidade e o seu perfil de lá',
         'Seu nome no Top 10 do ranking, se você escolher mostrar',
+        'As perguntas que você faz nas aulas, com o seu nome só se você escolher',
       ],
     },
     {
@@ -539,6 +612,7 @@ function QuemVe() {
         'O seu uso do app: conteúdos, tempo, dias e horários',
         'O resultado do seu diagnóstico',
         'As notas e as respostas das avaliações',
+        'Suas conversas com o Suporte',
       ],
     },
   ];
@@ -607,6 +681,16 @@ const estilos = StyleSheet.create({
     paddingHorizontal: esp.md,
     borderRadius: raio.campo,
     backgroundColor: cor.camada,
+  },
+  inteiro: { flexBasis: '100%' },
+  doMentor: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: esp.md,
+    minHeight: 72,
+    paddingHorizontal: esp.md,
+    borderRadius: raio.campo,
+    backgroundColor: cor.abeto,
   },
   rotuloDoAtalho: { fontFamily: fonte.textoForte, fontSize: 15, color: cor.texto },
   numeroGrande: { fontFamily: fonte.display, fontSize: 30, lineHeight: 34, color: cor.texto, letterSpacing: -0.5 },

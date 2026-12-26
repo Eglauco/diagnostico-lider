@@ -14,6 +14,7 @@ import { Router, RouterLink } from '@angular/router';
 import { problemaDe } from '../../api/diagnostico-api';
 import { numero } from '../../compartilhado/formatos';
 import { ConteudoCapa } from './conteudo-capa';
+import { ConteudoClipes } from './conteudo-clipes';
 import { ConteudoEstrutura } from './conteudo-estrutura';
 import {
   ConteudoDetalhe,
@@ -60,13 +61,13 @@ function dadosDe(c: ConteudoDetalhe): DadosDoConteudo {
 
 /**
  * O editor de um conteúdo: a publicação (com o que falta), a capa, os dados que o portal mostra e usa
- * para indicar o conteúdo (a categoria entre eles), os mentores, o trailer, os módulos
+ * para indicar o conteúdo (a categoria entre eles), os mentores, o trailer, os clipes do app, os módulos
  * e as aulas. Qualquer categoria tem tudo isso; com uma aula só, o portal toca o vídeo direto. Cada
  * parte salva separado; o que estava sendo editado numa parte fica quando outra é salva.
  */
 @Component({
   selector: 'app-conteudo-editor',
-  imports: [ConteudoCapa, ConteudoEstrutura, RouterLink],
+  imports: [ConteudoCapa, ConteudoClipes, ConteudoEstrutura, RouterLink],
   styleUrls: ['../admin.css', './conteudos.css'],
   templateUrl: './conteudo-editor.html',
   host: { '(window:beforeunload)': 'avisarAoSair($event)' },

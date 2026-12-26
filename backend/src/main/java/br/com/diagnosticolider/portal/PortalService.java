@@ -30,6 +30,7 @@ import br.com.diagnosticolider.acesso.Usuario;
 import br.com.diagnosticolider.acesso.UsuarioRepository;
 import br.com.diagnosticolider.compartilhado.Emails;
 import br.com.diagnosticolider.compartilhado.NaoEncontradoException;
+import br.com.diagnosticolider.compartilhado.NomeDePessoa;
 import br.com.diagnosticolider.compartilhado.RegraNegocioException;
 import br.com.diagnosticolider.config.AppProperties;
 import br.com.diagnosticolider.diagnostico.Diagnostico;
@@ -81,6 +82,8 @@ public class PortalService {
 	static final String EQUIPE_TROCA_NO_PAINEL = "Você é da equipe do painel: a sua senha aqui é a mesma de lá. "
 			+ "Para trocá-la, entre no painel e use \"Trocar minha senha\".";
 
+	static final String MENTOR_DESATIVADO = "O seu acesso de mentor está desativado. Fale com a equipe da plataforma.";
+
 	private static final Locale PT_BR = Locale.forLanguageTag("pt-BR");
 
 	private static final SecureRandom ALEATORIO = new SecureRandom();
@@ -89,15 +92,31 @@ public class PortalService {
 	 * Quem está no portal neste aparelho. faixa e dimensaoFraca: do diagnóstico individual mais recente (o da empresa
 	 * não entra no portal); dimensaoFraca é o nome da dimensão em que a pessoa foi pior e dimensaoFracaCodigo, o código
 	 * dela (liga aos temas). foto: a chave da foto de perfil (nula: sem foto). A equipe do painel entra direto: o portal é
-	 * um só para todos (desde a V46), então não há empresa para escolher ver.
+	 * um só para todos (desde a V46), então não há empresa para escolher ver. comoMentor: o papel de mentor (nulo: não é).
 	 */
 	public record Pessoa(Long contaId, String email, String nome, boolean lider, boolean equipe, String faixa,
-			String faixaTitulo, String dimensaoFraca, String dimensaoFracaCodigo, boolean renovado, String foto) {
+			String faixaTitulo, String dimensaoFraca, String dimensaoFracaCodigo, boolean renovado, String foto,
+			MentoresDoPortal.ComoMentor comoMentor) {
+
+		/** Quem não é mentor. */
+		public Pessoa(Long contaId, String email, String nome, boolean lider, boolean equipe, String faixa, String faixaTitulo,
+				String dimensaoFraca, String dimensaoFracaCodigo, boolean renovado, String foto) {
+			this(contaId, email, nome, lider, equipe, faixa, faixaTitulo, dimensaoFraca, dimensaoFracaCodigo, renovado, foto, null);
+		}
+
+		public boolean mentor() {
+			return comoMentor != null;
+		}
+
+		/** O nome na comunidade: o mentor aparece com o nome do cadastro de mentores, o mesmo da página dele. */
+		public String nomePublico() {
+			return comoMentor == null ? nome : comoMentor.nome();
+		}
 
 		/** A mesma pessoa depois de salvar o Meu perfil (o nome e a foto que o topo do portal mostra). */
 		Pessoa comPerfil(String novoNome, String novaFoto) {
 			return new Pessoa(contaId, email, novoNome, lider, equipe, faixa, faixaTitulo, dimensaoFraca, dimensaoFracaCodigo,
-					renovado, novaFoto);
+					renovado, novaFoto, comoMentor);
 		}
 
 	}
@@ -127,6 +146,8 @@ public class PortalService {
 	/** O freio do login do painel: a equipe entra aqui com a mesma senha, então os erros somam. */
 	private final ProtecaoLogin protecaoDoPainel;
 
+	private final MentoresDoPortal mentores;
+
 	private final PasswordEncoder senhas;
 
 	private final Correio correio;
@@ -143,7 +164,7 @@ public class PortalService {
 	PortalService(ContaPortalRepository contas, CodigoPortalRepository codigos, AcessoPortalRepository acessos,
 			EstadoPortalRepository estados, DiagnosticoRepository diagnosticos,
 			UsuarioRepository usuarios, ProtecaoPortal protecao, ProtecaoLogin protecaoDoPainel,
-			PasswordEncoder senhas, Correio correio, ITemplateEngine templates, Clock clock, AppProperties propriedades) {
+			MentoresDoPortal mentores, PasswordEncoder senhas, Correio correio, ITemplateEngine templates, Clock clock, AppProperties propriedades) {
 		this.contas = contas;
 		this.codigos = codigos;
 		this.acessos = acessos;
@@ -152,6 +173,7 @@ public class PortalService {
 		this.usuarios = usuarios;
 		this.protecao = protecao;
 		this.protecaoDoPainel = protecaoDoPainel;
+		this.mentores = mentores;
 		this.senhas = senhas;
 		this.correio = correio;
 		this.templates = templates;
@@ -250,6 +272,9 @@ public class PortalService {
 		if (nome.length() < 2 || nome.length() > 120) {
 			throw RegraNegocioException.comStatus(HttpStatus.UNPROCESSABLE_ENTITY, "Digite o seu nome.");
 		}
+		if (NomeDePessoa.pareceDaEquipe(nome)) {
+			throw RegraNegocioException.comStatus(HttpStatus.UNPROCESSABLE_ENTITY, NomeDePessoa.USE_O_SEU);
+		}
 		validarSenha(senha);
 		CodigoPortal c = conferirCodigo(email, FinalidadeCodigo.CADASTRO, codigoDigitado, ip);
 		if (contas.existsByEmail(email)) {
@@ -259,18 +284,78 @@ public class PortalService {
 		if (daEquipe(email).isPresent()) {
 			throw RegraNegocioException.conflito(EQUIPE_ENTRA_COM_O_PAINEL);
 		}
-		boolean doDiagnostico = temAcesso(email);
-		if (!doDiagnostico && !peloApp) {
+		boolean doDiagnostico = diagnosticos.concluiuIndividualComEmail(email);
+		boolean mentor = mentores.doEmail(email).isPresent();
+		if (!doDiagnostico && !mentor && !peloApp) {
 			throw RegraNegocioException.comStatus(HttpStatus.FORBIDDEN, "Este e-mail não tem acesso ao Portal do Líder.");
 		}
 		Instant agora = clock.instant();
 		c.usar(agora);
 		var nova = new ContaPortal(email, nome, senhas.encode(senha), agora);
 		if (!doDiagnostico) {
-			nova.nasceuNoApp();
+			// O mentor não vira líder por criar a conta no app: fica fora do ranking e da Loja.
+			if (mentor) {
+				nova.nasceuComoMentor();
+			}
+			else {
+				nova.nasceuNoApp();
+			}
 		}
 		ContaPortal conta = contas.save(nova);
 		return criarAcesso(conta, aparelho, agora, peloApp);
+	}
+
+	/** De quem é um e-mail, para o cadastro do mentor. A equipe vem antes: a senha dela é a do painel. */
+	enum DeQuem {
+		NINGUEM, MENTOR, LIDER, EQUIPE
+	}
+
+	@Transactional(readOnly = true)
+	DeQuem deQuemE(String email) {
+		if (daEquipe(email).isPresent()) {
+			return DeQuem.EQUIPE;
+		}
+		return contas.findByEmail(email).map(c -> c.isCadastroDeMentor() ? DeQuem.MENTOR : DeQuem.LIDER).orElse(DeQuem.NINGUEM);
+	}
+
+	/**
+	 * A conta do mentor com o e-mail e a senha do cadastro dele no painel. A senha nova vale só para a conta que nasceu
+	 * como mentor: a equipe não define a senha de um líder nem a de alguém do painel, que entram com a que já usam.
+	 * antes: o e-mail de antes (nulo: o primeiro acesso); se só ele mudou, a conta e a senha seguem no e-mail novo.
+	 */
+	@Transactional
+	void guardarContaDoMentor(String antes, String email, String nome, String senha) {
+		DeQuem dono = deQuemE(email);
+		if (dono == DeQuem.EQUIPE || dono == DeQuem.LIDER) {
+			return;
+		}
+		if (senha != null) {
+			try {
+				validarSenha(senha);
+			}
+			catch (RegraNegocioException e) {
+				throw e.noCampo("senha");
+			}
+		}
+		Instant agora = clock.instant();
+		ContaPortal conta = contas.findByEmail(dono == DeQuem.NINGUEM && antes != null ? antes : email)
+			.filter(ContaPortal::isCadastroDeMentor)
+			.orElse(null);
+		if (conta == null) {
+			if (senha == null) {
+				throw new RegraNegocioException("Defina uma senha para o mentor entrar.").noCampo("senha");
+			}
+			var nova = new ContaPortal(email, nome, senhas.encode(senha), agora);
+			nova.nasceuNoCadastroDoMentor();
+			contas.save(nova);
+			return;
+		}
+		if (!conta.getEmail().equals(email)) {
+			conta.mudarEmail(email, agora);
+		}
+		if (senha != null) {
+			conta.trocarSenha(senhas.encode(senha), agora);
+		}
 	}
 
 	/**
@@ -402,6 +487,8 @@ public class PortalService {
 		CodigoPortal c = conferirCodigo(email, FinalidadeCodigo.EXCLUSAO, codigoDigitado, ip);
 		ContaPortal conta = contas.findByEmail(email)
 			.orElseThrow(() -> naoEntrou("Este código venceu ou já foi usado. Peça um novo."));
+		// Travada antes de listar o que é dela: uma mensagem que chega neste instante espera, e não fica de fora dos acertos.
+		contas.travarParaExcluir(conta.getId());
 		c.usar(clock.instant());
 		protecao.acertou(email);
 		var excluida = new ContaExcluida(conta.getId(), email, conta.getNome(), conta.getFoto());
@@ -435,10 +522,19 @@ public class PortalService {
 	}
 
 	private Entrada criarAcesso(ContaPortal conta, String aparelho, Instant agora, boolean peloApp) {
+		Pessoa pessoa = pessoaDe(conta, true);
+		if (semPapel(conta, pessoa)) {
+			throw RegraNegocioException.comStatus(HttpStatus.FORBIDDEN, MENTOR_DESATIVADO);
+		}
 		String token = tokenAleatorio();
 		acessos.save(new AcessoPortal(conta.getId(), hash(token), agora, peloApp ? LEMBRAR_NO_APP : LEMBRAR, aparelho, peloApp));
 		conta.acessou(agora);
-		return new Entrada(token, pessoaDe(conta, true));
+		return new Entrada(token, pessoa);
+	}
+
+	/** A conta que só existia para o mentor, depois que o acesso dele saiu: não entra mais. */
+	private static boolean semPapel(ContaPortal conta, Pessoa pessoa) {
+		return conta.isCadastroDeMentor() && !pessoa.mentor() && !pessoa.lider() && !pessoa.equipe();
 	}
 
 	// ------------------------------------------------------------------ sessão
@@ -449,10 +545,33 @@ public class PortalService {
 	 */
 	@Transactional
 	public Optional<Pessoa> pessoa(String token) {
+		Instant agora = clock.instant();
+		return valendo(token, agora).map(v -> {
+			boolean renovado = v.acesso().usar(agora, v.acesso().isPeloApp() ? LEMBRAR_NO_APP : LEMBRAR, RENOVAR_A_CADA);
+			if (renovado) {
+				v.conta().acessou(agora);
+			}
+			return pessoaDe(v.conta(), v.equipe(), renovado);
+		});
+	}
+
+	/**
+	 * A conta deste acesso, se ele ainda vale, sem contar como uso: a linha do tempo real aberta numa aba esquecida não estende o acesso
+	 * nem diz que a pessoa esteve aqui.
+	 */
+	@Transactional(readOnly = true)
+	public Optional<Long> contaDoAcesso(String token) {
+		return valendo(token, clock.instant()).map(v -> v.conta().getId());
+	}
+
+	/** Um acesso que ainda vale, a conta dele e se ela é da equipe do painel. */
+	private record Valendo(AcessoPortal acesso, ContaPortal conta, boolean equipe) {
+	}
+
+	private Optional<Valendo> valendo(String token, Instant agora) {
 		if (token == null || token.isBlank()) {
 			return Optional.empty();
 		}
-		Instant agora = clock.instant();
 		AcessoPortal acesso = acessos.findByTokenHash(hash(token)).filter(a -> a.valido(agora)).orElse(null);
 		if (acesso == null) {
 			return Optional.empty();
@@ -465,12 +584,11 @@ public class PortalService {
 		if (doPainel != null && doPainel.getCredenciaisEm().isAfter(acesso.getCriadoEm())) {
 			return Optional.empty();
 		}
-		boolean renovado = acesso.usar(agora, acesso.isPeloApp() ? LEMBRAR_NO_APP : LEMBRAR, RENOVAR_A_CADA);
-		if (renovado) {
-			conta.acessou(agora);
-		}
 		boolean equipe = doPainel != null && doPainel.isAtivo();
-		return Optional.of(pessoaDe(conta, equipe, renovado));
+		if (conta.isCadastroDeMentor() && semPapel(conta, pessoaDe(conta, equipe, false))) {
+			return Optional.empty();
+		}
+		return Optional.of(new Valendo(acesso, conta, equipe));
 	}
 
 	/** O acesso deste aparelho no app (o push vale enquanto ele valer); vazio se o token não é de um acesso do app. */
@@ -525,11 +643,11 @@ public class PortalService {
 	// ------------------------------------------------------------------ apoio
 
 	/**
-	 * Quem cria a conta com o código: o diagnóstico individual concluído. A equipe do painel não cria: entra com a senha
+	 * Quem cria a conta com o código: o diagnóstico individual concluído ou o mentor com acesso (V56). A equipe do painel não cria: entra com a senha
 	 * de lá. Estar na lista de gestores de uma empresa não abre conta desde 21/12/2026 (o Portal do Gestor saiu).
 	 */
 	private boolean temAcesso(String email) {
-		return diagnosticos.concluiuIndividualComEmail(email);
+		return diagnosticos.concluiuIndividualComEmail(email) || mentores.doEmail(email).isPresent();
 	}
 
 	/** Quem está ativo no painel (o e-mail já vem normalizado, como o do painel). */
@@ -584,7 +702,7 @@ public class PortalService {
 		}
 		// Líder: fez um diagnóstico com este e-mail ou criou a conta no app (o cadastro de lá não pede o diagnóstico).
 		return new Pessoa(conta.getId(), email, conta.getNome(), !feitos.isEmpty() || conta.isCadastroPeloApp(), equipe, faixa,
-				faixaTitulo, dimensaoFraca, dimensaoFracaCodigo, renovado, conta.getFoto());
+				faixaTitulo, dimensaoFraca, dimensaoFracaCodigo, renovado, conta.getFoto(), mentores.doEmail(email).orElse(null));
 	}
 
 	private static void validarSenha(String senha) {
@@ -616,7 +734,7 @@ public class PortalService {
 		return email == null ? "" : email.strip().toLowerCase(Locale.ROOT);
 	}
 
-	private static String tokenAleatorio() {
+	static String tokenAleatorio() {
 		byte[] bytes = new byte[32];
 		ALEATORIO.nextBytes(bytes);
 		return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);

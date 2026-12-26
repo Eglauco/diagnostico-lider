@@ -1,0 +1,50 @@
+/* As opções de um menu suspenso (vão no componente que as escreve). */
+.opcao-do-menu {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  gap: 11px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  color: var(--color-abeto);
+  font-size: 15px;
+  font-weight: 550;
+  line-height: 1.25;
+  text-align: left;
+}
+.opcao-do-menu:hover:not(:disabled) {
+  background: var(--color-nevoa-2);
+}
+.opcao-do-menu:focus-visible {
+  outline: 2px solid var(--color-abeto);
+  outline-offset: -2px;
+}
+.opcao-do-menu:disabled {
+  color: var(--color-abeto-2);
+  cursor: default;
+}
+.opcao-do-menu app-icone {
+  color: var(--color-abeto-2);
+}
+.opcao-do-menu small {
+  display: block;
+  margin-top: 1px;
+  color: var(--color-abeto-2);
+  font-size: 13px;
+  font-weight: 450;
+}
+.opcao-do-menu.perigo,
+.opcao-do-menu.perigo app-icone {
+  color: #a52b40;
+}
+.divisa {
+  height: 1px;
+  margin: 6px 8px;
+  background: var(--color-linha);
+}
+@media (pointer: coarse), (width < 56rem) {
+  .opcao-do-menu {
+    min-height: 48px;
+  }
+}

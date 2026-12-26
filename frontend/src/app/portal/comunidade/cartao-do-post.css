@@ -43,6 +43,19 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* O cargo encurta no celular; o tempo aparece sempre inteiro. */
+.com-tempo {
+  display: flex;
+  gap: 4px;
+}
+.cargo {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tempo {
+  flex: none;
+}
 .selo {
   padding: 2px 8px;
   border-radius: 999px;
@@ -91,7 +104,8 @@
   background: #2a2c31;
   box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
 }
-.menu-painel button {
+.menu-painel button,
+.menu-painel a {
   display: flex;
   align-items: center;
   gap: 10px;
@@ -104,8 +118,10 @@
   color: #fff;
   font: 500 15px/1.2 var(--pl-fonte);
   text-align: left;
+  text-decoration: none;
   cursor: pointer;
 }
+.menu-painel a:hover,
 .menu-painel button:hover {
   background: rgba(255, 255, 255, 0.08);
 }

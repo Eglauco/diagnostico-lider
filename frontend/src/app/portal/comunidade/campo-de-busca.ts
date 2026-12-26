@@ -19,11 +19,13 @@ import { ActivatedRoute, Params, Router } from '@angular/router';
 
 import { numero } from '../../compartilhado/formatos';
 import { MANTER_ROLAGEM } from '../../compartilhado/rolagem';
-import { normalizar } from '../catalogo';
+import { normalizar, rotaDoMentor } from '../catalogo';
+import { CatalogoDoPortal } from '../catalogo-do-portal';
 import { Icone } from '../icone';
 import { pertoDaPalavra } from '../texto-achado';
 import { ABRIR_ESCREVER_DE_FORA } from './abrir-escrever';
 import { AvatarDaComunidade } from './avatar-da-comunidade';
+import { SeloDoMentor } from './selo-do-mentor';
 import {
   BuscaNaComunidade,
   ConversaAchada,
@@ -69,7 +71,14 @@ let proximo = 0;
  */
 @Component({
   selector: 'app-campo-de-busca',
-  imports: [NgTemplateOutlet, Icone, AvatarDaComunidade, CapaDoConteudo, TextoMarcado],
+  imports: [
+    NgTemplateOutlet,
+    Icone,
+    AvatarDaComunidade,
+    SeloDoMentor,
+    CapaDoConteudo,
+    TextoMarcado,
+  ],
   templateUrl: './campo-de-busca.html',
   styleUrls: ['../jornada/jornada-base.css', './campo-de-busca.css'],
   host: {
@@ -89,6 +98,7 @@ export class CampoDeBusca implements OnInit {
   protected readonly busca = inject(BuscaNaComunidade);
   protected readonly estado = inject(ComunidadeDoPortal);
   private readonly router = inject(Router);
+  private readonly catalogo = inject(CatalogoDoPortal);
   private readonly location = inject(Location);
   private readonly documento = inject(DOCUMENT);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -144,7 +154,7 @@ export class CampoDeBusca implements OnInit {
       modo: 'resultados' as const,
       lideres: r.lideres
         .slice(0, NA_LISTA.lideres)
-        .map((l) => opcao<LiderAchado>(l, this.paraLider(l.membro.codigo))),
+        .map((l) => opcao<LiderAchado>(l, this.paraLider(l.membro.codigo, l.membro.mentor))),
       rodas: r.conteudos
         .slice(0, NA_LISTA.conteudos)
         .map((x) => opcao<RodaAchada>(x, this.paraRoda(x.conteudo.titulo.id))),
@@ -388,8 +398,12 @@ export class CampoDeBusca implements OnInit {
     });
   }
 
-  private paraLider(id: string): Destino {
-    return { rota: ['/portal-lider/comunidade/lider', id] };
+  /** O perfil do líder; o do mentor é a página dele, na parte da comunidade (sem saber que é um, a rota leva até ela). */
+  private paraLider(id: string, idDoMentor: string | null = null): Destino {
+    const mentor = idDoMentor ? this.catalogo.mentorPorId(idDoMentor) : null;
+    return mentor
+      ? { rota: rotaDoMentor(mentor), fragment: 'comunidade' }
+      : { rota: ['/portal-lider/comunidade/lider', id] };
   }
 
   private paraRoda(id: string): Destino {

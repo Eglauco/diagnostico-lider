@@ -262,7 +262,7 @@ class UsoDosLideresTest {
 
 	private static TituloDoPortal titulo(String id) {
 		return new TituloDoPortal(id, "trilhas", id, "", null, null, 2026, 1, List.of(), List.of(), List.of(), List.of(), 0, null,
-				List.of(), null, false, List.of(), null, null);
+				List.of(), null, false, List.of(), null, null, List.of());
 	}
 
 }

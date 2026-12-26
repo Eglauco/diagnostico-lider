@@ -18,12 +18,14 @@ import { RouterLink } from '@angular/router';
 import { numero } from '../../compartilhado/formatos';
 import { Icone } from '../icone';
 import { AvatarDaComunidade } from './avatar-da-comunidade';
+import { SeloDoMentor } from './selo-do-mentor';
 import { CampoDeResposta } from './campo-de-resposta';
 import { ComunidadeDoPortal } from './comunidade-do-portal';
 import { AlvoDaResposta, contar, quando, reacaoDo, TIPOS } from './dados-da-comunidade';
 import { DenunciaDialogo } from './denuncia-dialogo';
 import { ExcluirDialogo } from './excluir-dialogo';
 import { MotivoDaDenuncia } from './motivos-da-denuncia';
+import { ParaOPerfil } from './para-o-perfil';
 import { RespostasDaConversa } from './respostas-da-conversa';
 import { SobreOConteudo } from './sobre-o-conteudo';
 
@@ -40,9 +42,11 @@ import { SobreOConteudo } from './sobre-o-conteudo';
     RouterLink,
     Icone,
     AvatarDaComunidade,
+    SeloDoMentor,
     CampoDeResposta,
     DenunciaDialogo,
     ExcluirDialogo,
+    ParaOPerfil,
     RespostasDaConversa,
     SobreOConteudo,
   ],

@@ -1,0 +1,93 @@
+<div
+  #caixa
+  class="caixa"
+  role="log"
+  aria-live="off"
+  aria-label="Conversa com o Suporte"
+  tabindex="0"
+  (scroll)="rolou()"
+>
+  <div #conteudo class="conteudo">
+    @if (estado(); as e) {
+      <div class="comeco">
+        <p>
+          Atendimento <b>{{ e.protocolo }}</b>
+        </p>
+        @if (e.assunto) {
+          <p class="assunto">{{ e.assunto }}</p>
+        }
+        @if (foiJunto(); as junto) {
+          <p>Foi junto: {{ junto }}</p>
+        }
+      </div>
+    }
+    @if (a().lido() || a().saindo().length) {
+      @for (d of dias(); track d.chave) {
+        <section [attr.aria-label]="d.rotulo">
+          <h3 class="dia">
+            <span>{{ d.rotulo }}</span>
+          </h3>
+          @for (l of d.linhas; track l.chave) {
+            @if (l.marco) {
+              <p class="marco">
+                <span>{{ l.marco }}</span>
+              </p>
+            }
+            <app-bolha-do-suporte
+              [mensagem]="l.m"
+              [saindo]="l.s"
+              [primeira]="l.primeira"
+              [ultima]="l.ultima"
+              [nova]="l.nova"
+              [marca]="l.marca"
+              [attr.data-seq]="l.m?.seq ?? null"
+              (verImagem)="verImagem.emit($event)"
+              (deNovo)="suporte.tentarDeNovo(a())"
+              (descartar)="suporte.descartar(a(), $event)"
+            />
+          }
+        </section>
+      }
+      @if (digitando()) {
+        <div class="escrevendo" aria-hidden="true">
+          <app-rosto-da-equipe
+            [nome]="estado()?.atendente?.nome ?? null"
+            [foto]="estado()?.atendente?.foto ?? null"
+            [tamanho]="32"
+          />
+          <span><i></i><i></i><i></i></span>
+        </div>
+      }
+      @if (estado(); as e) {
+        @if (espera(); as fase) {
+          <div class="espera" [class.vai]="fase === 'indo'">
+            <div>
+              <app-espera-na-fila data-parar [estado]="e" [chegou]="fase !== 'fila'" />
+            </div>
+          </div>
+        }
+        @if (faltaResponder()) {
+          <app-falta-responder data-parar [attr.data-seq]="noCartao()?.ate ?? null" [a]="a()" />
+        }
+        @if (e.situacao === 'encerrado' && e.avaliacao?.pode) {
+          <app-avaliacao-do-atendimento data-parar [a]="a()" [podeContinuar]="podeContinuar()" />
+        }
+      }
+    } @else {
+      <div class="esboco" aria-hidden="true">
+        <i></i><i class="menor"></i><i class="d"></i><i></i><i class="d menor"></i>
+      </div>
+    }
+  </div>
+</div>
+
+@if (longe()) {
+  <button type="button" class="descer" [class.com-numero]="novas()" (click)="irAoFim($event)">
+    @if (novas()) {
+      {{ novasMensagens(novas()) }}
+    } @else {
+      <span class="sr-only">Ir para o fim da conversa</span>
+    }
+    <app-icone nome="seta-baixo" [tamanho]="20" [espessura]="2" />
+  </button>
+}

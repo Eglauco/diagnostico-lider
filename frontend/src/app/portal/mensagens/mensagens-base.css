@@ -1,0 +1,221 @@
+/* As peças que as telas das Mensagens dividem: botões, o número, o tema, o cadeado e o topo de cada tela de dentro.
+   Sem :host: entra em qualquer componente. No celular, todo alvo de toque tem 48 px. */
+.m-botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 999px;
+  font: 600 16px/1.15 var(--pl-fonte);
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 150ms,
+    transform 150ms;
+}
+.m-botao:active {
+  transform: scale(0.98);
+}
+.m-claro {
+  background: #fff;
+  color: #0b0b0c;
+}
+.m-claro:hover {
+  background: rgba(255, 255, 255, 0.86);
+}
+.m-verde {
+  background: var(--pl-destaque);
+  color: var(--pl-sobre-destaque);
+}
+.m-verde:hover {
+  background: #4bdb82;
+}
+.m-cinza {
+  background: rgba(128, 130, 138, 0.32);
+  color: #fff;
+}
+.m-cinza:hover {
+  background: rgba(128, 130, 138, 0.46);
+}
+.m-suave {
+  background: rgba(47, 203, 107, 0.16);
+  color: #8fe9b2;
+}
+.m-suave:hover {
+  background: rgba(47, 203, 107, 0.26);
+}
+.m-botao[aria-disabled='true'],
+.m-botao:disabled {
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.56);
+  cursor: default;
+  transform: none;
+}
+
+.m-icone {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: rgba(255, 255, 255, 0.86);
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 150ms;
+}
+.m-icone:hover,
+.m-icone[aria-expanded='true'] {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+@media (max-width: 839px), (pointer: coarse) {
+  .m-icone {
+    width: 48px;
+    height: 48px;
+  }
+}
+
+.m-texto {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 48px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: #7fe3a7;
+  font: 600 15px/1.2 var(--pl-fonte);
+  text-decoration: none;
+  cursor: pointer;
+}
+.m-texto:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.m-perigo {
+  color: #ff9aa4;
+}
+
+.m-numero {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--pl-destaque);
+  color: var(--pl-sobre-destaque);
+  font: 800 12px/1 var(--pl-fonte);
+}
+
+/* A frase com o cadeado (quem vê, o que acontece se recusar). */
+.m-nota {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 14px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.m-nota app-icone {
+  margin-top: 1px;
+}
+
+/* O que não deu certo. */
+.m-falha {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(255, 107, 107, 0.12);
+  color: #ffd2d2;
+  font-size: 14.5px;
+  line-height: 1.4;
+}
+/* No pé de uma janela, em cima do botão: à vista mesmo com o conteúdo rolado. */
+.m-falha[pe],
+[pe] > .m-falha {
+  margin: 0 0 12px;
+}
+.m-falha app-icone {
+  flex: none;
+  margin-top: 1px;
+  color: #ff8a8a;
+}
+
+/* O topo de cada tela de dentro (Nova mensagem, Pedidos, Ajustes): a volta, no celular, e o título. */
+.m-topo {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  min-height: 72px;
+  padding: 0 14px 0 22px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+}
+.m-topo h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font: 700 19px/1.25 var(--pl-fonte-titulo);
+  letter-spacing: -0.01em;
+}
+.m-volta {
+  display: none;
+}
+@media (max-width: 839px) {
+  .m-topo {
+    min-height: 64px;
+    padding: 0 8px 0 4px;
+    padding-top: env(safe-area-inset-top);
+  }
+  .m-volta {
+    display: grid;
+  }
+}
+
+.m-girando {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border: 2.5px solid rgba(255, 255, 255, 0.22);
+  border-top-color: var(--pl-destaque);
+  border-radius: 50%;
+  animation: m-girar 800ms linear infinite;
+}
+@keyframes m-girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}

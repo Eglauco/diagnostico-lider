@@ -24,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import br.com.diagnosticolider.conteudos.ConteudoDtos.AlternativaDoPortal;
 import br.com.diagnosticolider.conteudos.ConteudoDtos.AulaDoPortal;
+import br.com.diagnosticolider.conteudos.ConteudoDtos.ClipeDoPortal;
 import br.com.diagnosticolider.conteudos.ConteudoDtos.CatalogoDoPortal;
 import br.com.diagnosticolider.conteudos.ConteudoDtos.CategoriaDoPortal;
 import br.com.diagnosticolider.conteudos.ConteudoDtos.ColecaoDoPortal;
@@ -217,10 +218,14 @@ public class CatalogoService {
 	public Map<String, ConteudoNoMapa> mapa() {
 		Map<String, ConteudoNoMapa> mapa = new HashMap<>();
 		for (Conteudo c : conteudos.findAll()) {
-			List<AulaNoMapa> aulas = c.aulas().stream().map(a -> new AulaNoMapa("a" + a.getId(), a.getNome())).toList();
-			mapa.put(c.getSlug(), new ConteudoNoMapa(c.getNome(), c.getCategoria().getNome(), aulas));
+			mapa.put(c.getSlug(), noMapa(c));
 		}
 		return mapa;
+	}
+
+	private static ConteudoNoMapa noMapa(Conteudo c) {
+		return new ConteudoNoMapa(c.getNome(), c.getCategoria().getNome(),
+				c.aulas().stream().map(a -> new AulaNoMapa("a" + a.getId(), a.getNome())).toList());
 	}
 
 	/** Um conteúdo achado pela busca do Escrever: o endereço, o nome e a categoria (o nome de um item, "Trilha"). */
@@ -283,6 +288,17 @@ public class CatalogoService {
 		return conteudos.findBySlug(slug.strip())
 			.filter(c -> c.getEstado() == Conteudo.Estado.PUBLICADO && !c.aulas().isEmpty())
 			.map(c -> new ConteudoAchado(c.getSlug(), c.getNome(), c.getCategoria().getNome()));
+	}
+
+	/** Os conteúdos pelo endereço que estão no ar e têm aulas (a mesma regra), com as aulas. Os outros ficam de fora. */
+	@Transactional(readOnly = true)
+	public Map<String, ConteudoNoMapa> citaveis(Collection<String> slugs) {
+		Map<String, ConteudoNoMapa> mapa = new HashMap<>();
+		conteudos.findBySlugIn(slugs)
+			.stream()
+			.filter(c -> c.getEstado() == Conteudo.Estado.PUBLICADO && !c.aulas().isEmpty())
+			.forEach(c -> mapa.put(c.getSlug(), noMapa(c)));
+		return mapa;
 	}
 
 	/**
@@ -513,7 +529,18 @@ public class CatalogoService {
 				c.getAno(), c.getNivel(), c.getTemas(), c.getClima(), c.getMentores().stream().map(Mentor::getNome).toList(), c.getFaixas(),
 				c.getPopularidade(), minutos, modulos, selo, c.isOriginal(), c.getPremios(),
 				emBreve && c.getEstreia() != null ? ESTREIA.format(c.getEstreia()) : null,
-				emBreve ? null : c.getPublicadoEm());
+				emBreve ? null : c.getPublicadoEm(), c.getClipes().stream().map(k -> clipe(k, imagens)).toList());
+	}
+
+	/** Os que ainda vão estrear também têm clipes: são o anúncio deles, como o trailer. */
+	private ClipeDoPortal clipe(Clipe k, Map<String, ImagemDoPortal> imagens) {
+		String miniatura = null;
+		ConteudoDtos.Imagem imagem = arquivos.clipe(k.getMiniatura());
+		if (imagem != null) {
+			miniatura = "arquivo:clipe-" + k.getMiniatura();
+			imagens.put(miniatura, new ImagemDoPortal(miniatura, imagem.urls(), imagem.largura(), imagem.altura(), imagem.focoX(), imagem.focoY()));
+		}
+		return new ClipeDoPortal("c" + k.getId(), new VideoDoPortal(k.getVimeoId(), k.getVimeoHash()), k.getSegundos(), k.getFrase(), miniatura);
 	}
 
 	/** miniatura: a chave da imagem do vídeo na S3 ("arquivo:miniatura-…", nos endereços de imagens), ou nula. */

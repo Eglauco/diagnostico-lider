@@ -11,6 +11,8 @@
   --pl-fonte-titulo: var(--font-display);
   --pa-margem-direita: max(16px, env(safe-area-inset-right));
   --pa-margem-esquerda: max(16px, env(safe-area-inset-left));
+  /* A altura de .pa-topo: a barra do Suporte vem logo abaixo. */
+  --pl-topo: 78px;
 
   display: flex;
   flex-direction: column;
@@ -98,7 +100,7 @@
   width: 100%;
   max-width: calc(720px + var(--pa-margem-direita) + var(--pa-margem-esquerda));
   margin: 0 auto;
-  padding: 26px var(--pa-margem-direita) 0 var(--pa-margem-esquerda);
+  padding: calc(26px + var(--pl-no-alto, 0px)) var(--pa-margem-direita) 0 var(--pa-margem-esquerda);
 }
 /* No celular, a pergunta ocupa a altura toda: com pouco texto, o botão desce até o pé da tela. */
 .pa-form {
@@ -205,7 +207,7 @@
 /* No computador, o botão sai da barra fixa e vem logo depois da pergunta (no celular, fica no pé, perto do polegar). */
 @media (min-width: 800px) {
   .pa-corpo {
-    padding-top: 48px;
+    padding-top: calc(48px + var(--pl-no-alto, 0px));
   }
   .pa-acoes {
     position: static;

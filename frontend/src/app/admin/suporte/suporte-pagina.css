@@ -1,0 +1,140 @@
+main {
+  padding-bottom: 6rem;
+}
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 22px;
+  padding: 14px 0 12px;
+}
+h1 {
+  font: 700 30px/1 var(--font-display);
+  font-stretch: 84%;
+  letter-spacing: -0.02em;
+}
+nav {
+  position: relative;
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+nav a {
+  position: relative;
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 15px;
+  border-radius: 999px;
+  color: var(--color-abeto-2);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    background-color 160ms,
+    color 160ms;
+}
+nav a::before {
+  content: '';
+  position: absolute;
+  inset: -4px 0;
+}
+nav a:hover {
+  color: var(--color-abeto);
+}
+nav a[aria-current] {
+  background: var(--color-abeto);
+  color: #fff;
+}
+nav a:focus-visible {
+  outline: 2px solid var(--color-abeto);
+  outline-offset: -2px;
+}
+nav a[aria-current]:focus-visible {
+  outline-color: #fff;
+  outline-offset: -4px;
+}
+.numero {
+  display: inline-grid;
+  min-width: 21px;
+  height: 21px;
+  place-items: center;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--color-abeto);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+nav a[aria-current] .numero {
+  background: #fff;
+  color: var(--color-abeto);
+}
+.sem-linha {
+  margin-bottom: 10px;
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: var(--color-plato-suave);
+  color: #5c3b00;
+  font-size: 14.5px;
+}
+[hidden] {
+  display: none !important;
+}
+
+/* A mesa ocupa a altura que sobra: só as colunas rolam. */
+@media (width >= 51.25rem) {
+  h1 {
+    order: 0;
+  }
+  nav {
+    order: 1;
+  }
+  app-estado-de-quem-atende {
+    order: 2;
+    margin-left: auto;
+  }
+  main.de-altura-cheia {
+    display: flex;
+    height: calc(100dvh - 4rem - 1px);
+    min-height: 30rem;
+    flex-direction: column;
+    padding-bottom: 16px;
+  }
+}
+/* Tudo numa linha só: se faltar largura, é a frase do horário que quebra, ao lado do botão. */
+@media (width >= 60rem) {
+  header {
+    flex-wrap: nowrap;
+  }
+  nav {
+    flex: none;
+  }
+}
+@media (width < 51.25rem) {
+  header {
+    justify-content: space-between;
+    padding-top: 16px;
+  }
+  nav {
+    width: calc(100% + 32px);
+    margin: 0 -16px;
+    padding: 0 12px;
+  }
+  nav a {
+    min-height: 44px;
+    padding: 0 14px;
+  }
+}
+@media (width < 25rem) {
+  nav {
+    gap: 0;
+  }
+  nav a {
+    padding: 0 11px;
+    font-size: 14.5px;
+  }
+}

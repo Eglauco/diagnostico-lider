@@ -12,6 +12,8 @@ import java.util.Set;
 
 import org.springframework.stereotype.Repository;
 
+import br.com.diagnosticolider.conteudos.MentoresDoCatalogo;
+import br.com.diagnosticolider.conteudos.MentoresDoCatalogo.MentorPublico;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import jakarta.persistence.Query;
@@ -30,8 +32,16 @@ import jakarta.persistence.Query;
 @Repository
 class ConsultasDaComunidade {
 
-	/** Um líder com o que a comunidade mostra dele (o nome e a foto vêm da conta do portal). */
-	record Cartao(Long contaId, String codigo, String nome, String linha, String momento, String foto) {
+	/**
+	 * Um líder com o que a comunidade mostra dele (o nome e a foto vêm da conta do portal). mentor: o cadastro dele, se é
+	 * um mentor com acesso (o nome já é o do cadastro).
+	 */
+	record Cartao(Long contaId, String codigo, String nome, String linha, String momento, String foto, MentorPublico mentor) {
+
+		Cartao(Long contaId, String codigo, String nome, String linha, String momento, String foto) {
+			this(contaId, codigo, nome, linha, momento, foto, null);
+		}
+
 	}
 
 	/** Os filtros do mural: filtro ("minhas", "respostas"...), o conteúdo e a aba "sem resposta". */
@@ -50,6 +60,12 @@ class ConsultasDaComunidade {
 
 	@PersistenceContext
 	private EntityManager em;
+
+	private final MentoresDoCatalogo mentores;
+
+	ConsultasDaComunidade(MentoresDoCatalogo mentores) {
+		this.mentores = mentores;
+	}
 
 	// ------------------------------------------------------------------ membros
 
@@ -85,6 +101,26 @@ class ConsultasDaComunidade {
 	}
 
 	/**
+	 * Destas contas, as que o leitor vê na comunidade: o perfil à vista de todos, sem denúncia dele e sem bloqueio entre os
+	 * dois.
+	 */
+	Set<Long> quemVe(Collection<Long> contas, Long leitor) {
+		if (contas.isEmpty()) {
+			return Set.of();
+		}
+		Sql sql = new Sql("select m.conta_id from comunidade_membro m where m.conta_id in (:contas)").com("contas", contas);
+		membroVisivel(sql, "m", leitor);
+		return ids(sql);
+	}
+
+	/** O leitor vê este post no mural. */
+	boolean vePost(long post, Long leitor) {
+		Sql sql = new Sql("select count(*) from comunidade_post p where p.id = :post").com("post", post);
+		postVisivel(sql, "p", leitor);
+		return numero(sql) > 0;
+	}
+
+	/**
 	 * Alguns líderes da comunidade ao acaso (os que aceitaram os combinados e que o leitor vê), sem o próprio leitor.
 	 */
 	List<Cartao> aoAcaso(String comunidade, Long leitor, int quantos) {
@@ -93,22 +129,24 @@ class ConsultasDaComunidade {
 			.com("sem", leitor);
 		membroVisivel(sql, "m", leitor);
 		sql.mais("order by random() limit :quantos").com("quantos", quantos);
-		return lista(sql).stream().map(ConsultasDaComunidade::cartao).toList();
+		return lista(sql).stream().map(this::cartao).toList();
 	}
 
-	/** Quantos líderes estão na comunidade (os que aceitaram os combinados, com a conta ativa). */
+	/** Quantos líderes estão na comunidade (os que aceitaram os combinados, com a conta ativa), sem os mentores. */
 	long lideres(String comunidade) {
 		return numero(new Sql("""
 				select count(*) from comunidade_membro m join portal_conta c on c.id = m.conta_id
 				where m.comunidade = :comunidade and m.aceitou_regras_em is not null and c.ativa
+				  and not exists (select 1 from mentor_acesso ma where ma.email = c.email and ma.ativo)
 				""").com("comunidade", comunidade));
 	}
 
-	/** Quantos líderes da comunidade escreveram ou reagiram desde a data. */
+	/** Quantos líderes da comunidade (sem os mentores) escreveram ou reagiram desde a data. */
 	long ativos(String comunidade, Instant desde) {
 		return numero(new Sql("""
 				select count(*) from comunidade_membro m join portal_conta c on c.id = m.conta_id
 				where m.comunidade = :comunidade and m.aceitou_regras_em is not null and c.ativa
+				  and not exists (select 1 from mentor_acesso ma where ma.email = c.email and ma.ativo)
 				  and (exists (select 1 from comunidade_post p
 				               where p.autor_id = m.conta_id and p.comunidade = :comunidade and p.criado_em >= :desde)
 				    or exists (select 1 from comunidade_resposta r join comunidade_post p on p.id = r.post_id
@@ -490,12 +528,23 @@ class ConsultasDaComunidade {
 
 	/** Os líderes da comunidade (que o leitor vê) com todas as palavras no nome, na linha ou nos temas, por nome. */
 	List<Cartao> buscarMembros(String comunidade, Long leitor, List<String> termos, int quantos) {
+		return buscarMembros(comunidade, leitor, termos, null, quantos);
+	}
+
+	/** O mesmo, só entre estas contas (nulo: entre todas). */
+	List<Cartao> buscarMembros(String comunidade, Long leitor, List<String> termos, Collection<Long> entre, int quantos) {
+		if (entre != null && entre.isEmpty()) {
+			return List.of();
+		}
 		Sql sql = new Sql(CARTAO + " where m.comunidade = :comunidade and m.aceitou_regras_em is not null and c.ativa").com("comunidade",
 				comunidade);
+		if (entre != null) {
+			sql.e("m.conta_id in (:entre)").com("entre", entre);
+		}
 		membroVisivel(sql, "m", leitor);
 		comTodas(sql, "m.busca", termos);
 		sql.mais("order by c.nome, m.conta_id limit :quantos").com("quantos", quantos);
-		return lista(sql).stream().map(ConsultasDaComunidade::cartao).toList();
+		return lista(sql).stream().map(this::cartao).toList();
 	}
 
 	long contarMembros(String comunidade, Long leitor, List<String> termos) {
@@ -678,19 +727,20 @@ class ConsultasDaComunidade {
 	/** Quem a conta bloqueou nesta comunidade, o mais recente primeiro. */
 	List<Bloqueado> bloqueadosPor(String comunidade, Long conta) {
 		Sql sql = new Sql("""
-				select m.conta_id, m.codigo, c.nome, m.linha, m.momento, c.foto, bl.criado_em
+				select m.conta_id, m.codigo, c.nome, m.linha, m.momento, c.foto, ma.mentor_id, bl.criado_em
 				from comunidade_bloqueio bl
 				join comunidade_membro m on m.conta_id = bl.bloqueado_id and m.comunidade = :comunidade
 				join portal_conta c on c.id = m.conta_id
+				left join mentor_acesso ma on ma.email = c.email and ma.ativo
 				where bl.conta_id = :conta
 				order by bl.criado_em desc""").com("conta", conta).com("comunidade", comunidade);
 		List<Bloqueado> lista = new ArrayList<>();
 		for (Object[] r : lista(sql)) {
-			Instant desde = switch (r[6]) {
+			Instant desde = switch (r[7]) {
 				case Instant i -> i;
 				case java.time.OffsetDateTime o -> o.toInstant();
 				case java.sql.Timestamp t -> t.toInstant();
-				default -> throw new IllegalStateException("Data inesperada: " + r[6]);
+				default -> throw new IllegalStateException("Data inesperada: " + r[7]);
 			};
 			lista.add(new Bloqueado(cartao(r), desde));
 		}
@@ -700,11 +750,15 @@ class ConsultasDaComunidade {
 	// ------------------------------------------------------------------ apoio
 
 	private static final String CARTAO = """
-			select m.conta_id, m.codigo, c.nome, m.linha, m.momento, c.foto
-			from comunidade_membro m join portal_conta c on c.id = m.conta_id""";
+			select m.conta_id, m.codigo, c.nome, m.linha, m.momento, c.foto, ma.mentor_id
+			from comunidade_membro m join portal_conta c on c.id = m.conta_id
+			left join mentor_acesso ma on ma.email = c.email and ma.ativo""";
 
-	private static Cartao cartao(Object[] r) {
-		return new Cartao(((Number) r[0]).longValue(), (String) r[1], (String) r[2], (String) r[3], (String) r[4], (String) r[5]);
+	/** r[6]: o cadastro do mentor (nulo para os outros). São poucos: cada um é lido uma vez por transação. */
+	private Cartao cartao(Object[] r) {
+		MentorPublico mentor = r[6] == null ? null : mentores.porId(((Number) r[6]).longValue()).orElse(null);
+		return new Cartao(((Number) r[0]).longValue(), (String) r[1], mentor == null ? (String) r[2] : mentor.nome(), (String) r[3],
+				(String) r[4], (String) r[5], mentor);
 	}
 
 	@SuppressWarnings("unchecked")

@@ -19,7 +19,11 @@ import {
   DenunciaNoPainel,
   naComunidade,
   NOMES_DO_DENUNCIADO,
+  PAUSAS,
+  porQuantoTempo,
+  PrazoDaPausa,
 } from './dados-do-painel-da-comunidade';
+import { MensagensDenunciadas } from './mensagens-denunciadas';
 import { PainelDaComunidade } from './painel-da-comunidade';
 import { RelogioDoPrazo } from './relogio-do-prazo';
 
@@ -31,10 +35,13 @@ const LIMITE_DA_NOTA = 500;
  * comunidade, o trecho e as notas de quem denunciou. "Manter" e "Remover" pedem a confirmação no próprio cartão, com o
  * que acontece e uma nota opcional para o registro; a decisão vai ao servidor e não tem "Desfazer". Nas decididas, o
  * cartão só mostra o que foi decidido.
+ *
+ * Nas mensagens entre líderes, o texto fica fechado (cada abertura é registrada) e remover quer dizer pausar: a equipe
+ * escolhe por quanto tempo a pessoa fica sem trocar mensagens.
  */
 @Component({
   selector: 'app-cartao-de-denuncia',
-  imports: [Icone, RelogioDoPrazo],
+  imports: [Icone, MensagensDenunciadas, RelogioDoPrazo],
   styleUrls: ['../conteudos/conteudos.css', './comunidade.css', './denuncias.css'],
   host: { class: 'block' },
   template: `
@@ -48,20 +55,22 @@ const LIMITE_DA_NOTA = 500;
         />
       } @else {
         <p class="detalhes">
-          <span class="estado" [attr.data-tom]="removidaNaTela() ? 'oculto' : 'mural'">
-            <app-icone [nome]="removidaNaTela() ? 'olho-fechado' : 'olho'" [tamanho]="15" />
-            {{
-              removidaNaTela()
-                ? g('Removido', 'Removida')
-                : restaurada()
-                  ? g('Restaurado na revisão', 'Restaurada na revisão')
-                  : g('Mantido', 'Mantida')
-            }}
+          <span
+            class="estado"
+            [attr.data-tom]="removidaNaTela() && !d.liberadaEm ? 'oculto' : 'mural'"
+          >
+            <app-icone [nome]="iconeDaDecisao()" [tamanho]="15" /> {{ decisaoNaTela() }}
           </span>
           @if (d.decididaEm) {
             <span
               >Decidida {{ quando(d.decididaEm)
               }}{{ d.decididaPor ? ' por ' + d.decididaPor : '' }}</span
+            >
+          }
+          @if (d.liberadaEm && !restaurada()) {
+            <span
+              >Liberada {{ quando(d.liberadaEm)
+              }}{{ d.liberadaPor ? ' por ' + d.liberadaPor : '' }}</span
             >
           }
         </p>
@@ -73,12 +82,11 @@ const LIMITE_DA_NOTA = 500;
       <p class="detalhes mt-2.5">
         @if (aberta() && !feita()) {
           <span class="estado" [attr.data-tom]="d.ocultoNaHora ? 'oculto' : 'visivel'">
-            <app-icone [nome]="d.ocultoNaHora ? 'olho-fechado' : 'olho'" [tamanho]="15" />
-            {{
-              d.ocultoNaHora
-                ? g('Escondido de todos até a decisão', 'Escondida de todos até a decisão')
-                : 'Visível até a decisão'
-            }}
+            <app-icone
+              [nome]="dasMensagens() ? 'conversa' : d.ocultoNaHora ? 'olho-fechado' : 'olho'"
+              [tamanho]="15"
+            />
+            {{ enquantoNaoDecide() }}
           </span>
         }
         <span>{{
@@ -86,10 +94,19 @@ const LIMITE_DA_NOTA = 500;
         }}</span>
       </p>
 
-      <figure class="trecho">
-        <figcaption>{{ legenda() }}</figcaption>
-        <blockquote>{{ d.trecho }}</blockquote>
-      </figure>
+      @if (dasMensagens()) {
+        <app-mensagens-denunciadas
+          [denuncia]="d.id"
+          [quantas]="d.mensagens ?? 0"
+          [nome]="d.autor.nome"
+          [saiu]="saiu()"
+        />
+      } @else {
+        <figure class="trecho">
+          <figcaption>{{ legenda() }}</figcaption>
+          <blockquote>{{ d.trecho }}</blockquote>
+        </figure>
+      }
 
       @if (d.notas.length) {
         <div class="notas">
@@ -135,13 +152,37 @@ const LIMITE_DA_NOTA = 500;
             (keydown.escape)="cancelar()"
           >
             <p [id]="'pergunta-' + d.id" class="text-[16.5px] leading-snug font-bold">
-              {{
-                acao === 'remover'
-                  ? 'Remover ' + oQue().toLowerCase() + '?'
-                  : 'Manter ' + oQue().toLowerCase() + '?'
-              }}
+              {{ nomeDaAcao(acao) }}?
             </p>
             <p class="mt-1.5 text-[15px] leading-snug">{{ consequencia(acao) }}</p>
+
+            @if (acao === 'remover' && escolhePausa()) {
+              <fieldset
+                class="pausas"
+                [attr.aria-describedby]="faltaPausa() ? 'pausa-erro-' + d.id : null"
+              >
+                <legend class="campo-nota">Por quanto tempo?</legend>
+                @for (p of pausas; track p.id) {
+                  <label>
+                    <input
+                      type="radio"
+                      [name]="'pausa-' + d.id"
+                      [value]="p.id"
+                      [checked]="pausa() === p.id"
+                      (change)="escolherPausa(p.id)"
+                    />
+                    <span
+                      ><strong>{{ p.nome }}</strong> <small>{{ p.explica }}</small></span
+                    >
+                  </label>
+                }
+              </fieldset>
+              @if (faltaPausa()) {
+                <p [id]="'pausa-erro-' + d.id" class="erro-campo" role="alert">
+                  <app-icone nome="alerta" [tamanho]="16" /> Escolha por quanto tempo.
+                </p>
+              }
+            }
 
             <label class="campo-nota" [for]="'nota-' + d.id">
               Nota da decisão <span class="font-normal text-abeto-2">(opcional)</span>
@@ -173,13 +214,7 @@ const LIMITE_DA_NOTA = 500;
                 [attr.aria-busy]="enviando() || null"
                 (click)="confirmar(acao)"
               >
-                {{
-                  enviando()
-                    ? 'Registrando…'
-                    : acao === 'remover'
-                      ? 'Remover ' + oQue().toLowerCase()
-                      : 'Manter ' + oQue().toLowerCase()
-                }}
+                {{ enviando() ? 'Registrando…' : nomeDaAcao(acao) }}
               </button>
               <button type="button" class="botao-secundario" (click)="cancelar()">Cancelar</button>
             </div>
@@ -192,7 +227,7 @@ const LIMITE_DA_NOTA = 500;
               [id]="'acao-' + d.id + '-manter'"
               (click)="pedir('manter')"
             >
-              Manter
+              {{ dasMensagens() ? 'Manter as mensagens' : 'Manter' }}
             </button>
             <button
               type="button"
@@ -200,7 +235,13 @@ const LIMITE_DA_NOTA = 500;
               [id]="'acao-' + d.id + '-remover'"
               (click)="pedir('remover')"
             >
-              Remover
+              {{
+                !dasMensagens()
+                  ? 'Remover'
+                  : saiu()
+                    ? 'Remover as mensagens'
+                    : 'Pausar as mensagens'
+              }}
             </button>
           </div>
         }
@@ -221,8 +262,13 @@ export class CartaoDeDenuncia {
   protected readonly quando = quando;
   protected readonly limite = LIMITE_DA_NOTA;
 
+  protected readonly pausas = PAUSAS;
+
   protected readonly confirmando = signal<DecisaoDaDenuncia | null>(null);
   protected readonly textoDaNota = signal('');
+  /** Só nas mensagens: por quanto tempo a pessoa fica sem trocar mensagens. Nada vem escolhido. */
+  protected readonly pausa = signal<PrazoDaPausa | null>(null);
+  protected readonly faltaPausa = signal(false);
   protected readonly enviando = signal(false);
   protected readonly falha = signal<string | null>(null);
   /** A decisão registrada agora (o cartão fica com a confirmação até a lista ser lida de novo). */
@@ -237,6 +283,44 @@ export class CartaoDeDenuncia {
   );
   /** Removida e desfeita pela contestação de quem escreveu. */
   protected readonly restaurada = computed(() => this.situacao() === 'restaurado');
+  protected readonly dasMensagens = computed(() => this.denuncia().tipo === 'mensagens');
+  /** A conta denunciada foi excluída (só nas mensagens: as outras denúncias saem com a conta). */
+  protected readonly saiu = computed(() => this.dasMensagens() && !this.denuncia().autor.codigo);
+  protected readonly escolhePausa = computed(() => this.dasMensagens() && !this.saiu());
+
+  protected readonly decisaoNaTela = computed(() => {
+    const removida = this.removidaNaTela();
+    if (!this.dasMensagens()) {
+      if (removida) return this.g('Removido', 'Removida');
+      return this.restaurada()
+        ? this.g('Restaurado na revisão', 'Restaurada na revisão')
+        : this.g('Mantido', 'Mantida');
+    }
+    if (this.restaurada()) return 'Pausa desfeita na revisão';
+    if (this.denuncia().liberadaEm) return 'Pausa encerrada';
+    if (!removida) return 'Mantidas';
+    if (this.saiu()) return 'Removidas';
+    return `Pausadas ${porQuantoTempo(this.feita() ? this.pausa() : this.denuncia().pausa)}`;
+  });
+  protected readonly iconeDaDecisao = computed(() => {
+    if (this.dasMensagens()) {
+      return this.removidaNaTela() && !this.denuncia().liberadaEm ? 'pausa' : 'conversa';
+    }
+    return this.removidaNaTela() ? 'olho-fechado' : 'olho';
+  });
+  /** O que acontece com o alvo até a equipe decidir. */
+  protected readonly enquantoNaoDecide = computed(() => {
+    const naHora = this.denuncia().ocultoNaHora;
+    if (this.dasMensagens()) {
+      if (this.saiu()) return 'A conta foi excluída';
+      return naHora
+        ? 'Não começa conversas novas até a decisão'
+        : 'Continua conversando até a decisão';
+    }
+    return naHora
+      ? this.g('Escondido de todos até a decisão', 'Escondida de todos até a decisão')
+      : 'Visível até a decisão';
+  });
   protected readonly nomeDoMotivo = computed(
     () => this.denuncia().motivoNome || motivoDe(this.denuncia().motivo)?.rotulo || 'Outro motivo',
   );
@@ -261,9 +345,30 @@ export class CartaoDeDenuncia {
     return this.tipo().feminino ? feminino : masculino;
   }
 
+  /** "Remover o post", "Manter as mensagens", "Pausar as mensagens de Marcos". */
+  protected nomeDaAcao(acao: DecisaoDaDenuncia): string {
+    if (this.dasMensagens()) {
+      if (acao === 'manter') return 'Manter as mensagens';
+      return this.saiu() ? 'Remover as mensagens' : `Pausar as mensagens de ${this.primeiroNome()}`;
+    }
+    return `${acao === 'remover' ? 'Remover' : 'Manter'} ${this.oQue().toLowerCase()}`;
+  }
+
   protected consequencia(acao: DecisaoDaDenuncia): string {
     const d = this.denuncia();
     const onde = naComunidade(d.comunidade);
+    if (this.dasMensagens()) {
+      const nome = this.primeiroNome();
+      if (acao === 'manter') {
+        return d.ocultoNaHora && !this.saiu()
+          ? `${nome} volta a poder começar conversas novas. As mensagens ficam como estão.`
+          : 'As mensagens ficam como estão, e ninguém recebe aviso.';
+      }
+      if (this.saiu()) {
+        return 'As mensagens denunciadas somem também para quem as recebeu. A conta já foi excluída, então não há o que pausar.';
+      }
+      return `As mensagens denunciadas somem para os dois lados. ${nome} continua lendo as conversas, mas não escreve para ninguém até a pausa acabar. Recebe um aviso no sino, com o motivo, e pode contestar em até 24 horas.`;
+    }
     if (acao === 'manter') {
       return d.ocultoNaHora
         ? `${this.oQue()} volta a aparecer para todos ${onde}.`
@@ -276,14 +381,26 @@ export class CartaoDeDenuncia {
   }
 
   protected resumoDaDecisao(decisao: DecisaoDaDenuncia): string {
+    if (this.dasMensagens()) {
+      if (decisao === 'manter') return 'As mensagens ficaram como estavam.';
+      return this.saiu()
+        ? 'Mensagens removidas.'
+        : `Mensagens pausadas ${porQuantoTempo(this.pausa())}. O aviso foi para ${this.primeiroNome()}.`;
+    }
     if (decisao === 'manter') {
       return `${this.g('Mantido', 'Mantida')}.`;
     }
     return `${this.g('Removido', 'Removida')}. O aviso foi para ${this.primeiroNome()}.`;
   }
 
+  protected escolherPausa(p: PrazoDaPausa): void {
+    this.pausa.set(p);
+    this.faltaPausa.set(false);
+  }
+
   protected pedir(acao: DecisaoDaDenuncia): void {
     this.falha.set(null);
+    this.faltaPausa.set(false);
     this.confirmando.set(acao);
     this.focar(`confirmar-${this.denuncia().id}`);
   }
@@ -298,10 +415,16 @@ export class CartaoDeDenuncia {
 
   protected async confirmar(acao: DecisaoDaDenuncia): Promise<void> {
     if (this.enviando()) return;
+    if (acao === 'remover' && this.escolhePausa() && !this.pausa()) {
+      this.faltaPausa.set(true);
+      return;
+    }
     this.enviando.set(true);
     this.falha.set(null);
     try {
-      await this.painel.decidir(this.denuncia().id, acao, this.textoDaNota());
+      // Sem conta para pausar, o servidor ainda pede um prazo: vale o menor.
+      const pausa = this.dasMensagens() && acao === 'remover' ? (this.pausa() ?? '7') : null;
+      await this.painel.decidir(this.denuncia().id, acao, this.textoDaNota(), pausa);
       this.feita.set(acao);
       this.confirmando.set(null);
       this.decidiu.emit(acao);

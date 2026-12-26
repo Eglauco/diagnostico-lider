@@ -1,0 +1,57 @@
+<form (submit)="$event.preventDefault(); mandar()" novalidate>
+  @if (falha(); as f) {
+    <p class="m-falha" role="alert"><app-icone nome="alerta" [tamanho]="18" /> {{ f }}</p>
+  }
+  @if (imagem(); as i) {
+    <div class="previa">
+      <img [src]="i.previa" alt="A imagem que vai junto" />
+      <p>
+        <b>Imagem pronta para enviar</b>
+        Confira se ela mostra senhas, cartão ou dados de outras pessoas.
+      </p>
+      <button type="button" class="m-icone" aria-label="Tirar a imagem" (click)="tirarImagem()">
+        <app-icone nome="fechar" [tamanho]="20" [espessura]="1.8" />
+      </button>
+    </div>
+  }
+  <div class="caixa" [class.aberta]="aberto()">
+    <label class="m-icone anexo" title="Mandar uma imagem">
+      @if (preparando()) {
+        <span class="m-girando" aria-hidden="true"></span>
+      } @else {
+        <app-icone nome="imagem" [tamanho]="23" [espessura]="1.7" />
+      }
+      <span class="sr-only">Mandar uma imagem</span>
+      <input
+        type="file"
+        class="sr-only"
+        accept="image/png,image/jpeg,image/webp,image/heic,image/heif"
+        [disabled]="preparando()"
+        (change)="escolheuArquivo($event)"
+      />
+    </label>
+    <textarea
+      #campo
+      rows="1"
+      autocapitalize="sentences"
+      [attr.enterkeyhint]="comDedo ? 'enter' : 'send'"
+      [attr.aria-label]="rotulo()"
+      [placeholder]="rotulo()"
+      (input)="escreveu()"
+      (keydown)="tecla($event)"
+      (paste)="colou($event)"
+    ></textarea>
+    <button
+      type="submit"
+      class="enviar"
+      aria-label="Enviar"
+      [attr.aria-disabled]="!podeMandar() || null"
+      (pointerdown)="$event.preventDefault()"
+    >
+      <app-icone nome="enviar" [tamanho]="21" [espessura]="2.4" />
+    </button>
+  </div>
+  @if (faltam() !== null) {
+    <p class="conta" role="status" [class.demais]="faltam()! < 0">{{ conta() }}</p>
+  }
+</form>

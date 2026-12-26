@@ -19,7 +19,9 @@ final class ErrosDaComunidade {
 
 	static final String EQUIPE_SO_LE = "Contas da equipe só leem a comunidade.";
 
-	static final String ACEITE_AS_REGRAS = "Aceite os combinados da comunidade antes de escrever.";
+	static final String ACEITE_AS_REGRAS = "Aceite as regras da comunidade antes de escrever.";
+
+	static final String SEM_OFENSA = "Tire as palavras ofensivas do texto para enviar.";
 
 	static final String COMUNIDADE_NAO_ENCONTRADA = "Esta comunidade não existe.";
 

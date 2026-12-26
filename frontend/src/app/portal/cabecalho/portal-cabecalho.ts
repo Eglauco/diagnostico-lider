@@ -1,5 +1,17 @@
 import { DOCUMENT, NgOptimizedImage } from '@angular/common';
-import { afterNextRender, Component, computed, DestroyRef, ElementRef, inject, Injector, signal, viewChild } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  ElementRef,
+  inject,
+  Injector,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter } from 'rxjs';
@@ -9,6 +21,8 @@ import { AvisosDoPortal } from '../avisos/avisos-do-portal';
 import { PainelDeAvisos } from '../avisos/painel-de-avisos';
 import { ContaPortal } from '../conta/conta-portal';
 import { Icone } from '../icone';
+import { MensagensDoPortal } from '../mensagens/mensagens-do-portal';
+import { MentorDoPortal } from '../mentor/mentor-do-portal';
 
 interface ItemDoMenu {
   rotulo: string;
@@ -18,7 +32,8 @@ interface ItemDoMenu {
 
 /**
  * O menu do alto, nesta ordem. Comunidade, Ranking e Loja são dos líderes (quem fez o diagnóstico) e da equipe do
- * painel, que vê o mesmo que os líderes. As categorias (Trilhas, Palestras…) ficam no rodapé e nas fileiras do Início.
+ * painel, que vê o mesmo que os líderes. O mentor vê as perguntas das aulas dele e a Comunidade (o ranking e a Loja são
+ * dos líderes). As categorias (Trilhas, Palestras…) ficam no rodapé e nas fileiras do Início.
  */
 const INICIO: ItemDoMenu = { rotulo: 'Início', link: '/portal-lider', exato: true };
 const ANTES: ItemDoMenu[] = [
@@ -26,8 +41,13 @@ const ANTES: ItemDoMenu[] = [
   { rotulo: 'Temas', link: '/portal-lider/temas', exato: false },
   { rotulo: 'Mentores', link: '/portal-lider/mentores', exato: false },
 ];
+const PERGUNTAS: ItemDoMenu = { rotulo: 'Perguntas', link: '/portal-lider/mentor', exato: true };
+const COMUNIDADE: ItemDoMenu = {
+  rotulo: 'Comunidade',
+  link: '/portal-lider/comunidade',
+  exato: false,
+};
 const DOS_LIDERES: ItemDoMenu[] = [
-  { rotulo: 'Comunidade', link: '/portal-lider/comunidade', exato: false },
   { rotulo: 'Ranking', link: '/portal-lider/ranking', exato: false },
   { rotulo: 'Loja', link: '/portal-lider/loja', exato: false },
 ];
@@ -67,10 +87,20 @@ export class PortalCabecalho {
   );
   protected readonly menu = computed<ItemDoMenu[]>(() => [
     INICIO,
-    ...ANTES,
+    ...(this.conta.mentor() ? [PERGUNTAS] : []),
+    // Mentor que também é líder (ou da equipe): Temas e Mentores ficam só no menu do perfil, para tudo caber na linha.
+    ...(this.conta.mentor() && this.dosLideres() ? ANTES.slice(0, 1) : ANTES),
+    ...(this.dosLideres() || this.conta.mentor() ? [COMUNIDADE] : []),
     ...(this.dosLideres() ? DOS_LIDERES : []),
     JORNADA,
   ]);
+  /** Só dos mentores: quantas perguntas esperam a resposta (o número ao lado de "Perguntas"). */
+  protected readonly mentor = inject(MentorDoPortal);
+  protected readonly linkDoMentor = PERGUNTAS.link;
+  protected readonly esperando = computed(() => {
+    const n = this.mentor.esperando();
+    return n > 99 ? '99+' : n ? String(n) : '';
+  });
   /** O sino, lido do servidor: o número conta só os avisos para você que chegaram desde a última vez. */
   protected readonly avisos = inject(AvisosDoPortal);
   protected readonly contador = computed(() => {
@@ -84,8 +114,27 @@ export class PortalCabecalho {
     return `Avisos, ${n > 99 ? 'mais de 99' : n} ${n === 1 ? 'novo' : 'novos'}`;
   });
 
+  /** As conversas com outros líderes: o número junta as não lidas e os pedidos que esperam a sua resposta. */
+  protected readonly mensagens = inject(MensagensDoPortal);
+  protected readonly mensagensNovas = computed(() => {
+    const n = this.mensagens.contador().total;
+    return n > 99 ? '99+' : n ? String(n) : '';
+  });
+  /** "Mensagens, 3 conversas não lidas e 1 pedido". */
+  protected readonly rotuloDasMensagens = computed(() => {
+    const { conversas, pedidos } = this.mensagens.contador();
+    const novas = [
+      conversas ? `${conversas} ${conversas === 1 ? 'conversa não lida' : 'conversas não lidas'}` : '',
+      pedidos ? `${pedidos} ${pedidos === 1 ? 'pedido' : 'pedidos'}` : '',
+    ].filter(Boolean);
+    return ['Mensagens', novas.join(' e ')].filter(Boolean).join(', ');
+  });
+
   protected readonly rolou = signal(false);
   protected readonly aberto = signal<Menu | null>(null);
+  protected readonly saindo = signal(false);
+  /** O servidor não respondeu ao Sair: a conta continua aberta neste navegador. */
+  protected readonly naoSaiu = signal(false);
   protected readonly buscando = signal(false);
   protected readonly termo = signal('');
   /** A página de onde a busca saiu, para voltar a ela quando o campo ficar vazio. */
@@ -93,6 +142,12 @@ export class PortalCabecalho {
 
   constructor() {
     inject(DestroyRef).onDestroy(this.avisos.ligar());
+    inject(DestroyRef).onDestroy(this.mensagens.ligar());
+    // O número das perguntas acompanha o sino: um aviso novo pode ser uma pergunta nova.
+    effect(() => {
+      this.avisos.contagem();
+      untracked(() => void this.mentor.contar());
+    });
     this.router.events
       .pipe(
         filter((e) => e instanceof NavigationEnd),
@@ -115,6 +170,7 @@ export class PortalCabecalho {
   }
 
   protected alternar(qual: Menu): void {
+    this.naoSaiu.set(false);
     this.aberto.update((atual) => (atual === qual ? null : qual));
   }
 
@@ -160,11 +216,16 @@ export class PortalCabecalho {
     if (!this.termo()) this.buscando.set(false);
   }
 
-  /** Sai do portal e volta para a entrada. */
+  /** Sai do portal: a tela de entrar abre quando o servidor confirma. */
   protected async sair(): Promise<void> {
-    this.aberto.set(null);
-    await this.conta.sair();
-    void this.router.navigateByUrl('/portal-lider/entrar');
+    this.saindo.set(true);
+    this.naoSaiu.set(false);
+    try {
+      await this.conta.sair();
+    } catch {
+      this.saindo.set(false);
+      this.naoSaiu.set(true);
+    }
   }
 
   private naBusca(): boolean {

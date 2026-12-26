@@ -1,0 +1,74 @@
+:host {
+  display: block;
+  box-sizing: border-box;
+  height: 100%;
+  min-height: 0;
+  padding: 4px var(--pl-margem) 24px;
+}
+:host(.uma) {
+  padding: 0;
+}
+/* O que não rola usa clip, e não hidden: levar o foco para dentro não empurra a tela. */
+.quadro {
+  display: grid;
+  grid-template-columns: clamp(300px, 27vw, 380px) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  height: 100%;
+  overflow: clip;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 20px;
+  background: #17181b;
+}
+@media (min-width: 960px) and (max-width: 1199px) {
+  .quadro {
+    grid-template-columns: 320px minmax(0, 1fr);
+  }
+}
+.lista {
+  border-right: 1px solid rgba(255, 255, 255, 0.09);
+}
+.centro {
+  min-width: 0;
+  min-height: 0;
+  overflow: clip;
+  background: #111214;
+}
+
+/* Uma coluna: a lista e a conversa ocupam o mesmo lugar, e a de trás fica invisível (e guarda a rolagem). */
+.quadro.uma {
+  grid-template-columns: minmax(0, 1fr);
+  border: 0;
+  border-radius: 0;
+  background: var(--pl-fundo);
+}
+.uma > * {
+  grid-area: 1 / 1;
+  border: 0;
+}
+.uma > .atras {
+  visibility: hidden;
+}
+
+.fora {
+  display: grid;
+  justify-items: center;
+  max-width: 460px;
+  margin: 0 auto;
+  padding: clamp(60px, 16vh, 160px) 20px 0;
+  text-align: center;
+}
+.fora app-icone {
+  color: rgba(255, 255, 255, 0.5);
+}
+.fora h1 {
+  margin: 18px 0 0;
+  font: 700 26px/1.2 var(--pl-fonte-titulo);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.fora p {
+  margin: 10px 0 24px;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 16px;
+  line-height: 1.5;
+}

@@ -6,13 +6,16 @@ import type { Titulo } from '@/dominio/catalogo';
 import { contar, inicialDe, MOMENTOS, quando, reacaoDo } from '@/dominio/comunidade';
 import { numero } from '@/dominio/formatos';
 
+import { useAbrirPerfil } from './abrir-perfil';
 import { Avatar } from './avatar';
 import { BotaoDeIcone, tocar, Toque } from './base';
 import { Icone, type NomeDoIcone } from './icones';
+import { SeloDoMentor } from './selo-do-mentor';
 import { cor, esp, fonte, raio } from './tema';
 
-export const abrirPerfil = (codigo: string) => router.push({ pathname: '/lider/[codigo]', params: { codigo } });
-export const abrirPost = (id: string) => router.push({ pathname: '/post/[id]', params: { id } });
+/** resposta: a conversa já desce até ela. */
+export const abrirPost = (id: string, resposta?: string) =>
+  router.push({ pathname: '/post/[id]', params: { id, ...(resposta ? { resposta } : {}) } });
 
 /** Quem escreveu e quando: a foto (ou a inicial na cor do líder), o nome, a linha do perfil e o tempo. */
 export function LinhaDoAutor({
@@ -28,6 +31,7 @@ export function LinhaDoAutor({
   ritual?: boolean;
   tamanho?: number;
 }) {
+  const abrirPerfil = useAbrirPerfil();
   const tempo = quando(criadoEm, agora);
   if (!autor) {
     return (
@@ -50,18 +54,27 @@ export function LinhaDoAutor({
   return (
     <Toque
       accessibilityRole="link"
-      accessibilityLabel={`${autor.nome}${sub ? `, ${sub}` : ''}, ${tempo}. Abre o perfil`}
-      onPress={() => abrirPerfil(autor.codigo)}
+      accessibilityLabel={`${autor.nome}${autor.mentor ? ', mentor' : ''}${sub ? `, ${sub}` : ''}, ${tempo}. Abre ${autor.mentor ? 'a página' : 'o perfil'}`}
+      onPress={() => abrirPerfil(autor)}
       style={estilos.autor}
     >
-      <Avatar foto={autor.foto} inicial={inicialDe(autor.nome)} tamanho={tamanho} fundo={autor.cor} />
+      <Avatar foto={autor.foto} foco={autor.foco} inicial={inicialDe(autor.nome)} tamanho={tamanho} fundo={autor.cor} />
       <View style={estilos.nomes}>
-        <Text style={estilos.nome} numberOfLines={1}>
-          {autor.nome}
-        </Text>
-        <Text style={estilos.detalhe} numberOfLines={1}>
-          {[sub, tempo].filter(Boolean).join(' · ')}
-        </Text>
+        <View style={estilos.nomeComSelo}>
+          <Text style={[estilos.nome, { flexShrink: 1 }]} numberOfLines={1}>
+            {autor.nome}
+          </Text>
+          {autor.mentor ? <SeloDoMentor /> : null}
+        </View>
+        {/* A linha do perfil encurta; o tempo aparece sempre inteiro. */}
+        <View style={estilos.linhaComTempo}>
+          {sub ? (
+            <Text style={[estilos.detalhe, { flexShrink: 1 }]} numberOfLines={1}>
+              {sub}
+            </Text>
+          ) : null}
+          <Text style={[estilos.detalhe, { flexShrink: 0 }]}>{sub ? ` · ${tempo}` : tempo}</Text>
+        </View>
       </View>
     </Toque>
   );
@@ -209,6 +222,8 @@ const estilos = StyleSheet.create({
   autor: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: esp.sm, minHeight: 48 },
   selo: { alignItems: 'center', justifyContent: 'center', backgroundColor: cor.destaque },
   nomes: { flex: 1, gap: 1 },
+  linhaComTempo: { flexDirection: 'row' },
+  nomeComSelo: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   nome: { fontFamily: fonte.textoForte, fontSize: 15, lineHeight: 20, color: cor.texto },
   detalhe: { fontFamily: fonte.texto, fontSize: 13, lineHeight: 18, color: cor.texto3 },
   texto: { fontFamily: fonte.texto, fontSize: 16, lineHeight: 24, color: cor.texto },
@@ -225,7 +240,8 @@ const estilos = StyleSheet.create({
     backgroundColor: cor.camada2,
   },
   textoDoConteudo: { flexShrink: 1, fontFamily: fonte.textoMedio, fontSize: 13, color: cor.texto2 },
-  acoes: { flexDirection: 'row', alignItems: 'center', gap: esp.xs, marginLeft: -esp.xs },
+  // Não coube numa linha (a letra grande do aparelho, muitas respostas)? As respostas descem, inteiras.
+  acoes: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: esp.xs, marginLeft: -esp.xs },
   acao: {
     flexDirection: 'row',
     alignItems: 'center',

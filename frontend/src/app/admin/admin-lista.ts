@@ -7,6 +7,7 @@ import { Curva } from '../compartilhado/curva';
 import { baixarArquivo, buscarArquivo, compartilharArquivo, podeCompartilharArquivos } from '../compartilhado/download';
 import { estiloFaixa, FAIXAS, ORDEM_FAIXAS } from '../compartilhado/faixas';
 import { quando } from '../compartilhado/formatos';
+import { DIAGNOSTICO } from '../compartilhado/nomes';
 import { MANTER_ROLAGEM } from '../compartilhado/rolagem';
 import { telaDeComputador } from '../compartilhado/util';
 import { API_ADMIN, EncontradoEmEmpresa, ItemLista, OrigemLider, Pagina, Painel } from './admin-modelos';
@@ -310,7 +311,7 @@ export class AdminLista {
 
   /** O link geral (no Diagnóstico Geral) ou o da empresa. */
   protected async copiarLink() {
-    const link = this.geral() ? `${location.origin}/` : this.empresa()?.link?.url;
+    const link = this.geral() ? location.origin + DIAGNOSTICO : this.empresa()?.link?.url;
     if (!link) return;
     try {
       await navigator.clipboard.writeText(link);

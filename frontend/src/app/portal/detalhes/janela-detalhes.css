@@ -116,8 +116,11 @@
   height: 42px;
   border-radius: 6px;
 }
+/* No fim da linha dos botões; no celular, ao lado do Fechar (a linha é do Compartilhar). */
 .pl-heroi-som {
-  margin-left: auto;
+  position: absolute;
+  right: 48px;
+  bottom: 41px;
 }
 
 .pl-info {
@@ -187,6 +190,18 @@
     right: 18px;
     bottom: 18px;
     left: 18px;
+  }
+  .pl-heroi-botoes {
+    flex-wrap: wrap;
+  }
+  .pl-heroi-som {
+    top: 16px;
+    right: 66px;
+    bottom: auto;
+    width: 38px;
+    height: 38px;
+    border: 0;
+    background: #17181a;
   }
   .pl-info {
     grid-template-columns: 1fr;

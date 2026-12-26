@@ -1,0 +1,188 @@
+<section id="portal" aria-labelledby="titulo-do-portal">
+  <h2 class="titulo" id="titulo-do-portal">
+    Se não vira rotina, não é aprendizagem. É&nbsp;consumo de conteúdo.
+  </h2>
+
+  <figure class="medidas" #medidas>
+    <dl>
+      <div>
+        <dt>Treinamentos que avaliam se a pessoa gostou</dt>
+        <dd style="--v: 71"><b>71%</b></dd>
+      </div>
+      <div class="viva">
+        <dt>Treinamentos que avaliam se ela usou no trabalho</dt>
+        <dd style="--v: 11"><b>11%</b></dd>
+      </div>
+    </dl>
+    <figcaption>
+      <a
+        class="fonte"
+        href="https://abtd.com.br/storage/photos/shares/pesquisapanorama/Pesquisa_Panorama%20do%20T&D%202025-2026.pdf"
+        target="_blank"
+        rel="noopener"
+        >ABTD, Panorama do Treinamento no Brasil 2025/2026</a
+      >
+    </figcaption>
+  </figure>
+
+  <header>
+    <h3 class="titulo">Uma semana {{ portal.no }}</h3>
+    <p class="texto">
+      Ele foi feito para a parte que falta: usar. Um pouco por dia, no computador ou no celular.
+    </p>
+  </header>
+
+  <div class="cena" #cena>
+    <div class="preso">
+      <div class="mundo" aria-hidden="true">
+        <span class="sombra"></span>
+        <div class="giro" #giro>
+          <app-telefone>
+            <div class="telas">
+              <div class="tela">
+                <div class="aula">
+                  <img
+                    [src]="aula"
+                    width="1920"
+                    height="1078"
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                  />
+                  <b>O custo<br />de adiar</b>
+                  <svg viewBox="0 0 48 48">
+                    <circle cx="24" cy="24" r="24" fill="#edf2ef" />
+                    <path d="M19.5 15.5v17l14-8.5z" fill="#0f2b26" />
+                  </svg>
+                  <span class="andamento"><i></i></span>
+                </div>
+                <p class="forte">Conversas difíceis</p>
+                <p class="fraco">Aula 1 de 6, 21 min</p>
+                <p class="proxima"><b>2</b> Prepare em dez minutos</p>
+                <p class="proxima"><b>3</b> Fatos, não rótulos</p>
+                <p class="proxima"><b>4</b> Desempenho abaixo do esperado</p>
+                <p class="proxima"><b>5</b> Conflito entre pessoas do time</p>
+                <p class="proxima"><b>6</b> Dizer não para o seu chefe</p>
+              </div>
+              <div class="tela">
+                <p class="forte">Pergunta sobre a aula 1</p>
+                <p class="balao meu">Como cobrar alguém que até ontem era meu colega?</p>
+                <p class="quem">Quem vê o seu nome? <b>Só o mentor</b></p>
+                <p class="forte outras">Outras dúvidas da aula</p>
+                <p class="proxima">E se a pessoa não concordar com os fatos?</p>
+                <p class="proxima">Preciso levar tudo por escrito?</p>
+              </div>
+              <div class="tela">
+                <p class="forte">Comunidade</p>
+                <div class="post">
+                  <p class="autor"><span>RM</span> Líder de operações</p>
+                  <p>Meu time espera a minha resposta para tudo. Por onde vocês começaram?</p>
+                </div>
+                <div class="post apagado">
+                  <p class="autor"><span class="outra">CS</span> Líder de atendimento</p>
+                  <p>Comecei anotando quantas vezes respondi por eles num dia.</p>
+                </div>
+                <div class="post">
+                  <p class="autor"><span class="mais-uma">PN</span> Líder de projetos</p>
+                  <p>Com que pergunta vocês abrem a reunião de segunda?</p>
+                </div>
+              </div>
+              <div class="tela">
+                <p class="fraco">Seu combinado</p>
+                <p class="combinado">Ter a conversa que estou adiando há três semanas.</p>
+                <svg class="subida" viewBox="0 0 200 74">
+                  <path d="M4 66C44 64 66 55 90 40s32-23 48-29" pathLength="1" />
+                </svg>
+                <p class="fraco">Marcado na segunda</p>
+                <p class="botao">Contar como foi</p>
+                <p class="balao deles">É hoje! Depois me conta como foi a conversa?</p>
+                <p class="campo">Escreva uma mensagem</p>
+              </div>
+              <div class="tela">
+                <p class="fraco">Sua semana</p>
+                <p class="tempo">1 h 20 min</p>
+                <p class="fraco">de estudo</p>
+                <div class="barras">
+                  @for (b of estudo; track $index) {
+                    <span><i [style.--m]="b.minutos / 24"></i>{{ b.dia }}</span>
+                  }
+                </div>
+                @for (c of conteudos; track c.nome) {
+                  <p class="conteudo">
+                    {{ c.nome }} <span>{{ c.feitas }} de {{ c.aulas }} aulas</span>
+                    <i [style.--v]="c.feitas / c.aulas"></i>
+                  </p>
+                }
+              </div>
+            </div>
+            <div class="abas" [class.fora]="hoje() === 3">
+              <p>
+                @for (a of abas; track a.nome) {
+                  <span [class.atual]="a.dias.includes(hoje())">
+                    <svg viewBox="0 0 24 24"><path [attr.d]="a.desenho" /></svg>
+                    {{ a.nome }}
+                  </span>
+                }
+              </p>
+            </div>
+          </app-telefone>
+
+          <!-- O que salta da tela, um por dia. -->
+          <p class="solto s0">Continuar de 13:26</p>
+          <p class="solto s1 claro-solto">
+            <b>Mentor</b> Combine de novo o que cada um espera do outro. A amizade fica. O combinado
+            também.
+          </p>
+          <p class="solto s2 claro-solto">
+            <b>Líder de vendas</b> Parei de responder na hora. Pergunto: “O que nós podemos fazer?”
+          </p>
+          <p class="solto s3 brasa">É hoje</p>
+          <p class="solto s4 claro-solto">
+            <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" /></svg> Certificado emitido
+          </p>
+        </div>
+      </div>
+
+      <ol>
+        @for (d of dias; track d.nome; let i = $index) {
+          <li [style.--i]="i" [class.hoje]="hoje() === i">
+            <p class="dia">{{ d.nome }}</p>
+            <div class="conta">
+              <h4 class="nome">{{ d.titulo }}</h4>
+              <p>{{ d.texto }}</p>
+            </div>
+          </li>
+        }
+      </ol>
+    </div>
+  </div>
+
+  <footer>
+    <p class="aviso">Telas ilustrativas.</p>
+    <dl class="mais">
+      <div>
+        <dt>Ranking do mês e do ano</dt>
+        <dd>Quem estuda e participa sobe. Dá para aparecer só com as iniciais.</dd>
+      </div>
+      <div>
+        <dt>Certificado com código</dt>
+        <dd>Quem recebe confere na hora, sem precisar de conta.</dd>
+      </div>
+      <div>
+        <dt>Suporte com gente</dt>
+        <dd>De segunda a sexta, das 9h às 18h, dentro do próprio portal.</dd>
+      </div>
+      <div>
+        <dt>No navegador, hoje</dt>
+        <dd>O aplicativo para Android e iPhone está chegando às lojas.</dd>
+      </div>
+    </dl>
+    <div class="convite">
+      <a class="botao-primario" routerLink="/diagnostico">
+        Fazer meu diagnóstico <span class="seta" aria-hidden="true">→</span>
+      </a>
+      <p>É por ele que você entra {{ portal.no }}. É&nbsp;grátis.</p>
+      <a class="entrar" routerLink="/portal-lider">Já tenho conta: entrar</a>
+    </div>
+  </footer>
+</section>

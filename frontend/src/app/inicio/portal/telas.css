@@ -1,0 +1,378 @@
+/* As telas do portal dentro do telefone, com as cores do app (app/src/ui/tema.ts). cqw: a largura do aparelho. */
+.telas,
+.abas {
+  --camada: #12261f;
+  --camada-2: #1b352d;
+  --texto-2: #b4c4bd;
+  --destaque: #3fd0c9;
+}
+.telas {
+  display: flex;
+  height: 100%;
+  color: var(--color-nevoa);
+  font-size: 5.5cqw;
+  line-height: 1.34;
+  transform: translateX(calc(var(--lugar) * -100%));
+}
+.tela {
+  position: relative;
+  flex: 0 0 100%;
+  padding: 19cqw 6cqw 0;
+}
+.fraco {
+  color: var(--texto-2);
+  font-size: 5cqw;
+}
+.forte {
+  font-family: var(--font-display);
+  font-size: 7.6cqw;
+  font-stretch: 92%;
+  font-weight: 640;
+  letter-spacing: -0.02em;
+}
+.aula {
+  position: relative;
+  display: grid;
+  align-items: end;
+  aspect-ratio: 16 / 11.5;
+  margin: 0 -6cqw 4cqw;
+  overflow: hidden;
+}
+.aula img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.aula::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgb(5 13 11 / 0.92), rgb(5 13 11 / 0.3) 56%, transparent);
+}
+.aula b {
+  z-index: 1;
+  position: relative;
+  padding: 0 6cqw 7cqw;
+  font-family: var(--font-display);
+  font-size: 11cqw;
+  font-stretch: 90%;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 0.95;
+}
+.aula > svg {
+  position: absolute;
+  top: 5cqw;
+  right: 5cqw;
+  width: 14cqw;
+}
+.andamento {
+  position: absolute;
+  z-index: 1;
+  inset: auto 0 0;
+  height: 1.8cqw;
+  background: rgb(255 255 255 / 0.28);
+}
+.andamento i {
+  display: block;
+  height: 100%;
+  background: var(--destaque);
+  transform: scaleX(calc(0.24 + var(--d0) * 0.4));
+  transform-origin: left;
+}
+.proxima {
+  display: flex;
+  gap: 4cqw;
+  margin-top: 3.6cqw;
+  padding-top: 3.6cqw;
+  border-top: 1px solid var(--camada-2);
+  color: var(--texto-2);
+}
+.proxima b {
+  color: var(--color-nevoa);
+}
+.balao {
+  padding: 3.6cqw 4.4cqw;
+  border-radius: 5cqw 5cqw 1.4cqw;
+}
+.meu {
+  margin: 5cqw 0 5cqw 8cqw;
+  background: #1f5a4f;
+}
+.quem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--texto-2);
+  font-size: 4.5cqw;
+  white-space: nowrap;
+}
+.quem b {
+  padding: 1.4cqw 3.4cqw;
+  border-radius: 99px;
+  background: var(--camada-2);
+  color: #fff;
+  font-weight: 600;
+}
+.outras {
+  margin-top: 65cqw;
+  font-size: 6.4cqw;
+}
+.post {
+  margin-top: 5cqw;
+  padding: 4.6cqw;
+  border-radius: 5cqw;
+  background: var(--camada);
+}
+.apagado {
+  margin-top: 41cqw;
+  opacity: 0.55;
+}
+.autor {
+  display: flex;
+  align-items: center;
+  gap: 3cqw;
+  margin-bottom: 2.6cqw;
+  color: var(--texto-2);
+  font-size: 5cqw;
+}
+.autor span {
+  display: grid;
+  place-items: center;
+  width: 10cqw;
+  height: 10cqw;
+  border-radius: 50%;
+  background: #2f6f8f;
+  color: #fff;
+  font-size: 4.2cqw;
+  font-weight: 600;
+}
+.autor .outra {
+  background: #8a5a2b;
+}
+.autor .mais-uma {
+  background: #4f6a2c;
+}
+.combinado {
+  margin-top: 2cqw;
+  font-family: var(--font-display);
+  font-size: 9.4cqw;
+  font-stretch: 92%;
+  font-weight: 620;
+  letter-spacing: -0.025em;
+  line-height: 1.04;
+}
+.subida {
+  width: 100%;
+  margin-block: 7cqw 4cqw;
+  overflow: visible;
+}
+.subida path {
+  fill: none;
+  stroke: var(--color-brasa);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--d3));
+}
+.botao {
+  margin-top: 5cqw;
+  padding: 4cqw;
+  border-radius: 99px;
+  background: var(--color-nevoa);
+  color: var(--color-abeto);
+  font-weight: 600;
+  text-align: center;
+}
+.deles {
+  margin: 7cqw 12cqw 0 0;
+  border-radius: 5cqw 5cqw 5cqw 1.4cqw;
+  background: var(--camada-2);
+}
+.campo {
+  position: absolute;
+  inset: auto 5cqw 5cqw;
+  padding: 4cqw 6cqw;
+  border: 1px solid #2c4a40;
+  border-radius: 99px;
+  color: var(--texto-2);
+}
+.tempo {
+  font-family: var(--font-display);
+  font-size: 16.5cqw;
+  font-stretch: 84%;
+  font-weight: 680;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+}
+.barras {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 3cqw;
+  margin-top: 6cqw;
+}
+.barras span {
+  color: var(--texto-2);
+  font-size: 5cqw;
+  text-align: center;
+}
+.barras i {
+  display: block;
+  height: 58cqw;
+  margin-bottom: 2cqw;
+  border-radius: 1.6cqw;
+  background: linear-gradient(var(--destaque), var(--destaque)) bottom / 100%
+    calc(var(--m) * var(--d4) * 100%) no-repeat;
+}
+
+.conteudo {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  row-gap: 2cqw;
+  margin-top: 5.4cqw;
+  font-weight: 600;
+}
+.conteudo span {
+  color: var(--texto-2);
+  font-weight: 400;
+}
+.conteudo i {
+  grid-column: 1 / -1;
+  height: 1.8cqw;
+  border-radius: 99px;
+  background: linear-gradient(
+    90deg,
+    var(--destaque) calc(var(--v) * 100%),
+    var(--camada-2) calc(var(--v) * 100%)
+  );
+}
+
+/* As abas, embaixo de todas as telas. Na conversa de quinta, o lugar delas é do campo de escrever. */
+.abas {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 16cqw 5cqw 5cqw;
+  background: linear-gradient(transparent, rgb(5 14 11 / 0.92) 62%);
+  transition: opacity 200ms linear;
+}
+.abas.fora {
+  opacity: 0;
+}
+.abas p {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  align-items: center;
+  height: 17cqw;
+  padding-inline: 3cqw;
+  border-radius: 99px;
+  background: var(--camada-2);
+}
+.abas span {
+  display: grid;
+  justify-items: center;
+  gap: 0.6cqw;
+  color: var(--texto-2);
+  font-size: 3.7cqw;
+  line-height: 1;
+}
+.abas svg {
+  width: 7cqw;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.abas .atual {
+  color: #fff;
+  font-weight: 650;
+}
+
+/* O que salta da tela: sai do telefone na direção de quem lê. */
+.solto {
+  --d: var(--d0);
+  position: absolute;
+  max-width: calc(var(--l) * 0.86);
+  padding: 0.75em 1.05em;
+  border-radius: 1.1em;
+  background: #10312a;
+  box-shadow: 0 26px 44px -14px rgb(5 20 16 / 0.55);
+  color: #fff;
+  font-size: max(14.5px, calc(var(--l) * 0.053));
+  font-weight: 600;
+  line-height: 1.32;
+  opacity: calc((var(--d) - 0.3) * 4 * var(--mostra));
+  transform: translateZ(calc(20px + var(--d) * 74px)) scale(calc(0.86 + var(--d) * 0.14));
+  /* Some junto com o dia dele. */
+  --mostra: clamp(0, 1 - max(var(--n) - var(--lugar), var(--lugar) - var(--n)) * 3.4, 1);
+}
+.claro-solto {
+  background: #fff;
+  color: var(--color-abeto);
+  font-weight: 400;
+}
+.claro-solto b {
+  display: block;
+  color: #0b6d68;
+  font-size: 0.9em;
+}
+.s0 {
+  --n: 0;
+  top: 33%;
+  right: -11%;
+}
+.s1 {
+  --n: 1;
+  --d: var(--d1);
+  top: 44%;
+  right: -13%;
+}
+.s2 {
+  --n: 2;
+  --d: var(--d2);
+  top: 39%;
+  right: -14%;
+}
+.s3 {
+  --n: 3;
+  --d: var(--d3);
+  top: 31%;
+  right: -15%;
+}
+.s4 {
+  --n: 4;
+  --d: var(--d4);
+  top: 40%;
+  right: -13%;
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  font-weight: 600;
+}
+.s4 svg {
+  width: 1.5em;
+  fill: none;
+  stroke: #0b6d68;
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* O celular deitado: o telefone fica pequeno, e o que salta dele é mais largo e vai para o lado. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .solto {
+    right: auto;
+    left: 50%;
+    width: max-content;
+    max-width: 216px;
+  }
+}
+.brasa {
+  background: var(--color-brasa);
+  color: #1c0a05;
+  font-family: var(--font-display);
+  font-size: calc(var(--l) * 0.1);
+  letter-spacing: -0.03em;
+  line-height: 1;
+}

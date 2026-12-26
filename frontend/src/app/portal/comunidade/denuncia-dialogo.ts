@@ -21,7 +21,7 @@ const LIMITE_DA_NOTA = 500;
 
 /**
  * Denunciar um post, uma resposta ou um perfil: o motivo, uma nota se a pessoa quiser e o que acontece depois. Os motivos
- * graves (conteúdo íntimo, violência contra a mulher e risco de vida) escondem o alvo de todos na hora; os outros, só de
+ * graves (criança ou adolescente, conteúdo íntimo, violência contra a mulher e risco de vida) escondem o alvo de todos na hora; os outros, só de
  * quem denunciou, até a revisão. Abre sozinha ao entrar na tela; quem usa passa a ação (`denunciar`), que devolve nulo ou
  * o que deu errado, e a janela fica aberta com a mensagem até dar certo ou a pessoa desistir.
  */
@@ -55,26 +55,30 @@ const LIMITE_DA_NOTA = 500;
               />
               <span>{{ m.rotulo }}</span>
             </label>
+            <!-- Logo abaixo do que foi escolhido: no fim da lista, um telefone de ajuda ficaria fora da tela. -->
+            <div aria-live="polite">
+              @if (escolhido()?.id === m.id) {
+                <p class="depois">
+                  @if (oQue() === 'perfil') {
+                    @if (m.grave) {
+                      O perfil fica escondido de todos agora e alguém da plataforma revê em poucas
+                      horas.
+                    } @else {
+                      Alguém da plataforma revê este perfil em até 24 horas.
+                    }
+                  } @else if (m.grave) {
+                    {{ oAlvo() }} some para todos agora e alguém da plataforma revê em poucas horas.
+                  } @else {
+                    {{ oAlvo() }} some para você agora e alguém da plataforma revê em até 24 horas.
+                  }
+                  @if (m.ajuda) {
+                    <strong>{{ m.ajuda }}</strong>
+                  }
+                </p>
+              }
+            </div>
           }
         </fieldset>
-        @if (escolhido(); as m) {
-          <p class="depois" aria-live="polite">
-            @if (oQue() === 'perfil') {
-              @if (m.grave) {
-                O perfil fica escondido de todos agora e alguém da plataforma revê em poucas horas.
-              } @else {
-                Alguém da plataforma revê este perfil em até 24 horas.
-              }
-            } @else if (m.grave) {
-              {{ oAlvo() }} some para todos agora e alguém da plataforma revê em poucas horas.
-            } @else {
-              {{ oAlvo() }} some para você agora e alguém da plataforma revê em até 24 horas.
-            }
-            @if (m.ajuda) {
-              <strong>{{ m.ajuda }}</strong>
-            }
-          </p>
-        }
 
         <label class="rotulo" for="denuncia-nota">
           Quer contar mais? <span class="opcional">(opcional)</span>
@@ -141,7 +145,9 @@ const LIMITE_DA_NOTA = 500;
       accent-color: var(--pl-destaque);
     }
     .depois {
-      margin: 16px 0 0;
+      margin: 0;
+      padding: 10px 0 12px 32px;
+      border-bottom: 1px solid var(--pl-linha);
       color: var(--pl-texto-2);
       font-size: 14px;
       line-height: 1.5;
@@ -167,6 +173,7 @@ const LIMITE_DA_NOTA = 500;
       width: 100%;
       min-height: 88px;
       margin-top: 8px;
+      scroll-margin-bottom: 120px;
       padding: 12px 14px;
       border: 1px solid rgba(255, 255, 255, 0.3);
       border-radius: 12px;
@@ -211,8 +218,14 @@ const LIMITE_DA_NOTA = 500;
       margin-top: 2px;
       color: #ff8a8a;
     }
+    /* Sempre à vista: com tantos motivos, o botão ficaria fora da tela num notebook. */
     .j-acoes {
-      margin-top: 20px;
+      position: sticky;
+      bottom: 0;
+      margin: 20px -20px calc(-24px - env(safe-area-inset-bottom));
+      padding: 12px 20px calc(16px + env(safe-area-inset-bottom));
+      border-top: 1px solid var(--pl-linha);
+      background: #1d1e22;
     }
     .j-botao:disabled {
       opacity: 0.5;

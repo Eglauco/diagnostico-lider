@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
 
+import br.com.diagnosticolider.compartilhado.TextoEscrito;
 import br.com.diagnosticolider.compartilhado.Datas;
 
 /**
@@ -45,6 +46,9 @@ final class RegrasDoPush {
 	private static final int TEXTO = 240;
 
 	private static final String MODERACAO = "comunidade:moderacao:";
+
+	/** O canal do Android sem som, para as mensagens que chegam à noite. */
+	static final String CANAL_DA_NOITE = "mensagens-noite";
 
 	private static final Pattern TOKEN = Pattern.compile("Expo(nent)?PushToken\\[[A-Za-z0-9_-]{10,120}]");
 
@@ -105,6 +109,12 @@ final class RegrasDoPush {
 		return new Mensagem(canal, cortar(c.titulo(), TITULO), cortar(c.texto(), TEXTO), url, false);
 	}
 
+	/** Uma conversa: à noite ela chega, mas sem som (a não ser a resposta que a pessoa está esperando). */
+	static Mensagem daConversa(MensagensNoCelular.Origem origem, MensagensNoCelular.Aviso a, boolean noite) {
+		return new Mensagem(noite && !a.acorda() ? CANAL_DA_NOITE : origem.assunto.canal(), cortar(a.titulo(), TITULO), cortar(a.texto(), TEXTO),
+				origem.endereco + a.codigo(), false);
+	}
+
 	private static Mensagem resumo(List<Candidato> tocam) {
 		Candidato ultimo = tocam.getLast();
 		String texto = mensagem(ultimo).titulo() + " e mais " + (tocam.size() - 1) + ".";
@@ -149,10 +159,7 @@ final class RegrasDoPush {
 	}
 
 	private static String cortar(String texto, int maximo) {
-		if (texto == null) {
-			return "";
-		}
-		return texto.length() <= maximo ? texto : texto.substring(0, maximo - 1).stripTrailing() + "…";
+		return texto == null ? "" : TextoEscrito.cortado(texto, maximo);
 	}
 
 }

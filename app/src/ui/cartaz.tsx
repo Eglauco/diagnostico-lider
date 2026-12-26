@@ -120,42 +120,51 @@ export function Cartaz({ titulo: t, largura, noTop10 }: { titulo: Titulo; largur
   );
 }
 
-/** O espaço do número ao lado do cartaz, em partes da largura dele, e a folga até o próximo. */
-export const NUMERO_DO_TOP = 0.35;
-const NUMERO_DO_DEZ = 0.62;
-export const FOLGA_DO_TOP = 0.185;
+/**
+ * O número do Top 10, em partes da largura do cartaz: o espaço à esquerda do cartaz, quanto do número aparece nele e a
+ * folga até o próximo. A posição é a dos apps de vídeo (22/12/2026), com o número um pouco maior: ele é alinhado pela
+ * esquerda, que aparece sempre inteira, e o que sobra some atrás do cartaz. O "1" da nossa fonte é estreito e o "10"
+ * é largo.
+ */
+const NUMERO_DO_TOP = { espaco: 0.37, visivel: 0.35 };
+const NUMERO_UM = { espaco: 0.37, visivel: 0.2 };
+const NUMERO_DEZ = { espaco: 0.64, visivel: 0.62 };
+export const FOLGA_DO_TOP = 0.165;
+/** O branco que a fonte deixa antes de cada algarismo, em partes do corpo da letra. */
+const BRANCO_DA_FONTE = 0.025;
 
 /** O cartaz do Top 10: o número grande, só o contorno, saindo de trás do cartaz pelo lado esquerdo. */
 export function CartazNumerado({ titulo: t, posicao }: { titulo: Titulo; posicao: number }) {
   const { cartaz, alturaDoCartaz } = useMedidas();
-  const numero = cartaz * (posicao >= 10 ? NUMERO_DO_DEZ : NUMERO_DO_TOP);
-  const escondido = cartaz * 0.1;
+  const medida = posicao >= 10 ? NUMERO_DEZ : posicao === 1 ? NUMERO_UM : NUMERO_DO_TOP;
+  const espaco = cartaz * medida.espaco;
+  const corpo = alturaDoCartaz * 0.68;
   return (
     <Toque
       accessibilityRole="button"
       accessibilityLabel={`${posicao}º no Top 10: ${rotuloDo(t)}`}
       accessibilityHint="Abre a página do conteúdo"
       onPress={() => abrir(t)}
-      style={{ width: numero + cartaz, height: alturaDoCartaz }}
+      style={{ width: espaco + cartaz, height: alturaDoCartaz }}
     >
       <View style={estilos.numero} aria-hidden>
-        <Svg width={numero + escondido} height={alturaDoCartaz}>
+        <Svg width={espaco + cartaz * 0.35} height={alturaDoCartaz}>
           <TextoSvg
-            x={numero + escondido}
-            y={alturaDoCartaz - 4}
-            textAnchor="end"
+            x={espaco - cartaz * medida.visivel - corpo * BRANCO_DA_FONTE}
+            y={alturaDoCartaz - 5}
+            textAnchor="start"
             fontFamily={fonte.display}
-            fontSize={alturaDoCartaz * 0.62}
+            fontSize={corpo}
             letterSpacing={posicao >= 10 ? -cartaz * 0.06 : 0}
             fill={cor.camada}
-            stroke={cor.texto2}
-            strokeWidth={1.5}
+            stroke={cor.texto}
+            strokeWidth={1.25}
           >
             {String(posicao)}
           </TextoSvg>
         </Svg>
       </View>
-      <View style={{ marginLeft: numero }}>
+      <View style={{ marginLeft: espaco }}>
         <ArteDoCartaz titulo={t} largura={cartaz} />
       </View>
     </Toque>

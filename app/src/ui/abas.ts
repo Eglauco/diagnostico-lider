@@ -1,10 +1,10 @@
 import { useEffect, useEffectEvent, type RefObject } from 'react';
 
 /**
- * As quatro abas e a conversa entre a barra (que flutua sobre as telas, desenhada na raiz) e cada tela: tocar de novo
+ * As abas e a conversa entre a barra (que flutua sobre as telas, desenhada na raiz) e cada tela: tocar de novo
  * na aba atual sobe a tela ao topo, e abrir a Buscar pela barra já põe o teclado de pé, como nos apps de vídeo.
  */
-export type Aba = 'index' | 'comunidade' | 'buscar' | 'jornada';
+export type Aba = 'index' | 'clipes' | 'comunidade' | 'buscar' | 'jornada';
 
 const ouvintes = new Map<Aba, Set<() => void>>();
 let focoPedido = false;

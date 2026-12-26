@@ -26,7 +26,7 @@ import br.com.diagnosticolider.admin.FichaDoLider.ConteudoFeito;
  * e dos módulos. A conta do portal é a do e-mail de quem respondeu.
  */
 @Service
-class FichasDosLideres {
+public class FichasDosLideres {
 
 	private final ParticipacaoService participacao;
 
@@ -86,7 +86,7 @@ class FichasDosLideres {
 	 * Onde parou e quanto já fez: as aulas antes da atual contam como vistas (o portal segue em ordem)
 	 * e a atual entra pela parte assistida. Terminado é 100, mesmo revendo; antes disso, no máximo 99.
 	 */
-	static ConteudoFeito conteudoFeito(ConteudoNoMapa conteudo, Progresso p) {
+	public static ConteudoFeito conteudoFeito(ConteudoNoMapa conteudo, Progresso p) {
 		int total = conteudo.aulas().size();
 		Instant quando = instante(p.quando());
 		if (total == 0) {

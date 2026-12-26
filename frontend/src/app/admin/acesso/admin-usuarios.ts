@@ -1,14 +1,20 @@
-import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { Component, computed, effect, ElementRef, inject, input, resource, signal, untracked, viewChild } from '@angular/core';
 import { HttpClient, httpResource } from '@angular/common/http';
 import { form, FormField, maxLength, required, validate } from '@angular/forms/signals';
+import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { problemaDe } from '../../api/diagnostico-api';
 import { problemaEmail } from '../../compartilhado/email';
 import { formatarTelefone, mascararTelefone, problemaTelefone } from '../../compartilhado/entrada-telefone';
 import { dataCompleta, quando, whatsappLegivel } from '../../compartilhado/formatos';
+import { MANTER_ROLAGEM } from '../../compartilhado/rolagem';
+import { Rosto } from '../suporte/rosto';
+import { SuporteApi } from '../suporte/suporte-api';
 import { CampoSenha } from './campo-senha';
+import { gerarSenha, SENHA_MINIMA } from './senha-sugerida';
 import { iniciais, SessaoPainel } from './sessao';
+import { SuporteDoUsuario } from './suporte-do-usuario';
 
 export interface UsuarioItem {
   id: number;
@@ -26,21 +32,14 @@ type Modo = 'novo' | 'editar' | 'senha';
 type Campo = 'nome' | 'email' | 'whatsapp' | 'senha';
 
 const API = '/api/admin/usuarios';
-const SENHA_MINIMA = 8;
-/** Sem caracteres que se confundem (0/O, 1/l/I): a senha costuma ser ditada ou copiada à mão. */
-const ALFABETO = 'abcdefghijkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
-/** Senha aleatória em três blocos de quatro (ex.: "k7Rm-x2Pq-9tWe"), ~70 bits. */
-export function gerarSenha(): string {
-  const bytes = crypto.getRandomValues(new Uint32Array(12));
-  const letras = Array.from(bytes, (n) => ALFABETO[n % ALFABETO.length]).join('');
-  return `${letras.slice(0, 4)}-${letras.slice(4, 8)}-${letras.slice(8)}`;
-}
-
-/** Quem pode entrar no painel. Sem perfis por enquanto: todo usuário acessa tudo. */
+/**
+ * Quem pode entrar no painel e quem atende no Suporte. Sem perfis por enquanto: todo usuário acessa tudo. O acesso dos mentores fica no
+ * cadastro deles. Com ?editar=, a página abre direto no cadastro de alguém (o "Mudar" de Quem atende, no Suporte).
+ */
 @Component({
   selector: 'app-admin-usuarios',
-  imports: [CampoSenha, FormField],
+  imports: [CampoSenha, FormField, Rosto, RouterLink, SuporteDoUsuario],
   templateUrl: './admin-usuarios.html',
   styleUrl: '../admin.css',
   host: { class: 'block' },
@@ -48,10 +47,18 @@ export function gerarSenha(): string {
 export class AdminUsuarios {
   private readonly http = inject(HttpClient);
   protected readonly sessao = inject(SessaoPainel);
+  private readonly suporteApi = inject(SuporteApi);
+  private readonly router = inject(Router);
   private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogo');
 
   protected readonly usuarios = httpResource<UsuarioItem[]>(() => API);
   protected readonly ativos = computed(() => (this.usuarios.hasValue() ? this.usuarios.value().filter((u) => u.ativo).length : 0));
+
+  /** Quem atende no Suporte e como cada um aparece para o líder. */
+  protected readonly equipe = resource({ loader: () => this.suporteApi.equipe() });
+  private readonly porUsuario = computed(() => new Map((this.equipe.hasValue() ? this.equipe.value() : []).map((p) => [p.id, p])));
+  private readonly suporte = viewChild(SuporteDoUsuario);
+  readonly editar = input<string | undefined>();
 
   protected readonly iniciais = iniciais;
   protected readonly quando = quando;
@@ -61,8 +68,9 @@ export class AdminUsuarios {
   // Diálogo -------------------------------------------------------------------
   protected readonly modo = signal<Modo>('novo');
   protected readonly alvo = signal<UsuarioItem | null>(null);
+  protected readonly aberto = signal(false);
   /** Depois de criar ou definir senha: os dados para entregar à pessoa. */
-  protected readonly entregue = signal<{ titulo: string; texto: string; nome: string; email: string; senha: string } | null>(null);
+  protected readonly entregue = signal<{ titulo: string; texto: string; nome: string; email: string; senha: string; aviso?: string } | null>(null);
 
   protected readonly modelo = signal({ nome: '', email: '', whatsapp: '', senha: '' });
   protected readonly formulario = form(this.modelo, (c) => {
@@ -108,7 +116,30 @@ export class AdminUsuarios {
   protected readonly aviso = signal<{ mensagem: string; desfazer?: () => void } | null>(null);
   private avisoTimer?: ReturnType<typeof setTimeout>;
 
+  constructor() {
+    effect(() => {
+      const id = Number(this.editar());
+      if (!id || !this.usuarios.hasValue() || this.equipe.isLoading()) return;
+      const usuario = this.usuarios.value().find((u) => u.id === id);
+      untracked(() => {
+        if (this.aberto()) return;
+        void this.router.navigate([], { queryParams: { editar: null }, queryParamsHandling: 'merge', replaceUrl: true, state: MANTER_ROLAGEM });
+        if (!usuario) return;
+        this.abrir('editar', usuario);
+        // Quem veio do Suporte quer esta parte, que no celular fica fora da tela.
+        setTimeout(() => document.querySelector('app-suporte-do-usuario')?.scrollIntoView({ block: 'center' }));
+      });
+    });
+  }
+
+  protected naEquipe(id: number | undefined) {
+    return (id !== undefined && this.porUsuario().get(id)) || null;
+  }
+
   protected abrir(modo: Modo, usuario: UsuarioItem | null = null) {
+    // Outra pessoa pode ter mudado quem atende desde que a página abriu.
+    if (modo === 'editar') this.equipe.reload();
+    this.aberto.set(true);
     this.modo.set(modo);
     this.alvo.set(usuario);
     this.entregue.set(null);
@@ -133,6 +164,7 @@ export class AdminUsuarios {
     // Não deixa senha em memória da tela depois de fechar.
     this.modelo.update((m) => ({ ...m, senha: '' }));
     this.entregue.set(null);
+    this.aberto.set(false);
   }
 
   protected novaSenhaGerada() {
@@ -160,6 +192,8 @@ export class AdminUsuarios {
       document.getElementById(`usuario-${primeiroErro}`)?.focus();
       return;
     }
+    if (this.suporte()?.confere() === false) return;
+    this.erroGeral.set(null);
     this.enviando.set(true);
     const { nome, email: endereco, whatsapp, senha } = this.modelo();
     const alvo = this.alvo();
@@ -167,18 +201,25 @@ export class AdminUsuarios {
       switch (this.modo()) {
         case 'novo': {
           const criado = await firstValueFrom(this.http.post<UsuarioItem>(API, { nome: nome.trim(), email: endereco.trim(), whatsapp, senha }));
+          const falha = await this.salvarNoSuporte(criado.id);
           this.entregue.set({
             titulo: 'Acesso criado',
             texto: 'Envie o e-mail e a senha para a pessoa por um canal seguro. Ela pode trocar a senha depois de entrar.',
             nome: criado.nome,
             email: criado.email,
             senha,
+            aviso: falha ? `O acesso foi criado, mas o Suporte não foi salvo. ${falha} Tente de novo em Editar.` : undefined,
           });
           break;
         }
         case 'editar': {
           const salvo = await firstValueFrom(this.http.put<UsuarioItem>(`${API}/${alvo!.id}`, { nome: nome.trim(), email: endereco.trim(), whatsapp }));
           if (salvo.voce) this.sessao.atualizar({ id: salvo.id, nome: salvo.nome, email: salvo.email, whatsapp: salvo.whatsapp });
+          const falha = await this.salvarNoSuporte(salvo.id);
+          if (falha) {
+            this.erroGeral.set(`Os dados foram salvos, mas o Suporte não. ${falha}`);
+            break;
+          }
           this.fechar();
           this.avisar(`Dados de ${salvo.nome} salvos.`);
           break;
@@ -208,6 +249,16 @@ export class AdminUsuarios {
       }
     } finally {
       this.enviando.set(false);
+    }
+  }
+
+  /** Nula: deu certo, ou não havia o que mudar. */
+  private async salvarNoSuporte(usuario: number): Promise<string | null> {
+    try {
+      await this.suporte()?.salvar(usuario, (equipe) => this.equipe.set(equipe));
+      return null;
+    } catch (e) {
+      return (e as Error).message;
     }
   }
 

@@ -1,0 +1,154 @@
+/* As peças que se repetem na central do Suporte: botões, etiquetas, tons da espera e listas. */
+
+:host {
+  --tom-atencao: #855300;
+  --tom-urgente: #a52b40;
+  --tom-bom: #17714a;
+}
+.botao-mesa {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 15px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1.5px var(--color-linha);
+  color: var(--color-abeto);
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  transition:
+    background-color 160ms,
+    box-shadow 160ms;
+}
+.botao-mesa:hover {
+  box-shadow: inset 0 0 0 1.5px var(--color-abeto-3);
+}
+.botao-mesa.forte {
+  background: var(--color-abeto);
+  box-shadow: none;
+  color: #fff;
+}
+.botao-mesa.forte:hover {
+  background: var(--color-acao-forte);
+}
+.botao-mesa.perigo {
+  box-shadow: inset 0 0 0 1.5px rgb(194 54 75 / 0.4);
+  color: var(--tom-urgente);
+}
+.botao-mesa:disabled,
+.botao-mesa[aria-disabled='true'] {
+  opacity: 0.55;
+  cursor: default;
+}
+.botao-mesa[aria-busy='true'] {
+  cursor: progress;
+}
+.botao-icone {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  place-items: center;
+  border-radius: 999px;
+  color: var(--color-abeto-2);
+  transition:
+    background-color 160ms,
+    color 160ms;
+}
+.botao-icone:hover,
+.botao-icone[aria-expanded='true'] {
+  background: var(--color-nevoa);
+  color: var(--color-abeto);
+}
+.botao-link {
+  color: var(--color-abeto);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--color-abeto-3);
+  text-underline-offset: 3px;
+}
+.botao-link:hover {
+  text-decoration-color: currentColor;
+}
+.botao-mesa:focus-visible,
+.botao-icone:focus-visible,
+.botao-link:focus-visible {
+  outline: 2px solid var(--color-abeto);
+  outline-offset: 2px;
+}
+@media (pointer: coarse), (width < 56rem) {
+  .botao-mesa {
+    min-height: 48px;
+  }
+  .botao-icone {
+    width: 48px;
+    height: 48px;
+  }
+  /* O texto continua do tamanho dele: só a área do toque cresce. */
+  .botao-link {
+    position: relative;
+  }
+  .botao-link::before {
+    position: absolute;
+    inset: calc(50% - 24px) -4px;
+    content: '';
+  }
+}
+
+/* Uma etiqueta curta: Recado, Voltou, Teste da equipe. */
+.etiqueta {
+  display: inline-flex;
+  min-height: 21px;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--color-nevoa);
+  color: var(--color-abeto);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.etiqueta.atencao {
+  background: var(--color-plato-suave);
+  color: var(--tom-atencao);
+}
+.etiqueta.urgente {
+  background: var(--color-travada-suave);
+  color: var(--tom-urgente);
+}
+.etiqueta.bom {
+  background: var(--color-ascensao-suave);
+  color: var(--tom-bom);
+}
+.conta {
+  display: inline-grid;
+  min-width: 22px;
+  height: 22px;
+  place-items: center;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--color-abeto);
+  color: #fff;
+  font-size: 12.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.conta.calma {
+  background: var(--color-linha);
+  color: var(--color-abeto);
+}
+
+.texto-atencao {
+  color: var(--tom-atencao);
+}
+.texto-urgente {
+  color: var(--tom-urgente);
+}
+.texto-bom {
+  color: var(--tom-bom);
+}

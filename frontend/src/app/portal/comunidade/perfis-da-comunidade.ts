@@ -5,7 +5,7 @@ import { Cargo } from './dados-da-comunidade';
  * próprio líder escreve (a linha do perfil, o "Sobre", o "Pergunte-me sobre" e a trajetória), o momento de
  * liderança que ele declara, as conversas e respostas dele e os certificados que ele escolheu mostrar. Nunca
  * aparecem a faixa da curva da carreira, a posição no ranking, o e-mail e o WhatsApp; na comunidade aberta, a
- * empresa também não. Não há mensagem direta nem contagem de seguidores ou de visitas.
+ * empresa também não. Não há contagem de seguidores nem de visitas.
  */
 
 /** Quantos temas cabem no "Pergunte-me sobre". */

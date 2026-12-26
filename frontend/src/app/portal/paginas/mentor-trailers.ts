@@ -55,7 +55,9 @@ export class TrailersDoMentor {
   /** O vídeo montado na capa (nulo antes do primeiro, entre um e outro e no fim). */
   readonly video = computed<Video | null>(() => {
     const fase = this.fase();
-    return fase === 'trailer' || fase === 'saindo' ? (this.fila()[this.indice()]?.video ?? null) : null;
+    return fase === 'trailer' || fase === 'saindo'
+      ? (this.fila()[this.indice()]?.video ?? null)
+      : null;
   });
 
   /**
@@ -69,7 +71,9 @@ export class TrailersDoMentor {
   /** O botão da esquerda: pausa, volta a passar ou, no fim, passa tudo de novo. */
   readonly botao = computed<{ rotulo: string; icone: NomeDoIcone }>(() => {
     if (this.fase() === 'fim') return { rotulo: 'Ver os trailers de novo', icone: 'de-novo' };
-    return this.pausadoPelaPessoa() ? { rotulo: 'Passar os trailers', icone: 'play' } : { rotulo: 'Pausar os trailers', icone: 'pausa' };
+    return this.pausadoPelaPessoa()
+      ? { rotulo: 'Passar os trailers', icone: 'play' }
+      : { rotulo: 'Pausar os trailers', icone: 'pausa' };
   });
 
   readonly pausado = computed(
@@ -87,7 +91,9 @@ export class TrailersDoMentor {
       const comTrailer = dados.conteudos().filter((t) => disponivel(t) && t.video);
       const id = dados.principal()?.titulo.id;
       const principal = comTrailer.find((t) => t.id === id);
-      const ordem = principal ? [principal, ...comTrailer.filter((t) => t !== principal)] : comTrailer;
+      const ordem = principal
+        ? [principal, ...comTrailer.filter((t) => t !== principal)]
+        : comTrailer;
       return this.celular() ? ordem.slice(0, 1) : ordem;
     });
 
@@ -105,8 +111,12 @@ export class TrailersDoMentor {
         aoLimpar(() => clearTimeout(saida));
         return;
       }
-      if ((fase !== 'espera' && fase !== 'intervalo') || this.pausado() || !this.conteudos().length) return;
-      const espera = setTimeout(() => this.montar(), fase === 'espera' ? ESPERA_DO_PRIMEIRO : INTERVALO);
+      if ((fase !== 'espera' && fase !== 'intervalo') || this.pausado() || !this.conteudos().length)
+        return;
+      const espera = setTimeout(
+        () => this.montar(),
+        fase === 'espera' ? ESPERA_DO_PRIMEIRO : INTERVALO,
+      );
       aoLimpar(() => clearTimeout(espera));
     });
 
@@ -114,7 +124,10 @@ export class TrailersDoMentor {
     effect((aoLimpar) => {
       const capa = dados.capa();
       if (!capa || typeof IntersectionObserver === 'undefined') return;
-      const observador = new IntersectionObserver(([e]) => this.capaNaTela.set(e.intersectionRatio >= 0.3), { threshold: [0, 0.3] });
+      const observador = new IntersectionObserver(
+        ([e]) => this.capaNaTela.set(e.intersectionRatio >= 0.3),
+        { threshold: [0, 0.3] },
+      );
       observador.observe(capa);
       aoLimpar(() => observador.disconnect());
     });

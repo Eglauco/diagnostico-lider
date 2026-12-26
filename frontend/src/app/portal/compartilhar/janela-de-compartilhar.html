@@ -1,0 +1,128 @@
+<app-janela titulo="Compartilhar" folha [ocupada]="mandando()" (fechou)="fechou.emit(saiu)">
+  <div class="tudo">
+    <div [hidden]="soABusca()">
+      <div class="aula">
+        <span class="foto"
+          ><img [ngSrc]="foto()" [focoDe]="foto()" fill ngSrcset="240w, 480w" sizes="130px" alt=""
+        /></span>
+        <p>
+          <b>{{ nome() }}</b>
+          @if (doPonto()) {
+            <span class="ponto">a partir de {{ tempo() }}</span>
+          } @else {
+            <span>{{ deOnde() }}</span>
+          }
+        </p>
+      </div>
+      @if (temPonto()) {
+        <fieldset class="comecos">
+          <legend class="sr-only">De onde o vídeo começa</legend>
+          <label>
+            <input
+              type="radio"
+              name="comeco-do-video"
+              [checked]="!doPonto()"
+              [disabled]="mandando()"
+              (change)="comecarEm(false)"
+            />
+            Do começo
+          </label>
+          <label>
+            <input
+              type="radio"
+              name="comeco-do-video"
+              [checked]="doPonto()"
+              [disabled]="mandando()"
+              (change)="comecarEm(true)"
+            />
+            A partir de {{ tempo() }}
+          </label>
+        </fieldset>
+      }
+    </div>
+
+    @if (comConversas()) {
+      @if (falta(); as f) {
+        <a class="caminho" [routerLink]="f.rota">
+          <span class="quadrado"><app-icone nome="conversa" [tamanho]="23" /></span>
+          <span class="textos">
+            <b>Mandar para um líder</b>
+            <span>{{ f.explica }}</span>
+          </span>
+          <app-icone nome="seta-direita" [tamanho]="20" />
+        </a>
+      } @else if (naoAbriu()) {
+        <button type="button" class="caminho" (click)="lerAsConversas()">
+          <span class="quadrado"><app-icone nome="conversa" [tamanho]="23" /></span>
+          <span class="textos">
+            <b>Mandar para um líder</b>
+            <span role="alert">Não deu para abrir as conversas. Tente de novo</span>
+          </span>
+          <app-icone nome="de-novo" [tamanho]="22" />
+        </button>
+      } @else {
+        <app-para-quem
+          [pessoas]="pessoas()"
+          [escolhidas]="codigos()"
+          [desligado]="mandando()"
+          [enxuta]="soABusca()"
+          (procurando)="procurando.set($event)"
+          (escolheu)="escolher($event)"
+        />
+      }
+    }
+  </div>
+
+  <div pe class="pe" [class.com-rostos]="comRostos()" [hidden]="soABusca()">
+    @if (escolhidas().length) {
+      <div class="campo">
+        <textarea
+          #campo
+          rows="2"
+          autocapitalize="sentences"
+          aria-label="Escreva algo, se quiser"
+          [placeholder]="dica()"
+          [attr.maxlength]="limite"
+          [readonly]="mandando()"
+          [value]="texto()"
+          (input)="texto.set(campo.value)"
+        ></textarea>
+      </div>
+    } @else if (pessoas()?.length && comRostos() && !falha()) {
+      <p class="convite">
+        Escolha quem vai gostar {{ ehAula() ? 'desta aula' : 'deste conteúdo' }}.
+      </p>
+    }
+    @if (falha(); as f) {
+      <p class="m-falha" role="alert"><app-icone nome="alerta" [tamanho]="18" /> {{ f }}</p>
+    }
+    @if (escolhidas().length) {
+      <button
+        type="button"
+        class="m-botao m-verde"
+        [attr.aria-disabled]="mandando() || null"
+        [attr.aria-busy]="mandando() || null"
+        (click)="mandar()"
+      >
+        @if (mandando()) {
+          Mandando…
+        } @else {
+          <app-icone nome="enviar" [tamanho]="20" /> Mandar para {{ quem() }}
+        }
+      </button>
+    } @else {
+      <div class="fora">
+        <button type="button" class="m-botao m-cinza" (click)="copiar()">
+          <app-icone [nome]="copiado() ? 'ok' : 'copiar'" [tamanho]="20" />
+          {{ copiado() ? 'Link copiado' : 'Copiar o link' }}
+        </button>
+        @if (temOutrosApps) {
+          <button type="button" class="m-botao m-cinza" (click)="irParaOutroApp()">
+            <app-icone nome="compartilhar" [tamanho]="20" /> Outros apps
+          </button>
+        }
+      </div>
+    }
+    <span class="sr-only" role="status">{{ copiado() ? 'Link copiado' : '' }}</span>
+  </div>
+</app-janela>

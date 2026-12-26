@@ -1,0 +1,166 @@
+:host {
+  display: block;
+  flex: none;
+}
+form {
+  padding: 10px 18px 14px;
+}
+.caixa {
+  display: grid;
+  grid-template: 'anexo texto enviar' auto / auto minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 2px;
+  min-height: 52px;
+  padding: 4px;
+  border-radius: 26px;
+  background: #222428;
+  transition: background-color 150ms;
+}
+.caixa:focus-within {
+  background: #282b30;
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.2);
+}
+/* Quando o texto quebra, o campo toma a largura toda e os botões descem. */
+.aberta {
+  grid-template:
+    'texto texto texto' auto
+    'anexo . enviar' auto / auto minmax(0, 1fr) auto;
+  border-radius: 22px;
+}
+.anexo {
+  grid-area: anexo;
+  position: relative;
+}
+.anexo:has(input:focus-visible) {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+textarea {
+  grid-area: texto;
+  align-self: center;
+  width: 100%;
+  min-height: 24px;
+  max-height: calc(7 * 23px + 20px);
+  margin: 0;
+  padding: 10px 6px;
+  border: 0;
+  background: none;
+  color: #fff;
+  font: 400 16px/23px var(--pl-fonte);
+  outline: none;
+  overflow-y: auto;
+  resize: none;
+  field-sizing: content;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+textarea:focus-visible {
+  outline: none;
+}
+.aberta textarea {
+  padding: 10px 14px 6px;
+}
+textarea::placeholder {
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.6);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.enviar {
+  display: grid;
+  grid-area: enviar;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--pl-destaque);
+  color: var(--pl-sobre-destaque);
+  cursor: pointer;
+  transition:
+    background-color 150ms,
+    transform 150ms;
+}
+.enviar:hover {
+  background: #4bdb82;
+}
+.enviar:active {
+  transform: scale(0.94);
+}
+.enviar[aria-disabled='true'] {
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.5);
+  cursor: default;
+  transform: none;
+}
+.previa {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 8px;
+  padding: 8px 4px 8px 8px;
+  border-radius: 18px;
+  background: #1b1c1f;
+}
+.previa img {
+  outline: 1px solid rgba(255, 255, 255, 0.16);
+  outline-offset: -1px;
+  flex: none;
+  width: 60px;
+  height: 60px;
+  border-radius: 12px;
+  background: #0b0b0c;
+  object-fit: cover;
+}
+.previa p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+.previa b {
+  display: block;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+}
+.m-falha {
+  margin: 0 0 8px;
+}
+.conta {
+  margin: 8px 0 0;
+  color: rgba(255, 255, 255, 0.72);
+  font: 500 12.5px/1.3 var(--pl-fonte);
+  text-align: center;
+}
+.demais {
+  color: #ffb3b3;
+}
+@media (max-width: 839px), (pointer: coarse) {
+  form {
+    padding: 8px 10px calc(10px + env(safe-area-inset-bottom));
+  }
+  .caixa {
+    min-height: 56px;
+    border-radius: 28px;
+  }
+  .enviar {
+    width: 48px;
+    height: 48px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .previa {
+    animation: entrar 180ms cubic-bezier(0.25, 0.8, 0.25, 1) both;
+  }
+}
+@keyframes entrar {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}

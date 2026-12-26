@@ -1,17 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import {
-  KeyboardAvoidingView,
-  Linking,
-  Modal,
-  Platform,
-  ScrollView,
-  StyleSheet,
-  Switch,
-  Text,
-  View,
-} from 'react-native';
+import { Linking, Modal, Platform, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { api, ErroDaApi } from '@/api/cliente';
@@ -33,7 +23,9 @@ import { Campo } from './campo';
 import { Escolha } from './escolha';
 import { Icone } from './icones';
 import { COR_DO_CREDITO, MiniaturaDoItem } from './loja';
+import { useColuna } from './medidas';
 import { CartaoDoPush } from './push';
+import { RolagemDeCampos } from './rolagem';
 import { cor, esp, fonte, MARGEM, raio } from './tema';
 
 type Fase = 'confirmar' | 'feito' | 'falha';
@@ -80,6 +72,7 @@ export function ConfirmarPedido({
 function Formulario({ item: it, loja: l, aoFechar }: { item: ItemDaLoja; loja: Loja; aoFechar: () => void }) {
   const consultas = useQueryClient();
   const margens = useSafeAreaInsets();
+  const coluna = useColuna();
   const [fase, setFase] = useState<Fase>('confirmar');
   const [opcao, setOpcao] = useState(it.opcoes.length === 1 ? it.opcoes[0].id : '');
   const [pergunta, setPergunta] = useState('');
@@ -225,7 +218,7 @@ function Formulario({ item: it, loja: l, aoFechar }: { item: ItemDaLoja; loja: L
     return (
       <View style={estilos.tela}>
         {topo}
-        <ScrollView contentContainerStyle={estilos.conteudo}>
+        <ScrollView contentContainerStyle={[estilos.conteudo, coluna]}>
           <View style={estilos.selo} aria-hidden>
             <Icone nome="check" tamanho={36} cor={cor.sobreDestaque} />
           </View>
@@ -265,7 +258,7 @@ function Formulario({ item: it, loja: l, aoFechar }: { item: ItemDaLoja; loja: L
     return (
       <View style={estilos.tela}>
         {topo}
-        <ScrollView contentContainerStyle={estilos.conteudo}>
+        <ScrollView contentContainerStyle={[estilos.conteudo, coluna]}>
           <Icone nome="alerta" tamanho={40} cor={cor.erro} />
           <Texto variante="titulo" accessibilityRole="header">
             {TITULO_DA_FALHA[falha.codigo] ?? 'Não deu para fazer o pedido agora'}
@@ -283,9 +276,9 @@ function Formulario({ item: it, loja: l, aoFechar }: { item: ItemDaLoja; loja: L
 
   const erro = (campo: string) => (tentou || erros[campo] ? (erros[campo] ?? null) : null);
   return (
-    <KeyboardAvoidingView style={estilos.tela} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
+    <View style={estilos.tela}>
       {topo}
-      <ScrollView contentContainerStyle={estilos.conteudo} keyboardShouldPersistTaps="handled">
+      <RolagemDeCampos contentContainerStyle={[estilos.conteudo, coluna, { paddingBottom: margens.bottom + esp.xl }]}>
         <Texto variante="titulo" accessibilityRole="header">
           Confirme o seu pedido
         </Texto>
@@ -537,7 +530,7 @@ function Formulario({ item: it, loja: l, aoFechar }: { item: ItemDaLoja; loja: L
         />
         <Botao rotulo="Agora não" tipo="secundario" desligado={enviando} aoTocar={aoFechar} cheio />
         <Texto variante="legenda">Sair agora não gasta nenhum crédito. {it.cancelamento}</Texto>
-      </ScrollView>
+      </RolagemDeCampos>
       <Escolha
         aberta={escolhendoUf}
         rotulo="Estado"
@@ -549,7 +542,7 @@ function Formulario({ item: it, loja: l, aoFechar }: { item: ItemDaLoja; loja: L
         }))}
         aoFechar={() => setEscolhendoUf(false)}
       />
-    </KeyboardAvoidingView>
+    </View>
   );
 }
 
@@ -616,7 +609,7 @@ function Chave({
 const estilos = StyleSheet.create({
   tela: { flex: 1, backgroundColor: cor.fundo },
   barra: { flexDirection: 'row', justifyContent: 'flex-end', paddingHorizontal: esp.xs, minHeight: 56 },
-  conteudo: { gap: esp.md, padding: MARGEM, paddingBottom: esp.xxl, width: '100%', maxWidth: 560, alignSelf: 'center' },
+  conteudo: { gap: esp.md, padding: MARGEM, paddingBottom: esp.xxl },
   selo: {
     width: 64,
     height: 64,

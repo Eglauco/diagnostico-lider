@@ -1,0 +1,287 @@
+<section aria-labelledby="titulo-do-historico">
+  <h2 id="titulo-do-historico" class="sr-only">Histórico dos atendimentos</h2>
+
+  <div class="barra">
+    <div class="busca">
+      <app-icone nome="busca" [tamanho]="19" />
+      <label for="busca-no-historico" class="sr-only">Buscar por protocolo, nome ou e-mail</label>
+      <input
+        id="busca-no-historico"
+        type="search"
+        enterkeyhint="search"
+        autocomplete="off"
+        placeholder="Protocolo, nome ou e-mail"
+        [value]="busca()"
+        (input)="buscar($any($event.target).value)"
+      />
+    </div>
+    <div class="situacoes" role="group" aria-label="Mostrar">
+      @for (s of situacoes; track s.id) {
+        <button
+          type="button"
+          [attr.aria-pressed]="(filtro().situacao ?? '') === s.id"
+          (click)="mudar({ situacao: s.id || null })"
+        >
+          {{ s.nome }}
+        </button>
+      }
+    </div>
+    <button
+      type="button"
+      class="botao-mesa"
+      aria-controls="filtros-do-historico"
+      [attr.aria-expanded]="comFiltros()"
+      (click)="comFiltros.update((f) => !f)"
+    >
+      <app-icone nome="ajustes" [tamanho]="18" />
+      Filtros
+      @if (emUso().length; as n) {
+        <span class="conta">{{ n }}<span class="sr-only"> em uso</span></span>
+      }
+    </button>
+  </div>
+
+  @if (comFiltros()) {
+    <div id="filtros-do-historico" class="filtros">
+      <fieldset class="periodo">
+        <legend>{{ filtro().por ? 'Encerrados no período' : 'Abertos no período' }}</legend>
+        <div class="atalhos">
+          @for (p of periodos; track p.dias) {
+            <button
+              type="button"
+              class="botao-mesa"
+              [class.forte]="esteEOPeriodo(p.dias)"
+              [attr.aria-pressed]="esteEOPeriodo(p.dias)"
+              (click)="noPeriodo(p.dias)"
+            >
+              {{ p.nome }}
+            </button>
+          }
+        </div>
+        <div class="datas">
+          <label>
+            De
+            <input
+              class="linha"
+              type="date"
+              [max]="filtro().ate ?? hoje()"
+              [value]="filtro().de ?? ''"
+              [appValeAoEscolher]="filtro().de ?? ''"
+              (escolheu)="mudar({ de: $event || null })"
+            />
+          </label>
+          <label>
+            Até
+            <input
+              class="linha"
+              type="date"
+              [min]="filtro().de ?? ''"
+              [max]="hoje()"
+              [value]="filtro().ate ?? ''"
+              [appValeAoEscolher]="filtro().ate ?? ''"
+              (escolheu)="mudar({ ate: $event || null })"
+            />
+          </label>
+        </div>
+        @if (filtro().de || filtro().ate) {
+          <button
+            type="button"
+            class="botao-link pelo"
+            (click)="mudar({ por: filtro().por ? null : 'encerrado' })"
+          >
+            {{
+              filtro().por ? 'Contar pelo dia em que abriram' : 'Contar pelo dia em que encerraram'
+            }}
+          </button>
+        }
+      </fieldset>
+      <div class="escolhas">
+        <label>
+          Quem atendeu
+          <select #campoQuem class="linha" (change)="mudar({ atendente: campoQuem.value || null })">
+            <option value="" [selected]="!filtro().atendente">Todos</option>
+            @for (p of equipe(); track p.id) {
+              <option [value]="p.id" [selected]="filtro().atendente === '' + p.id">
+                {{ p.nome }}
+              </option>
+            }
+          </select>
+        </label>
+        <label>
+          Assunto
+          <select
+            #campoAssunto
+            class="linha"
+            (change)="mudar({ assunto: campoAssunto.value || null })"
+          >
+            <option value="" [selected]="!filtro().assunto">Todos</option>
+            @for (a of assuntos(); track a.id) {
+              <option [value]="a.id" [selected]="filtro().assunto === '' + a.id">
+                {{ a.nome }}
+              </option>
+            }
+          </select>
+        </label>
+        <label>
+          Como terminou
+          <select #campoFim class="linha" (change)="mudar({ fim: campoFim.value || null })">
+            <option value="" [selected]="!filtro().fim">Todos</option>
+            @for (f of fins; track f.id) {
+              <option [value]="f.id" [selected]="filtro().fim === f.id">{{ f.nome }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          Avaliação
+          <select #campoNota class="linha" (change)="mudar({ avaliacao: campoNota.value || null })">
+            <option value="" [selected]="!filtro().avaliacao">Todas</option>
+            @for (v of avaliacoes; track v.id) {
+              <option [value]="v.id" [selected]="filtro().avaliacao === v.id">{{ v.nome }}</option>
+            }
+          </select>
+        </label>
+      </div>
+      <label class="testes">
+        <input
+          type="checkbox"
+          [checked]="!!filtro().testes"
+          (change)="mudar({ testes: $any($event.target).checked ? 'true' : null })"
+        />
+        Mostrar também os testes da equipe
+      </label>
+    </div>
+  }
+
+  <div #inicio class="resumo">
+    <p aria-live="polite">
+      @if (lista(); as l) {
+        <strong>{{ numero(l.total) }}</strong>
+        {{ l.total === 1 ? 'atendimento' : 'atendimentos' }}
+      } @else {
+        &nbsp;
+      }
+    </p>
+    @for (u of emUso(); track u.texto) {
+      <button type="button" class="em-uso" (click)="tirar(u.tirar)">
+        <span class="sr-only">Tirar o filtro: </span>{{ u.texto }}
+        <app-icone nome="fechar" [tamanho]="14" />
+      </button>
+    }
+    @if (filtrando()) {
+      <button type="button" class="botao-link" (click)="limpar()">Limpar tudo</button>
+    }
+    @if (lista()?.total) {
+      <a class="botao-mesa planilha" [href]="planilha()" download>
+        <app-icone nome="baixar" [tamanho]="18" />
+        Baixar em Excel
+      </a>
+    }
+  </div>
+
+  @if (falha(); as f) {
+    <div class="aviso" role="alert">
+      <p>{{ f }}</p>
+      <button type="button" class="botao-mesa" (click)="ler()">Tentar de novo</button>
+    </div>
+  } @else if (lista(); as l) {
+    @if (l.atendimentos.length) {
+      <div class="quadro" [class.atualizando]="carregando()" [attr.aria-busy]="carregando()">
+        <div class="cabeca" aria-hidden="true">
+          <span>Líder</span><span>Quem atendeu</span><span>Aberto em</span><span>Espera</span
+          ><span>1ª resposta</span><span>Situação</span><span>Nota</span>
+        </div>
+        <ul>
+          @for (a of l.atendimentos; track a.id) {
+            <li>
+              <a
+                [routerLink]="[]"
+                [queryParams]="{ atendimento: a.id }"
+                queryParamsHandling="merge"
+                [attr.aria-label]="rotulo(a)"
+                (click)="abriu.emit()"
+              >
+                <span class="lider">
+                  <span class="nome">
+                    <span class="corta">{{ a.nome }}</span>
+                    @if (a.recado) {
+                      <span class="etiqueta">Recado</span>
+                    }
+                    @if (a.teste) {
+                      <span class="etiqueta">Teste</span>
+                    }
+                    @if (a.resolveu === 'nao') {
+                      <span class="etiqueta urgente">Não resolveu</span>
+                    }
+                  </span>
+                  <span class="sob corta"
+                    >{{ a.protocolo }} · {{ a.assunto ?? 'Sem assunto' }}</span
+                  >
+                </span>
+                <span class="quem corta" [class.sem]="!a.atendente">{{
+                  a.atendente ?? 'Ninguém assumiu'
+                }}</span>
+                <span class="quando">{{ quando(a.abertoEm) }}</span>
+                <span class="tempo" [class.sem]="!a.espera"
+                  ><i>Espera</i> {{ a.espera ?? '–' }}</span
+                >
+                <span class="tempo" [class.sem]="!a.resposta"
+                  ><i>1ª resposta</i> {{ a.resposta ?? '–' }}</span
+                >
+                <span class="situacao" [class]="tom(a)">{{ comoEsta(a) }}</span>
+                <span class="nota" [class.sem]="a.nota === null">
+                  @if (a.nota !== null) {
+                    <b [class.baixa]="a.nota <= 6 || a.resolveu === 'nao'">{{ a.nota }}</b>
+                  } @else {
+                    –
+                  }
+                </span>
+              </a>
+            </li>
+          }
+        </ul>
+      </div>
+      @if (l.paginas > 1) {
+        <nav class="paginas" aria-label="Páginas do histórico">
+          <button
+            type="button"
+            class="botao-mesa"
+            [disabled]="l.pagina <= 1"
+            (click)="irParaAPagina(l.pagina - 1)"
+          >
+            <app-icone nome="seta-esquerda" [tamanho]="18" />
+            Mais novos
+          </button>
+          <p>Página {{ numero(l.pagina) }} de {{ numero(l.paginas) }}</p>
+          <button
+            type="button"
+            class="botao-mesa"
+            [disabled]="l.pagina >= l.paginas"
+            (click)="irParaAPagina(l.pagina + 1)"
+          >
+            Mais antigos
+            <app-icone nome="seta-direita" [tamanho]="18" />
+          </button>
+        </nav>
+      }
+    } @else {
+      <div class="aviso">
+        @if (filtrando()) {
+          <p><strong>Nada com estes filtros.</strong> Tire um deles ou procure por outro nome.</p>
+          <button type="button" class="botao-mesa" (click)="limpar()">Limpar os filtros</button>
+        } @else {
+          <p>
+            <strong>Nenhum atendimento ainda.</strong> Eles aparecem aqui assim que o primeiro líder
+            pedir ajuda.
+          </p>
+        }
+      </div>
+    }
+  } @else {
+    <div class="quadro" aria-busy="true">
+      <span class="sr-only">Abrindo o histórico…</span>
+      @for (v of vazias; track v) {
+        <div class="vazia" aria-hidden="true"></div>
+      }
+    </div>
+  }
+</section>

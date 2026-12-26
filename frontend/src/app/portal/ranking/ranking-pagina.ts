@@ -226,6 +226,12 @@ export class RankingPagina {
     const v = d.voce;
     const passo = this.passo();
     const meta = `${passo.acao}: vale ${numero(passo.vale)} pontos`;
+    if (this.conta.mentor() && !this.conta.equipe()) {
+      return {
+        titulo: 'Você está vendo o ranking de todos os líderes',
+        texto: 'Os mentores não entram no ranking: aqui você vê o Top 10 como os líderes veem.',
+      };
+    }
     if (this.conta.equipe()) {
       return {
         titulo: 'Você está vendo o ranking de todos os líderes',

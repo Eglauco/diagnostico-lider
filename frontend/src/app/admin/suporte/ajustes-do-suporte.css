@@ -1,0 +1,91 @@
+:host {
+  display: block;
+}
+.partes {
+  display: grid;
+  gap: 14px;
+}
+nav {
+  display: none;
+}
+.qual label {
+  display: block;
+  color: var(--color-abeto-2);
+  font-size: 14px;
+  font-weight: 600;
+}
+.qual select.linha {
+  margin-top: 5px;
+}
+.mudou {
+  margin-top: 14px;
+  color: var(--color-abeto-2);
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+.qual .mudou {
+  margin-top: 8px;
+}
+.esqueleto {
+  height: 220px;
+  border-radius: 22px;
+  background: linear-gradient(90deg, #fff, var(--color-nevoa-2), #fff);
+  background-size: 200% 100%;
+  animation: brilho 1.4s linear infinite;
+}
+@keyframes brilho {
+  from {
+    background-position: 200% 0;
+  }
+}
+.aviso {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding: 48px 20px;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--color-linha);
+  color: var(--color-abeto-2);
+  text-align: center;
+}
+@media (width >= 60rem) {
+  .partes {
+    grid-template-columns: 15rem minmax(0, 1fr);
+    align-items: start;
+    gap: 28px;
+  }
+  .qual {
+    display: none;
+  }
+  nav {
+    position: sticky;
+    top: 84px;
+    display: block;
+  }
+  nav a {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    padding: 0 16px;
+    border-radius: 14px;
+    color: var(--color-abeto-2);
+    font-size: 15px;
+    font-weight: 600;
+  }
+  nav a:hover {
+    color: var(--color-abeto);
+  }
+  nav a[aria-current] {
+    background: #fff;
+    box-shadow: inset 0 0 0 1px var(--color-linha);
+    color: var(--color-abeto);
+  }
+  nav a:focus-visible {
+    outline: 2px solid var(--color-abeto);
+    outline-offset: -2px;
+  }
+  nav .mudou {
+    padding: 0 16px;
+  }
+}

@@ -14,6 +14,9 @@
       velocidade.
       O endereço traz o vídeo no hash: #v=<id>&h=<hash>&t=<segundo de onde começar>; com &mudo=1, começa sem som (o
       trailer que toca sozinho na página do conteúdo).
+      A tela Clipes usa a mesma página com &clipe=1: o vídeo em pé recomeça quando acaba e, com &parado=1, carrega e para
+      no primeiro quadro, à espera da vez. O comando clipe (v, h, tocar, ligado, voltar) troca o vídeo sem recarregar a
+      página; os avisos trazem o vídeo de que falam.
       Os parâmetros do Vimeo são os mesmos do site (frontend/src/app/portal/video/vimeo.ts): mude os dois juntos.
     -->
     <style>
@@ -46,104 +49,206 @@
             window.parent.postMessage({ playerDoApp: mensagem }, '*');
         }
 
-        var busca = new URLSearchParams(location.hash.slice(1));
-        var id = busca.get('v') || '';
-        var hash = busca.get('h') || '';
-        var inicio = Number(busca.get('t') || 0);
-        // Só números no id e letras e números no hash: o endereço do iframe nunca recebe outra coisa.
-        if (!/^\d+$/.test(id) || (hash && !/^[0-9a-zA-Z]+$/.test(hash)) || !window.Vimeo) {
-          avisar({ tipo: 'erro', mensagem: 'Não conseguimos abrir este vídeo.' });
-          return;
-        }
-
-        var parametros = new URLSearchParams({
-          dnt: '1',
-          title: '0',
-          byline: '0',
-          portrait: '0',
-          playsinline: '1',
-          autopause: '0',
-          pip: '0',
-          autoplay: '1',
-          controls: '0',
-          keyboard: '0',
-        });
-        if (hash) parametros.set('h', hash);
-        if (busca.get('mudo') === '1') parametros.set('muted', '1');
-        var iframe = document.createElement('iframe');
-        iframe.src = 'https://player.vimeo.com/video/' + id + '?' + parametros;
-        iframe.allow = 'autoplay; fullscreen; encrypted-media';
-        iframe.referrerPolicy = 'strict-origin-when-cross-origin';
-        iframe.tabIndex = -1;
-        document.body.appendChild(iframe);
-
-        var player = new window.Vimeo.Player(iframe);
+        var player = null;
+        var iframe = null;
+        /** O vídeo na tela ({ v, h }) e a vez dele: o que chega de um vídeo que já saiu não conta. */
+        var atual = null;
+        var vez = 0;
         var duracao = 0;
         var ultimoTempo = 0;
+        /** Nos clipes: se é para tocar (o próximo da fila fica parado no primeiro quadro) e se é com som. */
+        var clipe = false;
+        var tocar = true;
+        var comSom = false;
+        /** O vídeo de agora não abriu: o próximo comando tenta de novo. */
+        var falhou = false;
+        /** Um clipe que não apareceu depois disso não vai aparecer (sem internet, ou o Vimeo barrou o acesso). */
+        var ESPERA_DO_CLIPE = 12000;
 
-        player.on('play', function () {
-          avisar({ tipo: 'tocando' });
-        });
-        player.on('pause', function () {
-          avisar({ tipo: 'pausado' });
-        });
-        player.on('ended', function () {
-          avisar({ tipo: 'fim', duracao: duracao });
-        });
-        player.on('bufferstart', function () {
-          avisar({ tipo: 'carregando' });
-        });
-        player.on('bufferend', function () {
-          avisar({ tipo: 'carregado' });
-        });
-        player.on('timeupdate', function (e) {
-          if (e.duration) duracao = e.duration;
-          var agora = Date.now();
-          if (agora - ultimoTempo < 240) return;
-          ultimoTempo = agora;
-          avisar({ tipo: 'tempo', segundos: e.seconds, duracao: duracao });
-        });
-        player.on('error', function (e) {
-          if (!e || !e.method)
-            avisar({
+        // Só números no id e letras e números no hash: o endereço do iframe nunca recebe outra coisa.
+        function valido(v, h) {
+          return /^\d+$/.test(v || '') && (!h || /^[0-9a-zA-Z]+$/.test(h)) && !!window.Vimeo;
+        }
+
+        function abrir(v, h, inicio, mudo) {
+          if (!valido(v, h)) {
+            avisar({ tipo: 'erro', video: v, mensagem: 'Não conseguimos abrir este vídeo.' });
+            return;
+          }
+          var minha = ++vez;
+          var mostrou = false;
+          atual = { v: v, h: h || '' };
+          duracao = 0;
+          ultimoTempo = 0;
+          falhou = false;
+
+          var parametros = new URLSearchParams({
+            dnt: '1',
+            title: '0',
+            byline: '0',
+            portrait: '0',
+            playsinline: '1',
+            autopause: '0',
+            pip: '0',
+            autoplay: '1',
+            controls: '0',
+            keyboard: '0',
+          });
+          if (h) parametros.set('h', h);
+          if (mudo) parametros.set('muted', '1');
+          if (clipe) parametros.set('loop', '1');
+          var novo = document.createElement('iframe');
+          novo.src = 'https://player.vimeo.com/video/' + v + '?' + parametros;
+          novo.allow = 'autoplay; fullscreen; encrypted-media';
+          novo.referrerPolicy = 'strict-origin-when-cross-origin';
+          novo.tabIndex = -1;
+          if (iframe) iframe.remove();
+          document.body.appendChild(novo);
+          iframe = novo;
+
+          var este = new window.Vimeo.Player(novo);
+          player = este;
+          function daVez(acao) {
+            return function (e) {
+              if (minha === vez) acao(e);
+            };
+          }
+          function contar(mensagem) {
+            mensagem.video = v;
+            avisar(mensagem);
+          }
+
+          este.on(
+            'play',
+            daVez(function () {
+              contar({ tipo: 'tocando' });
+            }),
+          );
+          este.on(
+            'pause',
+            daVez(function () {
+              contar({ tipo: 'pausado' });
+            }),
+          );
+          este.on(
+            'ended',
+            daVez(function () {
+              contar({ tipo: 'fim', duracao: duracao });
+            }),
+          );
+          este.on(
+            'bufferstart',
+            daVez(function () {
+              contar({ tipo: 'carregando' });
+            }),
+          );
+          este.on(
+            'bufferend',
+            daVez(function () {
+              contar({ tipo: 'carregado' });
+            }),
+          );
+          este.on(
+            'timeupdate',
+            daVez(function (e) {
+              if (e.duration) duracao = e.duration;
+              // O próximo clipe da fila carrega tocando sem som e para no primeiro quadro: a vez dele começa na hora.
+              if (clipe && !mostrou) {
+                mostrou = true;
+                if (!tocar) este.pause().catch(function () {});
+              }
+              var agora = Date.now();
+              if (agora - ultimoTempo < 240) return;
+              ultimoTempo = agora;
+              contar({ tipo: 'tempo', segundos: e.seconds, duracao: duracao });
+            }),
+          );
+          este.on(
+            'error',
+            daVez(function (e) {
+              if (!e || !e.method) naoCarregou();
+            }),
+          );
+          function naoCarregou() {
+            falhou = true;
+            contar({
               tipo: 'erro',
               mensagem: 'O vídeo não carregou. Confira a internet e tente de novo.',
             });
-        });
-
-        player
-          .ready()
-          .then(function () {
-            return player.getDuration();
-          })
-          .then(function (d) {
-            duracao = d;
-            // Volta ao ponto onde a pessoa parou; quem parou no fim da aula começa do início.
-            if (inicio > 1 && inicio < d - 2) return player.setCurrentTime(inicio);
-          })
-          .then(function () {
-            // Só os vídeos com a velocidade liberada no Vimeo aceitam mudar: o app mostra o botão se este aceitar.
-            return player.setPlaybackRate(1).then(
-              function () {
-                return true;
-              },
-              function () {
-                return false;
-              },
+          }
+          if (clipe)
+            setTimeout(
+              daVez(function () {
+                if (!mostrou) naoCarregou();
+              }),
+              ESPERA_DO_CLIPE,
             );
-          })
-          .then(function (velocidade) {
-            avisar({ tipo: 'pronto', duracao: duracao, velocidade: velocidade });
-            return player.play();
-          })
-          .catch(function () {
-            // O navegador recusou tocar sozinho: o app mostra o play e a pessoa toca.
-            avisar({ tipo: 'pausado' });
-          });
+
+          este
+            .ready()
+            .then(function () {
+              return este.getDuration();
+            })
+            .then(function (d) {
+              if (minha === vez) duracao = d;
+              // Volta ao ponto onde a pessoa parou; quem parou no fim da aula começa do início.
+              if (inicio > 1 && inicio < d - 2) return este.setCurrentTime(inicio);
+            })
+            .then(function () {
+              if (clipe) return false;
+              // Só os vídeos com a velocidade liberada no Vimeo aceitam mudar: o app mostra o botão se este aceitar.
+              return este.setPlaybackRate(1).then(
+                function () {
+                  return true;
+                },
+                function () {
+                  return false;
+                },
+              );
+            })
+            .then(function (velocidade) {
+              if (minha !== vez) return;
+              contar({ tipo: 'pronto', duracao: duracao, velocidade: velocidade });
+              // O clipe que ainda não é a vez toca só até o primeiro quadro (timeupdate), e a vez dele já pode ter chegado.
+              if (clipe && tocar && comSom) este.setMuted(false).catch(function () {});
+              if (clipe && mostrou && !tocar) return;
+              return este.play();
+            })
+            .catch(
+              daVez(function (e) {
+                // O navegador recusou tocar sozinho: o app mostra o play e a pessoa toca.
+                if (!clipe) contar({ tipo: 'pausado' });
+                else if (tocar && e && e.name === 'NotAllowedError')
+                  contar({ tipo: 'pausado', recusado: true });
+              }),
+            );
+        }
+
+        /**
+         * O clipe desta página e como ele fica. Outro vídeo: troca (o app usa a mesma página para um clipe depois do
+         * outro). O mesmo: só toca, para (voltar: no começo, para quando a pessoa rolar de volta) e liga ou tira o som.
+         */
+        function receberClipe(c) {
+          clipe = true;
+          tocar = !!c.tocar;
+          comSom = !!c.ligado;
+          if (!player || !atual || atual.v !== c.v || atual.h !== (c.h || '') || falhou) {
+            abrir(c.v, c.h, 0, true);
+            return;
+          }
+          player.setMuted(!(tocar && comSom)).catch(function () {});
+          if (tocar) player.play().catch(function () {});
+          else {
+            player.pause().catch(function () {});
+            if (c.voltar) player.setCurrentTime(0).catch(function () {});
+          }
+        }
 
         function receber(comando) {
           if (!comando || typeof comando !== 'object') return;
-          if (comando.tipo === 'play') player.play().catch(function () {});
+          if (comando.tipo === 'clipe') receberClipe(comando);
+          else if (!player) return;
+          else if (comando.tipo === 'play') player.play().catch(function () {});
           else if (comando.tipo === 'pause') player.pause().catch(function () {});
           else if (comando.tipo === 'som') player.setMuted(!comando.ligado).catch(function () {});
           else if (comando.tipo === 'velocidade' && isFinite(comando.valor))
@@ -161,6 +266,18 @@
           if (e.source === window.parent && e.data && e.data.paraOPlayer)
             receber(e.data.paraOPlayer);
         });
+
+        var busca = new URLSearchParams(location.hash.slice(1));
+        clipe = busca.get('clipe') === '1';
+        tocar = busca.get('parado') !== '1';
+        abrir(
+          busca.get('v'),
+          busca.get('h'),
+          Number(busca.get('t') || 0),
+          clipe || busca.get('mudo') === '1',
+        );
+        // Quem abriu a página num clipe pode já querer outro (a pessoa rolou enquanto ela carregava): agora ela escuta.
+        avisar({ tipo: 'pagina' });
       })();
     </script>
   </body>

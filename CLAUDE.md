@@ -1,6 +1,7 @@
 # Diagnóstico do Líder
 
 App de diagnóstico de carreira para líderes (questionário → resultado na tela + PDF por e-mail).
+O site abre com a página da marca, a Liderança Adulta; o diagnóstico geral fica em `/diagnostico`.
 Visão geral, estrutura, API e deploy: ver `README.md`. Regras do Angular: `frontend/CLAUDE.md`.
 
 ## Regras do projeto
@@ -21,7 +22,7 @@ Visão geral, estrutura, API e deploy: ver `README.md`. Regras do Angular: `fron
   fundos, perfis, as imagens dos itens da Loja) e materiais das aulas vão para o bucket pelo `Armazenamento`
   (`backend/.../arquivos/`); o banco guarda só a chave ou a versão do arquivo. Nada de bytes, base64 ou
   `data:` no banco, nada de imagem servida de fora (Unsplash, Pexels, CDN do Vimeo) e nada de gravar no disco
-  do servidor. A exceção são os vídeos: as aulas e os trailers são links do Vimeo, que é quem toca o vídeo (no app,
+  do servidor. A exceção são os vídeos: as aulas, os trailers e os clipes são links do Vimeo, que é quem toca o vídeo (no app,
   dentro de `frontend/public/player-do-app.html`, onde ficam os parâmetros do player).
 
 ## Identidade visual
@@ -32,8 +33,9 @@ Visão geral, estrutura, API e deploy: ver `README.md`. Regras do Angular: `fron
 - Tipografia: Bricolage Grotesque (títulos, classe `display`) e Instrument Sans (texto).
 - A curva da carreira é a assinatura visual. A mesma função existe em
   `frontend/src/app/compartilhado/curva-carreira.ts`,
-  `backend/.../relatorio/CurvaCarreira.java` e no app em `app/src/ui/marca.tsx` (com `app/scripts/gerar-marca.mjs`,
-  que gera o ícone e a abertura): mude todas juntas.
+  `backend/.../relatorio/CurvaCarreira.java`, no app em `app/src/ui/marca.tsx` (com `app/scripts/gerar-marca.mjs`,
+  que gera o ícone e a abertura) e no sombreador da página inicial (`frontend/src/app/inicio/comece/tela-da-curva.ts`): mude todas
+  juntas.
 - A regra do WhatsApp (DDD, 9 do celular, tamanho e mensagens) também é dupla:
   `frontend/src/app/compartilhado/entrada-telefone.ts`, `backend/.../compartilhado/Telefones.java` e `app/src/dominio/telefone.ts`.
 - A regra do e-mail (o que falta: @, domínio, final `.com.br`) também: `frontend/src/app/compartilhado/email.ts`,
@@ -42,6 +44,8 @@ Visão geral, estrutura, API e deploy: ver `README.md`. Regras do Angular: `fron
   `frontend/src/app/portal/jornada/contas-da-jornada.ts`, `app/src/dominio/contas-da-jornada.ts` e `backend/.../portal/SemanasDoLider.java`
   (com `tempo()` em `ProdutoresDeAvisos.java`), porque o sino e o e-mail "Sua semana"
   saem do servidor e precisam dizer o mesmo que a tela. A meta da semana saiu em 15/12/2026.
+- Os feriados (o resumo da semana não sai neles, e o dia pronto de um combinado também não cai neles) também: `feriado()` em
+  `frontend/src/app/compartilhado/feriados.ts`, em `app/src/dominio/feriados.ts` e em `backend/.../portal/DiaDoResumo.java`.
 - As larguras da foto do Meu perfil (128 e 480 px, JPEG) também: `LARGURAS_DA_FOTO` em
   `frontend/src/app/portal/perfil/preparar-foto.ts`, em `app/src/dominio/foto-do-perfil.ts` e em `backend/.../portal/PerfilDoPortal.java`, porque o
   navegador recorta e reduz a foto e o servidor recusa qualquer outra largura.
@@ -60,14 +64,200 @@ Visão geral, estrutura, API e deploy: ver `README.md`. Regras do Angular: `fron
 - As mudanças do estado do líder (Minha lista, avaliações, onde parou; cada aparelho manda só o que mudou) também:
   `frontend/src/app/portal/mudancas-do-estado.ts`, `app/src/dominio/mudancas-do-estado.ts` e
   `backend/.../portal/MudancasDoEstado.java`. Um campo novo no estado entra nas listas ou nos mapas dos três.
-- Os motivos de uma denúncia da comunidade (ids, nomes, prazo da revisão, os graves que escondem de todos na hora e o
-  "só para perfis") também: `MOTIVOS` em `frontend/src/app/portal/comunidade/motivos-da-denuncia.ts`, `MOTIVOS` em `app/src/dominio/comunidade.ts` e
+- Os motivos de uma denúncia da comunidade e das Mensagens (ids, nomes, prazo da revisão, os graves que escondem de todos na
+  hora e o "só para perfis") também: `MOTIVOS` em `frontend/src/app/portal/comunidade/motivos-da-denuncia.ts`, `MOTIVOS` em `app/src/dominio/comunidade.ts` e
   `MotivoDaDenuncia` em `backend/.../comunidade/MotivoDaDenuncia.java` (e o check `motivo` de `comunidade_denuncia`).
 - O limite de 300 caracteres da Pergunta de segunda e da pergunta para começar de cada conteúdo também:
   `LIMITE_DA_PERGUNTA_DE_SEGUNDA` em `frontend/src/app/admin/comunidade/dados-do-painel-da-comunidade.ts` e `TEXTO` em
   `backend/.../comunidade/PerguntasDeSegunda.java`; `LIMITE_DA_PERGUNTA_PARA_COMECAR` em
   `frontend/src/app/admin/conteudos/conteudos-api.ts` e `PERGUNTA_PARA_COMECAR` em `backend/.../conteudos/ConteudoAdminService.java`
   (e as colunas `varchar(300)` da V39).
+- As perguntas das aulas também: o limite de 600 caracteres e quem vê o nome (Ninguém, Só o mentor, Todos na aula), com as frases, em
+  `frontend/src/app/portal/comunidade/{perguntas-do-portal,quem-ve-o-nome}.ts`, em `app/src/dominio/perguntas.ts` e em
+  `backend/.../comunidade/{RegrasDaComunidade,QuemVeONome}.java`. O destino "À equipe" (`DestinoDaPergunta`) ficou só nas perguntas de
+  antes do Suporte. A fila de quem responde (o mentor no portal e a equipe no painel) usa os mesmos tipos:
+  `frontend/src/app/compartilhado/fila-de-perguntas.ts`.
+- Os limites, as reações e as contas dos dias das Mensagens entre líderes também:
+  `frontend/src/app/portal/mensagens/regras-das-mensagens.ts`, `app/src/dominio/mensagens.ts` e
+  `backend/.../mensagens/RegrasDasMensagens.java`. Os prazos da pausa das mensagens (7, 30, sem-prazo) e quem pode começar uma
+  conversa também: `frontend/src/app/admin/comunidade/dados-do-painel-da-comunidade.ts`, `PausaDasMensagens` e `ChavesGerais` no
+  servidor (e os checks da V57).
+- O que as Mensagens dizem de cada mensagem fora da conversa (o resumo na lista, na citação e na busca) também: `resumoPara()` de
+  `CartoesDeMensagem`, e `resumoDe` em `frontend/src/app/portal/mensagens/mesa-da-conversa.ts` e em `app/src/dominio/mensagens.ts`.
+  E mais: o destaque do que a busca achou (`texto-achado.ts`, em `frontend/src/app/portal/` e em `app/src/dominio/`), as 30 mais
+  novas de cada busca (`ACHADAS`, nos arquivos de regras dos três), as 25 mensagens que vêm antes da procurada (`COM_AS_DE_ANTES`,
+  em `mensagens-do-portal.ts` e em `app/src/api/mensagens.ts`), "módulo 2, aula 1" (`qualAula`) e o nome no meio de uma frase
+  (`noMeioDaFrase`), os dois no `catalogo.ts` do site e do app (o segundo também em `LideresDaComunidade.java`).
+- A janela de "Compartilhar" também: até 5 conversas por vez (`PESSOAS_POR_VEZ`) e os nomes embaixo dos rostos e nas frases
+  (`nomesCurtos`, `juntarNomes`, `comPonto`) em `frontend/src/app/portal/mensagens/regras-das-mensagens.ts` e em
+  `app/src/dominio/mensagens.ts`; a frase e o link que vão para outros apps em `frontend/src/app/portal/compartilhar/para-fora.ts` e em
+  `compartilharFora()` de `app/src/ui/compartilhar.ts`. Os textos de `janela-de-compartilhar` e de `folha-de-compartilhar.tsx` são os
+  mesmos (só o app diz "toque").
+- As regras do Suporte também. As do líder (limites, nota baixa até 6, quando falta resolver, o que acende a barra em `CHAMAM`, a fila na
+  curva): `frontend/src/app/portal/suporte/{regras-do-suporte,fila-na-curva}.ts`, `app/src/dominio/suporte.ts` e
+  `app/src/ui/suporte/fila-na-curva.tsx`; o caminho de cada mensagem até sair (enviando, esperando, falhou), em `suporte-do-portal.ts` e em
+  `app/src/api/suporte.ts`. As do painel: `LIMITES` em `frontend/src/app/admin/suporte/dados-do-suporte.ts`, `contas-do-suporte.ts`, os
+  campos dos Ajustes e `frontend/src/app/admin/acesso/suporte-do-usuario.ts`. No servidor: `RegrasDoSuporte`, `FrasesDoSuporte`,
+  `PainelDosAjustes` e `Avaliacao.faltouResolver`.
+- As imagens do Suporte (2.000 px, 5 MB): `frontend/src/app/compartilhado/reduzir-imagem.ts`, `app/src/ui/suporte/escolher-imagem.ts` e
+  `ImagensDoSuporte`. Os desenhos dos assuntos: `frontend/src/app/compartilhado/assuntos-do-suporte.ts`,
+  `app/src/ui/suporte/icones-dos-assuntos.tsx` e `PainelDosAjustes.ICONES`.
+- A hora numa frase do Suporte ("às 9h", "à 1h", "à meia-noite", presa ao "às" por um espaço que não quebra a linha) sai do servidor em
+  Brasília (`HorarioDoSuporte`, `FrasesDoSuporte`), e o portal e o app a passam para o relógio de quem lê (as funções `…Daqui` de
+  `regras-do-suporte.ts` e de `app/src/dominio/suporte.ts`). No painel: `horas-e-minutos.ts` e `contas-do-suporte.ts`. Mudou o jeito de
+  escrever a hora, mude nos quatro.
+
+## Site público (página inicial e privacidade)
+
+Desde 24/12/2026. Como funciona: "Site público" no `README.md`.
+
+- **Os nomes** (decisões do dono, 24/12/2026): a marca é "Liderança Adulta", definitiva; o domínio é `liderancaadulta.com.br`, sem "www", e o
+  contato, `contato@liderancaadulta.com.br`. O "Portal do Líder" ainda vai mudar de nome: nas páginas públicas, use `PORTAL` de
+  `frontend/src/app/compartilhado/nomes.ts`. Alê Prates é "o Alê".
+- **O DNS do domínio fica no Cloudflare, sempre com a nuvem cinza ("DNS only"):** laranja, o servidor poderia ver o IP do Cloudflare no
+  lugar do IP de quem acessa (o do limite de senhas e do registro de acesso). Ver "O domínio" no `README.md`.
+- **"Criança" é um comportamento, nunca uma pessoa nem uma geração.** Nenhum texto chama alguém de criança ou de infantil, nem mostra
+  grosseria como exemplo, nem promete resultado.
+- **Número só com a fonte aberta ao lado.** Nada inventado: sem depoimento, sem mentor de demonstração passando por real, sem nome de
+  cliente que não autorizou.
+- A estratégia da marca (o documento do cliente, `reports/` e `research_notes/`) nunca vai para o Git, nem em comentário: o repositório
+  é público.
+- **Uma rota nova do site** entra em `app.routes.ts` e em `SpaWebConfig.ROTAS_DO_SITE` (um teste confere). Sem a segunda, o endereço
+  responde 404 em produção, e o `ng serve` não mostra isso.
+- **A política de privacidade diz o que o sistema faz.** Mudou um prazo, um fornecedor, um cookie ou quem vê um dado? Mude a página na
+  mesma entrega: a tabela do `README.md` diz onde está cada um. O horário do Suporte também está escrito na página inicial, e o e-mail de
+  contato, em `PaginasPublicasController.dadosDoSite`.
+- **Uma página que sai pronta do build** não usa `window`, `document` nem `localStorage` ao nascer (use `afterNextRender`), e todo
+  `@defer` leva `hydrate`. O `ng serve` não mostra esse erro: confira com o build servido pelo backend.
+- As páginas abertas têm a classe `pagina-aberta` (o contorno do foco em abeto, que se vê no claro). O `data-escuro` de uma parte escura
+  devolve o de brasa e muda a cor do cabeçalho. A classe `palco` é global: não a use nelas.
+- A lista de letras está por extenso em quatro lugares de `styles.css` (`--font-sans`, `--font-display`, `body` e `display`), de
+  propósito, e a dos títulos largos, em `inicio/inicio-pagina.ts`: mudam juntos.
+- **A página inicial é um filme que anda com a rolagem** (`frontend/src/app/inicio/`, com o motor em `motor/`; "Página inicial" no
+  `README.md`). Uma cena nasce parada e completa no HTML: é o que sai do build e o que vê quem pede menos movimento. A classe `anda`
+  liga o movimento. Com rede lenta ou sem WebGL, ficam as fotos no lugar dos filmes e do 3D.
+- O que anda com a rolagem passa por `Rolagem`. O valor de cada quadro vai por `escritor()` só para quem o usa, com
+  `@property … inherits: false`: numa variável da raiz da cena, cada quadro recalcula o estilo de tudo e o celular engasga. O que se
+  mexe sozinho usa `Ciclo`, que para fora da tela.
+- As partes de baixo nascem sem cálculo (a classe `depois`, com `content-visibility`): ali, nada mede um elemento antes de a pessoa
+  chegar, e um `IntersectionObserver` olha a própria `.cena`, não algo de dentro dela.
+- **Numa cena, o texto e os botões ficam sempre na página,** só com a opacidade em zero (e sem receber toque): `visibility: hidden` ou
+  `content-visibility` na cena esconde tudo do leitor de tela. O botão que só aparece num ponto da cena leva `[appApareceEm]`.
+- Nas cenas, quem manda é a posição da tela, não só a largura: deitada (a partir de 700 px) é a composição do computador; em pé, a do
+  celular. Na deitada, todo limite de tamanho é `calc(N * var(--u))`, para a tela grande mostrar o mesmo desenho. As partes de texto
+  mudam em `lg` (1.024 px).
+- Uma imagem entra por `import … with { loader: 'file' }`, com a versão deitada e a em pé.
+- **O som nasce desligado** e nada dele é baixado antes de a pessoa ligar, no cabeçalho. O que toca em cada ponto está em `ROTEIRO`
+  (`som/trilha.ts`): mudou o tempo de uma cena, confira ali. Sem voz.
+- A altura das cenas depende da tela. Quem gira o celular continua no mesmo ponto (`motor/mesmo-lugar.ts`): uma parte nova que ocupa mais
+  de uma tela é uma `.cena`.
+- **As fotos do Alê são de verdade:** só corte, cor, luz e fundo. Nunca uma imagem, um vídeo ou a voz dele feitos por IA, nem o rosto de
+  alguém da plateia.
+- Uma mudança ali se confere em 360, 390, 800, 1.366 e 2.560 px e no celular deitado (844 x 390), só com o teclado, com "menos
+  movimento" ligado e com o processador 4 vezes mais lento (na aba Performance do Chrome).
+
+## Mensagens entre líderes
+
+Conversas de duas pessoas no site e no app (V57 a V59, 23/12/2026). Como funciona: "Mensagens entre líderes" no `README.md`.
+
+- **Ninguém descobre a recusa.** Quem pediu para conversar nunca sabe que foi recusado, bloqueado, que a outra pessoa desligou as
+  mensagens ou foi pausada: a frase é sempre "{Nome} não está recebendo mensagens.". Um texto, um contador, um horário ou um erro
+  novo não pode mostrar a diferença. O que a tela mostra da outra pessoa (perfil, "Lida", "É hoje") depende só do `recebe` do
+  servidor. Quem foi denunciado também não descobre: a frase é a das conversas pausadas.
+- **O texto de uma conversa** é gravado só pela `CifraDasMensagens` e nunca vai para log, métrica, mensagem de erro, e-mail ou IA. No
+  aviso do celular, só se a pessoa ligar "Mostrar o texto no aviso". A ofensa pesada só abre dentro da conversa: fora dela, use
+  `resumoPara()` de `CartoesDeMensagem`.
+- **A equipe não lê conversas:** só a cópia do que foi marcado numa denúncia, e cada abertura fica registrada. Não prometa "ponta a
+  ponta" nem "ninguém consegue ler": o servidor tem a chave, e um juiz pode mandar entregar.
+- **Mensagem não vale pontos.** Também ficam de fora "online", "visto por último", "entregue" e sequência de dias.
+- **Os dois lados são iguais.** O que muda numa conversa sobe a `versao` dela, sai pelo `TempoReal` depois do commit e precisa valer
+  sem ele (a consulta de tempos em tempos). O WebSocket só avisa: nunca grava por ele. O código 4008 (linhas demais: fica na consulta)
+  se repete em `LinhasAbertas.java`, `frontend/src/app/compartilhado/linha-ao-vivo.ts` e `app/src/api/tempo-real.ts`.
+- **Repetir um envio não pode mandar duas vezes.** A resposta pode se perder depois de o servidor gravar: a nova tentativa do mesmo
+  conteúdo vai com a mesma `chave` (no app, `useChaveDoEnvio`; no site, a `tentativa` de `mensagens-do-portal.ts`).
+- **De quem é esta aba.** O site manda `X-Conta`, a marca da conta que abriu a página, em toda chamada do portal, e `?conta=` na linha
+  do tempo real. Se outra conta entrou no mesmo navegador, a resposta é 412 e nada é gravado. Os dois nomes se repetem em
+  `MarcaDaConta` e `EntradaNaLinha`, no servidor, e em `conta-portal.ts` e `linha-do-portal.ts`. Sem a marca, passa: o app não manda.
+- Uma tabela nova com o que alguém escreveu numa conversa entra no `MensagensAoExcluirConta` e na limpeza do
+  `AgendadorDasMensagens`.
+- **"Combinado"** é a ação com dia que uma pessoa promete à outra. As regras da comunidade se chamam "Regras da comunidade", nunca
+  "combinados".
+
+## Suporte (atendimento ao vivo)
+
+O líder pede ajuda no portal e no app; a equipe responde só no painel, em `/administrador/suporte` (V60 a V62, 24/12/2026). Como
+funciona: "Suporte (atendimento ao vivo)" no `README.md`.
+
+- **O Suporte não é as Mensagens** (decisão do dono, 23/12/2026): tem entrada e tela próprias, porque nele a equipe lê, registra e
+  guarda. As Mensagens só têm um atalho. "À equipe", nas perguntas das aulas, virou o Suporte: as perguntas novas vão sempre ao mentor,
+  e as antigas à equipe continuam em Minhas perguntas. Um texto que manda o líder à equipe diz "fale com o Suporte".
+- **Quem atende vê o painel inteiro** e é marcado em Usuários (decisão do dono, 23/12/2026): não há perfil restrito.
+- **Não prometa prazo.** A fila mostra o lugar e uma faixa ("Costuma levar…"), e nunca "você é o último".
+- **Encerrar por falta de resposta não é resolver:** "Encerrado sem a sua resposta" nunca vira "Resolvido", nem nos números. Um recado
+  respondido espera o líder voltar: até ele escrever de novo, sem lembrete e sem encerrar (`Atendimento.recadoSemVolta`).
+- **Sem ranking de quem atende.** O NPS aparece com 10 notas, e a média de cada pessoa, com 30. A tela não promete ao líder que a
+  pessoa que atendeu não vê a nota.
+- **As frases prontas vêm do servidor** (`FrasesDoSuporte`, `CartoesDoSuporte`): a tela não monta a situação, a espera nem o fim.
+- **Todo passo novo entra no registro** (`RegistroDoSuporte.anotar`), que só acrescenta: o banco recusa mudar ou apagar. O que foi escrito
+  é gravado pela `CifraDasMensagens` e não vai para o registro, o log, o push nem o e-mail. Uma tabela ou coluna nova com o que o líder
+  escreveu entra no `SuporteAoExcluirConta` e na `GuardaDoSuporte`; o arquivo de quem sai é anotado em `ArquivosAApagar.anotar`, na
+  mesma transação.
+- **Quem atendeu** é `Atendimento.quemAtendeu()` (no SQL, `coalesce(atendente_id, preferido_id)`): quem volta para a fila fica sem
+  atendente, mas não sem histórico.
+- **Na mesa,** o que muda a conversa (perguntar, encerrar, passar) sai depois das mensagens que estão a caminho (`DEPOIS_DAS_MENSAGENS`) e
+  leva `lidaAte`: se o líder escreveu depois, o servidor responde 409. Uma janela com algo escrito pergunta antes de fechar.
+- **Uma leitura automática nova no painel entra em `SessaoValidaFilter.SOZINHAS`**: fora da lista, ela conta como uso, e o painel
+  esquecido aberto nunca sai.
+- **Uma linha só** para as Mensagens e o Suporte: `frontend/src/app/portal/linha-do-portal.ts` e `app/src/api/tempo-real.ts`. A mesa do
+  painel tem a dela. As duas valem só para uma instância do servidor.
+
+## Conversas (Mensagens, Suporte e a mesa do painel)
+
+- **A tela nunca passa do começo de uma mensagem que a pessoa ainda não viu.** Lida é a que passou na tela, com a janela em foco e sem nada
+  por cima. O que chegou enquanto ela não olhava fica embaixo da linha "N novas mensagens", que não sai do lugar na mesma visita, e o
+  botão de descer aparece sempre que há algo novo abaixo. No site e na mesa: `compartilhado/rolagem-da-conversa.ts`; no app:
+  `ui/mensagens/na-frente.ts` e `lista-da-conversa.tsx`, uma lista só para as duas conversas.
+- Uma mudança ali se testa nas duas conversas com várias mensagens de uma vez, uma mensagem maior que a tela, uma conversa curta, o
+  teclado aberto, o dedo na lista e um giro do aparelho (o giro muda a altura sem rolar: a conta do que foi visto precisa ser refeita).
+- **A barra do Suporte nunca cobre um botão.** O que fica preso no pé da tela se declara: no app, `SO_QUANDO_CHAMA` e
+  `useEspacoDaBarra()`; no site, `data.presoEmbaixo` da rota e `--pl-embaixo`. Nessas telas ela só aparece quando chama, no alto, e a tela
+  desce: no app, `ocupaOAlto`; no site, `--pl-topo` (a altura do cabeçalho) e `--pl-no-alto` (o espaço que ela pede).
+
+## Armadilhas do site
+
+- Um componente de rota não pode contar com o valor padrão de um `input()`: o roteador (`withComponentInputBinding`) manda `undefined`
+  em todos os que a rota não preenche.
+- A página do player usa só `portal-cinema` no `html`, nunca `portal-escuro`: com `color-scheme: dark`, o fundo do vídeo do Vimeo
+  fica branco.
+- Com um `dialog` aberto, nada fora dele recebe toque. Um aviso com botão (`app-recado-das-mensagens`: "Ver", "Desfazer") precisa
+  estar dentro da janela ou do player; o do `portal-layout.ts` só aparece sem janela aberta. Um por vez na tela.
+- Uma janela só fecha pelo fundo se o clique começar e terminar fora dela (`fundo()` de `app-janela`): ao tocar num campo, o teclado do
+  celular muda a janela de lugar, e o fim do mesmo toque cai no fundo.
+- **"Sair" só vale com a resposta do servidor:** sem ela, a conta continua aberta e a tela diz isso. Sair, ou entrar com outra conta,
+  carrega a página de novo. O serviço do portal que guarda algo da pessoa se registra em `ContaPortal.aoSair` (`antes`: mandar o que
+  falta; `saiu`: apagar). No painel, `menu-conta.ts` chama `antesDeSair()` e `saiuDaConta()` da central do Suporte.
+- Um link com `?` ou `#` que chega pronto não vai no `[routerLink]`: use `router.parseUrl()` ou `navigateByUrl()`. E o `\b` do
+  JavaScript não conhece acento: nunca casa antes de "à" nem de "às".
+
+## Mentores com acesso
+
+- O mentor entra no portal e no app, nunca no painel (V56, decisões do dono de 22/12/2026). Ele fica fora do ranking, da
+  Loja, do Desenvolvimento e de toda contagem de líderes, a não ser que também seja líder: uma tela ou conta nova de
+  líderes precisa deixar de fora quem é só mentor.
+- O acesso do mentor (e-mail e senha) fica no cadastro dele, em Conteúdos, Mentores: uma pessoa, um cadastro (decisão do
+  dono de 22/12/2026). Não crie outra tela de acesso. A senha do painel só vale para a conta que nasceu no cadastro: a de um
+  líder e a da equipe não mudam por ali.
+- O mentor tem uma página só, no site (`/mentores/{id}-{nome}`) e no app (`mentores/[id]`), com os conteúdos, as dúvidas que
+  ele respondeu, a comunidade e o "Sobre" (decisão do dono de 22/12/2026). Não crie outro perfil para ele: quem toca no mentor
+  na comunidade chega na parte dela. A foto, a bio, a especialidade e os links são os do cadastro; o mentor só muda os temas.
+  Ali o nome de quem perguntou nunca aparece, nem uma pergunta particular. As contas da página se repetem em
+  `frontend/src/app/portal/paginas/{mentor-conteudos,mentor-pagina}.ts` e em `app/src/dominio/mentores.ts`.
+- Ninguém fala pelo outro: a resposta do mentor sai com o nome e a foto dele, e a da equipe como "Equipe da plataforma".
+- O nome de quem pergunta nasce escondido e só sai do servidor se o líder escolher; os e-mails nunca o levam. As perguntas à
+  equipe, de antes do Suporte, são particulares: só o líder e a equipe veem, e um mentor só vê uma particular que foi passada a ele.
+- Não prometa prazo de resposta ao líder em nenhum texto.
+- Os endereços `mentor`, `minhas-perguntas`, `mensagens` e `suporte` do portal são reservados (`CategoriaAdminService`): uma
+  categoria não pode usar.
 
 ## App Liderança Adulta (`app/`)
 
@@ -80,12 +270,28 @@ Visão geral, estrutura, API e deploy: ver `README.md`. Regras do Angular: `fron
   o código do e-mail. O bloqueio entre líderes da comunidade vale nos dois sentidos e é filtrado no servidor (V53).
   Uma tabela nova que guarda um número calculado das ações dos líderes (como `ajudou` e `respostas` dos posts) precisa de
   um `AoExcluirConta`, que reconta esse número quando a conta sai (hoje: `ComunidadeAoExcluirConta`).
-- Avisos no celular (push): os assuntos (COMUNIDADE, LOJA, ESTUDOS) e os canais do Android são os mesmos em
-  `backend/.../portal/AssuntoDoPush.java` e `app/src/dominio/push.ts`. O sino é a fonte: um aviso novo só toca o celular se o
-  tipo dele tiver assunto em `AssuntoDoPush` (na dúvida, fica só no sino). Um link novo de aviso precisa de rota em
-  `app/src/dominio/links.ts`. As chaves do Firebase e da Apple ficam no EAS, nunca no Git.
+- Avisos no celular (push): os assuntos (COMUNIDADE, LOJA, ESTUDOS, MENSAGENS, SUPORTE e MENTOR, este só dos mentores) e os canais do
+  Android são os mesmos em `backend/.../portal/AssuntoDoPush.java` e `app/src/dominio/push.ts`. O sino é a fonte: um aviso novo só toca o
+  celular se o tipo dele tiver assunto em `AssuntoDoPush` (na dúvida, fica só no sino). As conversas (Mensagens e Suporte) são a exceção:
+  têm o próprio número e saem direto de `PushDasConversas`, só para o app 1.1.0 ou mais novo (um canal que o app instalado não tem não
+  mostra nada). Um link novo de aviso precisa de rota em `app/src/dominio/links.ts`. As chaves do Firebase e da Apple ficam no EAS,
+  nunca no Git.
+- **Clipes** (22/12/2026, V55): vídeos em pé (9:16) cadastrados em cada conteúdo no painel, que passam na aba Clipes do app,
+  como na Netflix. Só no app, não no site. A aba só aparece se houver pelo menos um clipe no ar. Os limites (10 por conteúdo, 3 minutos,
+  frase de 200 caracteres) ficam em `backend/.../conteudos/ClipesAdminService.java` e em `MAXIMO_DE_CLIPES` e `LIMITE_DA_FRASE_DO_CLIPE` de
+  `frontend/src/app/admin/conteudos/conteudos-api.ts` (e na coluna `varchar(200)` da V55).
 - Antes de dar o app por pronto: `npx.cmd tsc --noEmit`, `npx.cmd eslint src` e `npx.cmd prettier --check src` em
-  `app/`, e o teste no navegador (preview "app", porta 8081) em 375 px.
+  `app/`, e o teste no navegador (preview "app", porta 8081) em 360 e 375 px. O navegador não tem o teclado do celular: uma tela
+  com campo de texto usa a `RolagemDeCampos` e se confere num aparelho, em pé e deitado (`app/README.md`).
+- **No tablet, as telas do app usam a largura toda** (pedido do dono, 23/12/2026): em pé, de uma margem à outra; deitado, as de texto,
+  de lista e de formulário ficam na coluna de `useColuna()` (`app/src/ui/medidas.ts`). Uma tela nova não tem o próprio `maxWidth`:
+  confira em 800 x 1.232 e em 1.232 x 752.
+- **Uma janela (`Modal`) por cima do player precisa de `supportedOrientations`** (a `Folha` já tem): sem isso, o iPhone fecha o app.
+- **Um arquivo num `FormData` passa por `arquivoParaEnvio()`** (`app/src/api/arquivo-para-envio.ts`): o `fetch` do Expo recusa o
+  `{ uri, name, type }` do React Native, e no navegador o erro não aparece. Todo envio de arquivo se testa num aparelho. (A 1.0.0
+  publicada tem esse defeito na foto do perfil.)
+- Uma imagem com o cabeçalho da sessão (`fonteDaImagem`) fica num componente `memo` que só recebe textos e números: com um objeto novo
+  a cada desenho, o `expo-image` busca de novo sem parar.
 
 ## Rodando nesta máquina
 

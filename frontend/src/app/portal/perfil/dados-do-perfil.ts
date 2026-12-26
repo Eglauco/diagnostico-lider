@@ -41,7 +41,10 @@ const NOME_MAXIMO = 120;
             {{ mensagem }}
           } @else {
             É como o portal chama você.
-            @if (lider()) {
+            @if (mentor(); as m) {
+              Nas respostas e na comunidade aparece <strong>{{ m.nome }}</strong>, do seu cadastro de
+              mentor: para mudar, <a routerLink="/portal-lider/suporte">fale com o Suporte</a>.
+            } @else if (lider()) {
               O nome dos certificados você ajusta em
               <a routerLink="/portal-lider/minha-jornada/certificados">Seus certificados</a>.
             }
@@ -108,6 +111,7 @@ export class DadosDoPerfil {
   });
 
   protected readonly lider = computed(() => this.conta.pessoa()?.papeis.includes('LIDER') ?? false);
+  protected readonly mentor = this.conta.mentor;
   protected readonly ajudaDoWhatsapp = computed(() => {
     const p = this.perfil();
     if (p.whatsappSugerido && this.modelo().whatsapp === p.whatsapp) {

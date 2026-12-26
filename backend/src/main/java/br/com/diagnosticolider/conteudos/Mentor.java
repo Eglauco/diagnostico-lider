@@ -10,7 +10,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 /**
- * Quem ensina no portal (a Alê Prates e os mentores): nome, mini bio e foto (nos detalhes do conteúdo) e,
+ * Quem ensina no portal (o Alê Prates e os mentores): nome, mini bio e foto (nos detalhes do conteúdo) e,
  * para a página do mentor, o perfil (especialidade, bio completa, frase e links), a capa larga do
  * topo e a posição na página Mentores.
  */

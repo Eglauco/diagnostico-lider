@@ -3,24 +3,37 @@ import { RouterLink } from '@angular/router';
 
 import { numero } from '../../compartilhado/formatos';
 import { Icone } from '../icone';
+import { MensagensDoPortal } from '../mensagens/mensagens-do-portal';
 import { MANTER_ROLAGEM } from '../../compartilhado/rolagem';
 import { AvatarDaComunidade } from './avatar-da-comunidade';
+import { SeloDoMentor } from './selo-do-mentor';
 import { ComunidadeDoPortal } from './comunidade-do-portal';
 import { PostResumo, quando, reacaoDo, TIPOS } from './dados-da-comunidade';
 import { DenunciaDialogo } from './denuncia-dialogo';
 import { ExcluirDialogo } from './excluir-dialogo';
 import { MotivoDaDenuncia, motivoDe } from './motivos-da-denuncia';
+import { ParaOPerfil } from './para-o-perfil';
 import { SobreOConteudo } from './sobre-o-conteudo';
 
 /**
  * Um post do mural: quem escreveu, o texto (cortado no mural, inteiro na conversa) como protagonista e, embaixo dele, o
- * conteúdo de que ele fala (o cartão "Sobre o conteúdo"), as reações e o menu ⋯ (seguir e denunciar; no seu post,
- * excluir). O ritual recebe "Apoio"; as conversas, "Ajudou". A equipe do painel só lê: as ações ficam paradas. O ritual
- * (o post da própria comunidade) e o seu post não têm "Denunciar"; denunciado, o post some para você na hora.
+ * conteúdo de que ele fala (o cartão "Sobre o conteúdo"), as reações e o menu ⋯ (seguir, mandar mensagem a quem escreveu
+ * e denunciar; no seu post, excluir). O mentor não tem o "Mandar mensagem" aqui: a página dele é que diz se ele recebe.
+ * O ritual recebe "Apoio"; as conversas, "Ajudou". A equipe do painel só lê: as ações ficam paradas. O ritual (o post da
+ * própria comunidade) e o seu post não têm "Denunciar"; denunciado, o post some para você na hora.
  */
 @Component({
   selector: 'app-cartao-do-post',
-  imports: [RouterLink, Icone, AvatarDaComunidade, DenunciaDialogo, ExcluirDialogo, SobreOConteudo],
+  imports: [
+    RouterLink,
+    Icone,
+    AvatarDaComunidade,
+    SeloDoMentor,
+    DenunciaDialogo,
+    ExcluirDialogo,
+    ParaOPerfil,
+    SobreOConteudo,
+  ],
   templateUrl: './cartao-do-post.html',
   styleUrls: ['./cartao-do-post.css', './link-do-perfil.css'],
   host: {
@@ -40,6 +53,7 @@ export class CartaoDoPost {
   readonly emAlta = input(false);
 
   protected readonly estado = inject(ComunidadeDoPortal);
+  protected readonly mensagens = inject(MensagensDoPortal);
   protected readonly fmt = numero;
   protected readonly tipos = TIPOS;
   protected readonly quando = quando;

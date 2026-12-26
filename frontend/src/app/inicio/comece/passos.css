@@ -1,0 +1,618 @@
+/* Os valores do movimento: cada um é escrito só em quem o usa (motor/escritor.ts). O que vem do mouse amacia sozinho. */
+@property --lugar {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+@property --conta {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+@property --marca {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+@property --risca {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+@property --folha {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+@property --voa {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+@property --entra {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+@property --chega {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+@property --reflexo {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+@property --mouse-x {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+@property --mouse-y {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
+}
+.cena {
+  --l: min(60vw, 38svh);
+}
+.cena.anda {
+  height: 340svh;
+}
+.giro,
+.luz {
+  --chega: 1;
+}
+.preso::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(70% 46% at 50% 66%, #17473b, transparent);
+}
+.mundo {
+  position: absolute;
+  z-index: 1;
+  top: max(240px, 36svh);
+  left: calc(50% - var(--l) / 2);
+  width: var(--l);
+  perspective: 1500px;
+  pointer-events: none;
+}
+.giro {
+  position: relative;
+  transform-style: preserve-3d;
+  transform-origin: 50% 30%;
+  transform: translate(
+      calc((var(--folha) - var(--voa)) * -13%),
+      calc((1 - var(--chega)) * 40svh - var(--entra) * 6svh)
+    )
+    scale(calc(1 + var(--entra) * var(--entra) * 5))
+    rotateX(calc((1 - var(--chega)) * 50deg + (1 - var(--entra)) * (5deg - var(--mouse-y) * 9deg)))
+    rotateY(
+      calc(
+        -15deg + var(--lugar) * 32deg - var(--entra) * 49deg + (1 - var(--entra)) * var(--mouse-x) *
+          16deg
+      )
+    );
+  transition:
+    --mouse-x 500ms ease-out,
+    --mouse-y 500ms ease-out;
+}
+/* A luz da tela no escuro da sala. */
+.luz {
+  position: absolute;
+  inset: 2% -26% 8%;
+  border-radius: 50%;
+  background: #cfe9dd;
+  opacity: calc(var(--chega) * (0.34 - var(--lugar) * 0.08));
+  filter: blur(60px);
+}
+.algarismo {
+  display: none;
+  position: absolute;
+  font-family: var(--font-display);
+  font-stretch: 88%;
+  font-weight: 680;
+  letter-spacing: -0.05em;
+  line-height: 0.8;
+  color: #0f362d;
+}
+/* No celular, três traços no alto, que se enchem um por vez. */
+.marcadores {
+  position: absolute;
+  z-index: 2;
+  top: max(60px, 9svh);
+  inset-inline: var(--margem);
+  display: flex;
+  gap: 6px;
+  opacity: calc(1 - var(--entra) * 3);
+}
+.marcadores i {
+  flex: 1;
+  height: 3px;
+  border-radius: 3px;
+  background: linear-gradient(var(--color-nevoa) 0 0) no-repeat calc(100% * 0) 0 /
+    calc((var(--conta) - var(--i)) * 100%) 100% rgb(237 242 239 / 0.24);
+}
+.conta {
+  position: absolute;
+  z-index: 2;
+  top: calc(max(60px, 9svh) + 22px);
+  inset-inline: var(--margem);
+}
+.conta .texto {
+  max-width: 24rem;
+  margin-top: 10px;
+  color: #d3ddd8;
+}
+.anda .algarismo {
+  transform: translateX(calc((var(--i) - var(--lugar)) * 105vw));
+}
+.anda .conta {
+  opacity: calc(1 - max(var(--i) - var(--lugar), var(--lugar) - var(--i)) * 2.6 - var(--entra) * 3);
+  pointer-events: none;
+}
+.anda .agora .conta {
+  pointer-events: auto;
+}
+.convite {
+  position: absolute;
+  z-index: 2;
+  inset: auto 0 0;
+  padding: 90px var(--margem) calc(max(16px, 3.4svh) + env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, var(--noite) 62%);
+}
+.convite .botao-primario {
+  width: 100%;
+}
+.anda .convite {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 260ms linear;
+}
+.anda .convite.pode {
+  opacity: calc(1 - var(--entra) * 3);
+  pointer-events: auto;
+}
+.mergulho,
+.escurece {
+  position: absolute;
+  z-index: 3;
+  inset: 0;
+  pointer-events: none;
+}
+.mergulho {
+  opacity: calc(var(--entra) * 5 - 1.3);
+  scale: calc(0.94 + var(--entra) * 0.34);
+}
+.mergulho img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* A sala continua acesa até sair da tela. Só o pé dela escurece: a parte de baixo começa nessa cor. */
+.escurece {
+  background: linear-gradient(transparent 60%, var(--noite));
+  opacity: calc(var(--entra) * 3 - 2);
+}
+
+/* O PDF: sai de trás do telefone, fica ao lado dele e segue para o e-mail. */
+.folha {
+  position: absolute;
+  top: 5%;
+  left: -8%;
+  width: 116%;
+  aspect-ratio: 1 / 1.414;
+  container-type: inline-size;
+  opacity: min(var(--folha) * 40, (1 - var(--voa)) * 8);
+  transform: translate3d(
+      calc(var(--folha) * 47% + var(--voa) * 30%),
+      calc(var(--folha) * -7% - var(--voa) * 230%),
+      -56px
+    )
+    scale(min(1, 0.8 + var(--folha) * 0.5)) rotateY(calc(var(--folha) * -34deg))
+    rotateZ(calc(var(--folha) * 7deg + var(--voa) * 16deg));
+}
+.papel {
+  height: 100%;
+  padding: 9cqw;
+  border-radius: 1.4cqw;
+  background: linear-gradient(100deg, #dfe7e3, #fff 30%);
+  color: var(--color-abeto);
+  font-size: 4.2cqw;
+  line-height: 1.3;
+}
+.cabeca {
+  display: flex;
+  justify-content: space-between;
+  padding-bottom: 3cqw;
+  border-bottom: 0.5cqw solid var(--color-abeto);
+  font-size: 3.6cqw;
+}
+.papel .veredito {
+  margin-top: 6cqw;
+  font-size: 12cqw;
+}
+.papel svg {
+  margin-block: 1cqw 3cqw;
+}
+.dimensao {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  row-gap: 1cqw;
+  margin-top: 2.4cqw;
+}
+.dimensao i {
+  grid-column: 1 / -1;
+  height: 1.8cqw;
+  border-radius: 9px;
+  background: linear-gradient(90deg, var(--color-abeto) calc(var(--v) * 100%), #dfe8e3 0);
+}
+.escrito {
+  display: block;
+  height: 1.7cqw;
+  margin-top: 2.8cqw;
+  background: #d8e2dc;
+}
+.escrito:first-of-type {
+  margin-top: 6cqw;
+}
+.escrito:last-child {
+  width: 62%;
+}
+
+/* As telas. cqw: a largura do aparelho. */
+.telas {
+  display: flex;
+  height: 100%;
+  font-size: 5.5cqw;
+  line-height: 1.32;
+  transform: translateX(calc(var(--lugar) * -100%));
+}
+.tela {
+  position: relative;
+  flex: 0 0 100%;
+  padding: 19cqw 6cqw 0;
+}
+.clara {
+  background: var(--color-nevoa);
+  color: var(--color-abeto);
+}
+.andar {
+  display: flex;
+  align-items: center;
+  gap: 1.6cqw;
+  font-size: 4.4cqw;
+  font-weight: 600;
+  color: var(--color-abeto-2);
+}
+.andar i {
+  flex: 1;
+  height: 1.7cqw;
+  border-radius: 9px;
+  background: var(--color-linha);
+}
+.andar .feito {
+  background: var(--color-abeto);
+}
+.rotulo-da-tela {
+  margin-top: 8cqw;
+  font-size: 4.7cqw;
+  color: var(--color-abeto-2);
+}
+.rotulo-da-tela b {
+  color: #b8330f;
+}
+.enunciado,
+.veredito,
+.chamada {
+  font-family: var(--font-display);
+  font-stretch: 88%;
+  font-weight: 640;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+.enunciado {
+  margin: 2.6cqw 0 6cqw;
+  font-size: 7.9cqw;
+}
+.alternativa {
+  display: flex;
+  align-items: center;
+  gap: 3.4cqw;
+  min-height: 17cqw;
+  margin-top: 2.8cqw;
+  padding: 2.4cqw 3.4cqw;
+  border-radius: 5cqw;
+  background: #fff;
+  font-size: 5cqw;
+  line-height: 1.24;
+}
+.alternativa span {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 9cqw;
+  height: 9cqw;
+  border: 0.5cqw solid var(--color-linha);
+  border-radius: 2.8cqw;
+  font-size: 4cqw;
+  font-weight: 700;
+  color: var(--color-abeto-2);
+}
+.marcada {
+  background: color-mix(in srgb, var(--color-abeto) calc(var(--marca) * 100%), #fff);
+  color: color-mix(in srgb, #fff calc(var(--marca) * 100%), var(--color-abeto));
+  scale: calc(1 - (var(--marca) * (1 - var(--marca))) * 0.22);
+}
+.marcada span {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--color-brasa) calc(var(--marca) * 100%), #fff);
+  color: var(--color-abeto);
+}
+.exemplo {
+  font-size: 4.7cqw;
+  color: var(--color-abeto-2);
+}
+.momento {
+  display: flex;
+  align-items: center;
+  gap: 2cqw;
+  margin-top: 7cqw;
+  font-size: 4.7cqw;
+  font-weight: 700;
+  color: var(--color-plato);
+}
+.momento i {
+  width: 3cqw;
+  height: 3cqw;
+  border-radius: 50%;
+  background: currentColor;
+}
+.veredito {
+  margin-top: 1.4cqw;
+  font-size: 14.6cqw;
+  line-height: 0.94;
+}
+.resumo {
+  margin-top: 3.4cqw;
+}
+.quadro {
+  margin: 5cqw -2cqw 0;
+  padding: 5cqw 2cqw 0;
+  border-radius: 6cqw;
+  background: #fff;
+}
+.quadro svg {
+  display: block;
+  overflow: visible;
+}
+svg path {
+  fill: none;
+}
+.area {
+  fill: #edf2ef;
+}
+.base {
+  stroke: var(--color-brasa);
+  stroke-width: 4;
+  stroke-dasharray: 2 9;
+  stroke-linecap: round;
+}
+.linha {
+  stroke: var(--color-abeto);
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+.papel circle {
+  fill: var(--color-plato);
+}
+.quadro .linha {
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--risca));
+}
+.voce {
+  transform-box: fill-box;
+  transform-origin: center;
+  scale: clamp(0, var(--risca) * 5 - 3, 1);
+  fill: var(--color-plato);
+}
+.voce circle:first-child {
+  opacity: 0.24;
+}
+.indice {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-top: 6cqw;
+  font-size: 5cqw;
+  color: var(--color-abeto-2);
+}
+.indice b {
+  font-family: var(--font-display);
+  font-size: 15cqw;
+  font-stretch: 84%;
+  line-height: 0.8;
+  color: var(--color-abeto);
+}
+.portal {
+  padding: 0;
+  background: #0b1a16;
+  color: #fff;
+}
+.portal > img {
+  width: 100%;
+  height: 128cqw;
+  object-fit: cover;
+  object-position: 50% 62%;
+  mask-image: linear-gradient(#000 56%, transparent);
+}
+.chamada {
+  position: absolute;
+  top: 88cqw;
+  left: 0;
+  width: 100%;
+  font-size: 15cqw;
+  line-height: 0.92;
+  text-align: center;
+}
+.assistir {
+  position: absolute;
+  top: 122cqw;
+  left: 6cqw;
+  right: 6cqw;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2cqw;
+  height: 14cqw;
+  border-radius: 3cqw;
+  background: #fff;
+  color: #0b1a16;
+  font-weight: 650;
+}
+.assistir svg {
+  width: 6cqw;
+}
+.assistir path {
+  fill: currentColor;
+}
+.fileira {
+  position: absolute;
+  top: 143cqw;
+  left: 6cqw;
+  font-size: 6.2cqw;
+  font-weight: 650;
+}
+.capas {
+  position: absolute;
+  top: 153cqw;
+  left: 6cqw;
+  display: flex;
+  gap: 2.6cqw;
+}
+.capas img {
+  flex: none;
+  width: 37cqw;
+  height: 53cqw;
+  border-radius: 2.4cqw;
+  object-fit: cover;
+}
+
+@media (orientation: landscape) and (min-width: 700px) {
+  .cena {
+    --l: min(26vw, 42svh);
+  }
+  .preso::before {
+    background: radial-gradient(46% 74% at 64% 52%, #17473b, transparent);
+  }
+  .mundo {
+    top: calc((100svh - var(--l) * 2.122) / 2 + 1svh);
+    left: calc(64% - var(--l) / 2);
+  }
+  .marcadores {
+    display: none;
+  }
+  .algarismo {
+    display: block;
+    top: 50%;
+    left: 42%;
+    font-size: min(58vw, 122svh);
+    translate: -50% -48%;
+  }
+  .conta {
+    top: 50%;
+    right: auto;
+    width: 33vw;
+    translate: 0 -50%;
+  }
+  .conta .nome {
+    font-size: clamp(38px, min(4.8vw, 9.8svh), calc(88 * var(--u)));
+    line-height: 0.94;
+  }
+  .conta .texto {
+    max-width: calc(400 * var(--u));
+    margin-top: 18px;
+  }
+  .convite {
+    right: auto;
+    padding: 0 0 clamp(28px, 8svh, calc(84 * var(--u))) var(--margem);
+    background: none;
+  }
+  .convite .botao-primario {
+    width: auto;
+    padding-inline: 34px;
+  }
+}
+
+/* Parada: os passos em lista, com o resultado de exemplo no telefone. */
+.cena:not(.anda) :is(.luz, .telas, .marcada, .marcada span, .linha, .voce) {
+  --lugar: 1;
+  --marca: 1;
+  --risca: 1;
+}
+.cena:not(.anda) .preso {
+  display: flex;
+  flex-direction: column;
+  height: auto;
+  padding: 88px var(--margem);
+}
+/* A luz do fundo se apaga antes do pé, que encosta na cena seguinte. */
+.cena:not(.anda) .preso::before {
+  mask-image: linear-gradient(#000 78%, transparent);
+}
+.cena:not(.anda) .mundo {
+  position: relative;
+  top: 0;
+  left: 0;
+  order: 2;
+  margin: 56px auto 40px;
+}
+.cena:not(.anda) :is(.folha, .algarismo, .marcadores) {
+  display: none;
+}
+.cena:not(.anda) .giro {
+  transform: none;
+}
+.cena:not(.anda) :is(.conta, .convite) {
+  position: static;
+  width: auto;
+  padding: 0;
+  background: none;
+  translate: none;
+}
+.cena:not(.anda) .convite {
+  order: 3;
+}
+.cena:not(.anda) ol {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  gap: 32px;
+}
+@media (orientation: landscape) and (min-width: 700px) {
+  .cena:not(.anda) .preso {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-content: center;
+    gap: 40px 5vw;
+  }
+  .cena:not(.anda) .mundo {
+    grid-area: 1 / 2 / span 2;
+    margin: 0 auto;
+  }
+  .cena:not(.anda) ol {
+    align-self: end;
+  }
+}
+
+/* O tablet em pé. */
+@media (orientation: portrait) and (min-width: 700px) {
+  .anda .convite {
+    text-align: center;
+  }
+  .convite .botao-primario {
+    max-width: 23rem;
+  }
+}

@@ -1,19 +1,5 @@
-/* A página de um mentor, depois dos conteúdos: o "Sobre" (a bio e os links) e o endereço que não existe. */
+/* A página de um mentor: o "Sobre" (a bio e os links) e o endereço que não existe. */
 
-/* ---------------------------------------------------------------- o "Sobre" */
-.pl-sobre-mentor {
-  margin: 64px var(--pl-margem) 0;
-  padding-top: 36px;
-  border-top: 1px solid var(--pl-linha);
-  scroll-margin-top: 92px;
-  outline: none;
-}
-.pl-sobre-mentor h2 {
-  margin: 0 0 20px;
-  font-size: clamp(24px, 2.2vw, 32px);
-  font-weight: 700;
-  letter-spacing: -0.01em;
-}
 .pl-sobre-corpo {
   display: grid;
   gap: 32px 72px;
@@ -114,10 +100,6 @@
 
 /* ---------------------------------------------------------------- celular */
 @media (max-width: 799px) {
-  .pl-sobre-mentor {
-    margin-top: 48px;
-    padding-top: 28px;
-  }
   .pl-bio p {
     font-size: 16px;
   }

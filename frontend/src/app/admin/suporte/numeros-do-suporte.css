@@ -1,0 +1,281 @@
+:host {
+  display: block;
+}
+.periodos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px 16px;
+}
+.atalhos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.datas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.datas label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-abeto-2);
+  font-size: 14px;
+  font-weight: 600;
+}
+.datas input.linha {
+  width: auto;
+  min-height: 44px;
+  padding-block: 8px;
+}
+.corpo {
+  display: grid;
+  gap: 14px;
+  margin-top: 12px;
+  transition: opacity 160ms;
+}
+.corpo.atualizando {
+  opacity: 0.6;
+}
+.contexto,
+.nota,
+.explica {
+  color: var(--color-abeto-2);
+  font-size: 14px;
+  line-height: 1.5;
+}
+.nota {
+  max-width: 62rem;
+  margin-top: -4px;
+}
+
+/* O placar: seis números, cada um com o de antes. */
+.placar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1px;
+  overflow: hidden;
+  border-radius: 22px;
+  background: var(--color-linha);
+  box-shadow: 0 0 0 1px var(--color-linha);
+}
+.placar > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  padding: 16px 14px 14px;
+  background: #fff;
+}
+.placar dt {
+  color: var(--color-abeto-2);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.placar .valor {
+  margin: 6px 0 5px;
+  font: 700 25px/1.05 var(--font-display);
+  font-stretch: 86%;
+  letter-spacing: -0.01em;
+}
+.placar .detalhe {
+  font-size: 13.5px;
+  line-height: 1.35;
+}
+.placar .antes {
+  margin-top: auto;
+  padding-top: 8px;
+  color: var(--color-abeto-2);
+  font-size: 13px;
+}
+.placar .esqueleto {
+  height: 148px;
+  background: linear-gradient(90deg, #fff, var(--color-nevoa-2), #fff);
+  background-size: 200% 100%;
+  animation: brilho 1.4s linear infinite;
+}
+@keyframes brilho {
+  from {
+    background-position: 200% 0;
+  }
+}
+
+.grade {
+  display: grid;
+  gap: 14px;
+}
+.quadro {
+  display: block;
+  min-width: 0;
+  padding: 20px 16px;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--color-linha);
+}
+h3 {
+  font: 700 20px/1.2 var(--font-display);
+  font-stretch: 88%;
+  letter-spacing: -0.01em;
+}
+.explica {
+  max-width: 46rem;
+  margin-top: 4px;
+}
+
+.assuntos {
+  display: grid;
+  gap: 14px;
+  margin-top: 16px;
+}
+.do-assunto {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14.5px;
+  font-variant-numeric: tabular-nums;
+}
+.do-assunto strong {
+  font-weight: 600;
+}
+.do-assunto > span {
+  color: var(--color-abeto-2);
+  white-space: nowrap;
+}
+.trilho {
+  display: block;
+  height: 10px;
+  margin-top: 6px;
+  border-radius: 0 4px 4px 0;
+  background: var(--color-nevoa-2);
+}
+.trilho span {
+  display: block;
+  height: 100%;
+  min-width: 3px;
+  border-radius: 0 4px 4px 0;
+  background: var(--color-abeto);
+}
+
+.equipe {
+  margin-top: 12px;
+  font-size: 14.5px;
+  font-variant-numeric: tabular-nums;
+}
+.equipe .cabeca {
+  display: none;
+}
+.equipe [role='row'] {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+  padding: 14px 0;
+  border-top: 1px solid var(--color-linha);
+}
+.pessoa {
+  display: flex;
+  min-width: 0;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 10px;
+  font-size: 15.5px;
+}
+.equipe i {
+  display: block;
+  color: var(--color-abeto-2);
+  font-size: 13px;
+  font-style: normal;
+}
+.no-historico {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-abeto-2);
+  font-size: 14.5px;
+}
+.no-historico p {
+  margin-right: 4px;
+}
+.aviso {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  margin-top: 12px;
+  padding: 48px 20px;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--color-linha);
+  color: var(--color-abeto-2);
+  font-size: 15.5px;
+  text-align: center;
+}
+.aviso strong {
+  display: block;
+  color: var(--color-abeto);
+  font-size: 17px;
+}
+
+/* No celular, os períodos ficam numa linha só, que rola para o lado. */
+@media (width < 40rem) {
+  .atalhos {
+    position: relative;
+    width: calc(100% + 32px);
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin: 0 -16px;
+    padding: 0 16px;
+    scrollbar-width: none;
+  }
+  .atalhos button {
+    flex: none;
+  }
+}
+@media (width >= 48rem) {
+  .placar {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .placar > div {
+    padding: 20px 20px 16px;
+  }
+  .placar .valor {
+    font-size: 30px;
+  }
+  .quadro {
+    padding: 22px 24px 24px;
+  }
+  .equipe .cabeca {
+    display: grid;
+    padding: 0 0 8px;
+    border: 0;
+    color: var(--color-abeto-2);
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .equipe [role='row'] {
+    grid-template-columns: minmax(0, 2fr) repeat(4, minmax(0, 1fr));
+    align-items: center;
+    padding: 10px 0;
+  }
+  .equipe .cabeca[role='row'] {
+    padding: 0 0 8px;
+  }
+  .pessoa {
+    grid-column: auto;
+  }
+  .equipe i {
+    display: none;
+  }
+}
+@media (width >= 75rem) {
+  .placar {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .placar .valor {
+    font-size: 27px;
+  }
+  .grade {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+}

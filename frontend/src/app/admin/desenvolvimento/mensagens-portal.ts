@@ -97,8 +97,8 @@ export function mensagemDoPortal(
       return {
         assunto: 'Seu acesso ao Portal do Líder está liberado',
         corpo: e
-          ? `${ola} O seu acesso ao Portal do Líder está liberado: trilhas e palestras da Alê Prates indicadas pelo resultado do seu diagnóstico. Crie a sua senha em um minuto:\n\n${portal}/criar-acesso?email=${encodeURIComponent(e.lider.email)}`
-          : `${ola} O seu acesso ao Portal do Líder está liberado: trilhas e palestras da Alê Prates indicadas pelo resultado do seu diagnóstico. Crie a sua senha em um minuto, com o e-mail em que recebeu o diagnóstico:\n\n${portal}/criar-acesso`,
+          ? `${ola} O seu acesso ao Portal do Líder está liberado: trilhas e palestras do Alê Prates indicadas pelo resultado do seu diagnóstico. Crie a sua senha em um minuto:\n\n${portal}/criar-acesso?email=${encodeURIComponent(e.lider.email)}`
+          : `${ola} O seu acesso ao Portal do Líder está liberado: trilhas e palestras do Alê Prates indicadas pelo resultado do seu diagnóstico. Crie a sua senha em um minuto, com o e-mail em que recebeu o diagnóstico:\n\n${portal}/criar-acesso`,
       };
     case 'indicar': {
       const t = p.titulo!;

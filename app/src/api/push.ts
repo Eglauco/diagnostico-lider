@@ -1,21 +1,26 @@
 import { isRunningInExpoGo } from 'expo';
-import * as Application from 'expo-application';
 import Constants from 'expo-constants';
 import type * as Notificacoes from 'expo-notifications';
 import { Platform } from 'react-native';
 import { create } from 'zustand';
 
+import { fusoDoAparelho } from '@/dominio/mensagens';
 import {
-  ASSUNTOS,
+  assuntosDe,
+  CANAL_DA_NOITE,
+  dadosDaNotificacao,
+  doAtendimento,
+  ehDeConversa,
   podeConvidar,
   registroEmDia,
   type Dispensas,
   type MotivoDoConvite,
+  type QuemRecebe,
   type Registro,
 } from '@/dominio/push';
 
 import * as cofre from './armazenamento';
-import { api, ErroDaApi } from './cliente';
+import { api, ErroDaApi, VERSAO } from './cliente';
 
 /**
  * O push neste aparelho: a permissão do sistema, o endereço (o token da Expo) e o registro no servidor
@@ -40,8 +45,6 @@ export const notificacoes: typeof Notificacoes | null =
 
 const CHAVE_DO_REGISTRO = 'push.registro';
 const CHAVE_DAS_DISPENSAS = 'push.dispensas';
-
-const VERSAO = Application.nativeApplicationVersion ?? '1.0.0';
 
 interface EstadoDoPush {
   permissao: Permissao;
@@ -70,6 +73,8 @@ const mudar = usePush.setState;
 
 /** Quem está no app; null fora dele. */
 let conta: string | null = null;
+/** O mentor tem o canal das perguntas das aulas dele; quem usa as mensagens, os canais delas. */
+let recebe: QuemRecebe = { mentor: false, mensagens: false };
 /** Muda a cada entrada e saída: o que uma pessoa começou não termina na conta de outra. */
 let geracao = 0;
 /** Um registro de cada vez (ao abrir, a entrada, a volta ao app e o token chegam quase juntos). */
@@ -98,14 +103,6 @@ async function lerRegistro(quem: string): Promise<Registro> {
 
 const gravarRegistro = (r: Registro) => cofre.gravar(CHAVE_DO_REGISTRO, JSON.stringify(r)).catch(() => undefined);
 
-function fusoDoAparelho(): string {
-  try {
-    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Sao_Paulo';
-  } catch {
-    return 'America/Sao_Paulo';
-  }
-}
-
 function permissaoDe(n: typeof Notificacoes, p: Notificacoes.NotificationPermissionsStatus): Permissao {
   const ios = p.ios?.status;
   const { AUTHORIZED, PROVISIONAL, EPHEMERAL } = n.IosAuthorizationStatus;
@@ -113,20 +110,32 @@ function permissaoDe(n: typeof Notificacoes, p: Notificacoes.NotificationPermiss
   return p.canAskAgain ? 'perguntar' : 'bloqueada';
 }
 
-/** Os canais do Android, um por assunto. Antes do pedido da permissão: sem canal, o Android 13 não mostra a pergunta. */
+/**
+ * Os canais do Android, um por assunto. Antes do pedido da permissão: sem canal, o Android 13 não mostra a pergunta. Os das
+ * mensagens e do Suporte aparecem por cima da tela; à noite, os dois usam um só, sem som.
+ */
 async function criarCanais(n: typeof Notificacoes): Promise<void> {
   if (Platform.OS !== 'android') return;
-  await Promise.all(
-    ASSUNTOS.map((a) =>
+  // Com o aparelho configurado para esconder o conteúdo, a tela bloqueada mostra só que chegou um aviso.
+  const lockscreenVisibility = n.AndroidNotificationVisibility.PRIVATE;
+  await Promise.all([
+    ...assuntosDe(recebe).map((a) =>
       n.setNotificationChannelAsync(a.canal, {
         name: a.nome,
         description: a.descricao,
-        importance: n.AndroidImportance.DEFAULT,
-        // Com o aparelho configurado para esconder o conteúdo, a tela bloqueada mostra só que chegou um aviso.
-        lockscreenVisibility: n.AndroidNotificationVisibility.PRIVATE,
+        importance: a.porCima ? n.AndroidImportance.HIGH : n.AndroidImportance.DEFAULT,
+        lockscreenVisibility,
       }),
     ),
-  );
+    n.setNotificationChannelAsync(CANAL_DA_NOITE.canal, {
+      name: CANAL_DA_NOITE.nome,
+      description: CANAL_DA_NOITE.descricao,
+      importance: n.AndroidImportance.LOW,
+      sound: null,
+      enableVibrate: false,
+      lockscreenVisibility,
+    }),
+  ]);
 }
 
 /** O endereço deste aparelho no serviço da Expo. O projeto vem do app.json (extra.eas.projectId). */
@@ -158,6 +167,8 @@ async function acertar(forcar: boolean, doSistema?: Notificacoes.DevicePushToken
 
   const fuso = fusoDoAparelho();
   if (!forcar && !doSistema && registroEmDia(registro, fuso, VERSAO, Date.now())) {
+    // Um canal pode ter entrado depois do registro: o das perguntas, para quem acabou de virar mentor.
+    await criarCanais(n);
     mudar({ ligado: true, erro: null });
     return;
   }
@@ -186,9 +197,13 @@ export async function conferirPush(forcar = false, doSistema?: Notificacoes.Devi
 
 // ------------------------------------------------------------------ entrar e sair da conta
 
-export async function entrouNoPush(email: string): Promise<void> {
-  if (!notificacoes || conta === email) return;
+export async function entrouNoPush(email: string, quem: QuemRecebe): Promise<void> {
+  const mesmo = recebe.mentor === quem.mentor && recebe.mensagens === quem.mensagens;
+  if (!notificacoes || (conta === email && mesmo)) return;
+  const outraConta = conta !== email;
   conta = email;
+  recebe = quem;
+  if (!outraConta) return conferirPush();
   geracao++;
   mudar({ dispensas: await lerJson<Dispensas>(CHAVE_DAS_DISPENSAS) });
   await conferirPush();
@@ -208,6 +223,48 @@ export async function saiuDoPush(): Promise<void> {
   const registro = await lerRegistro(quem);
   if (registro.token) await gravarRegistro({ ...registro, token: null });
 }
+
+// ------------------------------------------------------------------ a bandeja do celular
+
+/** Tira da bandeja as notificações que já cumpriram o papel. Se não der, elas ficam lá: a pessoa tira com o dedo. */
+async function dispensar(quais: (n: Notificacoes.Notification) => boolean): Promise<void> {
+  const n = notificacoes;
+  if (!n) return;
+  try {
+    const naBandeja = await n.getPresentedNotificationsAsync();
+    await Promise.all(naBandeja.filter(quais).map((x) => n.dismissNotificationAsync(x.request.identifier)));
+  } catch (e) {
+    if (__DEV__) console.warn('Push: a bandeja ficou como estava:', (e as Error)?.message);
+  }
+}
+
+const daConversa = ({ request: r }: Notificacoes.Notification) => ehDeConversa(r.identifier, r.content.data);
+const doSuporte = ({ request: r }: Notificacoes.Notification) => doAtendimento(r.identifier, r.content.data);
+
+/** O sino zerou: saem os avisos dele, e as mensagens e o Suporte ficam. */
+export const dispensarAvisosDoSino = () => dispensar((n) => !daConversa(n) && doSuporte(n) === null);
+
+/** A pessoa abriu este atendimento (nulo: não há mais nenhum para acompanhar). */
+export const dispensarAvisosDoSuporte = (id: number | null) =>
+  dispensar((n) => {
+    const qual = doSuporte(n);
+    return qual !== null && (id === null || qual === id);
+  });
+
+/** Não há mais nada por ler nas mensagens. */
+export const dispensarAvisosDasMensagens = () => dispensar(daConversa);
+
+/**
+ * A pessoa abriu a conversa: saem as notificações dela. As que o Android mostrou sozinho (o app estava fechado) não trazem
+ * com quem é a conversa: ali, o nome está no título ou, num pedido, no texto.
+ */
+export const dispensarAvisosDaConversa = (codigo: string, nome: string) =>
+  dispensar((n) => {
+    if (!daConversa(n)) return false;
+    const { data, title, body } = n.request.content;
+    const { conversa } = dadosDaNotificacao(data);
+    return conversa ? conversa === codigo : title === nome || !!body?.startsWith(nome);
+  });
 
 /** Saiu sem internet: o servidor não soube. O aparelho solta o endereço, e os avisos da conta param aqui mesmo assim. */
 export async function soltarEndereco(): Promise<void> {

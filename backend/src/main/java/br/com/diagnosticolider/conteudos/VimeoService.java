@@ -6,7 +6,9 @@ import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -55,8 +57,12 @@ class VimeoService {
 	}
 
 	@JsonIgnoreProperties(ignoreUnknown = true)
-	record OEmbed(String title, Integer duration, @JsonProperty("thumbnail_url") String thumbnailUrl,
+	record OEmbed(String title, Integer duration, Integer width, Integer height, @JsonProperty("thumbnail_url") String thumbnailUrl,
 			@JsonProperty("domain_status_code") Integer statusDoDominio) {
+	}
+
+	/** O que o Vimeo diz de um clipe: a duração, a proporção (a largura e a altura já com o giro) e a imagem no CDN. */
+	record VideoDoClipe(Video video, int segundos, int largura, int altura, String imagem) {
 	}
 
 	private static final String NAO_INCORPORA = "O Vimeo não mostrou esse vídeo: confira se ele pode ser incorporado no portal"
@@ -146,6 +152,30 @@ class VimeoService {
 		}
 	}
 
+	/** A duração e a proporção de um vídeo que vai virar clipe (o ClipesAdminService confere se é em pé e curto). */
+	VideoDoClipe clipe(Video video) {
+		OEmbed resposta = oembed(video);
+		ConteudoDtos.InfoDoVimeo info = montar(video, resposta);
+		return new VideoDoClipe(video, info.segundos(), resposta.width() == null ? 0 : resposta.width(),
+				resposta.height() == null ? 0 : resposta.height(), resposta.thumbnailUrl());
+	}
+
+	/** A imagem do clipe, em pé, copiada para a S3 (a chave), ou nula quando o Vimeo não deu: o app mostra a capa do conteúdo. */
+	String miniaturaDoClipe(VideoDoClipe clipe) {
+		return copiarMiniatura(clipe.imagem(), ArquivosDoCatalogo.LARGURAS_DO_CLIPE, arquivos::gravarImagemDoClipe);
+	}
+
+	/** A mesma imagem, para os clipes que ficaram sem ela. */
+	String miniaturaDoClipe(Video video) {
+		try {
+			return miniaturaDoClipe(clipe(video));
+		}
+		catch (RegraNegocioException e) {
+			log.warn("Imagem do clipe {} no Vimeo: {}", video.id(), e.getMessage());
+			return null;
+		}
+	}
+
 	private OEmbed oembed(Video video) {
 		try {
 			OEmbed resposta = http.get()
@@ -173,16 +203,21 @@ class VimeoService {
 		}
 	}
 
-	/**
-	 * Baixa a imagem do vídeo no CDN do Vimeo nas larguras da miniatura e grava no bucket. Nula se o endereço não
-	 * é do CDN, se a resposta não é JPEG ou se o Vimeo não respondeu: a aula fica sem miniatura e a cópia tenta de novo.
-	 */
 	/** A miniatura que outra aula do mesmo vídeo já pôs na S3: colar o vídeo de novo não copia outra. */
 	private String guardada(Video video) {
 		return aulas.miniaturasDoVideo(video.id()).stream().findFirst().orElse(null);
 	}
 
+	/**
+	 * Baixa a imagem do vídeo no CDN do Vimeo nas larguras pedidas e grava no bucket. Nula se o endereço não é do
+	 * CDN, se a resposta não é JPEG ou se o Vimeo não respondeu: fica sem miniatura e a cópia tenta de novo.
+	 */
+
 	private String copiarMiniatura(String endereco) {
+		return copiarMiniatura(endereco, ArquivosDoCatalogo.LARGURAS_DA_MINIATURA, arquivos::gravarMiniatura);
+	}
+
+	private String copiarMiniatura(String endereco, List<Integer> larguras, Function<Map<Integer, byte[]>, String> gravar) {
 		if (endereco == null || endereco.isBlank()) {
 			return null;
 		}
@@ -199,7 +234,7 @@ class VimeoService {
 		}
 		Map<Integer, byte[]> jpegs = new LinkedHashMap<>();
 		try {
-			for (int largura : ArquivosDoCatalogo.LARGURAS_DA_MINIATURA) {
+			for (int largura : larguras) {
 				Matcher tamanho = TAMANHO.matcher(base);
 				String url = tamanho.find() ? tamanho.replaceFirst("-d_" + largura) : base;
 				byte[] jpeg = http.get().uri(URI.create(url)).header("Accept", "image/jpeg").retrieve().body(byte[].class);
@@ -215,7 +250,7 @@ class VimeoService {
 			return null;
 		}
 		try {
-			return arquivos.gravarMiniatura(jpegs);
+			return gravar.apply(jpegs);
 		}
 		catch (RuntimeException e) {
 			log.warn("Miniatura do Vimeo: não deu para gravar no bucket: {}", e.getMessage());

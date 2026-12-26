@@ -43,7 +43,9 @@ import br.com.diagnosticolider.comunidade.PerguntasDtos.NovaPergunta;
 import br.com.diagnosticolider.comunidade.PerguntasDtos.PerguntaAoMentor;
 import br.com.diagnosticolider.comunidade.PerguntasDtos.PerguntaNaFila;
 import br.com.diagnosticolider.conteudos.CatalogoService;
+import br.com.diagnosticolider.conteudos.MentoresDoCatalogo;
 import br.com.diagnosticolider.portal.AvisosDoPortal;
+import br.com.diagnosticolider.portal.MentoresDoPortal;
 import br.com.diagnosticolider.portal.PortalService;
 
 /**
@@ -70,13 +72,27 @@ class PerguntasAoMentorTest {
 
 	private final QuemDaEquipe equipe = mock(QuemDaEquipe.class);
 
-	private final PerguntasAoMentor servico = new PerguntasAoMentor(new EntradaNaComunidade(membros, consultas, RELOGIO),
-			perguntas, respostas, euTambem, catalogo, new AvisosDaComunidade(sino, consultas, RELOGIO), new NomesDasComunidades(),
-			equipe);
+	private final MentoresDoPortal acessos = mock(MentoresDoPortal.class);
+
+	private final MentoresDoCatalogo mentores = mock(MentoresDoCatalogo.class);
+
+	private final EntradaNaComunidade entrada = new EntradaNaComunidade(membros, consultas, RELOGIO);
+
+	private final AvisosDaComunidade avisos = new AvisosDaComunidade(sino, consultas, RELOGIO);
+
+	private final QuemResponde quemResponde = new QuemResponde(acessos, mentores);
+
+	private final PerguntasAoMentor servico = new PerguntasAoMentor(entrada, perguntas, respostas, euTambem, consultas, catalogo, avisos,
+			quemResponde);
+
+	private final FilaDasPerguntas fila = new FilaDasPerguntas(entrada, perguntas, respostas, euTambem, consultas, catalogo, avisos,
+			new NomesDasComunidades(), equipe, quemResponde);
 
 	@BeforeEach
 	void simoneNaValeNorte() {
 		when(membros.findById(7L)).thenReturn(Optional.of(membro(7, "simone-cardoso-ab12", COMUNIDADE, true)));
+		// Quem responde trava a pergunta; nos testes, é a mesma do findById.
+		when(perguntas.travar(anyLong())).thenAnswer(inv -> perguntas.findById(inv.getArgument(0)));
 		when(equipe.agora()).thenReturn(new QuemDaEquipe.Autor(5L, "Ana da Equipe"));
 		when(catalogo.mapa()).thenReturn(Map.of("feedback-que-move", new CatalogoService.ConteudoNoMapa("Feedback que move", "Trilha",
 				List.of(new CatalogoService.AulaNoMapa("a11", "Por que feedback"), new CatalogoService.AulaNoMapa("a12", "Situação e impacto"),
@@ -95,7 +111,7 @@ class PerguntasAoMentorTest {
 		when(respostas.findAllById(List.of(50L))).thenReturn(List.of(respostaDoMentor(50, "a12", 3)));
 		when(euTambem.marcadas(anyLong(), anyCollection())).thenReturn(Set.of(3L));
 
-		List<PerguntaAoMentor> lista = servico.daAula(lider(7, "Simone Cardoso"), "feedback-que-move", "a12");
+		List<PerguntaAoMentor> lista = servico.daAula(lider(7, "Simone Cardoso"), "feedback-que-move", "a12").perguntas();
 
 		assertThat(lista).extracting(PerguntaAoMentor::id).containsExactly("4", "2", "3", "1", "5");
 		assertThat(lista.getFirst().resposta().texto()).isEqualTo("Resposta do mentor 50");
@@ -108,7 +124,7 @@ class PerguntasAoMentorTest {
 	void aEquipeEQualquerLiderLeemQuemNaoEDeNenhumNaoLe() {
 		when(perguntas.findByConteudoAndAulaAndApagadaEmIsNull("feedback-que-move", "a12")).thenReturn(List.of(pergunta(1, 8, 1, 0, null)));
 
-		List<PerguntaAoMentor> daEquipe = servico.daAula(equipe(3), "feedback-que-move", "a12");
+		List<PerguntaAoMentor> daEquipe = servico.daAula(equipe(3), "feedback-que-move", "a12").perguntas();
 
 		assertThat(daEquipe).singleElement().satisfies(p -> {
 			assertThat(p.sua()).isFalse();
@@ -218,7 +234,7 @@ class PerguntasAoMentorTest {
 		PortalService.Pessoa simone = lider(7, "Simone Cardoso");
 
 		erro(catchThrowable(() -> servico.apagar(simone, "1")), 403, "Só quem perguntou pode apagar esta pergunta.");
-		erro(catchThrowable(() -> servico.apagar(simone, "4")), 409, "O mentor já respondeu esta pergunta: ela fica na aula para todos.");
+		erro(catchThrowable(() -> servico.apagar(simone, "4")), 409, "Esta pergunta já tem resposta e fica guardada.");
 		servico.apagar(simone, "2");
 		assertThat(sua.getApagadaEm()).isEqualTo(AGORA);
 	}
@@ -254,7 +270,7 @@ class PerguntasAoMentorTest {
 		// O Bruno (9) também marcou a da Juliana; o Caio (10) marcou as duas; a Simone (7), a do Bruno.
 		when(euTambem.quemMarcou(List.of(1L, 2L))).thenReturn(Map.of(1L, List.of(9L, 10L), 2L, List.of(10L, 7L)));
 
-		ItemDaFila item = servico.responder(List.of("1", "2", "1"), "  Comece pela situação.  ");
+		ItemDaFila item = fila.responder(List.of("1", "2", "1"), "  Comece pela situação.  ");
 
 		ArgumentCaptor<RespostaDoMentor> salva = ArgumentCaptor.forClass(RespostaDoMentor.class);
 		verify(respostas).save(salva.capture());
@@ -265,13 +281,17 @@ class PerguntasAoMentorTest {
 		assertThat(doBruno.getRespostaId()).isEqualTo(70L);
 
 		String chave = "comunidade:mentor:70";
-		String link = "/portal-lider/assistir/feedback-que-move?aula=a12&perguntas=1";
-		verify(sino).daComunidade(8L, chave, "O mentor respondeu sua pergunta", "“Pergunta 1”", link, "feedback-que-move");
-		verify(sino).daComunidade(9L, chave, "O mentor respondeu sua pergunta", "“Pergunta 2”", link, "feedback-que-move");
-		verify(sino).daComunidade(10L, chave, "O mentor respondeu uma pergunta que você também tinha", "“Pergunta 1”", link,
+		String naPrimeira = "/portal-lider/assistir/feedback-que-move?aula=a12&perguntas=1&pergunta=1";
+		String naSegunda = "/portal-lider/assistir/feedback-que-move?aula=a12&perguntas=1&pergunta=2";
+		verify(sino).daComunidade(8L, chave, "A equipe respondeu sua pergunta", "“Pergunta 1”", naPrimeira, "feedback-que-move");
+		verify(sino).daComunidade(9L, chave, "A equipe respondeu sua pergunta", "“Pergunta 2”", naSegunda, "feedback-que-move");
+		verify(sino).daComunidade(10L, chave, "A equipe respondeu uma pergunta que você também tinha", "“Pergunta 1”", naPrimeira,
 				"feedback-que-move");
-		verify(sino).daComunidade(7L, chave, "O mentor respondeu uma pergunta que você também tinha", "“Pergunta 2”", link,
+		verify(sino).daComunidade(7L, chave, "A equipe respondeu uma pergunta que você também tinha", "“Pergunta 2”", naSegunda,
 				"feedback-que-move");
+		// O aviso das duas sai do sino dos mentores.
+		verify(sino).resolvidoParaOMentor("mentor:pergunta:1");
+		verify(sino).resolvidoParaOMentor("mentor:pergunta:2");
 		verifyNoMoreInteractions(sino);
 
 		assertThat(item.aula()).isEqualTo(new AulaDaFila("feedback-que-move", "Feedback que move", 2, "Situação e impacto", "a12"));
@@ -286,11 +306,11 @@ class PerguntasAoMentorTest {
 		when(perguntas.findById(2L)).thenReturn(Optional.of(pergunta(2, 9, "a13", 3, 0, null)));
 		when(perguntas.findById(3L)).thenReturn(Optional.of(pergunta(3, 9, 3, 0, 50L)));
 
-		erro(catchThrowable(() -> servico.responder(List.of("1", "2"), "Resposta")), 422, "Uma resposta só cobre perguntas da mesma aula.");
-		erro(catchThrowable(() -> servico.responder(List.of("1", "3"), "Resposta")), 409,
-				"Uma dessas perguntas já tem resposta. Atualize a fila.");
-		erro(catchThrowable(() -> servico.responder(List.of(), "Resposta")), 422, "Escolha ao menos uma pergunta para responder.");
-		erro(catchThrowable(() -> servico.responder(List.of("1"), "x".repeat(4001))), 422, "A resposta pode ter até 4.000 caracteres.");
+		erro(catchThrowable(() -> fila.responder(List.of("1", "2"), "Resposta")), 422, "Uma resposta só cobre perguntas da mesma aula.");
+		erro(catchThrowable(() -> fila.responder(List.of("1", "3"), "Resposta")), 409,
+				"Uma dessas perguntas já tem resposta. Atualize a lista.");
+		erro(catchThrowable(() -> fila.responder(List.of(), "Resposta")), 422, "Escolha ao menos uma pergunta para responder.");
+		erro(catchThrowable(() -> fila.responder(List.of("1"), "x".repeat(4001))), 422, "A resposta pode ter até 4.000 caracteres.");
 		verify(respostas, never()).save(any());
 		verify(sino, never()).daComunidade(anyLong(), anyString(), anyString(), anyString(), anyString(), any());
 	}
@@ -303,7 +323,7 @@ class PerguntasAoMentorTest {
 		ReflectionTestUtils.setField(c, "noVideo", 151);
 		when(perguntas.findByRespostaIdIsNullAndApagadaEmIsNullOrderByCriadoEmAscIdAsc()).thenReturn(List.of(a, b, c));
 
-		Fila abertas = servico.fila(null, null);
+		Fila abertas = fila.fila(null, null, null);
 
 		assertThat(abertas.itens()).extracting(i -> i.aula().numero()).containsExactly(2, 3);
 		ItemDaFila primeira = abertas.itens().getFirst();
@@ -321,14 +341,14 @@ class PerguntasAoMentorTest {
 		when(perguntas.findByRespostaIdInOrderByCriadoEmAscIdAsc(List.of(71L, 70L)))
 			.thenReturn(List.of(pergunta(4, 8, 60, 0, 70L), pergunta(5, 9, 50, 2, 71L), pergunta(6, 10, 20, 0, 71L)));
 
-		Fila respondidas = servico.fila("respondidas", null);
+		Fila respondidas = fila.fila("respondidas", null, null);
 
 		assertThat(respondidas.itens()).extracting(i -> i.resposta().id()).containsExactly("71", "70");
 		assertThat(respondidas.itens().getFirst().perguntas()).extracting(PerguntaNaFila::id).containsExactly("5", "6");
 		assertThat(respondidas.itens().get(1).perguntas()).extracting(PerguntaNaFila::id).containsExactly("4");
 		assertThat(respondidas.itens().get(1).aula().numero()).isEqualTo(3);
 
-		erro(catchThrowable(() -> servico.fila("todas", null)), 400, "Escolha as perguntas abertas ou as respondidas.");
+		erro(catchThrowable(() -> fila.fila("todas", null, null)), 400, "Escolha as perguntas abertas ou as respondidas.");
 	}
 
 }

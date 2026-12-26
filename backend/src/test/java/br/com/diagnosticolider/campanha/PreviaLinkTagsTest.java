@@ -31,6 +31,13 @@ class PreviaLinkTagsTest {
 			.doesNotContain("<Ltda>");
 	}
 
+	/** A página inicial tem outro título: na aba do navegador, o link mostra o dele. */
+	@Test
+	void aAbaTemOTituloDoLink() {
+		assertThat(PreviaLinkController.tags("https://exemplo.app/diagnostico", null, IMAGEM))
+			.contains("<title>" + PreviaLinkController.TITULO + "</title>");
+	}
+
 	@Test
 	void linkInexistenteFicaSemImagem() {
 		String tags = PreviaLinkController.tags("https://exemplo.app/c/naoexiste", null, null);

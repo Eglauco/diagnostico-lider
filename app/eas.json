@@ -40,10 +40,13 @@
   "submit": {
     "production": {
       "android": {
+        "serviceAccountKeyPath": "../../chaves-lideranca-adulta/google-play-envio.json",
         "track": "internal",
         "releaseStatus": "draft"
       },
-      "ios": {}
+      "ios": {
+        "ascAppId": "6850895229"
+      }
     }
   }
 }

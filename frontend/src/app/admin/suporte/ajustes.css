@@ -1,0 +1,87 @@
+/* As partes dos Ajustes do Suporte: quadros brancos, um assunto em cada um. */
+:host {
+  display: grid;
+  gap: 14px;
+}
+.quadro {
+  min-width: 0;
+  padding: 20px 16px;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--color-linha);
+}
+h3 {
+  font: 700 20px/1.2 var(--font-display);
+  font-stretch: 88%;
+  letter-spacing: -0.01em;
+}
+h3:focus-visible {
+  outline: none;
+}
+.explica {
+  max-width: 44rem;
+  margin-top: 4px;
+  color: var(--color-abeto-2);
+  font-size: 14.5px;
+  line-height: 1.5;
+}
+.cabeca {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: 12px 24px;
+}
+.cabeca > div {
+  min-width: 0;
+  flex: 1 1 18rem;
+}
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 16px;
+}
+.gravado {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--tom-bom);
+  font-size: 14px;
+  font-weight: 600;
+}
+.itens {
+  margin-top: 14px;
+}
+.itens > li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--color-linha);
+}
+.itens .sobre {
+  min-width: 0;
+  flex: 1;
+  font-size: 15.5px;
+  line-height: 1.35;
+}
+.itens .sobre strong {
+  font-weight: 600;
+}
+.itens .sobre small {
+  display: block;
+  margin-top: 2px;
+  color: var(--color-abeto-2);
+  font-size: 14px;
+}
+.sem {
+  margin-top: 14px;
+  color: var(--color-abeto-2);
+  font-size: 15px;
+}
+@media (width >= 48rem) {
+  .quadro {
+    padding: 22px 24px 24px;
+  }
+}

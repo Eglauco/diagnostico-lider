@@ -15,6 +15,8 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.ArgumentMatchers.startsWith;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -27,6 +29,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -84,10 +87,12 @@ class ModeracaoDaComunidadeTest {
 
 	private final CatalogoService catalogo = mock(CatalogoService.class);
 
+	private final ModeracaoDasMensagens mensagens = mock(ModeracaoDasMensagens.class);
+
 	private final EntradaNaComunidade entrada = new EntradaNaComunidade(membros, consultas, RELOGIO);
 
 	private final ModeracaoDaComunidade moderacao = new ModeracaoDaComunidade(entrada, consultas, sql, denuncias, contestacoes, plantoes,
-			posts, respostas, membros, catalogo, avisos, plantao, new NomesDasComunidades(), equipe, usuarios);
+			posts, respostas, membros, catalogo, avisos, plantao, new NomesDasComunidades(), equipe, usuarios, mensagens);
 
 	private final PortalService.Pessoa simone = lider(7, "Simone Cardoso");
 
@@ -124,7 +129,7 @@ class ModeracaoDaComunidadeTest {
 		assertThat(MotivoDaDenuncia.INTIMO.prazo()).isEqualTo(Duration.ofHours(2));
 		assertThat(MotivoDaDenuncia.VIDA.prazo()).isEqualTo(Duration.ofHours(2));
 		assertThat(MotivoDaDenuncia.values()).filteredOn(MotivoDaDenuncia::ocultaNaHora)
-			.containsExactly(MotivoDaDenuncia.INTIMO, MotivoDaDenuncia.VIDA, MotivoDaDenuncia.MULHER);
+			.containsExactly(MotivoDaDenuncia.MENOR, MotivoDaDenuncia.INTIMO, MotivoDaDenuncia.VIDA, MotivoDaDenuncia.MULHER);
 		assertThat(MotivoDaDenuncia.values()).filteredOn(m -> !m.ocultaNaHora())
 			.allSatisfy(m -> assertThat(m.prazo()).isEqualTo(Duration.ofHours(24)));
 	}
@@ -219,7 +224,7 @@ class ModeracaoDaComunidadeTest {
 		erro(catchThrowable(() -> moderacao.denunciar(simone, new Denunciar("post", "32", "venda", null))), 404, conversa);
 		erro(catchThrowable(() -> moderacao.denunciar(simone, new Denunciar("post", "33", "venda", null))), 404, conversa);
 		erro(catchThrowable(() -> moderacao.denunciar(simone, new Denunciar("post", "34", "venda", null))), 422,
-				"Este post é da própria comunidade. Se algo nele está errado, fale com a equipe.");
+				"Este post é da própria comunidade. Se algo nele está errado, fale com o Suporte.");
 		erro(catchThrowable(() -> moderacao.denunciar(simone, new Denunciar("post", "32", "falso", null))), 422,
 				"Este motivo é só para perfis. Escolha outro.");
 		erro(catchThrowable(() -> moderacao.denunciar(simone, new Denunciar("post", "32", "spam", null))), 422, "Escolha o que está errado.");
@@ -299,7 +304,7 @@ class ModeracaoDaComunidadeTest {
 		DenunciaDaComunidade d = denuncia(90, Alvo.POST, 31, 8, MotivoDaDenuncia.VIDA, 1);
 		when(denuncias.travar(90L)).thenReturn(Optional.of(d));
 
-		moderacao.decidir("90", new Decisao("manter", "  Era um pedido de ajuda: a equipe falou com a pessoa. "));
+		moderacao.decidir("90", new Decisao("manter", "  Era um pedido de ajuda: a equipe falou com a pessoa. ", null));
 
 		assertThat(post.visivel()).isTrue();
 		assertThat(d.getSituacao()).isEqualTo(DenunciaDaComunidade.Situacao.MANTIDO);
@@ -309,7 +314,7 @@ class ModeracaoDaComunidadeTest {
 		assertThat(d.getContestavelAte()).isNull();
 		verify(avisos, never()).publicacaoRemovida(any());
 
-		erro(catchThrowable(() -> moderacao.decidir("90", new Decisao("remover", null))), 409, "Esta denúncia já foi decidida. Atualize a lista.");
+		erro(catchThrowable(() -> moderacao.decidir("90", new Decisao("remover", null, null))), 409, "Esta denúncia já foi decidida. Atualize a lista.");
 
 		// Nas decididas, o painel mostra quando, quem e a nota.
 		when(denuncias.findBySituacaoNotAndDecididaEmGreaterThanEqualOrderByDecididaEmDescIdDesc(DenunciaDaComunidade.Situacao.ABERTA,
@@ -328,14 +333,139 @@ class ModeracaoDaComunidadeTest {
 		DenunciaDaComunidade d = denuncia(90, Alvo.POST, 31, 8, MotivoDaDenuncia.ASSEDIO, 3);
 		when(denuncias.travar(90L)).thenReturn(Optional.of(d));
 
-		erro(catchThrowable(() -> moderacao.decidir("90", new Decisao("apagar", null))), 400, "Escolha manter ou remover.");
-		moderacao.decidir("90", new Decisao("remover", null));
+		erro(catchThrowable(() -> moderacao.decidir("90", new Decisao("apagar", null, null))), 400, "Escolha manter ou remover.");
+		moderacao.decidir("90", new Decisao("remover", null, null));
 
 		assertThat(post.visivel()).isFalse();
 		assertThat(post.getOcultoPor()).isEqualTo("MODERACAO");
 		assertThat(d.getSituacao()).isEqualTo(DenunciaDaComunidade.Situacao.REMOVIDO);
 		assertThat(d.getContestavelAte()).isEqualTo(AGORA.plus(Duration.ofHours(24)));
 		verify(avisos).publicacaoRemovida(d);
+	}
+
+	@Test
+	void removerMensagensPedeOPrazoDaPausaEPassaParaAsMensagens() {
+		DenunciaDaComunidade d = denuncia(90, Alvo.MENSAGENS, 8, 8, MotivoDaDenuncia.INVESTIDA, 3);
+		when(denuncias.travar(90L)).thenReturn(Optional.of(d));
+
+		erro(catchThrowable(() -> moderacao.decidir("90", new Decisao("remover", null, null))), 422,
+				"Escolha por quanto tempo a pessoa fica sem trocar mensagens.");
+		erro(catchThrowable(() -> moderacao.decidir("90", new Decisao("remover", null, "15"))), 422,
+				"Escolha por quanto tempo a pessoa fica sem trocar mensagens.");
+		verify(mensagens, never()).remover(anyLong(), anyLong(), any());
+
+		moderacao.decidir("90", new Decisao("remover", null, "7"));
+
+		verify(mensagens).remover(90L, 8L, AGORA.plus(Duration.ofDays(7)));
+		assertThat(d.getSituacao()).isEqualTo(DenunciaDaComunidade.Situacao.REMOVIDO);
+		assertThat(d.pausadaAte()).isEqualTo(AGORA.plus(Duration.ofDays(7)));
+		// Quem foi pausado recebe o aviso, com o pedido de revisão.
+		verify(avisos).publicacaoRemovida(d);
+	}
+
+	@Test
+	void umaPausaMaisLongaQueJaValiaContinuaValendo() {
+		DenunciaDaComunidade d = denuncia(90, Alvo.MENSAGENS, 8, 8, MotivoDaDenuncia.VENDA, 1);
+		when(denuncias.travar(90L)).thenReturn(Optional.of(d));
+		when(sql.pausaQueVale(8L, AGORA)).thenReturn(AGORA.plus(Duration.ofDays(20)));
+
+		moderacao.decidir("90", new Decisao("remover", null, "7"));
+
+		verify(mensagens).remover(90L, 8L, AGORA.plus(Duration.ofDays(20)));
+		assertThat(d.pausadaAte()).isEqualTo(AGORA.plus(Duration.ofDays(7)));
+	}
+
+	@Test
+	void aPausaAcabaNoPrazoOuQuandoAEquipeLibera() {
+		DenunciaDaComunidade d = denuncia(90, Alvo.MENSAGENS, 8, 8, MotivoDaDenuncia.VENDA, 1);
+		assertThat(d.pausada(AGORA)).isFalse();
+		d.remover(AGORA, 5L, "Ana da Equipe", null);
+		d.pausar(PausaDasMensagens.SETE_DIAS);
+		assertThat(d.pausada(AGORA.plus(Duration.ofDays(6)))).isTrue();
+		assertThat(d.pausada(AGORA.plus(Duration.ofDays(7)))).isFalse();
+
+		d.pausar(PausaDasMensagens.SEM_PRAZO);
+		assertThat(d.pausada(AGORA.plus(Duration.ofDays(3_650)))).isTrue();
+		d.liberar(AGORA.plus(Duration.ofDays(2)), "Bia da Equipe");
+		assertThat(d.pausada(AGORA.plus(Duration.ofDays(3)))).isFalse();
+		assertThat(d.getLiberadaPor()).isEqualTo("Bia da Equipe");
+	}
+
+	@Test
+	void aContestacaoAceitaAcabaComAPausaEDeixaAOutraSeHouver() {
+		DenunciaDaComunidade d = denuncia(90, Alvo.MENSAGENS, 8, 8, MotivoDaDenuncia.VENDA, 1);
+		d.remover(AGORA.minus(Duration.ofHours(3)), 5L, "Ana da Equipe", null);
+		d.pausar(PausaDasMensagens.TRINTA_DIAS);
+		ContestacaoDaComunidade ct = new ContestacaoDaComunidade(90L, "Foi um engano.", AGORA.minus(Duration.ofHours(1)));
+		when(contestacoes.travar(4L)).thenReturn(Optional.of(ct));
+		when(denuncias.findById(90L)).thenReturn(Optional.of(d));
+		when(sql.pausaQueVale(8L, AGORA)).thenReturn(null);
+
+		moderacao.decidirContestacao("4", new ModeracaoDtos.DecisaoDaContestacao("restaurar"));
+
+		verify(mensagens).liberar(8L, null);
+		assertThat(d.getLiberadaEm()).isEqualTo(AGORA);
+		assertThat(d.getLiberadaPor()).isEqualTo("Ana da Equipe");
+		verify(avisos).contestacaoDecidida(d, true, null);
+	}
+
+	@Test
+	void comOutraPausaValendoNinguemDizQueAPessoaJaPodeConversar() {
+		PortalService.Pessoa juliana = lider(8, "Juliana Rocha");
+		DenunciaDaComunidade d = denuncia(90, Alvo.MENSAGENS, 8, 8, MotivoDaDenuncia.VENDA, 1);
+		d.remover(AGORA.minus(Duration.ofHours(3)), 5L, "Ana da Equipe", null);
+		d.pausar(PausaDasMensagens.SETE_DIAS);
+		when(denuncias.findById(90L)).thenReturn(Optional.of(d));
+		Instant propria = d.pausadaAte();
+
+		// Só a desta decisão: não há outra para contar.
+		when(sql.pausaQueVale(8L, AGORA)).thenReturn(propria);
+		assertThat(moderacao.decisao(juliana, "90").outraPausaAte()).isNull();
+
+		// Uma mais longa, de outra decisão.
+		Instant outra = AGORA.plus(Duration.ofDays(30));
+		when(sql.pausaQueVale(8L, AGORA)).thenReturn(outra);
+		assertThat(moderacao.decisao(juliana, "90").outraPausaAte()).isEqualTo(outra);
+
+		// A contestação desfaz esta, e a outra continua: o aviso diz até quando.
+		when(contestacoes.travar(4L)).thenReturn(Optional.of(new ContestacaoDaComunidade(90L, "Foi um engano.", AGORA.minus(Duration.ofHours(1)))));
+		moderacao.decidirContestacao("4", new ModeracaoDtos.DecisaoDaContestacao("restaurar"));
+		verify(mensagens).liberar(8L, outra);
+		verify(avisos).contestacaoDecidida(d, true, outra);
+
+		AvisosDoPortal sino = mock(AvisosDoPortal.class);
+		new AvisosDaComunidade(sino, consultas, RELOGIO).contestacaoDecidida(d, true, outra);
+		verify(sino).daComunidade(eq(8L), eq("comunidade:moderacao:90:contestacao"), eq("Desfizemos uma decisão sobre as suas mensagens"),
+				startsWith("Revimos a decisão com o que você explicou e a desfizemos. Outra decisão ainda vale: as suas mensagens ficam pausadas até "),
+				eq("/portal-lider/comunidade/moderacao/90"), isNull());
+	}
+
+	@Test
+	void aFilaDizSeQuemFoiDenunciadoNasMensagensEstaContido() {
+		DenunciaDaComunidade d = denuncia(90, Alvo.MENSAGENS, 8, 8, MotivoDaDenuncia.VENDA, 3);
+		when(denuncias.findBySituacaoOrderByPrazoEmAscIdAsc(DenunciaDaComunidade.Situacao.ABERTA)).thenReturn(List.of(d));
+		when(sql.quantasMensagens(List.of(90L))).thenReturn(Map.of(90L, 4));
+
+		assertThat(moderacao.denuncias(null).getFirst().ocultoNaHora()).isFalse();
+		when(mensagens.contidas(List.of(8L))).thenReturn(Set.of(8L));
+
+		DenunciaNoPainel n = moderacao.denuncias(null).getFirst();
+		assertThat(n.ocultoNaHora()).isTrue();
+		assertThat(n.tipo()).isEqualTo("mensagens");
+		assertThat(n.mensagens()).isEqualTo(4);
+	}
+
+	@Test
+	void manterMensagensSoSoltaAPessoa() {
+		DenunciaDaComunidade d = denuncia(90, Alvo.MENSAGENS, 8, 8, MotivoDaDenuncia.VENDA, 3);
+		when(denuncias.travar(90L)).thenReturn(Optional.of(d));
+
+		moderacao.decidir("90", new Decisao("manter", null, "7"));
+
+		verify(mensagens).manter(8L);
+		verify(mensagens, never()).remover(anyLong(), anyLong(), any());
+		verify(avisos, never()).publicacaoRemovida(any());
+		assertThat(d.pausadaAte()).isNull();
 	}
 
 	@Test
@@ -346,7 +476,7 @@ class ModeracaoDaComunidadeTest {
 		d.remover(AGORA, 5L, "Ana da Equipe", null);
 
 		deVerdade.publicacaoRemovida(d);
-		deVerdade.contestacaoDecidida(d, true);
+		deVerdade.contestacaoDecidida(d, true, null);
 
 		verify(sino).daComunidade(8L, "comunidade:moderacao:90:removido", "Removemos uma publicação sua",
 				"Motivo: Assédio ou ofensa a alguém. Se você discorda, peça para revermos até 16 de dezembro, às 12h.",
@@ -433,7 +563,7 @@ class ModeracaoDaComunidadeTest {
 		assertThat(post.visivel()).isTrue();
 		assertThat(ct.getSituacao()).isEqualTo(ContestacaoDaComunidade.Situacao.RESTAURADO);
 		assertThat(ct.getDecididaPor()).isEqualTo("Ana da Equipe");
-		verify(avisos).contestacaoDecidida(d, true);
+		verify(avisos).contestacaoDecidida(d, true, null);
 		assertThat(ModeracaoDaComunidade.situacao(d, ct)).isEqualTo("restaurado");
 		erro(catchThrowable(() -> moderacao.decidirContestacao("300", new DecisaoDaContestacao("manter"))), 409,
 				"Esta contestação já foi decidida. Atualize a lista.");
@@ -453,7 +583,7 @@ class ModeracaoDaComunidadeTest {
 		moderacao.decidirContestacao("300", new DecisaoDaContestacao("manter"));
 
 		assertThat(post.visivel()).isFalse();
-		verify(avisos).contestacaoDecidida(d, false);
+		verify(avisos).contestacaoDecidida(d, false, null);
 		assertThat(ModeracaoDaComunidade.situacao(d, ct)).isEqualTo("removido");
 	}
 

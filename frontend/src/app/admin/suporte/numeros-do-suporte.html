@@ -1,0 +1,205 @@
+<section aria-labelledby="titulo-dos-numeros">
+  <h2 id="titulo-dos-numeros" class="sr-only">Números do Suporte</h2>
+
+  <div class="periodos">
+    <div #atalhos class="atalhos" role="group" aria-label="Período">
+      @for (p of periodos(); track p.nome) {
+        <button
+          type="button"
+          class="botao-mesa"
+          [class.forte]="escolhido() === p.nome"
+          [attr.aria-pressed]="escolhido() === p.nome"
+          (click)="usarOAtalho(p)"
+        >
+          {{ p.nome }}
+        </button>
+      }
+      <button
+        type="button"
+        class="botao-mesa"
+        [class.forte]="!escolhido()"
+        aria-controls="datas-dos-numeros"
+        [attr.aria-expanded]="mostraDatas()"
+        (click)="comDatas.set(!mostraDatas())"
+      >
+        <app-icone nome="calendario" [tamanho]="18" />
+        Outras datas
+      </button>
+    </div>
+    @if (mostraDatas()) {
+      <div id="datas-dos-numeros" class="datas">
+        <label>
+          De
+          <input
+            #campoDe="valeAoEscolher"
+            class="linha"
+            type="date"
+            [min]="primeiroDia()"
+            [max]="hoje()"
+            [value]="periodo().de"
+            [appValeAoEscolher]="periodo().de"
+            (escolheu)="$event ? escolher($event, periodo().ate) : campoDe.voltar()"
+          />
+        </label>
+        <label>
+          Até
+          <input
+            #campoAte="valeAoEscolher"
+            class="linha"
+            type="date"
+            [max]="hoje()"
+            [value]="periodo().ate"
+            [appValeAoEscolher]="periodo().ate"
+            (escolheu)="$event ? escolher(periodo().de, $event) : campoAte.voltar()"
+          />
+        </label>
+      </div>
+    }
+  </div>
+
+  @if (falha(); as f) {
+    <div class="aviso" role="alert">
+      <p>{{ f }}</p>
+      <button type="button" class="botao-mesa" (click)="ler()">Tentar de novo</button>
+    </div>
+  } @else if (numeros(); as n) {
+    <div class="corpo" [class.atualizando]="carregando()" [attr.aria-busy]="carregando()">
+      <p class="contexto">
+        {{ quando() }}.
+        @if (antes(); as a) {
+          <span>“Antes” é {{ a }}.</span>
+        }
+      </p>
+
+      @if (vazio()) {
+        <div class="aviso">
+          <p>
+            <strong>Nenhum pedido de ajuda neste período.</strong>
+            {{
+              antes()
+                ? 'Escolha outras datas para ver os números.'
+                : 'Os números aparecem assim que os líderes começarem a pedir ajuda.'
+            }}
+          </p>
+        </div>
+      } @else {
+        <dl class="placar">
+          @for (q of placar(); track q.nome) {
+            <div>
+              <dt>{{ q.nome }}</dt>
+              <dd class="valor">{{ q.valor }}</dd>
+              <dd class="detalhe">{{ q.detalhe }}</dd>
+              @if (q.antes) {
+                <dd class="antes">Antes: {{ q.antes }}</dd>
+              }
+            </div>
+          }
+        </dl>
+        <p class="nota">
+          Os tempos são o meio da lista: metade ficou abaixo, metade acima. Os recados deixados com
+          o Suporte fechado ficam fora da espera e da primeira resposta. No tempo de conversa, cada
+          silêncio conta até 10 minutos.
+        </p>
+
+        <div class="grade">
+          <app-avaliacoes-do-suporte class="quadro" [a]="n.avaliacoes" />
+
+          <section class="quadro" aria-labelledby="titulo-dos-assuntos">
+            <h3 id="titulo-dos-assuntos">Sobre o que pedem ajuda</h3>
+            <ul class="assuntos">
+              @for (a of assuntos(); track a.nome) {
+                <li>
+                  <span class="do-assunto">
+                    <strong>{{ a.nome }}</strong>
+                    <span
+                      >{{ numero(a.abertos)
+                      }}<span class="sr-only"> {{ a.abertos === 1 ? 'pedido' : 'pedidos' }}</span
+                      >{{ a.parte ? ' · ' + a.parte : '' }}</span
+                    >
+                  </span>
+                  <span class="trilho" aria-hidden="true"
+                    ><span [style.width.%]="a.largura"></span
+                  ></span>
+                </li>
+              }
+            </ul>
+          </section>
+
+          <app-horas-do-suporte class="quadro" [horas]="n.horas" />
+          <app-dias-do-suporte class="quadro" [dias]="n.dias" [hoje]="hoje()" />
+        </div>
+
+        <section class="quadro" aria-labelledby="titulo-da-equipe">
+          <h3 id="titulo-da-equipe">Quem atendeu</h3>
+          <p class="explica">
+            Em ordem de nome. A média das notas de cada pessoa só aparece com 30 avaliações: com
+            menos, uma nota sozinha muda tudo.
+          </p>
+          @if (n.equipe.length) {
+            <div class="equipe" role="table" aria-labelledby="titulo-da-equipe">
+              <div role="row" class="cabeca">
+                <span role="columnheader">Pessoa</span>
+                <span role="columnheader">Conversas</span>
+                <span role="columnheader">1ª resposta</span>
+                <span role="columnheader">Tempo de conversa</span>
+                <span role="columnheader">Nota média</span>
+              </div>
+              @for (p of n.equipe; track p.id) {
+                <div role="row">
+                  <span role="cell" class="pessoa">
+                    <app-rosto [nome]="p.nome" [foto]="p.foto" [lado]="36" [equipe]="true" />
+                    <a
+                      class="botao-link"
+                      [routerLink]="[]"
+                      [queryParams]="{
+                        aba: 'historico',
+                        de: n.de,
+                        ate: n.ate,
+                        por: 'encerrado',
+                        atendente: p.id,
+                      }"
+                      >{{ p.nome }}</a
+                    >
+                  </span>
+                  <span role="cell"><i>Conversas</i>{{ numero(p.atendidos) }}</span>
+                  <span role="cell"><i>1ª resposta</i>{{ p.resposta?.meioPorExtenso ?? '–' }}</span>
+                  <span role="cell"><i>Conversa</i>{{ p.conversa?.meioPorExtenso ?? '–' }}</span>
+                  <span role="cell"
+                    ><i>Nota média</i
+                    >{{
+                      p.media === null
+                        ? p.notas === 1
+                          ? '1 avaliação'
+                          : numero(p.notas) + ' avaliações'
+                        : p.media.toLocaleString('pt-BR', { minimumFractionDigits: 1 })
+                    }}</span
+                  >
+                </div>
+              }
+            </div>
+          } @else {
+            <p class="explica">Ninguém terminou uma conversa neste período.</p>
+          }
+        </section>
+
+        <div class="no-historico">
+          <p>Para conferir um a um:</p>
+          <a class="botao-mesa" [routerLink]="[]" [queryParams]="noHistorico()">Ver no Histórico</a>
+          <a class="botao-mesa" [href]="planilha()" download>
+            <app-icone nome="baixar" [tamanho]="18" />
+            Baixar em Excel
+          </a>
+        </div>
+      }
+    </div>
+  } @else {
+    <div class="corpo" aria-busy="true">
+      <span class="sr-only">Somando os números…</span>
+      <div class="placar" aria-hidden="true">
+        @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+          <div class="esqueleto"></div>
+        }
+      </div>
+    </div>
+  }
+</section>

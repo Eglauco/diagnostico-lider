@@ -1,0 +1,268 @@
+:host {
+  display: block;
+  height: 100%;
+}
+.colunas {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  height: 100%;
+}
+.com-coluna {
+  grid-template-columns: minmax(0, 1fr) clamp(288px, 22vw, 316px);
+}
+.principal {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.resto {
+  flex: 1;
+  min-height: 0;
+}
+.coluna {
+  border-left: 1px solid rgba(255, 255, 255, 0.09);
+  background: #17181b;
+}
+
+.topo {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  min-height: 72px;
+  padding: 0 14px 0 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+}
+.topo.escondido {
+  visibility: hidden;
+}
+.voltar {
+  display: none;
+}
+.quem {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 56px;
+  margin-right: 4px;
+  padding: 4px 10px;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  color: #fff;
+  font-family: var(--pl-fonte);
+  text-align: left;
+}
+button.quem {
+  cursor: pointer;
+}
+button.quem:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+.nomes {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.nome {
+  display: flex;
+  align-items: center;
+  font-size: 16.5px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.nome > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nome app-icone {
+  flex: none;
+  margin-left: 7px;
+  color: rgba(255, 255, 255, 0.56);
+}
+.linha {
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.64);
+  font-size: 14px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.digitando {
+  color: #5be08f;
+  font-weight: 600;
+}
+
+/* O combinado que está valendo. */
+.faixa {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  margin: 10px 18px 0;
+  padding: 8px 12px 8px 16px;
+  border: 0;
+  border-radius: 14px;
+  background: #1b1c1f;
+  color: #fff;
+  font: 400 14px/1.4 var(--pl-fonte);
+  text-align: left;
+  cursor: pointer;
+}
+.faixa:hover {
+  background: #222428;
+}
+.faixa > app-icone:first-child {
+  color: #ff8a6d;
+}
+.faixa > app-icone:last-child {
+  color: rgba(255, 255, 255, 0.6);
+}
+.faixa > span:not(.contar) {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.faixa b,
+.faixa span span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.faixa b {
+  font-size: 15px;
+  font-weight: 600;
+}
+.faixa span span {
+  color: rgba(255, 255, 255, 0.66);
+}
+.contar {
+  flex: none;
+  padding: 9px 18px;
+  border-radius: 999px;
+  background: #fff;
+  color: #0b0b0c;
+  font-weight: 600;
+}
+
+/* Quando não dá para escrever, a frase fica no lugar do campo. */
+.impede {
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.aviso {
+  max-width: 420px;
+  margin: auto;
+  padding: 24px;
+  text-align: center;
+}
+.aviso h2 {
+  margin: 0;
+  font: 700 24px/1.2 var(--pl-fonte-titulo);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+.aviso p {
+  margin: 10px 0 22px;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 16px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+
+/* O esboço, enquanto a conversa abre. */
+.esboco {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 12px;
+  min-height: 0;
+  padding: 24px;
+  overflow: hidden;
+}
+.esboco i {
+  flex: none;
+  width: min(420px, 62%);
+  height: 48px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.06);
+}
+.esboco .d {
+  align-self: flex-end;
+  background: rgba(47, 203, 107, 0.12);
+}
+.esboco .menor {
+  width: min(240px, 40%);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .esboco i {
+    animation: respirar 1.4s ease-in-out infinite alternate;
+  }
+}
+@keyframes respirar {
+  to {
+    opacity: 0.45;
+  }
+}
+
+/* Sem lugar para a terceira coluna, ela abre por cima. */
+.veu {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background: rgba(0, 0, 0, 0.56);
+}
+.gaveta {
+  position: absolute;
+  inset: 0 0 0 auto;
+  z-index: 6;
+  width: min(360px, 100%);
+  background: #1b1c1f;
+  box-shadow: -16px 0 44px rgba(0, 0, 0, 0.5);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .gaveta {
+    animation: deslizar 200ms cubic-bezier(0.25, 0.8, 0.25, 1) both;
+  }
+}
+@keyframes deslizar {
+  from {
+    transform: translateX(40px);
+    opacity: 0;
+  }
+}
+
+@media (max-width: 839px) {
+  .topo {
+    min-height: calc(64px + env(safe-area-inset-top));
+    padding: env(safe-area-inset-top) 4px 0;
+  }
+  .voltar {
+    display: grid;
+  }
+  .quem {
+    margin: 0;
+    padding: 4px 6px;
+  }
+  .faixa {
+    margin: 8px 12px 0;
+  }
+  .esboco {
+    padding: 14px;
+  }
+}
+@media (max-width: 599px) {
+  .gaveta {
+    width: 100%;
+    background: #111214;
+  }
+}

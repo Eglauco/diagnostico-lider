@@ -7,7 +7,6 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  useWindowDimensions,
   View,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -23,8 +22,11 @@ import { Cabecalho } from '@/ui/cabecalho';
 import { Icone } from '@/ui/icones';
 import { CartaoDoItem, COR_DO_CREDITO } from '@/ui/loja';
 import { ConfirmarPedido } from '@/ui/pedido';
-import { useEspacoDaBarra } from '@/ui/medidas';
+import { useEspacoDaBarra, useMedidas } from '@/ui/medidas';
 import { cor, esp, fonte, MARGEM, raio } from '@/ui/tema';
+
+/** Com o tablet deitado, a parte da largura que fica com as fotos: o nome, o preço e o pedido vão ao lado. */
+const PARTE_DAS_FOTOS = 0.55;
 
 /** A página de um item da Loja: as fotos, o preço e o seu saldo, o botão do pedido e os detalhes da entrega. */
 export default function ItemDaLojaPagina() {
@@ -67,6 +69,13 @@ export default function ItemDaLojaPagina() {
 function Item({ item: it, loja: l }: { item: ItemDaLoja; loja: Loja }) {
   const consultas = useQueryClient();
   const espacoDaBarra = useEspacoDaBarra();
+  const { largura, tablet, deitado } = useMedidas();
+  const ladoALado = tablet && deitado;
+  const larguraDaFoto = ladoALado
+    ? Math.round((largura - MARGEM * 2 - esp.lg) * PARTE_DAS_FOTOS)
+    : largura - MARGEM * 2;
+  const emLinha = [estilos.bloco, ladoALado && estilos.ladoALado];
+  const aoLado = [estilos.bloco, ladoALado && estilos.aoLado];
   const [pedindo, setPedindo] = useState(false);
   const [salvando, setSalvando] = useState<'meta' | 'aviso' | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -132,139 +141,153 @@ function Item({ item: it, loja: l }: { item: ItemDaLoja; loja: Loja }) {
     <>
       <Cabecalho titulo={it.nome} />
       <ScrollView contentContainerStyle={[estilos.conteudo, { paddingBottom: espacoDaBarra }]}>
-        <Galeria item={it} />
-        <View style={estilos.cabeca}>
-          {it.novo ? (
-            <View style={estilos.novo}>
-              <Text style={estilos.textoDoNovo}>Novo</Text>
-            </View>
-          ) : null}
-          <Texto variante="display" accessibilityRole="header">
-            {it.nome}
-          </Texto>
-          <Texto>{it.resumo}</Texto>
-          <View style={estilos.preco}>
-            <Icone nome="creditos" tamanho={24} cor={COR_DO_CREDITO} cheio />
-            <Text style={estilos.textoDoPreco}>{creditos(it.preco)}</Text>
-          </View>
-          {it.edicao && restamPoucos(it.edicao) ? (
-            <Texto variante="corpoForte" style={{ color: COR_DO_CREDITO }}>
-              Restam {it.edicao.restam} dos {it.edicao.total} exemplares{' '}
-              {it.edicao.periodo === 'por trimestre' ? 'deste trimestre' : 'deste ano'}
-            </Texto>
-          ) : null}
-          <Texto variante="legenda">
-            Seu saldo: {creditos(l.saldo)}
-            {alcanca && !bloqueio ? ` · depois do pedido, ${numero(l.saldo - it.preco)}` : ''}
-          </Texto>
-        </View>
-
-        {bloqueio ? (
-          <View style={estilos.bloqueio} role="status">
-            <Texto variante="corpoForte">
-              {fechada && bloqueio.situacao === 'consulta' ? fechada.titulo : bloqueio.titulo}
-            </Texto>
-            <Texto>{fechada && bloqueio.situacao === 'consulta' ? fechada.texto : bloqueio.texto}</Texto>
-          </View>
-        ) : !alcanca ? (
-          <View style={estilos.bloqueio}>
-            <Texto variante="corpoForte">Ainda não dá para pedir</Texto>
-            <Texto>{prazoDe(it, l.saldo, l.porSemana)}</Texto>
-          </View>
-        ) : null}
-
-        {podePedir || podeAvisar || !fechada || erro ? (
-          <View style={estilos.botoes}>
-            {podePedir ? (
-              <Botao rotulo={`Usar ${creditos(it.preco)}`} icone="creditos" aoTocar={() => setPedindo(true)} cheio />
-            ) : null}
-            {podeAvisar && bloqueio ? (
-              <Botao
-                rotulo={
-                  avisando
-                    ? 'Vamos avisar você'
-                    : bloqueio.situacao === 'esgotado'
-                      ? 'Avise-me quando voltar'
-                      : 'Avise-me quando abrir'
-                }
-                icone="sino"
-                tipo={avisando ? 'fantasma' : 'secundario'}
-                carregando={salvando === 'aviso'}
-                aoTocar={() => void avisar()}
-                cheio
-              />
-            ) : null}
-            {fechada ? null : (
-              <>
-                <Botao
-                  rotulo={eMeta ? 'Tirar da minha meta' : 'Fixar como minha meta'}
-                  icone="alvo"
-                  tipo={eMeta ? 'fantasma' : 'secundario'}
-                  carregando={salvando === 'meta'}
-                  aoTocar={() => void fixarMeta()}
-                  cheio
-                />
-                <Texto variante="legenda" style={{ textAlign: 'center' }}>
-                  {eMeta
-                    ? 'Esta é a sua meta.'
-                    : l.meta
-                      ? 'Fixar este item substitui a sua meta atual.'
-                      : 'A meta aparece no topo da Loja, com quanto falta.'}
-                </Texto>
-              </>
-            )}
-            {erro ? (
-              <Text style={estilos.erro} role="alert">
-                {erro}
-              </Text>
-            ) : null}
-          </View>
-        ) : null}
-
-        <View style={estilos.secao}>
-          <Texto variante="fileira" accessibilityRole="header">
-            O que você recebe
-          </Texto>
-          {it.recebe.map((r) => (
-            <View key={r} style={estilos.recebe}>
-              <Icone nome="check" tamanho={18} cor={cor.sucesso} />
-              <Texto style={{ flex: 1 }}>{r}</Texto>
-            </View>
-          ))}
-        </View>
-
-        {it.opcoes.length ? (
-          <View style={estilos.secao}>
-            <Texto variante="fileira" accessibilityRole="header">
-              {it.etapas[0]?.startsWith('Horário') ? 'Horários abertos' : 'Próximas turmas'}
-            </Texto>
-            {it.opcoes.map((o) => (
-              <View key={o.id} style={estilos.opcao}>
-                <Icone nome="calendario" tamanho={18} cor={cor.texto2} />
-                <View style={{ flex: 1 }}>
-                  <Texto variante="corpoForte">{o.rotulo}</Texto>
-                  {o.detalhe || o.restam ? (
-                    <Texto variante="legenda">
-                      {[o.detalhe, o.restam ? `Restam ${o.restam} ${o.restam === 1 ? 'vaga' : 'vagas'}` : null]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </Texto>
-                  ) : null}
+        <View style={emLinha}>
+          {/* Girou o tablet: as fotos mudam de tamanho e voltam para a primeira. */}
+          <Galeria key={larguraDaFoto} item={it} largura={larguraDaFoto} />
+          <View style={aoLado}>
+            <View style={estilos.cabeca}>
+              {it.novo ? (
+                <View style={estilos.novo}>
+                  <Text style={estilos.textoDoNovo}>Novo</Text>
                 </View>
+              ) : null}
+              <Texto variante="display" accessibilityRole="header">
+                {it.nome}
+              </Texto>
+              <Texto>{it.resumo}</Texto>
+              <View style={estilos.preco}>
+                <Icone nome="creditos" tamanho={24} cor={COR_DO_CREDITO} cheio />
+                <Text style={estilos.textoDoPreco}>{creditos(it.preco)}</Text>
+              </View>
+              {it.edicao && restamPoucos(it.edicao) ? (
+                <Texto variante="corpoForte" style={{ color: COR_DO_CREDITO }}>
+                  Restam {it.edicao.restam} dos {it.edicao.total} exemplares{' '}
+                  {it.edicao.periodo === 'por trimestre' ? 'deste trimestre' : 'deste ano'}
+                </Texto>
+              ) : null}
+              <Texto variante="legenda">
+                Seu saldo: {creditos(l.saldo)}
+                {alcanca && !bloqueio ? ` · depois do pedido, ${numero(l.saldo - it.preco)}` : ''}
+              </Texto>
+            </View>
+
+            {bloqueio ? (
+              <View style={estilos.bloqueio} role="status">
+                <Texto variante="corpoForte">
+                  {fechada && bloqueio.situacao === 'consulta' ? fechada.titulo : bloqueio.titulo}
+                </Texto>
+                <Texto>{fechada && bloqueio.situacao === 'consulta' ? fechada.texto : bloqueio.texto}</Texto>
+              </View>
+            ) : !alcanca ? (
+              <View style={estilos.bloqueio}>
+                <Texto variante="corpoForte">Ainda não dá para pedir</Texto>
+                <Texto>{prazoDe(it, l.saldo, l.porSemana)}</Texto>
+              </View>
+            ) : null}
+
+            {podePedir || podeAvisar || !fechada || erro ? (
+              <View style={estilos.botoes}>
+                {podePedir ? (
+                  <Botao
+                    rotulo={`Usar ${creditos(it.preco)}`}
+                    icone="creditos"
+                    aoTocar={() => setPedindo(true)}
+                    cheio
+                  />
+                ) : null}
+                {podeAvisar && bloqueio ? (
+                  <Botao
+                    rotulo={
+                      avisando
+                        ? 'Vamos avisar você'
+                        : bloqueio.situacao === 'esgotado'
+                          ? 'Avise-me quando voltar'
+                          : 'Avise-me quando abrir'
+                    }
+                    icone="sino"
+                    tipo={avisando ? 'fantasma' : 'secundario'}
+                    carregando={salvando === 'aviso'}
+                    aoTocar={() => void avisar()}
+                    cheio
+                  />
+                ) : null}
+                {fechada ? null : (
+                  <>
+                    <Botao
+                      rotulo={eMeta ? 'Tirar da minha meta' : 'Fixar como minha meta'}
+                      icone="alvo"
+                      tipo={eMeta ? 'fantasma' : 'secundario'}
+                      carregando={salvando === 'meta'}
+                      aoTocar={() => void fixarMeta()}
+                      cheio
+                    />
+                    <Texto variante="legenda" style={{ textAlign: 'center' }}>
+                      {eMeta
+                        ? 'Esta é a sua meta.'
+                        : l.meta
+                          ? 'Fixar este item substitui a sua meta atual.'
+                          : 'A meta aparece no topo da Loja, com quanto falta.'}
+                    </Texto>
+                  </>
+                )}
+                {erro ? (
+                  <Text style={estilos.erro} role="alert">
+                    {erro}
+                  </Text>
+                ) : null}
+              </View>
+            ) : null}
+          </View>
+        </View>
+
+        <View style={emLinha}>
+          <View style={[estilos.secao, ladoALado && { width: larguraDaFoto }]}>
+            <Texto variante="fileira" accessibilityRole="header">
+              O que você recebe
+            </Texto>
+            {it.recebe.map((r) => (
+              <View key={r} style={estilos.recebe}>
+                <Icone nome="check" tamanho={18} cor={cor.sucesso} />
+                <Texto style={{ flex: 1 }}>{r}</Texto>
               </View>
             ))}
           </View>
-        ) : null}
 
-        <View style={estilos.secao}>
-          {detalhes
-            .filter(([, v]) => v)
-            .map(([rotulo, valor]) => (
-              <View key={rotulo} style={estilos.detalhe}>
-                <Texto variante="legenda">{rotulo}</Texto>
-                <Texto style={{ color: cor.texto }}>{valor}</Texto>
+          <View style={aoLado}>
+            {it.opcoes.length ? (
+              <View style={estilos.secao}>
+                <Texto variante="fileira" accessibilityRole="header">
+                  {it.etapas[0]?.startsWith('Horário') ? 'Horários abertos' : 'Próximas turmas'}
+                </Texto>
+                {it.opcoes.map((o) => (
+                  <View key={o.id} style={estilos.opcao}>
+                    <Icone nome="calendario" tamanho={18} cor={cor.texto2} />
+                    <View style={{ flex: 1 }}>
+                      <Texto variante="corpoForte">{o.rotulo}</Texto>
+                      {o.detalhe || o.restam ? (
+                        <Texto variante="legenda">
+                          {[o.detalhe, o.restam ? `Restam ${o.restam} ${o.restam === 1 ? 'vaga' : 'vagas'}` : null]
+                            .filter(Boolean)
+                            .join(' · ')}
+                        </Texto>
+                      ) : null}
+                    </View>
+                  </View>
+                ))}
               </View>
-            ))}
+            ) : null}
+
+            <View style={estilos.secao}>
+              {detalhes
+                .filter(([, v]) => v)
+                .map(([rotulo, valor]) => (
+                  <View key={rotulo} style={estilos.detalhe}>
+                    <Texto variante="legenda">{rotulo}</Texto>
+                    <Texto style={{ color: cor.texto }}>{valor}</Texto>
+                  </View>
+                ))}
+            </View>
+          </View>
         </View>
 
         {perto.length ? (
@@ -274,7 +297,7 @@ function Item({ item: it, loja: l }: { item: ItemDaLoja; loja: Loja }) {
             </Texto>
             <View style={estilos.perto}>
               {perto.map((p) => (
-                <View key={p.id} style={{ width: '47%' }}>
+                <View key={p.id} style={{ width: tablet ? '23.5%' : '47%' }}>
                   <CartaoDoItem item={p} saldo={l.saldo} />
                 </View>
               ))}
@@ -288,9 +311,7 @@ function Item({ item: it, loja: l }: { item: ItemDaLoja; loja: Loja }) {
 }
 
 /** As fotos do item (4:3), uma por página, com os pontos embaixo; sem foto, o ícone do item. */
-function Galeria({ item }: { item: ItemDaLoja }) {
-  const { width } = useWindowDimensions();
-  const largura = Math.min(width, 960) - MARGEM * 2;
+function Galeria({ item, largura }: { item: ItemDaLoja; largura: number }) {
   const [atual, setAtual] = useState(0);
   if (!item.fotos.length) {
     return (
@@ -343,7 +364,10 @@ function Galeria({ item }: { item: ItemDaLoja }) {
 
 const estilos = StyleSheet.create({
   tela: { flex: 1, backgroundColor: cor.fundo },
-  conteudo: { gap: esp.lg, paddingHorizontal: MARGEM, width: '100%', maxWidth: 960, alignSelf: 'center' },
+  conteudo: { gap: esp.lg, paddingHorizontal: MARGEM },
+  bloco: { gap: esp.lg },
+  ladoALado: { flexDirection: 'row', alignItems: 'flex-start' },
+  aoLado: { flex: 1 },
   semFoto: { alignItems: 'center', justifyContent: 'center', borderRadius: raio.folha, backgroundColor: cor.camada2 },
   pontos: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
   ponto: { width: 6, height: 6, borderRadius: 3, backgroundColor: cor.linhaForte },

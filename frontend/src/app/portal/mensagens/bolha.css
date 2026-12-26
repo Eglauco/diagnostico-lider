@@ -1,0 +1,444 @@
+:host {
+  --bolha: #24262a;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-top: 3px;
+  /* Chegando pelo teclado, ela não fica embaixo do dia, que acompanha a rolagem. */
+  scroll-margin-block: 52px 14px;
+  outline: none;
+}
+:host(.minha) {
+  --bolha: #17502f;
+  align-items: flex-end;
+}
+:host(.primeira) {
+  margin-top: 14px;
+}
+:host(.com-reacao) {
+  margin-bottom: 15px;
+}
+p {
+  margin: 0;
+}
+
+/* A mensagem e, ao lado, as ações do computador. */
+.meio {
+  position: relative;
+  display: flex;
+  max-width: min(520px, 78%);
+}
+.meio:has(.cartao) {
+  max-width: min(520px, 100%);
+}
+.meio.arrastando {
+  touch-action: none;
+}
+.meio:not(.arrastando) {
+  transition: transform 180ms cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+.corpo {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  max-width: 100%;
+  touch-action: pan-y;
+}
+:host(.minha) .corpo {
+  align-items: flex-end;
+}
+@media (pointer: coarse) {
+  .corpo {
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+}
+
+.balao {
+  max-width: 100%;
+  padding: 9px 14px 10px;
+  border-radius: 18px;
+  background: var(--bolha);
+  color: #fff;
+  font-size: 16px;
+  line-height: 1.45;
+}
+/* As pontas: a do lado de quem escreveu é mais fechada entre as mensagens do mesmo grupo e na última. */
+:host(:not(.minha)) .balao {
+  border-bottom-left-radius: 6px;
+}
+:host(:not(.minha):not(.primeira)) .balao {
+  border-top-left-radius: 6px;
+}
+:host(.minha) .balao {
+  border-bottom-right-radius: 6px;
+}
+:host(.minha:not(.primeira)) .balao {
+  border-top-right-radius: 6px;
+}
+.texto {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.texto a {
+  color: #9fe8bd;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.texto a:hover {
+  color: #c4f3d6;
+}
+.mais {
+  position: relative;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  color: #9fe8bd;
+  font: 600 15px/1.45 var(--pl-fonte);
+  cursor: pointer;
+}
+/* O dedo acerta com folga, sem afastar as linhas do texto. */
+.mais::after {
+  position: absolute;
+  inset: -9px -12px;
+  content: '';
+}
+.editada {
+  margin-left: 8px;
+  color: rgba(255, 255, 255, 0.56);
+  font-size: 12.5px;
+  white-space: nowrap;
+}
+.grande {
+  padding: 2px 0;
+  background: none !important;
+  font-size: 44px;
+  line-height: 1.2;
+}
+.apagada {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.14);
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 15px;
+}
+.coberta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 6px 4px 14px;
+  color: rgba(255, 255, 255, 0.8);
+}
+.coberta app-icone {
+  color: rgba(255, 255, 255, 0.6);
+}
+.coberta button {
+  min-width: 48px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: #7fe3a7;
+  font: 600 15px/1 var(--pl-fonte);
+  cursor: pointer;
+}
+
+/* Os cartões. */
+.cartao {
+  padding: 0;
+  overflow: hidden;
+}
+.deitado {
+  width: 430px;
+}
+.caixa {
+  position: relative;
+  width: 360px;
+  background: #1b1c1f;
+}
+/* O contorno passa por cima da imagem da aula. */
+.caixa::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.14);
+  pointer-events: none;
+}
+:host(.minha) .junto {
+  border-bottom-right-radius: 6px;
+}
+.depois {
+  margin-top: 3px;
+}
+:host(:not(.minha)) .depois {
+  border-top-left-radius: 6px;
+}
+:host(.minha) .depois {
+  border-top-right-radius: 6px;
+}
+
+/* A mensagem a que esta responde. */
+.citada {
+  display: grid;
+  max-width: 100%;
+  margin-bottom: -14px;
+  padding: 9px 14px 22px;
+  border: 0;
+  border-radius: 18px 18px 0 0;
+  background: color-mix(in srgb, var(--bolha) 55%, #111214);
+  color: rgba(255, 255, 255, 0.72);
+  font: 400 14.5px/1.4 var(--pl-fonte);
+  text-align: left;
+  cursor: pointer;
+}
+.citada.solta {
+  margin-bottom: 4px;
+  padding-bottom: 9px;
+  border-radius: 16px;
+}
+.citada:hover {
+  background: color-mix(in srgb, var(--bolha) 75%, #111214);
+}
+.citada b {
+  color: rgba(255, 255, 255, 0.92);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.citada span {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.reacoes {
+  position: absolute;
+  right: 10px;
+  bottom: -15px;
+  display: flex;
+  gap: 4px;
+}
+:host(.minha) .reacoes {
+  right: auto;
+  left: 10px;
+}
+.reacoes button {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 25px;
+  padding: 0 8px;
+  border: 2px solid #111214;
+  border-radius: 999px;
+  background: #2c2f33;
+  color: #fff;
+  font: 600 13px/1 var(--pl-fonte);
+  cursor: pointer;
+}
+/* O alvo do toque é maior do que o desenho. */
+.reacoes button::after {
+  content: '';
+  position: absolute;
+  inset: -10px -4px;
+}
+.reacoes button:disabled {
+  cursor: default;
+}
+.reacoes .sua {
+  background: #1f5a38;
+}
+
+/* As ações do computador: aparecem com o ponteiro ou o foco. */
+.ferramentas {
+  position: absolute;
+  top: 50%;
+  left: 100%;
+  display: none;
+  gap: 2px;
+  padding: 0 8px;
+  opacity: 0;
+  transform: translateY(-50%);
+}
+:host(.minha) .ferramentas {
+  right: 100%;
+  left: auto;
+}
+.ferramentas button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: rgba(255, 255, 255, 0.72);
+  cursor: pointer;
+}
+.ferramentas button:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ferramentas {
+    display: flex;
+  }
+  :host(:hover) .ferramentas,
+  :host(:focus) .ferramentas,
+  :host(:focus-within) .ferramentas {
+    opacity: 1;
+  }
+}
+/* Sem lugar ao lado (um cartão numa coluna estreita), as ações ficam no canto de cima. */
+@container fio (max-width: 560px) {
+  .meio:has(.cartao) .ferramentas {
+    top: 6px;
+    right: 6px;
+    left: auto;
+    padding: 0;
+    border-radius: 999px;
+    background: #26282c;
+    transform: none;
+  }
+  .so-largo {
+    display: none !important;
+  }
+}
+
+.hora {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 5px;
+  padding: 0 4px;
+  color: rgba(255, 255, 255, 0.58);
+  font: 500 12.5px/1.4 var(--pl-fonte);
+}
+:host(.com-reacao) .hora {
+  margin-top: 17px;
+}
+:host(.com-reacao.ultima) {
+  margin-bottom: 0;
+}
+.estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.estado::before {
+  content: '·';
+}
+.lida {
+  color: #7fe3a7;
+}
+:host(.saindo) .balao {
+  opacity: 0.72;
+}
+/* As duas ações ficam sempre juntas: se o motivo é comprido, elas descem para a linha de baixo. */
+.nao-foi {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  max-width: min(520px, 92%);
+  color: #ffb3b3;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.nao-foi p {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 6px 0 0;
+}
+.nao-foi button {
+  min-height: 48px;
+  padding: 0 8px;
+  border: 0;
+  background: none;
+  color: #fff;
+  font: 600 14px/1.2 var(--pl-fonte);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.nao-foi .discreto {
+  color: rgba(255, 255, 255, 0.7);
+}
+.alerta {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: min(440px, 92%);
+  margin: 6px 4px 2px;
+  color: #f1cf8f;
+  font-size: 14px;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+.alerta app-icone {
+  flex: none;
+  margin-top: 2px;
+}
+:host(.com-reacao) .alerta {
+  margin-top: 20px;
+}
+
+.seta {
+  position: absolute;
+  top: 50%;
+  right: calc(100% + 10px);
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.7);
+  transform: translateY(-50%);
+}
+.seta.pronta {
+  background: var(--pl-destaque);
+  color: var(--pl-sobre-destaque);
+}
+
+/* O foco do teclado (as setas andam de mensagem em mensagem) e a mensagem a que a pessoa foi levada. */
+:host(:focus-visible) .corpo {
+  border-radius: 18px;
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+button:focus-visible,
+.texto a:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+:host(.destacada)::before {
+  content: '';
+  position: absolute;
+  inset: -6px -24px;
+  z-index: -1;
+  background: rgba(47, 203, 107, 0.16);
+  animation: apagar 2.4s ease-in both;
+}
+@keyframes apagar {
+  0%,
+  55% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :host(.destacada)::before {
+    animation: none;
+    opacity: 1;
+  }
+}

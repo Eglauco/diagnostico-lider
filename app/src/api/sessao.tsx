@@ -1,12 +1,20 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { AppState } from 'react-native';
 
 import * as cofre from './armazenamento';
+import { esvaziarCaixa } from './caixa-de-saida';
 import { api, ouvir, usarToken } from './cliente';
 import { conferirPush, soltarEndereco } from './push';
+import { apagarRascunhosDe } from './rascunhos';
+import { quandoARedeVoltar } from './rede';
+import { esvaziarSuporte } from './suporte';
 import type { Pessoa, SessaoDoApp } from './tipos';
 
 const CHAVE_DO_TOKEN = 'acesso.portal';
+
+/** O app abriu sem internet: de quanto em quanto tempo ele pergunta de novo quem está nele. */
+const PERGUNTAR_A_CADA = 15_000;
 
 type Situacao = 'abrindo' | 'fora' | 'dentro';
 
@@ -106,6 +114,34 @@ export function ProvedorDaSessao({ children }: { children: ReactNode }) {
     };
   }, [limpar]);
 
+  // Abriu sem internet: o app está dentro, mas ainda não sabe quem é (e sem isso não há mensagens, foto nem papel). Pergunta
+  // de novo quando a rede volta, quando a pessoa volta para o app e de tempos em tempos.
+  const semSaberQuem = situacao === 'dentro' && !pessoa;
+  useEffect(() => {
+    if (!semSaberQuem) return;
+    let vivo = true;
+    const perguntar = () =>
+      void api<{ pessoa: Pessoa | null }>('/api/portal/sessao').then(
+        ({ pessoa: quem }) => {
+          if (!vivo) return;
+          if (quem) setPessoa(quem);
+          else void limpar();
+        },
+        () => undefined,
+      );
+    const relogio = setInterval(perguntar, PERGUNTAR_A_CADA);
+    const parar = quandoARedeVoltar(perguntar);
+    const voltou = AppState.addEventListener('change', (estado) => {
+      if (estado === 'active') perguntar();
+    });
+    return () => {
+      vivo = false;
+      clearInterval(relogio);
+      parar();
+      voltou.remove();
+    };
+  }, [semSaberQuem, limpar]);
+
   const valor = useMemo<ContextoDaSessao>(
     () => ({
       situacao,
@@ -126,6 +162,9 @@ export function ProvedorDaSessao({ children }: { children: ReactNode }) {
       async excluirConta(dados) {
         await api('/api/app/v1/excluir-conta', { metodo: 'POST', corpo: dados });
         setRecado('Sua conta foi excluída, com tudo o que estava nela. A confirmação foi para o seu e-mail.');
+        esvaziarCaixa(dados.email);
+        esvaziarSuporte(dados.email);
+        apagarRascunhosDe(dados.email);
         await limpar();
       },
       recado,

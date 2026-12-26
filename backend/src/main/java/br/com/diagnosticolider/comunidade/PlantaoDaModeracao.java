@@ -34,6 +34,13 @@ class PlantaoDaModeracao {
 	/** A página das denúncias no painel. */
 	static final String DENUNCIAS = "/administrador/comunidade?aba=denuncias";
 
+	private static final String NO_MURAL = "Uma denúncia grave escondeu uma publicação de todos agora. Reveja no painel dentro do prazo: "
+			+ "manter a publicação a devolve à comunidade; remover avisa quem escreveu.";
+
+	private static final String NAS_MENSAGENS = "Uma denúncia grave chegou com mensagens de uma conversa. Quem foi denunciado não começa "
+			+ "conversas novas até a revisão. Reveja no painel dentro do prazo: manter libera a pessoa; remover apaga as mensagens "
+			+ "denunciadas e pausa as dela.";
+
 	/** O e-mail pronto, publicado na transação e enviado depois do commit. */
 	record EmailUrgente(List<String> para, String assunto, EmailDoPlantao modelo, Long denuncia) {
 	}
@@ -69,9 +76,12 @@ class PlantaoDaModeracao {
 		}
 		MotivoDaDenuncia motivo = d.motivo();
 		String prazo = Datas.porExtenso(d.getPrazoEm(), clock.instant());
-		var modelo = new EmailDoPlantao("Denúncia grave " + comunidadeEmMinusculas(comunidade) + ". Reveja até " + prazo + ".", motivo.nome(),
-				comunidade, prazo, urlPublica + DENUNCIAS);
-		eventos.publishEvent(new EmailUrgente(para, "Denúncia grave na comunidade: " + motivo.nome(), modelo, d.getId()));
+		boolean mensagens = d.getAlvo() == DenunciaDaComunidade.Alvo.MENSAGENS;
+		String titulo = mensagens ? "Denúncia grave nas mensagens" : "Denúncia grave na comunidade";
+		var modelo = new EmailDoPlantao(
+				"Denúncia grave " + (mensagens ? "nas mensagens" : comunidadeEmMinusculas(comunidade)) + ". Reveja até " + prazo + ".", titulo,
+				mensagens ? NAS_MENSAGENS : NO_MURAL, motivo.nome(), comunidade, prazo, urlPublica + DENUNCIAS);
+		eventos.publishEvent(new EmailUrgente(para, titulo + ": " + motivo.nome(), modelo, d.getId()));
 	}
 
 	@Async

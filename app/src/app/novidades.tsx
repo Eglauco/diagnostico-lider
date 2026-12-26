@@ -26,7 +26,8 @@ import { cor, esp, fonte, MARGEM, raio } from '@/ui/tema';
 
 type Parte = 'novos' | 'breve' | 'top';
 
-const LARGURA_MAXIMA = 776;
+/** Com o tablet deitado, a parte do cartão que fica com a foto: o texto vai ao lado dela. */
+const PARTE_DA_FOTO = 0.55;
 
 /**
  * As Novidades, como a página de mesmo nome dos apps de vídeo: o que acabou de chegar, o que vai estrear (com o "Me
@@ -192,9 +193,11 @@ function Cartao({
   rolagem: SharedValue<number>;
   janela: SharedValue<number>;
 }) {
-  const { largura: larguraDaTela, tablet } = useMedidas();
-  const largura = Math.min(larguraDaTela - MARGEM * 2, LARGURA_MAXIMA);
-  const capa = fonteDaImagem(t.foto, largura, 16 / 9);
+  const { largura: larguraDaTela, tablet, deitado } = useMedidas();
+  const ladoALado = tablet && deitado;
+  const largura = larguraDaTela - MARGEM * 2;
+  const larguraDaCapa = ladoALado ? Math.round(largura * PARTE_DA_FOTO) : largura;
+  const capa = fonteDaImagem(t.foto, larguraDaCapa, 16 / 9);
   const naLista = useEstado((e) => e.dados.lista.includes(t.id));
   const comLembrete = useEstado((e) => e.dados.lembretes.includes(t.id));
   const alternarLista = useEstado((e) => e.alternarLista);
@@ -213,9 +216,18 @@ function Cartao({
   const abrir = () => router.push({ pathname: '/conteudo/[id]', params: { id: t.id } });
 
   return (
-    <Animated.View style={[estilos.cartao, { width: largura }, apagado]} onLayout={medir}>
+    <Animated.View
+      style={[estilos.cartao, ladoALado && estilos.ladoALado, { width: largura }, apagado]}
+      onLayout={medir}
+    >
       <Toque accessibilityRole="button" accessibilityLabel={`${t.nome}. Abrir a página do conteúdo`} onPress={abrir}>
-        <View style={estilos.capa}>
+        <View
+          style={
+            ladoALado
+              ? [estilos.capaAoLado, { width: larguraDaCapa, minHeight: Math.round((larguraDaCapa * 9) / 16) }]
+              : estilos.capa
+          }
+        >
           {capa ? (
             <Image
               source={capa}
@@ -228,7 +240,7 @@ function Cartao({
           ) : null}
         </View>
       </Toque>
-      <View style={estilos.texto}>
+      <View style={[estilos.texto, ladoALado && estilos.textoAoLado]}>
         <Texto variante="titulo" style={tablet && { fontSize: 28, lineHeight: 33 }}>
           {t.nome}
         </Texto>
@@ -288,16 +300,14 @@ const estilos = StyleSheet.create({
   },
   atalhoAtivo: { backgroundColor: cor.texto },
   nomeDoAtalho: { fontFamily: fonte.textoForte, fontSize: 15, color: cor.texto },
-  parte: {
-    gap: esp.md,
-    paddingHorizontal: MARGEM,
-    width: '100%',
-    maxWidth: LARGURA_MAXIMA + MARGEM * 2,
-    alignSelf: 'center',
-  },
+  parte: { gap: esp.md, paddingHorizontal: MARGEM },
   cartao: { borderRadius: 12, borderWidth: 1, borderColor: cor.linha, overflow: 'hidden', backgroundColor: cor.camada },
+  ladoALado: { flexDirection: 'row' },
   capa: { width: '100%', aspectRatio: 16 / 9, backgroundColor: cor.camada2 },
+  /** Com a letra grande, o texto fica mais alto que a foto: ela cresce junto. */
+  capaAoLado: { flexGrow: 1, backgroundColor: cor.camada2 },
   texto: { padding: esp.md, gap: esp.xs },
+  textoAoLado: { flex: 1, justifyContent: 'center', padding: esp.lg },
   linha: { fontFamily: fonte.textoForte, fontSize: 15, color: cor.destaque },
   botoes: { flexDirection: 'row', flexWrap: 'wrap', gap: esp.sm, marginTop: esp.xs },
 });

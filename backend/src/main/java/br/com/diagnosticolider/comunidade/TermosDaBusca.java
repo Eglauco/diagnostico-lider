@@ -12,7 +12,7 @@ import java.util.regex.Pattern;
  * "conversa"). A coluna busca guarda o texto já normalizado ({@link #normalizar}); cada palavra digitada vira a raiz
  * ({@link #termos}) e o texto casa quando tem todas elas ({@link #casa}), o mesmo que o LIKE faz no banco.
  */
-final class TermosDaBusca {
+public final class TermosDaBusca {
 
 	/** Palavras demais não ajudam: as 8 primeiras bastam. */
 	static final int TERMOS = 8;
@@ -38,7 +38,7 @@ final class TermosDaBusca {
 	}
 
 	/** O texto como a coluna busca guarda: sem acentos, em minúsculas, só letras e números separados por um espaço. */
-	static String normalizar(String texto) {
+	public static String normalizar(String texto) {
 		return FORA.matcher(semAcento(texto)).replaceAll(" ").strip();
 	}
 
@@ -52,7 +52,7 @@ final class TermosDaBusca {
 	 * quase tudo). Plural simples: a palavra que termina em "s" vira a raiz sem o "s" ("conversas" acha "conversa" e
 	 * "conversas"), a partir de 4 letras.
 	 */
-	static List<String> termos(String digitado) {
+	public static List<String> termos(String digitado) {
 		Set<String> termos = new LinkedHashSet<>();
 		for (String palavra : normalizar(digitado).split(" ")) {
 			if (palavra.length() < 2) {
@@ -96,7 +96,7 @@ final class TermosDaBusca {
 	}
 
 	/** O texto (já normalizado) tem todas as palavras. Sem palavras, nada casa. */
-	static boolean casa(String normalizado, List<String> termos) {
+	public static boolean casa(String normalizado, List<String> termos) {
 		if (termos.isEmpty() || normalizado == null) {
 			return false;
 		}
@@ -107,7 +107,7 @@ final class TermosDaBusca {
 	 * O trecho do texto em volta da primeira palavra achada, numa linha só, com reticências onde corta. Se a palavra
 	 * achada não está no texto (era o nome de quem escreveu), o começo do texto.
 	 */
-	static String trecho(String texto, List<String> termos) {
+	public static String trecho(String texto, List<String> termos) {
 		String t = texto == null ? "" : texto.strip().replaceAll("\\s+", " ");
 		if (t.length() <= TRECHO) {
 			return t;

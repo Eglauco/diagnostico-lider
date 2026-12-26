@@ -1,0 +1,143 @@
+:host {
+  position: relative;
+  display: block;
+}
+.linha {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 72px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  color: #fff;
+  text-decoration: none;
+  transition: background-color 120ms;
+}
+.linha.aberta {
+  background: rgba(47, 203, 107, 0.13);
+}
+.meio {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  gap: 2px;
+}
+.cima,
+.baixo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.cima app-icone {
+  color: rgba(255, 255, 255, 0.55);
+}
+.nome {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.quando {
+  flex: none;
+  margin-left: auto;
+  padding-left: 6px;
+  color: rgba(255, 255, 255, 0.56);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+.quando.nova {
+  color: #5be08f;
+}
+.previa {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: rgba(255, 255, 255, 0.66);
+  font-size: 14.5px;
+  line-height: 1.45;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.previa app-icone {
+  margin-right: 5px;
+  vertical-align: -2px;
+}
+.previa .tipo {
+  color: rgba(255, 255, 255, 0.62);
+}
+.previa .visto {
+  color: #5be08f;
+  vertical-align: -3px;
+}
+.previa.nova {
+  color: #fff;
+  font-weight: 600;
+}
+.previa.digitando,
+.previa.novidade,
+.previa.rascunho .antes {
+  color: #5be08f;
+  font-weight: 600;
+}
+.m-numero.muda {
+  background: rgba(255, 255, 255, 0.3);
+  color: #fff;
+}
+.bolinha {
+  position: relative;
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-right: 4px;
+  border-radius: 50%;
+  background: var(--pl-destaque);
+}
+
+/* O ⋯ fica por cima da hora, só com o ponteiro na linha ou com o foco nela. No celular, é segurar a conversa. */
+.mais {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: #303338;
+  color: #fff;
+  cursor: pointer;
+  opacity: 0;
+}
+.mais:focus-visible,
+.mais[aria-expanded='true'] {
+  opacity: 1;
+}
+@media (hover: hover) {
+  .linha:not(.aberta):hover {
+    background: rgba(255, 255, 255, 0.05);
+  }
+  :host(:hover) .mais {
+    opacity: 1;
+  }
+  .mais:hover {
+    background: #42464c;
+  }
+}
+/* Sem o ponteiro, o botão invisível não pode roubar o toque: segurar a linha abre as mesmas ações. */
+@media (hover: none) {
+  .mais:not(:focus-visible, [aria-expanded='true']) {
+    pointer-events: none;
+  }
+}
+@media (pointer: coarse) {
+  .linha {
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
+}

@@ -1,17 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState, type ComponentRef } from 'react';
-import {
-  ActivityIndicator,
-  KeyboardAvoidingView,
-  Platform,
-  RefreshControl,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ErroDaApi } from '@/api/cliente';
@@ -36,8 +26,12 @@ import { FolhaDeDenuncia, recadoDaDenuncia, type AlvoParaDenunciar } from '@/ui/
 import { Dialogo } from '@/ui/dialogo';
 import { Folha, type ItemDaFolha } from '@/ui/folha';
 import { Icone } from '@/ui/icones';
+import { useColuna } from '@/ui/medidas';
+import { mandarParaQuemEscreveu } from '@/ui/mensagens/entradas';
+import { useMensagensNoAr } from '@/ui/mensagens/icone';
 import { BotaoDeReacao, CartaoDoPost, LinhaDoAutor, RecadoDeDenuncia } from '@/ui/post';
-import { cor, esp, fonte, MARGEM, raio } from '@/ui/tema';
+import { SobeComOTeclado } from '@/ui/rolagem';
+import { cor, esp, fonte, MARGEM, noPeDaTela, raio } from '@/ui/tema';
 
 /** A quem você está respondendo: a resposta tocada e o fio (a resposta de cima) em que a sua vai entrar. */
 interface Alvo {
@@ -50,7 +44,7 @@ type Exclusao = { tipo: 'post' } | { tipo: 'resposta'; id: string };
 
 /** A conversa inteira: o post, as respostas em dois níveis e o campo de responder, preso em cima do teclado. */
 export default function Conversa() {
-  const { id, publicado } = useLocalSearchParams<{ id: string; publicado?: string }>();
+  const { id, publicado, resposta } = useLocalSearchParams<{ id: string; publicado?: string; resposta?: string }>();
   const consulta = usePost(id);
   const post = consulta.data;
   const inicio = useInicioDaComunidade().data;
@@ -97,6 +91,7 @@ export default function Conversa() {
           aceitou={!!inicio?.aceitouRegras}
           graves={graves}
           publicado={publicado === '1'}
+          pedida={resposta}
           aoDenunciar={(alvo, grave) => setGraves((g) => ({ ...g, [alvo.id]: grave }))}
         />
       )}
@@ -112,6 +107,7 @@ function ConversaAberta({
   aceitou,
   graves,
   publicado,
+  pedida,
   aoDenunciar,
 }: {
   post: Post;
@@ -121,11 +117,14 @@ function ConversaAberta({
   aceitou: boolean;
   graves: Record<string, boolean>;
   publicado: boolean;
+  /** A resposta que o link pediu: a conversa desce até ela, com a borda acesa. */
+  pedida?: string;
   aoDenunciar: (alvo: AlvoParaDenunciar, grave: boolean) => void;
 }) {
   const consultas = useQueryClient();
   const { titulo } = useCatalogo();
-  const margens = useSafeAreaInsets();
+  const pe = noPeDaTela(useSafeAreaInsets().bottom, esp.sm);
+  const coluna = useColuna();
   const denunciados = useDenunciados((s) => s.itens);
   const [agora] = useState(Date.now);
   const [menu, setMenu] = useState<Menu | null>(null);
@@ -141,7 +140,22 @@ function ConversaAberta({
   const [erroDoEnvio, setErroDoEnvio] = useState<string | null>(null);
   const campo = useRef<ComponentRef<typeof TextInput>>(null);
   const rolagem = useRef<ComponentRef<typeof ScrollView>>(null);
+  const conteudo = useRef<ComponentRef<typeof View>>(null);
+  const respostaPedida = useRef<ComponentRef<typeof View>>(null);
+  const desceu = useRef(false);
   const podeEscrever = !somenteLeitura && aceitou;
+  const comMensagens = useMensagensNoAr() && !somenteLeitura;
+
+  /** Uma vez só, na chegada: a resposta pedida fica no alto, com um respiro. */
+  function descerAteAPedida() {
+    if (desceu.current || !respostaPedida.current || !conteudo.current) return;
+    desceu.current = true;
+    respostaPedida.current.measureLayout(
+      conteudo.current,
+      (_x, y) => rolagem.current?.scrollTo({ y: Math.max(0, y - esp.md), animated: false }),
+      () => undefined,
+    );
+  }
 
   function responderA(fio: Resposta, para: Resposta) {
     setAlvo({ fio, para });
@@ -222,6 +236,7 @@ function ConversaAberta({
               ]
             : post.tipo !== 'ritual' && !somenteLeitura
               ? [
+                  ...(comMensagens ? mandarParaQuemEscreveu(post.autor, post.id) : []),
                   {
                     chave: 'denunciar',
                     rotulo: 'Denunciar o post',
@@ -244,6 +259,7 @@ function ConversaAberta({
             },
           ]
         : [
+            ...(comMensagens ? mandarParaQuemEscreveu(menu.resposta.autor, post.id) : []),
             {
               chave: 'denunciar',
               rotulo: 'Denunciar a resposta',
@@ -258,7 +274,12 @@ function ConversaAberta({
     foiDenunciado(denunciados, 'resposta', r.id) ? (
       <RecadoDeDenuncia key={r.id} texto={recadoDaDenuncia('resposta', !!graves[r.id])} />
     ) : (
-      <View key={r.id} style={[estilos.resposta, nivel === 2 && estilos.respostaDoFio]}>
+      <View
+        key={r.id}
+        ref={r.id === pedida ? respostaPedida : undefined}
+        onLayout={r.id === pedida ? descerAteAPedida : undefined}
+        style={[estilos.resposta, nivel === 2 && estilos.respostaDoFio, r.id === pedida && estilos.pedida]}
+      >
         <View style={estilos.topoDaResposta}>
           <LinhaDoAutor autor={r.autor} criadoEm={r.criadoEm} agora={agora} tamanho={nivel === 1 ? 36 : 32} />
           {somenteLeitura ? null : (
@@ -297,7 +318,7 @@ function ConversaAberta({
   const limpo = texto.trim();
   const nomeDoAlvo = alvo?.para.autor ? primeiroNomeDe(alvo.para.autor.nome) : null;
   return (
-    <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'web' ? undefined : 'padding'}>
+    <SobeComOTeclado style={{ flex: 1 }} barra={pe - esp.sm}>
       <Cabecalho
         titulo={post.tipo === 'ritual' ? 'Pergunta de segunda' : 'Conversa'}
         acao={
@@ -306,7 +327,6 @@ function ConversaAberta({
       />
       <ScrollView
         ref={rolagem}
-        contentContainerStyle={estilos.conteudo}
         keyboardShouldPersistTaps="handled"
         refreshControl={
           <RefreshControl
@@ -318,55 +338,59 @@ function ConversaAberta({
           />
         }
       >
-        {publicado ? (
-          <View style={estilos.publicado} role="status">
-            <Icone nome="check" tamanho={20} cor={cor.sucesso} />
-            <Texto style={{ flex: 1 }}>Publicado. Só os líderes desta comunidade e a equipe que cuida dela veem.</Texto>
-          </View>
-        ) : null}
-        <CartaoDoPost
-          post={post}
-          agora={agora}
-          conteudo={titulo(post.conteudo)}
-          somenteLeitura={!podeEscrever}
-          aoReagir={() => void reagirAoPost(consultas, post, !post.reagiu).catch((e: Error) => setErro(e.message))}
-          completo
-        />
-        {post.conteudo && titulo(post.conteudo) ? (
-          <Botao
-            rotulo="Ver o conteúdo"
-            icone="play"
-            tipo="secundario"
-            aoTocar={() => router.push({ pathname: '/conteudo/[id]', params: { id: post.conteudo! } })}
-            style={{ marginHorizontal: MARGEM }}
+        <View ref={conteudo} style={[estilos.conteudo, coluna]}>
+          {publicado ? (
+            <View style={estilos.publicado} role="status">
+              <Icone nome="check" tamanho={20} cor={cor.sucesso} />
+              <Texto style={{ flex: 1 }}>
+                Publicado. Só os líderes e mentores desta comunidade e a equipe que cuida dela veem.
+              </Texto>
+            </View>
+          ) : null}
+          <CartaoDoPost
+            post={post}
+            agora={agora}
+            conteudo={titulo(post.conteudo)}
+            somenteLeitura={!podeEscrever}
+            aoReagir={() => void reagirAoPost(consultas, post, !post.reagiu).catch((e: Error) => setErro(e.message))}
+            completo
           />
-        ) : null}
-        {erro ? (
-          <Text style={[estilos.erro, { paddingHorizontal: MARGEM }]} role="alert">
-            {erro}
-          </Text>
-        ) : null}
-        <Texto variante="fileira" accessibilityRole="header" style={{ paddingHorizontal: MARGEM }}>
-          {post.respostas ? contar(post.respostas, 'resposta', 'respostas') : 'Respostas'}
-        </Texto>
-        {post.lista.length ? (
-          <View style={{ gap: esp.xs }}>
-            {post.lista.map((r) => (
-              <View key={r.id} style={{ gap: 2 }}>
-                {umaResposta(r, r, 1)}
-                {r.respostas.map((filha) => umaResposta(filha, r, 2))}
-              </View>
-            ))}
-          </View>
-        ) : (
-          <Texto style={{ paddingHorizontal: MARGEM }}>
-            Ninguém respondeu ainda.{podeEscrever ? ' Que tal ser a primeira resposta?' : ''}
+          {post.conteudo && titulo(post.conteudo) ? (
+            <Botao
+              rotulo="Ver o conteúdo"
+              icone="play"
+              tipo="secundario"
+              aoTocar={() => router.push({ pathname: '/conteudo/[id]', params: { id: post.conteudo! } })}
+              style={{ marginHorizontal: MARGEM }}
+            />
+          ) : null}
+          {erro ? (
+            <Text style={[estilos.erro, { paddingHorizontal: MARGEM }]} role="alert">
+              {erro}
+            </Text>
+          ) : null}
+          <Texto variante="fileira" accessibilityRole="header" style={{ paddingHorizontal: MARGEM }}>
+            {post.respostas ? contar(post.respostas, 'resposta', 'respostas') : 'Respostas'}
           </Texto>
-        )}
+          {post.lista.length ? (
+            <View style={{ gap: esp.xs }}>
+              {post.lista.map((r) => (
+                <View key={r.id} style={{ gap: 2 }}>
+                  {umaResposta(r, r, 1)}
+                  {r.respostas.map((filha) => umaResposta(filha, r, 2))}
+                </View>
+              ))}
+            </View>
+          ) : (
+            <Texto style={{ paddingHorizontal: MARGEM }}>
+              Ninguém respondeu ainda.{podeEscrever ? ' Que tal ser a primeira resposta?' : ''}
+            </Texto>
+          )}
+        </View>
       </ScrollView>
 
       {somenteLeitura ? null : !aceitou ? (
-        <View style={[estilos.campoDeResposta, { paddingBottom: Math.max(margens.bottom, esp.sm) }]}>
+        <View style={[estilos.campoDeResposta, { paddingBottom: pe }]}>
           <Botao
             rotulo="Entrar na comunidade para responder"
             tipo="secundario"
@@ -375,7 +399,7 @@ function ConversaAberta({
           />
         </View>
       ) : (
-        <View style={[estilos.campoDeResposta, { paddingBottom: Math.max(margens.bottom, esp.sm) }]}>
+        <View style={[estilos.campoDeResposta, { paddingBottom: pe }]}>
           {alvo && nomeDoAlvo ? (
             <View style={estilos.respondendo}>
               <Text style={estilos.textoDoRespondendo} numberOfLines={1}>
@@ -455,13 +479,13 @@ function ConversaAberta({
           setErroDaExclusao(null);
         }}
       />
-    </KeyboardAvoidingView>
+    </SobeComOTeclado>
   );
 }
 
 const estilos = StyleSheet.create({
   tela: { flex: 1, backgroundColor: cor.fundo },
-  conteudo: { gap: esp.md, paddingBottom: esp.xl, width: '100%', maxWidth: 720, alignSelf: 'center' },
+  conteudo: { gap: esp.md, paddingBottom: esp.xl },
   resposta: { gap: esp.xs, paddingHorizontal: MARGEM, paddingTop: esp.xs, backgroundColor: cor.camada },
   respostaDoFio: {
     marginLeft: MARGEM + esp.md,
@@ -469,6 +493,7 @@ const estilos = StyleSheet.create({
     borderLeftColor: cor.linhaForte,
     backgroundColor: 'transparent',
   },
+  pedida: { borderWidth: 1.5, borderColor: cor.destaque, borderRadius: raio.campo, paddingBottom: esp.xxs },
   topoDaResposta: { flexDirection: 'row', alignItems: 'center', gap: esp.xs },
   textoDaResposta: { fontFamily: fonte.texto, fontSize: 15, lineHeight: 22, color: cor.texto },
   acoes: { flexDirection: 'row', alignItems: 'center', gap: esp.xs, marginLeft: -esp.xs },

@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<title>Denúncia grave na comunidade</title>
+<title th:text="${a.titulo}">Denúncia grave na comunidade</title>
 </head>
-<!-- O aviso ao plantão: uma denúncia grave (conteúdo íntimo, risco de vida, violência contra a mulher) escondeu algo
-     de todos na hora. Só o motivo, a comunidade, o prazo e o link do painel: o texto denunciado nunca vai por e-mail.
+<!-- O aviso ao plantão: uma denúncia grave (criança ou adolescente, conteúdo íntimo, risco de vida, violência contra a mulher)
+     escondeu algo de todos na hora, no mural, ou conteve quem mandou as mensagens. Só o motivo, a comunidade, o prazo e o link do painel: o texto denunciado nunca vai por e-mail.
      A mesma marca dos outros e-mails; estilos inline e tabelas, que todo cliente entende. -->
 <body style="margin:0;padding:0;background:#EEF1F6;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0B2A55;">
 <span style="display:none;max-height:0;overflow:hidden;opacity:0;" th:text="${a.resumo}">Resumo.</span>
@@ -24,10 +24,10 @@
 
         <tr>
           <td style="padding:24px 32px 0;">
-            <h1 style="margin:0;font-size:26px;line-height:1.2;font-weight:700;letter-spacing:-0.02em;">Denúncia grave na comunidade</h1>
+            <h1 style="margin:0;font-size:26px;line-height:1.2;font-weight:700;letter-spacing:-0.02em;" th:text="${a.titulo}">Denúncia grave na comunidade</h1>
             <p style="margin:14px 0 0;font-size:15px;line-height:1.55;color:#4B5E7E;">
-              Olá. Uma denúncia grave escondeu uma publicação de todos agora. Reveja no painel dentro do prazo: manter
-              a publicação a devolve à comunidade; remover avisa quem escreveu.
+              Olá. <span th:text="${a.explicacao}">Uma denúncia grave escondeu uma publicação de todos agora. Reveja no painel dentro do
+              prazo: manter a publicação a devolve à comunidade; remover avisa quem escreveu.</span>
             </p>
 
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:22px;background:#F2F5FA;border-radius:16px;">
@@ -35,7 +35,7 @@
                 <td style="padding:18px 20px;">
                   <p style="margin:0;font-size:12px;line-height:1.4;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#7A8AA6;">Motivo</p>
                   <p style="margin:4px 0 0;font-size:17px;line-height:1.35;font-weight:700;color:#0B2A55;" th:text="${a.motivo}">Risco de vida</p>
-                  <p style="margin:14px 0 0;font-size:12px;line-height:1.4;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#7A8AA6;">Comunidade</p>
+                  <p style="margin:14px 0 0;font-size:12px;line-height:1.4;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#7A8AA6;">Onde</p>
                   <p style="margin:4px 0 0;font-size:15px;line-height:1.5;color:#0B2A55;" th:text="${a.comunidade}">Comunidade da Vale Norte</p>
                   <p style="margin:14px 0 0;font-size:12px;line-height:1.4;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#7A8AA6;">Prazo da revisão</p>
                   <p style="margin:4px 0 0;font-size:15px;line-height:1.5;color:#0B2A55;" th:text="|Até ${a.prazo} (horário de Brasília)|">Até 15 de dezembro, às 17h (horário de Brasília)</p>

@@ -77,7 +77,7 @@ class PermissoesDaComunidadeTest {
 
 		assertThat(inicio.comunidade().chave()).isEqualTo(COMUNIDADE);
 		assertThat(inicio.comunidade().titulo()).isEqualTo("Comunidade do Portal do Líder");
-		assertThat(inicio.comunidade().quemLe()).isEqualTo("Os líderes do Portal do Líder e a equipe que cuida "
+		assertThat(inicio.comunidade().quemLe()).isEqualTo("Os líderes e os mentores do Portal do Líder e a equipe que cuida "
 				+ "da comunidade leem o que se escreve aqui. Nenhuma empresa lê.");
 		assertThat(inicio.comunidade().lideres()).isEqualTo(1_240);
 		// Menos de 5: o número não aparece.
@@ -115,7 +115,7 @@ class PermissoesDaComunidadeTest {
 	}
 
 	@Test
-	void antesDeAceitarOsCombinadosOLiderSoLe() {
+	void antesDeAceitarAsRegrasOLiderSoLe() {
 		MembroDaComunidade simone = membro(7, "simone-cardoso-ab12", COMUNIDADE, false);
 		when(membros.findById(7L)).thenReturn(Optional.of(simone));
 		PortalService.Pessoa pessoa = lider(7, "Simone Cardoso");
@@ -125,9 +125,9 @@ class PermissoesDaComunidadeTest {
 		assertThat(antes.somenteLeitura()).isFalse();
 		assertThat(antes.voce().codigo()).isEqualTo("simone-cardoso-ab12");
 		erro(catchThrowable(() -> mural.publicar(pessoa, new NovoPost("Oi", null))), 403,
-				"Aceite os combinados da comunidade antes de escrever.");
+				"Aceite as regras da comunidade antes de escrever.");
 		erro(catchThrowable(() -> mural.reagir(pessoa, new Reacao("post", "1", true))), 403,
-				"Aceite os combinados da comunidade antes de escrever.");
+				"Aceite as regras da comunidade antes de escrever.");
 
 		Inicio depois = perfis.aceitarRegras(pessoa);
 

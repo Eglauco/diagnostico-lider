@@ -34,7 +34,7 @@ final class FormatosDaLoja {
 		LocalDateTime d = LocalDateTime.ofInstant(i, Datas.FUSO);
 		String semana = d.getDayOfWeek().getDisplayName(TextStyle.FULL, PT_BR).replace("-feira", "");
 		String hora = d.getMinute() == 0 ? d.getHour() + "h" : d.getHour() + "h" + String.format("%02d", d.getMinute());
-		return semana + ", " + diaEMes(d.toLocalDate()) + ", às " + hora;
+		return semana + ", " + diaEMes(d.toLocalDate()) + ", " + Datas.crase(d.getHour()) + " " + hora;
 	}
 
 	/** "dezembro". */

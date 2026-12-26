@@ -24,6 +24,18 @@ export interface ResultadoDaTentativa {
   numero: number;
 }
 
+/** Uma avaliação no meio: a pessoa foi responder ao Suporte e volta para a mesma pergunta. */
+export interface EmPausa {
+  conteudo: string;
+  modulo: number;
+  chave: string;
+  indice: number;
+  respostas: Record<string, string>;
+  tempos: Record<string, number>;
+  /** O que já levou (ms). */
+  duracao: number;
+}
+
 /** Uma avaliação terminada que ainda não tem nota, de quem a fez. */
 interface Guardada {
   email: string;
@@ -82,6 +94,15 @@ export class TentativasDoPortal {
     const email = this.conta.pessoa()?.email;
     if (!email) return null;
     return this.ler().find((g) => g.email === email && g.tentativa.conteudo === conteudo && g.tentativa.modulo === modulo)?.tentativa ?? null;
+  }
+
+  emPausa: EmPausa | null = null;
+
+  /** A que ficou no meio, se é a deste módulo. Uma avaliação aberta depois dela a esquece. */
+  sairDaPausa(conteudo: string, modulo: number): EmPausa | null {
+    const p = this.emPausa;
+    this.emPausa = null;
+    return p?.conteudo === conteudo && p.modulo === modulo ? p : null;
   }
 
   /** Desiste da tentativa sem nota (a pessoa preferiu fazer de novo). */

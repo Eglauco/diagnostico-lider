@@ -1,0 +1,125 @@
+:host {
+  display: flex;
+  max-width: min(34rem, 86%);
+  flex-direction: column;
+  align-items: flex-start;
+  align-self: flex-start;
+  margin-top: 14px;
+}
+:host(.continua) {
+  margin-top: 3px;
+}
+:host(.da-equipe) {
+  align-items: flex-end;
+  align-self: flex-end;
+}
+:host(.do-sistema) {
+  max-width: 100%;
+  align-self: center;
+}
+.autor {
+  padding: 0 4px 3px;
+  color: var(--color-abeto-2);
+  font-size: 13px;
+  font-weight: 600;
+}
+.bolha {
+  overflow: hidden;
+  padding: 9px 14px 10px;
+  border-radius: 18px;
+  border-bottom-left-radius: 6px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px var(--color-linha);
+  color: var(--color-abeto);
+}
+:host(.da-equipe) .bolha {
+  border-radius: 18px;
+  border-bottom-right-radius: 6px;
+  background: var(--color-abeto);
+  box-shadow: none;
+  color: #fff;
+}
+:host(.falhou) .bolha {
+  background: #fff;
+  box-shadow: inset 0 0 0 1.5px var(--color-travada);
+  color: var(--color-abeto);
+}
+.texto {
+  font-size: 15.5px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.texto a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.bolha.so-imagem {
+  padding: 4px;
+}
+.imagem {
+  display: block;
+  overflow: hidden;
+  border-radius: 14px;
+}
+.imagem:focus-visible {
+  outline: 3px solid var(--color-brasa);
+  outline-offset: -3px;
+}
+.imagem img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  background: var(--color-nevoa);
+  object-fit: cover;
+}
+.apagada {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  font-size: 14px;
+  opacity: 0.85;
+}
+.pe {
+  padding: 4px 4px 0;
+  color: var(--color-abeto-2);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+.pe strong {
+  color: #a52b40;
+}
+.o-que-fazer {
+  display: flex;
+  gap: 12px;
+  margin-bottom: -6px;
+}
+.o-que-fazer button {
+  min-height: 48px;
+  padding: 0 6px;
+  border-radius: 10px;
+  color: var(--color-abeto);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.o-que-fazer button:focus-visible {
+  outline: 2px solid var(--color-abeto);
+  outline-offset: -4px;
+}
+.aviso {
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: rgb(210 221 216 / 0.45);
+  color: var(--color-abeto-2);
+  font-size: 13px;
+  line-height: 1.4;
+  text-align: center;
+}
+.aviso span {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

@@ -1,0 +1,167 @@
+/* O que o mentor faz na comunidade: dois cartões por linha no computador, um no celular. */
+.mp-topo .mural {
+  margin: -12px 0 -12px auto;
+  color: #7fe3a7;
+}
+.mandar {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  margin: 2px 0;
+  padding: 0 20px 0 16px;
+  border-radius: 999px;
+  background: rgba(47, 203, 107, 0.16);
+  color: #8fe9b2;
+  font: 600 15px/1 var(--pl-fonte);
+  text-decoration: none;
+  transition: background-color 150ms;
+}
+.mandar:hover {
+  background: rgba(47, 203, 107, 0.26);
+}
+.escolha {
+  display: inline-flex;
+  max-width: 100%;
+  margin-bottom: 14px;
+  padding: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+}
+.escolha button {
+  min-height: 48px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--pl-texto-2);
+  font: 600 14.5px/1 var(--pl-fonte);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.escolha button[aria-pressed='true'] {
+  background: #fff;
+  color: #0b0b0c;
+}
+.escolha button[aria-pressed='true']:focus-visible {
+  outline-color: #0b0b0c;
+  outline-offset: -5px;
+}
+.lista {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 440px), 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+  padding: 20px 22px 18px;
+  color: #fff;
+  text-decoration: none;
+  transition: background-color 150ms;
+}
+.item:hover {
+  background: #232529;
+}
+.quem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.quem > span {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.nome {
+  font-size: 15.5px;
+  font-weight: 700;
+}
+.quando {
+  color: var(--pl-texto-2);
+  font-size: 13.5px;
+  line-height: 1.35;
+}
+.a-quem {
+  display: -webkit-box;
+  padding-left: 12px;
+  overflow: hidden;
+  border-left: 3px solid rgba(255, 255, 255, 0.18);
+  color: var(--pl-texto-2);
+  font-size: 14px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.texto {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 16px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  line-clamp: 5;
+}
+.pe {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 20px;
+  margin-top: auto;
+  color: var(--pl-texto-2);
+  font-size: 14px;
+  font-weight: 600;
+}
+.pe > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.pe .ver {
+  margin-left: auto;
+  color: #fff;
+}
+.entrar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 28px;
+  padding: 20px 22px;
+}
+.entrar p {
+  flex: 1 1 20em;
+  max-width: 44em;
+  margin: 0;
+  color: var(--pl-texto-2);
+  font-size: 16px;
+  line-height: 1.5;
+}
+.acao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 24px;
+  border-radius: 999px;
+  background: #fff;
+  color: #0b0b0c;
+  font-weight: 600;
+  text-decoration: none;
+}
+@media (max-width: 799px) {
+  .item {
+    padding: 18px 18px 16px;
+  }
+  .acao {
+    flex: 1 1 100%;
+  }
+}

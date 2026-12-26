@@ -46,11 +46,11 @@ public final class ConteudoDtos {
 	 * quantos conteúdos ele ensina.
 	 */
 	public record MentorResumo(Long id, String nome, String miniBio, String especialidade, String bio, String frase, String linkedin,
-			String instagram, String site, Imagem foto, Imagem capa, long conteudos) {
+			String instagram, String site, Imagem foto, Imagem capa, long conteudos, AcessoNoCadastro.Acesso acesso) {
 
-		static MentorResumo de(Mentor m, ArquivosDoCatalogo arquivos, long conteudos) {
+		static MentorResumo de(Mentor m, ArquivosDoCatalogo arquivos, long conteudos, AcessoNoCadastro.Acesso acesso) {
 			return new MentorResumo(m.getId(), m.getNome(), m.getMiniBio(), m.getEspecialidade(), m.getBio(), m.getFrase(), m.getLinkedin(),
-					m.getInstagram(), m.getSite(), arquivos.foto(m), arquivos.capa(m), conteudos);
+					m.getInstagram(), m.getSite(), arquivos.foto(m), arquivos.capa(m), conteudos, acesso);
 		}
 	}
 
@@ -94,6 +94,10 @@ public final class ConteudoDtos {
 	public record ModuloDto(Long id, String nome, List<AulaDto> aulas, List<PerguntaDto> perguntas) {
 	}
 
+	/** Um clipe (o vídeo curto em pé da tela Clipes do app): o link no Vimeo, a duração, a frase e a imagem na S3. */
+	public record ClipeDto(Long id, String vimeo, int segundos, String frase, String miniaturaUrl) {
+	}
+
 	/**
 	 * pendencias: o que falta para publicar (vazio: pode publicar). perguntaParaComecar: a que abre as conversas sobre o
 	 * conteúdo na comunidade (nula: nenhuma).
@@ -101,7 +105,7 @@ public final class ConteudoDtos {
 	public record ConteudoDetalhe(Long id, String slug, CategoriaDoConteudo categoria, String nome, String resumo, Conteudo.Estado estado, LocalDate estreia,
 			Instant publicadoEm, int ano, int nivel, List<String> temas, List<String> clima, List<String> faixas, List<String> premios,
 			Conteudo.Selo selo, boolean original, int popularidade, Imagem capa, String trailer,
-			String perguntaParaComecar, List<MentorResumo> mentores, List<ModuloDto> modulos, List<String> pendencias,
+			String perguntaParaComecar, List<MentorResumo> mentores, List<ModuloDto> modulos, List<ClipeDto> clipes, List<String> pendencias,
 			Instant atualizadoEm, String atualizadoPor) {
 	}
 
@@ -189,6 +193,17 @@ public final class ConteudoDtos {
 	public record FocoPedido(@Min(0) @Max(100) int x, @Min(0) @Max(100) int y) {
 	}
 
+	/** Um clipe novo: o link do Vimeo e a frase (opcional). */
+	public record NovoClipe(@NotBlank(message = "Cole o link do vídeo no Vimeo (vimeo.com/…).") String vimeo, String frase) {
+	}
+
+	public record FraseDoClipe(String frase) {
+	}
+
+	/** A ordem dos clipes: os ids de todos. */
+	public record OrdemDosClipes(@NotNull List<@NotNull Long> ids) {
+	}
+
 	public record MaterialPedido(@NotBlank(message = "Dê um nome ao material.") @Size(max = 120, message = "Use até 120 caracteres.") String nome) {
 	}
 
@@ -200,7 +215,10 @@ public final class ConteudoDtos {
 			@Size(max = 200, message = "Use até 200 caracteres na frase em destaque.") String frase,
 			@Size(max = 300, message = "Use até 300 caracteres no link do LinkedIn.") String linkedin,
 			@Size(max = 300, message = "Use até 300 caracteres no Instagram.") String instagram,
-			@Size(max = 300, message = "Use até 300 caracteres no endereço do site.") String site) {
+			@Size(max = 300, message = "Use até 300 caracteres no endereço do site.") String site, AcessoNoCadastro.Pedido acesso) {
+	}
+
+	public record SituacaoDoAcesso(@NotNull(message = "Diga se o acesso fica ativo.") Boolean ativo) {
 	}
 
 	/** A ordem da página Mentores no portal: os ids, do primeiro ao último. */
@@ -288,6 +306,13 @@ public final class ConteudoDtos {
 	}
 
 	/**
+	 * Um clipe na tela Clipes do app: o vídeo em pé, a duração, a frase (vazia: o resumo do conteúdo) e a chave da
+	 * imagem na S3 ("arquivo:clipe-…", nos endereços de imagens; nula: a capa do conteúdo).
+	 */
+	public record ClipeDoPortal(String id, VideoDoPortal video, int segundos, String frase, String miniatura) {
+	}
+
+	/**
 	 * categoria: o slug da categoria (o id dela no portal). foto: a chave da capa na S3 ("arquivo:…", nos
 	 * endereços de imagens). minutos: a duração do conteúdo inteiro
 	 * (nula enquanto não há vídeo). publicadoEm: quando entrou no portal (nulo nos "em breve"), para as
@@ -296,7 +321,7 @@ public final class ConteudoDtos {
 	public record TituloDoPortal(String id, String categoria, String nome, String resumo, String foto, VideoDoPortal video, int ano, int nivel,
 			List<String> temas, List<String> clima, List<String> mentores, List<String> faixas, int popularidade, Integer minutos,
 			List<ModuloDoPortal> modulos, String selo, boolean original, List<String> premios, String estreia,
-			Instant publicadoEm) {
+			Instant publicadoEm, List<ClipeDoPortal> clipes) {
 	}
 
 	/** fundo: a chave da imagem da faixa ("arquivo:…", nos endereços de imagens) ou nulo (o fundo desenhado). */

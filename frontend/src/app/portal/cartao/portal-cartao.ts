@@ -48,13 +48,18 @@ export class PortalCartao {
   readonly variante = input<Variante>('padrao');
   readonly tamanhos = input('(min-width: 1800px) 15vw, (min-width: 1100px) 20vw, (min-width: 800px) 25vw, 45vw');
 
+  /** A parte já vista do conteúdo inteiro (0 a 1), quando quem usa mostra o que falta dele; sem ela, a da aula atual. */
+  readonly vista = input<number | null>(null);
+
   protected readonly sobreposicoes = inject(Sobreposicoes);
   private readonly estado = inject(PortalEstado);
   private readonly catalogo = inject(CatalogoDoPortal);
   protected readonly manter = MANTER_ROLAGEM;
 
   protected readonly progresso = computed(() =>
-    this.variante() === 'continuar' ? this.estado.fracao(this.titulo().id) : null,
+    this.variante() === 'continuar'
+      ? (this.vista() ?? this.estado.fracao(this.titulo().id))
+      : null,
   );
   protected readonly top = computed(() => this.variante() !== 'continuar' && this.catalogo.top10().has(this.titulo().id));
   protected readonly rotulo = computed(() => {

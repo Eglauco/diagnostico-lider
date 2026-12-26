@@ -1,0 +1,45 @@
+/* As opções de dentro do <app-menu-flutuante> (o conteúdo projetado leva o estilo de quem o escreve). */
+.mi {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 46px;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: #fff;
+  font: 500 15px/1.3 var(--pl-fonte);
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.mi:hover,
+.mi:focus-visible {
+  background: rgba(255, 255, 255, 0.09);
+}
+.mi app-icone {
+  color: rgba(255, 255, 255, 0.8);
+}
+.mi-verde,
+.mi-verde app-icone {
+  color: #7fe3a7;
+  font-weight: 600;
+}
+.mi-perigo,
+.mi-perigo app-icone {
+  color: #ff9aa4;
+}
+.mi-linha {
+  height: 1px;
+  margin: 6px 14px;
+  border: 0;
+  background: rgba(255, 255, 255, 0.1);
+}
+@media (max-width: 599px) {
+  .mi {
+    min-height: 52px;
+    font-size: 16px;
+  }
+}

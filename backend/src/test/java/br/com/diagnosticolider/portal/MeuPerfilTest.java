@@ -127,7 +127,7 @@ class MeuPerfilTest {
 		when(templates.process(anyString(), any())).thenReturn("<p>e-mail</p>");
 		portal = new PortalService(contas, mock(CodigoPortalRepository.class), acessos, mock(EstadoPortalRepository.class),
 				diagnosticos, usuarios, new ProtecaoPortal(relogio),
-				new ProtecaoLogin(relogio), senhas, mock(Correio.class), templates, relogio,
+				new ProtecaoLogin(relogio), mock(MentoresDoPortal.class), senhas, mock(Correio.class), templates, relogio,
 				new AppProperties("https://exemplo.com", null, null, null, null));
 	}
 
@@ -214,6 +214,7 @@ class MeuPerfilTest {
 	@Test
 	void recusaNomeCurtoEWhatsappErradoNoCampoCerto() {
 		recusa(() -> perfis.salvarDados(ana(), " A ", "(11) 98765-4321"), HttpStatus.UNPROCESSABLE_CONTENT, "nome");
+		recusa(() -> perfis.salvarDados(ana(), "Suporte Liderança", "(11) 98765-4321"), HttpStatus.UNPROCESSABLE_CONTENT, "nome");
 		recusa(() -> perfis.salvarDados(ana(), "Ana", "(20) 98765-4321"), HttpStatus.UNPROCESSABLE_CONTENT, "whatsapp");
 		recusa(() -> perfis.salvarDados(ana(), "Ana", "(11) 8765-432"), HttpStatus.UNPROCESSABLE_CONTENT, "whatsapp");
 		assertThat(conta.getNome()).isEqualTo("Ana Souza");

@@ -102,6 +102,12 @@ export class LojaPagina {
           texto:
             'Contas da equipe só consultam a Loja: quem faz pedidos são os líderes. O catálogo é o mesmo para todos eles.',
         };
+      case 'mentor':
+        return {
+          titulo: 'Sua conta é de mentor',
+          texto:
+            'Contas de mentor só consultam a Loja: quem faz pedidos são os líderes, com os créditos que juntam estudando.',
+        };
       default:
         return {
           titulo: 'Os pedidos da Loja abrem em breve',

@@ -23,6 +23,7 @@
             [video]="video"
             [som]="comSom()"
             [repetir]="true"
+            [pausado]="compartilhando()"
             (comecou)="rodando.set(true)"
           />
         }
@@ -76,18 +77,27 @@
               <app-icone [nome]="estado.naLista(t.id) ? 'ok' : 'mais'" [tamanho]="20" />
             </button>
             <app-portal-avaliacao [tituloId]="t.id" />
-            @if (t.video) {
-              <button
-                type="button"
-                class="pl-circulo pl-heroi-som"
-                (click)="comSom.set(!comSom())"
-                [attr.aria-label]="comSom() ? 'Desativar som' : 'Ativar som'"
-              >
-                <app-icone [nome]="comSom() ? 'som' : 'mudo'" [tamanho]="18" />
-              </button>
-            }
+            <button
+              type="button"
+              class="pl-circulo"
+              (click)="compartilhando.set(true)"
+              aria-haspopup="dialog"
+              aria-label="Compartilhar"
+            >
+              <app-icone nome="compartilhar" [tamanho]="20" />
+            </button>
           </div>
         </div>
+        @if (t.video) {
+          <button
+            type="button"
+            class="pl-circulo pl-heroi-som"
+            (click)="comSom.set(!comSom())"
+            [attr.aria-label]="comSom() ? 'Desativar som' : 'Ativar som'"
+          >
+            <app-icone [nome]="comSom() ? 'som' : 'mudo'" [tamanho]="18" />
+          </button>
+        }
       </div>
 
       <div class="pl-info">
@@ -483,5 +493,9 @@
         </p>
       </section>
     </article>
+    @if (compartilhando()) {
+      <app-janela-de-compartilhar [titulo]="t" (fechou)="compartilhando.set(false)" />
+    }
+    <app-recado-das-mensagens />
   }
 </dialog>

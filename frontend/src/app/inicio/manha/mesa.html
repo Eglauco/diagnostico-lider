@@ -1,0 +1,102 @@
+<section
+  class="cena"
+  #cena
+  data-escuro
+  aria-label="Três atitudes de adulto"
+  [style.--sombra-larga]="sombra.larga"
+  [style.--sombra-em-pe]="sombra.emPe"
+>
+  <div class="preso" #preso>
+    <picture>
+      <source media="(orientation: portrait)" [srcset]="mesa.emPe" />
+      <img [src]="mesa.larga" width="1920" height="1078" alt="" loading="lazy" decoding="async" />
+    </picture>
+    <ul>
+      <li>
+        <div class="lugar" #objeto>
+          <span class="sombra"></span>
+          <div class="objeto folha">
+            <dl>
+              <div>
+                <dt>O fato</dt>
+                <dd>O relatório atrasou três vezes neste mês.</dd>
+              </div>
+              <div>
+                <dt>O impacto</dt>
+                <dd>A reunião de segunda começou sem os números.</dd>
+              </div>
+              <div>
+                <dt>O que eu esperava</dt>
+                <dd>Eu esperava mais de você. Eu me enganei?</dd>
+              </div>
+              <div>
+                <dt>O combinado</dt>
+                <dd>Quinta, às 10h, a gente olha junto.</dd>
+              </div>
+            </dl>
+            <span class="sol"></span>
+          </div>
+        </div>
+        <div class="legenda">
+          <h3 class="nome">Verdade</h3>
+          <p>A conversa sem sanduíche: o fato antes da opinião, e nenhum rótulo na pessoa.</p>
+        </div>
+      </li>
+
+      <li>
+        <div class="lugar" #objeto>
+          <span class="sombra"></span>
+          <div class="objeto folha agenda">
+            <p class="dia">Segunda, 9h <span>Toda semana</span></p>
+            <ol>
+              <li>O que deveria ter acontecido?</li>
+              <li>O que aconteceu?</li>
+              <li>Qual é o compromisso desta semana?</li>
+            </ol>
+            <p class="meta">A meta continua <b>100</b></p>
+            <span class="sol"></span>
+          </div>
+        </div>
+        <div class="legenda">
+          <h3 class="nome">Cobrança</h3>
+          <p>A reunião das três perguntas: com dia, hora e critério, até quando você não está.</p>
+        </div>
+      </li>
+
+      <li>
+        <div class="lugar do-telefone" #objeto>
+          <span class="sombra"></span>
+          <div class="objeto">
+            <app-telefone>
+              <div class="mensagens">
+                <p class="hora">Hoje, 16:10</p>
+                <p class="balao">Chefe, deu problema no pedido.</p>
+                <p class="balao meu">O que nós podemos fazer?</p>
+                <p class="balao">Ligar para o cliente e refazer o prazo.</p>
+                <p class="balao meu">Faça. Estou aqui para te ajudar.</p>
+              </div>
+            </app-telefone>
+            <span class="sol"></span>
+          </div>
+        </div>
+        <div class="legenda">
+          <h3 class="nome">Confiança</h3>
+          <p>
+            Devolver o problema leva mais tempo hoje. É&nbsp;assim que o time aprende a resolver.
+          </p>
+        </div>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<figure>
+  <blockquote>
+    Quem precisa dizer algo difícil costuma <b>imaginar uma conversa pior</b> do que ela é.
+  </blockquote>
+  <figcaption>
+    <a class="fonte" href="https://doi.org/10.1037/xge0000488" target="_blank" rel="noopener"
+      >Levine e Cohen, 2018, em experimentos sobre honestidade</a
+    >
+  </figcaption>
+</figure>

@@ -20,15 +20,19 @@ import jakarta.servlet.http.HttpServletResponse;
 
 /**
  * O portal na API: quem está conectado chega aos métodos como {@link PortalService.Pessoa} (sem
- * cookie válido, 401) e nenhuma resposta fica em cache no navegador, fora a foto de perfil.
+ * cookie válido, 401; com a tela ainda na conta de antes, 412) e nenhuma resposta fica em cache no
+ * navegador, fora a foto de perfil e as imagens do Suporte.
  */
 @Configuration
 class PortalWebConfig implements WebMvcConfigurer {
 
 	private final PortalService portal;
 
-	PortalWebConfig(PortalService portal) {
+	private final RegistroDeAcessos acessos;
+
+	PortalWebConfig(PortalService portal, RegistroDeAcessos acessos) {
 		this.portal = portal;
+		this.acessos = acessos;
 	}
 
 	@Override
@@ -51,6 +55,8 @@ class PortalWebConfig implements WebMvcConfigurer {
 					throw RegraNegocioException.comStatus(HttpStatus.UNAUTHORIZED,
 							"Entre com o seu e-mail e a sua senha para continuar.");
 				}
+				MarcaDaConta.conferir(request.getHeader(MarcaDaConta.CABECALHO), pessoa.contaId());
+				acessos.registrar(pessoa.contaId(), request.getRemoteAddr(), CookiePortal.peloApp(request));
 				if (pessoa.renovado() && response != null) {
 					// Usou de novo: mais 30 dias neste aparelho.
 					CookiePortal.gravar(request, response, token);
@@ -72,8 +78,9 @@ class PortalWebConfig implements WebMvcConfigurer {
 			}
 
 		}).addPathPatterns("/api/portal/**")
-			// A foto de perfil tem o próprio cache (privado, e o endereço muda a cada foto nova), também na comunidade.
-			.excludePathPatterns("/api/portal/perfil/foto/*/*", "/api/portal/comunidade/lideres/*/foto/*/*");
+			// A foto de perfil tem o próprio cache (privado, e o endereço muda a cada foto nova), também na comunidade. As do Suporte também.
+			.excludePathPatterns("/api/portal/perfil/foto/*/*", "/api/portal/comunidade/lideres/*/foto/*/*",
+					"/api/portal/suporte/atendimentos/*/imagens/*", "/api/portal/suporte/equipe/*/*");
 	}
 
 }

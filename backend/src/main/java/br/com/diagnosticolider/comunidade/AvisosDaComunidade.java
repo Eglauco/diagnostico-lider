@@ -1,6 +1,7 @@
 package br.com.diagnosticolider.comunidade;
 
 import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.HashSet;
@@ -12,13 +13,16 @@ import java.util.Set;
 import org.springframework.stereotype.Component;
 
 import br.com.diagnosticolider.compartilhado.Datas;
+import br.com.diagnosticolider.compartilhado.Numeros;
 import br.com.diagnosticolider.portal.AvisosDoPortal;
+import br.com.diagnosticolider.portal.MentoresDoPortal.ComAcesso;
 
 /**
  * O que a comunidade põe no sino (tipo COMUNIDADE): a resposta nova numa conversa da pessoa ou numa que ela segue, a
- * conversa nova num conteúdo que ela segue, a resposta do mentor a uma pergunta (de quem perguntou ou marcou "Eu
+ * conversa nova num conteúdo que ela segue, a resposta a uma pergunta de uma aula (de quem perguntou ou marcou "Eu
  * também") e as decisões da moderação sobre uma publicação da pessoa. No máximo um aviso por conversa e por dia (a chave): o sino não lota
  * numa conversa movimentada. Só recebe quem ainda está na comunidade da conversa; quem escreveu não recebe.
+ * Os mentores têm os seus (tipo MENTOR, V56): a pergunta nova numa aula deles, o lembrete e o "Resolveu minha dúvida".
  */
 @Component
 class AvisosDaComunidade {
@@ -76,49 +80,144 @@ class AvisosDaComunidade {
 	}
 
 	/**
-	 * O mentor respondeu: avisa quem perguntou ("O mentor respondeu sua pergunta") e quem marcou "Eu também" ("O mentor
-	 * respondeu uma pergunta que você também tinha"). Um aviso por pessoa e resposta: quem perguntou e marcou outra
-	 * pergunta da mesma resposta recebe só o da sua. marcaram: quem marcou cada pergunta.
+	 * A pergunta tem resposta: avisa quem perguntou ("Alê Prates respondeu sua pergunta" ou "A equipe respondeu sua
+	 * pergunta") e quem marcou "Eu também" ("... respondeu uma pergunta que você também tinha"). Um aviso por pessoa e
+	 * resposta: quem perguntou e marcou outra pergunta da mesma resposta recebe só o da sua. marcaram: quem marcou cada
+	 * pergunta.
 	 */
-	void mentorRespondeu(RespostaDoMentor resposta, List<PerguntaDaAula> perguntas, Map<Long, List<Long>> marcaram) {
+	void respondida(RespostaDoMentor resposta, List<PerguntaDaAula> perguntas, Map<Long, List<Long>> marcaram) {
 		String chave = "comunidade:mentor:" + resposta.getId();
-		String link = RegrasDaComunidade.linkDaAula(resposta.getConteudo(), resposta.getAula());
+		String quem = resposta.doMentor() ? resposta.getMentorNome() : "A equipe";
 		Set<Long> avisados = new HashSet<>();
 		for (PerguntaDaAula p : perguntas) {
 			if (avisados.add(p.getContaId())) {
-				avisos.daComunidade(p.getContaId(), chave, "O mentor respondeu sua pergunta", entreAspas(p.getTexto()), link,
+				avisos.daComunidade(p.getContaId(), chave, quem + " respondeu sua pergunta", entreAspas(p.getTexto()), linkDaResposta(p),
 						resposta.getConteudo());
 			}
 		}
 		for (PerguntaDaAula p : perguntas) {
 			for (Long conta : marcaram.getOrDefault(p.getId(), List.of())) {
 				if (avisados.add(conta)) {
-					avisos.daComunidade(conta, chave, "O mentor respondeu uma pergunta que você também tinha", entreAspas(p.getTexto()),
-							link, resposta.getConteudo());
+					avisos.daComunidade(conta, chave, quem + " respondeu uma pergunta que você também tinha", entreAspas(p.getTexto()),
+							linkDaResposta(p), resposta.getConteudo());
 				}
 			}
 		}
 	}
 
+	/** A resposta fica na aula; a de uma pergunta à equipe, nas "Minhas perguntas" de quem perguntou. */
+	private static String linkDaResposta(PerguntaDaAula p) {
+		return p.isParticular() ? RegrasDaComunidade.linkDaMinhaPergunta(p.raiz())
+				: RegrasDaComunidade.linkDaAula(p.getConteudo(), p.getAula(), p.raiz());
+	}
+
+	// ------------------------------------------------------------------ os mentores
+
+	/**
+	 * Uma pergunta chegou aos mentores do conteúdo (nova, "Perguntar de novo" ou passada pela equipe). onde: o conteúdo e
+	 * a aula. Quem ainda não criou a conta fica sabendo pelo e-mail quando entrar; o mentor que perguntou não se avisa.
+	 */
+	void perguntaNova(PerguntaDaAula p, String onde, List<ComAcesso> mentores) {
+		String chave = chaveDaPergunta(p.getId());
+		String titulo = "Pergunta nova numa aula sua";
+		if (p.getPassadaPor() != null) {
+			// A mesma pergunta pode voltar ao mentor: cada volta é um aviso.
+			chave += ":passada:" + p.getChegouEm().getEpochSecond();
+			titulo = "A equipe passou uma pergunta para você";
+		}
+		else if (p.getContinuaDeId() != null) {
+			titulo = "Uma dúvida continua depois da resposta";
+		}
+		for (ComAcesso m : mentores) {
+			if (m.contaId() != null && !m.contaId().equals(p.getContaId())) {
+				avisos.doMentor(m.contaId(), chave, titulo, onde + ": " + entreAspas(p.getTexto()), RegrasDaComunidade.linkDoMentor(p.getId()),
+						p.getConteudo());
+			}
+		}
+	}
+
+	/** A pergunta já não espera o mentor (respondida, passada ou excluída): os avisos dela saem do sino. */
+	void perguntaSaiuDaFila(Long pergunta) {
+		avisos.resolvidoParaOMentor(chaveDaPergunta(pergunta));
+	}
+
+	/**
+	 * O lembrete das perguntas paradas: um só para todas. A chave é a da mais antiga, para o lembrete sair do sino quando
+	 * ela for respondida.
+	 */
+	void lembrete(Long conta, PerguntaDaAula maisAntiga, int quantas) {
+		avisos.doMentor(conta, chaveDaPergunta(maisAntiga.getId()) + ":lembrete",
+				quantas == 1 ? "Uma pergunta ainda espera a sua resposta" : Numeros.milhar(quantas) + " perguntas ainda esperam a sua resposta",
+				(quantas == 1 ? "" : "A mais antiga: ") + entreAspas(maisAntiga.getTexto()), RegrasDaComunidade.linkDoMentor(maisAntiga.getId()),
+				maisAntiga.getConteudo());
+	}
+
+	/** Alguém tocou em "Resolveu minha dúvida" (só na primeira vez de cada resposta, e sem dizer quem). */
+	void resolveuADuvida(Long conta, RespostaDoMentor resposta, String pergunta) {
+		avisos.doMentor(conta, "mentor:resolveu:" + resposta.getId(), "Sua resposta resolveu uma dúvida", entreAspas(pergunta),
+				RegrasDaComunidade.linkDaRespostaDoMentor(resposta.getId()), resposta.getConteudo());
+	}
+
+	private static String chaveDaPergunta(Long id) {
+		return "mentor:pergunta:" + id;
+	}
+
 	/** A equipe removeu uma publicação (ou o perfil): avisa o autor, com o motivo e até quando ele pode pedir revisão. */
 	void publicacaoRemovida(DenunciaDaComunidade d) {
-		boolean perfil = d.getAlvo() == DenunciaDaComunidade.Alvo.PERFIL;
-		String titulo = perfil ? "Removemos o seu perfil da comunidade" : "Removemos uma publicação sua";
-		String texto = "Motivo: " + d.motivo().nome() + ". Se você discorda, peça para revermos até "
+		if (d.getAutorId() == null) {
+			return;
+		}
+		String titulo = switch (d.getAlvo()) {
+			case PERFIL -> "Removemos o seu perfil da comunidade";
+			case MENSAGENS -> "Pausamos as suas mensagens";
+			case POST, RESPOSTA -> "Removemos uma publicação sua";
+		};
+		String texto = "Motivo: " + d.motivo().nome() + ". " + pausa(d) + "Se você discorda, peça para revermos até "
 				+ Datas.porExtenso(d.getContestavelAte(), clock.instant()) + ".";
 		avisos.daComunidade(d.getAutorId(), "comunidade:moderacao:" + d.getId() + ":removido", titulo, texto,
 				RegrasDaComunidade.linkDaModeracao(d.getId()), null);
 	}
 
-	/** A equipe decidiu a contestação: avisa o autor se a publicação voltou ou se a remoção continua. */
-	void contestacaoDecidida(DenunciaDaComunidade d, boolean restaurada) {
-		boolean perfil = d.getAlvo() == DenunciaDaComunidade.Alvo.PERFIL;
-		String titulo = restaurada ? (perfil ? "Seu perfil voltou para a comunidade" : "Sua publicação voltou para a comunidade")
-				: (perfil ? "Mantivemos a remoção do seu perfil" : "Mantivemos a remoção da sua publicação");
-		String texto = restaurada ? "Revimos a decisão com o que você explicou e desfizemos a remoção."
-				: "Revimos a decisão com o que você explicou, e ela continua valendo.";
+	/**
+	 * A equipe decidiu a contestação: avisa o autor se a publicação voltou ou se a remoção continua. outraPausa: até quando outra
+	 * decisão ainda deixa as mensagens dele pausadas (nulo: nenhuma), para o aviso não dizer que ele já pode conversar.
+	 */
+	void contestacaoDecidida(DenunciaDaComunidade d, boolean restaurada, Instant outraPausa) {
+		if (d.getAutorId() == null) {
+			return;
+		}
+		boolean mensagens = d.getAlvo() == DenunciaDaComunidade.Alvo.MENSAGENS;
+		// A pausa pode ter acabado (no prazo, ou porque a equipe liberou) antes de a contestação ser vista.
+		boolean jaVoltou = mensagens && !restaurada && outraPausa == null && !d.pausada(clock.instant());
+		String titulo = switch (d.getAlvo()) {
+			case PERFIL -> restaurada ? "Seu perfil voltou para a comunidade" : "Mantivemos a remoção do seu perfil";
+			case MENSAGENS -> restaurada ? outraPausa == null ? "As suas mensagens voltaram" : "Desfizemos uma decisão sobre as suas mensagens"
+					: jaVoltou ? "Mantivemos a decisão sobre as suas mensagens" : "Mantivemos a pausa das suas mensagens";
+			case POST, RESPOSTA -> restaurada ? "Sua publicação voltou para a comunidade" : "Mantivemos a remoção da sua publicação";
+		};
+		String texto = depoisDaRevisao(restaurada, mensagens, jaVoltou, outraPausa);
 		avisos.daComunidade(d.getAutorId(), "comunidade:moderacao:" + d.getId() + ":contestacao", titulo, texto,
 				RegrasDaComunidade.linkDaModeracao(d.getId()), null);
+	}
+
+	private String depoisDaRevisao(boolean restaurada, boolean mensagens, boolean jaVoltou, Instant outraPausa) {
+		String revimos = "Revimos a decisão com o que você explicou";
+		if (restaurada && outraPausa != null) {
+			return revimos + " e a desfizemos. Outra decisão ainda vale: as suas mensagens ficam pausadas " + ate(outraPausa) + ".";
+		}
+		if (restaurada) {
+			return revimos + " e desfizemos " + (mensagens ? "a pausa." : "a remoção.");
+		}
+		return jaVoltou ? revimos + ", e ela continua no registro. A pausa já acabou: você pode conversar."
+				: revimos + ", e ela continua valendo.";
+	}
+
+	/** A equipe acabou com a pausa das mensagens antes do prazo: avisa a pessoa. */
+	void pausaEncerrada(DenunciaDaComunidade d) {
+		if (d.getAutorId() != null) {
+			avisos.daComunidade(d.getAutorId(), "comunidade:moderacao:" + d.getId() + ":liberada", "As suas mensagens voltaram",
+					"A equipe encerrou a pausa. Você já pode conversar de novo.", RegrasDaComunidade.linkDaModeracao(d.getId()), null);
+		}
 	}
 
 	private static String entreAspas(String texto) {
@@ -137,6 +236,18 @@ class AvisosDaComunidade {
 		}
 		Set<Long> dentro = consultas.naComunidade(contas, comunidade);
 		return contas.stream().filter(dentro::contains).toList();
+	}
+
+	/** Até quando vale a pausa das mensagens (vazio nas outras decisões). */
+	private String pausa(DenunciaDaComunidade d) {
+		if (d.pausadaAte() == null) {
+			return "";
+		}
+		return "A pausa vale " + ate(d.pausadaAte()) + ". ";
+	}
+
+	private String ate(Instant fim) {
+		return PausaDasMensagens.semPrazo(fim) ? "até a equipe liberar" : "até " + Datas.porExtenso(fim, clock.instant());
 	}
 
 }

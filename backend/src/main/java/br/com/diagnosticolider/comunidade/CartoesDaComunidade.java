@@ -15,6 +15,7 @@ import br.com.diagnosticolider.comunidade.ComunidadeDtos.Membro;
 import br.com.diagnosticolider.comunidade.ComunidadeDtos.Post;
 import br.com.diagnosticolider.comunidade.ComunidadeDtos.PostResumo;
 import br.com.diagnosticolider.comunidade.ComunidadeDtos.Resposta;
+import br.com.diagnosticolider.conteudos.MentoresDoCatalogo.MentorPublico;
 import br.com.diagnosticolider.portal.PerfilDoPortal;
 
 /**
@@ -41,11 +42,18 @@ class CartoesDaComunidade {
 	static Membro membro(String codigo, String nome, String linha, String momento, String foto) {
 		String endereco = foto == null ? null
 				: "/api/portal/comunidade/lideres/" + codigo + "/foto/" + foto + "/" + PerfilDoPortal.largurasDaFoto().getFirst() + ".jpg";
-		return new Membro(codigo, nome, linha == null ? "" : linha, momento, RegrasDaComunidade.cor(codigo), endereco);
+		return new Membro(codigo, nome, linha == null ? "" : linha, momento, RegrasDaComunidade.cor(codigo), endereco, null, null);
 	}
 
 	static Membro membro(ConsultasDaComunidade.Cartao c) {
-		return membro(c.codigo(), c.nome(), c.linha(), c.momento(), c.foto());
+		MentorPublico m = c.mentor();
+		if (m == null) {
+			return membro(c.codigo(), c.nome(), c.linha(), c.momento(), c.foto());
+		}
+		// O mentor aparece como na página dele: o nome, a foto e a especialidade do cadastro (uma pessoa, um cadastro).
+		String linha = m.especialidade() == null || m.especialidade().isBlank() ? c.linha() : m.especialidade();
+		return new Membro(c.codigo(), m.nome(), linha == null ? "" : linha, c.momento(), RegrasDaComunidade.cor(c.codigo()), m.foto(),
+				String.valueOf(m.id()), m.foco());
 	}
 
 	/** Os cartões de algumas contas, na ordem dada (as que não estão em comunidade nenhuma ficam de fora). */

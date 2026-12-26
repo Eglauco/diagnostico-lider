@@ -1,12 +1,15 @@
 /**
- * Os motivos de uma denúncia, como o servidor os recebe (POST /api/portal/comunidade/denuncias) e o painel os mostra.
- * Os graves (conteúdo íntimo, risco de vida e violência contra a mulher) escondem o alvo de todos na hora e têm prazo
- * curto de revisão; os outros, 24 horas, e somem só para quem denunciou. Sem a tela: o painel também lê daqui.
+ * Os motivos de uma denúncia, como o servidor os recebe (POST /api/portal/comunidade/denuncias e, nas mensagens, POST
+ * /api/portal/mensagens/<codigo>/denuncias) e o painel os mostra. Os graves (criança ou adolescente, conteúdo íntimo, risco
+ * de vida e violência contra a mulher) escondem o alvo de todos na hora e têm prazo curto de revisão; os outros, 24 horas, e
+ * somem só para quem denunciou. Sem a tela: o painel também lê daqui.
  */
 export type MotivoDaDenuncia =
+  | 'menor'
   | 'intimo'
   | 'vida'
   | 'mulher'
+  | 'investida'
   | 'assedio'
   | 'discriminacao'
   | 'falso'
@@ -29,6 +32,7 @@ export interface Motivo {
 
 /** Na ordem em que aparecem na janela de denunciar. */
 export const MOTIVOS: readonly Motivo[] = [
+  { id: 'menor', rotulo: 'Envolve criança ou adolescente', horas: 2, grave: true },
   { id: 'intimo', rotulo: 'Conteúdo íntimo ou sexual', horas: 2, grave: true },
   {
     id: 'mulher',
@@ -44,6 +48,7 @@ export const MOTIVOS: readonly Motivo[] = [
     grave: true,
     ajuda: 'Se é urgente, ligue 188 (CVV, de graça, 24 horas) ou 192.',
   },
+  { id: 'investida', rotulo: 'Cantada ou investida', horas: 24 },
   { id: 'assedio', rotulo: 'Assédio ou ofensa a alguém', horas: 24 },
   { id: 'discriminacao', rotulo: 'Discriminação ou preconceito', horas: 24 },
   {

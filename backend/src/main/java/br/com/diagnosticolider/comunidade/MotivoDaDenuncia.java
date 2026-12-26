@@ -5,16 +5,18 @@ import java.util.Arrays;
 import java.util.Optional;
 
 /**
- * Os motivos de uma denúncia, do mais grave ao menos grave, com o prazo da revisão. Os três primeiros escondem o alvo
- * de todos na hora e avisam o plantão por e-mail; os outros, só de quem denunciou, até a revisão. "falso" é só para
- * perfis. A mesma lista (ids, nomes, prazos e o que oculta) fica em MOTIVOS de
- * frontend/src/app/portal/comunidade/motivos-da-denuncia.ts: mude as duas juntas.
+ * Os motivos de uma denúncia, do mais grave ao menos grave, com o prazo da revisão. Os quatro primeiros agem na hora e avisam
+ * o plantão por e-mail: no mural, escondem o alvo de todos; nas mensagens, a pessoa denunciada não começa conversas novas até a
+ * revisão. Os outros só escondem de quem denunciou. "falso" é só para perfis. A mesma lista (ids, nomes, prazos e o que oculta)
+ * fica em MOTIVOS de frontend/src/app/portal/comunidade/motivos-da-denuncia.ts e de app/src/dominio/comunidade.ts: mude juntas.
  */
 enum MotivoDaDenuncia {
 
+	MENOR("menor", "Envolve criança ou adolescente", Duration.ofHours(2), true, false),
 	INTIMO("intimo", "Conteúdo íntimo ou sexual", Duration.ofHours(2), true, false),
 	VIDA("vida", "Alguém pode estar correndo risco de vida", Duration.ofHours(2), true, false),
 	MULHER("mulher", "Violência ou ódio contra mulheres", Duration.ofHours(6), true, false),
+	INVESTIDA("investida", "Cantada ou investida", Duration.ofHours(24), false, false),
 	ASSEDIO("assedio", "Assédio ou ofensa a alguém", Duration.ofHours(24), false, false),
 	DISCRIMINACAO("discriminacao", "Discriminação ou preconceito", Duration.ofHours(24), false, false),
 	FALSO("falso", "Perfil falso ou se passando por outra pessoa", Duration.ofHours(24), false, true),
@@ -64,7 +66,7 @@ enum MotivoDaDenuncia {
 		return prazo;
 	}
 
-	/** Esconde o alvo de todos na hora (e avisa o plantão). */
+	/** Age na hora: esconde o alvo de todos (ou contém quem mandou as mensagens) e avisa o plantão. */
 	boolean ocultaNaHora() {
 		return ocultaNaHora;
 	}

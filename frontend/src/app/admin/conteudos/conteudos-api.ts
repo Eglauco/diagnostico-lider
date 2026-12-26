@@ -71,6 +71,27 @@ export interface MentorResumo {
   /** A capa larga do topo da página do mentor (nula: o portal monta uma com a foto). */
   capa: Imagem | null;
   conteudos: number;
+  /** Como ele entra no portal e no aplicativo (nulo dentro de um conteúdo, que não precisa). */
+  acesso: AcessoDoMentor | null;
+}
+
+/**
+ * O acesso de um mentor. conta: de quem é a senha do e-mail: MENTOR (a definida no cadastro), LIDER (a pessoa já tinha conta)
+ * ou EQUIPE (a do painel). SEM_CONTA: a pessoa excluiu a conta, falta uma senha nova. esperando: as perguntas sem resposta
+ * das aulas dele.
+ */
+export interface AcessoDoMentor {
+  situacao: 'SEM_ACESSO' | 'ATIVO' | 'SEM_CONTA' | 'DESATIVADO';
+  email: string | null;
+  conta: 'MENTOR' | 'LIDER' | 'EQUIPE' | null;
+  ultimoAcesso: string | null;
+  esperando: number;
+}
+
+/** O e-mail e a senha do acesso (senha nula: continua a de antes). */
+export interface PedidoDeAcesso {
+  email: string;
+  senha: string | null;
 }
 
 /** O que o painel manda ao salvar um mentor (a foto e a capa vão à parte, na hora em que são escolhidas). */
@@ -177,6 +198,22 @@ export interface Modulo {
   perguntas: Pergunta[];
 }
 
+/** Um clipe: o vídeo curto em pé que passa na tela Clipes do app. */
+export interface Clipe {
+  id: number;
+  /** O link do vídeo no Vimeo. */
+  vimeo: string;
+  segundos: number;
+  /** Vazia: o app mostra o resumo do conteúdo. */
+  frase: string;
+  /** A imagem do vídeo, em pé, na S3 (nula se o Vimeo não deu). */
+  miniaturaUrl: string | null;
+}
+
+/** Os limites dos clipes (os mesmos do ClipesAdminService). */
+export const MAXIMO_DE_CLIPES = 10;
+export const LIMITE_DA_FRASE_DO_CLIPE = 200;
+
 export interface ConteudoDetalhe {
   id: number;
   slug: string;
@@ -201,6 +238,7 @@ export interface ConteudoDetalhe {
   perguntaParaComecar: string | null;
   mentores: MentorResumo[];
   modulos: Modulo[];
+  clipes: Clipe[];
   /** O que falta para publicar (vazio: pode publicar). */
   pendencias: string[];
   atualizadoEm: string;
@@ -414,6 +452,30 @@ export class ConteudosApi {
     );
   }
 
+  adicionarClipe(id: number, vimeo: string) {
+    return firstValueFrom(
+      this.http.post<ConteudoDetalhe>(`${API_CONTEUDOS}/${id}/clipes`, { vimeo }),
+    );
+  }
+
+  escreverClipe(id: number, clipeId: number, frase: string) {
+    return firstValueFrom(
+      this.http.put<ConteudoDetalhe>(`${API_CONTEUDOS}/${id}/clipes/${clipeId}`, { frase }),
+    );
+  }
+
+  ordenarClipes(id: number, ids: number[]) {
+    return firstValueFrom(
+      this.http.put<ConteudoDetalhe>(`${API_CONTEUDOS}/${id}/clipes/ordem`, { ids }),
+    );
+  }
+
+  tirarClipe(id: number, clipeId: number) {
+    return firstValueFrom(
+      this.http.delete<ConteudoDetalhe>(`${API_CONTEUDOS}/${id}/clipes/${clipeId}`),
+    );
+  }
+
   vimeo(link: string) {
     return firstValueFrom(this.http.get<InfoDoVimeo>(`${API_ADMIN}/vimeo`, { params: { link } }));
   }
@@ -428,13 +490,26 @@ export class ConteudosApi {
     return firstValueFrom(this.http.get<MentorResumo[]>(`${API_ADMIN}/mentores`));
   }
 
-  criarMentor(dados: DadosDoMentor) {
-    return firstValueFrom(this.http.post<MentorResumo>(`${API_ADMIN}/mentores`, dados));
+  /** acesso nulo: o mentor é criado sem entrar no portal. */
+  criarMentor(dados: DadosDoMentor, acesso: PedidoDeAcesso | null) {
+    return firstValueFrom(
+      this.http.post<MentorResumo>(`${API_ADMIN}/mentores`, { ...dados, acesso }),
+    );
   }
 
   /** Os links voltam completos (o @ do Instagram vira o endereço do perfil). */
-  salvarMentor(id: number, dados: DadosDoMentor) {
-    return firstValueFrom(this.http.put<MentorResumo>(`${API_ADMIN}/mentores/${id}`, dados));
+  /** acesso nulo: o acesso fica como está. */
+  salvarMentor(id: number, dados: DadosDoMentor, acesso: PedidoDeAcesso | null) {
+    return firstValueFrom(
+      this.http.put<MentorResumo>(`${API_ADMIN}/mentores/${id}`, { ...dados, acesso }),
+    );
+  }
+
+  /** Desativa ou devolve o acesso do mentor ao portal e ao aplicativo, na hora. */
+  mudarAcessoDoMentor(id: number, ativo: boolean) {
+    return firstValueFrom(
+      this.http.put<MentorResumo>(`${API_ADMIN}/mentores/${id}/acesso`, { ativo }),
+    );
   }
 
   /** A ordem da página Mentores no portal. Devolve a lista na ordem nova. */

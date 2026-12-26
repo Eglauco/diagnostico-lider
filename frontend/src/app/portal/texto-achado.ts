@@ -59,6 +59,19 @@ export function pertoDaPalavra(pedacos: Pedaco[], antes = 30): Pedaco[] {
   return [{ texto: '…' + corte, marcado: false }, ...pedacos.slice(primeiro)];
 }
 
+/**
+ * O que a pessoa buscou em destaque: a frase inteira, quando ela aparece inteira; senão, cada palavra, menos as de 1 ou 2
+ * letras ("a", "de"), que marcariam o texto todo (elas só ficam quando são tudo o que foi buscado). Repetida em
+ * app/src/dominio/texto-achado.ts.
+ */
+export function marcar(texto: string, termo: string): Pedaco[] {
+  const termos = termosDe(termo);
+  const frase = termos.join(' ');
+  if (termos.length > 1 && normalizar(texto).includes(frase)) return destacar(texto, [frase]);
+  const longas = termos.filter((p) => p.length >= 3);
+  return destacar(texto, longas.length ? longas : termos);
+}
+
 /** O texto em pedaços, com as palavras digitadas marcadas, sem ligar para acentos nem maiúsculas. */
 export function destacar(texto: string, termos: string[] | string): Pedaco[] {
   const partes = typeof termos === 'string' ? termosDe(termos) : termos;

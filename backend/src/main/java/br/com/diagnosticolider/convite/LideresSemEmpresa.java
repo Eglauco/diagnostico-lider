@@ -31,7 +31,7 @@ import jakarta.persistence.EntityManager;
 /**
  * Os líderes sem empresa: quem fez o diagnóstico pelo link geral. Desde 20/12/2026 é o diagnóstico individual que libera
  * o Portal do Líder: o diagnóstico mais recente que vale de cada e-mail não tem empresa (quem depois
- * respondeu pela empresa passa para ela). Quem é da equipe do painel e o diagnóstico inativado ficam de fora.
+ * respondeu pela empresa passa para ela). Quem é da equipe do painel, o mentor e o diagnóstico inativado ficam de fora.
  * <p>
  * Numa empresa, o líder da aba Desenvolvimento é o convite. Aqui não há convite: cada e-mail ganha um número
  * na tabela lider_sem_empresa (V45), que fica o mesmo quando o líder refaz o diagnóstico.
@@ -50,6 +50,7 @@ public class LideresSemEmpresa {
 			from grupo g
 			where g.empresa_id is null and g.inativado_em is null
 			  and not exists (select 1 from usuario u where lower(u.email) = g.email)
+			  and not exists (select 1 from mentor_acesso ma where ma.email = g.email and ma.ativo)
 			""";
 
 	private final EntityManager em;
@@ -117,14 +118,17 @@ public class LideresSemEmpresa {
 				respostas.stream().max(Comparator.naturalOrder()).orElse(null), 0, grupos);
 	}
 
-	/** Os e-mails (em minúsculas) da lista que são de alguém da equipe do painel: ficam fora dos líderes. */
+	/** Os e-mails (em minúsculas) da lista que são da equipe do painel ou de um mentor: ficam fora dos líderes. */
 	@Transactional(readOnly = true)
 	public Set<String> daEquipe(Collection<String> emails) {
 		if (emails.isEmpty()) {
 			return Set.of();
 		}
 		@SuppressWarnings("unchecked")
-		List<String> linhas = em.createNativeQuery("select lower(email) from usuario where lower(email) in (:emails)")
+		List<String> linhas = em.createNativeQuery("""
+				select lower(email) from usuario where lower(email) in (:emails)
+				union select email from mentor_acesso where ativo and email in (:emails)
+				""")
 			.setParameter("emails", emails.stream().map(e -> e.toLowerCase(Locale.ROOT)).toList())
 			.getResultList();
 		return Set.copyOf(linhas);

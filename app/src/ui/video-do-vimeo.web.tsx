@@ -36,7 +36,7 @@ export function VideoDoVimeo({ endereco, aoEvento, ref }: PropsDoVideo) {
     <iframe
       ref={quadro}
       src={endereco}
-      title="Vídeo da aula"
+      title="Vídeo"
       allow="autoplay; fullscreen; encrypted-media"
       tabIndex={-1}
       style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0, pointerEvents: 'none' }}

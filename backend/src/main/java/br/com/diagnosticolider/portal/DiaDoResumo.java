@@ -8,9 +8,9 @@ import java.util.Set;
 
 /**
  * O dia em que o resumo da semana sai: o dia configurado (a segunda) ou, se ele cair num feriado nacional,
- * o próximo dia útil. O resumo não chega no feriado: a desconexão vale para o e-mail também.
+ * o próximo dia útil. O resumo não chega no feriado: a desconexão vale para o e-mail também. O Suporte usa os mesmos feriados.
  */
-final class DiaDoResumo {
+public final class DiaDoResumo {
 
 	/** Os feriados nacionais de data fixa (Leis 662/1949, 6.802/1980 e 14.759/2023). */
 	private static final Set<MonthDay> FIXOS = Set.of(MonthDay.of(1, 1), MonthDay.of(4, 21), MonthDay.of(5, 1), MonthDay.of(9, 7),
@@ -33,7 +33,7 @@ final class DiaDoResumo {
 	 * Feriado nacional, mais a segunda e a terça de Carnaval, a Sexta-feira Santa e Corpus Christi (pontos
 	 * facultativos em que quase ninguém trabalha).
 	 */
-	static boolean feriado(LocalDate d) {
+	public static boolean feriado(LocalDate d) {
 		if (FIXOS.contains(MonthDay.from(d))) {
 			return true;
 		}

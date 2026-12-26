@@ -335,6 +335,12 @@ export function rotuloDaAula(t: Titulo, aula: Aula): string {
   return umVideoSo(t) ? '' : `M${moduloDa(t, aula)?.numero ?? 1}:A${aula.numero}`;
 }
 
+/** "aula 3" ou, no conteúdo com mais de um módulo, "módulo 2, aula 1" (o número não se separa da palavra). */
+export function qualAula(t: Titulo, aula: Aula): string {
+  const modulo = (t.modulos?.length ?? 0) > 1 ? moduloDa(t, aula) : null;
+  return `${modulo ? `módulo\u00a0${modulo.numero}, ` : ''}aula\u00a0${aula.numero}`;
+}
+
 /** A capa de cada aula: a miniatura do vídeo (copiada do Vimeo para a S3); sem ela, a capa do título. */
 export function fotoDaAula(t: Titulo, aula: Aula): string {
   return aula.miniatura || `${t.foto}?ar=16:9`;

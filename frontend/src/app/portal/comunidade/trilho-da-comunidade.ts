@@ -18,6 +18,7 @@ import { AvatarDaComunidade } from './avatar-da-comunidade';
 import { CapaDoPerfil } from './capa-do-perfil';
 import { ComunidadeDoPortal } from './comunidade-do-portal';
 import { FILTROS_DO_MURAL, MOMENTOS } from './dados-da-comunidade';
+import { ParaOPerfil } from './para-o-perfil';
 
 /** O trilho fica preso logo abaixo do topo do portal (80 px) e para 16 px antes do pé da tela. */
 const TOPO = 96;
@@ -40,18 +41,19 @@ const PAGINAS: Record<string, Pagina> = {
 @Component({
   selector: 'app-trilho-da-comunidade',
   host: { '[style.--trilho-topo.px]': 'topo()' },
-  imports: [RouterLink, Icone, AvatarDaComunidade, CapaDoPerfil],
+  imports: [RouterLink, Icone, AvatarDaComunidade, CapaDoPerfil, ParaOPerfil],
   template: `
     <!-- O seu cartão, como o do LinkedIn: tocar na foto ou no nome abre o seu perfil (a equipe do painel não tem). -->
     @if (estado.voce(); as eu) {
       <section class="perfil" aria-label="Seu perfil">
         <app-capa-do-perfil [cor]="eu.cor" />
-        <a class="quem" [routerLink]="['/portal-lider/comunidade/lider', eu.codigo]">
+        <a class="quem" [routerLink]="eu | paraOPerfil">
           <app-avatar-da-comunidade
             class="foto"
             [nome]="eu.nome"
             [cor]="eu.cor"
             [foto]="estado.fotoDeVoce()"
+            [foco]="estado.voce()?.foco ?? null"
             [tamanho]="72"
           />
           <span class="nome"><span class="sr-only">Ver o seu perfil: </span>{{ eu.nome }}</span>

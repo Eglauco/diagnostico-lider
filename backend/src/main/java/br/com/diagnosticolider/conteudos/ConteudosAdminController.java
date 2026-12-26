@@ -29,15 +29,19 @@ import br.com.diagnosticolider.conteudos.ConteudoDtos.ConteudoResumo;
 import br.com.diagnosticolider.conteudos.ConteudoDtos.DadosDoConteudo;
 import br.com.diagnosticolider.conteudos.ConteudoDtos.EstruturaPedido;
 import br.com.diagnosticolider.conteudos.ConteudoDtos.FocoPedido;
+import br.com.diagnosticolider.conteudos.ConteudoDtos.FraseDoClipe;
 import br.com.diagnosticolider.conteudos.ConteudoDtos.ImportacaoPedido;
 import br.com.diagnosticolider.conteudos.ConteudoDtos.Importados;
 import br.com.diagnosticolider.conteudos.ConteudoDtos.InfoDoVimeo;
 import br.com.diagnosticolider.conteudos.ConteudoDtos.MaterialPedido;
 import br.com.diagnosticolider.conteudos.ConteudoDtos.MentorPedido;
 import br.com.diagnosticolider.conteudos.ConteudoDtos.MentorResumo;
+import br.com.diagnosticolider.conteudos.ConteudoDtos.NovoClipe;
 import br.com.diagnosticolider.conteudos.ConteudoDtos.NovoConteudo;
 import br.com.diagnosticolider.conteudos.ConteudoDtos.OrdemDasCategorias;
+import br.com.diagnosticolider.conteudos.ConteudoDtos.OrdemDosClipes;
 import br.com.diagnosticolider.conteudos.ConteudoDtos.OrdemDosMentores;
+import br.com.diagnosticolider.conteudos.ConteudoDtos.SituacaoDoAcesso;
 import br.com.diagnosticolider.conteudos.ConteudoDtos.PublicacaoPedido;
 import br.com.diagnosticolider.conteudos.ConteudoDtos.TemaPedido;
 import br.com.diagnosticolider.conteudos.ConteudoDtos.TemaResumo;
@@ -59,13 +63,16 @@ class ConteudosAdminController {
 
 	private final CategoriaAdminService categorias;
 
+	private final ClipesAdminService clipes;
+
 	ConteudosAdminController(ConteudoAdminService conteudos, VitrineAdminService vitrine, VimeoService vimeo, TemaAdminService temas,
-			CategoriaAdminService categorias) {
+			CategoriaAdminService categorias, ClipesAdminService clipes) {
 		this.conteudos = conteudos;
 		this.vitrine = vitrine;
 		this.vimeo = vimeo;
 		this.temas = temas;
 		this.categorias = categorias;
+		this.clipes = clipes;
 	}
 
 	// ------------------------------------------------------------------ conteúdos
@@ -144,6 +151,27 @@ class ConteudosAdminController {
 		return conteudos.apagarMaterial(id, materialId);
 	}
 
+	/** Um clipe novo, pelo link do Vimeo: só entra vídeo em pé e com até 3 minutos. */
+	@PostMapping("/api/admin/conteudos/{id}/clipes")
+	ConteudoDetalhe adicionarClipe(@PathVariable Long id, @RequestBody @Validated NovoClipe pedido) {
+		return clipes.adicionar(id, pedido.vimeo(), pedido.frase());
+	}
+
+	@PutMapping("/api/admin/conteudos/{id}/clipes/{clipeId}")
+	ConteudoDetalhe escreverClipe(@PathVariable Long id, @PathVariable Long clipeId, @RequestBody @Validated FraseDoClipe pedido) {
+		return clipes.escrever(id, clipeId, pedido.frase());
+	}
+
+	@PutMapping("/api/admin/conteudos/{id}/clipes/ordem")
+	ConteudoDetalhe ordenarClipes(@PathVariable Long id, @RequestBody @Validated OrdemDosClipes pedido) {
+		return clipes.ordenar(id, pedido.ids());
+	}
+
+	@DeleteMapping("/api/admin/conteudos/{id}/clipes/{clipeId}")
+	ConteudoDetalhe tirarClipe(@PathVariable Long id, @PathVariable Long clipeId) {
+		return clipes.tirar(id, clipeId);
+	}
+
 	/** O título, a duração e a imagem de um vídeo do Vimeo, pelo link colado. */
 	@GetMapping("/api/admin/vimeo")
 	InfoDoVimeo vimeo(@RequestParam String link) {
@@ -171,6 +199,12 @@ class ConteudosAdminController {
 	@PutMapping("/api/admin/mentores/{id}")
 	MentorResumo atualizarMentor(@PathVariable Long id, @RequestBody @Validated MentorPedido pedido) {
 		return vitrine.atualizarMentor(id, pedido);
+	}
+
+	/** Desativa ou devolve o acesso do mentor ao portal e ao app (o e-mail e a senha vão no próprio cadastro). */
+	@PutMapping("/api/admin/mentores/{id}/acesso")
+	MentorResumo situacaoDoAcesso(@PathVariable Long id, @RequestBody @Validated SituacaoDoAcesso pedido) {
+		return vitrine.mudarSituacaoDoAcesso(id, pedido.ativo());
 	}
 
 	@DeleteMapping("/api/admin/mentores/{id}")

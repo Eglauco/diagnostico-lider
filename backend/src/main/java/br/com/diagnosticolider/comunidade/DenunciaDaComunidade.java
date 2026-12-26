@@ -14,10 +14,13 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 /**
- * Uma denúncia de um post, de uma resposta ou de um perfil: uma só por alvo aberto, somando quem denuncia depois
+ * Uma denúncia de um post, de uma resposta, de um perfil ou das mensagens de alguém: uma só por alvo aberto, somando quem denuncia depois
  * (pessoas). O motivo é o mais grave de quem denunciou e o prazo, o desse motivo contado de quando ele chegou (o mais
  * cedo vale). A equipe decide: MANTIDO (o alvo volta, se estava escondido) ou REMOVIDO (o autor pode contestar por 24
  * horas). Nasce pelo banco ({@link ConsultasDaModeracao#abrirDenuncia}): duas pessoas ao mesmo tempo abrem uma só.
+ * <p>
+ * Nas mensagens (MENSAGENS), o alvo é a conta de quem as mandou, REMOVIDO quer dizer que a equipe pausou as mensagens dela
+ * ({@link PausaDasMensagens}), e a denúncia fica mesmo se a conta for excluída (sem autor).
  */
 @Entity
 @Table(name = "comunidade_denuncia")
@@ -28,9 +31,9 @@ class DenunciaDaComunidade {
 	static final Duration JANELA_DA_CONTESTACAO = Duration.ofHours(24);
 
 	enum Alvo {
-		POST, RESPOSTA, PERFIL;
+		POST, RESPOSTA, PERFIL, MENSAGENS;
 
-		/** Como a API do portal escreve: "post", "resposta" ou "perfil". */
+		/** Como a API do portal escreve: "post", "resposta", "perfil" ou "mensagens". */
 		String naApi() {
 			return name().toLowerCase(Locale.ROOT);
 		}
@@ -53,7 +56,8 @@ class DenunciaDaComunidade {
 	@Column(nullable = false, length = 24)
 	private String comunidade;
 
-	@Column(name = "autor_id", nullable = false)
+	/** Nulo: a conta foi excluída (só nas denúncias de mensagens, que ficam). */
+	@Column(name = "autor_id")
 	private Long autorId;
 
 	@Column(nullable = false, length = 20)
@@ -89,6 +93,17 @@ class DenunciaDaComunidade {
 
 	@Column(name = "contestavel_ate")
 	private Instant contestavelAte;
+
+	/** Por quanto tempo as mensagens da pessoa foram pausadas ({@link PausaDasMensagens}); nulo nas outras denúncias. */
+	@Column(length = 9)
+	private String pausa;
+
+	/** A equipe acabou com a pausa antes do prazo (ou com a que não tinha prazo). */
+	@Column(name = "liberada_em")
+	private Instant liberadaEm;
+
+	@Column(name = "liberada_por", length = 120)
+	private String liberadaPor;
 
 	protected DenunciaDaComunidade() {
 	}
@@ -130,6 +145,28 @@ class DenunciaDaComunidade {
 	void remover(Instant agora, Long usuarioId, String usuarioNome, String nota) {
 		decidir(Situacao.REMOVIDO, agora, usuarioId, usuarioNome, nota);
 		contestavelAte = agora.plus(JANELA_DA_CONTESTACAO);
+	}
+
+	/** A equipe pausou as mensagens da pessoa: a denúncia guarda por quanto tempo. Devolve até quando. */
+	Instant pausar(PausaDasMensagens tempo) {
+		pausa = tempo.id();
+		return pausadaAte();
+	}
+
+	/** Até quando vale a pausa das mensagens (nulo: não houve). */
+	Instant pausadaAte() {
+		return PausaDasMensagens.doId(pausa).filter(p -> decididaEm != null).map(p -> p.ate(decididaEm)).orElse(null);
+	}
+
+	/** A pausa ainda vale: não passou do prazo e ninguém da equipe liberou. */
+	boolean pausada(Instant agora) {
+		return situacao == Situacao.REMOVIDO && liberadaEm == null && pausadaAte() != null && pausadaAte().isAfter(agora);
+	}
+
+	/** A equipe liberou as mensagens antes do prazo. */
+	void liberar(Instant agora, String usuarioNome) {
+		liberadaEm = agora;
+		liberadaPor = usuarioNome;
 	}
 
 	private void decidir(Situacao nova, Instant agora, Long usuarioId, String usuarioNome, String nota) {
@@ -207,6 +244,18 @@ class DenunciaDaComunidade {
 
 	Instant getContestavelAte() {
 		return contestavelAte;
+	}
+
+	String getPausa() {
+		return pausa;
+	}
+
+	Instant getLiberadaEm() {
+		return liberadaEm;
+	}
+
+	String getLiberadaPor() {
+		return liberadaPor;
 	}
 
 }

@@ -2,7 +2,9 @@ import { Component, inject, signal } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 
+import { ContaPortal } from '../conta/conta-portal';
 import { Icone } from '../icone';
+import { MensagensDoPortal } from '../mensagens/mensagens-do-portal';
 import { AvisosDoPortal, Categoria, Preferencias } from './avisos-do-portal';
 
 interface OpcaoDoSino {
@@ -20,7 +22,7 @@ const CATEGORIAS: OpcaoDoSino[] = [
     id: 'ESSENCIAIS',
     nome: 'Essenciais',
     descricao:
-      'Seu certificado pronto, os conteúdos indicados para você e as estreias que você pediu para lembrar.',
+      'Seu certificado pronto, as respostas das suas perguntas nas aulas, o dia do que você combinou com um colega, os conteúdos indicados para você e as estreias que você pediu para lembrar.',
     opcional: false,
     naFrase: 'Os avisos essenciais',
   },
@@ -70,11 +72,30 @@ const CATEGORIAS: OpcaoDoSino[] = [
     <header class="cabeca">
       <h1>Avisos e e-mails</h1>
       <p>
-        Escolha o que chega para você por e-mail e no sino. O essencial (seu certificado, as
+        Escolha o que chega para você por e-mail e no sino. O essencial (seu certificado, os
         conteúdos indicados para você e as estreias que você pediu) aparece sempre.
       </p>
     </header>
 
+    @if (conta.mentor()) {
+      <p class="em-outra-tela">
+        <app-icone nome="conversa" [tamanho]="20" />
+        <span
+          >Os e-mails das perguntas das suas aulas você escolhe em
+          <a routerLink="/portal-lider/mentor" [queryParams]="{ avisos: 1 }">Perguntas das aulas</a
+          >.</span
+        >
+      </p>
+    }
+    @if (mensagens.disponivel()) {
+      <p class="em-outra-tela">
+        <app-icone nome="mensagem" [tamanho]="20" />
+        <span
+          >O e-mail e o aviso das conversas com outros líderes você escolhe nos
+          <a routerLink="/portal-lider/mensagens/ajustes">Ajustes das mensagens</a>.</span
+        >
+      </p>
+    }
     @if (prefs(); as p) {
       <div class="grade">
         <section class="j-cartao" [class.largo]="mostrandoPrevia()" aria-labelledby="email-titulo">
@@ -248,6 +269,27 @@ const CATEGORIAS: OpcaoDoSino[] = [
       transform: translateX(20px);
       background: var(--pl-sobre-destaque);
     }
+    /* O que se escolhe em outra tela: as perguntas das aulas (o mentor) e as mensagens. */
+    .em-outra-tela {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      margin: 0 var(--pl-margem) 16px;
+      padding: 14px 16px;
+      border-radius: 14px;
+      background: rgba(47, 203, 107, 0.14);
+      font-size: 15px;
+      line-height: 1.45;
+    }
+    .em-outra-tela app-icone {
+      flex: none;
+      color: var(--pl-destaque);
+    }
+    .em-outra-tela a {
+      color: #fff;
+      font-weight: 600;
+      text-underline-offset: 4px;
+    }
     .proximo {
       margin-top: 12px;
     }
@@ -340,6 +382,8 @@ const CATEGORIAS: OpcaoDoSino[] = [
   `,
 })
 export class PreferenciasPagina {
+  protected readonly conta = inject(ContaPortal);
+  protected readonly mensagens = inject(MensagensDoPortal);
   private readonly avisos = inject(AvisosDoPortal);
   private readonly sanitizador = inject(DomSanitizer);
 

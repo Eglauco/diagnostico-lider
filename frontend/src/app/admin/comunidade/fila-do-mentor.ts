@@ -9,6 +9,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 import { numero } from '../../compartilhado/formatos';
 import { falhaDe } from '../../portal/comunidade/falhas-da-comunidade';
@@ -18,6 +19,9 @@ import {
   chaveDaAula,
   chaveDoItem,
   ItemDaFila,
+  nomeDaAula,
+  PerguntasPorEmail,
+  QuemResponde,
   SituacaoDaFila,
 } from './dados-do-painel-da-comunidade';
 import { ItemDaFilaVista } from './item-da-fila';
@@ -25,7 +29,7 @@ import { PainelDaComunidade } from './painel-da-comunidade';
 
 interface AulaNaTela {
   chave: string;
-  aula: AulaDaFila;
+  aula: AulaDaFila | null;
   itens: ItemDaFila[];
   perguntas: number;
 }
@@ -36,14 +40,16 @@ function perguntas(n: number): string {
 }
 
 /**
- * Perguntas ao mentor: a fila (GET /api/admin/comunidade/fila). A equipe responde em nome do mentor, no seu tempo, o que
- * os líderes perguntaram nas aulas. As perguntas vêm agrupadas pela aula; uma resposta pode
- * cobrir várias da mesma aula (cada pessoa recebe o aviso). Publicar tira as perguntas de "Sem resposta" (a confirmação
- * fica no lugar) e "Respondidas" mostra as dos últimos 90 dias, onde dá para corrigir uma resposta.
+ * Perguntas das aulas no painel (GET /api/admin/comunidade/fila), em duas filas: as que esperam a equipe (feitas a ela,
+ * passadas por um mentor ou de um conteúdo sem mentor com acesso) e as que esperam os mentores, que respondem na tela
+ * deles. A resposta daqui sai sempre assinada pela equipe da plataforma. As perguntas vêm agrupadas pela aula; uma
+ * resposta pode cobrir várias da mesma aula (cada pessoa recebe o aviso). Publicar tira as perguntas de "Sem resposta" (a
+ * confirmação fica no lugar) e "Respondidas" mostra as dos últimos 90 dias. Cada pessoa da equipe escolhe se recebe por
+ * e-mail as que esperam a equipe.
  */
 @Component({
   selector: 'app-fila-do-mentor',
-  imports: [Icone, ItemDaFilaVista],
+  imports: [Icone, ItemDaFilaVista, RouterLink],
   styleUrls: ['../admin.css', '../conteudos/conteudos.css', './comunidade.css', './fila.css'],
   host: { class: 'block' },
   template: `
@@ -56,25 +62,86 @@ function perguntas(n: number): string {
           </h2>
           <p class="mt-1 text-[16px] font-semibold" aria-live="polite">{{ resumo() }}</p>
 
-          <p class="mt-4 flex items-start gap-2 text-[15px] leading-snug">
-            <app-icone class="mt-0.5" nome="relogio" [tamanho]="18" />
-            Responda no seu tempo: quem perguntou recebe o aviso quando a resposta sair.
-          </p>
-          <p class="ajuda mt-1">
-            Cada resposta fica guardada na aula, sem o nome de quem perguntou.
-          </p>
+          @if (quem() === 'equipe') {
+            <p class="mt-4 text-[15px] leading-snug">
+              A sua resposta sai assinada como Equipe da plataforma, e quem perguntou recebe o
+              aviso.
+            </p>
+            <p class="ajuda mt-1.5">
+              Chegam aqui as perguntas feitas à equipe, as que um mentor passou e as dos conteúdos
+              sem mentor com acesso.
+            </p>
+          } @else {
+            <p class="mt-4 text-[15px] leading-snug">
+              Os mentores respondem no portal e no aplicativo, com o nome e a foto deles.
+            </p>
+            <p class="ajuda mt-1.5">
+              Se precisar, responda você: a resposta sai assinada como Equipe da plataforma e a
+              pergunta deixa a fila do mentor.
+            </p>
+            <a routerLink="/administrador/conteudos/mentores" class="botao-texto mt-1"
+              >Ver o acesso dos mentores</a
+            >
+          }
+
+          @if (quem() === 'equipe' && email(); as e) {
+            <div class="por-email">
+              <label>
+                <input
+                  type="checkbox"
+                  role="switch"
+                  [checked]="e.ligado"
+                  [disabled]="mudandoEmail()"
+                  (change)="mudarEmail(caixa.checked)"
+                  aria-describedby="por-email-ajuda"
+                  #caixa
+                />
+                <span>Receber por e-mail as perguntas à equipe</span>
+              </label>
+              <p id="por-email-ajuda" class="ajuda" aria-live="polite">
+                {{
+                  erroDoEmail() ??
+                    (e.ligado
+                      ? 'A primeira chega na hora e as seguintes vêm juntas, a cada 3 horas.'
+                      : e.alguemRecebe
+                        ? 'Outra pessoa da equipe já recebe. Ligue se você também quiser.'
+                        : 'Hoje ninguém da equipe recebe. Ligue para não perder nenhuma.')
+                }}
+              </p>
+            </div>
+          }
         </div>
 
-        <div class="segmentado mt-6 lg:mt-4" role="group" aria-label="Mostrar">
+        <div class="segmentado de-quem mt-6 lg:mt-4" role="group" aria-label="De quem é a vez">
+          <button
+            type="button"
+            [attr.aria-pressed]="quem() === 'equipe'"
+            (click)="escolherQuem('equipe')"
+          >
+            Da equipe
+            @if (painel.contagens()?.perguntasAbertas; as n) {
+              <span class="contagem">{{ numero(n) }}</span>
+            }
+          </button>
+          <button
+            type="button"
+            [attr.aria-pressed]="quem() === 'mentores'"
+            (click)="escolherQuem('mentores')"
+          >
+            Dos mentores
+            @if (painel.contagens()?.perguntasDosMentores; as n) {
+              <span class="contagem">{{ numero(n) }}</span>
+            }
+          </button>
+        </div>
+
+        <div class="segmentado de-quem mt-2" role="group" aria-label="Mostrar">
           <button
             type="button"
             [attr.aria-pressed]="situacao() === 'abertas'"
             (click)="escolher('abertas')"
           >
             Sem resposta
-            @if (painel.contagens()?.perguntasAbertas; as n) {
-              <span class="contagem">{{ numero(n) }}</span>
-            }
           </button>
           <button
             type="button"
@@ -107,16 +174,22 @@ function perguntas(n: number): string {
                 <app-icone class="mt-0.5" nome="ok" [tamanho]="22" />
                 <div>
                   <p class="text-[16px] font-semibold">
-                    Fila zerada: nenhuma pergunta esperando resposta.
+                    {{
+                      quem() === 'equipe'
+                        ? 'Nenhuma pergunta espera a equipe.'
+                        : 'Nenhuma pergunta espera os mentores.'
+                    }}
                   </p>
-                  <p class="mt-0.5 text-[14.5px]">
-                    As respostas já estão nas aulas e quem perguntou recebeu o aviso.
-                  </p>
+                  <p class="mt-0.5 text-[14.5px]">As respostas já estão com quem perguntou.</p>
                 </div>
               </div>
             } @else {
               <p class="caixa mt-5 text-center text-[15.5px] text-abeto-2 lg:mt-0">
-                Nenhuma resposta publicada nos últimos 90 dias.
+                {{
+                  quem() === 'equipe'
+                    ? 'A equipe não respondeu nenhuma pergunta nos últimos 90 dias.'
+                    : 'Os mentores não responderam nenhuma pergunta nos últimos 90 dias.'
+                }}
               </p>
             }
           }
@@ -124,7 +197,7 @@ function perguntas(n: number): string {
           @for (a of aulas(); track a.chave) {
             <section class="mt-8 lg:first:mt-0" [attr.aria-labelledby]="'aula-' + a.chave">
               <h3 [id]="'aula-' + a.chave" class="aula-titulo">
-                {{ a.aula.conteudoNome }} · Aula {{ a.aula.numero }}: {{ a.aula.nome }}
+                {{ nomeDaAula(a.aula) }}
               </h3>
               <p class="ajuda mt-1">{{ resumoDaAula(a) }}</p>
               <div class="mt-3 grid gap-3">
@@ -152,6 +225,7 @@ function perguntas(n: number): string {
                     [item]="i"
                     (publicou)="publicou($event)"
                     (corrigiu)="corrigiu($event)"
+                    (passou)="passou($event)"
                   />
                 }
               </div>
@@ -170,7 +244,15 @@ export class FilaDoMentor {
   protected readonly numero = numero;
   protected readonly chaveDoItem = chaveDoItem;
 
+  protected readonly nomeDaAula = nomeDaAula;
+
+  protected readonly quem = signal<QuemResponde>('equipe');
   protected readonly situacao = signal<SituacaoDaFila>('abertas');
+
+  /** O seu e-mail das perguntas à equipe (nulo até chegar). */
+  protected readonly email = signal<PerguntasPorEmail | null>(null);
+  protected readonly mudandoEmail = signal(false);
+  protected readonly erroDoEmail = signal<string | null>(null);
   protected readonly itens = signal<ItemDaFila[]>([]);
   protected readonly carregando = signal(false);
   protected readonly erro = signal<string | null>(null);
@@ -213,15 +295,60 @@ export class FilaDoMentor {
   constructor() {
     effect(() => {
       this.situacao();
+      this.quem();
       untracked(() => void this.ler());
     });
+    void this.lerEmail();
+  }
+
+  private async lerEmail(): Promise<void> {
+    try {
+      this.email.set(await this.painel.perguntasPorEmail());
+    } catch {
+      // Sem a preferência, o quadro não aparece; a fila continua.
+    }
+  }
+
+  protected async mudarEmail(ligado: boolean): Promise<void> {
+    const antes = this.email();
+    this.mudandoEmail.set(true);
+    this.erroDoEmail.set(null);
+    this.email.set({ ligado, alguemRecebe: true });
+    try {
+      this.email.set(await this.painel.ligarPerguntasPorEmail(ligado));
+    } catch (e) {
+      this.email.set(antes ? { ...antes } : null);
+      this.erroDoEmail.set(falhaDe(e, 'Não deu para mudar agora. Tente de novo.'));
+    } finally {
+      this.mudandoEmail.set(false);
+    }
+  }
+
+  protected escolherQuem(q: QuemResponde): void {
+    if (q === this.quem()) return;
+    this.publicadas.set(new Map());
+    this.itens.set([]);
+    this.quem.set(q);
+  }
+
+  /** Passou a pergunta ao mentor: ela sai desta fila. */
+  protected passou(id: string): void {
+    this.itens.update((lista) =>
+      lista
+        .map((i) => ({ ...i, perguntas: i.perguntas.filter((p) => p.id !== id) }))
+        .filter((i) => i.perguntas.length),
+    );
+    void this.ler();
+    void this.painel.atualizarContagens();
   }
 
   protected resumoDaAula(a: AulaNaTela): string {
     if (this.situacao() === 'respondidas') {
       return `${perguntas(a.perguntas)} ${a.perguntas === 1 ? 'respondida' : 'respondidas'}`;
     }
-    return a.perguntas ? `${perguntas(a.perguntas)} sem resposta` : 'Tudo respondido nesta aula';
+    return a.perguntas
+      ? `${perguntas(a.perguntas)} sem resposta`
+      : 'Nada mais esperando resposta nesta aula';
   }
 
   protected escolher(s: SituacaoDaFila): void {
@@ -235,10 +362,11 @@ export class FilaDoMentor {
   protected async ler(): Promise<void> {
     const minha = ++this.leitura;
     const situacao = this.situacao();
+    const quem = this.quem();
     this.carregando.set(true);
     this.erro.set(null);
     try {
-      const itens = await this.painel.fila(situacao);
+      const itens = await this.painel.fila(situacao, quem);
       if (minha !== this.leitura) return;
       this.itens.set(itens);
     } catch (e) {

@@ -3,6 +3,7 @@ package br.com.diagnosticolider.comunidade;
 import static br.com.diagnosticolider.comunidade.DadosDeTeste.AGORA;
 import static br.com.diagnosticolider.comunidade.DadosDeTeste.COMUNIDADE;
 import static br.com.diagnosticolider.comunidade.DadosDeTeste.conversa;
+import static br.com.diagnosticolider.comunidade.DadosDeTeste.denuncia;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -14,6 +15,7 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
 import java.time.Clock;
+import java.time.Duration;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Set;
@@ -75,6 +77,26 @@ class AvisosDaComunidadeTest {
 		verify(sino).daComunidade(eq(7L), eq("comunidade:post:32:2026-12-15"), eq("Conversa nova sobre Feedback que move"),
 				eq("Juliana escreveu: “Conversa 32”"), eq("/portal-lider/comunidade?post=32"), eq("feedback-que-move"));
 		verifyNoMoreInteractions(sino);
+	}
+
+	@Test
+	void mantidaDepoisDeAPausaAcabarOAvisoNaoDizQueElaContinua() {
+		DenunciaDaComunidade d = denuncia(90, DenunciaDaComunidade.Alvo.MENSAGENS, 8, 8, MotivoDaDenuncia.VENDA, 30);
+		d.remover(AGORA.minus(Duration.ofHours(20)), 5L, "Ana da Equipe", null);
+		d.pausar(PausaDasMensagens.SETE_DIAS);
+		String chave = "comunidade:moderacao:90:contestacao";
+
+		avisos.contestacaoDecidida(d, false, null);
+
+		verify(sino).daComunidade(eq(8L), eq(chave), eq("Mantivemos a pausa das suas mensagens"),
+				eq("Revimos a decisão com o que você explicou, e ela continua valendo."), anyString(), any());
+
+		d.liberar(AGORA.minus(Duration.ofHours(1)), "Bia da Equipe");
+		avisos.contestacaoDecidida(d, false, null);
+
+		verify(sino).daComunidade(eq(8L), eq(chave), eq("Mantivemos a decisão sobre as suas mensagens"),
+				eq("Revimos a decisão com o que você explicou, e ela continua no registro. A pausa já acabou: você pode conversar."), anyString(),
+				any());
 	}
 
 }

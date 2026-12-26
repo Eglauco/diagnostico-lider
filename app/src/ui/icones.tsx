@@ -4,7 +4,7 @@
  * Por require (só o arquivo de cada ícone entra no app; o índice da biblioteca traz os 1.500).
  */
 import type { Icon } from 'phosphor-react-native';
-import type { StyleProp, ViewStyle } from 'react-native';
+import { StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
 
 import { cor } from './tema';
 
@@ -39,6 +39,7 @@ const PaperPlaneRightIcon: Icon = require('phosphor-react-native/src/icons/Paper
 const PauseIcon: Icon = require('phosphor-react-native/src/icons/Pause').PauseIcon;
 const PencilSimpleIcon: Icon = require('phosphor-react-native/src/icons/PencilSimple').PencilSimpleIcon;
 const PlayIcon: Icon = require('phosphor-react-native/src/icons/Play').PlayIcon;
+const MinusIcon: Icon = require('phosphor-react-native/src/icons/Minus').MinusIcon;
 const PlusIcon: Icon = require('phosphor-react-native/src/icons/Plus').PlusIcon;
 const ShareNetworkIcon: Icon = require('phosphor-react-native/src/icons/ShareNetwork').ShareNetworkIcon;
 const SignOutIcon: Icon = require('phosphor-react-native/src/icons/SignOut').SignOutIcon;
@@ -81,6 +82,28 @@ const ThumbsDownIcon: Icon = require('phosphor-react-native/src/icons/ThumbsDown
 const GaugeIcon: Icon = require('phosphor-react-native/src/icons/Gauge').GaugeIcon;
 const SpeakerSlashIcon: Icon = require('phosphor-react-native/src/icons/SpeakerSlash').SpeakerSlashIcon;
 const SpeakerHighIcon: Icon = require('phosphor-react-native/src/icons/SpeakerHigh').SpeakerHighIcon;
+const SlideshowIcon: Icon = require('phosphor-react-native/src/icons/Slideshow').SlideshowIcon;
+const GlobeIcon: Icon = require('phosphor-react-native/src/icons/Globe').GlobeIcon;
+const InstagramLogoIcon: Icon = require('phosphor-react-native/src/icons/InstagramLogo').InstagramLogoIcon;
+const LinkedinLogoIcon: Icon = require('phosphor-react-native/src/icons/LinkedinLogo').LinkedinLogoIcon;
+const HandshakeIcon: Icon = require('phosphor-react-native/src/icons/Handshake').HandshakeIcon;
+const EyesIcon: Icon = require('phosphor-react-native/src/icons/Eyes').EyesIcon;
+const HandWavingIcon: Icon = require('phosphor-react-native/src/icons/HandWaving').HandWavingIcon;
+const ToggleRightIcon: Icon = require('phosphor-react-native/src/icons/ToggleRight').ToggleRightIcon;
+const BellSlashIcon: Icon = require('phosphor-react-native/src/icons/BellSlash').BellSlashIcon;
+const NotePencilIcon: Icon = require('phosphor-react-native/src/icons/NotePencil').NotePencilIcon;
+const ArrowBendUpLeftIcon: Icon = require('phosphor-react-native/src/icons/ArrowBendUpLeft').ArrowBendUpLeftIcon;
+const ChecksIcon: Icon = require('phosphor-react-native/src/icons/Checks').ChecksIcon;
+const CheckCircleIcon: Icon = require('phosphor-react-native/src/icons/CheckCircle').CheckCircleIcon;
+const ArchiveIcon: Icon = require('phosphor-react-native/src/icons/Archive').ArchiveIcon;
+const ArrowDownIcon: Icon = require('phosphor-react-native/src/icons/ArrowDown').ArrowDownIcon;
+const SmileyIcon: Icon = require('phosphor-react-native/src/icons/Smiley').SmileyIcon;
+const BroomIcon: Icon = require('phosphor-react-native/src/icons/Broom').BroomIcon;
+const PushPinSlashIcon: Icon = require('phosphor-react-native/src/icons/PushPinSlash').PushPinSlashIcon;
+const EnvelopeSimpleIcon: Icon = require('phosphor-react-native/src/icons/EnvelopeSimple').EnvelopeSimpleIcon;
+const WifiSlashIcon: Icon = require('phosphor-react-native/src/icons/WifiSlash').WifiSlashIcon;
+const ArrowSquareOutIcon: Icon = require('phosphor-react-native/src/icons/ArrowSquareOut').ArrowSquareOutIcon;
+const HeadsetIcon: Icon = require('phosphor-react-native/src/icons/Headset').HeadsetIcon;
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 const ICONES = {
@@ -94,6 +117,7 @@ const ICONES = {
   check: CheckIcon,
   comunidade: UsersThreeIcon,
   conversa: ChatCircleIcon,
+  clipes: SlideshowIcon,
   coracao: HeartIcon,
   curtir: ThumbsUpIcon,
   direita: CaretRightIcon,
@@ -109,6 +133,7 @@ const ICONES = {
   loja: StorefrontIcon,
   material: FileTextIcon,
   mais: PlusIcon,
+  menos: MinusIcon,
   mostrar: EyeIcon,
   esconder: EyeSlashIcon,
   novidade: SparkleIcon,
@@ -155,6 +180,27 @@ const ICONES = {
   velocidade: GaugeIcon,
   semSom: SpeakerSlashIcon,
   comSom: SpeakerHighIcon,
+  globo: GlobeIcon,
+  instagram: InstagramLogoIcon,
+  linkedin: LinkedinLogoIcon,
+  combinado: HandshakeIcon,
+  olhares: EyesIcon,
+  acenar: HandWavingIcon,
+  interruptor: ToggleRightIcon,
+  semAviso: BellSlashIcon,
+  novaMensagem: NotePencilIcon,
+  responder: ArrowBendUpLeftIcon,
+  lida: ChecksIcon,
+  feito: CheckCircleIcon,
+  arquivar: ArchiveIcon,
+  descer: ArrowDownIcon,
+  sorriso: SmileyIcon,
+  limpar: BroomIcon,
+  desafixar: PushPinSlashIcon,
+  naoLida: EnvelopeSimpleIcon,
+  semRede: WifiSlashIcon,
+  abrirFora: ArrowSquareOutIcon,
+  suporte: HeadsetIcon,
 } as const;
 
 export type NomeDoIcone = keyof typeof ICONES;
@@ -168,6 +214,9 @@ export interface PropsDoIcone {
   style?: StyleProp<ViewStyle>;
 }
 
+/** No navegador, um ícone ao lado de um texto comprido encolheria. No celular, ele já não encolhe. */
+const SEM_ENCOLHER: ViewStyle = { flexShrink: 0 };
+
 export function Icone({ nome, tamanho = 24, cor: corDoIcone = cor.texto, cheio, negrito, style }: PropsDoIcone) {
   const Componente = ICONES[nome];
   return (
@@ -175,7 +224,7 @@ export function Icone({ nome, tamanho = 24, cor: corDoIcone = cor.texto, cheio, 
       size={tamanho}
       color={corDoIcone}
       weight={cheio ? 'fill' : negrito ? 'bold' : 'regular'}
-      style={style}
+      style={style ? StyleSheet.flatten([SEM_ENCOLHER, style]) : SEM_ENCOLHER}
     />
   );
 }

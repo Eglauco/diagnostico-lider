@@ -1,0 +1,25 @@
+/* As telas que abrem no meio das Mensagens (Nova mensagem, Pedidos, Ajustes): o topo parado e o miolo que rola. */
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.rolagem {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+}
+.miolo {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: 28px 28px 48px;
+}
+@media (max-width: 839px) {
+  .miolo {
+    padding: 18px 20px calc(40px + env(safe-area-inset-bottom));
+  }
+}

@@ -12,13 +12,14 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import br.com.diagnosticolider.compartilhado.NaoEncontradoException;
+import br.com.diagnosticolider.config.AppProperties;
 import br.com.diagnosticolider.empresa.Empresa;
 import br.com.diagnosticolider.relatorio.PreviaLinkService;
 
 /**
- * Prévia do link no WhatsApp (e LinkedIn, Telegram, iMessage): o index.html de "/" e
- * "/c/{codigo}" sai daqui com as tags do link (título, convite com o nome da empresa e a imagem
- * com a logo dela), e a imagem também. O resto do roteamento continua com o Angular (SpaWebConfig).
+ * Prévia do link do diagnóstico no WhatsApp (e LinkedIn, Telegram, iMessage): a página de "/diagnostico" (o link geral, que até
+ * 24/12/2026 ficava em "/") e a de "/c/{codigo}" saem daqui com as tags do link (título, convite com o nome da empresa e a
+ * imagem com a logo dela), e a imagem também. O resto do roteamento continua com o Angular (SpaWebConfig).
  */
 @Controller
 class PreviaLinkController {
@@ -35,19 +36,23 @@ class PreviaLinkController {
 
 	private final PaginaDoLink pagina;
 
-	PreviaLinkController(CampanhaRepository campanhas, PreviaLinkService previas, PaginaDoLink pagina) {
+	/** O endereço oficial do link geral, para o Google: a página é a mesma em qualquer domínio que responda. */
+	private final String canonico;
+
+	PreviaLinkController(CampanhaRepository campanhas, PreviaLinkService previas, PaginaDoLink pagina, AppProperties app) {
 		this.campanhas = campanhas;
 		this.previas = previas;
 		this.pagina = pagina;
+		this.canonico = "  <link rel=\"canonical\" href=\"" + app.urlPublica().replaceAll("/+$", "") + "/diagnostico\">\n";
 	}
 
-	@GetMapping(path = { "/", "/c/{codigo}" }, produces = MediaType.TEXT_HTML_VALUE)
+	@GetMapping(path = { "/diagnostico", "/c/{codigo}" }, produces = MediaType.TEXT_HTML_VALUE)
 	ResponseEntity<String> pagina(@PathVariable(required = false) String codigo) {
 		String base = ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
-		String endereco = base + (codigo == null ? "/" : "/c/" + codigo);
+		String endereco = base + (codigo == null ? "/diagnostico" : "/c/" + codigo);
 		Optional<Campanha> campanha = campanhas.findByCodigo(codigo == null ? LINK_GERAL : codigo)
 			.filter(Campanha::isAtiva);
-		return pagina.responder(campanha
+		return pagina.responder((codigo == null ? canonico : "") + campanha
 			.map(c -> tags(endereco, c.getEmpresa() == null ? null : c.getEmpresa().getNome(),
 					base + PaginaDoLink.caminhoImagem(c.getCodigo(), previas.versao(c.getEmpresa()))))
 			.orElseGet(() -> tags(endereco, null, null)));

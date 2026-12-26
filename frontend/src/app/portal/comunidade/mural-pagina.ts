@@ -42,6 +42,7 @@ import {
 } from './dados-da-comunidade';
 import { LadoDaRoda } from './lado-da-roda';
 import { MolduraDaComunidade } from './moldura-da-comunidade';
+import { ParaOPerfil } from './para-o-perfil';
 import { SugestaoDeConteudo } from './sugestao-de-conteudo';
 
 /** As abas da roda de um conteúdo (?aba=; sem ela, as conversas). */
@@ -54,7 +55,7 @@ const NOVOS_ENTRE_EM_ALTA = 3;
 
 /**
  * O mural da comunidade: na primeira visita, as boas-vindas com quem vê o quê e as regras (aceitar grava no servidor);
- * depois, os combinados ao lado, o escrever no topo, as fichas Tudo e os filtros (FILTROS_DO_MURAL, ?filtro=; a partir
+ * depois, as regras ao lado, o escrever no topo, as fichas Tudo e os filtros (FILTROS_DO_MURAL, ?filtro=; a partir
  * de 1.440 px, no trilho da esquerda) e os posts, que vêm do servidor de página em página (GET /mural, com o cursor
  * da anterior). Com ?conteudo=id, a página vira a roda do conteúdo (aberta pelo "Entrar na roda" da capa do post ou
  * pela página do conteúdo): o topo dela, as abas Conversas e Sem resposta (?aba=) e a coluna com o seu progresso, quem
@@ -75,6 +76,7 @@ const NOVOS_ENTRE_EM_ALTA = 3;
     JanelaDeEscrever,
     LadoDaRoda,
     MolduraDaComunidade,
+    ParaOPerfil,
     SugestaoDeConteudo,
   ],
   templateUrl: './mural-pagina.html',
@@ -294,7 +296,7 @@ export class MuralPagina {
         return 'As conversas de colegas em que você respondeu, para acompanhar o que vem depois.';
       case 'conteudos-que-sigo':
         return this.estado.conteudosQueSigo().length
-          ? 'As conversas sobre os conteúdos que você segue. Toque num conteúdo para ver só as dele.'
+          ? 'As conversas sobre os conteúdos que você segue. Escolha um conteúdo para ver só as dele.'
           : '';
       default:
         return '';

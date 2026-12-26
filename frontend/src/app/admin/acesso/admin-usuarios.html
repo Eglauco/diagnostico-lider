@@ -7,7 +7,9 @@
       <h1 class="display mt-2 text-[40px] leading-none font-bold sm:text-[52px]">Usuários</h1>
       <p class="mt-3 max-w-xl text-[16px] text-abeto-2">
         Quem pode entrar no painel. Por enquanto, todo usuário acessa tudo: diagnósticos, empresas, relatórios e usuários.
-        Com o mesmo e-mail e a mesma senha, cada um também entra no Portal do Líder.
+        Com o mesmo e-mail e a mesma senha, cada um também entra no Portal do Líder. Para alguém responder os líderes ao vivo, ligue
+        “Atende no Suporte” no cadastro da pessoa. O acesso dos mentores fica no cadastro deles, em
+        <a routerLink="/administrador/conteudos/mentores" class="font-semibold text-abeto underline decoration-linha underline-offset-4">Conteúdos, Mentores</a>.
       </p>
     </div>
     <button type="button" class="botao-primario w-full shrink-0 sm:w-auto" (click)="abrir('novo')">
@@ -29,12 +31,20 @@
       @for (u of usuarios.value(); track u.id) {
         <!-- No computador, as ações ficam na mesma linha, à direita; no celular, embaixo do nome. -->
         <li class="grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-4 p-4 sm:p-5 lg:grid-cols-[auto_minmax(0,1fr)_auto] lg:items-center">
-          <span class="avatar size-11 text-[15px]" [class.avatar-inativo]="!u.ativo" aria-hidden="true">{{ iniciais(u.nome) }}</span>
+          @let naEquipeDoSuporte = naEquipe(u.id);
+          @if (u.ativo && naEquipeDoSuporte?.atende && naEquipeDoSuporte?.foto) {
+            <app-rosto [nome]="u.nome" [foto]="naEquipeDoSuporte!.foto" [lado]="44" [equipe]="true" />
+          } @else {
+            <span class="avatar size-11 text-[15px]" [class.avatar-inativo]="!u.ativo" aria-hidden="true">{{ iniciais(u.nome) }}</span>
+          }
           <div class="min-w-0">
             <p class="flex flex-wrap items-center gap-x-2 gap-y-1">
               <span class="text-[16px] font-semibold break-words" [class.text-abeto-2]="!u.ativo">{{ u.nome }}</span>
               @if (u.voce) {
                 <span class="rounded-full bg-nevoa px-2 py-0.5 text-[12px] font-semibold text-abeto">Você</span>
+              }
+              @if (u.ativo && naEquipeDoSuporte?.atende) {
+                <span class="rounded-full bg-ascensao-suave px-2 py-0.5 text-[12px] font-semibold text-[#135C3D]">Atende no Suporte</span>
               }
               @if (!u.ativo) {
                 <span class="rounded-full bg-travada-suave px-2 py-0.5 text-[12px] font-semibold text-[#A52B40]">Desativado</span>
@@ -103,6 +113,9 @@
           <dd class="font-mono text-[18px] font-semibold tracking-wide break-all select-all">{{ e.senha }}</dd>
         </div>
       </dl>
+      @if (e.aviso) {
+        <p class="mt-3 rounded-2xl bg-plato-suave px-4 py-3 text-[14px] text-[#5C3B00]" role="alert">{{ e.aviso }}</p>
+      }
       <p class="mt-2 min-h-5 text-[14px] font-medium text-travada" aria-live="assertive">{{ erroGeral() }}</p>
       <div class="mt-2 flex flex-col gap-2">
         <button type="button" class="botao-primario w-full" (click)="copiarAcesso()">
@@ -179,9 +192,21 @@
               </p>
             </div>
           }
+          @if (aberto() && modo() !== 'senha') {
+            @if (equipe.hasValue()) {
+              <app-suporte-do-usuario [atual]="naEquipe(alvo()?.id)" [nomeNoCadastro]="modelo().nome" [ocupado]="enviando()" />
+            } @else if (equipe.error()) {
+              <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-nevoa-2 p-4 text-[14px]" role="alert">
+                Não deu para abrir o Suporte desta pessoa.
+                <button type="button" class="chip" (click)="equipe.reload()">Tentar de novo</button>
+              </div>
+            } @else {
+              <div class="h-[76px] animate-pulse rounded-2xl bg-nevoa-2" aria-hidden="true"></div>
+            }
+          }
         </div>
 
-        <p class="min-h-5 text-[14px] font-medium text-travada" aria-live="assertive">{{ erroGeral() }}</p>
+        <p class="mt-3 min-h-5 text-[14px] font-medium text-travada" aria-live="assertive">{{ erroGeral() }}</p>
         <div class="mt-2 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <button type="button" class="botao-secundario" (click)="fechar()">Cancelar</button>
           <button type="submit" class="botao-primario" [attr.aria-busy]="enviando()" [disabled]="enviando()">

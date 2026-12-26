@@ -27,4 +27,11 @@ interface ContaPortalRepository extends JpaRepository<ContaPortal, Long> {
 	@Query("select c from ContaPortal c where c.id = :id")
 	Optional<ContaPortal> travar(Long id);
 
+	/**
+	 * A trava inteira ("for update"), para excluir a conta: a de cima deixa passar quem grava uma linha ligada à conta (uma mensagem,
+	 * por exemplo), e a de quem vai sair não pode deixar.
+	 */
+	@Query(value = "select id from portal_conta where id = :id for update", nativeQuery = true)
+	Optional<Long> travarParaExcluir(Long id);
+
 }

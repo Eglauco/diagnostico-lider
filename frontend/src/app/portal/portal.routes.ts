@@ -1,6 +1,6 @@
 import { IMAGE_LOADER } from '@angular/common';
 import { inject, Injector } from '@angular/core';
-import { ResolveFn, Routes } from '@angular/router';
+import { CanActivateFn, ResolveFn, Routes } from '@angular/router';
 
 import { CatalogoDoPortal } from './catalogo-do-portal';
 import { comCatalogo, exigeConta, semConta } from './conta/guardas';
@@ -45,6 +45,27 @@ const tituloDoPerfil: ResolveFn<string> = async (rota) => {
   return p ? `${p.membro.nome} · Comunidade · Portal do Líder` : padrao;
 };
 
+/**
+ * O mentor tem uma página só: o endereço do perfil dele na comunidade (dos posts, do ranking e de links antigos) leva
+ * a ela, já na parte da comunidade. Se o servidor demora, o perfil abre e leva depois (perfil-pagina.ts).
+ */
+const mentorNaPaginaDele: CanActivateFn = async (rota) => {
+  const injetor = inject(Injector);
+  const codigo = rota.paramMap.get('id');
+  if (!codigo) return true;
+  const [{ ComunidadeDoPortal }, { CaminhoDoPerfil }] = await Promise.all([
+    import('./comunidade/comunidade-do-portal'),
+    import('./comunidade/para-o-perfil'),
+  ]);
+  const perfil = injetor
+    .get(ComunidadeDoPortal)
+    .lerPerfil(codigo)
+    .catch(() => null);
+  const espera = new Promise<null>((fim) => setTimeout(() => fim(null), 1500));
+  const p = await Promise.race([perfil, espera]);
+  return (p && injetor.get(CaminhoDoPerfil).doMentor(p.membro)) ?? true;
+};
+
 /** A aba do navegador com o nome da categoria (Trilhas, Palestras… do cadastro do painel). */
 const tituloDaCategoria: ResolveFn<string> = (rota) => {
   const c = inject(CatalogoDoPortal).categoria(rota.paramMap.get('categoria'));
@@ -52,8 +73,8 @@ const tituloDaCategoria: ResolveFn<string> = (rota) => {
 };
 
 /**
- * Portal do Líder: /portal-lider, só para quem tem conta (quem concluiu o diagnóstico individual e a equipe do
- * painel). Entrar, criar o acesso e trocar a senha ficam de
+ * Portal do Líder: /portal-lider, só para quem tem conta (quem concluiu o diagnóstico individual, os mentores
+ * convidados e a equipe do painel). Entrar, criar o acesso e trocar a senha ficam de
  * fora do layout; o player (tela cheia) e a avaliação dos módulos também, sem o cabeçalho, e o link
  * de parar o resumo semanal (sem conta). A equipe do painel entra direto, como os líderes (o portal é um só). As
  * outras páginas dividem o cabeçalho, o rodapé e a janela de detalhes (?t=). Todas com conta leem o
@@ -173,6 +194,7 @@ export const ROTAS_PORTAL: Routes = [
           {
             path: 'loja/:item',
             title: tituloDoItem,
+            data: { presoEmbaixo: 'numa-coluna' },
             loadComponent: () =>
               import('./loja/item-da-loja-pagina').then((m) => m.ItemDaLojaPagina),
           },
@@ -218,11 +240,22 @@ export const ROTAS_PORTAL: Routes = [
             loadComponent: () =>
               import('./perfil/meu-perfil-pagina').then((m) => m.MeuPerfilPagina),
           },
+          // As perguntas das aulas: as suas e a tela dos mentores, para responder.
+          {
+            path: 'minhas-perguntas',
+            title: 'Minhas perguntas · Portal do Líder',
+            loadComponent: () =>
+              import('./comunidade/minhas-perguntas-pagina').then((m) => m.MinhasPerguntasPagina),
+          },
+          {
+            path: 'mentor',
+            title: 'Perguntas das aulas · Portal do Líder',
+            loadComponent: () => import('./mentor/mentor-pagina').then((m) => m.MentorPagina),
+          },
           // A Comunidade (/api/portal/comunidade): o mural da sua comunidade (com as janelas da conversa e do
           // "Escrever"), a página de uma conversa, o perfil de cada líder (com a janela "Editar perfil") e a decisão da
           // moderação sobre algo seu (o aviso do sino leva até ela). O trio saiu por enquanto (14/12): trio-pagina.ts e
-          // relato-pagina.ts ficam no projeto, fora das rotas. As perguntas ao mentor ficam só na aula (o painel
-          // Perguntas do player).
+          // relato-pagina.ts ficam no projeto, fora das rotas.
           {
             path: 'comunidade',
             title: 'Comunidade · Portal do Líder',
@@ -238,11 +271,13 @@ export const ROTAS_PORTAL: Routes = [
           {
             path: 'comunidade/conversa/:id',
             title: 'Conversa · Comunidade · Portal do Líder',
+            data: { presoEmbaixo: 'sempre' },
             loadComponent: () =>
               import('./comunidade/conversa-pagina').then((m) => m.ConversaPagina),
           },
           {
             path: 'comunidade/lider/:id',
+            canActivate: [mentorNaPaginaDele],
             title: tituloDoPerfil,
             loadComponent: () => import('./comunidade/perfil-pagina').then((m) => m.PerfilPagina),
           },
@@ -258,6 +293,81 @@ export const ROTAS_PORTAL: Routes = [
             path: 'comunidade/escrever',
             redirectTo: ({ queryParams }) =>
               `/portal-lider/comunidade?${new URLSearchParams({ ...queryParams, escrever: '1' })}`,
+          },
+          // O Suporte: começar um atendimento, a conversa com a equipe e "Meus atendimentos". Uma página só para os três
+          // (ela lê o endereço): a primeira mensagem vira a conversa sem refazer a tela. Numa coluna só, ela tem o topo dela.
+          // Se os conteúdos não vieram, ela abre assim mesmo (semCatalogo).
+          {
+            path: 'suporte',
+            title: 'Suporte · Portal do Líder',
+            loadComponent: () => import('./suporte/suporte-pagina').then((m) => m.SuportePagina),
+            children: ['', 'atendimentos', ':id'].map((path) => ({
+              path,
+              title: path === 'atendimentos' ? 'Meus atendimentos · Portal do Líder' : undefined,
+              pathMatch: 'full' as const,
+              data: { telaCheia: true, semCabecalho: true, semCatalogo: true },
+              children: [],
+            })),
+          },
+          // As Mensagens: a lista e, ao lado (no celular, por cima), a conversa com um líder (o código do perfil dele),
+          // os pedidos, uma mensagem nova e os ajustes. A tela tem a altura da janela, sem o rodapé (telaCheia) e, no
+          // celular com algo aberto, sem o cabeçalho do portal (semCabecalho).
+          {
+            path: 'mensagens',
+            title: 'Mensagens · Portal do Líder',
+            data: { telaCheia: true },
+            loadComponent: () =>
+              import('./mensagens/mensagens-pagina').then((m) => m.MensagensPagina),
+            children: [
+              {
+                path: '',
+                pathMatch: 'full',
+                loadComponent: () =>
+                  import('./mensagens/inicio-das-mensagens').then((m) => m.InicioDasMensagens),
+              },
+              {
+                path: 'nova',
+                title: 'Nova mensagem · Portal do Líder',
+                data: { semCabecalho: true },
+                loadComponent: () => import('./mensagens/nova-pagina').then((m) => m.NovaPagina),
+              },
+              {
+                path: 'pedidos',
+                title: 'Pedidos de conversa · Portal do Líder',
+                data: { semCabecalho: true },
+                loadComponent: () =>
+                  import('./mensagens/pedidos-pagina').then((m) => m.PedidosPagina),
+              },
+              {
+                path: 'ajustes',
+                title: 'Ajustes das mensagens · Portal do Líder',
+                data: { semCabecalho: true },
+                loadComponent: () =>
+                  import('./mensagens/ajustes-pagina').then((m) => m.AjustesPagina),
+              },
+              {
+                path: 'ajustes/bloqueadas',
+                title: 'Pessoas bloqueadas · Portal do Líder',
+                data: { semCabecalho: true },
+                loadComponent: () =>
+                  import('./mensagens/bloqueadas-pagina').then((m) => m.BloqueadasPagina),
+              },
+              {
+                path: 'ajustes/cuidados',
+                title: 'Como cuidamos das suas mensagens · Portal do Líder',
+                data: { semCabecalho: true },
+                loadComponent: () =>
+                  import('./mensagens/cuidados-pagina').then((m) => m.CuidadosPagina),
+              },
+              // O nome de quem está na conversa não vai para o título: ele ficaria no histórico do navegador.
+              {
+                path: ':codigo',
+                title: 'Mensagens · Portal do Líder',
+                data: { semCabecalho: true },
+                loadComponent: () =>
+                  import('./mensagens/conversa-pagina').then((m) => m.ConversaPagina),
+              },
+            ],
           },
           // A página de cada categoria (/portal-lider/trilhas…). Fica por último: os endereços acima
           // valem antes (o painel não deixa uma categoria usar um deles).

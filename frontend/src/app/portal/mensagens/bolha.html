@@ -1,0 +1,192 @@
+<div
+  class="meio"
+  [class.arrastando]="puxada() > 0"
+  [style.transform]="puxada() ? 'translateX(' + puxada() + 'px)' : null"
+>
+  @if (puxada() > 8) {
+    <span class="seta" [class.pronta]="puxada() >= 48" aria-hidden="true">
+      <app-icone nome="responder" [tamanho]="20" />
+    </span>
+  }
+  <div class="corpo" #corpo (appSegurar)="abrirMenu($event, corpo)">
+    @if (m().apagada) {
+      <div class="balao apagada">
+        <p>{{ apagada() }}</p>
+      </div>
+    } @else if (coberta()) {
+      <div class="balao coberta">
+        <app-icone nome="olho-fechado" [tamanho]="20" [espessura]="1.8" />
+        <p>Esta mensagem pode ofender.</p>
+        <button type="button" (click)="mesa.mostrar(m())">Ver</button>
+      </div>
+    } @else {
+      @if (m().responde; as r) {
+        <button
+          type="button"
+          class="citada"
+          [class.solta]="soCarinhas() || m().tipo !== 'texto'"
+          (click)="mesa.irPara(r.seq)"
+        >
+          <b>{{ r.minha ? 'Você' : mesa.nome() }}</b>
+          <span>{{ r.apagada ? 'Mensagem apagada' : r.resumo }}</span>
+        </button>
+      }
+      @switch (m().tipo) {
+        @case ('trecho') {
+          @if (m().trecho; as t) {
+            <div class="balao cartao deitado" [class.junto]="m().texto">
+              <app-cartao-do-trecho [trecho]="t" />
+            </div>
+          }
+        }
+        @case ('combinado') {
+          @if (m().combinado; as c) {
+            <div class="balao cartao caixa">
+              <app-cartao-do-combinado [combinado]="c" />
+            </div>
+          }
+        }
+        @case ('como-foi') {
+          @if (m().comoFoi; as f) {
+            <div class="balao cartao caixa">
+              <app-cartao-do-como-foi
+                [como]="f"
+                [combinado]="m().combinado"
+                [minha]="m().minha"
+                [novo]="nova()"
+              />
+            </div>
+          }
+        }
+        @case ('olhares') {
+          @if (m().olhares; as o) {
+            <div class="balao cartao caixa">
+              <app-cartao-dos-olhares [olhares]="o" />
+            </div>
+          }
+        }
+      }
+      @if (m().texto && (m().tipo === 'texto' || m().tipo === 'trecho')) {
+        <div class="balao" [class.grande]="soCarinhas()" [class.depois]="m().tipo === 'trecho'">
+          <!-- O texto guarda os espaços: cada pedaço fica dentro do seu elemento. -->
+          <p class="texto">
+            @for (p of pedacos(); track $index) {
+              @if (p.rota) {
+                <a [routerLink]="p.rota">{{ p.texto }}</a>
+              } @else if (p.link) {
+                <a [href]="p.link" target="_blank" rel="noopener noreferrer nofollow">{{
+                  p.texto
+                }}</a>
+              } @else {
+                <span>{{ p.texto }}</span>
+              }
+            }
+            @if (longa()) {
+              <button type="button" class="mais" (click)="inteira.set(!inteira())">
+                {{ inteira() ? 'Ler menos' : 'Ler mais' }}
+              </button>
+            }
+            @if (m().editada) {
+              <span class="editada">editada</span>
+            }
+          </p>
+        </div>
+      }
+    }
+
+    @if (reacoes().length) {
+      <div class="reacoes">
+        @for (r of reacoes(); track r.reacao) {
+          <button
+            type="button"
+            [class.sua]="r.minha"
+            [attr.aria-label]="rotuloDaReacao(r)"
+            [disabled]="!mesa.podeEscrever()"
+            (click)="mesa.reagir(m(), r.reacao)"
+          >
+            {{ r.reacao }}
+            @if (r.duas) {
+              <span>2</span>
+            }
+          </button>
+        }
+      </div>
+    }
+  </div>
+
+  @if (comMenu()) {
+    <div class="ferramentas">
+      @if (mesa.podeEscrever()) {
+        <button
+          type="button"
+          class="so-largo"
+          tabindex="-1"
+          aria-label="Responder"
+          title="Responder"
+          (click)="mesa.responder(m())"
+        >
+          <app-icone nome="responder" [tamanho]="19" [espessura]="1.8" />
+        </button>
+      }
+      <button
+        #mais
+        type="button"
+        tabindex="-1"
+        data-mais
+        aria-label="Reagir e mais ações"
+        title="Reagir e mais ações"
+        aria-haspopup="menu"
+        (click)="abrirMenu(mais, corpo)"
+      >
+        <app-icone nome="reticencias" [tamanho]="20" />
+      </button>
+    </div>
+  }
+</div>
+
+@if (alerta(); as a) {
+  <p class="alerta">
+    <app-icone nome="info" [tamanho]="16" [espessura]="1.9" /><span>{{ a }}</span>
+  </p>
+}
+@if (estado() === 'falhou') {
+  <div class="nao-foi">
+    <p>
+      <app-icone nome="alerta" [tamanho]="16" />
+      <span>{{ (mesa.podeEscrever() && m().falha) || 'Não enviada.' }}</span>
+    </p>
+    <div>
+      @if (mesa.podeEscrever()) {
+        <button type="button" (click)="mensagens.tentarDeNovo(mesa.codigo(), m().chave)">
+          Tentar de novo
+        </button>
+      }
+      <button
+        type="button"
+        class="discreto"
+        (click)="mensagens.descartar(mesa.codigo(), m().chave)"
+      >
+        Descartar
+      </button>
+    </div>
+  </div>
+} @else if (ultima()) {
+  <p class="hora" aria-hidden="true">
+    {{ hora() }}
+    @switch (estado()) {
+      @case ('enviando') {
+        <span class="estado">{{
+          mensagens.semInternet() ? 'Esperando a internet' : 'Enviando'
+        }}</span>
+      }
+      @case ('enviada') {
+        <span class="estado">Enviada <app-icone nome="ok" [tamanho]="13" [espessura]="2.6" /></span>
+      }
+      @case ('lida') {
+        <span class="estado lida"
+          >Lida <app-icone nome="visto" [tamanho]="16" [espessura]="2.2"
+        /></span>
+      }
+    }
+  </p>
+}

@@ -11,6 +11,7 @@ import { Cabecalho } from '@/ui/cabecalho';
 import { Folha } from '@/ui/folha';
 import { Icone } from '@/ui/icones';
 import { LinhaDeTitulo } from '@/ui/linha-de-titulo';
+import { useOQueFlutua } from '@/ui/medidas';
 import { cor, esp, fonte, MARGEM } from '@/ui/tema';
 
 type Ordem = 'inclusao' | 'nome' | 'vistos' | 'novos';
@@ -27,7 +28,7 @@ const ORDENS: { id: Ordem; nome: string; comparar?: (a: Titulo, b: Titulo) => nu
  * lápis para tirar conteúdos, como nos apps de vídeo.
  */
 export default function MinhaLista() {
-  const margens = useSafeAreaInsets();
+  const fim = useSafeAreaInsets().bottom + esp.xl + useOQueFlutua();
   const { titulosDe, catalogo } = useCatalogo();
   const lista = useEstado((e) => e.dados.lista);
   const progresso = useEstado((e) => e.dados.progresso);
@@ -73,7 +74,7 @@ export default function MinhaLista() {
         }
       />
       {guardados.length ? (
-        <ScrollView contentContainerStyle={{ paddingBottom: margens.bottom + esp.xl, gap: esp.sm }}>
+        <ScrollView contentContainerStyle={{ paddingBottom: fim, gap: esp.sm }}>
           {uteis.length ? (
             <ScrollView
               horizontal

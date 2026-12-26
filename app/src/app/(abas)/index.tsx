@@ -12,15 +12,18 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useCatalogo, useContagemDeAvisos } from '@/api/consultas';
+import { useEsperandoOMentor } from '@/api/perguntas';
 import { useSessao } from '@/api/sessao';
 import { idsConcluidos, idsParaContinuar, useEstado } from '@/dominio/estado';
 import { destaqueDe, montarFileiras, type Fileira } from '@/dominio/fileiras';
+import { mentorDe } from '@/dominio/perguntas';
 import { useSubirAoTocarNaAba } from '@/ui/abas';
 import { BotaoDeIcone, Esqueleto, Falha, Toque } from '@/ui/base';
 import { Destaque, tamanhoDoDestaque } from '@/ui/destaque';
 import { EscolherCategoria, medirAncora, type Ancora } from '@/ui/escolher-categoria';
 import { FileiraDeCartazes } from '@/ui/fileira';
 import { Icone } from '@/ui/icones';
+import { BotaoDasMensagens } from '@/ui/mensagens/icone';
 import { Marca } from '@/ui/marca';
 import { useEspacoDaBarra, useMedidas, VAO } from '@/ui/medidas';
 import { cor, esp, fonte, MARGEM } from '@/ui/tema';
@@ -89,6 +92,8 @@ export default function Inicio() {
   }, [catalogo, pessoa, primeiroNome, progresso, lista, titulosDe]);
 
   const naoLidos = contagem?.naoLidos ?? 0;
+  const mentor = !!mentorDe(pessoa);
+  const esperando = useEsperandoOMentor(mentor).data?.esperando ?? 0;
 
   const cabeca = (
     <View style={{ paddingTop: alturaDaBarra + esp.xs, paddingBottom: ENTRE_AS_FILEIRAS }}>
@@ -149,6 +154,7 @@ export default function Inicio() {
             <Text style={estilos.titulo} accessibilityRole="header">
               Início
             </Text>
+            <BotaoDasMensagens />
             <View>
               <BotaoDeIcone
                 icone="sino"
@@ -172,6 +178,14 @@ export default function Inicio() {
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={[estilos.atalhos, { height: alturaDosAtalhos }]}
             >
+              {mentor ? (
+                <Atalho
+                  rotulo={esperando ? `Perguntas · ${esperando > 99 ? '99+' : esperando}` : 'Perguntas'}
+                  nomeInteiro={`Perguntas das aulas${esperando ? `, ${esperando} esperando a sua resposta` : ''}`}
+                  aceso={!!esperando}
+                  aoTocar={() => router.push('/mentor')}
+                />
+              ) : null}
               {categoriasDoMenu.map((c) => (
                 <Atalho
                   key={c.id}
@@ -196,17 +210,32 @@ export default function Inicio() {
 }
 
 /** Um atalho do topo (uma categoria, as Novidades): o retângulo de cantos suaves, translúcido sobre o degradê. */
-function Atalho({ rotulo, aoTocar, abre }: { rotulo: string; aoTocar: () => void; abre?: boolean }) {
+function Atalho({
+  rotulo,
+  aoTocar,
+  abre,
+  nomeInteiro,
+  aceso,
+}: {
+  rotulo: string;
+  aoTocar: () => void;
+  abre?: boolean;
+  nomeInteiro?: string;
+  /** Há algo esperando a pessoa (as perguntas do mentor). */
+  aceso?: boolean;
+}) {
   const { tablet } = useMedidas();
   return (
     <Toque
       accessibilityRole="button"
-      accessibilityLabel={rotulo}
+      accessibilityLabel={nomeInteiro ?? rotulo}
       hitSlop={{ top: 6, bottom: 6 }}
       onPress={aoTocar}
-      style={[estilos.atalho, tablet && estilos.atalhoGrande]}
+      style={[estilos.atalho, tablet && estilos.atalhoGrande, aceso && estilos.atalhoAceso]}
     >
-      <Text style={[estilos.nomeDoAtalho, tablet && { fontSize: 16 }]}>{rotulo}</Text>
+      <Text style={[estilos.nomeDoAtalho, tablet && { fontSize: 16 }, aceso && { color: cor.sobreDestaque }]}>
+        {rotulo}
+      </Text>
       {abre ? <Icone nome="baixo" tamanho={15} negrito /> : null}
     </Toque>
   );
@@ -265,6 +294,7 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
   },
+  atalhoAceso: { backgroundColor: cor.destaque, borderColor: cor.destaque },
   atalhoGrande: { height: 48, paddingHorizontal: esp.md },
   nomeDoAtalho: { fontFamily: fonte.textoForte, fontSize: 15, color: cor.texto },
   contador: {

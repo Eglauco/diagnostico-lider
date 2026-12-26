@@ -190,3 +190,113 @@ legend {
   background: var(--color-abeto);
   color: #fff;
 }
+
+/* As duas filas (da equipe e dos mentores) e a situação: do mesmo tamanho, uma embaixo da outra. */
+.de-quem {
+  display: flex;
+}
+.de-quem button {
+  flex: 1;
+  white-space: nowrap;
+}
+
+/* O e-mail das perguntas à equipe, no resumo. */
+.por-email {
+  margin-top: 16px;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-linha);
+}
+.por-email label {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  gap: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
+}
+.por-email input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  accent-color: var(--color-abeto);
+  cursor: pointer;
+}
+
+/* Quem perguntou, há quanto tempo espera e o que veio antes na conversa. */
+.autor-da-pergunta {
+  flex-wrap: wrap;
+  color: var(--color-abeto);
+  font-weight: 700;
+}
+.email-do-autor {
+  color: var(--color-abeto-2);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.espera {
+  color: var(--color-abeto);
+  font-weight: 600;
+}
+.escreveu {
+  color: var(--color-abeto-2);
+  font-weight: 500;
+}
+.antes {
+  margin-top: 8px;
+  font-size: 14.5px;
+}
+.antes summary {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  color: var(--color-abeto);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--color-linha);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.antes summary:focus-visible {
+  outline: 2px solid var(--color-abeto);
+  outline-offset: 2px;
+}
+.antes-pergunta,
+.antes-resposta {
+  padding-left: 12px;
+  border-left: 2px solid var(--color-linha);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.antes-pergunta {
+  padding-top: 2px;
+  font-weight: 600;
+}
+.antes-resposta {
+  padding-bottom: 8px;
+  color: var(--color-abeto-2);
+}
+
+/* "Passar para o mentor", embaixo da resposta. */
+.passar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--color-linha);
+}
+.passar .ajuda,
+.passar .erro-campo {
+  flex-basis: 100%;
+}
+.passar .botao-pequeno {
+  height: auto;
+  min-height: 48px;
+  padding-block: 8px;
+  text-align: left;
+}

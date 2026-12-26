@@ -1,0 +1,231 @@
+:host {
+  position: relative;
+  display: block;
+  flex: 1;
+  min-height: 0;
+  container: fio / inline-size;
+}
+.caixa {
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overflow-anchor: none;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+  outline: none;
+}
+.conteudo {
+  position: relative;
+  z-index: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 100%;
+  padding: 0 24px 14px;
+}
+.comeco {
+  display: grid;
+  flex: none;
+  justify-items: center;
+  gap: 8px;
+  padding: 24px 0 6px;
+  color: rgba(255, 255, 255, 0.62);
+  font-size: 14px;
+  line-height: 1.45;
+  text-align: center;
+}
+.comeco p {
+  margin: 0;
+}
+.calma {
+  margin-top: 6px;
+  color: rgba(255, 255, 255, 0.82);
+}
+.cuidado {
+  max-width: 21em;
+  margin-top: -4px;
+  padding: 8px 12px 13px;
+  border-radius: 14px;
+  color: inherit;
+  text-decoration: none;
+  text-wrap: balance;
+}
+.cuidado span {
+  display: block;
+  color: #7fe3a7;
+  font-weight: 600;
+}
+.cuidado:hover span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.cuidado app-icone {
+  display: inline-block;
+  margin-right: 3px;
+  vertical-align: -3px;
+}
+.sobre {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 36px;
+  padding: 7px 16px;
+  border-radius: 18px;
+  background: rgba(47, 203, 107, 0.12);
+  color: #8fe9b2;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+}
+.sobre app-icone {
+  flex: none;
+}
+a.sobre:hover {
+  background: rgba(47, 203, 107, 0.2);
+}
+.sobre span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+section {
+  position: relative;
+}
+/* Um cartão e o que vem junto dele ficam mais afastados do que duas falas seguidas. */
+app-bolha.cartao:not(.primeira),
+app-bolha.cartao + app-bolha:not(.primeira) {
+  margin-top: 8px;
+}
+.dia {
+  position: sticky;
+  top: 8px;
+  z-index: 2;
+  display: flex;
+  justify-content: center;
+  margin: 14px 0 10px;
+  pointer-events: none;
+}
+.dia span {
+  padding: 5px 13px;
+  border-radius: 999px;
+  background: #1b1c1f;
+  color: rgba(255, 255, 255, 0.66);
+  font: 600 12.5px/1.4 var(--pl-fonte);
+  transition: opacity 240ms;
+}
+.some span {
+  opacity: 0;
+}
+.marco {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 20px 0 8px;
+  color: #7fe3a7;
+  font: 600 13px/1.4 var(--pl-fonte);
+}
+.marco::before,
+.marco::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: rgba(47, 203, 107, 0.4);
+}
+
+.escrevendo {
+  display: flex;
+  align-self: flex-start;
+  gap: 5px;
+  margin-top: 14px;
+  padding: 15px 16px;
+  border-radius: 18px 18px 18px 6px;
+  background: #24262a;
+}
+.escrevendo i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.descer {
+  position: absolute;
+  bottom: 14px;
+  right: 20px;
+  z-index: 3;
+  display: grid;
+  grid-auto-flow: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  background: #26282c;
+  color: #fff;
+  font: 600 14.5px/1 var(--pl-fonte);
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+.descer:hover {
+  background: #303338;
+}
+.descer.com-numero {
+  right: auto;
+  left: 50%;
+  width: auto;
+  padding: 0 14px 0 20px;
+  border-color: transparent;
+  background: var(--pl-destaque);
+  color: var(--pl-sobre-destaque);
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .chega {
+    animation: chegar 220ms cubic-bezier(0.25, 0.8, 0.25, 1) both;
+  }
+  .escrevendo i {
+    animation: pular 1.2s ease-in-out infinite;
+  }
+  .escrevendo i:nth-child(2) {
+    animation-delay: 160ms;
+  }
+  .escrevendo i:nth-child(3) {
+    animation-delay: 320ms;
+  }
+}
+@keyframes chegar {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+@keyframes pular {
+  0%,
+  60%,
+  100% {
+    opacity: 0.4;
+    transform: none;
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+@media (max-width: 599px) {
+  .conteudo {
+    padding: 0 14px 10px;
+  }
+  .descer:not(.com-numero) {
+    right: 12px;
+  }
+}

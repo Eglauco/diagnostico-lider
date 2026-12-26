@@ -1,0 +1,67 @@
+import { NgTemplateOutlet } from '@angular/common';
+import { Component } from '@angular/core';
+import { RouterLink } from '@angular/router';
+
+import { BotaoDeCopiar } from '../compartilhado/botao-de-copiar';
+import { EmailDeContato } from '../compartilhado/email-de-contato';
+import { EMAIL_DE_CONTATO, PORTAL } from '../compartilhado/nomes';
+import { descreverPagina } from '../compartilhado/tags-da-pagina';
+import { MarcaDaLideranca } from '../inicio/marca-da-lideranca';
+import { RodapeDoInicio } from '../inicio/rodape/rodape';
+import { Ficha } from './ficha-de-dados';
+import { RESPONSAVEL, VERSOES } from './responsavel';
+import {
+  COOKIES,
+  DIREITOS,
+  FICA_DEPOIS_DA_CONTA,
+  FICHAS,
+  FORNECEDORES,
+  INDICE,
+  NAO_FAZEMOS,
+  QUEM_VE,
+  RESUMO,
+  SAI_COM_A_CONTA,
+} from './textos-da-privacidade';
+
+/**
+ * A política de privacidade, a mesma para o site e para o app (que abre este endereço). A App Store e o Google Play pedem que ela
+ * seja pública, sem PDF e sem login. Só entra aqui o que o código faz: cada frase pode ser cobrada depois.
+ */
+@Component({
+  selector: 'app-privacidade-pagina',
+  host: { class: 'pagina-aberta' },
+  imports: [
+    BotaoDeCopiar,
+    EmailDeContato,
+    Ficha,
+    MarcaDaLideranca,
+    NgTemplateOutlet,
+    RodapeDoInicio,
+    RouterLink,
+  ],
+  templateUrl: './privacidade-pagina.html',
+  styleUrl: './privacidade-pagina.css',
+})
+export class PrivacidadePagina {
+  protected readonly responsavel = RESPONSAVEL;
+  protected readonly versoes = VERSOES;
+  protected readonly portal = PORTAL;
+  protected readonly email = EMAIL_DE_CONTATO;
+  protected readonly resumo = RESUMO;
+  protected readonly partes = INDICE;
+  protected readonly fichas = FICHAS;
+  protected readonly quemVe = QUEM_VE;
+  protected readonly naoFazemos = NAO_FAZEMOS;
+  protected readonly fornecedores = FORNECEDORES;
+  protected readonly direitos = DIREITOS;
+  protected readonly sai = SAI_COM_A_CONTA;
+  protected readonly fica = FICA_DEPOIS_DA_CONTA;
+  protected readonly cookies = COOKIES;
+
+  constructor() {
+    descreverPagina(
+      'Política de Privacidade',
+      'Quais dados o site e o aplicativo usam, para quê, por quanto tempo e quem recebe. E como ver, corrigir e apagar os seus.',
+    );
+  }
+}

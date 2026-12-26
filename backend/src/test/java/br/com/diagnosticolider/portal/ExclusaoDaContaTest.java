@@ -72,7 +72,7 @@ class ExclusaoDaContaTest {
 		PasswordEncoder senhas = mock(PasswordEncoder.class);
 		DiagnosticoRepository diagnosticos = mock(DiagnosticoRepository.class);
 		portal = new PortalService(contas, codigos, mock(AcessoPortalRepository.class), mock(EstadoPortalRepository.class),
-				diagnosticos, usuarios, new ProtecaoPortal(relogio), new ProtecaoLogin(relogio), senhas, correio, templates,
+				diagnosticos, usuarios, new ProtecaoPortal(relogio), new ProtecaoLogin(relogio), mock(MentoresDoPortal.class), senhas, correio, templates,
 				relogio, new AppProperties("https://exemplo.com", null, null, null, null));
 		exclusao = new ExclusaoDaConta(portal, perfil, List.of(acerto), correio, templates);
 		when(acerto.preparar(42L)).thenReturn(depois);
@@ -116,8 +116,9 @@ class ExclusaoDaContaTest {
 
 		exclusao.excluir(EMAIL, "123 456", "10.0.0.1", true);
 
-		// Os números dos colegas: anotados antes de a conta sair e recontados depois.
+		// A conta travada primeiro (uma mensagem que chega agora espera); os números dos colegas, anotados antes de ela sair e recontados depois.
 		var ordem = inOrder(acerto, contas, depois);
+		ordem.verify(contas).travarParaExcluir(42L);
 		ordem.verify(acerto).preparar(42L);
 		ordem.verify(contas).delete(conta);
 		ordem.verify(contas).flush();

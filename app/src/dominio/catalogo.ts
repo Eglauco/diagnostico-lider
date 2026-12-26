@@ -15,6 +15,17 @@ export interface Video {
   hash?: string | null;
 }
 
+/** Um clipe: o vídeo curto em pé da tela Clipes (só o app tem; o site não mostra). */
+export interface Clipe {
+  id: string;
+  video: Video;
+  segundos: number;
+  /** Vazia: a tela mostra o resumo do conteúdo. */
+  frase: string;
+  /** A imagem do vídeo, em pé ("arquivo:clipe-…", nos endereços de imagens). Sem ela, a capa do conteúdo. */
+  miniatura?: string | null;
+}
+
 /** Um material de apoio da aula (PDF, Word, Excel ou PowerPoint). */
 export interface Material {
   nome: string;
@@ -102,6 +113,7 @@ export interface Titulo {
   estreia?: string | null;
   /** Quando entrou no portal (ISO 8601). */
   publicadoEm?: string | null;
+  clipes?: Clipe[];
 }
 
 /** Uma coleção em destaque: a faixa com fundo próprio, nome desenhado, descrição e os títulos. */
@@ -203,6 +215,25 @@ export function iniciais(nome: string): string {
   if (!partes.length) return '';
   const ultima = partes.length > 1 ? partes[partes.length - 1][0] : '';
   return (partes[0][0] + ultima).toLocaleUpperCase('pt-BR');
+}
+
+/** Os conteúdos do mentor: os mais vistos antes; os em breve, no fim. */
+export function conteudosDoMentor(m: Mentor, titulos: Titulo[]): Titulo[] {
+  const dele = titulos.filter((t) => t.mentores.includes(m.nome));
+  return [
+    ...dele.filter(disponivel).sort((a, b) => b.popularidade - a.popularidade),
+    ...dele.filter((t) => !disponivel(t)),
+  ];
+}
+
+/** Os mentores pelo nome ou pela especialidade (sem acento nem caixa), na ordem do painel. */
+export function buscarMentores(termo: string, mentores: Mentor[]): Mentor[] {
+  const partes = palavrasDe(termo);
+  if (!partes.length) return [];
+  return mentores.filter((m) => {
+    const texto = normalizar(`${m.nome} ${m.especialidade ?? ''}`);
+    return partes.every((p) => texto.includes(p));
+  });
 }
 
 /**
@@ -326,6 +357,12 @@ export const moduloDa = (t: Titulo, aula: Aula): Modulo | null =>
 /** "M1:A3" nos conteúdos com mais de uma aula (o de um vídeo só não mostra rótulo). */
 export function rotuloDaAula(t: Titulo, aula: Aula): string {
   return umVideoSo(t) ? '' : `M${moduloDa(t, aula)?.numero ?? 1}:A${aula.numero}`;
+}
+
+/** "módulo 2, aula 1" nos conteúdos com mais de um módulo; nos outros, "aula 3" (sem quebrar a linha no meio). */
+export function qualAula(t: Titulo, aula: Aula): string {
+  const modulo = (t.modulos?.length ?? 0) > 1 ? moduloDa(t, aula) : null;
+  return `${modulo ? `módulo\u00a0${modulo.numero}, ` : ''}aula\u00a0${aula.numero}`;
 }
 
 /** A capa de cada aula: a miniatura do vídeo (copiada do Vimeo para a S3); sem ela, a capa do título. */

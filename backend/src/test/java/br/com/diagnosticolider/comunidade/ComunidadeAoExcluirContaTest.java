@@ -19,7 +19,9 @@ class ComunidadeAoExcluirContaTest {
 
 	private final ConsultasDasPerguntas perguntas = mock(ConsultasDasPerguntas.class);
 
-	private final ComunidadeAoExcluirConta acerto = new ComunidadeAoExcluirConta(comunidade, perguntas);
+	private final ConsultasDaModeracao moderacao = mock(ConsultasDaModeracao.class);
+
+	private final ComunidadeAoExcluirConta acerto = new ComunidadeAoExcluirConta(comunidade, perguntas, moderacao);
 
 	@Test
 	@DisplayName("Anota onde a conta participou e apaga os avisos dos colegas; a recontagem espera a conta sair")
@@ -27,12 +29,15 @@ class ComunidadeAoExcluirContaTest {
 		var participacao = new ConsultasDaComunidade.Participacao(Set.of(1L), Set.of(2L), Set.of(3L));
 		when(comunidade.participacaoDe(42L)).thenReturn(participacao);
 		when(perguntas.marcadasPor(42L)).thenReturn(Set.of(9L));
+		when(perguntas.respostasDasPerguntasDe(42L)).thenReturn(Set.of(5L));
 
 		Runnable depois = acerto.preparar(42L);
 
 		verify(comunidade).apagarAvisosDasConversasDe(42L);
+		verify(moderacao).apagarDaConta(42L);
 		verify(comunidade, never()).recontar(any());
 		verify(perguntas, never()).recontarVarias(any());
+		verify(perguntas, never()).apagarSemPergunta(any());
 
 		depois.run();
 
@@ -41,6 +46,7 @@ class ComunidadeAoExcluirContaTest {
 		ordem.verify(perguntas).marcadasPor(42L);
 		ordem.verify(comunidade).recontar(participacao);
 		ordem.verify(perguntas).recontarVarias(Set.of(9L));
+		ordem.verify(perguntas).apagarSemPergunta(Set.of(5L));
 	}
 
 }

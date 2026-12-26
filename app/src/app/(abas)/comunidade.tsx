@@ -15,14 +15,17 @@ import { DialogoDeBloqueio, type AlvoParaBloquear } from '@/ui/bloquear';
 import { FolhaDeDenuncia, recadoDaDenuncia, type AlvoParaDenunciar } from '@/ui/denunciar';
 import { Folha, type ItemDaFolha } from '@/ui/folha';
 import { Icone } from '@/ui/icones';
-import { abrirPerfil, CartaoDoPost, RecadoDeDenuncia } from '@/ui/post';
-import { useEspacoDaBarra } from '@/ui/medidas';
+import { useAbrirPerfil } from '@/ui/abrir-perfil';
+import { mandarParaQuemEscreveu } from '@/ui/mensagens/entradas';
+import { BotaoDasMensagens, useMensagensNoAr } from '@/ui/mensagens/icone';
+import { CartaoDoPost, RecadoDeDenuncia } from '@/ui/post';
+import { useColuna, useEspacoDaBarra } from '@/ui/medidas';
 import { cor, esp, fonte, MARGEM, raio } from '@/ui/tema';
 
 type Item = { chave: string; post: PostResumo; marca: 'fixado' | 'emAlta' | null };
 
 /**
- * A aba Comunidade: uma só para todos os líderes do app. Antes de aceitar os combinados, as boas-vindas; depois, o
+ * A aba Comunidade: uma só para todos os líderes do app. Antes de aceitar as regras, as boas-vindas; depois, o
  * mural (mais novo primeiro, a Pergunta de segunda fixada no alto e as conversas em alta no meio), os filtros e o
  * Escrever.
  */
@@ -55,6 +58,7 @@ export default function Comunidade() {
 }
 
 function Barra({ inicio }: { inicio?: InicioDaComunidade }) {
+  const abrirPerfil = useAbrirPerfil();
   return (
     <View style={estilos.barra}>
       <Text style={estilos.tituloDaBarra} accessibilityRole="header">
@@ -67,12 +71,9 @@ function Barra({ inicio }: { inicio?: InicioDaComunidade }) {
             rotulo="Buscar na comunidade"
             aoTocar={() => router.push('/busca-na-comunidade')}
           />
+          <BotaoDasMensagens tamanho={24} />
           {inicio.voce ? (
-            <BotaoDeIcone
-              icone="perfil"
-              rotulo="Seu perfil na comunidade"
-              aoTocar={() => abrirPerfil(inicio.voce!.codigo)}
-            />
+            <BotaoDeIcone icone="perfil" rotulo="Seu perfil na comunidade" aoTocar={() => abrirPerfil(inicio.voce!)} />
           ) : null}
         </>
       ) : null}
@@ -80,7 +81,7 @@ function Barra({ inicio }: { inicio?: InicioDaComunidade }) {
   );
 }
 
-/** As boas-vindas: quem lê o quê e os combinados, com o aceite (antes dele, nada de escrever nem reagir). */
+/** As boas-vindas: quem lê o quê e as regras, com o aceite (antes dele, nada de escrever nem reagir). */
 function BoasVindas({ inicio }: { inicio: InicioDaComunidade }) {
   const espacoDaBarra = useEspacoDaBarra();
   const consultas = useQueryClient();
@@ -125,7 +126,7 @@ function BoasVindas({ inicio }: { inicio: InicioDaComunidade }) {
         </View>
         <View style={estilos.bloco}>
           <Texto variante="subtitulo" accessibilityRole="header">
-            Os combinados
+            As regras da comunidade
           </Texto>
           {c.regras.map((r) => (
             <View key={r} style={estilos.regra}>
@@ -133,7 +134,7 @@ function BoasVindas({ inicio }: { inicio: InicioDaComunidade }) {
               <Texto style={{ flex: 1 }}>{r}</Texto>
             </View>
           ))}
-          <Texto variante="legenda">O que não segue os combinados sai da comunidade depois da revisão.</Texto>
+          <Texto variante="legenda">O que não segue as regras sai da comunidade depois da revisão.</Texto>
         </View>
         {erro ? (
           <Text style={estilos.erro} role="alert">
@@ -153,6 +154,7 @@ function BoasVindas({ inicio }: { inicio: InicioDaComunidade }) {
 
 function MuralDaComunidade({ inicio }: { inicio: InicioDaComunidade }) {
   const espacoDaBarra = useEspacoDaBarra();
+  const coluna = useColuna();
   const lista = useRef<FlatList>(null);
   useSubirAoTocarNaAba('comunidade', lista);
   const [filtro, setFiltro] = useState<FiltroDoMural>(null);
@@ -167,6 +169,7 @@ function MuralDaComunidade({ inicio }: { inicio: InicioDaComunidade }) {
   const [graves, setGraves] = useState<Record<string, boolean>>({});
   const [erro, setErro] = useState<string | null>(null);
   const somenteLeitura = inicio.somenteLeitura;
+  const comMensagens = useMensagensNoAr();
 
   // A primeira página do mural sem filtro traz as conversas em alta: uma entra a cada três posts novos.
   const itens = useMemo<Item[]>(() => {
@@ -206,6 +209,7 @@ function MuralDaComunidade({ inicio }: { inicio: InicioDaComunidade }) {
         },
         ...(!menu.seu && menu.tipo !== 'ritual' && !somenteLeitura
           ? [
+              ...(comMensagens ? mandarParaQuemEscreveu(menu.autor, menu.id) : []),
               {
                 chave: 'denunciar',
                 rotulo: 'Denunciar o post',
@@ -237,7 +241,7 @@ function MuralDaComunidade({ inicio }: { inicio: InicioDaComunidade }) {
         data={itens}
         keyExtractor={(item) => item.chave}
         ref={lista}
-        contentContainerStyle={[estilos.mural, { paddingBottom: espacoDaBarra + 64 }]}
+        contentContainerStyle={[coluna, { paddingBottom: espacoDaBarra + 64 }]}
         ItemSeparatorComponent={() => <View style={{ height: esp.xs }} />}
         onEndReachedThreshold={0.6}
         onEndReached={() => {
@@ -349,7 +353,6 @@ const estilos = StyleSheet.create({
   tela: { flex: 1, backgroundColor: cor.fundo },
   barra: { flexDirection: 'row', alignItems: 'center', paddingLeft: MARGEM, paddingRight: esp.xxs, minHeight: 56 },
   tituloDaBarra: { flex: 1, fontFamily: fonte.titulo, fontSize: 22, color: cor.texto },
-  mural: { width: '100%', maxWidth: 720, alignSelf: 'center' },
   filtros: { gap: esp.xs, paddingHorizontal: MARGEM },
   boasVindas: {
     gap: esp.md,

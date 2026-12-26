@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useIsFocused, useLocalSearchParams, useNavigation } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   AppState,
@@ -10,6 +10,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,10 +19,14 @@ import { SITE } from '@/api/cliente';
 import { useCatalogo } from '@/api/consultas';
 import { aulasDe, moduloDa, rotuloDaAula, umVideoSo, type Aula, type Titulo } from '@/dominio/catalogo';
 import { passouCom, useEstado } from '@/dominio/estado';
+import { formatarTempo } from '@/dominio/formatos';
+import { sobreAAula } from '@/dominio/suporte';
 import * as uso from '@/dominio/uso';
 import { BarraDeProgresso, Botao, BotaoDeIcone, Falha, Texto, Toque } from '@/ui/base';
+import { useCompartilhando, useCompartilhar } from '@/ui/compartilhar';
 import { deitarTela, liberarGiro } from '@/ui/giro';
 import { Icone } from '@/ui/icones';
+import { pegarPonto } from '@/ui/ponto-do-video';
 import { cor, esp, fonte, raio } from '@/ui/tema';
 import { VideoDoVimeo, type ControleDoVideo, type EventoDoPlayer } from '@/ui/video-do-vimeo';
 
@@ -36,7 +41,8 @@ const nomeDaVelocidade = (v: number) => `${String(v).replace('.', ',')}x`;
 const PROXIMA_EM = 8;
 
 export default function Assistir() {
-  const { id, aula: pedida } = useLocalSearchParams<{ id: string; aula?: string }>();
+  // em: o ponto do vídeo, em segundos (o "aos 02:14" de uma pergunta).
+  const { id, aula: pedida, em } = useLocalSearchParams<{ id: string; aula?: string; em?: string }>();
   const { titulo, isPending, isError, error, refetch } = useCatalogo();
   const t = titulo(id);
   useTelaDeitada();
@@ -44,7 +50,7 @@ export default function Assistir() {
   if (!t) {
     return (
       <View style={[estilos.tela, { justifyContent: 'center' }]}>
-        <StatusBar hidden />
+        <SemBarraDoSistema />
         {isPending ? (
           <ActivityIndicator color={cor.texto} size="large" />
         ) : (
@@ -68,7 +74,8 @@ export default function Assistir() {
       </View>
     );
   }
-  return <Sala titulo={t} aulaInicial={inicial} />;
+  const ponto = em && inicial.id === pedida ? Math.max(0, Math.floor(Number(em) || 0)) : null;
+  return <Sala titulo={t} aulaInicial={inicial} ponto={ponto} />;
 }
 
 function sair() {
@@ -76,30 +83,34 @@ function sair() {
   else router.replace('/');
 }
 
-/** O player ocupa a tela deitada; ao sair, o celular volta a ficar em pé e o tablet, a girar livre. */
+/**
+ * O player ocupa a tela deitada; ao sair, ou com as perguntas da aula ou a folha de compartilhar abertas por cima, o
+ * celular volta a ficar em pé e o tablet, a girar livre.
+ */
 function useTelaDeitada() {
-  useEffect(() => {
-    deitarTela();
-    return liberarGiro;
-  }, []);
+  const comFolha = useCompartilhando((e) => e.aberta);
+  useFocusEffect(
+    useCallback(() => {
+      if (comFolha) return;
+      deitarTela();
+      return liberarGiro;
+    }, [comFolha]),
+  );
 }
 
-const formatarTempo = (segundos: number) => {
-  const s = Math.max(0, Math.floor(segundos));
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const ss = String(s % 60).padStart(2, '0');
-  return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
-};
+/** A hora e a bateria só somem com o player na frente: a conversa ou as perguntas abertas por cima dele as mostram. */
+function SemBarraDoSistema() {
+  return useIsFocused() ? <StatusBar hidden /> : null;
+}
 
 type Fim = { tipo: 'proxima'; aula: Aula; avaliacao: number | null } | { tipo: 'concluiu'; avaliacao: number | null };
 
 /**
  * A sala do player: o vídeo da aula, os controles por cima (como nos apps de vídeo: voltar, nome da aula, voltar e
- * avançar 10 segundos, play e pausa, a barra do tempo, as aulas e a próxima aula) e o fim da aula, com a próxima
- * começando sozinha. Guarda onde a pessoa parou a cada 15 segundos, ao pausar, ao trocar de aula e ao sair.
+ * avançar 10 segundos, play e pausa, a barra do tempo, compartilhar, as aulas e a próxima aula) e o fim da aula, com a
+ * próxima começando sozinha. Guarda onde a pessoa parou a cada 15 segundos, ao pausar, ao trocar de aula e ao sair.
  */
-function Sala({ titulo: t, aulaInicial }: { titulo: Titulo; aulaInicial: Aula }) {
+function Sala({ titulo: t, aulaInicial, ponto }: { titulo: Titulo; aulaInicial: Aula; ponto: number | null }) {
   const margens = useSafeAreaInsets();
   const salvarProgresso = useEstado((e) => e.salvarProgresso);
   const [aula, setAula] = useState(aulaInicial);
@@ -129,6 +140,7 @@ function Sala({ titulo: t, aulaInicial }: { titulo: Titulo; aulaInicial: Aula })
   const rotulo = umVideoSo(t) ? t.nome : `${rotuloDaAula(t, aula)} · ${aula.nome}`;
 
   const [inicio] = useState(() => {
+    if (ponto !== null) return ponto;
     const p = useEstado.getState().dados.progresso[t.id];
     return p && p.aula === aulaInicial.id ? p.segundos : 0;
   });
@@ -172,6 +184,57 @@ function Sala({ titulo: t, aulaInicial }: { titulo: Titulo; aulaInicial: Aula })
     return () => assinatura.remove();
   }, []);
 
+  /** As perguntas da aula, em pé, por cima do player: o vídeo pausa e espera. */
+  const navegacao = useNavigation();
+  const continuaAoVoltar = useRef(false);
+  function abrirPerguntas() {
+    continuaAoVoltar.current = tocandoRef.current;
+    video.current?.enviar({ tipo: 'pause' });
+    router.push({
+      pathname: '/perguntas/[id]',
+      params: { id: t.id, aula: aula.id, em: String(Math.floor(tempoRef.current)), doPlayer: '1' },
+    });
+  }
+
+  /** Um problema com o vídeo: o Suporte abre sabendo qual é a aula e em que minuto. */
+  function relatar() {
+    continuaAoVoltar.current = tocandoRef.current;
+    video.current?.enviar({ tipo: 'pause' });
+    router.push(sobreAAula(t.id, aula.id, tempoRef.current));
+  }
+  // Voltou das perguntas: vai ao ponto pedido (o "aos 02:14") e continua, se estava tocando.
+  const irParaRef = useRef(irPara);
+  useEffect(() => {
+    irParaRef.current = irPara;
+  });
+  useFocusEffect(
+    useCallback(() => {
+      const pedido = pegarPonto();
+      if (pedido !== null) irParaRef.current(pedido);
+      if (pedido !== null || continuaAoVoltar.current) video.current?.enviar({ tipo: 'play' });
+      continuaAoVoltar.current = false;
+      return () => {
+        // Outra tela entrou por cima (o "Ver" de um recado, uma notificação): o vídeo não segue tocando embaixo dela.
+        if (!tocandoRef.current) return;
+        continuaAoVoltar.current = true;
+        video.current?.enviar({ tipo: 'pause' });
+      };
+    }, []),
+  );
+
+  /** Compartilhar esta aula: o vídeo espera a folha fechar e continua, se a pessoa não saiu por ela. */
+  const compartilhar = useCompartilhar();
+  const comFolha = useCompartilhando((e) => e.aberta);
+  useEffect(() => {
+    if (comFolha) {
+      continuaAoVoltar.current = tocandoRef.current;
+      video.current?.enviar({ tipo: 'pause' });
+    } else if (continuaAoVoltar.current && !useCompartilhando.getState().saiu) {
+      continuaAoVoltar.current = false;
+      video.current?.enviar({ tipo: 'play' });
+    }
+  }, [comFolha]);
+
   // Os controles somem sozinhos com o vídeo tocando.
   useEffect(() => {
     if (!visiveis || !tocando || painelDeAulas || escolhendoVelocidade || fim) return;
@@ -203,7 +266,14 @@ function Sala({ titulo: t, aulaInicial }: { titulo: Titulo; aulaInicial: Aula })
         if (Math.abs(tempoRef.current - ultimoGuardado.current) >= GUARDAR_A_CADA) guardar();
         break;
       case 'tocando':
+        // A aula ainda carregava quando a folha (ou outra tela) entrou por cima: o vídeo espera, sem tocar embaixo dela.
+        if (useCompartilhando.getState().aberta || !navegacao.isFocused()) {
+          continuaAoVoltar.current = true;
+          video.current?.enviar({ tipo: 'pause' });
+          break;
+        }
         tocandoRef.current = true;
+        continuaAoVoltar.current = false;
         setTocando(true);
         setCarregando(false);
         setFalha(null);
@@ -281,6 +351,8 @@ function Sala({ titulo: t, aulaInicial }: { titulo: Titulo; aulaInicial: Aula })
     video.current?.enviar({ tipo: 'ir', segundos: destino });
   }
 
+  const cabeONome = useWindowDimensions().width >= 740;
+
   const alternar = () => {
     video.current?.enviar({ tipo: tocando ? 'pause' : 'play' });
     setVisiveis(true);
@@ -288,7 +360,7 @@ function Sala({ titulo: t, aulaInicial }: { titulo: Titulo; aulaInicial: Aula })
 
   return (
     <View style={estilos.tela}>
-      <StatusBar hidden />
+      <SemBarraDoSistema />
       {endereco ? (
         <VideoDoVimeo key={`${aula.id}-${tentativa}`} ref={video} endereco={endereco} aoEvento={aoEvento} />
       ) : null}
@@ -326,11 +398,25 @@ function Sala({ titulo: t, aulaInicial }: { titulo: Titulo; aulaInicial: Aula })
             pointerEvents="none"
           />
           <View style={[estilos.topo, { paddingTop: Math.max(margens.top, esp.xs) }]}>
-            <BotaoDeIcone icone="voltar" rotulo="Sair do player" aoTocar={sair} tamanho={26} />
+            {/* As duas pontas têm a mesma largura: o nome fica no meio. */}
+            <View style={cabeONome ? estilos.ponta : estilos.pontaEstreita}>
+              <BotaoDeIcone icone="voltar" rotulo="Sair do player" aoTocar={sair} tamanho={26} />
+            </View>
             <Text style={estilos.nomeDaAula} numberOfLines={1}>
               {rotulo}
             </Text>
-            <View style={{ width: 48 }} />
+            <View style={[cabeONome ? estilos.ponta : estilos.pontaEstreita, estilos.pontaDireita]}>
+              <BotaoDeIcone icone="denunciar" rotulo="Relatar um problema com o vídeo" aoTocar={relatar} tamanho={22} />
+              <Toque
+                accessibilityRole="button"
+                accessibilityLabel={umVideoSo(t) ? 'Compartilhar este conteúdo' : 'Compartilhar esta aula'}
+                onPress={() => compartilhar(t, aula, Math.floor(tempoRef.current))}
+                style={[estilos.botaoDeBaixo, !cabeONome && { paddingHorizontal: 13 }]}
+              >
+                <Icone nome="compartilhar" tamanho={22} />
+                {cabeONome ? <Text style={estilos.textoDeBaixo}>Compartilhar</Text> : null}
+              </Toque>
+            </View>
           </View>
 
           {!falha ? (
@@ -389,6 +475,15 @@ function Sala({ titulo: t, aulaInicial }: { titulo: Titulo; aulaInicial: Aula })
                     <Text style={estilos.textoDeBaixo}>Aulas</Text>
                   </Toque>
                 ) : null}
+                <Toque
+                  accessibilityRole="button"
+                  accessibilityHint="Pausa o vídeo e abre as perguntas desta aula"
+                  onPress={abrirPerguntas}
+                  style={estilos.botaoDeBaixo}
+                >
+                  <Icone nome="conversa" tamanho={22} />
+                  <Text style={estilos.textoDeBaixo}>Perguntas</Text>
+                </Toque>
                 {proxima ? (
                   <Toque accessibilityRole="button" onPress={() => trocar(proxima)} style={estilos.botaoDeBaixo}>
                     <Icone nome="avancar" tamanho={22} cheio />
@@ -402,7 +497,8 @@ function Sala({ titulo: t, aulaInicial }: { titulo: Titulo; aulaInicial: Aula })
       ) : null}
 
       {falha ? (
-        <View style={[estilos.centro, { gap: esp.md, padding: esp.xl }]}>
+        // Não segura o toque: o Sair do player, no alto, continua valendo.
+        <View style={[estilos.centro, { gap: esp.md, padding: esp.xl }]} pointerEvents="box-none">
           <Texto style={{ color: cor.texto, textAlign: 'center' }}>{falha}</Texto>
           <Botao
             rotulo="Tentar de novo"
@@ -414,6 +510,7 @@ function Sala({ titulo: t, aulaInicial }: { titulo: Titulo; aulaInicial: Aula })
               setTentativa((n) => n + 1);
             }}
           />
+          <Botao rotulo="Falar com o Suporte" icone="suporte" tipo="fantasma" aoTocar={relatar} />
         </View>
       ) : null}
 
@@ -422,6 +519,7 @@ function Sala({ titulo: t, aulaInicial }: { titulo: Titulo; aulaInicial: Aula })
           fim={fim}
           titulo={t}
           aoProxima={(a) => trocar(a)}
+          aoCompartilhar={() => compartilhar(t, fim.tipo === 'concluiu' ? undefined : aula)}
           aoRever={() => {
             acabou.current = false;
             setFim(null);
@@ -517,15 +615,19 @@ function FimDaAula({
   fim,
   titulo: t,
   aoProxima,
+  aoCompartilhar,
   aoRever,
 }: {
   fim: Fim;
   titulo: Titulo;
   aoProxima: (a: Aula) => void;
+  aoCompartilhar: () => void;
   aoRever: () => void;
 }) {
   const [faltam, setFaltam] = useState(PROXIMA_EM);
-  const contando = fim.tipo === 'proxima' && fim.avaliacao === null;
+  // Quem foi compartilhar a aula não volta com outra tocando: a contagem para.
+  const [compartilhou, setCompartilhou] = useState(false);
+  const contando = fim.tipo === 'proxima' && fim.avaliacao === null && !compartilhou;
   useEffect(() => {
     if (!contando) return;
     if (faltam <= 0) {
@@ -540,52 +642,65 @@ function FimDaAula({
     router.replace({ pathname: '/avaliacao/[id]/[modulo]', params: { id: t.id, modulo: String(modulo) } });
 
   return (
-    <View style={estilos.fim}>
-      <View style={estilos.cartaoDoFim}>
-        {fim.tipo === 'concluiu' ? (
-          <>
-            <Texto variante="mini" style={{ color: cor.destaque, textTransform: 'uppercase' }}>
-              Conteúdo concluído
-            </Texto>
-            <Texto variante="subtitulo">Você terminou “{t.nome}”</Texto>
-            <Texto>
-              {fim.avaliacao
-                ? 'Falta a avaliação do último módulo para o certificado.'
-                : 'O certificado sai quando todas as avaliações estão aprovadas.'}
-            </Texto>
-          </>
-        ) : (
-          <>
-            <Texto variante="mini" style={{ color: cor.destaque, textTransform: 'uppercase' }}>
-              {fim.avaliacao ? `Fim do módulo ${fim.avaliacao}` : 'Próxima aula'}
-            </Texto>
-            <Texto variante="subtitulo" numberOfLines={2}>
-              {fim.avaliacao ? 'Faça a avaliação do módulo' : `${rotuloDaAula(t, fim.aula)} · ${fim.aula.nome}`}
-            </Texto>
-          </>
-        )}
-        <View style={estilos.botoesDoFim}>
-          {fim.avaliacao ? (
-            <Botao rotulo="Fazer a avaliação" icone="avaliacoes" aoTocar={() => avaliar(fim.avaliacao!)} />
-          ) : null}
-          {fim.tipo === 'proxima' ? (
-            <Botao
-              rotulo={contando ? `Próxima aula em ${faltam}` : 'Próxima aula'}
-              icone="play"
-              tipo={fim.avaliacao ? 'secundario' : 'primario'}
-              aoTocar={() => aoProxima(fim.aula)}
-            />
+    <View style={StyleSheet.absoluteFill}>
+      {/* Num celular deitado com a letra grande, o cartão passa da altura da tela: aí ele rola. */}
+      <ScrollView style={estilos.fim} contentContainerStyle={estilos.dentroDoFim} bounces={false}>
+        <View style={estilos.cartaoDoFim}>
+          {fim.tipo === 'concluiu' ? (
+            <>
+              <Texto variante="mini" style={{ color: cor.destaque, textTransform: 'uppercase' }}>
+                Conteúdo concluído
+              </Texto>
+              <Texto variante="subtitulo">Você terminou “{t.nome}”</Texto>
+              <Texto>
+                {fim.avaliacao
+                  ? 'Falta a avaliação do último módulo para o certificado.'
+                  : 'O certificado sai quando todas as avaliações estão aprovadas.'}
+              </Texto>
+            </>
           ) : (
-            <Botao
-              rotulo="Ver os certificados"
-              icone="certificado"
-              tipo={fim.avaliacao ? 'secundario' : 'primario'}
-              aoTocar={() => router.replace('/certificados')}
-            />
+            <>
+              <Texto variante="mini" style={{ color: cor.destaque, textTransform: 'uppercase' }}>
+                {fim.avaliacao ? `Fim do módulo ${fim.avaliacao}` : 'Próxima aula'}
+              </Texto>
+              <Texto variante="subtitulo" numberOfLines={2}>
+                {fim.avaliacao ? 'Faça a avaliação do módulo' : `${rotuloDaAula(t, fim.aula)} · ${fim.aula.nome}`}
+              </Texto>
+            </>
           )}
-          <Botao rotulo="Ver de novo" icone="repetir" tipo="fantasma" aoTocar={aoRever} />
+          <View style={estilos.botoesDoFim}>
+            {fim.avaliacao ? (
+              <Botao rotulo="Fazer a avaliação" icone="avaliacoes" aoTocar={() => avaliar(fim.avaliacao!)} />
+            ) : null}
+            {fim.tipo === 'proxima' ? (
+              <Botao
+                rotulo={contando ? `Próxima aula em ${faltam}` : 'Próxima aula'}
+                icone="play"
+                tipo={fim.avaliacao ? 'secundario' : 'primario'}
+                aoTocar={() => aoProxima(fim.aula)}
+              />
+            ) : (
+              <Botao
+                rotulo="Ver os certificados"
+                icone="certificado"
+                tipo={fim.avaliacao ? 'secundario' : 'primario'}
+                aoTocar={() => router.replace('/certificados')}
+              />
+            )}
+            <Botao
+              // Quem terminou tudo recomenda o conteúdo, não só a última aula dele.
+              rotulo={fim.tipo === 'concluiu' ? 'Compartilhar este conteúdo' : 'Compartilhar esta aula'}
+              icone="compartilhar"
+              tipo="secundario"
+              aoTocar={() => {
+                setCompartilhou(true);
+                aoCompartilhar();
+              }}
+            />
+            <Botao rotulo="Ver de novo" icone="repetir" tipo="fantasma" aoTocar={aoRever} />
+          </View>
         </View>
-      </View>
+      </ScrollView>
       <BotaoDeIcone icone="voltar" rotulo="Sair do player" aoTocar={sair} style={estilos.voltarSolto} />
     </View>
   );
@@ -652,6 +767,9 @@ const estilos = StyleSheet.create({
   sombraDeCima: { position: 'absolute', top: 0, left: 0, right: 0, height: 110 },
   sombraDeBaixo: { position: 'absolute', bottom: 0, left: 0, right: 0, height: 150 },
   topo: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: esp.sm },
+  ponta: { width: 216, alignItems: 'flex-start' },
+  pontaEstreita: { width: 96, alignItems: 'flex-start' },
+  pontaDireita: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end' },
   nomeDaAula: { flex: 1, textAlign: 'center', fontFamily: fonte.textoForte, fontSize: 15, color: cor.texto },
   meio: {
     flex: 1,
@@ -678,8 +796,8 @@ const estilos = StyleSheet.create({
   },
   bolinhaGrande: { top: -10, width: 24, height: 24, marginLeft: -12, borderRadius: 12 },
   tempo: { fontFamily: fonte.textoMedio, fontSize: 13, color: cor.texto, minWidth: 52, textAlign: 'right' },
-  botoesDeBaixo: { flexDirection: 'row', justifyContent: 'center', gap: esp.xl },
-  botaoDeBaixo: { flexDirection: 'row', alignItems: 'center', gap: esp.xs, minHeight: 44, paddingHorizontal: esp.sm },
+  botoesDeBaixo: { flexDirection: 'row', justifyContent: 'center', gap: esp.md },
+  botaoDeBaixo: { flexDirection: 'row', alignItems: 'center', gap: esp.xs, minHeight: 48, paddingHorizontal: esp.sm },
   opcaoDeVelocidade: {
     minHeight: 44,
     minWidth: 60,
@@ -691,24 +809,21 @@ const estilos = StyleSheet.create({
   },
   velocidadeAtual: { backgroundColor: cor.texto, borderColor: cor.texto },
   textoDeBaixo: { fontFamily: fonte.textoForte, fontSize: 14, color: cor.texto },
-  fim: {
-    ...StyleSheet.absoluteFill,
-    backgroundColor: 'rgba(0,0,0,0.7)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: esp.lg,
-  },
+  fim: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)' },
+  dentroDoFim: { flexGrow: 1, alignItems: 'center', justifyContent: 'center', padding: esp.lg },
   cartaoDoFim: {
     width: '100%',
-    maxWidth: 520,
+    // Com a letra do aparelho, "Compartilhar este conteúdo" e "Ver de novo" cabem na mesma linha.
+    maxWidth: 560,
     gap: esp.sm,
-    padding: esp.lg,
+    paddingVertical: esp.lg,
+    paddingHorizontal: 20,
     borderRadius: raio.folha,
     backgroundColor: 'rgba(11, 26, 22, 0.96)',
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: cor.linha,
   },
-  botoesDoFim: { flexDirection: 'row', flexWrap: 'wrap', gap: esp.sm, marginTop: esp.xs },
+  botoesDoFim: { flexDirection: 'row', flexWrap: 'wrap', rowGap: esp.sm, columnGap: esp.xs, marginTop: esp.xs },
   veuDoPainel: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0,0,0,0.5)' },
   painel: {
     position: 'absolute',

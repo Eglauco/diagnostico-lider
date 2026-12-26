@@ -1,0 +1,109 @@
+<section class="escura" data-escuro aria-labelledby="titulo-das-cenas">
+  <p class="dito" #frase>
+    @for (p of dito; track $index) {
+      <span [style.--i]="$index">{{ p }}</span>&ngsp;
+    }
+  </p>
+
+  <article class="cena pao" #pao aria-labelledby="nome-do-sanduiche">
+    <div class="preso">
+      <h3 class="nome" id="nome-do-sanduiche">O feedback sanduíche</h3>
+      <div class="sanduiche">
+        <p class="fatia de-cima">
+          <img
+            [src]="fatias.cima"
+            width="1100"
+            height="549"
+            alt=""
+            loading="lazy"
+            decoding="async"
+          />
+          <span>“Adoro trabalhar com você!”</span>
+        </p>
+        <p class="recheio"><span>o relatório atrasou de novo</span></p>
+        <p class="fatia de-baixo">
+          <img
+            [src]="fatias.baixo"
+            width="1100"
+            height="483"
+            alt=""
+            loading="lazy"
+            decoding="async"
+          />
+          <span>“Mas você é ótimo, continue assim.”</span>
+        </p>
+      </div>
+      <p class="moral">A pessoa sai lembrando do pão e esquece o recheio.</p>
+    </div>
+  </article>
+
+  <article class="cena meta" #meta aria-labelledby="nome-da-meta">
+    <div class="preso">
+      <div class="numeros" aria-hidden="true">
+        @for (n of metas; track n) {
+          <b [style.--n]="$index">{{ n }}</b>
+        }
+      </div>
+      <div class="filme">
+        <img [src]="cesta()" width="1080" height="1440" alt="" loading="lazy" decoding="async" />
+        <canvas #telaDaCesta aria-hidden="true"></canvas>
+      </div>
+      <h3 class="nome" id="nome-da-meta">A meta elástica</h3>
+      <p class="fala">“Ficou puxado? Então fica 80.”</p>
+      <p class="moral">O time aprende que a meta é negociável.</p>
+    </div>
+  </article>
+
+  <article class="cena resgate" #resgate aria-labelledby="nome-do-resgate">
+    <div class="preso">
+      <picture>
+        <source media="(orientation: portrait)" [srcset]="noite.emPe" width="1080" height="1440" />
+        <img
+          [src]="noite.deitada"
+          width="1920"
+          height="1078"
+          alt=""
+          loading="lazy"
+          decoding="async"
+        />
+      </picture>
+      <video [appVideoDeFundo]="capa"></video>
+      <h3 class="nome" id="nome-do-resgate">O resgate</h3>
+      <div class="conversa">
+        <p class="hora">22:47</p>
+        <p class="balao">Chefe, deu problema no pedido.</p>
+        <p class="balao meu">Deixa comigo.</p>
+        <p class="balao">E a planilha?</p>
+        <p class="balao meu">Deixa que eu faço.</p>
+      </div>
+      <p class="moral">O time aprende que alguém sempre vai resolver por ele.</p>
+    </div>
+  </article>
+
+  <figure class="pesquisa" #pesquisa>
+    <blockquote>
+      @for (d of dados; track d.numero) {
+        <div class="predio" [class.aceso]="acesas()">
+          <span class="janelas" aria-hidden="true">
+            @for (j of janelas; track $index) {
+              <i [class.acesa]="j < d.numero" [style.--d]="j"></i>
+            }
+          </span>
+          <p>
+            <b class="numero">{{ d.numero }}%</b>&ngsp;<span>{{ d.texto }}</span>
+          </p>
+        </div>
+      }
+    </blockquote>
+    <figcaption>
+      Cada janela é uma pessoa em cem.
+      <a
+        class="fonte"
+        href="https://prwire.com.au/pr/128269/gartner-hr-survey-finds-47-of-managers-say-they-are-working-harder-than-one-year-ago"
+        target="_blank"
+        rel="noopener"
+        >Gartner, 2026, com 2.947 pessoas</a
+      >
+    </figcaption>
+  </figure>
+</section>

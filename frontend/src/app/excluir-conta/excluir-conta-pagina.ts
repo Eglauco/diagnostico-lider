@@ -28,6 +28,8 @@ const O_QUE_SAI = [
   'O progresso nos conteúdos, as avaliações e os certificados (o link de verificação deixa de valer).',
   'Os pontos do ranking, os créditos e os pedidos da Loja, inclusive os que estão em andamento.',
   'O perfil, as conversas e as respostas na comunidade.',
+  'As mensagens que você escreveu, que somem também para quem recebeu. O texto fica guardado por 30 dias, só para o caso de uma denúncia.',
+  'As conversas com o Suporte e as imagens que você mandou. Ficam só os números de cada atendimento, sem o seu nome.',
   'A foto, o nome, o WhatsApp e os aparelhos conectados.',
 ];
 

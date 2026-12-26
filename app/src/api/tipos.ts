@@ -5,7 +5,7 @@
 import type { Categoria, Colecao, FileiraPersonalizada, Mentor, TemaDoPortal, Titulo } from '@/dominio/catalogo';
 import type { AssuntoDoPush } from '@/dominio/push';
 
-export type Papel = 'LIDER' | 'EQUIPE';
+export type Papel = 'LIDER' | 'EQUIPE' | 'MENTOR';
 
 /** Quem está no app (o mesmo formato de /api/portal/sessao). */
 export interface Pessoa {
@@ -13,6 +13,8 @@ export interface Pessoa {
   email: string;
   inicial: string;
   papeis: Papel[];
+  /** O cadastro público de quem é mentor (o id da página dele); nulo para os outros. */
+  mentor?: { id: string; nome: string } | null;
   faixa: 'TRAVADA' | 'PLATO' | 'ASCENSAO' | null;
   faixaTitulo: string | null;
   dimensaoFraca: string | null;
@@ -201,8 +203,12 @@ export interface Membro {
   momento: Momento | null;
   /** A cor do círculo com a inicial (fixa por conta, calculada no servidor). */
   cor: string;
-  /** A foto de 128 px, relativa à API (pede o token); a de 480 troca o "128" do fim. */
+  /** A foto de 128 px, relativa à API (pede o token); a de 480 troca o "128" do fim. A do mentor é a do cadastro dele. */
   foto: string | null;
+  /** O ponto de foco da foto do mentor ("50% 20%"). */
+  foco?: string | null;
+  /** É mentor: o id da página dele (o selo "Mentor" ao lado do nome). */
+  mentor?: string | null;
 }
 
 /** Um líder que você bloqueou (a lista de desbloquear em Pessoas bloqueadas), desde quando. */
@@ -322,6 +328,163 @@ export interface RodaDoConteudo {
   conversas: number;
   semResposta: number;
 }
+
+// ------------------------------------------------------------------ perguntas das aulas
+
+/** Uma dúvida que o mentor respondeu numa aula (sem o nome de quem perguntou), na página dele. */
+export interface DuvidaRespondida {
+  id: string;
+  pergunta: string;
+  resposta: string;
+  respondidaEm: string;
+  /** Quantos líderes marcaram "Resolveu minha dúvida". */
+  resolveu: number;
+  /** O id do conteúdo e o da aula em que a pergunta está. */
+  conteudo: string;
+  conteudoNome: string;
+  aula: string;
+  aulaNome: string;
+}
+
+/** GET /api/portal/comunidade/mentores/{id}: o que a página do mentor tem além do catálogo. */
+export interface PaginaDoMentor {
+  /** O mentor entra na plataforma: dá para perguntar a ele. */
+  responde: boolean;
+  /** A página é de quem está vendo. */
+  suaPagina: boolean;
+  duvidas: DuvidaRespondida[];
+  /** O perfil dele na comunidade (nulo: sem acesso, bloqueado ou denunciado por você, ou escondido). */
+  perfil: PerfilDoLider | null;
+}
+
+/** Para quem é a pergunta: o mentor da aula (fica na aula, para todos) ou a equipe da plataforma (só você e ela veem). */
+export type DestinoDaPergunta = 'MENTOR' | 'EQUIPE';
+/** Quem vê o seu nome numa pergunta ao mentor. */
+export type QuemVeONome = 'NINGUEM' | 'MENTOR' | 'TODOS';
+
+/** Quem assina uma resposta: o mentor (com a foto) ou a equipe da plataforma. */
+export interface Assinatura {
+  tipo: 'MENTOR' | 'EQUIPE';
+  nome: string;
+  foto: string | null;
+  foco: string | null;
+  /** O id da página do mentor. */
+  mentor: string | null;
+}
+
+export interface RespostaDaAula {
+  id: string;
+  texto: string;
+  respondidaEm: string;
+  autor: Assinatura;
+  /** Quantos marcaram "Resolveu minha dúvida" (já conta com você, quando marquei). */
+  resolveu: number;
+  marquei: boolean;
+}
+
+/** Uma pergunta como a API manda. autor: quem perguntou, só quando a pessoa mostra o nome a todos. */
+export interface PerguntaAoMentor {
+  id: string;
+  texto: string;
+  criadoEm: string;
+  /** O ponto do vídeo onde a dúvida surgiu, em segundos. */
+  noVideo: number | null;
+  euTambem: number;
+  marquei: boolean;
+  sua: boolean;
+  resposta: RespostaDaAula | null;
+  para: DestinoDaPergunta;
+  /** Só você e quem responde veem (as perguntas à equipe). */
+  particular: boolean;
+  /** O mentor passou para a equipe (ou a equipe, para o mentor). */
+  passada: boolean;
+  /** A sua escolha (nula nas perguntas dos colegas). */
+  quemVeONome: QuemVeONome | null;
+  autor: Membro | null;
+  /** O "Perguntar de novo", em ordem. */
+  continuacoes: PerguntaAoMentor[];
+}
+
+/** GET /api/portal/comunidade/perguntas: as de uma aula. */
+export interface PerguntasDaAula {
+  perguntas: PerguntaAoMentor[];
+  /** Um mentor deste conteúdo entra na plataforma (sem isso, a equipe responde por ele). */
+  mentorResponde: boolean;
+  /** Você ensina este conteúdo: as perguntas chegam na sua tela. */
+  suaAula: boolean;
+}
+
+/** Uma pergunta sua, com a aula em que você a fez (nula nas feitas à equipe fora de uma aula, antes do Suporte). */
+export interface MinhaPergunta extends PerguntaAoMentor {
+  conteudo: string | null;
+  aula: string | null;
+  conteudoNome: string | null;
+  aulaNome: string | null;
+}
+
+/** Uma pergunta ao mentor da aula. Falar com a equipe é no Suporte. */
+export interface NovaPergunta {
+  conteudo: string;
+  aula: string;
+  texto: string;
+  noVideo: number | null;
+  quemVeONome: QuemVeONome;
+}
+
+/** abertas: as sem resposta; respondidas: as dos últimos 90 dias. */
+export type SituacaoDaFila = 'abertas' | 'respondidas';
+
+export interface AulaDaFila {
+  conteudo: string;
+  conteudoNome: string;
+  /** A posição da aula no conteúdo (0: ela saiu do conteúdo). */
+  numero: number;
+  nome: string;
+  id: string;
+}
+
+export interface PerguntaNaFila {
+  id: string;
+  texto: string;
+  criadoEm: string;
+  noVideo: number | null;
+  euTambem: number;
+  /** Desde quando espera quem responde hoje. */
+  chegouEm: string;
+  /** Quem passou a pergunta adiante (nulo: ninguém). */
+  passadaPor: string | null;
+  /** Quem perguntou, só quando o mentor pode saber. */
+  autor: { nome: string; email: string | null; codigo: string } | null;
+  /** O que já foi perguntado e respondido na mesma conversa. */
+  antes: { pergunta: string; criadoEm: string; resposta: string | null; autor: Assinatura | null }[];
+}
+
+/** As perguntas de uma aula na tela do mentor: sem resposta, ou as que uma resposta cobriu. */
+export interface ItemDaFila {
+  aula: AulaDaFila | null;
+  perguntas: PerguntaNaFila[];
+  resposta: {
+    id: string;
+    texto: string;
+    respondidaEm: string;
+    editadaEm: string | null;
+    autor: Assinatura;
+    resolveu: number;
+    podeCorrigir: boolean;
+  } | null;
+  daEquipe: boolean;
+  particular: boolean;
+}
+
+/** GET /api/portal/mentor/perguntas. */
+export interface FilaDoMentor {
+  itens: ItemDaFila[];
+  conteudos: { id: string; nome: string; esperando: number }[];
+  /** Todas as sem resposta dos conteúdos dele (sem o filtro). */
+  esperando: number;
+}
+
+export type AvisoPorEmail = 'NA_HORA' | 'UMA_VEZ_POR_DIA' | 'DESLIGADO';
 
 // ------------------------------------------------------------------ certificados, perfil, jornada
 
@@ -487,7 +650,7 @@ export interface MovimentoDosCreditos {
 
 /** GET /api/portal/loja. trocas: a chave dos pedidos (ligadas, ou o motivo de estarem desligadas). */
 export interface Loja {
-  trocas: { ligadas: boolean; motivo: 'geral' | 'equipe' | null };
+  trocas: { ligadas: boolean; motivo: 'geral' | 'equipe' | 'mentor' | null };
   /** Já sem o que está reservado em pedidos. */
   saldo: number;
   reservado: number;

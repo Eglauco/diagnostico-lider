@@ -1,6 +1,7 @@
 package br.com.diagnosticolider.acesso;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
 import java.util.Arrays;
 import java.util.List;
 
@@ -95,7 +96,7 @@ class SegurancaConfig {
 	};
 
 	@Bean
-	SecurityFilterChain seguranca(HttpSecurity http, UsuarioRepository usuarios,
+	SecurityFilterChain seguranca(HttpSecurity http, UsuarioRepository usuarios, Clock clock,
 			SecurityContextRepository contextos, @Value("${app.cors-origens:}") String origens) throws Exception {
 		http.authorizeHttpRequests(regras -> regras.requestMatchers("/api/admin/**")
 			.authenticated()
@@ -112,7 +113,7 @@ class SegurancaConfig {
 			// Cache-Control fica com cada resposta: os arquivos do site continuam em cache e a API
 			// do painel sai com no-store (SessaoValidaFilter).
 			.headers(cabecalhos -> cabecalhos.cacheControl(cache -> cache.disable()))
-			.addFilterAfter(new SessaoValidaFilter(usuarios), SecurityContextHolderFilter.class);
+			.addFilterAfter(new SessaoValidaFilter(usuarios, clock), SecurityContextHolderFilter.class);
 		return http.build();
 	}
 
