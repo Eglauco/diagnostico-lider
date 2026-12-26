@@ -5,6 +5,7 @@
   overflow: hidden;
   border-radius: 10px;
   background: #26282c;
+  container-type: inline-size;
 }
 :host(.retrato) {
   aspect-ratio: 2 / 3;
@@ -27,6 +28,12 @@
   left: 12px;
   color: #fff;
   filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6));
+}
+/* Numa capa deitada pequena (o carrossel dos mentores, a lista "Depois"), o nome e o selo chegariam nele. */
+@container (width < 156px) {
+  :host(:not(.retrato)) .pl-capa-marca {
+    display: none;
+  }
 }
 
 .pl-capa-nome {

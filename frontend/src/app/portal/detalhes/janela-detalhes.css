@@ -75,6 +75,16 @@
   right: 48px;
   bottom: 40px;
   left: 48px;
+  isolation: isolate;
+}
+/* O escuro que acompanha o selo e o nome, na altura em que eles estiverem: assim se leem em qualquer foto. */
+.pl-heroi-texto::before {
+  position: absolute;
+  inset: -44px -48px -40px;
+  z-index: -1;
+  background: linear-gradient(to bottom, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.42) 44px, rgba(0, 0, 0, 0.42) 76px, rgba(0, 0, 0, 0.16));
+  mask-image: linear-gradient(to right, #000 240px, transparent);
+  content: '';
 }
 .pl-heroi-marca {
   margin-bottom: 8px;
@@ -179,13 +189,18 @@
     border-radius: 0;
   }
   /* Mais alto que o vídeo (que cobre a área toda): o selo, o nome, o andamento e os botões cabem sem cortar. */
+  /* O mínimo é o das telas de 320 px, em que os botões passam para duas linhas. */
   .pl-heroi {
     aspect-ratio: 4 / 3;
+    min-height: 296px;
   }
   .pl-heroi-texto {
     right: 18px;
     bottom: 18px;
     left: 18px;
+  }
+  .pl-heroi-texto::before {
+    inset: -44px -18px -18px;
   }
   .pl-heroi-botoes {
     flex-wrap: wrap;

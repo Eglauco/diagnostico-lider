@@ -73,7 +73,7 @@ nav a:hover {
   margin: calc(48px + 1.1em) 0 0 -0.065em;
   padding-bottom: calc(0.1em + env(safe-area-inset-bottom));
   font-family: var(--font-sans);
-  font-size: calc((100vw - 2 * var(--margem)) / 4.25);
+  font-size: calc((100vw - 2 * var(--margem)) / 4.31);
   font-weight: 500;
   letter-spacing: -0.02em;
   line-height: 1;
@@ -83,6 +83,10 @@ nav a:hover {
 .banco {
   position: relative;
   justify-self: start;
+}
+/* A perna do A entra mais que o L: em duas linhas, este recuo alinha as duas. */
+.banco + * {
+  margin-left: 0.035em;
 }
 .urso {
   position: absolute;
@@ -127,6 +131,9 @@ nav a:hover {
     grid-column: 1 / -1;
     display: block;
     margin-top: calc(40px + 0.94em);
-    font-size: calc((100vw - 2 * var(--margem)) / 7.41);
+    font-size: calc((100vw - 2 * var(--margem)) / 7.46);
+  }
+  .banco + * {
+    margin-left: 0;
   }
 }
