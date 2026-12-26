@@ -59,7 +59,8 @@ frontend/  Angular
   portal/        Portal do Líder: /portal-lider, trilhas e palestras no formato de streaming; em conta/,
                  entrar, criar o acesso e trocar a senha
 app/       Liderança Adulta: o Portal do Líder em app para Android e iOS (ver app/README.md)
-scripts/   site/ monta o pacote da página inicial e da política para a hospedagem; os outros criam dados de teste
+scripts/   site/ monta o pacote da página inicial e da política para a hospedagem; marca/ tem o desenho da logomarca e gera tudo
+           o que sai dele; os outros criam dados de teste
 Dockerfile Build único para o Railway
 ```
 
@@ -132,6 +133,39 @@ Trocou ou perdeu a chave, as conversas já gravadas não abrem mais.
 
 Links de exemplo: `/diagnostico` (link geral) e `/c/demo` (vinculado à "Empresa Demonstração").
 
+## A logomarca
+
+O L sobre o A forma a cadeira de quem lidera: o L é o encosto e o assento; o A, de Adulta, é o que sustenta, e leva a luz. Vale desde
+26/12/2026 no site, no portal, no painel, nos e-mails, nos PDFs, no app e nas lojas.
+
+O desenho existe uma vez só, em `scripts/marca/desenho.mjs`, com as medidas no comentário do alto. O gerador refaz tudo o que sai dele
+(precisa do Chrome instalado), e os arquivos gerados vão para o Git, porque o build não o roda:
+
+```powershell
+node scripts/marca/gerar.mjs
+```
+
+| O que sai | Quem usa |
+|---|---|
+| `frontend/src/app/compartilhado/desenho-da-marca.ts` | O site, o portal e o painel, por `app-marca-da-lideranca` e `app-icone-da-marca` (`marca-da-lideranca.ts`) |
+| `frontend/public/favicon.svg` e `frontend/public/icones/` | A aba do navegador, a tela inicial do celular e o Google |
+| `backend/src/main/resources/templates/marca/desenho.html` | Os PDFs e a imagem da prévia do link |
+| `backend/src/main/resources/marca/` e, igual, `frontend/public/marca/` | O alto dos e-mails (`templates/marca/no-email.html`): a imagem vai embutida (`LogoEmbutida`), porque o Gmail não mostra SVG |
+| `app/src/ui/desenho-da-marca.ts` e `app/assets/marca/` | A marca nas telas do app, os ícones das lojas, a abertura e o ícone do aviso |
+
+- **A marca assina solta; um produto dela leva o ícone.** Solta: o símbolo com "Liderança Adulta" em duas linhas. O ícone: o quadrado de
+  cantos redondos com o símbolo dentro, ao lado de "Diagnóstico do Líder". Nos conteúdos originais, só o símbolo.
+- **As cores:** no claro, abeto `#0F2B26` com o A em cobre `#C37022`; no escuro, névoa `#EDF2EF` com o A em luz `#F2A65A`. Sobre uma foto e
+  no que tem as cores de uma empresa cliente, uma cor só.
+- **Os cortes:** abaixo de 40 px de altura o traço engrossa, e dentro de um ícone pequeno engrossa mais (`corteEm()`). O símbolo sozinho sai
+  em 16, 24 ou 32 px, ou de 40 para cima; o ícone, em múltiplos de 16; o conjunto com o nome, a partir de 40. É a grade de pixels.
+- **O nome** são contornos da Instrument Sans 500: não troque por texto. As letras redondas passam meio ponto da linha de base, e um arquivo
+  solto precisa dessa folga embaixo (`arquivoDaAssinatura()`).
+- **Mudou o desenho?** Além do gerador: some 1 a `PreviaLinkService.DESENHO` (o WhatsApp guarda a prévia antiga), publique também o site e
+  gere um app novo. O ícone da ficha do Google Play é enviado à mão, no console.
+
+A logo de cada empresa cliente é outra coisa: "Logomarca da empresa", mais abaixo.
+
 ## API pública
 
 | Método | Caminho                                              | O que faz                                   |
@@ -196,12 +230,26 @@ por uns 5 minutos para a rede de quem pediu (o cPanel e o e-mail continuam abrin
 nome inteiro de um navegador e poucos pedidos. As prévias do WhatsApp, do LinkedIn e do iMessage e a busca do Google passam (conferido
 pelo nome de cada um, em 26/12/2026).
 
-**A conta da hospedagem tem outro domínio principal,** porque o painel de revenda não troca o domínio de uma conta. O
-`liderancaadulta.com.br` é um domínio estacionado nela: um segundo nome da mesma pasta. Por isso o `.htaccess` responde 410 a quem
-chega por qualquer outro nome.
+**A conta da hospedagem é só da Liderança Adulta,** com o `liderancaadulta.com.br` como domínio principal, desde 26/12/2026. O
+`.htaccess` responde 410 a quem chega por qualquer outro nome, como o IP do servidor.
 
-**Se a hospedagem cair,** o Railway tem uma cópia das duas páginas: aponte o `@` do DNS de volta para ele (o domínio continua cadastrado
-lá), e elas abrem dele (`site/EnderecosPublicos`, com `SITE_URL_PUBLICO`). A cópia é a da última publicação do sistema.
+**Se a hospedagem cair,** o Railway tem uma cópia das duas páginas (`site/EnderecosPublicos`, com `SITE_URL_PUBLICO`), a da última
+publicação do sistema. No Cloudflare, troque o `@` por um CNAME para o destino que o Railway mostra no domínio (ele continua cadastrado
+lá), com a nuvem cinza e a validade de 1 minuto. O `www` acompanha. Os e-mails não passam por ali.
+
+**Se um dia a conta tiver de ser criada de novo,** o site quase não sai do ar (em 26/12/2026 foram uns 30 segundos), mas o que escreverem
+para a `contato@` é recusado até a caixa existir outra vez:
+
+1. leve o site para o Railway, como acima, e espere 5 minutos, que é a validade do endereço antigo;
+2. exclua a conta no WHM e crie a outra. A hospedagem instala nela, sozinha, um WordPress vazio: remova-o com o banco de dados e apague os
+   arquivos dele de `public_html`;
+3. envie o pacote do site e crie as caixas de e-mail;
+4. no Cloudflare, troque o TXT `default._domainkey` pela chave nova, que o cPanel mostra em Email Deliverability: cada conta tem a sua, e
+   com a antiga os e-mails escritos na caixa podem ser recusados;
+5. volte o `@` para o registro A da hospedagem e, na mesma hora, peça o certificado: enquanto ele não sai, o site não abre. O painel não tem
+   um botão para isso; numa aba do cPanel aberta, o console do navegador (F12) aceita a função dele:
+   `fetch('/' + location.pathname.split('/')[1] + '/execute/SSL/start_autossl_check')`. Em 26/12/2026 o certificado saiu em 16 segundos.
+   Ele aparece em SSL/TLS Certificates, na aba Status.
 
 ### Página inicial (Liderança Adulta)
 
@@ -1536,8 +1584,8 @@ telas de entrada, o player e a avaliação já nasceram para o celular).
     Avaliações do painel do líder;
 
   - no celular, o botão fica no pé da tela, perto do polegar.
-- **Identidade:** a experiência segue o padrão dos serviços de streaming, com a marca do Alê Prates:
-  - o logo de uma cor, branco no escuro;
+- **Identidade:** a experiência segue o padrão dos serviços de streaming, com a marca da Liderança Adulta:
+  - a assinatura no cabeçalho; nas capas e no destaque de um conteúdo original, o símbolo em branco (`app-selo-original`);
   - Bricolage condensada nos nomes, Instrument Sans no texto e o verde ascensão como destaque;
   - ícones próprios.
 

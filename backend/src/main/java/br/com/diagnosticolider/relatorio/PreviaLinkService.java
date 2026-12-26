@@ -41,7 +41,7 @@ public class PreviaLinkService {
 	public static final int ALTURA = 630;
 
 	/** Mude quando o desenho da imagem mudar: todos os endereços mudam junto. */
-	private static final String DESENHO = "2";
+	private static final String DESENHO = "3";
 
 	/** "Você está aqui?" no platô da curva (índice que cai no platô). */
 	private static final int INDICE_NO_PLATO = 47;

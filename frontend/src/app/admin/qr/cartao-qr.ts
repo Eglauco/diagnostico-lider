@@ -1,7 +1,18 @@
 import { geometriaCurva } from '../../compartilhado/curva-carreira';
 import { TemaMarca } from '../../compartilhado/tema-marca';
 import { TEMA_PADRAO } from '../cores/cores';
-import { coresDoQr, desenharQr, GeometriaQr, LogoQr, novoCanvas, pngDoCanvas } from './qr-codigo';
+import {
+  COR_MODULO,
+  CORES_PADRAO,
+  coresDoQr,
+  desenharIcone,
+  desenharQr,
+  GeometriaQr,
+  ICONE,
+  LogoQr,
+  novoCanvas,
+  pngDoCanvas,
+} from './qr-codigo';
 
 /**
  * Cartão de divulgação (1080 × 1350, formato retrato de redes sociais): a empresa
@@ -92,17 +103,12 @@ export async function pngDoCartao(
     ctx.drawImage(logo.fonte, MARGEM + 20, 64 + 14, w, h);
   } else {
     // Sem logo: a marca do Diagnóstico (discreta: quem convida é a empresa).
-    ctx.fillStyle = 'rgb(255 255 255 / 0.12)';
-    ctx.beginPath();
-    ctx.roundRect(MARGEM, 76, 56, 56, 15);
-    ctx.fill();
     ctx.save();
     ctx.translate(MARGEM, 76);
-    ctx.scale(56 / 26, 56 / 26);
-    ctx.strokeStyle = BRASA;
-    ctx.lineWidth = 2.6;
-    ctx.lineCap = 'round';
-    ctx.stroke(new Path2D('M5 19 C 9 19, 9 8, 13 8 S 17 8, 21 12'));
+    ctx.scale(56 / ICONE.lado, 56 / ICONE.lado);
+    // Nas cores de uma empresa, o símbolo fica de uma cor só.
+    const luz = tema.tinta === COR_MODULO ? CORES_PADRAO.luz : '#FFFFFF';
+    desenharIcone(ctx, { fundo: 'rgb(255 255 255 / 0.12)', tinta: '#FFFFFF', luz });
     ctx.restore();
     ctx.fillStyle = '#FFFFFF';
     ctx.font = `600 30px ${TEXTO}`;

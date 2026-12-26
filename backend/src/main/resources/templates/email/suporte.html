@@ -8,28 +8,23 @@
 </head>
 <!-- Os e-mails do Suporte (a resposta sem ler, a cópia e o aviso à equipe): nunca o que foi escrito na conversa. A mesma marca dos
      outros e-mails; estilos inline e tabelas, que todo cliente entende. -->
-<body style="margin:0;padding:0;background:#EEF1F6;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0B2A55;">
+<body style="margin:0;padding:0;background:#EDF2EF;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0F2B26;">
 <span style="display:none;max-height:0;overflow:hidden;opacity:0;" th:text="${m.texto}">Abra a conversa para continuar de onde parou.</span>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#EEF1F6;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#EDF2EF;">
   <tr>
     <td align="center" style="padding:32px 16px;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#FFFFFF;border-radius:20px;">
-        <tr>
-          <td style="padding:28px 32px 0;">
-            <p style="margin:0;font-size:24px;line-height:1;letter-spacing:0.01em;color:#0B2A55;"><b style="font-weight:800;">ALÊ</b> <span style="font-weight:300;">PRATES</span></p>
-            <p style="margin:8px 0 0;font-size:12px;line-height:1.4;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#5B6F92;">Suporte</p>
-          </td>
-        </tr>
+        <tr th:replace="~{marca/no-email :: topo(area='Suporte')}"></tr>
 
         <tr>
           <td style="padding:24px 32px 0;">
             <h1 style="margin:0;font-size:26px;line-height:1.2;font-weight:700;letter-spacing:-0.02em;" th:text="${m.titulo}">Ana respondeu o seu atendimento</h1>
-            <p style="margin:14px 0 0;font-size:16px;line-height:1.55;color:#4B5E7E;" th:text="${m.texto}">Abra a conversa para continuar de onde parou.</p>
-            <p th:if="${m.detalhe}" style="margin:10px 0 0;font-size:14px;line-height:1.5;color:#5B6F92;" th:text="${m.detalhe}">Protocolo 2026-000123</p>
+            <p style="margin:14px 0 0;font-size:16px;line-height:1.55;color:#4A635C;" th:text="${m.texto}">Abra a conversa para continuar de onde parou.</p>
+            <p th:if="${m.detalhe}" style="margin:10px 0 0;font-size:14px;line-height:1.5;color:#5B736C;" th:text="${m.detalhe}">Protocolo 2026-000123</p>
 
             <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:24px;">
               <tr>
-                <td style="border-radius:999px;background:#0B2A55;">
+                <td style="border-radius:999px;background:#0F2B26;">
                   <a th:href="${m.link}" href="#" th:text="${m.botao}" style="display:inline-block;padding:15px 28px;font-size:16px;line-height:1.2;font-weight:700;color:#FFFFFF;text-decoration:none;border-radius:999px;">Abrir a conversa</a>
                 </td>
               </tr>
@@ -39,7 +34,7 @@
 
         <tr>
           <td style="padding:28px 32px 28px;">
-            <p style="margin:0;padding-top:18px;border-top:1px solid #DCE3EE;font-size:12px;line-height:1.5;color:#5B6F92;" th:text="${m.rodape}">Você recebe este e-mail porque pediu ajuda no Suporte.</p>
+            <p style="margin:0;padding-top:18px;border-top:1px solid #D2DDD8;font-size:12px;line-height:1.5;color:#5B736C;" th:text="${m.rodape}">Você recebe este e-mail porque pediu ajuda no Suporte.</p>
           </td>
         </tr>
       </table>

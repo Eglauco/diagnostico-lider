@@ -7,6 +7,7 @@ import { form, FormField, required, validate } from '@angular/forms/signals';
 import { geometriaCurva, posicaoNaCurva } from '../../compartilhado/curva-carreira';
 import { problemaEmail } from '../../compartilhado/email';
 import { FAIXAS } from '../../compartilhado/faixas';
+import { IconeDaMarca } from '../../compartilhado/marca-da-lideranca';
 import { CampoSenha } from './campo-senha';
 import { destinoSeguro, SessaoPainel } from './sessao';
 
@@ -16,7 +17,7 @@ const PONTOS_ILUSTRATIVOS = [92, 81, 74, 66, 58, 51, 43, 31, 22];
 /** Tela de entrar no painel. Sem "esqueci a senha": quem tem acesso define uma nova. */
 @Component({
   selector: 'app-admin-entrar',
-  imports: [CampoSenha, FormField],
+  imports: [CampoSenha, FormField, IconeDaMarca],
   templateUrl: './admin-entrar.html',
   styleUrl: '../admin.css',
   host: { class: 'block' },

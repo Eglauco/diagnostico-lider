@@ -1,6 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 
 import { Marca } from './marca';
+import { IconeDaMarca } from './marca-da-lideranca';
 import { logoPedeNome, MarcaEmpresa } from './tema-marca';
 
 /**
@@ -50,14 +51,12 @@ export class MarcaEmpresaCabecalho {
 /** "por Diagnóstico do Líder": a nossa marca discreta quando a empresa está em destaque. */
 @Component({
   selector: 'app-credito-diagnostico',
+  imports: [IconeDaMarca],
   // Sem "display" no host: quem usa decide (ex.: hidden sm:inline-flex).
   host: { class: 'items-center gap-1.5 text-[12.5px] font-medium text-abeto-2' },
   template: `
     por
-    <svg width="14" height="14" viewBox="0 0 26 26" aria-hidden="true" focusable="false">
-      <rect width="26" height="26" rx="7" style="fill: var(--color-abeto)" />
-      <path d="M5 19 C 9 19, 9 8, 13 8 S 17 8, 21 12" fill="none" style="stroke: var(--color-nevoa)" stroke-width="2.8" stroke-linecap="round" />
-    </svg>
+    <app-icone-da-marca [lado]="16" [umaCor]="true" />
     <span class="font-semibold text-abeto">Diagnóstico do Líder</span>
   `,
 })

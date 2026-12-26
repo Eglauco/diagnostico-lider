@@ -1,5 +1,6 @@
 import { correction, generate } from 'lean-qr';
 
+import { SIMBOLO_MINIMO } from '../../compartilhado/desenho-da-marca';
 import { TemaMarca } from '../../compartilhado/tema-marca';
 
 /**
@@ -9,44 +10,29 @@ import { TemaMarca } from '../../compartilhado/tema-marca';
  */
 
 export const COR_MODULO = '#0F2B26';
-const COR_CURVA = '#FF5B37';
 
-/** Cores do código: módulos escuros (leitura) e o símbolo central nas cores da marca. */
+/** Cores do código: módulos escuros (leitura) e o ícone do centro (o fundo, o L e o A do símbolo). */
 export interface CoresQr {
   modulo: string;
-  simbolo: string;
-  curva: string;
+  fundo: string;
+  tinta: string;
+  luz: string;
 }
 
-export const CORES_PADRAO: CoresQr = { modulo: COR_MODULO, simbolo: COR_MODULO, curva: COR_CURVA };
-
-function luminancia(hex: string): number {
-  const canal = (i: number) => {
-    const v = parseInt(hex.slice(i, i + 2), 16) / 255;
-    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
-  };
-  return 0.2126 * canal(1) + 0.7152 * canal(3) + 0.0722 * canal(5);
-}
-
-function contraste(a: string, b: string): number {
-  const [la, lb] = [luminancia(a), luminancia(b)];
-  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
-}
+/** As da marca: abeto, névoa e a luz do A (scripts/marca/desenho.mjs). */
+export const CORES_PADRAO: CoresQr = { modulo: COR_MODULO, fundo: COR_MODULO, tinta: '#EDF2EF', luz: '#F2A65A' };
 
 /**
- * Módulos na tinta da marca (escura, então a leitura não muda); o símbolo no centro com a cor
- * principal e a curva na secundária (ou na cor do texto do botão, se as duas se confundirem).
+ * Módulos na tinta da marca (escura, então a leitura não muda). Nas cores de uma empresa, o ícone do centro fica na cor principal dela e
+ * o símbolo, de uma cor só, na do texto dos botões.
  */
 export function coresDoQr(tema: TemaMarca): CoresQr {
-  return {
-    modulo: tema.tinta,
-    simbolo: tema.acao,
-    curva: contraste(tema.destaque, tema.acao) >= 3 ? tema.destaque : tema.sobreAcao,
-  };
+  if (tema.tinta === COR_MODULO) return CORES_PADRAO;
+  return { modulo: tema.tinta, fundo: tema.acao, tinta: tema.sobreAcao, luz: tema.sobreAcao };
 }
 
-/** O símbolo de compartilhado/marca.ts, numa caixa de 26 × 26. */
-const MARCA = { lado: 26, raio: 7, curva: 'M5 19 C 9 19, 9 8, 13 8 S 17 8, 21 12', traco: 2.6 };
+/** O ícone de compartilhado/marca-da-lideranca.ts, numa caixa de 100 × 100: o quadrado e o símbolo no meio dele. */
+export const ICONE = { lado: 100, raio: 27, x: 31.25, y: 12.5, escala: 0.75, L: SIMBOLO_MINIMO.L, A: SIMBOLO_MINIMO.A };
 
 /** Fração da largura do código ocupada pelo símbolo. Com correção H (30%), fica folgado. */
 const PROPORCAO_LOGO = 0.2;
@@ -126,7 +112,7 @@ export function geometriaQr(texto: string, { margem = 4, logo = true } = {}): Ge
             x: inicioLogo + margem + 0.5,
             y: inicioLogo + margem + 0.5,
             lado: ladoSimbolo,
-            escala: ladoSimbolo / MARCA.lado,
+            escala: ladoSimbolo / ICONE.lado,
           }
         : null,
   };
@@ -164,8 +150,8 @@ export function svgDoQr(
       `<image href="${logo.href}" x="${+caixa.x.toFixed(3)}" y="${+caixa.y.toFixed(3)}" width="${+caixa.largura.toFixed(3)}" height="${+caixa.altura.toFixed(3)}" preserveAspectRatio="xMidYMid meet"/>`
     : geo.logo
     ? `<g transform="translate(${geo.logo.x} ${geo.logo.y}) scale(${+geo.logo.escala.toFixed(5)})">` +
-      `<rect width="${MARCA.lado}" height="${MARCA.lado}" rx="${MARCA.raio}" fill="${cores.simbolo}"/>` +
-      `<path d="${MARCA.curva}" fill="none" stroke="${cores.curva}" stroke-width="${MARCA.traco}" stroke-linecap="round"/></g>`
+      `<rect width="${ICONE.lado}" height="${ICONE.lado}" rx="${ICONE.raio}" fill="${cores.fundo}"/>` +
+      `<g transform="translate(${ICONE.x} ${ICONE.y}) scale(${ICONE.escala})"><path d="${ICONE.L}" fill="${cores.tinta}"/><path d="${ICONE.A}" fill="${cores.luz}"/></g></g>`
     : '';
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${geo.lado} ${geo.lado}" width="${tamanhoPx}" height="${tamanhoPx}">` +
@@ -207,13 +193,22 @@ export function desenharQr(
   } else if (geo.logo) {
     ctx.translate(geo.logo.x, geo.logo.y);
     ctx.scale(geo.logo.escala, geo.logo.escala);
-    ctx.fillStyle = cores.simbolo;
-    ctx.fill(new Path2D(quadrado(0, 0, MARCA.lado, MARCA.raio)));
-    ctx.strokeStyle = cores.curva;
-    ctx.lineWidth = MARCA.traco;
-    ctx.lineCap = 'round';
-    ctx.stroke(new Path2D(MARCA.curva));
+    desenharIcone(ctx, cores);
   }
+  ctx.restore();
+}
+
+/** O ícone da marca num quadrado de 100 x 100 (quem chama põe o lugar e o tamanho). */
+export function desenharIcone(ctx: CanvasRenderingContext2D, cores: Omit<CoresQr, 'modulo'>) {
+  ctx.fillStyle = cores.fundo;
+  ctx.fill(new Path2D(quadrado(0, 0, ICONE.lado, ICONE.raio)));
+  ctx.save();
+  ctx.translate(ICONE.x, ICONE.y);
+  ctx.scale(ICONE.escala, ICONE.escala);
+  ctx.fillStyle = cores.tinta;
+  ctx.fill(new Path2D(ICONE.L));
+  ctx.fillStyle = cores.luz;
+  ctx.fill(new Path2D(ICONE.A));
   ctx.restore();
 }
 

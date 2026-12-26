@@ -35,7 +35,7 @@
 
         <div class="pl-heroi-texto">
           @if (t.original) {
-            <span class="pl-heroi-marca"><b>ALÊ</b> PRATES</span>
+            <app-selo-original class="pl-heroi-marca" [altura]="24" />
           }
           <h2 id="pl-janela-nome" class="pl-nome pl-heroi-nome">{{ t.nome }}</h2>
           @if (andamento(); as a) {

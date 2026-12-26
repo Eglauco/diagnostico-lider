@@ -150,7 +150,7 @@ export default function Inicio() {
         <View style={{ paddingTop: margens.top }}>
           <Animated.View style={[StyleSheet.absoluteFill, estilos.fundoDaBarra, solida]} pointerEvents="none" />
           <View style={estilos.linhaDeCima}>
-            <Marca compacta tamanho={34} />
+            <Marca soSimbolo altura={32} />
             <Text style={estilos.titulo} accessibilityRole="header">
               Início
             </Text>

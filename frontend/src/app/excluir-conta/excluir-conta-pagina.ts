@@ -16,7 +16,7 @@ import { firstValueFrom } from 'rxjs';
 import { problemaDe } from '../api/diagnostico-api';
 import { problemaEmail } from '../compartilhado/email';
 import { SITE } from '../compartilhado/enderecos';
-import { Marca } from '../compartilhado/marca';
+import { MarcaDaLideranca } from '../compartilhado/marca-da-lideranca';
 
 type Passo = 'email' | 'codigo' | 'feito';
 
@@ -40,10 +40,10 @@ const O_QUE_SAI = [
  */
 @Component({
   selector: 'app-excluir-conta-pagina',
-  imports: [FormField, Marca],
+  imports: [FormField, MarcaDaLideranca],
   host: { class: 'mx-auto flex min-h-dvh max-w-xl flex-col px-5 pt-5 pb-12 sm:px-8 sm:pt-8' },
   template: `
-    <app-marca />
+    <header class="flex"><app-marca-da-lideranca [altura]="44" /></header>
     <main class="mt-10 flex flex-col gap-8">
       @if (passo() === 'feito') {
         <div class="flex flex-col gap-4">
@@ -73,7 +73,7 @@ const O_QUE_SAI = [
               <li>{{ item }}</li>
             }
           </ul>
-          <p class="mt-4 text-[15px] text-abeto-3">
+          <p class="mt-4 text-[15px] text-abeto-2">
             O diagnóstico de carreira respondido no site não faz parte da conta e não sai com ela.
           </p>
         </section>

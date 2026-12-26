@@ -104,7 +104,7 @@ AddType application/octet-stream .filme
   RewriteCond %{HTTP_HOST} ^mail\\.${servidor}$ [NC]
   RewriteRule ^ https://mail.${new URL(SITE).host}:2096/ [R=302,L]
 
-  # A conta da hospedagem atende por outros nomes (o domínio dela, o IP). Por eles, nada do site aparece.
+  # O servidor da hospedagem atende também por outros nomes, como o IP. Por eles, nada do site aparece.
   RewriteCond %{HTTP_HOST} !^(www\\.)?${servidor}$ [NC]
   RewriteRule ^ - [G,L]
 

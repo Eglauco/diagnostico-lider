@@ -1,8 +1,9 @@
-import { NgOptimizedImage } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { afterNextRender, Component, ElementRef, inject, Injector, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
+
+import { MarcaDaLideranca } from '../../compartilhado/marca-da-lideranca';
 
 const API = '/api/public/avisos/descadastro';
 
@@ -21,11 +22,11 @@ type Fase = 'carregando' | 'invalido' | 'falhou' | 'perguntar' | 'inscrito' | 'p
  */
 @Component({
   selector: 'app-descadastro-pagina',
-  imports: [NgOptimizedImage, RouterLink],
+  imports: [MarcaDaLideranca, RouterLink],
   template: `
     <main class="pagina">
       <div class="cartao">
-        <img class="marca" ngSrc="marca/ale-prates-plataforma.png" width="222" height="68" priority disableOptimizedSrcset alt="Alê Prates" />
+        <app-marca-da-lideranca [altura]="48" />
         <p class="sobre">Portal do Líder · Resumo semanal</p>
         @switch (fase()) {
           @case ('carregando') {
@@ -84,6 +85,7 @@ type Fase = 'carregando' | 'invalido' | 'falhou' | 'perguntar' | 'inscrito' | 'p
   `,
   styles: `
     :host {
+      --marca-luz: var(--color-luz);
       --pl-destaque: #2fcb6b;
       --pl-sobre-destaque: #07101f;
       display: block;
@@ -104,13 +106,6 @@ type Fase = 'carregando' | 'invalido' | 'falhou' | 'perguntar' | 'inscrito' | 'p
       padding: 28px 24px;
       border-radius: 20px;
       background: #1b1c1f;
-    }
-    /* O logo é escuro: em branco, como no cabeçalho do portal. */
-    .marca {
-      display: block;
-      width: auto;
-      height: 36px;
-      filter: brightness(0) invert(1);
     }
     .sobre {
       margin: 18px 0 0;

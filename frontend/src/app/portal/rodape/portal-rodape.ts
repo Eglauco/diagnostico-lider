@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { SITE } from '../../compartilhado/enderecos';
+import { MarcaDaLideranca } from '../../compartilhado/marca-da-lideranca';
 import { CatalogoDoPortal } from '../catalogo-do-portal';
 
 /** Os atalhos depois das categorias (que vêm do painel, logo depois do Início). */
@@ -17,10 +18,10 @@ const LINKS_FIXOS = [
 /** O rodapé: os atalhos do portal, o código do serviço (para o suporte) e a assinatura da marca. */
 @Component({
   selector: 'app-portal-rodape',
-  imports: [RouterLink],
+  imports: [MarcaDaLideranca, RouterLink],
   template: `
     <footer class="pl-rodape">
-      <p class="pl-rodape-marca"><b>ALÊ</b> PRATES <span>Liderança &amp; Gestão</span></p>
+      <app-marca-da-lideranca class="pl-rodape-marca" [altura]="48" />
       <ul class="pl-rodape-links">
         @for (item of links(); track item.link) {
           <li><a [routerLink]="item.link">{{ item.rotulo }}</a></li>
@@ -30,7 +31,7 @@ const LINKS_FIXOS = [
       <button type="button" class="pl-codigo" (click)="mostrarCodigo.set(true)">
         {{ mostrarCodigo() ? 'Código do serviço: ' + codigo : 'Código do serviço' }}
       </button>
-      <p class="pl-copia">© 2026 Alê Prates Liderança &amp; Gestão. Portal do Líder, versão de demonstração.</p>
+      <p class="pl-copia">© 2026 Liderança Adulta. Portal do Líder, versão de demonstração.</p>
     </footer>
   `,
   styles: `
@@ -42,25 +43,8 @@ const LINKS_FIXOS = [
       font-size: 13px;
     }
     .pl-rodape-marca {
-      margin: 0 0 22px;
+      margin: 0 0 28px;
       color: #fff;
-      font-family: var(--pl-fonte-titulo);
-      font-size: 22px;
-      font-weight: 300;
-      font-stretch: 76%;
-    }
-    .pl-rodape-marca b {
-      font-weight: 800;
-    }
-    .pl-rodape-marca span {
-      margin-left: 10px;
-      color: var(--pl-texto-3);
-      font-family: var(--pl-fonte);
-      font-size: 11px;
-      font-weight: 600;
-      font-stretch: 100%;
-      letter-spacing: 0.3em;
-      text-transform: uppercase;
     }
     .pl-rodape-links {
       display: grid;

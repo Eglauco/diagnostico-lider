@@ -1,14 +1,14 @@
 import { NgOptimizedImage } from '@angular/common';
 import { Component, computed, input } from '@angular/core';
 
+import { MarcaDaLideranca } from '../../compartilhado/marca-da-lideranca';
 import { Titulo } from '../catalogo';
-import { Icone } from '../icone';
 import { FocoDaFoto } from '../imagens';
 
 /** A capa de um título: a foto, o nome desenhado por cima e os selos (Top 10, Novidade, progresso). */
 @Component({
   selector: 'app-portal-capa',
-  imports: [NgOptimizedImage, Icone, FocoDaFoto],
+  imports: [NgOptimizedImage, MarcaDaLideranca, FocoDaFoto],
   template: `
     <img
       [ngSrc]="fonte()"
@@ -21,7 +21,12 @@ import { FocoDaFoto } from '../imagens';
     />
     <span class="pl-capa-veu"></span>
     @if (titulo().original) {
-      <app-icone nome="curva" class="pl-capa-marca" [tamanho]="22" [espessura]="2.4" />
+      <app-marca-da-lideranca
+        class="pl-capa-marca"
+        aria-hidden="true"
+        [altura]="24"
+        [nome]="null"
+      />
     }
     @if (mostrarNome()) {
       <span class="pl-nome pl-capa-nome">{{ titulo().nome }}</span>

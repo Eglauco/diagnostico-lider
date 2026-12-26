@@ -22,6 +22,8 @@ export const cor = {
   /** O texto sobre o destaque. */
   sobreDestaque: '#04201D',
   brasa: '#FF5B37',
+  /** O A da marca (a luz sobre a cadeira). Só na marca. */
+  luz: '#F2A65A',
   travada: '#C2364B',
   plato: '#A86A00',
   ascensao: '#1F8A5B',

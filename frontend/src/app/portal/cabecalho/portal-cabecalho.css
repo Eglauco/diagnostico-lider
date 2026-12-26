@@ -19,17 +19,11 @@
   background-color: #0b0c0d;
 }
 
-/* O logo de uma cor só, branco nas telas escuras (folha da marca). */
 .pl-logo {
   display: block;
   flex: none;
   border-radius: 6px;
-}
-.pl-logo img {
-  display: block;
-  width: auto;
-  height: 34px;
-  filter: brightness(0) invert(1);
+  color: #fff;
 }
 
 .pl-menu ul {
@@ -403,21 +397,13 @@ button:focus-visible {
     gap: 8px;
     height: 64px;
   }
-  /* Só o símbolo do logo (o quadrado do começo da imagem), com alvo de toque de 48 px. */
+  /* Só o símbolo, com alvo de toque de 48 px. */
   .pl-logo {
     display: grid;
     place-items: center;
     width: 48px;
     height: 48px;
-    margin: 0 -7px;
-  }
-  .pl-logo-corte {
-    display: block;
-    width: 34px;
-    overflow: hidden;
-  }
-  .pl-logo img {
-    max-width: none;
+    margin: 0 -14px;
   }
   .pl-navegar-botao {
     min-height: 48px;

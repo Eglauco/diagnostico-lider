@@ -1,54 +1,52 @@
-import { StyleSheet, Text, View } from 'react-native';
+import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-import { cor, fonte } from './tema';
+import { NOME_EM_DUAS_LINHAS, SIMBOLO, SIMBOLO_EM_24, SIMBOLO_PEQUENO } from './desenho-da-marca';
+import { cor } from './tema';
 
-// As mesmas contas de frontend/src/app/compartilhado/curva-carreira.ts (e de scripts/gerar-marca.mjs, que desenha
-// o ícone): a curva da carreira (subida, platô e queda) e a próxima curva, que sobe de novo.
+/** A curva da carreira (subida, platô e queda): as mesmas contas de frontend/src/app/compartilhado/curva-carreira.ts. */
 export const alturaNaCurva = (t: number) =>
   1 / (1 + Math.exp(-11 * (t - 0.3))) - (t > 0.66 ? ((t - 0.66) / 0.34) ** 2 * 0.42 : 0);
-const alturaNaProximaCurva = (t: number) => 0.55 + 0.68 / (1 + Math.exp(-13 * (t - 0.8)));
 
-function caminho(inicio: number, fim: number, f: (t: number) => number): string {
-  const pontos: string[] = [];
-  for (let i = 0; i <= 48; i++) {
-    const t = inicio + ((fim - inicio) * i) / 48;
-    pontos.push(`${i ? 'L' : 'M'}${(15 + t * 70).toFixed(2)} ${(76 - (f(t) / 1.25) * 50).toFixed(2)}`);
-  }
-  return pontos.join(' ');
+/**
+ * A folga em volta do conjunto com o nome, na caixa de 100 de altura: as letras redondas passam meio ponto da linha de base. O
+ * símbolo sozinho cabe inteiro na caixa, e uma folga o tiraria da grade de pixels.
+ */
+const FOLGA_DO_NOME = 1;
+
+interface Opcoes {
+  /** A altura do símbolo; o nome acompanha. */
+  altura?: number;
+  soSimbolo?: boolean;
+  /** O leitor de tela passa por ela: quem está em volta já diz o que ela quer dizer. */
+  muda?: boolean;
 }
 
-const PRIMEIRA = caminho(0, 1, alturaNaCurva);
-const PROXIMA = caminho(0.55, 1, alturaNaProximaCurva);
-
-/** O desenho da marca (as duas curvas), no tamanho dado. */
-export function Simbolo({ tamanho = 28 }: { tamanho?: number }) {
+/**
+ * A marca Liderança Adulta: o símbolo e o nome em duas linhas ou só o símbolo. O desenho sai de scripts/marca/desenho.mjs, o
+ * mesmo do site, dos e-mails e do ícone. Sozinho, o símbolo fica nítido em 24, 32 ou 40 de altura; com o nome, a partir de 40.
+ */
+export function Marca({ altura = 44, soSimbolo, muda }: Opcoes) {
+  const corte = altura >= 40 ? SIMBOLO : altura === 24 ? SIMBOLO_EM_24 : SIMBOLO_PEQUENO;
+  const folga = soSimbolo ? 0 : FOLGA_DO_NOME;
+  const largura = (soSimbolo ? 50 : NOME_EM_DUAS_LINHAS.largura) + 2 * folga;
+  const alto = 100 + 2 * folga;
   return (
-    <View aria-hidden>
-      <Svg width={tamanho} height={tamanho} viewBox="10 18 80 64">
-        <Path d={PRIMEIRA} stroke={cor.texto} strokeOpacity={0.45} strokeWidth={8} fill="none" strokeLinecap="round" />
-        <Path d={PROXIMA} stroke={cor.brasa} strokeWidth={9.5} fill="none" strokeLinecap="round" />
+    <View
+      accessible={!muda}
+      accessibilityRole="image"
+      accessibilityLabel={muda ? undefined : 'Liderança Adulta'}
+      aria-hidden={muda}
+    >
+      <Svg
+        width={(altura * largura) / 100}
+        height={(altura * alto) / 100}
+        viewBox={`${-folga} ${-folga} ${largura} ${alto}`}
+      >
+        <Path d={corte.L} fill={cor.texto} />
+        <Path d={corte.A} fill={cor.luz} />
+        {soSimbolo ? null : <Path d={NOME_EM_DUAS_LINHAS.d} fill={cor.texto} />}
       </Svg>
     </View>
   );
 }
-
-/** A marca com o nome: o símbolo e "Liderança Adulta" em duas linhas, ou só o símbolo (compacta). */
-export function Marca({ compacta, tamanho = 30 }: { compacta?: boolean; tamanho?: number }) {
-  return (
-    <View style={estilos.marca} accessibilityRole="image" accessibilityLabel="Liderança Adulta">
-      <Simbolo tamanho={tamanho} />
-      {compacta ? null : (
-        <View>
-          <Text style={[estilos.linha, { fontSize: tamanho * 0.52, lineHeight: tamanho * 0.56 }]}>Liderança</Text>
-          <Text style={[estilos.linha, { fontSize: tamanho * 0.52, lineHeight: tamanho * 0.56 }]}>Adulta</Text>
-        </View>
-      )}
-    </View>
-  );
-}
-
-const estilos = StyleSheet.create({
-  marca: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  linha: { fontFamily: fonte.display, color: cor.texto, letterSpacing: -0.4 },
-});

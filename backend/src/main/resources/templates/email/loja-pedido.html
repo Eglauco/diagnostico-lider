@@ -8,40 +8,35 @@
 </head>
 <!-- Um pedido da Loja mudou: a confirmação, o envio (com o rastreio), a recusa ou o cancelamento pela
      equipe. A mesma marca dos outros e-mails do portal; estilos inline e tabelas, que todo cliente entende. -->
-<body style="margin:0;padding:0;background:#EEF1F6;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0B2A55;">
+<body style="margin:0;padding:0;background:#EDF2EF;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0F2B26;">
 <span style="display:none;max-height:0;overflow:hidden;opacity:0;" th:text="${a.resumo}">Resumo.</span>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#EEF1F6;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#EDF2EF;">
   <tr>
     <td align="center" style="padding:32px 16px;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#FFFFFF;border-radius:20px;">
-        <tr>
-          <td style="padding:28px 32px 0;">
-            <p style="margin:0;font-size:24px;line-height:1;letter-spacing:0.01em;color:#0B2A55;"><b style="font-weight:800;">ALÊ</b> <span style="font-weight:300;">PRATES</span></p>
-            <p style="margin:8px 0 0;font-size:12px;line-height:1.4;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#1E9E55;">Loja do Portal do Líder</p>
-          </td>
-        </tr>
+        <tr th:replace="~{marca/no-email :: topo(area='Loja do Portal do Líder')}"></tr>
 
         <tr>
           <td style="padding:24px 32px 0;">
             <h1 style="margin:0;font-size:26px;line-height:1.2;font-weight:700;letter-spacing:-0.02em;" th:text="${a.titulo}">Pedido feito</h1>
-            <p style="margin:14px 0 0;font-size:15px;line-height:1.55;color:#4B5E7E;">
+            <p style="margin:14px 0 0;font-size:15px;line-height:1.55;color:#4A635C;">
               <span th:text="${a.nome} != null ? |Olá, ${a.nome}.| : 'Olá.'">Olá, Ana.</span>
               <span th:text="${a.texto}">O que aconteceu com o pedido.</span>
             </p>
 
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:22px;background:#F2F5FA;border-radius:16px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:22px;background:#F1F5F3;border-radius:16px;">
               <tr>
                 <td style="padding:18px 20px;">
-                  <p style="margin:0;font-size:12px;line-height:1.4;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#7A8AA6;" th:text="|Pedido ${a.numero}|">Pedido 2401</p>
-                  <p style="margin:6px 0 0;font-size:17px;line-height:1.35;font-weight:700;color:#0B2A55;" th:text="${a.item}">Livro do mentor do trimestre</p>
-                  <p th:each="linha : ${a.linhas}" style="margin:6px 0 0;font-size:14px;line-height:1.5;color:#4B5E7E;" th:text="${linha}">Detalhe.</p>
+                  <p style="margin:0;font-size:12px;line-height:1.4;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#5B736C;" th:text="|Pedido ${a.numero}|">Pedido 2401</p>
+                  <p style="margin:6px 0 0;font-size:17px;line-height:1.35;font-weight:700;color:#0F2B26;" th:text="${a.item}">Livro do mentor do trimestre</p>
+                  <p th:each="linha : ${a.linhas}" style="margin:6px 0 0;font-size:14px;line-height:1.5;color:#4A635C;" th:text="${linha}">Detalhe.</p>
                 </td>
               </tr>
             </table>
 
             <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:22px;">
               <tr>
-                <td style="border-radius:999px;background:#0B2A55;">
+                <td style="border-radius:999px;background:#0F2B26;">
                   <a th:href="${a.link}" href="#" style="display:inline-block;padding:14px 26px;font-size:15px;line-height:1.2;font-weight:700;color:#FFFFFF;text-decoration:none;border-radius:999px;" th:text="${a.botao}">Ver meus pedidos</a>
                 </td>
               </tr>
@@ -51,9 +46,9 @@
 
         <tr>
           <td style="padding:28px 32px 28px;">
-            <p style="margin:0;padding-top:18px;border-top:1px solid #DCE3EE;font-size:12px;line-height:1.5;color:#7A8AA6;">
+            <p style="margin:0;padding-top:18px;border-top:1px solid #D2DDD8;font-size:12px;line-height:1.5;color:#5B736C;">
               Você recebe este e-mail porque fez um pedido na Loja do Portal do Líder. Todos os seus pedidos ficam em
-              <a th:href="${a.portal}" href="#" style="color:#0B2A55;">Meus pedidos</a>.
+              <a th:href="${a.portal}" href="#" style="color:#0F2B26;">Meus pedidos</a>.
             </p>
           </td>
         </tr>

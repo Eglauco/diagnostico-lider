@@ -3,30 +3,36 @@ import { RouterLink } from '@angular/router';
 
 import { SITE } from './compartilhado/enderecos';
 import { Marca } from './compartilhado/marca';
-import { MarcaDaLideranca } from './inicio/marca-da-lideranca';
+import { MarcaDaLideranca } from './compartilhado/marca-da-lideranca';
 
 @Component({
   selector: 'app-nao-encontrado',
   imports: [Marca, MarcaDaLideranca, RouterLink],
   host: { class: 'mx-auto flex min-h-dvh max-w-xl flex-col px-5 pt-5 pb-10 sm:px-8 sm:pt-8' },
   template: `
-    @if (destino() === 'inicio') {
-      <app-marca-da-lideranca />
-    } @else {
-      <app-marca />
-    }
-    <div class="flex flex-1 flex-col justify-center">
+    <header class="flex">
+      @if (destino() === 'inicio') {
+        <app-marca-da-lideranca />
+      } @else {
+        <app-marca />
+      }
+    </header>
+    <main class="flex flex-1 flex-col justify-center">
       <p class="rotulo text-brasa-escura">{{ sobretitulo() }}</p>
       <h1 class="display mt-3 text-[40px] leading-[1.02] font-bold">{{ titulo() }}</h1>
       <p class="mt-4 text-[18px] text-abeto-2">{{ mensagem() }}</p>
       @if (mostrarAcao()) {
         @if (destino() === 'inicio') {
-          <a [href]="inicio" class="botao-primario mt-8 self-start">Ir para o início <span class="seta" aria-hidden="true">→</span></a>
+          <a [href]="inicio" class="botao-primario mt-8 self-start"
+            >Ir para o início <span class="seta" aria-hidden="true">→</span></a
+          >
         } @else {
-          <a routerLink="/diagnostico" class="botao-primario mt-8 self-start">Ir para o diagnóstico <span class="seta" aria-hidden="true">→</span></a>
+          <a routerLink="/diagnostico" class="botao-primario mt-8 self-start"
+            >Ir para o diagnóstico <span class="seta" aria-hidden="true">→</span></a
+          >
         }
       }
-    </div>
+    </main>
   `,
 })
 export class NaoEncontrado {

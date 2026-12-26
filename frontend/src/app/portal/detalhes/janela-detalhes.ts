@@ -52,6 +52,7 @@ import { FocoDaFoto } from '../imagens';
 import { RecadoDasMensagens } from '../mensagens/recado-das-mensagens';
 import { andamentoDe } from '../previa/portal-previa';
 import { PortalEstado } from '../portal-estado';
+import { SeloOriginal } from '../selo-original';
 import { Sobreposicoes } from '../sobreposicoes';
 import { PortalVideo } from '../video/portal-video';
 
@@ -74,6 +75,7 @@ interface MaterialDaAula {
     NgOptimizedImage,
     RouterLink,
     Icone,
+    SeloOriginal,
     PortalAvaliacao,
     PortalCapa,
     FocoDaFoto,

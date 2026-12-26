@@ -2,8 +2,14 @@ package br.com.diagnosticolider.notificacao;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
+import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 
@@ -42,6 +48,40 @@ class LogoEmbutidaTest {
 		});
 		assertThat(enviada.anexos().get(1)).isSameAs(pdf);
 		assertThat(enviada.para()).containsExactly("ana@empresa.com.br");
+	}
+
+	@Test
+	void aNossaMarcaTambemVaiDentro() {
+		Mensagem enviada = embutida.embutir(mensagem("<img src=\"/marca/assinatura-email.png\" width=\"112\"><img src=\"" + URL + "\">"));
+
+		assertThat(enviada.html()).isEqualTo("<img src=\"cid:marca-assinatura\" width=\"112\"><img src=\"cid:logo-7-v3\">");
+		assertThat(enviada.anexos()).extracting(Anexo::cid).containsExactlyInAnyOrder("marca-assinatura", "logo-7-v3");
+		assertThat(enviada.anexos()).filteredOn(a -> a.cid().equals("marca-assinatura")).first().satisfies(marca -> {
+			assertThat(marca.nome()).isEqualTo("lideranca-adulta.png");
+			assertThat(marca.conteudo()).startsWith(PNG);
+		});
+	}
+
+	/** Um nome errado num template sairia como imagem quebrada: toda imagem da marca que os e-mails pedem existe. */
+	@Test
+	void todaImagemDaMarcaNosTemplatesExiste() throws IOException {
+		Path templates = Path.of("src/main/resources/templates");
+		try (Stream<Path> arquivos = Files.walk(templates)) {
+			List<String> pedidas = arquivos.filter(a -> a.toString().endsWith(".html")).flatMap(LogoEmbutidaTest::imagensDaMarca).distinct().toList();
+			assertThat(pedidas).isNotEmpty().allSatisfy(imagem -> {
+				assertThat(embutida.embutir(mensagem("<img src=\"" + imagem + "\">")).anexos()).hasSize(1);
+				assertThat(Path.of("../frontend/public" + imagem)).exists();
+			});
+		}
+	}
+
+	private static Stream<String> imagensDaMarca(Path template) {
+		try {
+			return Pattern.compile("src=\"(/marca/[^\"]+)\"").matcher(Files.readString(template)).results().map(r -> r.group(1));
+		}
+		catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
 	}
 
 	@Test

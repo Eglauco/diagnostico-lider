@@ -31,11 +31,19 @@ Visão geral, estrutura, API e deploy: ver `README.md`. Regras do Angular: `fron
   brasa `#FF5B37` reservada à curva da carreira. Faixas: travada `#C2364B`, platô `#A86A00`,
   ascensão `#1F8A5B`.
 - Tipografia: Bricolage Grotesque (títulos, classe `display`) e Instrument Sans (texto).
-- A curva da carreira é a assinatura visual. A mesma função existe em
-  `frontend/src/app/compartilhado/curva-carreira.ts`,
-  `backend/.../relatorio/CurvaCarreira.java`, no app em `app/src/ui/marca.tsx` (com `app/scripts/gerar-marca.mjs`,
-  que gera o ícone e a abertura) e no sombreador da página inicial (`frontend/src/app/inicio/comece/tela-da-curva.ts`): mude todas
-  juntas.
+- **A logomarca** (26/12/2026): o L sobre o A forma a cadeira de quem lidera. O L é o encosto e o assento; o A, de Adulta, é o que
+  sustenta, e leva a luz. O desenho existe num lugar só, `scripts/marca/desenho.mjs`, e `node scripts/marca/gerar.mjs` refaz tudo o que
+  sai dele (o site, o app, os PDFs, os e-mails, os ícones): nunca mude à mão um arquivo gerado. As medidas e a lista: "A logomarca" no
+  `README.md`.
+- **A marca assina solta; um produto dela leva o ícone.** Solta é o símbolo com "Liderança Adulta" (`app-marca-da-lideranca`; no app,
+  `Marca`). "Diagnóstico do Líder" leva o quadrado com o símbolo dentro (`app-icone-da-marca`). Um conteúdo original leva só o símbolo.
+- **As cores dela:** no claro, abeto com o A em cobre `#C37022`; no escuro, névoa com o A em luz `#F2A65A` (`--marca-luz`). Uma cor só
+  sobre uma foto e em tudo o que tem as cores de uma empresa cliente: ali, quem aparece é ela. A brasa nunca entra na marca.
+- **O tamanho dela:** o símbolo sozinho em 16, 24 ou 32 px, ou de 40 para cima; o ícone em múltiplos de 16; com o nome, 40 px no mínimo.
+  Fora disso, as bordas saem borradas.
+- A curva da carreira é a assinatura visual do diagnóstico e do progresso, não a logomarca. A mesma função existe em
+  `frontend/src/app/compartilhado/curva-carreira.ts`, `backend/.../relatorio/CurvaCarreira.java`, no app em `app/src/ui/marca.tsx` e no
+  sombreador da página inicial (`frontend/src/app/inicio/comece/tela-da-curva.ts`): mude todas juntas.
 - A regra do WhatsApp (DDD, 9 do celular, tamanho e mensagens) também é dupla:
   `frontend/src/app/compartilhado/entrada-telefone.ts`, `backend/.../compartilhado/Telefones.java` e `app/src/dominio/telefone.ts`.
 - A regra do e-mail (o que falta: @, domínio, final `.com.br`) também: `frontend/src/app/compartilhado/email.ts`,

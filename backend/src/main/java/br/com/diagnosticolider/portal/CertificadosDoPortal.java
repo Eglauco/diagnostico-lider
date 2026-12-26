@@ -1,14 +1,10 @@
 package br.com.diagnosticolider.portal;
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
 import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.Base64;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.HashMap;
@@ -21,7 +17,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -58,8 +53,6 @@ public class CertificadosDoPortal {
 	private static final Locale PT_BR = Locale.forLanguageTag("pt-BR");
 
 	private static final DateTimeFormatter DIA = DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy", PT_BR);
-
-	private static final String LOGO = "relatorio/marca/ale-prates-horizontal.png";
 
 	private static final String SITE = "Portal do Líder";
 
@@ -102,7 +95,7 @@ public class CertificadosDoPortal {
 	/** O que o template do PDF (relatorio/certificado.html) usa, tudo já escrito como sai no papel. */
 	public record NoPapel(String nome, String conteudo, String categoria, String mentores, String carga, String data,
 			boolean avaliado, String codigo, String endereco, String enderecoCurto, int qrTamanho, String qrCaminho, String emissor,
-			String cnpj, String assinatura, String cargo, String logo, String nomeArquivo) {
+			String cnpj, String assinatura, String cargo, String nomeArquivo) {
 	}
 
 	private final CertificadoPortalRepository certificados;
@@ -126,8 +119,6 @@ public class CertificadosDoPortal {
 	private final Clock clock;
 
 	private final SecureRandom aleatorio = new SecureRandom();
-
-	private volatile String logo;
 
 	CertificadosDoPortal(CertificadoPortalRepository certificados, EstadoPortalRepository estados, TentativaPortalRepository tentativas,
 			ContaPortalRepository contas, AtividadeNoPortal atividade, CatalogoService catalogo, PortalService portal,
@@ -265,7 +256,7 @@ public class CertificadosDoPortal {
 		Emissor e = emissor();
 		return new NoPapel(c.getNome(), c.getConteudoNome(), c.getCategoria(), juntar(c.getMentores()), carga(c.getSegundos()),
 				DIA.format(c.getConcluidoEm().atZone(Datas.FUSO)), c.isAvaliado(), formatar(c.getCodigo()), endereco,
-				endereco.replaceFirst("^https?://", ""), qr.tamanho(), qr.caminho(), e.nome(), e.cnpj(), e.assinatura(), e.cargo(), logo(),
+				endereco.replaceFirst("^https?://", ""), qr.tamanho(), qr.caminho(), e.nome(), e.cnpj(), e.assinatura(), e.cargo(),
 				nomeDoArquivo(c));
 	}
 
@@ -369,21 +360,6 @@ public class CertificadosDoPortal {
 	private Emissor emissor() {
 		return new Emissor(vazioNulo(emissor.emissor()), cnpj(emissor.cnpj()), vazioNulo(emissor.assinatura()), vazioNulo(emissor.cargo()),
 				vazioNulo(emissor.linkedinOrganizacao()));
-	}
-
-	/** A logo horizontal do Alê Prates, embutida no HTML do PDF (lida uma vez). */
-	private String logo() {
-		String lida = logo;
-		if (lida == null) {
-			try (InputStream in = new ClassPathResource(LOGO).getInputStream()) {
-				lida = "data:image/png;base64," + Base64.getEncoder().encodeToString(in.readAllBytes());
-			}
-			catch (IOException e) {
-				throw new UncheckedIOException(e);
-			}
-			logo = lida;
-		}
-		return lida;
 	}
 
 	private static Certificado naLista(CertificadoPortal c) {

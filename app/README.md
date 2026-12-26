@@ -41,7 +41,7 @@ giro, e o teclado se comporta diferente dos dois jeitos. Fechou e abriu de novo,
 | `src/api/` | A sessão (token no cofre do aparelho, `Authorization: Bearer`), as consultas (TanStack Query) e as ações. |
 | `src/dominio/` | As regras copiadas do site (catálogo, estado, fileiras, jornada, ranking, Loja, comunidade, e-mail, WhatsApp). Cada arquivo diz de onde veio: mude junto com o site. |
 | `src/ui/` | Os componentes (botão, campo, folha, diálogo, cartazes, player) e o tema (`tema.ts`). |
-| `scripts/gerar-marca.mjs` | Gera o ícone, a abertura e o favicon a partir da curva da carreira. |
+| `assets/marca/` | O ícone das lojas (Android e iPhone, claro, escuro e tingido), a abertura, o favicon e o ícone do aviso. Saem de `node scripts/marca/gerar.mjs`, na raiz do projeto, junto com `src/ui/desenho-da-marca.ts`: não mude nenhum à mão. |
 
 O servidor do app fica em `/api/app/v1` (cadastro, entrar, código, senha, sair e excluir a conta); o resto é o mesmo
 `/api/portal` do site, com o token no cabeçalho.
@@ -231,7 +231,7 @@ Com esse app instalado, tudo continua como no Expo Go (o cabo e o `npx.cmd expo 
 servidor local mandar de verdade, ponha `PUSH_PROVEDOR=expo` no `backend/.env` e reinicie-o.
 
 - **O ícone do aviso** (`assets/marca/notificacao.png`) fica dentro do app: mudou o desenho, precisa de um build novo. Ele é só
-  branco e transparente, e o `scripts/gerar-marca.mjs` para com erro se a imagem sair vazia (foi o que aconteceu no primeiro
+  branco e transparente, e o gerador (`scripts/marca/gerar.mjs`, na raiz) para com erro se a imagem sair vazia (foi o que aconteceu no primeiro
   build: a barra do Android mostrava um espaço em branco).
 - **App fechado no perfil `development`:** o toque no aviso abre o app, mas não a tela do aviso, porque o iniciador de
   desenvolvimento recria a abertura e perde os dados. Para testar esse caso, use o perfil `cabo` (nele, comunidade, Loja e

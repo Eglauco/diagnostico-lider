@@ -44,6 +44,7 @@ import { useCompartilhar } from '@/ui/compartilhar';
 import { Escolha } from '@/ui/escolha';
 import { Grade } from '@/ui/grade';
 import { Icone } from '@/ui/icones';
+import { Marca } from '@/ui/marca';
 import { useEspacoDaBarra, useMedidas } from '@/ui/medidas';
 import { Previa } from '@/ui/previa';
 import { cor, esp, fonte, MARGEM, raio, tipo } from '@/ui/tema';
@@ -146,9 +147,10 @@ export default function PaginaDoConteudo() {
 
           <View style={[estilos.corpo, ladoALado && estilos.corpoAoLado]}>
             {t.original ? (
-              <Text style={estilos.original} accessibilityLabel="Conteúdo original Alê Prates">
-                <Text style={{ fontFamily: fonte.textoNegrito }}>ALÊ</Text> PRATES · ORIGINAL
-              </Text>
+              <View style={estilos.original} accessible accessibilityLabel="Conteúdo original Alê Prates">
+                <Marca soSimbolo altura={24} muda />
+                <Text style={estilos.textoDoOriginal}>ORIGINAL ALÊ PRATES</Text>
+              </View>
             ) : null}
             <Texto variante="titulo" accessibilityRole="header" style={tablet ? estilos.nomeNoTablet : estilos.nome}>
               {t.nome}
@@ -495,7 +497,8 @@ const estilos = StyleSheet.create({
   corpo: { paddingHorizontal: MARGEM, gap: esp.sm, marginTop: esp.sm },
   nome: { fontSize: 26, lineHeight: 30 },
   nomeNoTablet: { fontSize: 32, lineHeight: 37 },
-  original: { ...tipo.mini, color: cor.texto2, letterSpacing: 1.6 },
+  original: { flexDirection: 'row', alignItems: 'center', gap: esp.sm },
+  textoDoOriginal: { ...tipo.mini, color: cor.texto2, letterSpacing: 1.6 },
   meta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: esp.sm, rowGap: 4 },
   textoDaMeta: { fontFamily: fonte.textoMedio, fontSize: 14, color: cor.texto2 },
   etiqueta: { borderWidth: 1, borderColor: cor.linhaForte, borderRadius: 3, paddingHorizontal: 5, paddingVertical: 1 },

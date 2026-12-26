@@ -1,7 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 
 import { LogoEmpresa, TemaMarca } from '../../compartilhado/tema-marca';
-import { caixaDaLogo, CORES_PADRAO, coresDoQr, geometriaQr, logoCabeNoQr } from './qr-codigo';
+import { caixaDaLogo, CORES_PADRAO, coresDoQr, geometriaQr, ICONE, logoCabeNoQr } from './qr-codigo';
 
 /** O QR Code desenhado direto na página (miniaturas e prévia enquanto digita). */
 @Component({
@@ -24,8 +24,11 @@ import { caixaDaLogo, CORES_PADRAO, coresDoQr, geometriaQr, logoCabeNoQr } from 
         <image [attr.href]="logoEmpresa()!.url" [attr.x]="p.caixa.x" [attr.y]="p.caixa.y" [attr.width]="p.caixa.largura" [attr.height]="p.caixa.altura" preserveAspectRatio="xMidYMid meet" />
       } @else if (geo().logo; as logo) {
         <g [attr.transform]="'translate(' + logo.x + ' ' + logo.y + ') scale(' + logo.escala + ')'">
-          <rect width="26" height="26" rx="7" [attr.fill]="cores().simbolo" />
-          <path d="M5 19 C 9 19, 9 8, 13 8 S 17 8, 21 12" fill="none" [attr.stroke]="cores().curva" stroke-width="2.6" stroke-linecap="round" />
+          <rect [attr.width]="icone.lado" [attr.height]="icone.lado" [attr.rx]="icone.raio" [attr.fill]="cores().fundo" />
+          <g [attr.transform]="'translate(' + icone.x + ' ' + icone.y + ') scale(' + icone.escala + ')'">
+            <path [attr.d]="icone.L" [attr.fill]="cores().tinta" />
+            <path [attr.d]="icone.A" [attr.fill]="cores().luz" />
+          </g>
         </g>
       }
     </svg>
@@ -39,6 +42,7 @@ export class QrSvg {
   /** Cores da empresa (sem tema: as do Diagnóstico). */
   readonly tema = input<TemaMarca | null>(null);
 
+  protected readonly icone = ICONE;
   protected readonly cores = computed(() => {
     const tema = this.tema();
     return tema ? coresDoQr(tema) : CORES_PADRAO;

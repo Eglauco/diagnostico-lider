@@ -1,4 +1,4 @@
-import { DOCUMENT, NgOptimizedImage } from '@angular/common';
+import { DOCUMENT } from '@angular/common';
 import {
   afterNextRender,
   Component,
@@ -16,6 +16,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { filter } from 'rxjs';
 
+import { MarcaDaLideranca } from '../../compartilhado/marca-da-lideranca';
 import { MANTER_ROLAGEM } from '../../compartilhado/rolagem';
 import { AvisosDoPortal } from '../avisos/avisos-do-portal';
 import { PainelDeAvisos } from '../avisos/painel-de-avisos';
@@ -65,7 +66,7 @@ type Menu = 'navegar' | 'avisos' | 'perfil';
  */
 @Component({
   selector: 'app-portal-cabecalho',
-  imports: [NgOptimizedImage, RouterLink, RouterLinkActive, Icone, PainelDeAvisos],
+  imports: [MarcaDaLideranca, RouterLink, RouterLinkActive, Icone, PainelDeAvisos],
   templateUrl: './portal-cabecalho.html',
   styleUrl: './portal-cabecalho.css',
   host: {

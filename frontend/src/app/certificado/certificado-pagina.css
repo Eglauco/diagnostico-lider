@@ -1,16 +1,16 @@
-/* A verificação pública: o papel sobre a mesa azulada da folha da marca, e embaixo o selo de verificado
+/* A verificação pública: o papel sobre a névoa do site, e embaixo o selo de verificado
    e (para a dona) o que fazer com ele. Uma coluna no celular; o selo e as ações lado a lado no
    computador. Alvos de toque de 48 px. */
 :host {
-  --marinho: #0b2a55;
-  --marinho-2: #3d5474;
-  --linha-botao: #c3cedc;
+  --tinta: var(--color-abeto);
+  --tinta-2: var(--color-abeto-2);
+  --linha-botao: #b9c8c2;
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
   padding-bottom: env(safe-area-inset-bottom);
-  background: #eef2f7;
-  color: var(--marinho);
+  background: var(--color-nevoa);
+  color: var(--tinta);
   font-family: var(--font-sans);
 }
 .barra,
@@ -31,7 +31,7 @@
   gap: 4px;
   min-height: 48px;
   padding: 0 4px 0 0;
-  color: var(--marinho);
+  color: var(--tinta);
   font-size: 15px;
   font-weight: 600;
   text-decoration: none;
@@ -57,9 +57,6 @@
   max-width: 34rem;
 }
 .marca {
-  display: block;
-  width: auto;
-  height: 34px;
   margin-bottom: 20px;
 }
 [tabindex='-1']:focus {
@@ -82,14 +79,14 @@
   width: 24px;
   height: 24px;
   border-radius: 50%;
-  background: #2fcb6b;
-  color: var(--marinho);
+  background: var(--color-ascensao);
+  color: #fff;
 }
 .verificado strong {
   font-weight: 700;
 }
 .verificado-codigo {
-  color: var(--marinho-2);
+  color: var(--tinta-2);
   font-size: 14px;
   letter-spacing: 0.04em;
   font-variant-numeric: tabular-nums;
@@ -104,7 +101,7 @@
   padding: 20px;
   border-radius: 18px;
   background: #fff;
-  box-shadow: 0 1px 2px rgb(11 42 85 / 6%);
+  box-shadow: 0 1px 2px rgb(15 43 38 / 6%);
 }
 .cartao h1,
 .cartao h2 {
@@ -123,7 +120,7 @@
 }
 .cartao p {
   margin: 8px 0 0;
-  color: var(--marinho-2);
+  color: var(--tinta-2);
   font-size: 15px;
   line-height: 1.5;
   text-wrap: pretty;
@@ -132,7 +129,7 @@
   min-width: 0;
 }
 .codigo strong {
-  color: var(--marinho);
+  color: var(--tinta);
   font-weight: 700;
   letter-spacing: 0.06em;
   font-variant-numeric: tabular-nums;
@@ -155,22 +152,22 @@
   border: 1px solid var(--linha-botao);
   border-radius: 999px;
   background: #fff;
-  color: var(--marinho);
+  color: var(--tinta);
   font: 600 16px/1.1 var(--font-sans);
   text-decoration: none;
   cursor: pointer;
   transition: background-color 150ms;
 }
 .botao:hover {
-  background: #f2f5f9;
+  background: var(--color-nevoa-2);
 }
 .botao.principal {
-  border-color: var(--marinho);
-  background: var(--marinho);
+  border-color: var(--tinta);
+  background: var(--tinta);
   color: #fff;
 }
 .botao.principal:hover {
-  background: #163a6e;
+  background: var(--color-acao-forte);
 }
 .verificacao .botao,
 .falha .botao {
@@ -180,7 +177,7 @@
   display: none;
 }
 .cartao .aviso {
-  color: var(--marinho);
+  color: var(--tinta);
   font-weight: 600;
 }
 .dica a {
@@ -188,7 +185,7 @@
   display: inline-flex;
   align-items: center;
   min-height: 48px;
-  color: var(--marinho);
+  color: var(--tinta);
   font-weight: 600;
   text-underline-offset: 3px;
 }
@@ -199,7 +196,7 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .esqueleto {
-    background: linear-gradient(100deg, #fff 40%, #f1f4f8 50%, #fff 60%) 0 0 / 220% 100%;
+    background: linear-gradient(100deg, #fff 40%, #f1f5f3 50%, #fff 60%) 0 0 / 220% 100%;
     animation: brilho 1.4s linear infinite;
   }
 }
@@ -210,13 +207,13 @@
 }
 .rodape {
   padding: 0 16px 24px;
-  color: var(--marinho-2);
+  color: var(--tinta-2);
   font-size: 13px;
   text-align: center;
 }
 a:focus-visible,
 button:focus-visible {
-  outline: 2px solid var(--marinho);
+  outline: 2px solid var(--tinta);
   outline-offset: 2px;
 }
 @media (min-width: 40rem) {

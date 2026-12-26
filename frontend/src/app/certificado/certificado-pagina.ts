@@ -1,4 +1,4 @@
-import { NgOptimizedImage, NgTemplateOutlet } from '@angular/common';
+import { NgTemplateOutlet } from '@angular/common';
 import { HttpErrorResponse, httpResource } from '@angular/common/http';
 import {
   afterNextRender,
@@ -16,6 +16,7 @@ import {
 import { Title } from '@angular/platform-browser';
 import { Router, RouterLink } from '@angular/router';
 
+import { MarcaDaLideranca } from '../compartilhado/marca-da-lideranca';
 import { Icone } from '../portal/icone';
 import {
   CertificadoPublico,
@@ -35,7 +36,7 @@ import { ProcuraDoCertificado } from './procura-do-certificado';
 @Component({
   selector: 'app-certificado-pagina',
   imports: [
-    NgOptimizedImage,
+    MarcaDaLideranca,
     NgTemplateOutlet,
     RouterLink,
     Icone,
@@ -151,17 +152,10 @@ import { ProcuraDoCertificado } from './procura-do-certificado';
       }
     </main>
 
-    <footer class="rodape">Portal do Líder · Alê Prates · Liderança &amp; Gestão</footer>
+    <footer class="rodape">Portal do Líder · Liderança Adulta</footer>
 
     <ng-template #marca>
-      <img
-        class="marca"
-        ngSrc="marca/ale-prates-horizontal.png"
-        width="720"
-        height="219"
-        disableOptimizedSrcset
-        alt="Alê Prates · Liderança & Gestão"
-      />
+      <app-marca-da-lideranca class="marca" [altura]="48" />
     </ng-template>
   `,
   styleUrl: './certificado-pagina.css',

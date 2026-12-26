@@ -44,7 +44,7 @@ export function TelaDeFormulario({
           ) : (
             <View style={{ width: 48 }} />
           )}
-          <Marca tamanho={34} />
+          <Marca />
           <View style={{ width: 48 }} />
         </View>
         <View style={estilos.miolo}>

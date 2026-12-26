@@ -19,12 +19,13 @@
   background: linear-gradient(to top, rgba(0, 0, 0, 0.66) 0%, rgba(0, 0, 0, 0.12) 52%, rgba(0, 0, 0, 0) 70%);
 }
 
-/* Original Alê Prates: a curva verde do símbolo no canto. */
+/* Os conteúdos originais: o símbolo da marca no canto, de uma cor só, porque está sobre a foto. */
 .pl-capa-marca {
+  --marca-luz: currentColor;
   position: absolute;
   top: 8px;
-  left: 8px;
-  color: var(--pl-destaque);
+  left: 12px;
+  color: #fff;
   filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6));
 }
 

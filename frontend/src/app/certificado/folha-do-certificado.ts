@@ -1,6 +1,6 @@
-import { NgOptimizedImage } from '@angular/common';
 import { Component, computed, input } from '@angular/core';
 
+import { MarcaDaLideranca } from '../compartilhado/marca-da-lideranca';
 import {
   CAMINHO_DA_CURVA,
   cargaHoraria,
@@ -18,20 +18,12 @@ import {
  */
 @Component({
   selector: 'app-folha-do-certificado',
-  imports: [NgOptimizedImage],
+  imports: [MarcaDaLideranca],
   template: `
     @let c = certificado();
     <article class="papel" aria-labelledby="folha-nome">
       <header class="topo">
-        <img
-          class="logo"
-          ngSrc="marca/ale-prates-horizontal.png"
-          width="720"
-          height="219"
-          priority
-          disableOptimizedSrcset
-          alt="Alê Prates · Liderança & Gestão"
-        />
+        <app-marca-da-lideranca altura="clamp(46px, 7cqi, 68px)" />
         <p class="tipo">Certificado de conclusão</p>
       </header>
       <p class="abre">Certificamos que</p>

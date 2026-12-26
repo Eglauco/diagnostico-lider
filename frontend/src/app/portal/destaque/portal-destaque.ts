@@ -9,6 +9,7 @@ import { CatalogoDoPortal } from '../catalogo-do-portal';
 import { ContaPortal } from '../conta/conta-portal';
 import { Icone } from '../icone';
 import { FocoDaFoto } from '../imagens';
+import { SeloOriginal } from '../selo-original';
 import { Sobreposicoes } from '../sobreposicoes';
 import { PortalVideo } from '../video/portal-video';
 
@@ -22,7 +23,7 @@ const ESPERA_DO_VIDEO = 2500;
  */
 @Component({
   selector: 'app-portal-destaque',
-  imports: [NgOptimizedImage, RouterLink, Icone, FocoDaFoto, PortalVideo],
+  imports: [NgOptimizedImage, RouterLink, Icone, FocoDaFoto, PortalVideo, SeloOriginal],
   templateUrl: './portal-destaque.html',
   styleUrls: ['../portal-base.css', './portal-destaque.css'],
 })

@@ -83,6 +83,10 @@
   --color-ascensao: #1F8A5B;
   --color-ascensao-suave: #E2F2EA;
 
+  /* A luz da marca (o A do símbolo): âmbar no escuro, cobre no claro. O desenho e as cores: scripts/marca/desenho.mjs. */
+  --color-luz: #F2A65A;
+  --color-cobre: #C37022;
+
   /* Ação (botões, progresso, opção marcada). No link de uma empresa com cores próprias, estes
      tokens e os de cima (menos os das faixas) são trocados pela paleta dela: ver tema-marca.ts. */
   --color-acao: #0F2B26;
@@ -100,6 +104,7 @@
 
 @layer base {
   html {
+    --marca-luz: var(--color-cobre);
     -webkit-text-size-adjust: 100%;
     background: var(--color-nevoa);
     color: var(--color-abeto);
@@ -124,7 +129,7 @@
   /* As páginas abertas (a inicial e a de privacidade). O contorno do foco em abeto, que se vê no claro; as partes escuras delas
      voltam para o de brasa. E quem volta pelo teclado não fica com o foco atrás do cabeçalho preso no alto. */
   .pagina-aberta { --foco: var(--color-abeto); }
-  .pagina-aberta [data-escuro] { --foco: var(--color-brasa); }
+  .pagina-aberta [data-escuro] { --foco: var(--color-brasa); --marca-luz: var(--color-luz); }
   .pagina-aberta :is(p, dd, li, button) { text-wrap: pretty; }
   .pagina-aberta :is(a, button, summary) { scroll-margin-top: 92px; }
   button, a { -webkit-tap-highlight-color: transparent; }
@@ -385,6 +390,7 @@ html.portal-escuro body {
   color-scheme: dark;
 }
 html.portal-escuro {
+  --marca-luz: var(--color-luz);
   scrollbar-gutter: stable;
 }
 html.portal-janela {

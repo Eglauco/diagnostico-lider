@@ -11,7 +11,7 @@ import { Meta } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 
 import { SISTEMA } from '../../compartilhado/enderecos';
-import { MarcaDaLideranca } from '../marca-da-lideranca';
+import { MarcaDaLideranca } from '../../compartilhado/marca-da-lideranca';
 import { podeTocar, Som } from '../som/som';
 
 /**

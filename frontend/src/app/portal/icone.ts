@@ -170,7 +170,7 @@ const DESENHOS = {
       'M7 10.5H6a1.5 1.5 0 0 0-1.5 1.5v6.5A1.5 1.5 0 0 0 6 20h12a1.5 1.5 0 0 0 1.5-1.5V12a1.5 1.5 0 0 0-1.5-1.5h-1',
     ],
   },
-  /** A curva verde que sobe até o ponto, do símbolo do Alê Prates. */
+  /** A curva que sobe até o ponto: o crescimento e o diagnóstico. (A marca é outra coisa: compartilhado/marca-da-lideranca.ts.) */
   curva: {
     tracos: ['M3.5 16.5c2.6 0 3.7-2.4 5.7-4s4.3-1.5 6.3-2.5 2.7-2.5 3.7-3.5'],
     cheios: ['M19.6 4.3a2.1 2.1 0 1 0 0 4.2 2.1 2.1 0 0 0 0-4.2z'],

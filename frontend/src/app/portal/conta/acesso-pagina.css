@@ -1,5 +1,7 @@
-/* A entrada do portal: escura como o portal, com o verde ascensão do Alê Prates nas ações. */
+/* A entrada do portal: escura como o portal, com o verde dele nas ações. */
 :host {
+  --marca-luz: var(--color-luz);
+  --pa-marca: 42px;
   --pa-fundo: #0b0c0d;
   --pa-verde: #2fcb6b;
   --pa-verde-claro: #4bdb82;
@@ -34,12 +36,6 @@
   align-items: center;
   height: 64px;
   padding: 0 20px;
-}
-.pa-logo {
-  display: block;
-  width: auto;
-  height: 32px;
-  filter: brightness(0) invert(1);
 }
 
 .pa-conteudo {
@@ -265,12 +261,12 @@ button:focus-visible {
 /* ---------------------------------------------------------------- computador: o cartão sobre o mural */
 
 @media (min-width: 740px) {
+  :host {
+    --pa-marca: 50px;
+  }
   .pa-topo {
     height: 88px;
     padding: 0 max(32px, 4vw);
-  }
-  .pa-logo {
-    height: 40px;
   }
   .pa-conteudo {
     align-items: center;

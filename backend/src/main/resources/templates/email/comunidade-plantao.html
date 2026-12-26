@@ -9,43 +9,38 @@
 <!-- O aviso ao plantão: uma denúncia grave (criança ou adolescente, conteúdo íntimo, risco de vida, violência contra a mulher)
      escondeu algo de todos na hora, no mural, ou conteve quem mandou as mensagens. Só o motivo, a comunidade, o prazo e o link do painel: o texto denunciado nunca vai por e-mail.
      A mesma marca dos outros e-mails; estilos inline e tabelas, que todo cliente entende. -->
-<body style="margin:0;padding:0;background:#EEF1F6;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0B2A55;">
+<body style="margin:0;padding:0;background:#EDF2EF;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0F2B26;">
 <span style="display:none;max-height:0;overflow:hidden;opacity:0;" th:text="${a.resumo}">Resumo.</span>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#EEF1F6;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#EDF2EF;">
   <tr>
     <td align="center" style="padding:32px 16px;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#FFFFFF;border-radius:20px;">
-        <tr>
-          <td style="padding:28px 32px 0;">
-            <p style="margin:0;font-size:24px;line-height:1;letter-spacing:0.01em;color:#0B2A55;"><b style="font-weight:800;">ALÊ</b> <span style="font-weight:300;">PRATES</span></p>
-            <p style="margin:8px 0 0;font-size:12px;line-height:1.4;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#C2364B;">Plantão da comunidade</p>
-          </td>
-        </tr>
+        <tr th:replace="~{marca/no-email :: topo(area='Plantão da comunidade', cor='#C2364B')}"></tr>
 
         <tr>
           <td style="padding:24px 32px 0;">
             <h1 style="margin:0;font-size:26px;line-height:1.2;font-weight:700;letter-spacing:-0.02em;" th:text="${a.titulo}">Denúncia grave na comunidade</h1>
-            <p style="margin:14px 0 0;font-size:15px;line-height:1.55;color:#4B5E7E;">
+            <p style="margin:14px 0 0;font-size:15px;line-height:1.55;color:#4A635C;">
               Olá. <span th:text="${a.explicacao}">Uma denúncia grave escondeu uma publicação de todos agora. Reveja no painel dentro do
               prazo: manter a publicação a devolve à comunidade; remover avisa quem escreveu.</span>
             </p>
 
-            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:22px;background:#F2F5FA;border-radius:16px;">
+            <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:22px;background:#F1F5F3;border-radius:16px;">
               <tr>
                 <td style="padding:18px 20px;">
-                  <p style="margin:0;font-size:12px;line-height:1.4;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#7A8AA6;">Motivo</p>
-                  <p style="margin:4px 0 0;font-size:17px;line-height:1.35;font-weight:700;color:#0B2A55;" th:text="${a.motivo}">Risco de vida</p>
-                  <p style="margin:14px 0 0;font-size:12px;line-height:1.4;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#7A8AA6;">Onde</p>
-                  <p style="margin:4px 0 0;font-size:15px;line-height:1.5;color:#0B2A55;" th:text="${a.comunidade}">Comunidade da Vale Norte</p>
-                  <p style="margin:14px 0 0;font-size:12px;line-height:1.4;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#7A8AA6;">Prazo da revisão</p>
-                  <p style="margin:4px 0 0;font-size:15px;line-height:1.5;color:#0B2A55;" th:text="|Até ${a.prazo} (horário de Brasília)|">Até 15 de dezembro, às 17h (horário de Brasília)</p>
+                  <p style="margin:0;font-size:12px;line-height:1.4;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#5B736C;">Motivo</p>
+                  <p style="margin:4px 0 0;font-size:17px;line-height:1.35;font-weight:700;color:#0F2B26;" th:text="${a.motivo}">Risco de vida</p>
+                  <p style="margin:14px 0 0;font-size:12px;line-height:1.4;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#5B736C;">Onde</p>
+                  <p style="margin:4px 0 0;font-size:15px;line-height:1.5;color:#0F2B26;" th:text="${a.comunidade}">Comunidade da Vale Norte</p>
+                  <p style="margin:14px 0 0;font-size:12px;line-height:1.4;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#5B736C;">Prazo da revisão</p>
+                  <p style="margin:4px 0 0;font-size:15px;line-height:1.5;color:#0F2B26;" th:text="|Até ${a.prazo} (horário de Brasília)|">Até 15 de dezembro, às 17h (horário de Brasília)</p>
                 </td>
               </tr>
             </table>
 
             <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:22px;">
               <tr>
-                <td style="border-radius:999px;background:#0B2A55;">
+                <td style="border-radius:999px;background:#0F2B26;">
                   <a th:href="${a.link}" href="#" style="display:inline-block;padding:14px 26px;font-size:15px;line-height:1.2;font-weight:700;color:#FFFFFF;text-decoration:none;border-radius:999px;">Abrir as denúncias</a>
                 </td>
               </tr>
@@ -55,7 +50,7 @@
 
         <tr>
           <td style="padding:28px 32px 28px;">
-            <p style="margin:0;padding-top:18px;border-top:1px solid #DCE3EE;font-size:12px;line-height:1.5;color:#7A8AA6;">
+            <p style="margin:0;padding-top:18px;border-top:1px solid #D2DDD8;font-size:12px;line-height:1.5;color:#5B736C;">
               Você recebe este e-mail porque está no plantão das denúncias da comunidade. O texto denunciado não vem por
               e-mail: ele fica só no painel, para quem entrou com a sua senha.
             </p>

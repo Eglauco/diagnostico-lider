@@ -8,27 +8,22 @@
 </head>
 <!-- As Mensagens entre líderes que esperam há horas: só os nomes, nunca o que foi escrito. No máximo um por dia. A mesma
      marca dos outros e-mails; estilos inline e tabelas, que todo cliente entende. -->
-<body style="margin:0;padding:0;background:#EEF1F6;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0B2A55;">
+<body style="margin:0;padding:0;background:#EDF2EF;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0F2B26;">
 <span style="display:none;max-height:0;overflow:hidden;opacity:0;" th:text="${m.texto}">Responda quando puder.</span>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#EEF1F6;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#EDF2EF;">
   <tr>
     <td align="center" style="padding:32px 16px;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#FFFFFF;border-radius:20px;">
-        <tr>
-          <td style="padding:28px 32px 0;">
-            <p style="margin:0;font-size:24px;line-height:1;letter-spacing:0.01em;color:#0B2A55;"><b style="font-weight:800;">ALÊ</b> <span style="font-weight:300;">PRATES</span></p>
-            <p style="margin:8px 0 0;font-size:12px;line-height:1.4;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#5B6F92;">Mensagens</p>
-          </td>
-        </tr>
+        <tr th:replace="~{marca/no-email :: topo(area='Mensagens')}"></tr>
 
         <tr>
           <td style="padding:24px 32px 0;">
             <h1 style="margin:0;font-size:26px;line-height:1.2;font-weight:700;letter-spacing:-0.02em;" th:text="${m.titulo}">Ana Souza e Bruno Lima escreveram para você</h1>
-            <p style="margin:14px 0 0;font-size:16px;line-height:1.55;color:#4B5E7E;" th:text="${m.texto}">Responda quando puder. A mensagem está na sua conta, só para vocês dois.</p>
+            <p style="margin:14px 0 0;font-size:16px;line-height:1.55;color:#4A635C;" th:text="${m.texto}">Responda quando puder. A mensagem está na sua conta, só para vocês dois.</p>
 
             <table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:24px;">
               <tr>
-                <td style="border-radius:999px;background:#0B2A55;">
+                <td style="border-radius:999px;background:#0F2B26;">
                   <a th:href="${m.link}" href="#" th:text="${m.botao}" style="display:inline-block;padding:15px 28px;font-size:16px;line-height:1.2;font-weight:700;color:#FFFFFF;text-decoration:none;border-radius:999px;">Abrir as mensagens</a>
                 </td>
               </tr>
@@ -38,9 +33,9 @@
 
         <tr>
           <td style="padding:28px 32px 28px;">
-            <p style="margin:0;padding-top:18px;border-top:1px solid #DCE3EE;font-size:12px;line-height:1.5;color:#5B6F92;">
+            <p style="margin:0;padding-top:18px;border-top:1px solid #D2DDD8;font-size:12px;line-height:1.5;color:#5B736C;">
               Você recebe este e-mail porque ligou as mensagens, no máximo uma vez por dia.
-              <a th:href="${m.preferencia}" href="#" style="color:#0B2A55;">Parar de receber</a>
+              <a th:href="${m.preferencia}" href="#" style="color:#0F2B26;">Parar de receber</a>
             </p>
           </td>
         </tr>

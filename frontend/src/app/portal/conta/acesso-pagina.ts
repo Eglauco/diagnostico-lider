@@ -1,8 +1,8 @@
-import { NgOptimizedImage } from '@angular/common';
 import { Component, computed, effect, ElementRef, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
 import { SITE } from '../../compartilhado/enderecos';
+import { MarcaDaLideranca } from '../../compartilhado/marca-da-lideranca';
 import { armazenamento, vibrar } from '../../compartilhado/util';
 import { Icone } from '../icone';
 import { ContaPortal, ConviteDoPortal } from './conta-portal';
@@ -21,7 +21,7 @@ export const ULTIMO_EMAIL = 'portal:email';
  */
 @Component({
   selector: 'app-acesso-pagina',
-  imports: [NgOptimizedImage, RouterLink, Icone, MuralDaEntrada],
+  imports: [MarcaDaLideranca, RouterLink, Icone, MuralDaEntrada],
   templateUrl: './acesso-pagina.html',
   styleUrls: ['./acesso-pagina.css', './acesso-extras.css'],
 })

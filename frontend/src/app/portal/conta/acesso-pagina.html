@@ -2,7 +2,7 @@
 
 <div class="pa-pagina">
   <header class="pa-topo">
-    <img class="pa-logo" ngSrc="marca/ale-prates-plataforma.png" width="222" height="68" priority disableOptimizedSrcset alt="Alê Prates" />
+    <app-marca-da-lideranca altura="var(--pa-marca)" />
   </header>
 
   <main class="pa-conteudo">
@@ -14,7 +14,7 @@
         </button>
       }
 
-      <p class="pa-selo"><app-icone nome="curva" [tamanho]="18" /> Portal do Líder</p>
+      <p class="pa-selo">Portal do Líder</p>
       <h1 id="pa-titulo" class="pa-titulo">
         @if (f.etapa() === 'codigo') {
           {{ modo() === 'criar' ? 'Digite o código' : 'Escolha a senha nova' }}

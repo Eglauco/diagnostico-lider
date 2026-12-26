@@ -107,10 +107,7 @@
 <section class="pagina" th:each="p : ${r.paginas}">
   <header class="topo">
     <div class="marca">
-      <svg width="24" height="24" viewBox="0 0 26 26" aria-hidden="true">
-        <rect width="26" height="26" rx="7" fill="#0F2B26"/>
-        <path d="M5 19 C 9 19, 9 8, 13 8 S 17 8, 21 12" fill="none" stroke="#FF5B37" stroke-width="2.4" stroke-linecap="round"/>
-      </svg>
+      <svg th:replace="~{marca/desenho :: icone(26, '#0F2B26', '#EDF2EF', '#F2A65A')}"></svg>
       Diagnóstico do Líder
     </div>
     <span th:text="|Painel · ${r.escopo}|">Painel · Todos os links</span>

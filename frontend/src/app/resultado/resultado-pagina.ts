@@ -1,5 +1,5 @@
 import { afterRenderEffect, Component, computed, effect, inject, input, signal } from '@angular/core';
-import { DatePipe, NgOptimizedImage } from '@angular/common';
+import { DatePipe } from '@angular/common';
 import { httpResource } from '@angular/common/http';
 import { RouterLink } from '@angular/router';
 
@@ -8,6 +8,7 @@ import { DiagnosticoApi } from '../api/diagnostico-api';
 import { Curva } from '../compartilhado/curva';
 import { buscarArquivo, compartilharArquivo, podeCompartilharArquivos, salvarBlob } from '../compartilhado/download';
 import { FAIXAS } from '../compartilhado/faixas';
+import { MarcaDaLideranca } from '../compartilhado/marca-da-lideranca';
 import { CreditoDiagnostico, MarcaEmpresaCabecalho } from '../compartilhado/marca-empresa';
 import { aplicarTema } from '../compartilhado/tema-marca';
 import { semMovimento, vibrar } from '../compartilhado/util';
@@ -16,7 +17,7 @@ import type { ConviteDoPortal } from '../portal/conta/conta-portal';
 
 @Component({
   selector: 'app-resultado-pagina',
-  imports: [CreditoDiagnostico, Curva, DatePipe, MarcaEmpresaCabecalho, NaoEncontrado, NgOptimizedImage, RouterLink],
+  imports: [CreditoDiagnostico, Curva, DatePipe, MarcaDaLideranca, MarcaEmpresaCabecalho, NaoEncontrado, RouterLink],
   templateUrl: './resultado-pagina.html',
 })
 export class ResultadoPagina {

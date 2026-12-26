@@ -59,18 +59,13 @@
         <span th:if="${logo == null or pedeNome}" class="nome" th:text="${empresa}">Construtora Horizonte</span>
       </th:block>
       <div th:if="${empresa == null}" class="produto">
-        <svg width="40" height="40" viewBox="0 0 26 26" aria-hidden="true">
-          <rect width="26" height="26" rx="7" fill="#FFFFFF" fill-opacity="0.12"/>
-          <path d="M5 19 C 9 19, 9 8, 13 8 S 17 8, 21 12" fill="none" th:attr="stroke=${t.destaqueSobreTinta}" stroke-width="2.4" stroke-linecap="round"/>
-        </svg>
+        <svg th:replace="~{marca/desenho :: icone(48, 'rgba(255,255,255,0.12)', '#EDF2EF', '#F2A65A')}"></svg>
         Diagnóstico do Líder
       </div>
     </div>
     <div th:if="${empresa != null}" class="credito">
-      <svg width="28" height="28" viewBox="0 0 26 26" aria-hidden="true">
-        <rect width="26" height="26" rx="7" fill="#FFFFFF" fill-opacity="0.12"/>
-        <path d="M5 19 C 9 19, 9 8, 13 8 S 17 8, 21 12" fill="none" th:attr="stroke=${t.destaqueSobreTinta}" stroke-width="2.4" stroke-linecap="round"/>
-      </svg>
+      <!--/* Ao lado da marca da empresa, a nossa sai de uma cor só. */-->
+      <svg th:replace="~{marca/desenho :: icone(32, 'rgba(255,255,255,0.12)', '#FFFFFF', '#FFFFFF')}"></svg>
       Diagnóstico do Líder
     </div>
   </header>

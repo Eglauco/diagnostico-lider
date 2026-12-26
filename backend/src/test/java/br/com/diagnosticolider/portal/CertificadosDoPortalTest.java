@@ -256,7 +256,6 @@ class CertificadosDoPortalTest {
 		assertThat(papel.enderecoCurto()).isEqualTo("exemplo.com/certificado/7KQ9-M2XD-4TBW");
 		assertThat(papel.qrTamanho()).isGreaterThanOrEqualTo(21);
 		assertThat(papel.qrCaminho()).startsWith("M0 0h7v1h-7z");
-		assertThat(papel.logo()).startsWith("data:image/png;base64,");
 		assertThat(papel.nomeArquivo()).isEqualTo("Certificado - Conteúdo antigo - Simone Cardoso.pdf");
 	}
 

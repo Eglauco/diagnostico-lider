@@ -65,18 +65,18 @@ nav a:hover {
   margin-top: 22px;
   font-size: 15px;
 }
-/* O nome vai de uma margem à outra e encosta no fim da página; o urso senta nele. */
+/* O nome, com a letra da marca (Instrument Sans 500), vai de uma margem à outra e encosta no fim da página; o urso senta nele. */
 .letreiro {
   position: relative;
   display: grid;
-  margin-top: calc(48px + 0.9em);
-  padding-bottom: calc(0.14em + env(safe-area-inset-bottom));
-  font-family: var(--font-display);
-  font-size: calc((100vw - 2 * var(--margem)) / 3.4);
-  font-stretch: 88%;
-  font-weight: 640;
-  letter-spacing: -0.035em;
-  line-height: 0.9;
+  /* O L tem um respiro à esquerda dentro da própria letra: sem ele, o nome alinha com o texto de cima. */
+  margin: calc(48px + 1.1em) 0 0 -0.065em;
+  padding-bottom: calc(0.1em + env(safe-area-inset-bottom));
+  font-family: var(--font-sans);
+  font-size: calc((100vw - 2 * var(--margem)) / 4.25);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: 1;
   white-space: nowrap;
   color: #17473b;
 }
@@ -86,9 +86,9 @@ nav a:hover {
 }
 .urso {
   position: absolute;
-  right: 0.02em;
-  bottom: 0.7em;
-  width: 1.2em;
+  right: 0.04em;
+  bottom: 0.65em;
+  width: 1.52em;
   aspect-ratio: 800 / 770;
 }
 .urso :is(img, canvas) {
@@ -126,7 +126,7 @@ nav a:hover {
   .letreiro {
     grid-column: 1 / -1;
     display: block;
-    margin-top: calc(40px + 0.72em);
-    font-size: calc((100vw - 2 * var(--margem)) / 5.78);
+    margin-top: calc(40px + 0.94em);
+    font-size: calc((100vw - 2 * var(--margem)) / 7.41);
   }
 }

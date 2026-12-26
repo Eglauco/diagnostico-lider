@@ -9,6 +9,7 @@
 }
 :host(.escuro) {
   color: var(--color-nevoa);
+  --marca-luz: var(--color-luz);
   --foco: var(--color-brasa);
   --color-acao: var(--color-nevoa);
   --color-acao-forte: #fff;

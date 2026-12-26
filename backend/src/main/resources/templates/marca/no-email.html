@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* O alto dos e-mails do portal: a faixa escura com a assinatura da marca e, embaixo, de onde o e-mail vem ("Suporte").
+     Uso: <tr th:replace="~{marca/no-email :: topo(area='Suporte')}"></tr>. Se precisar: cor (a da área) e lado (a margem, em px).
+     A assinatura é uma imagem de fundo opaco, que o LogoEmbutida anexa ao e-mail: assim ela aparece sem "baixar imagens" e continua
+     legível onde o programa de e-mail troca as cores no modo escuro. Quem não vê a imagem lê o nome, claro sobre a faixa. */-->
+<table>
+  <th:block th:fragment="topo">
+    <tr>
+      <td th:style="|padding:22px ${(lado ?: 32) - 2}px;background:#0B1D19;border-radius:20px 20px 0 0;|">
+        <img src="/marca/assinatura-email.png" width="112" height="48" alt="Liderança Adulta" style="display:block;border:0;color:#EDF2EF;font-size:18px;font-weight:600;">
+      </td>
+    </tr>
+    <tr>
+      <td th:style="|padding:28px ${lado ?: 32}px 0;|">
+        <p th:style="|margin:0;font-size:12px;line-height:1.4;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:${cor ?: '#4A635C'};|" th:text="${area}">Portal do Líder</p>
+      </td>
+    </tr>
+  </th:block>
+</table>
+</body>
+</html>

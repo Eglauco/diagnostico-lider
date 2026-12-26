@@ -2,13 +2,18 @@
   "expo": {
     "name": "Liderança Adulta",
     "slug": "lideranca-adulta",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "orientation": "default",
     "icon": "./assets/marca/icone.png",
     "scheme": "liderancaadulta",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#050E0B",
     "ios": {
+      "icon": {
+        "light": "./assets/marca/icone.png",
+        "dark": "./assets/marca/icone-escuro.png",
+        "tinted": "./assets/marca/icone-tingido.png"
+      },
       "bundleIdentifier": "br.com.liderancaadulta.app",
       "supportsTablet": false,
       "config": {
