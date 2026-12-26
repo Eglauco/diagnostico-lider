@@ -174,6 +174,10 @@ Desde 26/12/2026, a página inicial e o sistema moram em lugares diferentes, com
 - **Os dois saem do mesmo projeto do Angular.** O site é a configuração `site` do `angular.json`: troca `enderecos.ts`,
   `app.config.ts`, `app.routes.ts` e `app.routes.server.ts` pelas versões `*.site.ts` e usa o `tsconfig.site.json`. Uma página nova do
   site entra em `app.routes.site.ts`, em `app.routes.server.site.ts` e no `sitemap.xml` do `montar.mjs`.
+- **O clique em "Fazer meu diagnóstico" atravessa de um servidor para o outro,** e duas coisas o deixam rápido: no Chrome e no Edge, a
+  página do diagnóstico é buscada quando a pessoa chega perto do botão (`adiantarOSistema`, em `compartilhado/tags-da-pagina.ts`); em
+  todos os navegadores, o HTML dela já avisa os arquivos que a tela usa (`ArquivosDoDiagnostico`, no servidor), para virem de uma vez.
+  Se um build novo mudar de forma, o log diz "Não achei os arquivos da tela do diagnóstico", e a página abre só mais devagar.
 
 **Publicar uma mudança no site:**
 
@@ -186,6 +190,11 @@ Desde 26/12/2026, a página inicial e o sistema moram em lugares diferentes, com
    em tempos, apague de `public_html` os que sobraram.
 
 Mudou a página inicial **e** o sistema? Publique o sistema primeiro: é ele que recebe os cliques.
+
+**O site não abre só para você?** A proteção da hospedagem recusa pedidos com nome de robô suspeito e, se eles se repetem, fecha o site
+por uns 5 minutos para a rede de quem pediu (o cPanel e o e-mail continuam abrindo). Ao conferir com um programa, como o `curl`, use o
+nome inteiro de um navegador e poucos pedidos. As prévias do WhatsApp, do LinkedIn e do iMessage e a busca do Google passam (conferido
+pelo nome de cada um, em 26/12/2026).
 
 **A conta da hospedagem tem outro domínio principal,** porque o painel de revenda não troca o domínio de uma conta. O
 `liderancaadulta.com.br` é um domínio estacionado nela: um segundo nome da mesma pasta. Por isso o `.htaccess` responde 410 a quem
@@ -2269,7 +2278,7 @@ o Railway. O site e as caixas de e-mail ficam na Turbo Cloud; o sistema, no Rail
 | A `@` e CNAME `www` | o site, na Turbo Cloud. O `www.` só leva ao endereço oficial |
 | CNAME `app` | o sistema: o destino que o Railway dá ao endereço |
 | TXT `_railway-verify.app` | prova ao Railway que o domínio é nosso: sem ele, o `app.` responde 404 |
-| TXT `_railway-verify` | o mesmo, para o `@`: só serve se a hospedagem cair e o site voltar ao Railway |
+| TXT `_railway-verify` e `_railway-verify.www` | o mesmo, para o `@` e o `www`: só servem se a hospedagem cair e o site voltar ao Railway |
 | A `mail` e MX `@` | as caixas de e-mail, na Turbo Cloud |
 | A `autoconfig` e SRV `_autodiscover._tcp` | configuram sozinhos o Thunderbird e o Outlook |
 | TXT `@` (SPF) e TXT `default._domainkey` (DKIM) | dizem que a Turbo Cloud pode enviar pelo domínio |

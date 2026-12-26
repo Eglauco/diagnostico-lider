@@ -36,13 +36,17 @@ class PreviaLinkController {
 
 	private final PaginaDoLink pagina;
 
+	private final ArquivosDoDiagnostico arquivos;
+
 	/** O endereço oficial do link geral, para o Google: a página é a mesma em qualquer domínio que responda. */
 	private final String canonico;
 
-	PreviaLinkController(CampanhaRepository campanhas, PreviaLinkService previas, PaginaDoLink pagina, AppProperties app) {
+	PreviaLinkController(CampanhaRepository campanhas, PreviaLinkService previas, PaginaDoLink pagina,
+			ArquivosDoDiagnostico arquivos, AppProperties app) {
 		this.campanhas = campanhas;
 		this.previas = previas;
 		this.pagina = pagina;
+		this.arquivos = arquivos;
 		this.canonico = "  <link rel=\"canonical\" href=\"" + app.urlPublica().replaceAll("/+$", "") + "/diagnostico\">\n";
 	}
 
@@ -55,7 +59,7 @@ class PreviaLinkController {
 		return pagina.responder((codigo == null ? canonico : "") + campanha
 			.map(c -> tags(endereco, c.getEmpresa() == null ? null : c.getEmpresa().getNome(),
 					base + PaginaDoLink.caminhoImagem(c.getCodigo(), previas.versao(c.getEmpresa()))))
-			.orElseGet(() -> tags(endereco, null, null)));
+			.orElseGet(() -> tags(endereco, null, null)) + arquivos.avisos());
 	}
 
 	@GetMapping("/api/public/campanhas/{codigo}/previa-{versao}.jpg")
