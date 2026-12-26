@@ -111,6 +111,13 @@ Visão geral, estrutura, API e deploy: ver `README.md`. Regras do Angular: `fron
 
 Desde 24/12/2026. Como funciona: "Site público" no `README.md`.
 
+- **São dois endereços** (decisão do dono, 26/12/2026): o site (a página inicial e a política) fica na Turbo Cloud, em
+  `liderancaadulta.com.br`, com as caixas de e-mail; o sistema (portal, diagnóstico, painel e API), no Railway, em
+  `app.liderancaadulta.com.br`. **O `git push` não publica o site:** é `node scripts/site/montar.mjs` e o envio do pacote. Mudou uma
+  página do site, publique lá também.
+- **Um link do site para o sistema, ou do sistema para o site, é `[href]` com `SISTEMA` ou `SITE`** (`compartilhado/enderecos.ts`),
+  nunca `routerLink`: a rota só existe de um lado, e o `ng serve` não mostra o erro, porque nele os dois são um só.
+
 - **Os nomes** (decisões do dono, 24/12/2026): a marca é "Liderança Adulta", definitiva; o domínio é `liderancaadulta.com.br`, sem "www", e o
   contato, `contato@liderancaadulta.com.br`. O "Portal do Líder" ainda vai mudar de nome: nas páginas públicas, use `PORTAL` de
   `frontend/src/app/compartilhado/nomes.ts`. Alê Prates é "o Alê".
@@ -122,11 +129,12 @@ Desde 24/12/2026. Como funciona: "Site público" no `README.md`.
   cliente que não autorizou.
 - A estratégia da marca (o documento do cliente, `reports/` e `research_notes/`) nunca vai para o Git, nem em comentário: o repositório
   é público.
-- **Uma rota nova do site** entra em `app.routes.ts` e em `SpaWebConfig.ROTAS_DO_SITE` (um teste confere). Sem a segunda, o endereço
-  responde 404 em produção, e o `ng serve` não mostra isso.
+- **Uma rota nova do sistema** entra em `app.routes.ts` e em `SpaWebConfig.ROTAS_DO_SITE` (um teste confere). Sem a segunda, o endereço
+  responde 404 em produção, e o `ng serve` não mostra isso. Se for uma primeira parte de endereço nova, publique o site de novo: é ele
+  que leva ao sistema quem a abre sem o "app.". **Uma página nova do site** entra também em `app.routes.site.ts` e em
+  `app.routes.server.site.ts`.
 - **A política de privacidade diz o que o sistema faz.** Mudou um prazo, um fornecedor, um cookie ou quem vê um dado? Mude a página na
-  mesma entrega: a tabela do `README.md` diz onde está cada um. O horário do Suporte também está escrito na página inicial, e o e-mail de
-  contato, em `PaginasPublicasController.dadosDoSite`.
+  mesma entrega: a tabela do `README.md` diz onde está cada um. O horário do Suporte também está escrito na página inicial.
 - **Uma página que sai pronta do build** não usa `window`, `document` nem `localStorage` ao nascer (use `afterNextRender`), e todo
   `@defer` leva `hydrate`. O `ng serve` não mostra esse erro: confira com o build servido pelo backend.
 - As páginas abertas têm a classe `pagina-aberta` (o contorno do foco em abeto, que se vê no claro). O `data-escuro` de uma parte escura

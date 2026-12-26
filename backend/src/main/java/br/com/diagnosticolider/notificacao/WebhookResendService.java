@@ -11,6 +11,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import br.com.diagnosticolider.config.AppProperties;
 import br.com.diagnosticolider.notificacao.EmailEnviado.Situacao;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -34,13 +35,17 @@ public class WebhookResendService {
 
 	private final Clock clock;
 
+	/** O endereço de quem envia, sem o nome: é ele que a TI de uma empresa libera. */
+	private final String remetente;
+
 	WebhookResendService(EmailEnviadoRepository emails, WebhookRecebidoRepository recebidos,
-			ApplicationEventPublisher eventos, JsonMapper json, Clock clock) {
+			ApplicationEventPublisher eventos, JsonMapper json, Clock clock, AppProperties props) {
 		this.emails = emails;
 		this.recebidos = recebidos;
 		this.eventos = eventos;
 		this.json = json;
 		this.clock = clock;
+		this.remetente = soOEndereco(props.email().remetente());
 	}
 
 	/** A situação de um e-mail mudou por um aviso do Resend. */
@@ -70,7 +75,7 @@ public class WebhookResendService {
 			return;
 		}
 		Instant quando = instante(aviso.created_at());
-		String detalhe = detalhe(situacao, aviso.data());
+		String detalhe = detalhe(situacao, aviso.data(), remetente);
 		if (email.atualizar(situacao, quando, detalhe)) {
 			log.info("E-mail {} ({}) agora {}", email.getId(), email.getTipo(), situacao);
 			eventos.publishEvent(new EmailAtualizado(email.getId(), email.getTipo(), email.getEmpresaId(),
@@ -91,7 +96,7 @@ public class WebhookResendService {
 	}
 
 	/** O que aconteceu, para quem vai agir (o administrador e o RH), em português. */
-	static String detalhe(Situacao situacao, AvisoResend.Dados dados) {
+	static String detalhe(Situacao situacao, AvisoResend.Dados dados, String remetente) {
 		return switch (situacao) {
 			case ENTREGUE, ENVIADO -> null;
 			case ATRASADO -> "A entrega está atrasando (caixa cheia ou servidor instável do destinatário). "
@@ -101,11 +106,11 @@ public class WebhookResendService {
 					+ "Confira o e-mail com o RH.";
 			case FALHOU -> "O Resend não conseguiu enviar"
 					+ (dados.failed() == null || dados.failed().reason() == null ? "." : ": " + dados.failed().reason());
-			case DEVOLVIDO -> devolucao(dados.bounce());
+			case DEVOLVIDO -> devolucao(dados.bounce(), remetente);
 		};
 	}
 
-	static String devolucao(AvisoResend.Devolucao bounce) {
+	static String devolucao(AvisoResend.Devolucao bounce, String remetente) {
 		if (bounce == null) {
 			return "O e-mail voltou. Confira o endereço com o RH.";
 		}
@@ -115,7 +120,7 @@ public class WebhookResendService {
 				case "MailboxFull" -> "A caixa de entrada do líder está cheia. Vale tentar de novo depois.";
 				case "MessageTooLarge" -> "O e-mail ficou grande demais para o servidor do destinatário.";
 				case "ContentRejected", "AttachmentRejected" -> "O servidor da empresa recusou o conteúdo do e-mail. "
-						+ "Peça à TI para liberar o remetente diagnostico@terasoftware.com.br.";
+						+ "Peça à TI para liberar o remetente " + remetente + ".";
 				default -> "O servidor do destinatário recusou por enquanto. Vale tentar de novo mais tarde.";
 			};
 		}
@@ -124,9 +129,14 @@ public class WebhookResendService {
 					+ "anteriores. Confira o e-mail com o RH.";
 			case "NoEmail", "General" -> "O endereço não existe ou o servidor recusou. Confira o e-mail com o RH.";
 			case "MessageRejected", "ContentRejected" -> "O servidor da empresa recusou o e-mail (filtro de spam ou "
-					+ "bloqueio). Peça à TI para liberar o remetente diagnostico@terasoftware.com.br.";
+					+ "bloqueio). Peça à TI para liberar o remetente " + remetente + ".";
 			default -> "O e-mail voltou" + (bounce.message() == null ? "." : ": " + bounce.message());
 		};
+	}
+
+	/** "Nome <endereco@dominio>" ou só o endereço. */
+	static String soOEndereco(String remetente) {
+		return remetente.replaceFirst("^.*<(.+)>\\s*$", "$1").strip();
 	}
 
 	private Instant instante(String texto) {

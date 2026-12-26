@@ -22,5 +22,11 @@ export const RESPONSAVEL: Responsavel = {
 
 /** Mudou para que usamos os dados, quem recebe ou por quanto tempo? Versão nova, com a data em que passa a valer, no alto da lista. */
 export const VERSOES = [
+  {
+    numero: '1.1',
+    data: '26 de dezembro de 2026',
+    oQueMudou:
+      'A página inicial, esta política e o e-mail de contato passaram para outra empresa de hospedagem, a Turbo Cloud, no Brasil.',
+  },
   { numero: '1.0', data: '26 de dezembro de 2026', oQueMudou: 'Primeira versão.' },
 ];

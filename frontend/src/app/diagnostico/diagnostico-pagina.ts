@@ -89,9 +89,11 @@ export class DiagnosticoPagina {
   protected readonly convite = httpResource<ConvitePublico>(() =>
     this.token() ? `/api/public/convites/${encodeURIComponent(this.token()!)}` : undefined,
   );
-  protected readonly dadosCampanha = computed(() =>
-    this.token() ? (this.convite.hasValue() ? this.convite.value().campanha : undefined) : this.campanha.value(),
-  );
+  /** Ler o valor de um pedido que falhou dá erro, e a tela ficaria carregando para sempre: daí o hasValue. */
+  protected readonly dadosCampanha = computed(() => {
+    if (this.token()) return this.convite.hasValue() ? this.convite.value().campanha : undefined;
+    return this.campanha.hasValue() ? this.campanha.value() : undefined;
+  });
   protected readonly carregada = computed(() => (this.token() ? this.convite.hasValue() : this.campanha.hasValue()));
   protected readonly erroCarregar = computed(() => (this.token() ? this.convite.error() : this.campanha.error()));
   private readonly chave = computed(() =>

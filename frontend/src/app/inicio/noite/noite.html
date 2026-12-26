@@ -39,7 +39,7 @@
       <div class="convite" [appApareceEm]="0">
         <a
           class="botao-primario claro"
-          routerLink="/diagnostico"
+          [href]="diagnostico"
           appAoSair
           (saiu)="botaoFora.emit($event)"
         >

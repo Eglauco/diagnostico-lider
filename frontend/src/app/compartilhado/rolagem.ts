@@ -2,7 +2,6 @@ import { isPlatformBrowser, ViewportScroller } from '@angular/common';
 import { DOCUMENT, inject, PLATFORM_ID } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, Scroll } from '@angular/router';
-import { filter } from 'rxjs';
 
 /**
  * Para navegar sem mexer na rolagem: filtros e busca que vivem na URL (?status=, ?busca=) trocam
@@ -41,35 +40,31 @@ export function cuidarDaRolagem() {
     documento.addEventListener('visibilitychange', quemDecide);
     window.addEventListener('pagehide', () => rolagem.setHistoryScrollRestoration('auto'));
   }
-  let abrindo = true;
-  router.events
-    .pipe(
-      filter((e): e is Scroll => e instanceof Scroll && e.routerEvent instanceof NavigationEnd),
-      takeUntilDestroyed(),
-    )
-    .subscribe((e) => {
-      if (abrindo) {
-        abrindo = false;
-        quemDecide();
-        // A página já chegou no meio: a pessoa recarregou, ou rolou antes de o JavaScript ficar pronto. Quem abriu um link com
-        // âncora desce até ela de novo: a página pode ter mudado de altura desde que o navegador desceu.
-        const jaDesceu = rolagem.getScrollPosition()[1] > 0;
-        if (jaDesceu && !(e.anchor && abriuPorLink())) return;
-      }
-      const posicao = e.position;
-      if (posicao) {
-        // Voltar: a tela ainda está carregando os dados, então a posição é reaplicada quando ela cresce.
-        rolagem.scrollToPosition(posicao);
-        for (const espera of [150, 500])
-          setTimeout(() => rolagem.scrollToPosition(posicao), espera);
-        return;
-      }
-      const estado = history.state as { manterRolagem?: boolean } | null;
-      if (estado?.manterRolagem) return;
-      // Com âncora (ex.: #minha-lista), desce até ela (respeitando o scroll-margin-top, que o
-      // ViewportScroller ignora); a tela que ainda carrega dados desce de novo quando eles chegam.
-      const alvo = e.anchor ? documento.getElementById(e.anchor) : null;
-      if (alvo) alvo.scrollIntoView({ block: 'start' });
-      else rolagem.scrollToPosition([0, 0]);
-    });
+  let abertura: number | undefined;
+  router.events.pipe(takeUntilDestroyed()).subscribe((e) => {
+    // A abertura é marcada aqui, e não pelo primeiro Scroll: numa página que sai pronta do build, o roteador não manda o dela.
+    if (e instanceof NavigationEnd) abertura ??= e.id;
+    if (!(e instanceof Scroll && e.routerEvent instanceof NavigationEnd)) return;
+    quemDecide();
+    if (e.routerEvent.id === abertura) {
+      // A página já chegou no meio: a pessoa recarregou, ou rolou antes de o JavaScript ficar pronto. Quem abriu um link com
+      // âncora desce até ela de novo: a página pode ter mudado de altura desde que o navegador desceu.
+      const jaDesceu = rolagem.getScrollPosition()[1] > 0;
+      if (jaDesceu && !(e.anchor && abriuPorLink())) return;
+    }
+    const posicao = e.position;
+    if (posicao) {
+      // Voltar: a tela ainda está carregando os dados, então a posição é reaplicada quando ela cresce.
+      rolagem.scrollToPosition(posicao);
+      for (const espera of [150, 500]) setTimeout(() => rolagem.scrollToPosition(posicao), espera);
+      return;
+    }
+    const estado = history.state as { manterRolagem?: boolean } | null;
+    if (estado?.manterRolagem) return;
+    // Com âncora (ex.: #minha-lista), desce até ela (respeitando o scroll-margin-top, que o
+    // ViewportScroller ignora); a tela que ainda carrega dados desce de novo quando eles chegam.
+    const alvo = e.anchor ? documento.getElementById(e.anchor) : null;
+    if (alvo) alvo.scrollIntoView({ block: 'start' });
+    else rolagem.scrollToPosition([0, 0]);
+  });
 }

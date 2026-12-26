@@ -11,11 +11,11 @@ import {
   viewChild,
 } from '@angular/core';
 import { form, FormField, validate } from '@angular/forms/signals';
-import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 
 import { problemaDe } from '../api/diagnostico-api';
 import { problemaEmail } from '../compartilhado/email';
+import { SITE } from '../compartilhado/enderecos';
 import { Marca } from '../compartilhado/marca';
 
 type Passo = 'email' | 'codigo' | 'feito';
@@ -40,7 +40,7 @@ const O_QUE_SAI = [
  */
 @Component({
   selector: 'app-excluir-conta-pagina',
-  imports: [FormField, Marca, RouterLink],
+  imports: [FormField, Marca],
   host: { class: 'mx-auto flex min-h-dvh max-w-xl flex-col px-5 pt-5 pb-12 sm:px-8 sm:pt-8' },
   template: `
     <app-marca />
@@ -54,7 +54,7 @@ const O_QUE_SAI = [
             Tudo o que estava na conta saiu. A confirmação foi para {{ emailLimpo() }}. Se quiser
             voltar um dia, você pode criar uma conta nova com o mesmo e-mail, começando do zero.
           </p>
-          <a routerLink="/" class="botao-secundario mt-2 self-start">Ir para o início</a>
+          <a [href]="inicio" class="botao-secundario mt-2 self-start">Ir para o início</a>
         </div>
       } @else {
         <div class="flex flex-col gap-3">
@@ -248,6 +248,7 @@ const O_QUE_SAI = [
   `,
 })
 export class ExcluirContaPagina {
+  protected readonly inicio = SITE + '/';
   private readonly http = inject(HttpClient);
   private readonly injector = inject(Injector);
   private readonly campoEmail = viewChild<ElementRef<HTMLInputElement>>('campoEmail');

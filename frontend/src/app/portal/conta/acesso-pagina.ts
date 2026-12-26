@@ -2,6 +2,7 @@ import { NgOptimizedImage } from '@angular/common';
 import { Component, computed, effect, ElementRef, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
+import { SITE } from '../../compartilhado/enderecos';
 import { armazenamento, vibrar } from '../../compartilhado/util';
 import { Icone } from '../icone';
 import { ContaPortal, ConviteDoPortal } from './conta-portal';
@@ -34,6 +35,8 @@ export class AcessoPagina {
   readonly nomeDoLink = input<string | undefined>(undefined, { alias: 'nome' });
   readonly diagnostico = input<string | undefined>();
   readonly volta = input<string | undefined>();
+
+  protected readonly privacidade = SITE + '/privacidade';
 
   private readonly campoCodigo = viewChild<ElementRef<HTMLInputElement>>('campoCodigo');
 

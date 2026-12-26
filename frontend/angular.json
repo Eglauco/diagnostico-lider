@@ -46,7 +46,60 @@
               ],
               "outputHashing": "all",
               "server": "src/main.server.ts",
-              "outputMode": "static"
+              "outputMode": "static",
+              "fileReplacements": [
+                {
+                  "replace": "src/app/compartilhado/enderecos.ts",
+                  "with": "src/app/compartilhado/enderecos.sistema.ts"
+                }
+              ]
+            },
+            "site": {
+              "tsConfig": "tsconfig.site.json",
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "500kB",
+                  "maximumError": "1MB"
+                },
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "10kB",
+                  "maximumError": "12kB"
+                }
+              ],
+              "outputHashing": "all",
+              "server": "src/main.server.ts",
+              "outputMode": "static",
+              "outputPath": "dist/site",
+              "assets": [
+                {
+                  "glob": "**/*",
+                  "input": "public",
+                  "ignore": [
+                    "player-do-app.html",
+                    "marca/**"
+                  ]
+                }
+              ],
+              "fileReplacements": [
+                {
+                  "replace": "src/app/compartilhado/enderecos.ts",
+                  "with": "src/app/compartilhado/enderecos.site.ts"
+                },
+                {
+                  "replace": "src/app/app.config.ts",
+                  "with": "src/app/app.config.site.ts"
+                },
+                {
+                  "replace": "src/app/app.routes.ts",
+                  "with": "src/app/app.routes.site.ts"
+                },
+                {
+                  "replace": "src/app/app.routes.server.ts",
+                  "with": "src/app/app.routes.server.site.ts"
+                }
+              ]
             },
             "development": {
               "optimization": false,

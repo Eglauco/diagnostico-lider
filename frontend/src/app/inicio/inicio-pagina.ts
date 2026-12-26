@@ -8,6 +8,11 @@ import {
   signal,
 } from '@angular/core';
 
+import {
+  adiantarOSistema,
+  apresentarAMarca,
+  dizerOEndereco,
+} from '../compartilhado/tags-da-pagina';
 import { CabecalhoDoInicio } from './cabecalho/cabecalho';
 import { ComecePorVoce } from './comece/comece-por-voce';
 import { PassosDoDiagnostico } from './comece/passos';
@@ -199,6 +204,9 @@ export class InicioPagina {
   protected readonly botaoFora = signal(false);
 
   constructor() {
+    dizerOEndereco('/');
+    apresentarAMarca();
+    adiantarOSistema();
     const raiz = inject(DOCUMENT).documentElement;
     raiz.classList.add('pagina-da-noite');
     const destruir = inject(DestroyRef);

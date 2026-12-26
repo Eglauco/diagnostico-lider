@@ -60,8 +60,10 @@ management:
         enabled: true
 
 app:
-  # Endereço público do front, usado nos links do e-mail.
+  # Endereço público do sistema (o portal, o diagnóstico e o painel), usado nos links do e-mail.
   url-publica: ${APP_URL_PUBLICA:http://localhost:4200}
+  # Endereço público do site (a página inicial e a política), que mora na hospedagem de sites. Vazio: é o mesmo do sistema.
+  url-do-site: ${SITE_URL_PUBLICO:}
   # Origens que podem chamar a API pelo navegador, separadas por vírgula. Só em desenvolvimento (backend/.env), para
   # o app Liderança Adulta rodando no navegador (Expo web). No Railway fica vazio: o app no celular não usa CORS.
   cors-origens: ${APP_CORS_ORIGENS:}
@@ -79,8 +81,9 @@ app:
   email:
     # log: só registra no console (dev). resend: envia pela API HTTP da Resend (produção).
     provedor: ${EMAIL_PROVEDOR:log}
-    remetente: ${EMAIL_REMETENTE:Diagnóstico do Líder <diagnostico@terasoftware.com.br>}
-    # Para onde vão as respostas dos líderes (o remetente não tem caixa de entrada). Vazio: sem reply-to.
+    # A caixa contato@ existe: a resposta de quem recebe um e-mail chega nela.
+    remetente: ${EMAIL_REMETENTE:Liderança Adulta <contato@liderancaadulta.com.br>}
+    # Para onde vão as respostas, quando não é para o próprio remetente. Vazio: sem reply-to.
     responder-para: ${EMAIL_RESPONDER_PARA:}
     resend-api-key: ${RESEND_API_KEY:}
     # Segredo do webhook (whsec_…): o Resend avisa entrega, devolução e spam de cada e-mail.

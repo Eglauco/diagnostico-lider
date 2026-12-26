@@ -178,11 +178,11 @@
       </div>
     </dl>
     <div class="convite">
-      <a class="botao-primario" routerLink="/diagnostico">
+      <a class="botao-primario" [href]="diagnostico">
         Fazer meu diagnóstico <span class="seta" aria-hidden="true">→</span>
       </a>
       <p>É por ele que você entra {{ portal.no }}. É&nbsp;grátis.</p>
-      <a class="entrar" routerLink="/portal-lider">Já tenho conta: entrar</a>
+      <a class="entrar" [href]="entrar">Já tenho conta: entrar</a>
     </div>
   </footer>
 </section>

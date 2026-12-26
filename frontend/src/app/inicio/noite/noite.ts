@@ -9,8 +9,8 @@ import {
   viewChild,
   viewChildren,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
 
+import { SISTEMA } from '../../compartilhado/enderecos';
 import { AoSair } from '../ao-sair';
 import funduraEmPe from '../imagens/fundura-em-pe.webp' with { loader: 'file' };
 import funduraLarga from '../imagens/fundura-larga.webp' with { loader: 'file' };
@@ -43,7 +43,7 @@ interface Fala {
  */
 @Component({
   selector: 'app-noite',
-  imports: [AoSair, ApareceEm, RouterLink],
+  imports: [AoSair, ApareceEm],
   templateUrl: './noite.html',
   styleUrl: './noite.css',
 })
@@ -51,6 +51,7 @@ export class Noite {
   /** O botão saiu da tela (true) ou voltou (false): o cabeçalho leva um igual. */
   readonly botaoFora = output<boolean>();
 
+  protected readonly diagnostico = SISTEMA + '/diagnostico';
   protected readonly pronta = signal(false);
   protected readonly fotos = {
     larga: `${daRaiz(larga1280)} 1280w, ${daRaiz(larga1920)} 1920w, ${daRaiz(larga2560)} 2560w`,

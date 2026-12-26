@@ -17,8 +17,8 @@
       Política de Privacidade
     </h1>
     <p class="mt-5 max-w-[38rem] text-[18px] text-abeto-2 sm:text-[20px]">
-      Vale para este site e para o aplicativo {{ responsavel.marca }}. A conta é uma só, e a
-      política também.
+      Vale para este site, para {{ portal.o }} e para o aplicativo {{ responsavel.marca }}. A conta
+      é uma só, e a política também.
     </p>
     <p class="mt-2 text-[16px] text-abeto-2">
       Versão {{ versoes[0].numero }}, de {{ versoes[0].data }}.
@@ -193,7 +193,7 @@
             <p class="mt-1 text-[16px] text-abeto-2">
               Recebe {{ f.recebe }}
               @if (f.onde) {
-                Fica nos {{ f.onde }}.
+                Fica {{ f.onde }}.
               }
             </p>
           </li>
@@ -262,7 +262,7 @@
         Um código no seu e-mail confirma que é você, e a conta sai na hora.
       </p>
       <p class="mt-5!">
-        <a class="botao-primario w-full no-underline! sm:w-auto" routerLink="/excluir-conta"
+        <a class="botao-primario w-full no-underline! sm:w-auto" [href]="excluirConta"
           >Excluir a minha conta</a
         >
       </p>

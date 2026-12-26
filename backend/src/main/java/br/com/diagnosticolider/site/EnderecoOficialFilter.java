@@ -1,6 +1,5 @@
 package br.com.diagnosticolider.site;
 
-import java.net.URI;
 import java.util.Set;
 
 import org.springframework.core.Ordered;
@@ -10,14 +9,14 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-import br.com.diagnosticolider.config.AppProperties;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 
 /**
- * Quem digita "www." vai para o endereço oficial (APP_URL_PUBLICA), na mesma página. Com os dois abrindo o site, quem entrou num
- * apareceria sem a conta no outro: o cookie só vale para o endereço em que nasceu.
+ * Quem digita "www." vai para o endereço oficial do site, na mesma página. Com os dois abrindo, quem entrou num apareceria sem a conta
+ * no outro: o cookie só vale para o endereço em que nasceu. Na hospedagem do site, quem faz isto é o .htaccess: aqui vale enquanto o
+ * site estiver neste servidor (EnderecosPublicos).
  *
  * <p>Os outros endereços continuam abrindo sem mudar de lugar. É de propósito: o app instalado chama o endereço antigo do Railway, e os
  * certificados já emitidos apontam para ele.
@@ -32,9 +31,9 @@ class EnderecoOficialFilter extends OncePerRequestFilter {
 
 	private final String comWww;
 
-	EnderecoOficialFilter(AppProperties app) {
-		this.oficial = app.urlPublica().replaceAll("/+$", "");
-		this.comWww = "www." + URI.create(oficial).getHost();
+	EnderecoOficialFilter(EnderecosPublicos enderecos) {
+		this.oficial = enderecos.doSite();
+		this.comWww = "www." + EnderecosPublicos.servidorDe(oficial);
 	}
 
 	@Override

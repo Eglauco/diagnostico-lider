@@ -4,8 +4,9 @@ import { RouterLink } from '@angular/router';
 
 import { BotaoDeCopiar } from '../compartilhado/botao-de-copiar';
 import { EmailDeContato } from '../compartilhado/email-de-contato';
+import { SISTEMA } from '../compartilhado/enderecos';
 import { EMAIL_DE_CONTATO, PORTAL } from '../compartilhado/nomes';
-import { descreverPagina } from '../compartilhado/tags-da-pagina';
+import { descreverPagina, dizerOEndereco } from '../compartilhado/tags-da-pagina';
 import { MarcaDaLideranca } from '../inicio/marca-da-lideranca';
 import { RodapeDoInicio } from '../inicio/rodape/rodape';
 import { Ficha } from './ficha-de-dados';
@@ -46,6 +47,7 @@ export class PrivacidadePagina {
   protected readonly responsavel = RESPONSAVEL;
   protected readonly versoes = VERSOES;
   protected readonly portal = PORTAL;
+  protected readonly excluirConta = SISTEMA + '/excluir-conta';
   protected readonly email = EMAIL_DE_CONTATO;
   protected readonly resumo = RESUMO;
   protected readonly partes = INDICE;
@@ -59,6 +61,7 @@ export class PrivacidadePagina {
   protected readonly cookies = COOKIES;
 
   constructor() {
+    dizerOEndereco('/privacidade');
     descreverPagina(
       'Política de Privacidade',
       'Quais dados o site e o aplicativo usam, para quê, por quanto tempo e quem recebe. E como ver, corrigir e apagar os seus.',

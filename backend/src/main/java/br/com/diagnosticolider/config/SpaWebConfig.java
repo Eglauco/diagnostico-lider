@@ -27,7 +27,7 @@ import jakarta.servlet.http.HttpServletResponse;
  * (CascaDoSite) para qualquer endereço do site (/resultado/..., /portal-lider/...), deixando o
  * roteamento com o Angular. O que não existe responde 404 (ApiExceptionHandler).
  *
- * <p>A página inicial e a política de privacidade já saem prontas do build
+ * <p>A página inicial e a política de privacidade são do site, que mora na hospedagem
  * (site/PaginasPublicasController). "/diagnostico" e "/c/{codigo}" saem do PreviaLinkController, com
  * as tags da prévia do link (WhatsApp).
  *

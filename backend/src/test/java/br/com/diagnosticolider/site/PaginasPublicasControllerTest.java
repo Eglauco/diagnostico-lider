@@ -3,70 +3,85 @@ package br.com.diagnosticolider.site;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.http.ResponseEntity;
+import org.springframework.mock.web.MockHttpServletRequest;
 
 import br.com.diagnosticolider.config.AppProperties;
-import tools.jackson.databind.JsonNode;
-import tools.jackson.databind.json.JsonMapper;
 
 class PaginasPublicasControllerTest {
 
-	private static final String SITE = "https://exemplo.app";
+	private static final String SISTEMA = "https://app.exemplo.com";
 
-	private final PaginasPublicasController controller = new PaginasPublicasController(
-			new AppProperties(SITE, null, null, null, null));
+	private static final String SITE = "https://exemplo.com";
 
-	@Test
-	void asTagsEntramLogoDepoisDoTituloDaPagina() {
-		String html = "<html><head><title>Início</title><style>a{}</style></head><body><svg><title>Curva</title></svg></body></html>";
+	private final PaginasPublicasController separados = controller(SISTEMA, SITE);
 
-		assertThat(PaginasPublicasController.comTags(html, "<meta x>"))
-			.isEqualTo("<html><head><title>Início</title><meta x><style>a{}</style></head><body><svg><title>Curva</title></svg></body></html>");
+	private final PaginasPublicasController juntos = controller(SISTEMA, "");
+
+	@ParameterizedTest
+	@ValueSource(strings = { "app.exemplo.com", "antigo.up.railway.app", "www.exemplo.com" })
+	void semDizerAPaginaOEnderecoDoSistemaAbreOPortal(String servidor) {
+		assertThat(desvio(separados.inicio(null, pedido(servidor)))).isEqualTo("/portal-lider");
+	}
+
+	/** O app instalado abre a política pelo endereço da API. */
+	@ParameterizedTest
+	@ValueSource(strings = { "app.exemplo.com", "antigo.up.railway.app" })
+	void aPoliticaEADoSite(String servidor) {
+		assertThat(desvio(separados.privacidade(pedido(servidor)))).isEqualTo("https://exemplo.com/privacidade");
+	}
+
+	/** Antes da virada do DNS, ou se ele voltar para cá: um desvio aqui mandaria a página para ela mesma, sem fim. */
+	@ParameterizedTest
+	@ValueSource(strings = { "exemplo.com", "Exemplo.COM" })
+	void peloEnderecoDoSiteAsPaginasSaemDaqui(String servidor) {
+		assertThat(separados.inicio(null, pedido(servidor)).getHeaders().getLocation()).isNull();
+		assertThat(separados.privacidade(pedido(servidor)).getHeaders().getLocation()).isNull();
 	}
 
 	@Test
-	void oEnderecoOficialEAPreviaLevamODominioDoSite() {
-		assertThat(PaginasPublicasController.tagsDoEndereco(SITE, "/privacidade"))
-			.contains("<link rel=\"canonical\" href=\"https://exemplo.app/privacidade\">")
-			.contains("<meta property=\"og:url\" content=\"https://exemplo.app/privacidade\">")
-			.contains("<meta property=\"og:image\" content=\"https://exemplo.app/inicio/previa-1.jpg\">")
-			.contains("<meta name=\"twitter:card\" content=\"summary_large_image\">");
-	}
-
-	@Test
-	void osDadosDoSiteSaoUmJsonDeUmaLinha() {
-		String dados = PaginasPublicasController.dadosDoSite(SITE);
-		String json = dados.substring(dados.indexOf('>') + 1, dados.indexOf("</script>"));
-
-		assertThat(json).doesNotContain("\n");
-		JsonNode grafo = JsonMapper.shared().readTree(json).get("@graph");
-		assertThat(grafo.get(0).get("name").asString()).isEqualTo("Liderança Adulta");
-		assertThat(grafo.get(0).get("publisher").get("@id").asString()).isEqualTo(grafo.get(1).get("@id").asString());
-		assertThat(grafo.get(1).get("logo").asString()).isEqualTo("https://exemplo.app/icones/icone-512.png");
+	void semOEnderecoDoSiteAsPaginasSaemDaqui() {
+		assertThat(juntos.inicio(null, pedido("localhost")).getHeaders().getLocation()).isNull();
+		assertThat(juntos.privacidade(pedido("localhost")).getHeaders().getLocation()).isNull();
 	}
 
 	@Test
 	void oDiagnosticoQueFicavaNoInicioContinuaDeOndeParou() {
-		var resposta = controller.inicio("3");
+		assertThat(desvio(separados.inicio("3", pedido("app.exemplo.com")))).isEqualTo("/diagnostico?passo=3");
+		assertThat(desvio(separados.inicio("3", pedido("exemplo.com")))).isEqualTo("/diagnostico?passo=3");
+		assertThat(desvio(juntos.inicio("a b&c", pedido("localhost")))).isEqualTo("/diagnostico?passo=a%20b%26c");
+	}
 
+	@Test
+	void aBarraNoFimDosEnderecosNaoDobra() {
+		var comBarra = controller(SISTEMA + "/", SITE + "/");
+
+		assertThat(comBarra.sitemap().getBody()).isEqualTo(separados.sitemap().getBody());
+		assertThat(comBarra.robots().getBody()).isEqualTo(separados.robots().getBody());
+		assertThat(desvio(comBarra.privacidade(pedido("app.exemplo.com")))).isEqualTo("https://exemplo.com/privacidade");
+	}
+
+	@Test
+	void osBuscadoresRecebemOMapaDoSistema() {
+		assertThat(separados.robots().getBody()).contains("Allow: /").contains("Sitemap: https://app.exemplo.com/sitemap.xml");
+		assertThat(separados.sitemap().getBody()).contains("<loc>https://app.exemplo.com/diagnostico</loc>").doesNotContain("privacidade");
+	}
+
+	private static PaginasPublicasController controller(String sistema, String site) {
+		return new PaginasPublicasController(new EnderecosPublicos(new AppProperties(sistema, null, null, null, null), site));
+	}
+
+	private static MockHttpServletRequest pedido(String servidor) {
+		var pedido = new MockHttpServletRequest("GET", "/");
+		pedido.setServerName(servidor);
+		return pedido;
+	}
+
+	private static String desvio(ResponseEntity<String> resposta) {
 		assertThat(resposta.getStatusCode().value()).isEqualTo(302);
-		assertThat(resposta.getHeaders().getLocation()).hasToString("/diagnostico?passo=3");
-		assertThat(controller.inicio("a b&c").getHeaders().getLocation()).hasToString("/diagnostico?passo=a%20b%26c");
-	}
-
-	@Test
-	void aBarraNoFimDoEnderecoPublicoNaoDobra() {
-		var comBarra = new PaginasPublicasController(new AppProperties(SITE + "/", null, null, null, null));
-
-		assertThat(comBarra.sitemap().getBody()).isEqualTo(controller.sitemap().getBody());
-		assertThat(comBarra.robots().getBody()).isEqualTo(controller.robots().getBody());
-	}
-
-	@Test
-	void osBuscadoresRecebemOMapaDoSite() {
-		assertThat(PaginasPublicasController.robots(SITE)).contains("Allow: /").contains("Sitemap: https://exemplo.app/sitemap.xml");
-		assertThat(PaginasPublicasController.sitemap(SITE)).contains("<loc>https://exemplo.app/</loc>")
-			.contains("<loc>https://exemplo.app/diagnostico</loc>")
-			.contains("<loc>https://exemplo.app/privacidade</loc>");
+		return resposta.getHeaders().getLocation().toString();
 	}
 
 }

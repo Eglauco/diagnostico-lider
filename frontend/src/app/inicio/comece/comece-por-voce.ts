@@ -8,9 +8,9 @@ import {
   viewChild,
   viewChildren,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
 
 import { geometriaCurva } from '../../compartilhado/curva-carreira';
+import { SISTEMA } from '../../compartilhado/enderecos';
 import { lerAparelho, reto, suave } from '../motor/aparelho';
 import { ApareceEm } from '../motor/aparece-em';
 import { Ciclo } from '../motor/ciclo';
@@ -30,7 +30,7 @@ interface Fala {
  */
 @Component({
   selector: 'app-comece-por-voce',
-  imports: [ApareceEm, RouterLink],
+  imports: [ApareceEm],
   styleUrls: ['../pagina.css', './comece-por-voce.css'],
   template: `
     <section class="cena escura anda" #cena data-escuro aria-labelledby="titulo-do-diagnostico">
@@ -54,7 +54,7 @@ interface Fala {
         <div class="fim">
           <p class="titulo">Descubra em que ponto está a sua.</p>
           <div class="convite" [appApareceEm]="0.96">
-            <a class="botao-primario claro" routerLink="/diagnostico">
+            <a class="botao-primario claro" [href]="diagnostico">
               Fazer meu diagnóstico <span class="seta" aria-hidden="true">→</span>
             </a>
           </div>
@@ -68,6 +68,7 @@ export class ComecePorVoce {
   private readonly tela = viewChild.required<ElementRef<HTMLCanvasElement>>('tela');
   private readonly textos = viewChildren<ElementRef<HTMLElement>>('fala');
 
+  protected readonly diagnostico = SISTEMA + '/diagnostico';
   protected readonly pronta = signal(false);
   protected readonly g = geometriaCurva(360, 210);
   protected readonly falas: Fala[] = [

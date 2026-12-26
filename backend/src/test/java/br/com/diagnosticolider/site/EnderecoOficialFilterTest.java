@@ -13,8 +13,7 @@ import br.com.diagnosticolider.config.AppProperties;
 
 class EnderecoOficialFilterTest {
 
-	private final EnderecoOficialFilter filtro = new EnderecoOficialFilter(
-			new AppProperties("https://exemplo.app/", null, null, null, null));
+	private final EnderecoOficialFilter filtro = filtro("https://exemplo.app/", "");
 
 	@Test
 	void comWwwVaiParaOEnderecoOficialNaMesmaPagina() throws Exception {
@@ -52,6 +51,24 @@ class EnderecoOficialFilterTest {
 	void oCaminhoNuncaLevaParaOutroSite() throws Exception {
 		assertThat(passar(pedido("GET", "www.exemplo.app", "//outro.com/pagina")).getHeader("Location"))
 			.isEqualTo("https://exemplo.app//outro.com/pagina");
+	}
+
+	/** Com o site em outro endereço, o "www." é o dele, e não o do sistema. */
+	@Test
+	void comOSiteSeparadoOWwwEDoSite() throws Exception {
+		var separados = filtro("https://app.exemplo.app", "https://exemplo.app");
+
+		var resposta = new MockHttpServletResponse();
+		separados.doFilter(pedido("GET", "www.exemplo.app", "/privacidade"), resposta, new MockFilterChain());
+		assertThat(resposta.getHeader("Location")).isEqualTo("https://exemplo.app/privacidade");
+
+		var doSistema = new MockHttpServletResponse();
+		separados.doFilter(pedido("GET", "app.exemplo.app", "/portal-lider"), doSistema, new MockFilterChain());
+		assertThat(doSistema.getStatus()).isEqualTo(200);
+	}
+
+	private static EnderecoOficialFilter filtro(String sistema, String site) {
+		return new EnderecoOficialFilter(new EnderecosPublicos(new AppProperties(sistema, null, null, null, null), site));
 	}
 
 	private MockHttpServletResponse passar(MockHttpServletRequest pedido) throws Exception {

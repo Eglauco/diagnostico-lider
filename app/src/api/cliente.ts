@@ -7,10 +7,7 @@ import { Platform } from 'react-native';
  * O endereço da API: EXPO_PUBLIC_API_URL (app/.env em desenvolvimento, as variáveis do EAS nos builds); sem ele, o
  * servidor de produção. O site (para a página do player do Vimeo) segue a mesma regra com EXPO_PUBLIC_SITE_URL.
  */
-export const API = (process.env.EXPO_PUBLIC_API_URL ?? 'https://diagnostico-lider-production.up.railway.app').replace(
-  /\/+$/,
-  '',
-);
+export const API = (process.env.EXPO_PUBLIC_API_URL ?? 'https://app.liderancaadulta.com.br').replace(/\/+$/, '');
 export const SITE = (process.env.EXPO_PUBLIC_SITE_URL ?? API).replace(/\/+$/, '');
 
 /** O erro que a tela mostra: a mensagem do servidor (o "detail" do problem+json) ou uma explicação do que houve. */

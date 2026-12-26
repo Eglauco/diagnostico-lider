@@ -12,6 +12,7 @@ import {
 import { RouterLink } from '@angular/router';
 
 import { EmailDeContato } from '../../compartilhado/email-de-contato';
+import { SISTEMA } from '../../compartilhado/enderecos';
 import { EMAIL_DE_CONTATO, MARCA } from '../../compartilhado/nomes';
 import giro from '../imagens/giro-urso.filme' with { loader: 'file' };
 import urso from '../imagens/objeto-urso.webp' with { loader: 'file' };
@@ -32,7 +33,11 @@ import { Rolagem } from '../motor/rolagem';
       <p class="frase">Exigir com respeito: verdade, cobrança e confiança.</p>
       <nav aria-label="Rodapé">
         @for (l of links; track l.nome) {
-          <a [routerLink]="l.para">{{ l.nome }}</a>
+          @if (l.aqui) {
+            <a [routerLink]="l.para">{{ l.nome }}</a>
+          } @else {
+            <a [href]="l.para">{{ l.nome }}</a>
+          }
         }
       </nav>
       <p class="acesso">
@@ -87,12 +92,13 @@ export class RodapeDoInicio {
   protected readonly urso = daRaiz(urso);
   protected readonly marca = MARCA;
   protected readonly email = EMAIL_DE_CONTATO;
+  /** aqui: a página é deste mesmo pacote. As outras são do sistema, em outro endereço (compartilhado/enderecos.ts). */
   protected readonly links = [
-    { nome: 'Entrar no portal', para: '/portal-lider' },
-    { nome: 'Fazer o diagnóstico', para: '/diagnostico' },
-    { nome: 'Conferir certificado', para: '/certificado' },
-    { nome: 'Privacidade e cookies', para: '/privacidade' },
-    { nome: 'Excluir a minha conta', para: '/excluir-conta' },
+    { nome: 'Entrar no portal', para: SISTEMA + '/portal-lider', aqui: false },
+    { nome: 'Fazer o diagnóstico', para: SISTEMA + '/diagnostico', aqui: false },
+    { nome: 'Conferir certificado', para: SISTEMA + '/certificado', aqui: false },
+    { nome: 'Privacidade e cookies', para: '/privacidade', aqui: true },
+    { nome: 'Excluir a minha conta', para: SISTEMA + '/excluir-conta', aqui: false },
   ];
 
   constructor() {

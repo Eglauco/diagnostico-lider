@@ -7,8 +7,8 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
 
+import { SISTEMA } from '../../compartilhado/enderecos';
 import { PORTAL } from '../../compartilhado/nomes';
 import aula from '../imagens/manha-larga.avif' with { loader: 'file' };
 import { daRaiz, lerAparelho, reto, suave } from '../motor/aparelho';
@@ -25,7 +25,7 @@ const VIRADA = 17;
  */
 @Component({
   selector: 'app-portal-na-pagina',
-  imports: [RouterLink, Telefone],
+  imports: [Telefone],
   templateUrl: './portal.html',
   styleUrls: ['../pagina.css', './portal.css', './telas.css'],
 })
@@ -35,6 +35,8 @@ export class PortalNaPagina {
   private readonly giro = viewChild.required<ElementRef<HTMLElement>>('giro');
 
   protected readonly portal = PORTAL;
+  protected readonly entrar = SISTEMA + '/portal-lider';
+  protected readonly diagnostico = SISTEMA + '/diagnostico';
   protected readonly aula = daRaiz(aula);
   protected readonly hoje = signal(0);
   protected readonly dias = [

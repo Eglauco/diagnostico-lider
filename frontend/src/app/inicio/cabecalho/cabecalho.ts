@@ -10,6 +10,7 @@ import {
 import { Meta } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 
+import { SISTEMA } from '../../compartilhado/enderecos';
 import { MarcaDaLideranca } from '../marca-da-lideranca';
 import { podeTocar, Som } from '../som/som';
 
@@ -65,11 +66,11 @@ import { podeTocar, Som } from '../som/som';
         class="entrar"
         [class.cede]="comBotao()"
         [class.da-lugar]="comBotao() && som.usado()"
-        routerLink="/portal-lider"
+        [href]="portal"
         >Entrar</a
       >
       @if (comBotao()) {
-        <a class="botao-primario" routerLink="/diagnostico"
+        <a class="botao-primario" [href]="diagnostico"
           ><span>Fazer <i>meu </i>diagnóstico</span></a
         >
       }
@@ -80,6 +81,8 @@ export class CabecalhoDoInicio {
   /** O botão da abertura já saiu da tela. */
   readonly comBotao = input(false);
 
+  protected readonly portal = SISTEMA + '/portal-lider';
+  protected readonly diagnostico = SISTEMA + '/diagnostico';
   protected readonly som = inject(Som);
   protected readonly comSom = signal(false);
   protected readonly escondido = signal(false);

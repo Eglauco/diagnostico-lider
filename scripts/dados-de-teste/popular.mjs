@@ -224,7 +224,7 @@ const ALFABETO_DO_CERTIFICADO = '23456789BCDFGHJKMNPQRSTVWXZ';
 const PRODUCAO = process.argv.includes('--producao');
 const RAILWAY = { projeto: process.env.RAILWAY_PROJETO ?? '81753154-adda-4a24-9a6a-085b73a993cd', ambiente: 'production', servico: 'Postgres' };
 /** Onde a líder de demonstração entra. */
-const ENDERECO = PRODUCAO ? 'https://diagnostico-lider-production.up.railway.app' : 'http://localhost:4200';
+const ENDERECO = PRODUCAO ? 'https://app.liderancaadulta.com.br' : 'http://localhost:4200';
 /** As senhas de verdade das contas de teste (fora do git): rodar de novo troca as senhas. Produção tem o arquivo dela. */
 const ACESSO = join(dirname(fileURLToPath(import.meta.url)), PRODUCAO ? 'acesso-de-teste-producao.txt' : 'acesso-de-teste.txt');
 

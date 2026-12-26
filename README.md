@@ -41,7 +41,7 @@ backend/   Spring Boot (pacote por funcionalidade)
   empresa/       empresa, paleta de cores, logomarca, foto da apresentação e cargos
   apresentador/  a marca de quem apresenta o resultado para a diretoria (nome e logo)
   palco/         Modo Palco: o questionário relâmpago e anônimo da palestra, o telão ao vivo e o resumo da sala
-  site/          as páginas que o build já entrega prontas (a inicial e a de privacidade), o robots.txt e o sitemap.xml
+  site/          os dois endereços da marca, a cópia de reserva da página inicial e da política, o robots.txt e o sitemap.xml
   mensagens/     Mensagens entre líderes: pedidos, conversas (cifradas), combinados, dois olhares e denúncias
   suporte/       o atendimento ao vivo: a fila, a mesa da equipe, o registro que só acrescenta, os números e os ajustes
   temporeal/     as linhas ao vivo (WebSocket), que só avisam o que mudou: a do portal e do app, e a da mesa do Suporte
@@ -59,6 +59,7 @@ frontend/  Angular
   portal/        Portal do Líder: /portal-lider, trilhas e palestras no formato de streaming; em conta/,
                  entrar, criar o acesso e trocar a senha
 app/       Liderança Adulta: o Portal do Líder em app para Android e iOS (ver app/README.md)
+scripts/   site/ monta o pacote da página inicial e da política para a hospedagem; os outros criam dados de teste
 Dockerfile Build único para o Railway
 ```
 
@@ -157,6 +158,42 @@ Erros seguem `application/problem+json` (RFC 9457); validação traz o mapa `cam
 
 ## Site público
 
+### Os dois endereços
+
+Desde 26/12/2026, a página inicial e o sistema moram em lugares diferentes, com o mesmo código:
+
+| Endereço | O que é | Onde fica | Como vai para o ar |
+|----------|---------|-----------|--------------------|
+| `https://liderancaadulta.com.br` | o site: a página inicial e a política de privacidade | Turbo Cloud, no Brasil: a hospedagem de sites, com as caixas de e-mail do domínio | `node scripts/site/montar.mjs` e o envio do pacote (abaixo) |
+| `https://app.liderancaadulta.com.br` | o sistema: o portal, o diagnóstico, o painel e a API do app | Railway | `git push` na `main` |
+
+- **Quem abre um endereço do sistema no site** (`/diagnostico`, `/portal-lider`, `/c/{codigo}`…) é levado ao mesmo endereço no
+  sistema. No sentido contrário, `/privacidade` leva à política do site, e `/`, ao portal.
+- **Um link entre os dois** é um `[href]` com `SISTEMA` ou `SITE` na frente (`compartilhado/enderecos.ts`), nunca um `routerLink`:
+  a rota existe só de um lado. Em desenvolvimento os dois são vazios, e tudo abre no `ng serve`.
+- **Os dois saem do mesmo projeto do Angular.** O site é a configuração `site` do `angular.json`: troca `enderecos.ts`,
+  `app.config.ts`, `app.routes.ts` e `app.routes.server.ts` pelas versões `*.site.ts` e usa o `tsconfig.site.json`. Uma página nova do
+  site entra em `app.routes.site.ts`, em `app.routes.server.site.ts` e no `sitemap.xml` do `montar.mjs`.
+
+**Publicar uma mudança no site:**
+
+1. `node scripts/site/montar.mjs` gera o build, o `.htaccess`, o `robots.txt` e o `sitemap.xml`, confere tudo e escreve
+   `frontend/dist/site.zip` (uns 20 MB). Com `--partes`, são vários arquivos de até 9 MB; com `--sem-build`, vale o último build;
+2. no cPanel da Turbo Cloud, em Gerenciador de Arquivos, envie o zip para dentro de `public_html`, extraia ali e apague o zip. Em
+   partes, extraia na ordem dos números: as páginas vão na última, depois de tudo o que elas pedem. A pasta `.well-known` fica como
+   está, porque é por ela que o certificado se renova. O `.htaccess` só aparece com "Mostrar arquivos ocultos" ligado;
+3. abra o endereço e confira. Quem está com a página aberta não perde nada: os arquivos antigos têm outro nome e continuam lá. De tempos
+   em tempos, apague de `public_html` os que sobraram.
+
+Mudou a página inicial **e** o sistema? Publique o sistema primeiro: é ele que recebe os cliques.
+
+**A conta da hospedagem tem outro domínio principal,** porque o painel de revenda não troca o domínio de uma conta. O
+`liderancaadulta.com.br` é um domínio estacionado nela: um segundo nome da mesma pasta. Por isso o `.htaccess` responde 410 a quem
+chega por qualquer outro nome.
+
+**Se a hospedagem cair,** o Railway tem uma cópia das duas páginas: aponte o `@` do DNS de volta para ele (o domínio continua cadastrado
+lá), e elas abrem dele (`site/EnderecosPublicos`, com `SITE_URL_PUBLICO`). A cópia é a da última publicação do sistema.
+
 ### Página inicial (Liderança Adulta)
 
 O endereço `/` é a página da Liderança Adulta (`frontend/src/app/inicio/`), desde 24/12/2026. Até esse dia ali ficava o diagnóstico
@@ -221,11 +258,11 @@ cadeira do presidente; no fim, as portas se abrem para a mesma sala, com a cadei
   - as abas do telefone (`abas`, em `portal/portal.ts`), quando as do app mudarem (`app/src/ui/barra-de-abas.tsx`);
   - "O aplicativo está chegando às lojas" (no portal e nas dúvidas): quando ele for público, troque pelos links das lojas;
   - "Preciso pagar alguma coisa? Hoje, não.", quando houver mensalidade.
-- **Os nomes e o e-mail num lugar só:** `compartilhado/nomes.ts`. O portal ainda vai mudar de nome: as páginas públicas usam
-  `PORTAL`, com as formas que levam artigo ("no Portal", "na Academia"). O e-mail se repete nos dados para o Google
-  (`PaginasPublicasController.dadosDoSite`).
-- **A imagem da prévia do link** (WhatsApp, LinkedIn) é `frontend/public/inicio/previa-1.jpg`, a abertura com o título, em
-  1.200 x 630. Uma imagem nova leva um nome novo (eles guardam a antiga pelo endereço) e o texto dela em `PaginasPublicasController`.
+- **Os nomes, o e-mail e os dois endereços num lugar só:** `compartilhado/nomes.ts`. O portal ainda vai mudar de nome: as páginas
+  públicas usam `PORTAL`, com as formas que levam artigo ("no Portal", "na Academia").
+- **O endereço oficial (canonical) e os dados para o Google** são postos por `compartilhado/tags-da-pagina.ts` quando o build escreve o
+  HTML. **A imagem da prévia do link** (WhatsApp, LinkedIn) é `frontend/public/inicio/previa-1.jpg`, a abertura com o título, em
+  1.200 x 630, e está escrita em `src/index.html`. Uma imagem nova leva um nome novo: eles guardam a antiga pelo endereço.
 
 ### Política de privacidade
 
@@ -249,15 +286,20 @@ em `responsavel.ts` (`VERSOES`). Onde está cada coisa:
   vazios, a página mostra só a marca e o e-mail.
 - **Sem prazo no sistema:** o diagnóstico, os convites e o registro dos e-mails ficam até alguém pedir para apagar, e a página diz isso.
 
-### Como o site é entregue
+### Como as páginas são entregues
 
-O build do Angular escreve três HTML: `index.html` (a página inicial, já pronta), `privacidade/index.html` (também pronta) e
-`index.csr.html` (a casca vazia em que o navegador monta as outras telas). Quem diz quais saem prontas é `app.routes.server.ts`. Em
+**Na hospedagem do site,** são arquivos prontos: `index.html`, `privacidade.html` e `404.html` (a de endereço errado). O `.htaccess`,
+que o `montar.mjs` escreve, leva o "www." e o `http` ao endereço oficial e os endereços do sistema ao sistema (a lista vem de
+`app.routes.ts`), diz por quanto tempo cada arquivo vale e comprime o que é texto. `/.well-known/` fica fora das regras: é por ali que
+o certificado de segurança é renovado.
+
+**No sistema,** o build do Angular escreve três HTML: `index.html` (a cópia da página inicial), `privacidade/index.html` (a da política)
+e `index.csr.html` (a casca vazia em que o navegador monta as outras telas). Quem diz quais saem prontas é `app.routes.server.ts`. Em
 produção não há Node: tudo é arquivo dentro do jar.
 
 | Endereço | Quem responde |
 |----------|---------------|
-| `/` e `/privacidade` | `site/PaginasPublicasController`: a página pronta, com o endereço oficial (canonical) e a imagem da prévia do link |
+| `/` e `/privacidade` | `site/PaginasPublicasController`: levam ao portal e à política do site. Pelo endereço do site, ou sem `SITE_URL_PUBLICO`, saem as duas páginas prontas |
 | `/diagnostico` e `/c/{codigo}` | `campanha/PreviaLinkController`: a casca, com o título e as tags da prévia |
 | `/certificado` e `/certificado/{codigo}` | `portal/CertificadosController`: a casca, com as tags do certificado |
 | as outras telas | `config/SpaWebConfig`: a casca. `ROTAS_DO_SITE` repete as rotas de `app.routes.ts`, e um teste confere |
@@ -270,8 +312,8 @@ produção não há Node: tudo é arquivo dentro do jar.
   é conferido sempre, pelo ETag, que é fraco: com o forte, o Tomcat manda o arquivo sem comprimir.
 - **Para ver as páginas prontas aqui:** o `ng serve` monta tudo no navegador. Gere o build
   (`npm --prefix frontend run build`), copie `frontend/dist/frontend/browser/*` para `backend/target/classes/static/`, reinicie o
-  backend (cada página é montada uma vez) e abra `http://localhost:8080`. No fim, apague essa pasta: senão a porta 8080 continua
-  com o site velho.
+  backend (cada página é lida uma vez) e abra `http://localhost:8080`. No fim, apague essa pasta: senão a porta 8080 continua
+  com o site velho. O pacote da hospedagem fica em `frontend/dist/pacote-do-site/`, com os links já apontando para produção.
 - **Numa página pronta,** nada pode usar `window`, `document` ou `localStorage` ao nascer (use `afterNextRender`), e todo `@defer`
   precisa de um gatilho `hydrate`.
 - **As letras:** no alto de `styles.css`, a letra do aparelho é ajustada à largura da nossa, para a página não pular quando a certa
@@ -1688,8 +1730,8 @@ Duas escolhas provisórias: a **revisão sugerida** é uma só, até a revisão 
    e dos PDFs. Assine um plano pago ou use `RESUMO_SEMANAL_TETO` (por exemplo, 60).
 2. **Um remetente só para o resumo.** A lista de supressão da Resend vale para a conta inteira: uma marcação
    de spam no resumo pode bloquear o código de acesso da mesma pessoa. O mais seguro é mandar o resumo por
-   um subdomínio próprio (ou uma conta separada da Resend), com o DMARC do domínio indo de `p=none` para
-   `quarantine` depois de algumas semanas no Google Postmaster Tools.
+   um subdomínio próprio (ou uma conta separada da Resend). Verifique-o na Resend antes: o DMARC do domínio já
+   recusa quem não está nos registros dele ("O domínio liderancaadulta.com.br").
 3. **Texto jurídico.** As frases sobre o que a empresa vê precisam passar pelo jurídico (LGPD).
 4. **Medir de verdade.** Um grupo de comparação que não recebe o resumo por algumas semanas mostra se ele
    aumenta o estudo.
@@ -2157,8 +2199,8 @@ diagnóstico e, no link de uma empresa, a logo (ou o monograma) e as cores dela.
   (`index.csr.html`), trocando o título e as tags `og:*`, `twitter:*` e `description` pelos do link
   (convite com o nome da empresa e o endereço absoluto da imagem). As outras rotas do front seguem
   pelo `SpaWebConfig`.
-- **A página inicial e a de privacidade** têm outra imagem, a `frontend/public/inicio/previa-1.jpg` (1200×630, com o título). Mudou
-  o desenho, mude o nome do arquivo (`PaginasPublicasController.PREVIA`): o WhatsApp guarda a antiga pelo endereço.
+- **A página inicial e a de privacidade** têm outra imagem, a `frontend/public/inicio/previa-1.jpg` (1200×630, com o título), escrita
+  em `frontend/src/index.html`. Mudou o desenho, mude o nome do arquivo: o WhatsApp guarda a antiga pelo endereço.
 - **A imagem** sai do template `templates/previa/link.html` pelo mesmo motor do PDF (Chrome local
   ou rota de screenshot do Gotenberg) e é convertida em JPEG (~80 KB; o WhatsApp não mostra
   imagens grandes). Fica em memória por versão: o endereço muda quando o nome, as cores ou a logo
@@ -2185,12 +2227,13 @@ Variáveis do serviço **app**:
 | `PGHOST` … `PGPASSWORD`, `PGPORT`, `PGDATABASE`, `PGUSER` | referências ao serviço Postgres (`${{Postgres.PGHOST}}` etc.) |
 | `PORT`             | `8080`                                        |
 | `GOTENBERG_URL`    | `http://gotenberg.railway.internal:3000`      |
-| `APP_URL_PUBLICA`  | o endereço oficial do site: os links dos e-mails e dos certificados, o canonical, o sitemap e a imagem da prévia |
+| `APP_URL_PUBLICA`  | o endereço do sistema (`https://app.liderancaadulta.com.br`): os links dos e-mails e dos certificados, o canonical, o sitemap e a imagem da prévia |
+| `SITE_URL_PUBLICO` | o endereço do site (`https://liderancaadulta.com.br`), para onde vai quem procura a política aqui. Vazio, os dois são um só |
 | `EMAIL_PROVEDOR`   | `log` (padrão) ou `resend`                    |
 | `RESEND_API_KEY`   | chave da Resend, quando `EMAIL_PROVEDOR=resend` |
-| `EMAIL_REMETENTE`  | padrão `Diagnóstico do Líder <diagnostico@terasoftware.com.br>` |
+| `EMAIL_REMETENTE`  | padrão `Liderança Adulta <contato@liderancaadulta.com.br>`: a caixa existe, e a resposta de quem recebe chega nela |
 | `RESEND_WEBHOOK_SECRET` | segredo do webhook do Resend (`whsec_…`): entrega, devolução e spam de cada e-mail |
-| `EMAIL_RESPONDER_PARA` | para onde vão as respostas dos líderes (reply-to; o remetente não tem caixa de entrada) |
+| `EMAIL_RESPONDER_PARA` | para onde vão as respostas, quando não é para o próprio remetente (reply-to) |
 | `EMAIL_DESVIAR_PARA` | **só em desenvolvimento** (`backend/.env`): todo e-mail vai para este endereço. Nunca no Railway |
 | `ADMIN_EMAIL`      | e-mail do primeiro acesso ao painel (só vale enquanto não houver usuários) |
 | `ADMIN_SENHA`      | senha desse primeiro acesso (8+ caracteres); depois, troque em "Trocar minha senha" |
@@ -2218,39 +2261,47 @@ instância só: quem está na tela, quem atende e as linhas ao vivo ficam na mem
 
 ### O domínio liderancaadulta.com.br
 
-Registrado no Registro.br e, desde 24/12/2026, com o DNS no Cloudflare (plano grátis): o DNS do Registro.br não consegue apontar o
-endereço sem "www" para o Railway. O serviço **app** do Railway tem os dois endereços. O oficial é o sem "www"; o `www.` só leva a ele,
-na mesma página (`EnderecoOficialFilter`, que compara com `APP_URL_PUBLICA`).
+Registrado no Registro.br e com o DNS no Cloudflare (plano grátis): o DNS do Registro.br não consegue apontar um endereço sem "www" para
+o Railway. O site e as caixas de e-mail ficam na Turbo Cloud; o sistema, no Railway ("Os dois endereços", em "Site público").
 
 | Registro no Cloudflare | Para quê |
 |------------------------|----------|
-| CNAME `@` e `www` | o destino que o Railway dá a cada um dos dois endereços |
-| TXT `_railway-verify` e `_railway-verify.www` | provam ao Railway que o domínio é nosso: sem eles, o endereço responde 404 |
-| MX `.`, TXT `v=spf1 -all` e TXT `_dmarc` | dizem que o domínio ainda não recebe nem envia e-mail: mudam juntos quando ele tiver |
+| A `@` e CNAME `www` | o site, na Turbo Cloud. O `www.` só leva ao endereço oficial |
+| CNAME `app` | o sistema: o destino que o Railway dá ao endereço |
+| TXT `_railway-verify.app` | prova ao Railway que o domínio é nosso: sem ele, o `app.` responde 404 |
+| TXT `_railway-verify` | o mesmo, para o `@`: só serve se a hospedagem cair e o site voltar ao Railway |
+| A `mail` e MX `@` | as caixas de e-mail, na Turbo Cloud |
+| A `autoconfig` e SRV `_autodiscover._tcp` | configuram sozinhos o Thunderbird e o Outlook |
+| TXT `@` (SPF) e TXT `default._domainkey` (DKIM) | dizem que a Turbo Cloud pode enviar pelo domínio |
+| CNAME `send` e `rsend` e TXT `resend._domainkey` (DKIM) | dizem que a Resend pode: são os e-mails do sistema |
+| TXT `_dmarc` (`p=reject`) | manda recusar quem escreve em nome do domínio sem ser uma das duas. Um serviço novo de envio entra antes nos registros acima, ou os e-mails dele não chegam |
 
-**A nuvem dos dois CNAME fica cinza ("DNS only").** Laranja, todo o tráfego passaria por dentro do Cloudflare, e o servidor poderia
-receber o IP dele no lugar do IP de quem acessa, que é o do limite de tentativas de senha e o do registro de acesso. A política de
-privacidade também teria de citar o Cloudflare.
+**A nuvem de todos fica cinza ("DNS only").** Laranja, o tráfego passaria por dentro do Cloudflare, e o servidor poderia receber o IP dele
+no lugar do IP de quem acessa, que é o do limite de tentativas de senha e o do registro de acesso. A política de privacidade também teria
+de citar o Cloudflare.
 
-**O que falta,** nesta ordem:
+**O certificado do site** é emitido e renovado pela Turbo Cloud (AutoSSL) para `@`, `www` e `mail`, e só depois de o DNS apontar para ela.
+O site e o sistema mandam o navegador abrir o domínio inteiro só com https (`includeSubDomains`): um nome novo sem certificado não abre, e
+não há como a pessoa seguir assim mesmo. É por isso que não existem `webmail.` nem `autodiscover.`.
+
+**As caixas de e-mail** se criam no cPanel, em Contas de e-mail (hoje, só a `contato@`, com o limite de 1 GB do plano). Para ler:
+`https://mail.liderancaadulta.com.br` no navegador ou, no celular, IMAP (porta 993) e SMTP (porta 465) no servidor
+`mail.liderancaadulta.com.br`.
+
+**O que falta:**
 
 1. terminar o DNSSEC, que impede alguém de desviar o domínio para outro servidor. No Cloudflare ele está ligado; falta colar o registro DS
    no Registro.br (o domínio, "Alterar servidores DNS", "+ DNSSEC"): key tag `2371` e digest
    `A7BB56FC1FC5A12C48A685023CA5E80B2C116B6B2FED8FF9FB1CAC623CC4C2AF` (algoritmo 13, digest do tipo 2). Sem ele, o endereço abre do mesmo
    jeito. **Com ele, tire o DS antes de trocar os servidores DNS do domínio:** senão o endereço para de abrir;
-2. criar o `contato@liderancaadulta.com.br`: a página inicial, o rodapé e a política já mandam escrever para ele. O Railway não recebe
-   e-mail (não há como abrir a porta 25). O Email Routing do Cloudflare encaminha de graça para um e-mail que já existe, e a política
-   passa a citar o Cloudflare;
-3. quando os vídeos forem para a conta própria do Vimeo, liberar neles o domínio novo, sem tirar o antigo;
-4. verificar o domínio na Resend, trocar `EMAIL_REMETENTE` e o endereço do webhook;
-5. no app, trocar o endereço padrão (`app/src/api/cliente.ts` e `app/eas.json`) e gerar a versão nova.
+2. quando os vídeos forem para a conta própria do Vimeo, liberar neles o `app.liderancaadulta.com.br`, sem tirar o endereço do Railway;
+3. gerar a versão nova do app: o código já chama o `app.`, e as versões instaladas, o endereço do Railway.
 
-O endereço antigo **continua respondendo, sem redirecionar**: a versão 1.0.0 do app chama `/api/**` e `player-do-app.html` nele, e o QR
-Code dos certificados já emitidos aponta para ele. O canonical já diz ao Google qual é o oficial. No endereço novo, quem tem conta
-entra de novo uma vez.
+O endereço do Railway **continua respondendo, sem redirecionar**: as versões do app já instaladas chamam `/api/**` e
+`player-do-app.html` nele, os avisos da Resend chegam por ele, e o QR Code dos primeiros certificados aponta para ele. O canonical diz ao
+Google qual é o oficial.
 
 O Railway só libera SMTP no plano Pro, por isso o e-mail usa a API HTTP da Resend.
 
-O domínio `terasoftware.com.br` está na Resend (região São Paulo) e no DNS do Registro.br em
-modo avançado: TXT `resend._domainkey` (DKIM), CNAME `send` e `rsend` (envio) e TXT `_dmarc`
-(`v=DMARC1; p=none;`). No plano gratuito da Resend a cota é de 100 e-mails por dia e 3.000 por mês.
+O `liderancaadulta.com.br` está verificado na Resend (região São Paulo), sem rastreio de abertura nem de clique. No plano gratuito, a cota
+é de 100 e-mails por dia e 3.000 por mês. O `terasoftware.com.br`, que era o domínio do remetente até 26/12/2026, continua cadastrado lá.

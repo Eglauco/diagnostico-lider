@@ -10,8 +10,8 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
 
+import { SISTEMA } from '../../compartilhado/enderecos';
 import { Atitude, ATITUDES, CRIANCAS, GRUPOS, IdDaCrianca, NENHUMA } from './criancas';
 import desfocada from '../imagens/limpa-desfocada.avif' with { loader: 'file' };
 import nitida from '../imagens/limpa-larga.avif' with { loader: 'file' };
@@ -37,7 +37,6 @@ const lista = new Intl.ListFormat('pt-BR');
  */
 @Component({
   selector: 'app-quantas-criancas',
-  imports: [RouterLink],
   templateUrl: './quantas-criancas.html',
   styleUrl: './quantas-criancas.css',
 })
@@ -63,6 +62,7 @@ export class QuantasCriancas {
 
   protected readonly sala = { nitida: daRaiz(nitida), desfocada: daRaiz(desfocada) };
   protected readonly criancas = CRIANCAS;
+  protected readonly diagnostico = SISTEMA + '/diagnostico';
   protected readonly objetos = OBJETOS;
   /** A roda em 3D está ligada. */
   protected readonly gira = signal(false);

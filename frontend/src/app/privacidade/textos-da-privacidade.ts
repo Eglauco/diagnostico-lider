@@ -129,7 +129,10 @@ export const RESUMO = [
     texto:
       'A nossa equipe não lê as suas conversas com outros líderes. Se houver uma denúncia, lê só o que foi marcado nela.',
   },
-  { para: 'fora-do-brasil', texto: 'Os dados ficam em servidores nos Estados Unidos.' },
+  {
+    para: 'fora-do-brasil',
+    texto: 'Os dados da plataforma ficam em servidores nos Estados Unidos.',
+  },
   { para: 'cookies', texto: 'Só usamos os cookies necessários.' },
   {
     para: 'direitos',
@@ -185,28 +188,35 @@ export const NAO_FAZEMOS = [
 export const FORNECEDORES = [
   {
     nome: 'Railway',
-    faz: 'Hospeda o site, o banco de dados e os arquivos.',
-    recebe: 'tudo o que está nesta página.',
-    onde: 'Estados Unidos',
+    faz: 'Hospeda o diagnóstico, o portal, o servidor do aplicativo, o banco de dados e os arquivos.',
+    recebe: 'tudo o que está nas fichas desta página.',
+    onde: 'nos Estados Unidos',
+  },
+  {
+    nome: 'Turbo Cloud',
+    faz: 'Hospeda a página inicial, esta política e o nosso e-mail de contato.',
+    recebe:
+      'o seu IP, quando você abre uma dessas duas páginas, e o que você escreve para o nosso e-mail.',
+    onde: 'no Brasil, e as nossas respostas podem passar por um serviço nos Estados Unidos',
   },
   {
     nome: 'Resend',
     faz: 'Entrega os e-mails.',
     recebe: 'o seu e-mail e o que vai nele, como o PDF do diagnóstico.',
-    onde: 'Estados Unidos',
+    onde: 'nos Estados Unidos',
   },
   {
     nome: 'Vimeo',
     faz: 'Toca os vídeos.',
     recebe:
       'o seu IP e dados do aparelho, quando você abre uma aula. O Vimeo decide sobre esses dados pelas regras dele.',
-    onde: 'Estados Unidos',
+    onde: 'nos Estados Unidos',
   },
   {
     nome: 'Expo, Google e Apple',
     faz: 'Entregam os avisos no celular.',
     recebe: 'o código do aparelho e o texto do aviso.',
-    onde: 'Estados Unidos',
+    onde: 'nos Estados Unidos',
   },
   {
     nome: 'ViaCEP',

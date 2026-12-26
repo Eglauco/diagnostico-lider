@@ -1,6 +1,7 @@
 import { Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { SITE } from './compartilhado/enderecos';
 import { Marca } from './compartilhado/marca';
 import { MarcaDaLideranca } from './inicio/marca-da-lideranca';
 
@@ -19,9 +20,11 @@ import { MarcaDaLideranca } from './inicio/marca-da-lideranca';
       <h1 class="display mt-3 text-[40px] leading-[1.02] font-bold">{{ titulo() }}</h1>
       <p class="mt-4 text-[18px] text-abeto-2">{{ mensagem() }}</p>
       @if (mostrarAcao()) {
-        <a [routerLink]="destino() === 'inicio' ? '/' : '/diagnostico'" class="botao-primario mt-8 self-start">
-          {{ destino() === 'inicio' ? 'Ir para o início' : 'Ir para o diagnóstico' }} <span class="seta" aria-hidden="true">→</span>
-        </a>
+        @if (destino() === 'inicio') {
+          <a [href]="inicio" class="botao-primario mt-8 self-start">Ir para o início <span class="seta" aria-hidden="true">→</span></a>
+        } @else {
+          <a routerLink="/diagnostico" class="botao-primario mt-8 self-start">Ir para o diagnóstico <span class="seta" aria-hidden="true">→</span></a>
+        }
       }
     </div>
   `,
@@ -34,6 +37,8 @@ export class NaoEncontrado {
   /** Para onde a ação leva: ao diagnóstico geral (um link do diagnóstico que não abriu) ou à página inicial. */
   readonly destino = input<'diagnostico' | 'inicio'>('diagnostico');
   readonly sobretitulo = input('Fora da curva');
+
+  protected readonly inicio = SITE + '/';
 }
 
 /**

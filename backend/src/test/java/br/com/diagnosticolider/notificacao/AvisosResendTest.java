@@ -52,13 +52,18 @@ class AvisosResendTest {
 		assertThat(WebhookResendService.situacao("email.opened")).isNull();
 		assertThat(WebhookResendService.situacao("email.clicked")).isNull();
 
-		assertThat(WebhookResendService.devolucao(new AvisoResend.Devolucao("Permanent", "General", "550 no such user")))
+		String remetente = WebhookResendService.soOEndereco("Marca <contato@marca.com.br>");
+		assertThat(remetente).isEqualTo("contato@marca.com.br");
+		assertThat(WebhookResendService.soOEndereco("contato@marca.com.br")).isEqualTo("contato@marca.com.br");
+		assertThat(WebhookResendService
+			.devolucao(new AvisoResend.Devolucao("Permanent", "General", "550 no such user"), remetente))
 			.isEqualTo("O endereço não existe ou o servidor recusou. Confira o e-mail com o RH.");
-		assertThat(WebhookResendService.devolucao(new AvisoResend.Devolucao("Permanent", "MessageRejected", null)))
-			.contains("Peça à TI para liberar o remetente");
-		assertThat(WebhookResendService.devolucao(new AvisoResend.Devolucao("Transient", "MailboxFull", null)))
+		assertThat(
+				WebhookResendService.devolucao(new AvisoResend.Devolucao("Permanent", "MessageRejected", null), remetente))
+			.endsWith("Peça à TI para liberar o remetente contato@marca.com.br.");
+		assertThat(WebhookResendService.devolucao(new AvisoResend.Devolucao("Transient", "MailboxFull", null), remetente))
 			.contains("caixa de entrada do líder está cheia");
-		assertThat(WebhookResendService.devolucao(null)).startsWith("O e-mail voltou");
+		assertThat(WebhookResendService.devolucao(null, remetente)).startsWith("O e-mail voltou");
 	}
 
 	@Test

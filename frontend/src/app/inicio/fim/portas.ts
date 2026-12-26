@@ -6,8 +6,8 @@ import {
   inject,
   viewChild,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
 
+import { SISTEMA } from '../../compartilhado/enderecos';
 import abertasEmPe from '../imagens/portas-abertas-em-pe.avif' with { loader: 'file' };
 import abertasLargo from '../imagens/portas-abertas-largo.avif' with { loader: 'file' };
 import fechadasEmPe from '../imagens/portas-em-pe.avif' with { loader: 'file' };
@@ -25,7 +25,7 @@ import { Rolagem } from '../motor/rolagem';
  */
 @Component({
   selector: 'app-portas',
-  imports: [ApareceEm, RouterLink],
+  imports: [ApareceEm],
   styleUrls: ['../pagina.css', './portas.css'],
   template: `
     <section class="cena escura" #cena data-escuro aria-labelledby="titulo-do-fim">
@@ -60,7 +60,7 @@ import { Rolagem } from '../motor/rolagem';
           }
         </h2>
         <div class="convite" [appApareceEm]="0.92">
-          <a class="botao-primario claro" routerLink="/diagnostico">
+          <a class="botao-primario claro" [href]="diagnostico">
             Fazer meu diagnóstico <span class="seta" aria-hidden="true">→</span>
           </a>
           <p>3 perguntas sobre a sua carreira. É&nbsp;grátis.</p>
@@ -73,6 +73,7 @@ export class Portas {
   private readonly cena = viewChild.required<ElementRef<HTMLElement>>('cena');
   private readonly tela = viewChild.required<ElementRef<HTMLCanvasElement>>('tela');
 
+  protected readonly diagnostico = SISTEMA + '/diagnostico';
   protected readonly frase = 'Alguém precisa ser o adulto da sala.'.split(' ');
   protected readonly fechadas = { largo: daRaiz(fechadasLargo), emPe: daRaiz(fechadasEmPe) };
   protected readonly abertas = { largo: daRaiz(abertasLargo), emPe: daRaiz(abertasEmPe) };

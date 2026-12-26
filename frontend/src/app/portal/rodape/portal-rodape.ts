@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { SITE } from '../../compartilhado/enderecos';
 import { CatalogoDoPortal } from '../catalogo-do-portal';
 
 /** Os atalhos depois das categorias (que vêm do painel, logo depois do Início). */
@@ -11,7 +12,6 @@ const LINKS_FIXOS = [
   { rotulo: 'Mentores', link: '/portal-lider/mentores' },
   { rotulo: 'Suporte', link: '/portal-lider/suporte' },
   { rotulo: 'Diagnóstico do Líder', link: '/diagnostico' },
-  { rotulo: 'Privacidade e cookies', link: '/privacidade' },
 ];
 
 /** O rodapé: os atalhos do portal, o código do serviço (para o suporte) e a assinatura da marca. */
@@ -25,6 +25,7 @@ const LINKS_FIXOS = [
         @for (item of links(); track item.link) {
           <li><a [routerLink]="item.link">{{ item.rotulo }}</a></li>
         }
+        <li><a [href]="privacidade">Privacidade e cookies</a></li>
       </ul>
       <button type="button" class="pl-codigo" (click)="mostrarCodigo.set(true)">
         {{ mostrarCodigo() ? 'Código do serviço: ' + codigo : 'Código do serviço' }}
@@ -120,6 +121,8 @@ export class PortalRodape {
     ...this.catalogo.categoriasDoMenu().map((c) => ({ rotulo: c.plural, link: '/portal-lider/' + c.id })),
     ...LINKS_FIXOS,
   ]);
+  /** A política é do site, em outro endereço (compartilhado/enderecos.ts). */
+  protected readonly privacidade = SITE + '/privacidade';
   protected readonly mostrarCodigo = signal(false);
   protected readonly codigo = `AP-${String(Math.floor(100_000 + Math.random() * 900_000))}`;
 }

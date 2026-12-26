@@ -7,9 +7,9 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
 
 import { geometriaCurva, posicaoNaCurva } from '../../compartilhado/curva-carreira';
+import { SISTEMA } from '../../compartilhado/enderecos';
 import { PORTAL } from '../../compartilhado/nomes';
 import cadeira from '../imagens/cadeira-em-pe.avif' with { loader: 'file' };
 import sala from '../imagens/portas-largo.avif' with { loader: 'file' };
@@ -27,7 +27,7 @@ import { Telefone } from '../telefone/telefone';
  */
 @Component({
   selector: 'app-passos-do-diagnostico',
-  imports: [ApareceEm, RouterLink, Telefone],
+  imports: [ApareceEm, Telefone],
   templateUrl: './passos.html',
   styleUrls: ['../pagina.css', './passos.css'],
 })
@@ -35,6 +35,7 @@ export class PassosDoDiagnostico {
   private readonly cena = viewChild.required<ElementRef<HTMLElement>>('cena');
   private readonly giro = viewChild.required<ElementRef<HTMLElement>>('giro');
 
+  protected readonly diagnostico = SISTEMA + '/diagnostico';
   protected readonly agora = signal(0);
   protected readonly fotos = {
     cadeira: daRaiz(cadeira),
