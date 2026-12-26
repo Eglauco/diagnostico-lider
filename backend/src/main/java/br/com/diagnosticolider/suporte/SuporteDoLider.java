@@ -165,7 +165,7 @@ class SuporteDoLider {
 		a.contaId = p.contaId();
 		a.nome = Conferir.curto(p.nome(), ONDE);
 		a.chave = chave;
-		a.teste = p.equipe();
+		a.teste = p.equipe() || p.teste();
 		a.contexto = contexto(peloApp, pedido.contexto());
 		a.abertoEm = agora;
 		a.naFilaDesde = agora;

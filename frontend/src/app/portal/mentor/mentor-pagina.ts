@@ -22,6 +22,7 @@ import {
 import { numero } from '../../compartilhado/formatos';
 import { MANTER_ROLAGEM } from '../../compartilhado/rolagem';
 import { falhaDe } from '../comunidade/falhas-da-comunidade';
+import { MotivoDaDenuncia, recadoDaDenuncia } from '../comunidade/motivos-da-denuncia';
 import { ContaPortal } from '../conta/conta-portal';
 import { Icone } from '../icone';
 import { AvisosDoMentor } from './avisos-do-mentor';
@@ -99,7 +100,7 @@ const A_RESPOSTA_SAIU = 'A resposta desse aviso não está mais aqui.';
           </div>
 
           @if (feito(); as f) {
-            <p class="feito" role="status">
+            <p class="feito" role="status" tabindex="-1">
               <app-icone nome="ok" [tamanho]="20" /><span>{{ f }}</span>
             </p>
           }
@@ -130,6 +131,7 @@ const A_RESPOSTA_SAIU = 'A resposta desse aviso não está mais aqui.';
                 (publicou)="publicou($event)"
                 (corrigiu)="corrigiu($event)"
                 (passou)="passou($event)"
+                (denunciou)="denunciou($event)"
               />
             } @empty {
               <div class="vazio">
@@ -293,7 +295,11 @@ const A_RESPOSTA_SAIU = 'A resposta desse aviso não está mais aqui.';
     .lista .esqueleto {
       margin-inline: 0;
     }
+    .feito:focus {
+      outline: none;
+    }
     .abas button:focus-visible,
+    .feito:focus-visible,
     select:focus-visible,
     a:focus-visible {
       outline: 2px solid #fff;
@@ -322,7 +328,7 @@ export class MentorPagina {
   protected readonly conteudos = signal<ConteudoDoMentor[]>([]);
   protected readonly pronta = signal(false);
   protected readonly erro = signal<string | null>(null);
-  /** O que acabou de acontecer (publicou, passou), no alto da lista. */
+  /** O que acabou de acontecer (publicou, passou, denunciou), no alto da lista. */
   protected readonly feito = signal<string | null>(null);
   /** O aviso levou a uma pergunta (ou resposta) que saiu da lista: o que pode ter acontecido. */
   protected readonly sumiu = signal<string | null>(null);
@@ -424,6 +430,12 @@ export class MentorPagina {
     this.aoAlto();
   }
 
+  protected denunciou({ id, motivo }: { id: string; motivo: MotivoDaDenuncia }): void {
+    this.tirar(new Set([id]));
+    this.feito.set(recadoDaDenuncia('pergunta', motivo));
+    this.aoAlto();
+  }
+
   protected corrigiu(novo: ItemDaFila): void {
     this.itens.update((l) => l.map((i) => (i.resposta?.id === novo.resposta?.id ? novo : i)));
   }
@@ -434,7 +446,9 @@ export class MentorPagina {
         .map((i) => ({ ...i, perguntas: i.perguntas.filter((p) => !ids.has(p.id)) }))
         .filter((i) => i.perguntas.length),
     );
-    this.mentor.esperando.update((n) => Math.max(0, n - ids.size));
+    if (this.situacao() === 'abertas') {
+      this.mentor.esperando.update((n) => Math.max(0, n - ids.size));
+    }
     void this.mentor.contar();
   }
 
@@ -450,10 +464,13 @@ export class MentorPagina {
     });
   }
 
+  /** A confirmação à vista e com o foco: o item em que a pessoa estava saiu da tela. */
   private aoAlto(): void {
-    this.depois(() =>
-      document.querySelector('.feito')?.scrollIntoView({ block: 'center', behavior: 'smooth' }),
-    );
+    this.depois(() => {
+      const aviso = document.querySelector<HTMLElement>('.feito');
+      aviso?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      aviso?.focus({ preventScroll: true });
+    });
   }
 
   private depois(f: () => void): void {

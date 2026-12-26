@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useEstado, type Avaliacao } from '@/dominio/estado';
 
 import { AcaoVertical, tocar, Toque } from './base';
+import { POSICOES } from './folha';
 import { Icone, type NomeDoIcone } from './icones';
 import { cor, esp, fonte, raio } from './tema';
 
@@ -38,6 +39,7 @@ export function Avaliar({ tituloId }: { tituloId: string }) {
         animationType="fade"
         onRequestClose={() => setAberta(false)}
         statusBarTranslucent
+        supportedOrientations={POSICOES}
       >
         <Pressable
           style={[estilos.fundo, { paddingBottom: margens.bottom + esp.xl }]}

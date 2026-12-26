@@ -4,7 +4,7 @@ footer {
   padding: clamp(56px, 9svh, 110px) var(--margem) 0;
   color: #c4d2cc;
 }
-/* Na política de privacidade, a margem é a do texto dela. */
+/* Nas páginas de texto, a margem é a do texto delas. */
 footer.simples {
   padding-inline: 20px;
   padding-bottom: calc(40px + env(safe-area-inset-bottom));

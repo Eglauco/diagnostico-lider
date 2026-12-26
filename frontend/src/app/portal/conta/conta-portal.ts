@@ -3,6 +3,7 @@ import { computed, DOCUMENT, inject, Service, signal, untracked } from '@angular
 import { Router } from '@angular/router';
 import { catchError, firstValueFrom, throwError, timeout } from 'rxjs';
 
+import { VERSAO_DOS_TERMOS } from '../../compartilhado/termos';
 import type { Faixa } from '../catalogo';
 
 export type Papel = 'LIDER' | 'EQUIPE' | 'MENTOR';
@@ -30,6 +31,10 @@ export interface Pessoa {
   foto: string | null;
   /** A marca desta conta, que vai em todo pedido do portal: o servidor recusa a página que ficou de outra (MarcaDaConta.java). */
   conta: string;
+  /** Ainda não aceitou a versão atual dos Termos de uso (a equipe do painel não precisa). */
+  aceitarTermos?: boolean;
+  /** Uma conta de demonstração, com pessoas e conversas fictícias. */
+  demonstracao?: boolean;
 }
 
 /** O convite do fim do diagnóstico: o e-mail e o nome já preenchidos, e se a conta já existe. */
@@ -89,6 +94,12 @@ export class ContaPortal {
   readonly lider = computed(() => this.pessoa()?.papeis.includes('LIDER') ?? false);
   /** O mentor desta conta (nulo para quem não é). */
   readonly mentor = computed(() => this.pessoa()?.mentor ?? null);
+  /** Falta aceitar os Termos: o portal mostra a tela do aceite no lugar das páginas (portal-layout.ts). */
+  readonly faltaAceitar = computed(() => this.pessoa()?.aceitarTermos === true);
+  /** Para onde a pessoa ia quando a tela do aceite apareceu, se era fora do layout: uma aula ou uma avaliação (guardas.ts). */
+  depoisDoAceite: string | null = null;
+  /** Uma conta de demonstração: as telas dizem isso (demonstracao.ts), e de resto ela é igual às outras. */
+  readonly demonstracao = computed(() => this.pessoa()?.demonstracao === true);
   /** Só mentor: fica fora do ranking e da Loja (os créditos são dos líderes). */
   readonly soMentor = computed(() => !!this.mentor() && !this.lider() && !this.equipe());
 
@@ -115,8 +126,15 @@ export class ContaPortal {
     return firstValueFrom(this.http.post(`${API}/codigo`, { email, finalidade }));
   }
 
+  /** Cria a conta. Quem chega aqui marcou a caixa dos Termos (fluxo-de-acesso.ts): a versão aceita vai junto. */
   async criar(dados: { email: string; codigo: string; senha: string; nome: string }): Promise<Pessoa | null> {
-    const s = await firstValueFrom(this.http.post<Sessao>(`${API}/cadastro`, dados));
+    const s = await firstValueFrom(this.http.post<Sessao>(`${API}/cadastro`, { ...dados, termos: VERSAO_DOS_TERMOS }));
+    return this.reconhecer(s.pessoa);
+  }
+
+  /** Quem já tem conta aceita os Termos de uso. */
+  async aceitarTermos(): Promise<Pessoa | null> {
+    const s = await firstValueFrom(this.http.post<Sessao>(`${API}/termos`, { versao: VERSAO_DOS_TERMOS }));
     return this.reconhecer(s.pessoa);
   }
 

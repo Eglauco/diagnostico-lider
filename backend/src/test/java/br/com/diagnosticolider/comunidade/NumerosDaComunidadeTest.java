@@ -1,8 +1,11 @@
 package br.com.diagnosticolider.comunidade;
 
 import static br.com.diagnosticolider.comunidade.DadosDeTeste.AGORA;
+import static br.com.diagnosticolider.comunidade.RegrasDaComunidade.ABERTA;
+import static br.com.diagnosticolider.comunidade.RegrasDaComunidade.TESTE;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
@@ -51,10 +54,10 @@ class NumerosDaComunidadeTest {
 
 	@Test
 	void cadaNumeroSoAPartirDe5ESoNoMes() {
-		when(numeros.lideres()).thenReturn(5L);
-		when(numeros.ativos(DEZEMBRO, AGORA)).thenReturn(4L);
-		when(numeros.conversas(DEZEMBRO, AGORA)).thenReturn(new long[] { 12, 4 });
-		when(numeros.perguntas(DEZEMBRO, AGORA)).thenReturn(new long[] { 5, 3 });
+		when(numeros.lideres(ABERTA)).thenReturn(5L);
+		when(numeros.ativos(ABERTA, DEZEMBRO, AGORA)).thenReturn(4L);
+		when(numeros.conversas(ABERTA, DEZEMBRO, AGORA)).thenReturn(new long[] { 12, 4 });
+		when(numeros.perguntas(ABERTA, DEZEMBRO, AGORA)).thenReturn(new long[] { 5, 3 });
 		Map<String, Long> porConteudo = new LinkedHashMap<>();
 		porConteudo.put("reunioes-que-rendem", 9L);
 		porConteudo.put("feedback-que-move", 7L);
@@ -62,12 +65,12 @@ class NumerosDaComunidadeTest {
 		porConteudo.put("delegar-sem-medo", 5L);
 		porConteudo.put("a-curva-da-carreira", 5L);
 		porConteudo.put("conversas-dificeis", 5L);
-		when(numeros.conversasPorConteudo(DEZEMBRO, AGORA, 5)).thenReturn(porConteudo);
+		when(numeros.conversasPorConteudo(ABERTA, DEZEMBRO, AGORA, 5)).thenReturn(porConteudo);
 		when(catalogo.nomes(porConteudo.keySet())).thenReturn(Map.of("reunioes-que-rendem", "Reuniões que rendem", "feedback-que-move",
 				"Feedback que move", "delegar-sem-medo", "Delegar sem medo", "a-curva-da-carreira", "A curva da carreira",
 				"conversas-dificeis", "Conversas difíceis"));
 
-		ComunidadeDeTodos c = numerosDaComunidade.deTodos();
+		ComunidadeDeTodos c = numerosDaComunidade.deTodos(false);
 
 		assertThat(c).isEqualTo(new ComunidadeDeTodos("dezembro de 2026", 5, null, 12, null, 5, null,
 				List.of(new ConteudoConversado("Reuniões que rendem", 9), new ConteudoConversado("Feedback que move", 7),
@@ -77,28 +80,42 @@ class NumerosDaComunidadeTest {
 
 	@Test
 	void comMenosDe5LideresNaComunidadeNenhumNumeroAparece() {
-		when(numeros.lideres()).thenReturn(4L);
-		when(numeros.conversas(DEZEMBRO, AGORA)).thenReturn(new long[] { 17, 9 });
-		when(numeros.perguntas(DEZEMBRO, AGORA)).thenReturn(new long[] { 6, 5 });
+		when(numeros.lideres(ABERTA)).thenReturn(4L);
+		when(numeros.conversas(ABERTA, DEZEMBRO, AGORA)).thenReturn(new long[] { 17, 9 });
+		when(numeros.perguntas(ABERTA, DEZEMBRO, AGORA)).thenReturn(new long[] { 6, 5 });
 
-		ComunidadeDeTodos c = numerosDaComunidade.deTodos();
+		ComunidadeDeTodos c = numerosDaComunidade.deTodos(false);
 
 		assertThat(c).isEqualTo(new ComunidadeDeTodos("dezembro de 2026", null, null, null, null, null, null, List.of()));
-		verify(numeros).lideres();
+		verify(numeros).lideres(ABERTA);
 		verifyNoMoreInteractions(numeros);
 		verifyNoInteractions(catalogo);
 	}
 
 	@Test
 	void comunidadeVaziaNaoMostraNumeroNenhum() {
-		when(numeros.conversas(DEZEMBRO, AGORA)).thenReturn(new long[] { 0, 0 });
-		when(numeros.perguntas(DEZEMBRO, AGORA)).thenReturn(new long[] { 0, 0 });
-		when(numeros.conversasPorConteudo(DEZEMBRO, AGORA, 5)).thenReturn(Map.of());
+		when(numeros.conversas(ABERTA, DEZEMBRO, AGORA)).thenReturn(new long[] { 0, 0 });
+		when(numeros.perguntas(ABERTA, DEZEMBRO, AGORA)).thenReturn(new long[] { 0, 0 });
+		when(numeros.conversasPorConteudo(ABERTA, DEZEMBRO, AGORA, 5)).thenReturn(Map.of());
 
-		ComunidadeDeTodos c = numerosDaComunidade.deTodos();
+		ComunidadeDeTodos c = numerosDaComunidade.deTodos(false);
 
 		assertThat(c).isEqualTo(new ComunidadeDeTodos("dezembro de 2026", null, null, null, null, null, null, List.of()));
 		verifyNoInteractions(catalogo);
+	}
+
+	@Test
+	void osNumerosDasContasDeTesteNuncaSeSomamAosDosLideres() {
+		when(numeros.lideres(ABERTA)).thenReturn(40L);
+		when(numeros.lideres(TESTE)).thenReturn(8L);
+		when(numeros.conversas(TESTE, DEZEMBRO, AGORA)).thenReturn(new long[] { 21, 6 });
+		when(numeros.perguntas(TESTE, DEZEMBRO, AGORA)).thenReturn(new long[] { 5, 5 });
+		when(numeros.conversasPorConteudo(TESTE, DEZEMBRO, AGORA, 5)).thenReturn(Map.of());
+
+		ComunidadeDeTodos c = numerosDaComunidade.deTodos(true);
+
+		assertThat(c).isEqualTo(new ComunidadeDeTodos("dezembro de 2026", 8, null, 21, 6, 5, 5, List.of()));
+		verify(numeros, never()).lideres(ABERTA);
 	}
 
 	@Test

@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { denunciaDe, useDenunciados } from '@/api/comunidade';
 import type { DuvidaRespondida, PerfilDoLider, PostResumo } from '@/api/tipos';
 import { iniciais, primeiroNome, type Mentor } from '@/dominio/catalogo';
 import { contar, inicialDe, quando } from '@/dominio/comunidade';
@@ -13,7 +14,8 @@ import { Avatar } from './avatar';
 import { BotaoDeIcone, Botao, Texto, tocar, Toque } from './base';
 import { Icone, type NomeDoIcone } from './icones';
 import { LinhaDeTitulo } from './linha-de-titulo';
-import { abrirPost } from './post';
+import { MaisDaPergunta, type PerguntaTocada } from './menu-da-pergunta';
+import { abrirPost, RecadoDeDenuncia } from './post';
 import { SeloDoMentor } from './selo-do-mentor';
 import { cor, esp, fonte, MARGEM, raio } from './tema';
 
@@ -88,19 +90,28 @@ export function ConteudosDoMentor({
   );
 }
 
-/** As dúvidas que o mentor respondeu nas aulas, lado a lado (sem o nome de quem perguntou). Tocar abre a pergunta. */
+/**
+ * As dúvidas que o mentor respondeu nas aulas, lado a lado (sem o nome de quem perguntou). Tocar abre a pergunta; o ⋯, na
+ * de outra pessoa, denuncia.
+ */
 export function DuvidasDoMentor({
   mentor: m,
   duvidas,
   largura,
   recuo,
+  daParaDenunciar,
+  aoMenu,
 }: {
   mentor: Mentor;
   duvidas: DuvidaRespondida[];
   largura: number;
   /** O que sobra de cada lado da coluna: a fileira começa nela e vai até a borda da tela. */
   recuo: number;
+  /** A pergunta é de outra pessoa, e quem está vendo pode denunciar. */
+  daParaDenunciar: (id: string) => boolean;
+  aoMenu: (pergunta: PerguntaTocada) => void;
 }) {
+  const denunciados = useDenunciados((s) => s.itens);
   // Um pedaço da próxima aparece na ponta: chama para arrastar.
   const doCartao = duvidas.length === 1 ? largura - MARGEM * 2 : Math.min(340, largura - 64);
   return (
@@ -115,44 +126,63 @@ export function DuvidasDoMentor({
         decelerationRate="fast"
         contentContainerStyle={[estilos.duvidas, { paddingHorizontal: MARGEM + recuo }]}
       >
-        {duvidas.map((d) => (
-          <Toque
-            key={d.id}
-            accessibilityRole="link"
-            accessibilityLabel={`${d.pergunta} Resposta: ${d.resposta}${d.resolveu ? ` Resolveu para ${contar(d.resolveu, 'líder', 'líderes')}.` : ''} De ${d.conteudoNome}.`}
-            accessibilityHint="Abre a pergunta na aula"
-            onPress={() =>
-              router.push({ pathname: '/perguntas/[id]', params: { id: d.conteudo, aula: d.aula, pergunta: d.id } })
-            }
-            style={[estilos.cartao, { width: doCartao }]}
-          >
-            <Text style={estilos.onde} numberOfLines={1}>
-              {d.conteudoNome}
-            </Text>
-            <Text style={estilos.pergunta} numberOfLines={4}>
-              {d.pergunta}
-            </Text>
-            <View style={estilos.resposta}>
-              <Avatar foto={m.foto} inicial={iniciais(m.nome)} tamanho={32} fundo={cor.camada3} />
-              <Text style={[estilos.texto, { flex: 1, color: cor.texto2 }]} numberOfLines={5}>
-                {d.resposta}
-              </Text>
-            </View>
-            <View style={estilos.peDaDuvida}>
-              {d.resolveu ? (
-                <View style={[estilos.fato, { flex: 1 }]}>
-                  <Icone nome="check" tamanho={15} cor={cor.sucesso} negrito />
-                  <Text style={estilos.detalhe} numberOfLines={1}>
-                    Resolveu para {contar(d.resolveu, 'líder', 'líderes')}
+        {duvidas.map((d) => {
+          if (denunciaDe(denunciados, 'pergunta', d.id))
+            return (
+              <RecadoDeDenuncia
+                key={d.id}
+                alvo="pergunta"
+                id={d.id}
+                style={{ width: doCartao, borderRadius: raio.folha }}
+              />
+            );
+          const comMenu = daParaDenunciar(d.id);
+          return (
+            <View key={d.id} style={{ width: doCartao }}>
+              <Toque
+                accessibilityRole="link"
+                accessibilityLabel={`${d.pergunta} Resposta: ${d.resposta}${d.resolveu ? ` Resolveu para ${contar(d.resolveu, 'líder', 'líderes')}.` : ''} De ${d.conteudoNome}.`}
+                accessibilityHint="Abre a pergunta na aula"
+                onPress={() =>
+                  router.push({ pathname: '/perguntas/[id]', params: { id: d.conteudo, aula: d.aula, pergunta: d.id } })
+                }
+                style={[estilos.cartao, { flexGrow: 1 }]}
+              >
+                <Text style={[estilos.onde, comMenu && { marginRight: 40 }]} numberOfLines={1}>
+                  {d.conteudoNome}
+                </Text>
+                <Text style={estilos.pergunta} numberOfLines={4}>
+                  {d.pergunta}
+                </Text>
+                <View style={estilos.resposta}>
+                  <Avatar foto={m.foto} inicial={iniciais(m.nome)} tamanho={32} fundo={cor.camada3} />
+                  <Text style={[estilos.texto, { flex: 1, color: cor.texto2 }]} numberOfLines={5}>
+                    {d.resposta}
                   </Text>
                 </View>
-              ) : (
-                <View style={{ flex: 1 }} />
-              )}
-              <Text style={estilos.ver}>Ver na aula</Text>
+                <View style={estilos.peDaDuvida}>
+                  {d.resolveu ? (
+                    <View style={[estilos.fato, { flex: 1 }]}>
+                      <Icone nome="check" tamanho={15} cor={cor.sucesso} negrito />
+                      <Text style={estilos.detalhe} numberOfLines={1}>
+                        Resolveu para {contar(d.resolveu, 'líder', 'líderes')}
+                      </Text>
+                    </View>
+                  ) : (
+                    <View style={{ flex: 1 }} />
+                  )}
+                  <Text style={estilos.ver}>Ver na aula</Text>
+                </View>
+              </Toque>
+              {/* Fora do cartão, que é um link inteiro: um toque nunca vale pelos dois. */}
+              {comMenu ? (
+                <View style={estilos.menuDaDuvida}>
+                  <MaisDaPergunta aoTocar={() => aoMenu({ id: d.id })} />
+                </View>
+              ) : null}
             </View>
-          </Toque>
-        ))}
+          );
+        })}
       </ScrollView>
     </View>
   );
@@ -528,6 +558,7 @@ const estilos = StyleSheet.create({
   textoDoVerMais: { fontFamily: fonte.textoForte, fontSize: 15, color: cor.texto },
   cartao: { gap: esp.sm, padding: esp.md, borderRadius: raio.folha, backgroundColor: cor.camada },
   duvidas: { gap: esp.sm },
+  menuDaDuvida: { position: 'absolute', top: 5, right: esp.md },
   onde: { fontFamily: fonte.textoMedio, fontSize: 13, lineHeight: 18, color: cor.texto3 },
   pergunta: { fontFamily: fonte.titulo, fontSize: 17, lineHeight: 22, color: cor.texto },
   resposta: { flexDirection: 'row', alignItems: 'flex-start', gap: esp.sm },

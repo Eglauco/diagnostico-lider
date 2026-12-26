@@ -32,6 +32,8 @@ class CartoesDaComunidade {
 
 	static final String PERFIL = "PERFIL";
 
+	static final String PERGUNTA = "PERGUNTA";
+
 	private final ConsultasDaComunidade consultas;
 
 	CartoesDaComunidade(ConsultasDaComunidade consultas) {

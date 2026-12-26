@@ -91,17 +91,23 @@ export const citaveis = (titulos: Titulo[]) =>
 
 // ------------------------------------------------------------------ denúncia
 
+/** O que se denuncia: um post, uma resposta, a pergunta de uma aula ou o perfil de um líder (pelo código). */
+export type AlvoDaDenuncia = 'post' | 'resposta' | 'pergunta' | 'perfil';
+
 export type MotivoDaDenuncia =
   | 'menor'
   | 'intimo'
   | 'vida'
   | 'mulher'
+  | 'crime'
   | 'investida'
   | 'assedio'
   | 'discriminacao'
   | 'falso'
   | 'venda'
+  | 'apostas'
   | 'confidencial'
+  | 'autoral'
   | 'outro';
 
 export interface Motivo {
@@ -120,6 +126,13 @@ export const MOTIVOS: readonly Motivo[] = [
   { id: 'menor', rotulo: 'Envolve criança ou adolescente', horas: 2, grave: true },
   { id: 'intimo', rotulo: 'Conteúdo íntimo ou sexual', horas: 2, grave: true },
   {
+    id: 'vida',
+    rotulo: 'Alguém pode estar correndo risco de vida',
+    horas: 2,
+    grave: true,
+    ajuda: 'Se é urgente, ligue 188 (CVV, de graça, 24 horas) ou 192.',
+  },
+  {
     id: 'mulher',
     rotulo: 'Violência ou ódio contra mulheres',
     horas: 6,
@@ -127,22 +140,45 @@ export const MOTIVOS: readonly Motivo[] = [
     ajuda: 'Você também pode ligar 180, a Central de Atendimento à Mulher: de graça, 24 horas.',
   },
   {
-    id: 'vida',
-    rotulo: 'Alguém pode estar correndo risco de vida',
-    horas: 2,
+    id: 'crime',
+    rotulo: 'Crime ou conteúdo ilegal',
+    horas: 6,
     grave: true,
-    ajuda: 'Se é urgente, ligue 188 (CVV, de graça, 24 horas) ou 192.',
+    ajuda: 'Se alguém está em perigo agora, ligue 190.',
   },
   { id: 'investida', rotulo: 'Cantada ou investida', horas: 24 },
   { id: 'assedio', rotulo: 'Assédio ou ofensa a alguém', horas: 24 },
   { id: 'discriminacao', rotulo: 'Discriminação ou preconceito', horas: 24 },
   { id: 'falso', rotulo: 'Perfil falso ou se passando por outra pessoa', horas: 24, soPerfil: true },
   { id: 'venda', rotulo: 'Venda, spam ou golpe', horas: 24 },
+  { id: 'apostas', rotulo: 'Divulgação de apostas', horas: 24 },
   { id: 'confidencial', rotulo: 'Informação confidencial da empresa', horas: 24 },
+  { id: 'autoral', rotulo: 'Usa uma obra ou imagem minha sem permissão', horas: 24 },
   { id: 'outro', rotulo: 'Outro motivo', horas: 24 },
 ];
 
 export const LIMITE_DA_NOTA_DA_DENUNCIA = 500;
+
+/** Os telefones de ajuda, sempre à vista no pé de uma denúncia (a mesma frase do site). */
+export const PRECISA_DE_AJUDA =
+  'Precisa de ajuda agora? Violência contra a mulher: 180. Perigo imediato: 190. Apoio emocional (CVV): 188. É de graça, 24 horas.';
+
+/** Quando a equipe revê: os casos graves não esperam o dia seguinte. */
+export const prazoDaRevisao = (motivo: MotivoDaDenuncia) =>
+  MOTIVOS.find((m) => m.id === motivo)?.grave ? 'em poucas horas' : 'em até 24 horas';
+
+/** O que fica no lugar do que você denunciou, com o prazo da revisão (o mesmo texto do site). */
+export function recadoDaDenuncia(alvo: AlvoDaDenuncia, motivo: MotivoDaDenuncia): string {
+  const prazo = prazoDaRevisao(motivo);
+  const resto: Record<AlvoDaDenuncia, string> = {
+    post: `Este post não aparece mais para você, e a equipe revê ${prazo}.`,
+    resposta: `Esta resposta não aparece mais para você, e a equipe revê ${prazo}.`,
+    pergunta: `Esta pergunta não aparece mais para você, e a equipe revê ${prazo}.`,
+    perfil: `A equipe revê este perfil ${prazo}, e ninguém fica sabendo que foi você.`,
+  };
+  return `Recebemos a sua denúncia. O resultado chega no sino. ${resto[alvo]}`;
+}
+
 export const primeiroNomeDe = (nome: string) => nome.trim().split(/\s+/)[0] || nome;
 
 /** Um tema sem acento e sem maiúscula, para não repetir "Escala" e "escala" (o servidor compara do mesmo jeito). */

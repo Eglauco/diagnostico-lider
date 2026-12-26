@@ -29,9 +29,12 @@ final class ComunidadeDtos {
 	record Bloquear(boolean bloqueado) {
 	}
 
-	/** lideres: quem aceitou os combinados; ativos: quem escreveu ou reagiu em 30 dias. Os dois só a partir de 5. */
-	record Comunidade(String chave, String titulo, String quemLe, Integer lideres, Integer ativos,
-			List<String> regras) {
+	/**
+	 * lideres: quem aceitou os combinados; ativos: quem escreveu ou reagiu em 30 dias. Os dois só a partir de 5. regras, proibido e
+	 * consequencias: como se conversa aqui, o que não pode e o que acontece com quem descumpre.
+	 */
+	record Comunidade(String chave, String titulo, String quemLe, Integer lideres, Integer ativos, List<String> regras, List<String> proibido,
+			String consequencias) {
 	}
 
 	/** Uma comunidade que a equipe pode escolher. */

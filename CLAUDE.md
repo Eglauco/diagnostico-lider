@@ -73,8 +73,16 @@ Visão geral, estrutura, API e deploy: ver `README.md`. Regras do Angular: `fron
   `frontend/src/app/portal/mudancas-do-estado.ts`, `app/src/dominio/mudancas-do-estado.ts` e
   `backend/.../portal/MudancasDoEstado.java`. Um campo novo no estado entra nas listas ou nos mapas dos três.
 - Os motivos de uma denúncia da comunidade e das Mensagens (ids, nomes, prazo da revisão, os graves que escondem de todos na
-  hora e o "só para perfis") também: `MOTIVOS` em `frontend/src/app/portal/comunidade/motivos-da-denuncia.ts`, `MOTIVOS` em `app/src/dominio/comunidade.ts` e
-  `MotivoDaDenuncia` em `backend/.../comunidade/MotivoDaDenuncia.java` (e o check `motivo` de `comunidade_denuncia`).
+  hora e o "só para perfis"), com os telefones de ajuda, também: `MOTIVOS` em `frontend/src/app/portal/comunidade/motivos-da-denuncia.ts`, `MOTIVOS` em
+  `app/src/dominio/comunidade.ts` e `MotivoDaDenuncia` em `backend/.../comunidade/MotivoDaDenuncia.java` (e o check `motivo` de
+  `comunidade_denuncia` e de `conta_suspensa`). A explicação de uma decisão (300 caracteres): `RegrasDaComunidade` e
+  `frontend/src/app/admin/comunidade/cartao-de-denuncia.ts`.
+- A versão dos Termos de uso e a frase da caixa também: `frontend/src/app/compartilhado/termos.ts`, `app/src/dominio/termos.ts` e
+  `backend/.../portal/TermosDeUso.java`. As regras da comunidade (as 4, o que não pode e as consequências):
+  `frontend/src/app/compartilhado/regras-da-comunidade.ts` e `RegrasDaComunidade.java`, de onde o app lê. O `TextosIguaisTest` compara.
+- O que o certificado diz que é ("Curso livre…", e o de demonstração): `frontend/src/app/certificado/certificado-publico.ts` e
+  `certificado.html`, no servidor. O que não vale pontos no ranking: `NAO_VALE` em `app/src/dominio/ranking.ts` e em
+  `frontend/src/app/portal/ranking/dados-do-ranking.ts`.
 - O limite de 300 caracteres da Pergunta de segunda e da pergunta para começar de cada conteúdo também:
   `LIMITE_DA_PERGUNTA_DE_SEGUNDA` em `frontend/src/app/admin/comunidade/dados-do-painel-da-comunidade.ts` e `TEXTO` em
   `backend/.../comunidade/PerguntasDeSegunda.java`; `LIMITE_DA_PERGUNTA_PARA_COMECAR` em
@@ -119,7 +127,7 @@ Visão geral, estrutura, API e deploy: ver `README.md`. Regras do Angular: `fron
 
 Desde 24/12/2026. Como funciona: "Site público" no `README.md`.
 
-- **São dois endereços** (decisão do dono, 26/12/2026): o site (a página inicial e a política) fica na Turbo Cloud, em
+- **São dois endereços** (decisão do dono, 26/12/2026): o site (a página inicial, a política, os Termos e o Suporte) fica na Turbo Cloud, em
   `liderancaadulta.com.br`, com as caixas de e-mail; o sistema (portal, diagnóstico, painel e API), no Railway, em
   `app.liderancaadulta.com.br`. **O `git push` não publica o site:** é `node scripts/site/montar.mjs` e o envio do pacote. Mudou uma
   página do site, publique lá também.
@@ -139,10 +147,11 @@ Desde 24/12/2026. Como funciona: "Site público" no `README.md`.
   é público.
 - **Uma rota nova do sistema** entra em `app.routes.ts` e em `SpaWebConfig.ROTAS_DO_SITE` (um teste confere). Sem a segunda, o endereço
   responde 404 em produção, e o `ng serve` não mostra isso. Se for uma primeira parte de endereço nova, publique o site de novo: é ele
-  que leva ao sistema quem a abre sem o "app.". **Uma página nova do site** entra também em `app.routes.site.ts` e em
-  `app.routes.server.site.ts`.
+  que leva ao sistema quem a abre sem o "app.". **Uma página nova do site** entra também em `app.routes.site.ts`, em
+  `app.routes.server.ts` e `app.routes.server.site.ts`, em `PaginasPublicasController` e em `PAGINAS` de `scripts/site/montar.mjs`.
 - **A política de privacidade diz o que o sistema faz.** Mudou um prazo, um fornecedor, um cookie ou quem vê um dado? Mude a página na
-  mesma entrega: a tabela do `README.md` diz onde está cada um. O horário do Suporte também está escrito na página inicial.
+  mesma entrega: a tabela do `README.md` diz onde está cada um. Os Termos de uso também: o portal e o app abrem a página do site, então os
+  dois vão ao ar na mesma hora. O horário do Suporte também está escrito na página inicial.
 - **Uma página que sai pronta do build** não usa `window`, `document` nem `localStorage` ao nascer (use `afterNextRender`), e todo
   `@defer` leva `hydrate`. O `ng serve` não mostra esse erro: confira com o build servido pelo backend.
 - As páginas abertas têm a classe `pagina-aberta` (o contorno do foco em abeto, que se vê no claro). O `data-escuro` de uma parte escura
@@ -171,6 +180,28 @@ Desde 24/12/2026. Como funciona: "Site público" no `README.md`.
   alguém da plateia.
 - Uma mudança ali se confere em 360, 390, 800, 1.366 e 2.560 px e no celular deitado (844 x 390), só com o teclado, com "menos
   movimento" ligado e com o processador 4 vezes mais lento (na aba Performance do Chrome).
+
+## Contas de teste, Termos e moderação
+
+O que as lojas e a lei pedem (V64, 26/12/2026). Como funciona: "Termos de uso", "As contas dos revisores das lojas", "Contas de teste" e
+"Denúncias, bloqueio e suspensão" no `README.md`.
+
+- **Uma conta de teste** (`portal_conta.teste`: a dos revisores das lojas e a demonstração, ".example") tem as mesmas telas e as mesmas
+  regras de qualquer outra, e o que ela faz fica em separado: a comunidade dela é `'teste'`, e a dos líderes, `'aberta'`. **Uma consulta
+  nova que conta, soma ou lista líderes deixa as de teste de fora,** ou segue o lado que o painel está vendo (`MundoDoPainel.teste()`). Uma
+  fila em que alguém espera mostra os dois lados, com a etiqueta "Teste". Nenhum e-mail sai para elas.
+- **Nada pode saber que é um revisor.** Uma tela, um botão ou um texto só para ele, ou algo que liga depois da aprovação, pode custar a
+  conta de desenvolvedor. No app e no site, a etiqueta é "Conta de demonstração"; "Teste" só existe no painel.
+- **As três contas dos revisores são refeitas pelo servidor** (`revisores/`), nunca à mão nem por SQL. Um recurso novo do app entra também em
+  `demonstracao.json`, para o revisor ver a tela preenchida.
+- **Nada do que outra pessoa vê sai antes do aceite dos Termos:** o que publica ou conversa passa por `EntradaNaComunidade` ou por
+  `EntradaNasMensagens`, que conferem. Quem não aceitou ainda chega aos certificados, ao Suporte, à exclusão da conta e à saída.
+- **Quem perde algo sabe o motivo.** A equipe decidiu tirar do ar, pausar ou suspender: a pessoa recebe a regra, o que aconteceu e como
+  contestar. Quem denunciou recebe a decisão. Ninguém fica sabendo quem denunciou nem quem bloqueou, nem no painel. (Antes da decisão, nas
+  Mensagens, vale a frase neutra de "Ninguém descobre a recusa".)
+- **O app só mostra o que já funciona:** nada de "em breve", "beta" ou "teste", nem o nome do outro sistema. Com `LOJA_NO_APP` em `false`
+  (`app/src/dominio/loja.ts` e `AssuntoDoPush.java`, iguais), a Loja some do app inteira, e o endereço de
+  entrega sai das declarações de dados das duas lojas. Os dois estados precisam funcionar.
 
 ## Mensagens entre líderes
 
@@ -285,7 +316,10 @@ funciona: "Suporte (atendimento ao vivo)" no `README.md`.
 - Excluir a conta (Apple, Google e LGPD): no app em Meu perfil e Minha jornada, e na web em `/excluir-conta`, sempre com
   o código do e-mail. O bloqueio entre líderes da comunidade vale nos dois sentidos e é filtrado no servidor (V53).
   Uma tabela nova que guarda um número calculado das ações dos líderes (como `ajudou` e `respostas` dos posts) precisa de
-  um `AoExcluirConta`, que reconta esse número quando a conta sai (hoje: `ComunidadeAoExcluirConta`).
+  um `AoExcluirConta`, que reconta esse número quando a conta sai (hoje: `ComunidadeAoExcluirConta`). O que sai e o que fica está
+  escrito em quatro lugares: a política, `/excluir-conta`, o app (`excluir-conta.tsx`) e o e-mail `conta-excluida.html`.
+- **A ficha das lojas** (26/12/2026): os dados que o app coleta estão na política, na ficha do Google Play, na da App Store e em
+  `privacyManifests` do `app.json`, e os quatro dizem o mesmo. As imagens, os textos e o gerador ficam em `marca/lojas/` (fora do Git).
 - Avisos no celular (push): os assuntos (COMUNIDADE, LOJA, ESTUDOS, MENSAGENS, SUPORTE e MENTOR, este só dos mentores) e os canais do
   Android são os mesmos em `backend/.../portal/AssuntoDoPush.java` e `app/src/dominio/push.ts`. O sino é a fonte: um aviso novo só toca o
   celular se o tipo dele tiver assunto em `AssuntoDoPush` (na dúvida, fica só no sino). As conversas (Mensagens e Suporte) são a exceção:
@@ -302,7 +336,8 @@ funciona: "Suporte (atendimento ao vivo)" no `README.md`.
 - **No tablet, as telas do app usam a largura toda** (pedido do dono, 23/12/2026): em pé, de uma margem à outra; deitado, as de texto,
   de lista e de formulário ficam na coluna de `useColuna()` (`app/src/ui/medidas.ts`). Uma tela nova não tem o próprio `maxWidth`:
   confira em 800 x 1.232 e em 1.232 x 752.
-- **Uma janela (`Modal`) por cima do player precisa de `supportedOrientations`** (a `Folha` já tem): sem isso, o iPhone fecha o app.
+- **Toda janela (`Modal`) leva `supportedOrientations={POSICOES}`** (`app/src/ui/folha.tsx`): sem isso, o iPhone fecha o app quando ela
+  abre por cima do player.
 - **Um arquivo num `FormData` passa por `arquivoParaEnvio()`** (`app/src/api/arquivo-para-envio.ts`): o `fetch` do Expo recusa o
   `{ uri, name, type }` do React Native, e no navegador o erro não aparece. Todo envio de arquivo se testa num aparelho. (A 1.0.0
   publicada tem esse defeito na foto do perfil.)

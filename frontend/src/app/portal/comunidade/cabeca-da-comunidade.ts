@@ -1,20 +1,21 @@
-import { Component, computed, inject, input } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { numero } from '../../compartilhado/formatos';
 import { Icone } from '../icone';
 import { CampoDeBusca } from './campo-de-busca';
 import { ComunidadeDoPortal } from './comunidade-do-portal';
+import { JanelaDasRegras } from './janela-das-regras';
 
 /**
  * O topo das páginas da Comunidade: o nome da comunidade, quantos líderes ela tem, quem lê o que se escreve aqui e,
  * embaixo, a linha que separa o topo do mural. Na roda de um conteúdo e nos resultados da busca, compacto (a volta para
- * a comunidade). À direita, a busca da comunidade (depois de aceitar as regras, na primeira visita). A comunidade é
- * uma só, de todos os líderes; a equipe do painel só lê.
+ * a comunidade). À direita, a busca da comunidade (depois de aceitar as regras, na primeira visita). As regras ficam a um
+ * toque, para rever quando quiser. A comunidade é uma só, de todos os líderes; a equipe do painel só lê.
  */
 @Component({
   selector: 'app-cabeca-da-comunidade',
-  imports: [RouterLink, Icone, CampoDeBusca],
+  imports: [RouterLink, Icone, CampoDeBusca, JanelaDasRegras],
   template: `
     @let c = estado.comunidade();
     @if (compacta()) {
@@ -41,6 +42,11 @@ import { ComunidadeDoPortal } from './comunidade-do-portal';
               <p class="numeros">{{ n }}</p>
             }
             <p class="quem"><app-icone nome="cadeado" [tamanho]="16" /> {{ c.quemLe }}</p>
+            @if (!estado.boasVindas()) {
+              <button type="button" class="rever-regras" (click)="regras.set(true)">
+                Regras da comunidade
+              </button>
+            }
           </div>
           @if (!estado.boasVindas()) {
             <app-campo-de-busca class="busca" [campo]="true" />
@@ -55,6 +61,9 @@ import { ComunidadeDoPortal } from './comunidade-do-portal';
           </div>
         }
       </header>
+      @if (regras()) {
+        <app-janela-das-regras (fechou)="regras.set(false)" />
+      }
     }
   `,
   styles: `
@@ -115,6 +124,18 @@ import { ComunidadeDoPortal } from './comunidade-do-portal';
     .quem app-icone {
       flex: none;
       margin-top: 1px;
+    }
+    .rever-regras {
+      min-height: 48px;
+      margin: 0 0 -12px;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: #fff;
+      font: 600 14px/1.2 var(--pl-fonte);
+      text-decoration: underline;
+      text-underline-offset: 4px;
+      cursor: pointer;
     }
     .topo {
       display: grid;
@@ -217,6 +238,8 @@ export class CabecaDaComunidade {
   /** Nos resultados da busca: o campo com o termo também no celular (no resto, só o botão redondo). */
   readonly buscaNoCampo = input(false);
   protected readonly estado = inject(ComunidadeDoPortal);
+  /** A janela das regras, aberta. */
+  protected readonly regras = signal(false);
 
   /** "1.240 líderes · 412 ativos este mês" (cada número só a partir de 5; abaixo disso, ele não aparece). */
   protected readonly numeros = computed(() => {

@@ -27,8 +27,9 @@ import { api, ErroDaApi, VERSAO } from './cliente';
  * (/api/portal/push). A biblioteca só é carregada onde funciona: no app instalado (no Expo Go, o Android nem deixa
  * importar) e, em desenvolvimento, no navegador, com uma simulação.
  *
- * O app nunca pede a permissão sozinho: a pessoa toca em "Ativar avisos" (o convite, a tela Avisos no celular). Com a
- * permissão dada, o registro é conferido ao entrar, ao voltar para o app e quando o sistema troca o token.
+ * O app nunca pede a permissão sozinho: a pessoa toca em "Ativar avisos" no convite (no iPhone, "Continuar") ou liga a chave
+ * de Avisos no celular. Com a permissão dada, o registro é conferido ao entrar, ao voltar para o app e quando o sistema troca
+ * o token.
  */
 export type Suporte = 'sim' | 'expo-go' | 'nao';
 export type Permissao = 'lendo' | 'permitida' | 'perguntar' | 'bloqueada';
@@ -282,7 +283,12 @@ const SEM_PUSH = 'Não deu para ativar os avisos agora. Confira a conexão e ten
 export async function ligarPush(): Promise<boolean> {
   const n = notificacoes;
   const quem = conta;
-  if (!n || !quem || usePush.getState().ocupado) return false;
+  if (!n || !quem) {
+    // Sem uma conta não há o que ligar, e o convite do iPhone não tem outro jeito de sair da frente.
+    fecharConvite();
+    return false;
+  }
+  if (usePush.getState().ocupado) return false;
   mudar({ ocupado: true, erro: null });
   try {
     await criarCanais(n);
@@ -320,7 +326,7 @@ export async function desligarPush(): Promise<void> {
   await conferirPush();
 }
 
-/** Pede um aviso de teste para este celular. deVerdade: falso com o servidor em desenvolvimento, que não manda nada. */
+/** Pede um aviso para conferir se chega aqui. deVerdade: falso com o servidor em desenvolvimento, que não manda nada. */
 export async function testarPush(): Promise<{ deVerdade: boolean }> {
   const token = conta ? (await lerRegistro(conta)).token : null;
   if (!token) throw new Error(SEM_PUSH);
@@ -334,8 +340,8 @@ export const convitePossivel = (e: EstadoDoPush, agora: number) =>
   !!notificacoes && e.permissao === 'perguntar' && !e.desligado && podeConvidar(e.dispensas, agora);
 
 /**
- * Convida a ativar os avisos no momento em que eles fazem sentido (pediu para lembrar, publicou, respondeu). A espera
- * deixa a tela de trás terminar o que estava mostrando.
+ * Convida a ativar os avisos no momento em que eles fazem sentido (publicou, respondeu, perguntou). A espera deixa a
+ * tela de trás terminar o que estava mostrando.
  */
 export function convidarParaOPush(motivo: MotivoDoConvite, espera = 500): void {
   if (!convitePossivel(usePush.getState(), Date.now())) return;

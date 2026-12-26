@@ -1,6 +1,7 @@
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Botao } from './base';
+import { POSICOES } from './folha';
 import { cor, esp, fonte, raio } from './tema';
 
 /**
@@ -31,7 +32,14 @@ export function Dialogo({
   aoFechar: () => void;
 }) {
   return (
-    <Modal visible={aberto} transparent animationType="fade" onRequestClose={aoFechar} statusBarTranslucent>
+    <Modal
+      visible={aberto}
+      transparent
+      animationType="fade"
+      onRequestClose={aoFechar}
+      statusBarTranslucent
+      supportedOrientations={POSICOES}
+    >
       <View style={estilos.tela}>
         <Pressable
           style={estilos.veu}

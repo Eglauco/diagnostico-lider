@@ -109,9 +109,9 @@ class PermissoesDaComunidadeTest {
 
 	@Test
 	void quemNaoELiderNemDaEquipeNaoEntra() {
-		erro(catchThrowable(() -> perfis.inicio(semDiagnostico(5), null)), 403, "A comunidade é dos líderes que fizeram o diagnóstico.");
+		erro(catchThrowable(() -> perfis.inicio(semDiagnostico(5), null)), 403, "A comunidade é dos líderes e dos mentores.");
 		erro(catchThrowable(() -> mural.mural(semDiagnostico(5), null, null, null, null, null, null)), 403,
-				"A comunidade é dos líderes que fizeram o diagnóstico.");
+				"A comunidade é dos líderes e dos mentores.");
 	}
 
 	@Test

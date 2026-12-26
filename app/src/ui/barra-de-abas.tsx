@@ -79,7 +79,9 @@ export function useBarraNaTela(): boolean {
   const nasMensagens = segmentos[0] === 'mensagens';
   const { data: ajustes } = useAjustesDasMensagens(nasMensagens);
   const foraDaLista = nasMensagens && (!!segmentos[1] || larguraDaTela >= DUAS_COLUNAS || ajustes?.ligadas === null);
-  return !teclado && !respondendo && !foraDaLista && COM_BARRA.has(segmentos[0] ?? '(abas)');
+  // Antes de aceitar os Termos, as abas não existem: quem não aceita ainda abre os certificados.
+  const semAceite = !!useSessao().pessoa?.aceitarTermos;
+  return !teclado && !respondendo && !foraDaLista && !semAceite && COM_BARRA.has(segmentos[0] ?? '(abas)');
 }
 
 /**

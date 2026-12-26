@@ -11,7 +11,7 @@ import { ComunidadeDoPortal } from './comunidade-do-portal';
 import { PostResumo, quando, reacaoDo, TIPOS } from './dados-da-comunidade';
 import { DenunciaDialogo } from './denuncia-dialogo';
 import { ExcluirDialogo } from './excluir-dialogo';
-import { MotivoDaDenuncia, motivoDe } from './motivos-da-denuncia';
+import { MotivoDaDenuncia, recadoDaDenuncia } from './motivos-da-denuncia';
 import { ParaOPerfil } from './para-o-perfil';
 import { SobreOConteudo } from './sobre-o-conteudo';
 
@@ -63,8 +63,7 @@ export class CartaoDoPost {
   protected readonly excluindo = signal(false);
   /** Você denunciou este post agora há pouco: ele some para você, e o aviso fica no lugar dele. */
   protected readonly denunciado = computed(() => this.estado.denuncia('post', this.post().id));
-  /** Os motivos graves são revistos em poucas horas; os outros, em até 24. */
-  protected readonly revisaoRapida = computed(() => !!motivoDe(this.denunciado())?.grave);
+  protected readonly recado = recadoDaDenuncia;
   /** O que deu errado na última ação (marcar, seguir), até a próxima. */
   protected readonly falha = signal<string | null>(null);
 

@@ -195,7 +195,7 @@ class LeituraDasMensagens {
 			return soConhecidos(de, busca);
 		}
 		long eu = de.conta();
-		List<LideresDaComunidade.Tema> temas = lideres.temas(RegrasDasMensagens.TEMAS_SUGERIDOS);
+		List<LideresDaComunidade.Tema> temas = lideres.temas(eu, RegrasDasMensagens.TEMAS_SUGERIDOS);
 		List<TemaComGente> naTela = temas.stream().map(t -> new TemaComGente(t.nome(), t.lideres())).toList();
 		if (busca != null && !busca.isBlank()) {
 			ritmo.procurar(eu);

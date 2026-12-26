@@ -152,6 +152,7 @@ class EmailsDoSuporteTest {
 	void aEquipeSabeQueHaAlguemEsperandoENinguemAtendendo() {
 		Atendimento teste = atendimento(8);
 		teste.teste = true;
+		when(banco.daEquipe(teste.contaId)).thenReturn(true);
 		esperando(atendimento(9), teste);
 		emails.ninguemAtendendo();
 		EmailSender.Mensagem m = enviado();
@@ -201,6 +202,7 @@ class EmailsDoSuporteTest {
 	void comEmailsDesligadosOuSoTesteNadaSai() {
 		Atendimento teste = atendimento(8);
 		teste.teste = true;
+		when(banco.daEquipe(teste.contaId)).thenReturn(true);
 		esperando(teste);
 		emails.ninguemAtendendo();
 		ligados(false);
@@ -209,6 +211,16 @@ class EmailsDoSuporteTest {
 		emails.respostasSemLer();
 		verify(correio, never()).enviar(any(), any());
 		verify(banco, never()).paraEmail(any(), any());
+	}
+
+	/** O revisor de uma loja escreve no Suporte e espera a resposta: a equipe precisa saber, e o assunto diz que é teste. */
+	@Test
+	void aContaDeTesteTambemChamaAEquipe() {
+		Atendimento revisor = atendimento(9);
+		revisor.teste = true;
+		esperando(revisor);
+		emails.ninguemAtendendo();
+		assertThat(enviado().assunto()).isEqualTo("Teste. Há 1 pessoa esperando no Suporte");
 	}
 
 	@Test

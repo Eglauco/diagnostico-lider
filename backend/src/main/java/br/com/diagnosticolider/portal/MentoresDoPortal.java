@@ -26,10 +26,11 @@ public class MentoresDoPortal {
 
 	/**
 	 * Um mentor com o acesso ativo. contaId: a conta dele no portal (nula: ainda não entrou); emailAte: até quando as
-	 * perguntas já foram em algum e-mail; emailEm: quando saiu o último.
+	 * perguntas já foram em algum e-mail; emailEm: quando saiu o último. teste: é o mentor de demonstração (V64), que responde só
+	 * as contas de teste.
 	 */
 	public record ComAcesso(long acessoId, long mentorId, String nome, String email, Long contaId, AvisoPorEmail avisoPorEmail,
-			Instant emailAte, Instant emailEm) {
+			Instant emailAte, Instant emailEm, boolean teste) {
 	}
 
 	private final JdbcClient banco;
@@ -51,7 +52,7 @@ public class MentoresDoPortal {
 	@Transactional(readOnly = true)
 	public List<ComAcesso> comAcesso() {
 		return banco.sql("""
-				select a.id, a.mentor_id, m.nome, a.email, c.id as conta_id, a.aviso_por_email, a.email_ate, a.email_em
+				select a.id, a.mentor_id, m.nome, a.email, c.id as conta_id, a.aviso_por_email, a.email_ate, a.email_em, m.teste
 				  from mentor_acesso a
 				  join conteudo_mentor m on m.id = a.mentor_id
 				  left join portal_conta c on c.email = a.email and c.ativa
@@ -60,7 +61,7 @@ public class MentoresDoPortal {
 				""")
 			.query((rs, n) -> new ComAcesso(rs.getLong("id"), rs.getLong("mentor_id"), rs.getString("nome"), rs.getString("email"),
 					rs.getObject("conta_id", Long.class), AvisoPorEmail.valueOf(rs.getString("aviso_por_email")),
-					instante(rs, "email_ate"), instante(rs, "email_em")))
+					instante(rs, "email_ate"), instante(rs, "email_em"), rs.getBoolean("teste")))
 			.list();
 	}
 

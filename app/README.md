@@ -37,7 +37,7 @@ giro, e o teclado se comporta diferente dos dois jeitos. Fechou e abriu de novo,
 
 | Pasta | O que tem |
 | --- | --- |
-| `src/app/` | As telas (rotas do expo-router). As abas: Início, Clipes (se houver algum no ar), Comunidade, Buscar e Minha jornada. |
+| `src/app/` | As telas (rotas do expo-router). As abas: Início, Clipes (se houver algum no ar), Comunidade, Buscar e Minha jornada. Quem abre o quê está em `_layout.tsx`: uma tela nova entra no grupo de quem já aceitou os Termos (`livre`), a não ser que a pessoa precise dela antes disso (`dentro`). |
 | `src/api/` | A sessão (token no cofre do aparelho, `Authorization: Bearer`), as consultas (TanStack Query) e as ações. |
 | `src/dominio/` | As regras copiadas do site (catálogo, estado, fileiras, jornada, ranking, Loja, comunidade, e-mail, WhatsApp). Cada arquivo diz de onde veio: mude junto com o site. |
 | `src/ui/` | Os componentes (botão, campo, folha, diálogo, cartazes, player) e o tema (`tema.ts`). |
@@ -45,6 +45,24 @@ giro, e o teclado se comporta diferente dos dois jeitos. Fechou e abriu de novo,
 
 O servidor do app fica em `/api/app/v1` (cadastro, entrar, código, senha, sair e excluir a conta); o resto é o mesmo
 `/api/portal` do site, com o token no cabeçalho.
+
+## O que o app mostra, e o que não mostra
+
+- **Os Termos de uso** (`src/ui/termos.tsx` e `src/dominio/termos.ts`): a caixa no cadastro e a tela `aceitar-termos` para quem já tinha
+  conta. Sem aceitar, a pessoa chega só aos certificados, ao Suporte, à exclusão da conta e à saída. A versão se repete no site e no
+  servidor ("Termos de uso", no README da raiz).
+- **Nada que ainda não funciona.** As lojas recusam um app com "em breve", "beta" ou "teste" na tela: os conteúdos que ainda vão estrear
+  saem na leitura do catálogo (`src/api/consultas.ts`), e a palavra "teste" não aparece em texto nenhum. Também não se fala do outro
+  sistema: nada de "Android" no iPhone nem de "iPhone" no Android.
+- **A Loja fica fora** enquanto `LOJA_NO_APP` (`src/dominio/loja.ts`) for `false`: saem as telas, o atalho da Minha jornada, os avisos e as
+  frases que falam dela. Para ligar, mude também em `AssuntoDoPush.java`, no servidor (um teste compara), e só depois de abrir os pedidos.
+  O endereço de entrega, que só ela pede, sai e volta junto nas três declarações: `privacyManifests` (`NSPrivacyCollectedDataTypePhysicalAddress`),
+  App Privacy e Data safety.
+- **O sino** (`src/dominio/avisos.ts`) não mostra nem conta os avisos do que está fora do app.
+- **A conta de demonstração** (a dos revisores das lojas e a da apresentação) tem as mesmas telas das outras, com um aviso de que as pessoas
+  ali são fictícias (`src/ui/demonstracao.tsx`).
+- **As regras da comunidade** vêm do servidor. Os motivos de uma denúncia e os telefones de ajuda se repetem aqui
+  (`src/dominio/comunidade.ts`).
 
 ## O layout, medido no app da Netflix
 
@@ -147,8 +165,11 @@ logo, cores, fontes e artes são nossos). No celular elas foram calculadas a par
     Quem terminou tudo compartilha o conteúdo, não a última aula.
   - "Outros apps" é o compartilhar do aparelho. A conta da equipe, que não tem mensagens, e os conteúdos em breve vão direto a ele.
   - O vídeo que está atrás espera a folha fechar (`useCompartilhando`). Uma tela nova com vídeo e "Compartilhar" faz o mesmo.
-- O tablet gira; o celular fica em pé e só deita no player (`src/ui/giro.ts`). **Uma janela (`Modal`) que possa abrir por cima do
-  player precisa de `supportedOrientations`**, como a `Folha`: sem isso, no iPhone, ela só aceita ficar em pé, e o iOS derruba o app.
+- O tablet gira; o celular fica em pé e só deita no player (`src/ui/giro.ts`). **Toda janela (`Modal`) leva
+  `supportedOrientations={POSICOES}`** (`src/ui/folha.tsx`): sem isso, no iPhone, ela só aceita ficar em pé, e o iOS derruba o app se ela
+  abrir por cima do player deitado.
+- **No iPad,** o app de iPhone abre numa janela, e os botões dela ficariam por cima do "Voltar". O `plugins/janela-no-ipad.js` os leva para
+  uma faixa acima do app. Se o Expo mudar o arquivo que ele altera, o build para com erro.
 - "Remover da fileira" grava `foraDoContinuar` no progresso, que o site também respeita
   (`frontend/src/app/portal/portal-estado.ts`). Assistir de novo traz o conteúdo de volta.
 
@@ -165,18 +186,24 @@ logo, cores, fontes e artes são nossos). No celular elas foram calculadas a par
   de desenvolvedor dela (Apple Developer e Google Play Console).
 - Já preparado para a revisão das lojas:
   - excluir a conta dentro do app (Meu perfil e Minha jornada) e na web em `/excluir-conta`;
-  - denunciar e bloquear na comunidade (o bloqueio vale nos dois sentidos e é filtrado no servidor);
+  - o aceite dos Termos de uso antes de publicar ou conversar, com a pergunta dos 18 anos;
+  - denunciar (post, resposta, perfil, pergunta de aula e conversa) e bloquear, com o bloqueio nos dois sentidos, filtrado no servidor;
+  - as contas dos revisores, criadas no painel com tudo preenchido ("As contas dos revisores das lojas", no README da raiz);
   - o manifesto de privacidade da Apple (`ios.privacyManifests` em `app.json`) e as permissões que o Android não
     precisa bloqueadas (`android.blockedPermissions`); a câmera só pede permissão quando a pessoa tira a foto do perfil.
 - A política de privacidade já existe, em `/privacidade` no site (o que ela diz e onde está cada prazo: "Política de privacidade" no
-  `README.md` da raiz). Falta nela a razão social, o CNPJ e o encarregado dos dados, e a revisão jurídica.
-- Ainda falta antes de enviar: as fotos das telas e os formulários de privacidade das lojas (App Privacy e Data safety), que precisam
-  dizer o mesmo que a política. Por causa das
-  Mensagens (1.1.0): duas contas de demonstração com uma conversa pronta para a equipe de revisão, as chaves do painel explicadas nas
-  notas da revisão, e os questionários de idade e de privacidade refeitos (agora há conversa particular entre pessoas). Por causa do
-  Suporte (1.1.0): declarar as mensagens e as imagens enviadas à equipe (App Privacy e Data safety, atendimento ao cliente).
+  `README.md` da raiz). Falta nela a razão social, o CNPJ e o encarregado dos dados, e a revisão jurídica. Vale o mesmo para os Termos.
+- **Antes de cada envio às lojas:**
+  1. no painel, Usuários, Contas dos revisores das lojas: "Refazer os dados". O ranking recomeça no dia 1º, e uma conta vazia parece um app
+     quebrado;
+  2. alguém marcado para atender no Suporte e alguém no plantão das denúncias: o revisor escreve, denuncia e espera a resposta;
+  3. os formulários de privacidade (App Privacy e Data safety), a política e `privacyManifests` dizendo o mesmo, e as notas da revisão só com o
+     que já é verdade;
+  4. nada desligado pela metade: o que o servidor ainda não oferece sai do app.
 - Antes de gerar o das lojas: `npx.cmd expo install --check` (as versões que combinam com o SDK) e o servidor já publicado. Quem
   decide se um aparelho recebe os avisos das conversas é a `version` do `app.json`: só da 1.1.0 em diante.
+- **`expo-image` e `expo-image-manipulator` são compilados no build do iPhone** (`buildFromSource`, em `package.json`), e não baixados
+  prontos. Mudou essa lista? O primeiro build do iPhone depois dela leva `--clear-cache`.
 - Nada de credenciais no repositório (ele é público): as chaves de assinatura e as do push ficam no EAS.
 - Só a pasta `app/` sobe para a Expo: o `.easignore` da raiz deixa o resto do repositório e os segredos de fora. Ele substitui o
   `.gitignore` no envio, então um segredo novo precisa entrar nos dois. Para ver o pacote sem enviar:
@@ -198,13 +225,12 @@ O servidor decide o que toca e quando (README da raiz, "Avisos no celular (push)
 | `src/dominio/push.ts` | Os assuntos e os canais (iguais a `AssuntoDoPush.java`), os textos do convite e a regra de quando convidar. |
 | `src/api/push.ts` | A permissão, o endereço do aparelho, ligar, desligar e testar. |
 | `src/ui/push.tsx` | Quem ouve o toque no aviso, o convite (folha) e o cartão de Avisos. |
-| `src/app/avisos-no-celular.tsx` | A tela: este celular, os assuntos e o aviso de teste. |
+| `src/app/avisos-no-celular.tsx` | A tela: este celular, os assuntos e "Enviar um aviso para conferir". |
 | `src/api/push-simulado.ts` | Só na web em desenvolvimento: finge a permissão, para testar as telas no navegador. |
 
 - **A permissão só é pedida depois de um convite nosso**, no momento em que faz sentido: ao pedir um lembrete, publicar ou
-  responder na comunidade, fazer um pedido na Loja ou em Avisos. "Agora não" vale 30 dias, e são no máximo 3 convites. O
-  iPhone só pergunta uma vez, por isso o convite vem antes. Risco conhecido: a revisão da Apple às vezes implica com telas
-  antes da permissão; se acontecer, tire o "Agora não" da folha.
+  responder na comunidade, fazer um pedido na Loja ou em Avisos. No Android, "Agora não" vale 30 dias, e são no máximo 3 convites. No
+  iPhone, a folha tem um botão só, "Continuar", que leva à pergunta do sistema: a Apple pede um botão só antes dela.
 - **Mensagens e Suporte:** são três canais, `mensagens`, `suporte` e `mensagens-noite` (das 21h às 8h, sem som), que só existem a partir
   do app 1.1.0. O servidor não manda aviso de conversa a um app mais antigo, porque o Android não mostra nada num canal que ele não tem.
   Abrir a conversa tira da bandeja os avisos dela. O do Suporte abre direto no atendimento e toca também à noite, se a pessoa escreveu
@@ -240,7 +266,7 @@ servidor local mandar de verdade, ponha `PUSH_PROVEDOR=expo` no `backend/.env` e
   próximo sinal de vida (até uns 30 minutos). Para ver:
   `adb shell dumpsys activity service com.google.android.gms/.gcm.GcmService` (procure `Connected` e `Received`). Sem rede, o
   Google guarda só um aviso por aparelho; os outros ficam no sino.
-- Das 21h às 8h (no fuso do aparelho) só o aviso de teste toca. Para testar de madrugada, `PUSH_SILENCIO=false` no
+- Das 21h às 8h (no fuso do aparelho) só o "Enviar um aviso para conferir" toca. Para testar de madrugada, `PUSH_SILENCIO=false` no
   `backend/.env`, e tire depois.
 
 ### Ligar no iPhone (uma vez)
@@ -298,8 +324,8 @@ npx.cmd eas-cli@latest submit --profile production --platform ios --latest --no-
 - **Sem login da Apple no terminal:** a Apple recusa o login do EAS (código -900007). O identificador (com Push Notifications) e
   o perfil "Lideranca Adulta App Store" foram criados em developer.apple.com pelo titular, e o perfil foi enviado em expo.dev.
   O certificado e o perfil valem até 24/06/2027: antes disso, gere os dois de novo pelo mesmo caminho.
-- Sair do TestFlight para a loja pede a ficha completa: `/privacidade`, App Privacy, fotos das telas, conta de
-  demonstração para a revisão, classificação etária e, para a União Europeia, o status de comerciante.
+- Sair do TestFlight para a loja pede a ficha completa: `/privacidade`, `/suporte`, App Privacy, fotos das telas, as contas de
+  demonstração, as notas da revisão, a classificação etária e, para a União Europeia, o status de comerciante.
 
 ## Depois
 

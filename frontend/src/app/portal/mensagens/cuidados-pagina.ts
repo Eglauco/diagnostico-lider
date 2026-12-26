@@ -19,9 +19,10 @@ import { Icone } from '../icone';
       >
         <app-icone nome="voltar" [tamanho]="24" [espessura]="1.8" />
       </a>
-      <h2>Como cuidamos das suas mensagens</h2>
+      <h2 id="cuidados-titulo">Como cuidamos das suas mensagens</h2>
     </header>
-    <div class="rolagem">
+    <!-- Nada aqui dentro recebe foco: sem o tabindex, quem usa só o teclado não rola o texto. -->
+    <div class="rolagem" role="region" aria-labelledby="cuidados-titulo" tabindex="0">
       <div class="miolo">
         <section>
           <h3>Quem lê</h3>
@@ -81,7 +82,10 @@ import { Icone } from '../icone';
             <li>
               <b>Arquivar</b> tira a conversa da lista. Ela volta quando chegar mensagem nova.
             </li>
-            <li><b>Bloquear</b>: vocês deixam de se falar e de se ver na comunidade.</li>
+            <li>
+              <b>Bloquear</b>: vocês deixam de se falar e de se ver na comunidade. A equipe da
+              comunidade fica sabendo do bloqueio; a pessoa, não.
+            </li>
             <li><b>Denunciar</b>: a equipe analisa as mensagens que você marcar.</li>
             <li>
               <b>Desligar as mensagens</b>: ninguém escreve para você, e o que já foi conversado
@@ -103,6 +107,10 @@ import { Icone } from '../icone';
   styles: `
     .m-topo {
       padding-left: 10px;
+    }
+    .rolagem:focus-visible {
+      outline: 2px solid #fff;
+      outline-offset: -2px;
     }
     section + section {
       margin-top: 30px;

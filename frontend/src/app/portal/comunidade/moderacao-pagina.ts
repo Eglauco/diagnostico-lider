@@ -34,22 +34,52 @@ const LIMITE = 1000;
 
 type Leitura = 'lendo' | 'pronta' | 'nao-existe' | 'falhou';
 
+interface Palavras {
+  uma: string;
+  a: string;
+  ela: string;
+  /** Onde ela estava, depois de "voltou para" e, com "n", de "continua": "a comunidade", "a aula". */
+  onde: string;
+  texto: string;
+}
+
 /** As palavras de cada alvo: "uma conversa sua", "A sua conversa", "ela". */
-const PALAVRAS: Record<AlvoDaModeracao, { uma: string; a: string; ela: string; texto: string }> = {
+const PALAVRAS: Record<AlvoDaModeracao, Palavras> = {
   post: {
     uma: 'uma conversa sua',
     a: 'A sua conversa',
     ela: 'ela',
+    onde: 'a comunidade',
     texto: 'O que estava escrito',
   },
   resposta: {
     uma: 'uma resposta sua',
     a: 'A sua resposta',
     ela: 'ela',
+    onde: 'a comunidade',
     texto: 'O que estava escrito',
   },
-  perfil: { uma: 'o seu perfil', a: 'O seu perfil', ela: 'ele', texto: 'O que estava no perfil' },
-  mensagens: { uma: 'as suas mensagens', a: 'As suas mensagens', ela: 'elas', texto: '' },
+  pergunta: {
+    uma: 'uma pergunta sua',
+    a: 'A sua pergunta',
+    ela: 'ela',
+    onde: 'a aula',
+    texto: 'O que estava escrito',
+  },
+  perfil: {
+    uma: 'o seu perfil',
+    a: 'O seu perfil',
+    ela: 'ele',
+    onde: 'a comunidade',
+    texto: 'O que estava no perfil',
+  },
+  mensagens: {
+    uma: 'as suas mensagens',
+    a: 'As suas mensagens',
+    ela: 'elas',
+    onde: 'a comunidade',
+    texto: '',
+  },
 };
 
 /**
@@ -91,7 +121,7 @@ const DAS_MENSAGENS = {
 
 /**
  * /portal-lider/comunidade/moderacao/<id>: o que a moderação decidiu sobre algo seu (o aviso do sino leva até aqui). O
- * trecho do que foi denunciado, o motivo, a decisão e a data e, até o prazo (24 horas depois da remoção), o "Contestar a
+ * trecho do que foi denunciado, o motivo, a decisão e a data e, até o prazo (30 dias depois da remoção), o "Contestar a
  * decisão". Depois de contestar, a página mostra como está a contestação. Só a pessoa que escreveu vê (o servidor devolve
  * 404 para os outros).
  */
@@ -253,8 +283,8 @@ const DAS_MENSAGENS = {
   `,
   template: `
     <app-moldura-da-comunidade [cabeca]="false" [trilho]="false">
-      <a class="voltar" routerLink="/portal-lider/comunidade">
-        <app-icone nome="seta-esquerda" [tamanho]="20" /> Voltar ao mural
+      <a class="voltar" [routerLink]="volta().link">
+        <app-icone nome="seta-esquerda" [tamanho]="20" /> {{ volta().nome }}
       </a>
 
       @switch (leitura()) {
@@ -314,6 +344,13 @@ const DAS_MENSAGENS = {
                 </div>
               </dl>
 
+              @if (daEquipe(); as texto) {
+                <figure class="trecho">
+                  <figcaption>O que a equipe explicou</figcaption>
+                  <blockquote>{{ texto }}</blockquote>
+                </figure>
+              }
+
               @if (d.trecho && d.alvo !== 'mensagens') {
                 <figure class="trecho">
                   <figcaption>{{ palavras().texto }}</figcaption>
@@ -339,7 +376,7 @@ const DAS_MENSAGENS = {
                           >Revimos e você tem razão:
                           {{
                             d.alvo !== 'mensagens'
-                              ? palavras().ela + ' voltou para a comunidade'
+                              ? palavras().ela + ' voltou para ' + palavras().onde
                               : outraPausa()
                                 ? 'esta decisão foi desfeita'
                                 : 'as suas mensagens voltaram'
@@ -471,6 +508,12 @@ export class ModeracaoPagina {
   protected readonly anuncio = signal('');
 
   protected readonly palavras = computed(() => PALAVRAS[this.decisao()?.alvo ?? 'post']);
+  /** Quem teve uma pergunta removida pode nem ter entrado na comunidade: volta para as perguntas dele. */
+  protected readonly volta = computed(() =>
+    this.decisao()?.alvo === 'pergunta'
+      ? { nome: 'Minhas perguntas', link: '/portal-lider/minhas-perguntas' }
+      : { nome: 'Voltar ao mural', link: '/portal-lider/comunidade' },
+  );
   private readonly situacao = computed(() => (this.decisao()?.situacao ?? '').toLowerCase());
   protected readonly removido = computed(() => this.situacao() === 'removido');
   protected readonly contestacao = computed(() => this.decisao()?.contestacao ?? null);
@@ -512,15 +555,13 @@ export class ModeracaoPagina {
     const m = this.dasMensagens();
     if (m) return this.outraPausa() && 'comOutra' in m ? m.comOutra : m.titulo;
     const p = this.palavras();
-    if (this.restaurado()) return `${p.a} voltou para a comunidade`;
+    if (this.restaurado()) return `${p.a} voltou para ${p.onde}`;
     if (this.removido()) {
       return this.decisao()?.alvo === 'perfil'
         ? 'Removemos o seu perfil da comunidade'
         : `Removemos ${p.uma}`;
     }
-    return this.situacao() === 'mantido'
-      ? `${p.a} continua na comunidade`
-      : `${p.a} está em revisão`;
+    return this.situacao() === 'mantido' ? `${p.a} continua n${p.onde}` : `${p.a} está em revisão`;
   });
   protected readonly explicacao = computed(() => {
     const m = this.dasMensagens();
@@ -538,15 +579,21 @@ export class ModeracaoPagina {
     }
     const p = this.palavras();
     if (this.restaurado())
-      return `Revimos a sua contestação e ${p.ela} aparece de novo para todos.`;
+      return this.decisao()?.alvo === 'pergunta'
+        ? `Revimos a sua contestação e ${p.ela} está de novo n${p.onde}.`
+        : `Revimos a sua contestação e ${p.ela} aparece de novo para todos.`;
     if (this.removido()) {
       return `Alguém da plataforma reviu uma denúncia e viu que ${p.ela} não segue as regras da comunidade. Por isso, ${p.ela} não aparece mais para ninguém.`;
     }
     return this.situacao() === 'mantido'
-      ? `Alguém da plataforma reviu uma denúncia e ${p.ela} continua na comunidade. Você não precisa fazer nada.`
+      ? `Alguém da plataforma reviu uma denúncia e ${p.ela} continua n${p.onde}. Você não precisa fazer nada.`
       : 'Recebemos uma denúncia e alguém da plataforma vai rever. Você recebe um aviso no sino quando houver uma decisão.';
   });
-  /** Removido, sem contestação e dentro do prazo (24 horas depois da decisão). */
+  /** A explicação de quem decidiu, além do motivo. Se a contestação desfez a decisão, ela não vale mais. */
+  protected readonly daEquipe = computed(() =>
+    this.removido() && !this.restaurado() ? this.decisao()?.explicacao?.trim() || null : null,
+  );
+  /** Removido, sem contestação e dentro do prazo (30 dias depois da decisão). */
   protected readonly podeContestar = computed(() => {
     const d = this.decisao();
     if (!d || !this.removido() || d.contestacao || !d.contestavelAte || d.liberadaEm) return false;

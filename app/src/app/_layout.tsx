@@ -17,6 +17,7 @@ import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { ErroDaApi } from '@/api/cliente';
 import { ProvedorDaSessao, useSessao } from '@/api/sessao';
 import { useEstado } from '@/dominio/estado';
+import { LOJA_NO_APP } from '@/dominio/loja';
 import { presente } from '@/dominio/uso';
 import { BarraDeAbas } from '@/ui/barra-de-abas';
 import { FolhaDeCompartilhar } from '@/ui/folha-de-compartilhar';
@@ -52,6 +53,9 @@ if (Platform.OS !== 'web') {
 
 /** As páginas do catálogo sobem do meio da tela com a de trás escurecendo, como nos apps de vídeo. */
 const ABRIR_DE_BAIXO = { animation: 'fade_from_bottom' } as const;
+
+/** Enquanto falta aceitar os Termos, qualquer outra tela leva ao aceite. Fora disso, o roteador vai para entrar ou para o Início. */
+const AO_ACEITE = { name: 'aceitar-termos' } as const;
 
 const TEMA = {
   ...DarkTheme,
@@ -94,9 +98,12 @@ export default function Raiz() {
 /**
  * As telas: as de fora (entrar, criar conta, esqueci a senha) só sem sessão; as de dentro só com ela. Trocar de
  * situação leva a pessoa à primeira tela permitida, sem deixar voltar para a outra.
+ *
+ * Quem ainda não aceitou os Termos de uso só tem a tela de aceite e o que funciona sem ele (os certificados, o Suporte e
+ * excluir a conta).
  */
 function Navegacao() {
-  const { situacao } = useSessao();
+  const { situacao, pessoa } = useSessao();
   const carregar = useEstado((e) => e.carregar);
   const limpar = useEstado((e) => e.limpar);
   const noAlto = useOAltoOcupado();
@@ -126,6 +133,8 @@ function Navegacao() {
 
   if (situacao === 'abrindo') return null;
   const dentro = situacao === 'dentro';
+  const falta = dentro && !!pessoa?.aceitarTermos;
+  const livre = dentro && !falta;
   return (
     <>
       <StatusBar style="light" />
@@ -133,21 +142,21 @@ function Navegacao() {
         <Stack
           screenOptions={{ headerShown: false, contentStyle: { backgroundColor: cor.fundo }, animation: 'default' }}
         >
-          <Stack.Protected guard={!dentro}>
+          <Stack.Protected guard={!dentro} redirectTo={AO_ACEITE}>
             <Stack.Screen name="entrar" />
             <Stack.Screen name="criar-conta" />
             <Stack.Screen name="esqueci-a-senha" />
           </Stack.Protected>
-          <Stack.Protected guard={dentro}>
+          <Stack.Protected guard={falta}>
+            <Stack.Screen name="aceitar-termos" />
+          </Stack.Protected>
+          <Stack.Protected guard={livre} redirectTo={AO_ACEITE}>
             <Stack.Screen name="(abas)" />
             <Stack.Screen name="conteudo/[id]" options={ABRIR_DE_BAIXO} />
             <Stack.Screen name="assistir/[id]" options={{ animation: 'fade', gestureEnabled: false }} />
             <Stack.Screen name="avisos" />
             <Stack.Screen name="avisos-no-celular" />
             <Stack.Screen name="ranking" />
-            <Stack.Screen name="loja/index" />
-            <Stack.Screen name="loja/[id]" />
-            <Stack.Screen name="certificados" />
             <Stack.Screen name="avaliacoes" />
             <Stack.Screen name="avaliacao/[id]/[modulo]" />
             <Stack.Screen name="meu-perfil" />
@@ -159,28 +168,35 @@ function Navegacao() {
             <Stack.Screen name="mentores/[id]" />
             <Stack.Screen name="perfil-na-comunidade" />
             <Stack.Screen name="busca-na-comunidade" options={{ animation: 'fade' }} />
-            <Stack.Screen name="loja/pedidos" />
             <Stack.Screen name="escrever" options={{ presentation: 'modal' }} />
             <Stack.Screen name="perguntas/[id]" options={ABRIR_DE_BAIXO} />
             <Stack.Screen name="perguntar" options={{ presentation: 'modal' }} />
             <Stack.Screen name="minhas-perguntas" />
             <Stack.Screen name="mentor/index" />
             <Stack.Screen name="mentor/responder" options={{ presentation: 'modal' }} />
-            <Stack.Screen name="excluir-conta" />
             <Stack.Screen name="pessoas-bloqueadas" />
             <Stack.Screen name="mensagens" />
+          </Stack.Protected>
+          <Stack.Protected guard={livre && LOJA_NO_APP} redirectTo={AO_ACEITE}>
+            <Stack.Screen name="loja/index" />
+            <Stack.Screen name="loja/[id]" />
+            <Stack.Screen name="loja/pedidos" />
+          </Stack.Protected>
+          <Stack.Protected guard={dentro}>
+            <Stack.Screen name="certificados" />
+            <Stack.Screen name="excluir-conta" />
             <Stack.Screen name="suporte" />
           </Stack.Protected>
         </Stack>
       </View>
-      {dentro ? <BarraDeAbas /> : null}
+      {livre ? <BarraDeAbas /> : null}
       {dentro ? <BarraDoSuporte /> : null}
       {dentro ? <RecadoDoApp /> : null}
-      {dentro ? <FolhaDeCompartilhar /> : null}
+      {livre ? <FolhaDeCompartilhar /> : null}
       <OuvinteDoPush />
       <OuvinteDasMensagens />
       <OuvinteAoVivo />
-      {dentro ? <ConviteDoPush /> : null}
+      {livre ? <ConviteDoPush /> : null}
     </>
   );
 }

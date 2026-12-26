@@ -4,6 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ErroDaApi } from '@/api/cliente';
 import { useSessao } from '@/api/sessao';
+import { LOJA_NO_APP } from '@/dominio/loja';
 import { Botao, Texto } from '@/ui/base';
 import { Cabecalho, voltar } from '@/ui/cabecalho';
 import { Campo } from '@/ui/campo';
@@ -24,7 +25,9 @@ const O_QUE_SAI: { icone: NomeDoIcone; texto: string }[] = [
   },
   {
     icone: 'ranking',
-    texto: 'Os pontos do ranking, os créditos e os pedidos da Loja, inclusive os que estão em andamento.',
+    texto: LOJA_NO_APP
+      ? 'Os pontos do ranking, os créditos e os pedidos da Loja, inclusive os que estão em andamento.'
+      : 'Os seus pontos e a sua posição no ranking.',
   },
   { icone: 'comunidade', texto: 'O seu perfil, as conversas e as respostas na comunidade.' },
   {
@@ -38,6 +41,19 @@ const O_QUE_SAI: { icone: NomeDoIcone; texto: string }[] = [
       'As conversas com o Suporte e as imagens que você mandou. Ficam só os números de cada atendimento, sem o seu nome.',
   },
   { icone: 'pessoa', texto: 'A foto, o nome, o WhatsApp e os aparelhos conectados.' },
+];
+
+/** O que fica, e por quanto tempo: o mesmo da página do site e da política de privacidade. */
+const O_QUE_FICA: { icone: NomeDoIcone; texto: string }[] = [
+  {
+    icone: 'relogio',
+    texto: 'O registro de acesso (a data, a hora e o endereço de internet), por 6 meses, porque a lei manda.',
+  },
+  {
+    icone: 'envelope',
+    texto:
+      'O diagnóstico de carreira respondido no site e o registro dos e-mails, porque não fazem parte desta conta. Escreva para contato@liderancaadulta.com.br e eles também saem.',
+  },
 ];
 
 /**
@@ -116,13 +132,19 @@ export default function ExcluirConta() {
           ))}
         </View>
 
-        <View style={estilos.item}>
-          <Icone nome="alerta" tamanho={20} cor={cor.texto3} />
-          <Texto variante="legenda" style={{ flex: 1 }}>
-            O diagnóstico de carreira respondido no site não faz parte desta conta e não sai com ela. Se quiser voltar
-            depois, você pode criar uma conta nova com o mesmo e-mail, começando do zero.
-          </Texto>
+        <View style={estilos.cartao}>
+          <Texto variante="corpoForte">O que fica</Texto>
+          {O_QUE_FICA.map((item) => (
+            <View key={item.icone} style={estilos.item}>
+              <Icone nome={item.icone} tamanho={20} cor={cor.texto2} />
+              <Texto style={{ flex: 1 }}>{item.texto}</Texto>
+            </View>
+          ))}
         </View>
+
+        <Texto variante="legenda">
+          Se quiser voltar depois, você pode criar uma conta nova com o mesmo e-mail, começando do zero.
+        </Texto>
 
         {passo === 1 ? (
           <View style={{ gap: esp.sm }}>
@@ -190,7 +212,7 @@ export default function ExcluirConta() {
       <Dialogo
         aberto={confirmando}
         titulo="Excluir a conta de vez?"
-        texto="Tudo o que está na conta sai agora: o progresso, os certificados, os créditos, os pedidos e o que você escreveu na comunidade, nas mensagens e no Suporte. Não dá para desfazer."
+        texto={`Tudo o que está na conta sai agora: o progresso, os certificados, ${LOJA_NO_APP ? 'os créditos, os pedidos' : 'os pontos'} e o que você escreveu na comunidade, nas mensagens e no Suporte. Não dá para desfazer.`}
         sim="Excluir de vez"
         nao="Cancelar"
         perigo

@@ -43,8 +43,7 @@ export function ArteDoCartaz({
   const capa = fonteDaImagem(t.foto, largura, PROPORCAO_DO_CARTAZ);
   const grande = largura >= GRANDE;
   const corpo = tamanhoDoNome(t.nome, largura);
-  const estreia = t.selo === 'Em breve' ? t.estreia : null;
-  const alturaDoSelo = t.selo ? (grande ? 28 : 20) * (estreia ? 2 : 1) : 0;
+  const alturaDoSelo = t.selo ? (grande ? 28 : 20) : 0;
   return (
     <View
       style={[
@@ -75,16 +74,9 @@ export function ArteDoCartaz({
         <View style={estilos.areaDoSelo}>
           <View style={[estilos.selo, grande && estilos.seloGrande]}>
             <Text style={[estilos.textoDoSelo, grande && estilos.textoDoSeloGrande]} numberOfLines={1}>
-              {estreia ? 'Estreia' : t.selo}
+              {t.selo}
             </Text>
           </View>
-          {estreia ? (
-            <View style={[estilos.selo, grande && estilos.seloGrande, estilos.seloDeBaixo]}>
-              <Text style={[estilos.textoDoSelo, grande && estilos.textoDoSeloGrande]} numberOfLines={1}>
-                {estreia}
-              </Text>
-            </View>
-          ) : null}
         </View>
       ) : null}
       {noTop10 ? (
@@ -98,8 +90,7 @@ export function ArteDoCartaz({
 }
 
 function rotuloDo(t: Titulo, extra?: string | null) {
-  const selo = t.selo === 'Em breve' ? (t.estreia ? `Estreia ${t.estreia}` : 'Em breve') : t.selo;
-  return [t.nome, duracao(t), selo, extra].filter(Boolean).join(', ');
+  return [t.nome, duracao(t), t.selo, extra].filter(Boolean).join(', ');
 }
 
 const abrir = (t: Titulo) => router.push({ pathname: '/conteudo/[id]', params: { id: t.id } });
@@ -255,7 +246,6 @@ const estilos = StyleSheet.create({
     backgroundColor: cor.destaque,
   },
   seloGrande: { minHeight: 28, paddingHorizontal: 10 },
-  seloDeBaixo: { backgroundColor: cor.texto, borderTopLeftRadius: 0, borderTopRightRadius: 0 },
   textoDoSelo: {
     fontFamily: fonte.textoNegrito,
     fontSize: 11,

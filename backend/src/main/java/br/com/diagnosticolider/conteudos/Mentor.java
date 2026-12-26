@@ -2,6 +2,8 @@ package br.com.diagnosticolider.conteudos;
 
 import java.time.Instant;
 
+import org.hibernate.annotations.SQLRestriction;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -13,9 +15,13 @@ import jakarta.persistence.Table;
  * Quem ensina no portal (o Alê Prates e os mentores): nome, mini bio e foto (nos detalhes do conteúdo) e,
  * para a página do mentor, o perfil (especialidade, bio completa, frase e links), a capa larga do
  * topo e a posição na página Mentores.
+ * <p>
+ * O mentor de demonstração (teste, V64) fica de fora de tudo o que lê o catálogo: ele só entra no portal e responde as contas de teste
+ * ({@link MentoresDoCatalogo#conteudosDe}).
  */
 @Entity
 @Table(name = "conteudo_mentor")
+@SQLRestriction("teste = false")
 public class Mentor {
 
 	@Id

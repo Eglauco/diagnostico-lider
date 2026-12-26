@@ -1,3 +1,6 @@
+.pergunta:focus {
+  outline: none;
+}
 .pergunta + .explica {
   margin-top: 8px;
 }
@@ -17,6 +20,9 @@ strong {
 }
 .antigas {
   margin-left: -10px;
+}
+.ajuda {
+  margin-bottom: 12px;
 }
 .mensagens {
   position: relative;

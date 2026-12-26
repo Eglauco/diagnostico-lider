@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 import {
   ChavesDasMensagens,
   ContagensDaComunidade,
+  ContaSuspensa,
   ContestacaoNoPainel,
   DecisaoDaContestacao,
   DecisaoDaDenuncia,
@@ -16,6 +17,7 @@ import {
   PerguntaDeSegunda,
   PerguntasDeSegunda,
   PerguntasPorEmail,
+  PessoaBloqueada,
   PessoaPausada,
   Plantao,
   PrazoDaPausa,
@@ -33,8 +35,9 @@ const enc = encodeURIComponent;
 
 /**
  * O painel da Comunidade: as perguntas que os líderes fizeram nas aulas (a equipe responde e assina como
- * equipe; o mentor responde na tela dele, no portal e no app), as denúncias de todas as comunidades, as contestações e o
- * plantão. As contagens das abas ficam aqui, para as duas abas atualizarem o mesmo número depois de cada ação.
+ * equipe; o mentor responde na tela dele, no portal e no app), as denúncias de todas as comunidades, as contestações, quem foi
+ * bloqueado, as contas suspensas e o plantão. As contagens das abas ficam aqui, para as duas abas atualizarem o mesmo número
+ * depois de cada ação.
  */
 @Service()
 export class PainelDaComunidade {
@@ -42,6 +45,11 @@ export class PainelDaComunidade {
 
   /** As contagens das abas (nulas até chegarem; numa falha, as abas ficam sem número). */
   readonly contagens = signal<ContagensDaComunidade | null>(null);
+  /**
+   * As contas suspensas (ou de volta) desde que a aba abriu, pelo código: todos os cartões da mesma pessoa mostram na hora,
+   * sem ler as listas de novo.
+   */
+  readonly suspensoes = signal<ReadonlyMap<string, boolean>>(new Map());
 
   async atualizarContagens(): Promise<void> {
     try {
@@ -110,12 +118,14 @@ export class PainelDaComunidade {
     decisao: DecisaoDaDenuncia,
     nota: string,
     prazo: PrazoDaPausa | null = null,
+    explicacao = '',
   ): Promise<void> {
     await firstValueFrom(
       this.http.post(`${API}/denuncias/${enc(id)}/decisao`, {
         decisao,
         nota: nota.trim() || null,
         prazo,
+        explicacao: explicacao.trim() || null,
       }),
     );
   }
@@ -129,6 +139,44 @@ export class PainelDaComunidade {
 
   async decidirContestacao(id: string, decisao: DecisaoDaContestacao): Promise<void> {
     await firstValueFrom(this.http.post(`${API}/contestacoes/${enc(id)}/decisao`, { decisao }));
+  }
+
+  // ——— Bloqueios e contas suspensas ———
+
+  /** Quem foi bloqueado nos últimos 90 dias, com quem tem bloqueio novo primeiro. */
+  async bloqueados(): Promise<PessoaBloqueada[]> {
+    const r = await firstValueFrom(
+      this.http.get<{ pessoas?: PessoaBloqueada[] }>(`${API}/bloqueios`),
+    );
+    return r.pessoas ?? [];
+  }
+
+  /** A equipe viu os bloqueios desta pessoa: eles deixam de ser novos. */
+  async verBloqueios(codigo: string): Promise<void> {
+    await firstValueFrom(this.http.post(`${API}/bloqueios/${enc(codigo)}/visto`, null));
+  }
+
+  async suspensas(): Promise<ContaSuspensa[]> {
+    const r = await firstValueFrom(this.http.get<{ contas?: ContaSuspensa[] }>(`${API}/suspensas`));
+    return r.contas ?? [];
+  }
+
+  /** A pessoa sai de todos os aparelhos e recebe a explicação por e-mail. */
+  async suspender(codigo: string, motivo: string, explicacao: string): Promise<void> {
+    await firstValueFrom(
+      this.http.post(`${API}/contas/${enc(codigo)}/suspender`, { motivo, explicacao }),
+    );
+    this.mudouASuspensao(codigo, true);
+  }
+
+  async desfazerSuspensao(conta: ContaSuspensa): Promise<void> {
+    await firstValueFrom(this.http.post(`${API}/suspensas/${enc(conta.id)}/desfazer`, null));
+    this.mudouASuspensao(conta.codigo, false);
+  }
+
+  /** codigo: nulo para quem nunca abriu a comunidade (nenhum cartão é dela, mas as listas são lidas de novo). */
+  mudouASuspensao(codigo: string | null, suspensa: boolean): void {
+    this.suspensoes.update((m) => (codigo ? new Map(m).set(codigo, suspensa) : new Map(m)));
   }
 
   // ——— Mensagens entre líderes ———

@@ -25,11 +25,11 @@ import {
 } from '@/api/push';
 import { useSessao } from '@/api/sessao';
 import { atualDe, atualizarOSuporte, doNumero, novasDoSuporte, useSuporte } from '@/api/suporte';
-import type { ContagemDeAvisos } from '@/api/tipos';
 import { rotaDoLink } from '@/dominio/links';
 import { usaMensagens } from '@/dominio/mensagens';
 import { mentorDe } from '@/dominio/perguntas';
 import {
+  botoesDoConvite,
   caminhoDaRota,
   CONVITES,
   dadosDaNotificacao,
@@ -124,8 +124,7 @@ function abrirNotificacao(consultas: QueryClient, resposta: NotificationResponse
   const dados = dadosDaNotificacao(content.data);
   const { url, aviso } = dados;
   if (aviso) {
-    void api<ContagemDeAvisos>(`/api/portal/avisos/${aviso}/lido`, { metodo: 'POST', corpo: { lido: true } })
-      .then((c) => consultas.setQueryData(['avisos', 'contagem'], c))
+    void api(`/api/portal/avisos/${aviso}/lido`, { metodo: 'POST', corpo: { lido: true } })
       .catch(() => undefined)
       .finally(() => atualizarCom(consultas, dados));
   } else {
@@ -229,11 +228,19 @@ function NumeroNoIcone({ mensagens: usa }: { mensagens: boolean }) {
 
 const SEM_BARULHO = 'Das 21h às 8h o celular não toca, e você escolhe os assuntos.';
 
+/** O que o convite mostra agora (no iPhone, antes da pergunta do sistema, um botão só). */
+function useBotoesDoConvite() {
+  const semResposta = usePush((e) => e.permissao === 'perguntar');
+  const erro = usePush((e) => e.erro);
+  const { soContinuar, daParaFechar } = botoesDoConvite(Platform.OS === 'ios', semResposta, !!erro);
+  return { erro, soContinuar, daParaFechar, ativar: soContinuar ? 'Continuar' : 'Ativar avisos' };
+}
+
 /** O convite que sobe de baixo no momento em que o aviso faz sentido (convidarParaOPush). */
 export function ConviteDoPush() {
   const convite = usePush((e) => e.convite);
   const ocupado = usePush((e) => e.ocupado);
-  const erro = usePush((e) => e.erro);
+  const { erro, soContinuar, daParaFechar, ativar: rotulo } = useBotoesDoConvite();
   // Enquanto a folha desce, o texto de antes continua nela.
   const [motivo, setMotivo] = useState<MotivoDoConvite>('avisos');
   if (convite && convite !== motivo) setMotivo(convite);
@@ -247,7 +254,7 @@ export function ConviteDoPush() {
   }
 
   return (
-    <Folha aberta={!!convite} titulo={titulo} aoFechar={dispensarConvite}>
+    <Folha aberta={!!convite} titulo={titulo} daParaFechar={daParaFechar} aoFechar={dispensarConvite}>
       <View style={estilos.convite}>
         <Texto>{texto}</Texto>
         <View style={estilos.linha}>
@@ -262,8 +269,10 @@ export function ConviteDoPush() {
           </Text>
         ) : null}
         <View style={{ gap: esp.xs, marginTop: esp.xs }}>
-          <Botao rotulo="Ativar avisos" icone="sino" carregando={ocupado} aoTocar={() => void ativar()} cheio />
-          <Botao rotulo="Agora não" tipo="fantasma" desligado={ocupado} aoTocar={dispensarConvite} cheio />
+          <Botao rotulo={rotulo} icone="sino" carregando={ocupado} aoTocar={() => void ativar()} cheio />
+          {soContinuar ? null : (
+            <Botao rotulo="Agora não" tipo="fantasma" desligado={ocupado} aoTocar={dispensarConvite} cheio />
+          )}
         </View>
       </View>
     </Folha>
@@ -274,10 +283,16 @@ export function ConviteDoPush() {
 export function CartaoDoPush({ motivo, fundo = cor.camada }: { motivo: MotivoDoConvite; fundo?: string }) {
   const [agora] = useState(Date.now);
   const possivel = usePush((e) => convitePossivel(e, agora));
-  const ocupado = usePush((e) => e.ocupado);
-  const erro = usePush((e) => e.erro);
+  const { erro, soContinuar, ativar: rotulo } = useBotoesDoConvite();
+  const [ativando, setAtivando] = useState(false);
   const [ligou, setLigou] = useState(false);
   const { titulo, texto } = CONVITES[motivo];
+
+  async function ativar() {
+    setAtivando(true);
+    setLigou(await ligarPush());
+    setAtivando(false);
+  }
 
   if (ligou)
     return (
@@ -286,7 +301,8 @@ export function CartaoDoPush({ motivo, fundo = cor.camada }: { motivo: MotivoDoC
         <Texto style={{ flex: 1, color: cor.texto }}>Avisos ativados neste celular.</Texto>
       </View>
     );
-  if (!possivel && !erro) return null;
+  // Entre a resposta ao sistema e o registro no servidor, o cartão fica no lugar.
+  if (!possivel && !erro && !ativando) return null;
   return (
     <View style={[estilos.cartao, { backgroundColor: fundo }]}>
       <View style={estilos.topo}>
@@ -297,26 +313,22 @@ export function CartaoDoPush({ motivo, fundo = cor.camada }: { motivo: MotivoDoC
           <Texto variante="corpoForte">{titulo}</Texto>
           <Texto variante="legenda">{texto}</Texto>
         </View>
-        <BotaoDeIcone
-          icone="fechar"
-          rotulo="Agora não"
-          tamanho={18}
-          aoTocar={dispensarConvite}
-          style={estilos.fechar}
-        />
+        {soContinuar ? null : (
+          <BotaoDeIcone
+            icone="fechar"
+            rotulo="Agora não"
+            tamanho={18}
+            aoTocar={dispensarConvite}
+            style={estilos.fechar}
+          />
+        )}
       </View>
       {erro ? (
         <Text style={estilos.erro} role="alert">
           {erro}
         </Text>
       ) : null}
-      <Botao
-        rotulo="Ativar avisos"
-        tipo="secundario"
-        carregando={ocupado}
-        aoTocar={() => void ligarPush().then(setLigou)}
-        cheio
-      />
+      <Botao rotulo={rotulo} tipo="secundario" carregando={ativando} aoTocar={() => void ativar()} cheio />
     </View>
   );
 }

@@ -20,6 +20,7 @@ import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import br.com.diagnosticolider.compartilhado.MundoDoPainel;
 import br.com.diagnosticolider.notificacao.EmailEnviado;
 import br.com.diagnosticolider.notificacao.EmailEnviadoRepository;
 import br.com.diagnosticolider.campanha.CodigoCampanha;
@@ -37,6 +38,7 @@ import br.com.diagnosticolider.empresa.Empresa;
 import br.com.diagnosticolider.empresa.EmpresaRepository;
 import br.com.diagnosticolider.empresa.LogomarcaService;
 import br.com.diagnosticolider.empresa.MarcaEmpresa;
+import br.com.diagnosticolider.portal.ContasDeTeste;
 import br.com.diagnosticolider.relatorio.RelatorioPdfService;
 
 /**
@@ -84,11 +86,14 @@ public class ParticipacaoService {
 
 	private final LideresSemEmpresa semEmpresa;
 
+	private final ContasDeTeste contasDeTeste;
+
 	ParticipacaoService(ConviteRepository convites, EmpresaRepository empresas, ConviteService conviteService,
 			LogomarcaService logomarcas, RelatorioPdfService pdf, PlanilhaParticipacao planilha, Clock clock,
 			EventoConviteRepository eventos, EmailEnviadoRepository emailsEnviados, BloqueioDeEnvio bloqueios,
-			LideresSemEmpresa semEmpresa) {
+			LideresSemEmpresa semEmpresa, ContasDeTeste contasDeTeste) {
 		this.semEmpresa = semEmpresa;
+		this.contasDeTeste = contasDeTeste;
 		this.bloqueios = bloqueios;
 		this.eventos = eventos;
 		this.emailsEnviados = emailsEnviados;
@@ -211,7 +216,8 @@ public class ParticipacaoService {
 	 * Todos os líderes do Portal do Líder, um por e-mail. Desde 20/12/2026 o portal vem do diagnóstico individual (o link
 	 * geral): vale o mais recente dele, e o número com o sinal trocado é o id. Os das empresas só entram com conta no
 	 * portal (as de antes, que continuam entrando) e sem diagnóstico individual: vale o mais recente pela empresa (quem
-	 * respondeu por duas fica com a última), com o id do convite. Quem é da equipe do painel fica de fora.
+	 * respondeu por duas fica com a última), com o id do convite. Quem é da equipe do painel fica de fora. As contas de
+	 * teste (V64) só aparecem com a chave delas ligada no painel, e então aparecem sozinhas.
 	 */
 	private List<Respondeu> deTodos() {
 		return daLista().stream().map(DaLista::respondeu).toList();
@@ -238,8 +244,10 @@ public class ParticipacaoService {
 			}
 		});
 		Set<String> daEquipe = semEmpresa.daEquipe(porEmail.keySet());
+		Set<String> deTeste = contasDeTeste.dosEmails(porEmail.keySet());
+		boolean soTestes = MundoDoPainel.teste();
 		return porEmail.entrySet().stream()
-			.filter(e -> !daEquipe.contains(e.getKey()))
+			.filter(e -> !daEquipe.contains(e.getKey()) && deTeste.contains(e.getKey()) == soTestes)
 			.map(Map.Entry::getValue)
 			.sorted(Comparator.comparing((DaLista l) -> l.respondeu().diagnostico().getConcluidoEm(), Comparator.nullsLast(Comparator.reverseOrder()))
 				.thenComparing(l -> l.respondeu().id()))

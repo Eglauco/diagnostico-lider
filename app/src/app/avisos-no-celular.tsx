@@ -20,7 +20,7 @@ const CHAVE = ['avisos', 'preferencias'];
 
 /**
  * Avisos no celular: liga e desliga neste aparelho, escolhe os assuntos (valem em todos os celulares da conta), diz
- * como é o silêncio da noite e manda um aviso de teste. O resto do sino não toca o celular.
+ * como é o silêncio da noite e manda um aviso para conferir. O resto do sino não toca o celular.
  */
 export default function AvisosNoCelular() {
   const espacoDaBarra = useEspacoDaBarra();
@@ -55,7 +55,7 @@ function EsteCelular() {
         <Recado icone="info" titulo="Aqui os avisos não chegam">
           {SUPORTE === 'expo-go'
             ? 'Você está vendo o app pelo Expo Go, que não recebe avisos. Eles funcionam no app instalado.'
-            : 'Os avisos no celular funcionam no app instalado, no Android e no iPhone.'}
+            : 'Os avisos no celular funcionam no app instalado.'}
         </Recado>
       </View>
     );
@@ -101,13 +101,13 @@ function EsteCelular() {
           {erro}
         </Text>
       ) : null}
-      {ligado ? <Teste /> : null}
+      {ligado ? <Conferir /> : null}
     </View>
   );
 }
 
-/** "Enviar um aviso de teste": a prova de que chega. */
-function Teste() {
+/** "Enviar um aviso para conferir": a prova de que chega. */
+function Conferir() {
   const [enviando, setEnviando] = useState(false);
   const [recado, setRecado] = useState<{ texto: string; erro: boolean } | null>(null);
 
@@ -119,7 +119,7 @@ function Teste() {
       setRecado({
         texto: deVerdade
           ? 'Enviado. Ele chega em alguns segundos.'
-          : 'O servidor de desenvolvimento só registra o teste: nada chega ao celular.',
+          : 'Nada foi enviado: este servidor não manda avisos ao celular.',
         erro: false,
       });
     } catch (e) {
@@ -132,7 +132,7 @@ function Teste() {
   return (
     <>
       <Botao
-        rotulo="Enviar um aviso de teste"
+        rotulo="Enviar um aviso para conferir"
         tipo="secundario"
         carregando={enviando}
         aoTocar={() => void enviar()}

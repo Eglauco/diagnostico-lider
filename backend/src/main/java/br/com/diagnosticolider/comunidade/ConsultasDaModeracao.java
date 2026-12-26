@@ -20,6 +20,16 @@ import jakarta.persistence.PersistenceContext;
 @Repository
 class ConsultasDaModeracao {
 
+	/** Onde fica o que uma conta publica: a tabela e as colunas de quem publicou, de quando saiu do ar e de quem tirou. */
+	private record Publicacao(String tabela, String conta, String em, String por) {
+	}
+
+	private static final List<Publicacao> PUBLICACOES = List.of(
+			new Publicacao("comunidade_post", "autor_id", "oculto_em", "oculto_por"),
+			new Publicacao("comunidade_resposta", "autor_id", "oculto_em", "oculto_por"),
+			new Publicacao("comunidade_membro", "conta_id", "oculto_em", "oculto_por"),
+			new Publicacao("comunidade_pergunta", "conta_id", "oculta_em", "oculta_por"));
+
 	@PersistenceContext
 	private EntityManager em;
 
@@ -66,6 +76,16 @@ class ConsultasDaModeracao {
 			.setParameter("nota", nota)
 			.setParameter("agora", agora)
 			.executeUpdate() == 1;
+	}
+
+	/** As contas de quem denunciou (quem excluiu a conta já saiu). */
+	@SuppressWarnings("unchecked")
+	List<Long> quemDenunciou(Long denuncia) {
+		List<Object> contas = em
+			.createNativeQuery("select conta_id from comunidade_denuncia_pessoa where denuncia_id = :denuncia and conta_id is not null order by criada_em")
+			.setParameter("denuncia", denuncia)
+			.getResultList();
+		return contas.stream().map(x -> ((Number) x).longValue()).toList();
 	}
 
 	/** Quantas pessoas denunciaram. */
@@ -128,6 +148,26 @@ class ConsultasDaModeracao {
 		em.createNativeQuery("delete from comunidade_denuncia where autor_id = :conta and alvo <> 'MENSAGENS'")
 			.setParameter("conta", conta)
 			.executeUpdate();
+	}
+
+	/** Sai do ar tudo o que a conta publicou e ainda estava nele (o que já tinha saído fica como estava). */
+	void ocultarTudoDe(Long conta, String por, Instant agora) {
+		for (Publicacao p : PUBLICACOES) {
+			em.createNativeQuery("update " + p.tabela() + " set " + p.em() + " = :agora, " + p.por() + " = :por where " + p.conta() + " = :conta and "
+					+ p.em() + " is null")
+				.setParameter("agora", agora)
+				.setParameter("por", por)
+				.setParameter("conta", conta)
+				.executeUpdate();
+		}
+	}
+
+	/** Volta tudo o que saiu do ar por este motivo. */
+	void mostrarTudoDe(Long conta, String por) {
+		for (Publicacao p : PUBLICACOES) {
+			em.createNativeQuery("update " + p.tabela() + " set " + p.em() + " = null, " + p.por() + " = null where " + p.conta() + " = :conta and "
+					+ p.por() + " = :por").setParameter("por", por).setParameter("conta", conta).executeUpdate();
+		}
 	}
 
 	/** Quem denunciou deixa de ver o alvo. Falso se já não via (já tinha denunciado). */

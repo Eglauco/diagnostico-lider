@@ -9,11 +9,13 @@ import { useSessao } from '@/api/sessao';
 import type { Colocado, PosicaoDaPessoa, Proximo, Ranking } from '@/api/tipos';
 import { contagem, numero } from '@/dominio/formatos';
 import { COR_ANONIMA, corDe, letrasDoCirculo } from '@/dominio/iniciais';
+import { LOJA_NO_APP } from '@/dominio/loja';
 import { mentorDe, soMentor } from '@/dominio/perguntas';
 import { extrato, NAO_VALE, nomeDoDia, REGRA, REGRAS } from '@/dominio/ranking';
 import { Avatar } from '@/ui/avatar';
 import { BarraDeProgresso, BotaoDeIcone, Botao, Chip, Falha, Texto, tocar, Toque, Vazio } from '@/ui/base';
 import { Cabecalho } from '@/ui/cabecalho';
+import { AvisoDeDemonstracao } from '@/ui/demonstracao';
 import { Folha } from '@/ui/folha';
 import { Icone } from '@/ui/icones';
 import { useColuna, useEspacoDaBarra } from '@/ui/medidas';
@@ -88,6 +90,7 @@ export default function PaginaDoRanking() {
             />
           }
         >
+          <AvisoDeDemonstracao />
           <View style={estilos.periodos} accessibilityRole="tablist">
             <Chip rotulo={capitalizar(r.mes)} ativo={periodo === 'mes'} aoTocar={() => setPeriodo('mes')} />
             <Chip rotulo={String(r.anual.ano)} ativo={periodo === 'ano'} aoTocar={() => setPeriodo('ano')} />
@@ -102,13 +105,17 @@ export default function PaginaDoRanking() {
           <Top r={r} placar={placar} periodo={periodo} />
           {periodo === 'mes' && !mentor ? <DoMes r={r} /> : null}
           {mentor ? null : <ChaveDoNome r={r} />}
-          <View style={estilos.creditos}>
-            <Icone nome="creditos" tamanho={22} cor={cor.ouro} />
-            <Texto style={{ flex: 1 }}>
-              Cada {r.regras.pontosPorCredito} pontos viram 1 crédito da Loja. O ranking zera, os créditos não.
-            </Texto>
-          </View>
-          <Botao rotulo="Ver a Loja" icone="loja" tipo="secundario" aoTocar={() => router.push('/loja')} cheio />
+          {LOJA_NO_APP ? (
+            <>
+              <View style={estilos.creditos}>
+                <Icone nome="creditos" tamanho={22} cor={cor.ouro} />
+                <Texto style={{ flex: 1 }}>
+                  Cada {r.regras.pontosPorCredito} pontos viram 1 crédito da Loja. O ranking zera, os créditos não.
+                </Texto>
+              </View>
+              <Botao rotulo="Ver a Loja" icone="loja" tipo="secundario" aoTocar={() => router.push('/loja')} cheio />
+            </>
+          ) : null}
         </ScrollView>
       )}
       {r ? <ComoFunciona r={r} aberta={comoFunciona} aoFechar={() => setComoFunciona(false)} /> : null}
@@ -420,12 +427,16 @@ function ComoFunciona({ r, aberta, aoFechar }: { r: Ranking; aberta: boolean; ao
           janeiro a 31 de dezembro.
         </Texto>
         <Texto variante="legenda">Empate: com os mesmos pontos, fica na frente quem chegou a eles primeiro.</Texto>
-        <Texto variante="corpoForte" accessibilityRole="header">
-          E os créditos?
-        </Texto>
-        <Texto variante="legenda">
-          Cada {r.regras.pontosPorCredito} pontos viram 1 crédito da Loja. O ranking zera, os créditos não.
-        </Texto>
+        {LOJA_NO_APP ? (
+          <>
+            <Texto variante="corpoForte" accessibilityRole="header">
+              E os créditos?
+            </Texto>
+            <Texto variante="legenda">
+              Cada {r.regras.pontosPorCredito} pontos viram 1 crédito da Loja. O ranking zera, os créditos não.
+            </Texto>
+          </>
+        ) : null}
         <Botao rotulo="Entendi" aoTocar={aoFechar} cheio />
       </ScrollView>
     </Folha>

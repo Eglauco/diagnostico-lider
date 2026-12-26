@@ -29,7 +29,7 @@ import { BuscaNaComunidade } from '../comunidade/busca-na-comunidade';
 import { ComunidadeDoPortal, PaginaDoMentor } from '../comunidade/comunidade-do-portal';
 import { DenunciaDialogo } from '../comunidade/denuncia-dialogo';
 import { EditarPerfil } from '../comunidade/editar-perfil';
-import { MotivoDaDenuncia } from '../comunidade/motivos-da-denuncia';
+import { MotivoDaDenuncia, recadoDaDenuncia } from '../comunidade/motivos-da-denuncia';
 import { PerguntasDoPortal } from '../comunidade/perguntas-do-portal';
 import { SeloDoMentor } from '../comunidade/selo-do-mentor';
 import { Icone, NomeDoIcone } from '../icone';
@@ -196,11 +196,12 @@ export class MentorPagina {
     computation: (id) => (id ? this.comunidade.mentorLido(id) : null),
   });
   protected readonly falhou = signal(false);
-  /** Você denunciou o perfil dele agora há pouco: a comunidade sai da página e o aviso fica no lugar. */
-  protected readonly denunciado = linkedSignal<string | null, boolean>({
+  /** O motivo com que você denunciou o perfil dele agora há pouco: a comunidade sai da página e o aviso fica no lugar. */
+  protected readonly denunciado = linkedSignal<string | null, MotivoDaDenuncia | null>({
     source: this.idDoMentor,
-    computation: () => false,
+    computation: () => null,
   });
+  protected readonly recado = recadoDaDenuncia;
 
   protected readonly suaPagina = computed(() => this.pagina()?.suaPagina ?? false);
   protected readonly perfil = computed(() => this.pagina()?.perfil ?? null);
@@ -299,8 +300,9 @@ export class MentorPagina {
   );
   protected readonly menuAberto = signal(false);
   protected readonly denunciando = signal(false);
+  /** O ⋯, com o bloquear e o denunciar: todo líder, mesmo antes de aceitar as regras da comunidade. */
   protected readonly podeDenunciar = computed(
-    () => !!this.perfil() && !this.suaPagina() && this.comunidade.podeEscrever(),
+    () => !!this.perfil() && !this.suaPagina() && this.comunidade.podeDenunciar(),
   );
   /** Denunciar de fato (a janela da denúncia chama). */
   protected readonly enviarDenuncia = (motivo: MotivoDaDenuncia, nota: string) =>
@@ -447,7 +449,7 @@ export class MentorPagina {
     if (codigo) this.comunidade.mudouOBloqueio(codigo);
     this.pagina.update((p) => (p ? { ...p, perfil: null } : p));
     this.mensagens.dizer(
-      `Você bloqueou ${this.primeiro()}. Para desbloquear, vá em Mensagens, Ajustes.`,
+      `Você bloqueou ${this.primeiro()}.${this.mensagens.disponivel() ? ' Para desbloquear, vá em Mensagens, Ajustes.' : ''}`,
     );
     void this.ler();
   }
@@ -474,13 +476,12 @@ export class MentorPagina {
   }
 
   /** O perfil dele na comunidade some para você (os conteúdos e as dúvidas das aulas continuam). */
-  protected denunciou(): void {
-    this.denunciado.set(true);
+  protected denunciou(motivo: MotivoDaDenuncia): void {
+    this.denunciado.set(motivo);
     this.pagina.update((p) => (p ? { ...p, perfil: null } : p));
     this.fecharDenuncia();
-    this.anuncio.set(
-      'Denúncia enviada. Alguém da plataforma revê este perfil, e ninguém fica sabendo que foi você.',
-    );
+    // À vista no pé da tela (e lido pelo leitor de tela): o aviso que fica está lá embaixo, no lugar da comunidade dele.
+    this.mensagens.dizer(recadoDaDenuncia('perfil', motivo));
   }
 }
 

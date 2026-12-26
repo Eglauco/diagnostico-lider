@@ -7,6 +7,7 @@ import { firstValueFrom } from 'rxjs';
 import { problemaDe } from '../../api/diagnostico-api';
 import { baixarArquivo } from '../../compartilhado/download';
 import { numero } from '../../compartilhado/formatos';
+import { ContasDeTeste } from '../acesso/contas-de-teste';
 import { API_ADMIN, ConviteItem, Convites, EmpresaDetalhe, Importacao, StatusConvite } from '../admin-modelos';
 import { EmpresaAtual } from '../empresa/empresa-atual';
 import { CLASSE_STATUS, quandoNaLista, ROTULO_STATUS, tomDaAtividade } from './convites';
@@ -40,6 +41,7 @@ interface Aviso {
 })
 export class AdminConvites {
   private readonly http = inject(HttpClient);
+  private readonly contas = inject(ContasDeTeste);
   private readonly arquivo = viewChild<ElementRef<HTMLInputElement>>('arquivo');
 
   readonly id = input.required<string>();
@@ -222,7 +224,8 @@ export class AdminConvites {
   protected async baixarModelo() {
     this.baixando.set(true);
     try {
-      await baixarArquivo(`${API_ADMIN}/empresas/${this.id()}/convites/modelo.xlsx`, 'convite-lideres.xlsx');
+      const url = this.contas.endereco(`${API_ADMIN}/empresas/${this.id()}/convites/modelo.xlsx`);
+      await baixarArquivo(url, 'convite-lideres.xlsx');
     } catch {
       this.aviso.set({ tipo: 'erro', texto: 'Não foi possível gerar a planilha agora.' });
     } finally {

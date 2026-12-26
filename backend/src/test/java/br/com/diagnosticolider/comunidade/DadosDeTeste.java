@@ -27,6 +27,12 @@ final class DadosDeTeste {
 				"Visibilidade", "VISIBILIDADE", false, null);
 	}
 
+	/** A conta dos revisores das lojas (V64). */
+	static PortalService.Pessoa deTeste(long conta, String nome) {
+		return new PortalService.Pessoa(conta, "conta" + conta + "@liderancaadulta.example", nome, true, false, null, null, null, null, false,
+				null, null, true, false);
+	}
+
 	static PortalService.Pessoa equipe(long conta) {
 		return new PortalService.Pessoa(conta, "equipe@exemplo.test", "Equipe do Painel", false, true, null, null, null, null, false, null);
 	}

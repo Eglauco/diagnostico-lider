@@ -71,11 +71,9 @@
                   <app-icone nome="mensagem" [tamanho]="18" /> Mandar mensagem
                 </a>
               }
-              @if (mensagens.disponivel()) {
-                <button type="button" (click)="pedirBloqueio()">
-                  <app-icone nome="bloquear" [tamanho]="18" /> Bloquear {{ primeiro() }}
-                </button>
-              }
+              <button type="button" (click)="pedirBloqueio()">
+                <app-icone nome="bloquear" [tamanho]="18" /> Bloquear {{ primeiro() }}
+              </button>
               <button type="button" (click)="denunciar()">
                 <app-icone nome="bandeira" [tamanho]="18" /> Denunciar este perfil
               </button>
@@ -188,13 +186,10 @@
         [sua]="suaPagina()"
         [mandarPara]="paraMandar()"
       />
-    } @else if (denunciado()) {
+    } @else if (denunciado(); as motivo) {
       <p class="pl-sua-pagina">
         <app-icone nome="bandeira" [tamanho]="20" />
-        <span
-          >Você denunciou o perfil de {{ primeiro() }} na comunidade. Alguém da plataforma revê, e
-          ninguém fica sabendo que foi você.</span
-        >
+        <span>{{ recado('perfil', motivo) }}</span>
       </p>
     }
   } @else if (falhou()) {
@@ -260,7 +255,7 @@
   @if (bloqueando()) {
     <app-confirmar
       [titulo]="'Bloquear ' + primeiro() + '?'"
-      texto="Vocês deixam de se falar e de ver as conversas um do outro na comunidade. As aulas continuam com você. Não avisamos a outra pessoa, e você pode desbloquear quando quiser."
+      texto="Vocês deixam de se falar e de ver as conversas um do outro na comunidade. As aulas continuam com você. A equipe da comunidade fica sabendo do bloqueio; a pessoa, não. Você pode desbloquear quando quiser."
       sim="Bloquear"
       [acao]="bloquear"
       (feito)="bloqueou()"
@@ -271,7 +266,7 @@
     <app-denuncia-dialogo
       oQue="perfil"
       [denunciar]="enviarDenuncia"
-      (enviou)="denunciou()"
+      (enviou)="denunciou($event)"
       (fechou)="fecharDenuncia()"
     />
   }

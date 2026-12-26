@@ -37,6 +37,15 @@ class ConsultasDosLideres {
 		this.banco = banco;
 	}
 
+	/** A comunidade em que a conta está (sem perfil nela ainda: a de todos). */
+	String comunidadeDe(long conta) {
+		return banco.sql("select comunidade from comunidade_membro where conta_id = :conta")
+			.param("conta", conta)
+			.query(String.class)
+			.optional()
+			.orElse(RegrasDaComunidade.ABERTA);
+	}
+
 	boolean ativa(long conta) {
 		return banco.sql("select ativa from portal_conta where id = :conta").param("conta", conta).query(Boolean.class).optional().orElse(false);
 	}
@@ -116,7 +125,7 @@ class ConsultasDosLideres {
 	 * Os que têm este tema (normalizado) no perfil: quem mais ajudou no mural primeiro, depois quem escreveu há menos tempo. A coluna
 	 * da busca também leva o nome e a linha: ela só encurta a lista, e quem confere o tema é a comparação de cada um.
 	 */
-	List<ComTema> doTema(String tema, long leitor, int quantos) {
+	List<ComTema> doTema(String comunidade, String tema, long leitor, int quantos) {
 		if (tema.isEmpty()) {
 			return List.of();
 		}
@@ -125,11 +134,12 @@ class ConsultasDosLideres {
 				       (select count(*) from comunidade_resposta r where r.autor_id = m.conta_id and r.ajudou > 0 and""" + RESPOSTA_NO_AR + """
 				) as ajudou
 				  from comunidade_membro m join portal_conta c on c.id = m.conta_id
-				 where m.aceitou_regras_em is not null and m.oculto_em is null and c.ativa and m.conta_id <> :leitor
+				 where m.comunidade = :comunidade and m.aceitou_regras_em is not null and m.oculto_em is null and c.ativa and m.conta_id <> :leitor
 				   and m.temas <> '[]' and m.busca like :tema
 				 order by ajudou desc, (select max(p.criado_em) from comunidade_post p where p.autor_id = m.conta_id) desc nulls last, m.conta_id
 				 limit :quantos
 				""")
+			.param("comunidade", comunidade)
 			.param("leitor", leitor)
 			.param("tema", "%" + tema + "%")
 			.param("quantos", quantos * 5)
@@ -142,12 +152,13 @@ class ConsultasDosLideres {
 			.toList();
 	}
 
-	List<List<String>> temasDeTodos() {
+	/** Os temas de cada líder da comunidade. */
+	List<List<String>> temasDeTodos(String comunidade) {
 		return banco.sql("""
 				select m.temas from comunidade_membro m join portal_conta c on c.id = m.conta_id
-				 where m.aceitou_regras_em is not null and m.oculto_em is null and c.ativa and m.temas <> '[]'
+				 where m.comunidade = :comunidade and m.aceitou_regras_em is not null and m.oculto_em is null and c.ativa and m.temas <> '[]'
 				 order by m.atualizado_em desc limit :limite
-				""").param("limite", LIDERES_NOS_TEMAS).query(String.class).list().stream().map(JsonDoPerfil::temas).toList();
+				""").param("comunidade", comunidade).param("limite", LIDERES_NOS_TEMAS).query(String.class).list().stream().map(JsonDoPerfil::temas).toList();
 	}
 
 	/** Os conteúdos em que os dois têm certificado (os endereços), os mais recentes primeiro. */

@@ -106,7 +106,7 @@ class PerguntasAoMentorTest {
 		PerguntaDaAula marcada = pergunta(3, 10, 20, 5, null);
 		PerguntaDaAula respondidaMuito = pergunta(4, 11, 40, 3, 50L);
 		PerguntaDaAula sua = pergunta(5, 7, 2, 0, null);
-		when(perguntas.findByConteudoAndAulaAndApagadaEmIsNull("feedback-que-move", "a12"))
+		when(perguntas.daAula("feedback-que-move", "a12"))
 			.thenReturn(List.of(nova, respondidaPouco, marcada, respondidaMuito, sua));
 		when(respostas.findAllById(List.of(50L))).thenReturn(List.of(respostaDoMentor(50, "a12", 3)));
 		when(euTambem.marcadas(anyLong(), anyCollection())).thenReturn(Set.of(3L));
@@ -122,7 +122,7 @@ class PerguntasAoMentorTest {
 
 	@Test
 	void aEquipeEQualquerLiderLeemQuemNaoEDeNenhumNaoLe() {
-		when(perguntas.findByConteudoAndAulaAndApagadaEmIsNull("feedback-que-move", "a12")).thenReturn(List.of(pergunta(1, 8, 1, 0, null)));
+		when(perguntas.daAula("feedback-que-move", "a12")).thenReturn(List.of(pergunta(1, 8, 1, 0, null)));
 
 		List<PerguntaAoMentor> daEquipe = servico.daAula(equipe(3), "feedback-que-move", "a12").perguntas();
 
@@ -132,7 +132,7 @@ class PerguntasAoMentorTest {
 		});
 		verify(euTambem, never()).marcadas(anyLong(), anyCollection());
 		erro(catchThrowable(() -> servico.daAula(semDiagnostico(5), "feedback-que-move", "a12")), 403,
-				"A comunidade é dos líderes que fizeram o diagnóstico.");
+				"A comunidade é dos líderes e dos mentores.");
 		erro(catchThrowable(() -> servico.daAula(lider(7, "Simone Cardoso"), "feedback-que-move", "12")), 404,
 				"Esta aula não está mais no catálogo.");
 	}
@@ -241,7 +241,7 @@ class PerguntasAoMentorTest {
 
 	@Test
 	void asSuasPerguntasTrazemAAulaEOConteudo() {
-		when(perguntas.findByContaIdAndApagadaEmIsNullOrderByCriadoEmDescIdDesc(7L))
+		when(perguntas.daConta(7L))
 			.thenReturn(List.of(pergunta(5, 7, "a13", 1, 2, null), pergunta(2, 7, 30, 0, 50L)));
 		when(respostas.findAllById(List.of(50L))).thenReturn(List.of(respostaDoMentor(50, "a12", 3)));
 
@@ -321,7 +321,7 @@ class PerguntasAoMentorTest {
 		PerguntaDaAula b = pergunta(2, 9, "a13", 40, 0, null);
 		PerguntaDaAula c = pergunta(3, 10, 30, 6, null);
 		ReflectionTestUtils.setField(c, "noVideo", 151);
-		when(perguntas.findByRespostaIdIsNullAndApagadaEmIsNullOrderByCriadoEmAscIdAsc()).thenReturn(List.of(a, b, c));
+		when(perguntas.semResposta()).thenReturn(List.of(a, b, c));
 
 		Fila abertas = fila.fila(null, null, null);
 

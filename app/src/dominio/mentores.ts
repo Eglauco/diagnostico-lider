@@ -2,13 +2,13 @@ import type { Href } from 'expo-router';
 
 import type { CatalogoDaApi, Membro } from '@/api/tipos';
 
-import { aulasDe, disponivel, duracao, type Aula, type Mentor, type Titulo } from './catalogo';
+import { aulasDe, duracao, type Aula, type Mentor, type Titulo } from './catalogo';
 import { faltaTempo, quantoFalta } from './contas-da-jornada';
 import type { Progresso } from './estado';
 
 /*
  * As contas da página do mentor, copiadas do site (frontend/src/app/portal/paginas/mentor-conteudos.ts e
- * mentor-pagina.ts): quem muda uma confere a outra.
+ * mentor-pagina.ts): quem muda uma confere a outra. Aqui não há os conteúdos "em breve", que só o site mostra.
  */
 
 /** As partes da página do mentor (o índice fixo desce até elas; um link pode pedir uma). */
@@ -49,9 +49,8 @@ export function caminhoPelosConteudos(
 ): ConteudoDoMentor[] {
   const itens = conteudos.map((titulo): ConteudoDoMentor => {
     const categoria = catalogo?.categorias?.find((c) => c.id === titulo.categoria)?.nome;
-    const linha = (resto: string) => (categoria ? `${categoria} · ${resto}` : resto);
+    const linha = (resto: string) => [categoria, resto].filter(Boolean).join(' · ');
     const p = progresso[titulo.id];
-    if (!disponivel(titulo)) return { titulo, situacao: 'novo', vista: null, linha: linha('em breve') };
     if (continuar.has(titulo.id)) {
       const { faltam, fracao } = quantoFalta(titulo, p ?? null);
       return {
@@ -69,10 +68,9 @@ export function caminhoPelosConteudos(
 
 /** "Você concluiu 1 de 4" (vazio enquanto não concluiu nenhum). */
 export function quantosConcluiu(conteudos: Titulo[], progresso: Record<string, Progresso>): string {
-  const abertos = conteudos.filter(disponivel);
-  const n = abertos.filter((t) => progresso[t.id]?.concluido).length;
+  const n = conteudos.filter((t) => progresso[t.id]?.concluido).length;
   if (!n) return '';
-  if (n < abertos.length) return `Você concluiu ${n} de ${abertos.length}`;
+  if (n < conteudos.length) return `Você concluiu ${n} de ${conteudos.length}`;
   return n === 1 ? 'Você concluiu este conteúdo' : `Você concluiu todos os ${n}`;
 }
 

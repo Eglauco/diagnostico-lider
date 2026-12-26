@@ -55,7 +55,7 @@ export default function Assistir() {
           <ActivityIndicator color={cor.texto} size="large" />
         ) : (
           <Falha
-            mensagem={isError ? error.message : 'Este conteúdo não está mais no app.'}
+            mensagem={isError ? error.message : 'Este conteúdo não está no app.'}
             aoTentar={isError ? () => void refetch() : undefined}
           />
         )}

@@ -2,6 +2,7 @@ package br.com.diagnosticolider.comunidade;
 
 import static br.com.diagnosticolider.comunidade.DadosDeTeste.AGORA;
 import static br.com.diagnosticolider.comunidade.DadosDeTeste.COMUNIDADE;
+import static br.com.diagnosticolider.comunidade.DadosDeTeste.deTeste;
 import static br.com.diagnosticolider.comunidade.DadosDeTeste.equipe;
 import static br.com.diagnosticolider.comunidade.DadosDeTeste.erro;
 import static br.com.diagnosticolider.comunidade.DadosDeTeste.lider;
@@ -21,6 +22,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -60,7 +62,7 @@ class PaginasDosMentoresTest {
 	private final PaginasDosMentores paginas = new PaginasDosMentores(entrada, acessos,
 			new PerfisDaComunidade(entrada, new CartoesDaComunidade(consultas), consultas, membros, mock(PostDaComunidadeRepository.class),
 					mock(CertificadosDoPortal.class), mock(PerfilDoPortal.class), catalogo),
-			perguntas, respostas, catalogo);
+			perguntas, respostas, consultas, catalogo);
 
 	private final PortalService.Pessoa simone = lider(7, "Simone Cardoso");
 
@@ -116,6 +118,33 @@ class PaginasDosMentoresTest {
 		assertThat(paginas.pagina(simone, "2").duvidas()).isEmpty();
 	}
 
+	/** O que quem lê denunciou some só para ele; o que a equipe tirou do ar, para todos. */
+	@Test
+	void aDuvidaDenunciadaSomeParaQuemDenunciouEAEscondidaParaTodos() {
+		dadas(resposta(500, 6), resposta(501, 1));
+		PerguntaDaAula denunciada = pergunta(1, 8, 5, 0, 500L);
+		PerguntaDaAula escondida = pergunta(3, 9, 2, 0, 501L);
+		escondida.ocultar(PublicacoesDaComunidade.MODERACAO, AGORA);
+		when(perguntas.findByRespostaIdInOrderByCriadoEmAscIdAsc(anyCollection())).thenReturn(List.of(denunciada, escondida));
+		assertThat(paginas.pagina(simone, "2").duvidas()).extracting(DuvidaRespondida::id).containsExactly("1");
+
+		when(consultas.ocultosPara(7L, CartoesDaComunidade.PERGUNTA)).thenReturn(Set.of(1L));
+
+		assertThat(paginas.pagina(simone, "2").duvidas()).isEmpty();
+		assertThat(paginas.pagina(equipe(3), "2").duvidas()).extracting(DuvidaRespondida::id).containsExactly("1");
+	}
+
+	/** O mentor de demonstração não existe para um líder: nem como página, nem como quem responde. */
+	@Test
+	void oMentorDeDemonstracaoSoExisteParaAsContasDeTeste() {
+		when(acessos.comAcesso())
+			.thenReturn(List.of(new ComAcesso(3, 9, "Vera Campos", "mentor@exemplo.example", 20L, AvisoPorEmail.NA_HORA, Instant.EPOCH, null, true)));
+		when(membros.findById(9L)).thenReturn(Optional.of(membro(9, "rita-moreira-aa11", RegrasDaComunidade.TESTE, true)));
+
+		assertThat(paginas.pagina(simone, "9").responde()).isFalse();
+		assertThat(paginas.pagina(deTeste(9, "Rita Moreira"), "9").responde()).isTrue();
+	}
+
 	@Test
 	void semAcessoOuBloqueadoOsConteudosContinuamSemAComunidade() {
 		PaginaDoMentor semAcesso = paginas.pagina(simone, "4");
@@ -140,7 +169,7 @@ class PaginasDosMentoresTest {
 		assertThat(paginas.pagina(juliana, "2").suaPagina()).isTrue();
 		assertThat(paginas.pagina(juliana, "4").suaPagina()).isFalse();
 		assertThat(paginas.pagina(equipe(3), "2").perfil()).isNotNull();
-		erro(catchThrowable(() -> paginas.pagina(semDiagnostico(5), "2")), 403, "A comunidade é dos líderes que fizeram o diagnóstico.");
+		erro(catchThrowable(() -> paginas.pagina(semDiagnostico(5), "2")), 403, "A comunidade é dos líderes e dos mentores.");
 		erro(catchThrowable(() -> paginas.pagina(simone, "dois")), 404, "Este mentor não está mais no catálogo.");
 	}
 
@@ -156,7 +185,7 @@ class PaginasDosMentoresTest {
 	}
 
 	private static ComAcesso acesso(long mentor, Long conta) {
-		return new ComAcesso(1, mentor, "Juliana Ferraz", "juliana@exemplo.test", conta, AvisoPorEmail.NA_HORA, Instant.EPOCH, null);
+		return new ComAcesso(1, mentor, "Juliana Ferraz", "juliana@exemplo.test", conta, AvisoPorEmail.NA_HORA, Instant.EPOCH, null, false);
 	}
 
 }

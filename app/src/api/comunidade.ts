@@ -1,7 +1,7 @@
 import type { InfiniteData, QueryClient } from '@tanstack/react-query';
 import { create } from 'zustand';
 
-import type { MotivoDaDenuncia } from '@/dominio/comunidade';
+import type { AlvoDaDenuncia, MotivoDaDenuncia } from '@/dominio/comunidade';
 
 import { api } from './cliente';
 import type {
@@ -193,10 +193,10 @@ export async function bloquear(consultas: QueryClient, codigo: string, bloqueado
   void consultas.invalidateQueries({ queryKey: ['comunidade'], predicate: (q) => q.queryKey[1] !== 'bloqueios' });
   void consultas.invalidateQueries({ queryKey: ['mensagens'] });
   void consultas.invalidateQueries({ queryKey: ['avisos'] });
+  // Nas aulas, somem as perguntas em que a pessoa mostra o nome.
+  void consultas.invalidateQueries({ queryKey: ['perguntas', 'aula'] });
   return lista;
 }
-
-export type AlvoDaDenuncia = 'post' | 'resposta' | 'perfil';
 
 export async function denunciar(
   alvo: AlvoDaDenuncia,
@@ -205,20 +205,20 @@ export async function denunciar(
   nota: string | null,
 ): Promise<void> {
   await api(`${COMUNIDADE}/denuncias`, { metodo: 'POST', corpo: { alvo, id, motivo, nota } });
-  useDenunciados.getState().marcar(alvo, id);
+  useDenunciados.setState((s) => ({ itens: { ...s.itens, [`${alvo}:${id}`]: motivo } }));
 }
 
-/**
- * O que você denunciou nesta sessão: o lugar dele vira o recado "Você denunciou…" na hora (o servidor também o
- * esconde de você nas próximas leituras, até alguém rever).
- */
-export const useDenunciados = create<{
-  itens: Record<string, boolean>;
-  marcar: (alvo: AlvoDaDenuncia, id: string) => void;
-}>((set) => ({
-  itens: {},
-  marcar: (alvo, id) => set((s) => ({ itens: { ...s.itens, [`${alvo}:${id}`]: true } })),
-}));
+type Denunciados = Record<string, MotivoDaDenuncia>;
 
-export const foiDenunciado = (itens: Record<string, boolean>, alvo: AlvoDaDenuncia, id: string) =>
-  !!itens[`${alvo}:${id}`];
+/**
+ * O que você denunciou nesta sessão, com o motivo: o lugar dele vira o recado "Recebemos a sua denúncia" na hora (o
+ * servidor também o esconde de você nas próximas leituras, até alguém rever).
+ */
+export const useDenunciados = create<{ itens: Denunciados }>(() => ({ itens: {} }));
+
+/** O motivo com que você denunciou isto (nulo: não denunciou). */
+export const denunciaDe = (itens: Denunciados, alvo: AlvoDaDenuncia, id: string | null | undefined) =>
+  itens[`${alvo}:${id}`] ?? null;
+
+/** Outra conta entrou no aparelho: o que uma pessoa denunciou não aparece para a próxima. */
+export const esquecerDenuncias = () => useDenunciados.setState({ itens: {} });

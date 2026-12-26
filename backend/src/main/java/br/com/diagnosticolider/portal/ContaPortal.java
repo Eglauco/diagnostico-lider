@@ -40,6 +40,7 @@ class ContaPortal {
 	@Column(name = "ultimo_acesso")
 	private Instant ultimoAcesso;
 
+	/** Falsa só na conta que a equipe suspendeu (V64, ContasSuspensas): ela não entra mais, e o que publicou some para todos. */
 	@Column(nullable = false)
 	private boolean ativa = true;
 
@@ -77,6 +78,20 @@ class ContaPortal {
 	@Column(name = "cadastro_de_mentor", nullable = false)
 	private boolean cadastroDeMentor;
 
+	/**
+	 * Conta de teste (V64): a dos revisores das lojas e as dos líderes da demonstração. O que ela faz é gravado em separado dos líderes de
+	 * verdade, e só outra conta de teste vê.
+	 */
+	@Column(nullable = false)
+	private boolean teste;
+
+	/** A versão dos Termos de uso que a pessoa aceitou (nula: a conta é de antes deles). */
+	@Column(name = "termos_versao", length = 10)
+	private String termosVersao;
+
+	@Column(name = "termos_em")
+	private Instant termosEm;
+
 	protected ContaPortal() {
 	}
 
@@ -87,6 +102,12 @@ class ContaPortal {
 		this.criadaEm = agora;
 		this.credenciaisEm = agora;
 		this.ultimoAcesso = agora;
+	}
+
+	/** Uma conta de demonstração (os revisores das lojas e os colegas deles). acesso: a última vez que entrou (nula: ainda não entrou). */
+	void deDemonstracao(Instant acesso) {
+		this.teste = true;
+		this.ultimoAcesso = acesso;
 	}
 
 	/** O cadastro direto no app, sem o diagnóstico individual. */
@@ -103,6 +124,11 @@ class ContaPortal {
 	void nasceuNoCadastroDoMentor() {
 		nasceuComoMentor();
 		this.ultimoAcesso = null;
+	}
+
+	void aceitarOsTermos(String versao, Instant agora) {
+		this.termosVersao = versao;
+		this.termosEm = agora;
 	}
 
 	/** O e-mail do mentor mudou no cadastro: a conta e a senha são as mesmas, e quem estava conectado entra de novo. */
@@ -201,6 +227,18 @@ class ContaPortal {
 
 	boolean isCadastroDeMentor() {
 		return cadastroDeMentor;
+	}
+
+	boolean isTeste() {
+		return teste;
+	}
+
+	String getTermosVersao() {
+		return termosVersao;
+	}
+
+	Instant getTermosEm() {
+		return termosEm;
 	}
 
 }

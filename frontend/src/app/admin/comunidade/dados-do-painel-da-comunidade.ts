@@ -23,14 +23,19 @@ export interface ContagensDaComunidade {
   contestacoesAbertas: number;
   /** As que esperam um mentor. */
   perguntasDosMentores: number;
+  /** Quantas pessoas foram bloqueadas por alguém, e a equipe ainda não viu. */
+  bloqueios?: number;
 }
 
 // ——— Denúncias ———
 
 export type SituacaoDasDenuncias = 'abertas' | 'decididas';
 
-/** O que foi denunciado: "comentario" é uma resposta numa conversa; "mensagens", as que alguém mandou a outro líder. */
-export type TipoDoDenunciado = 'post' | 'comentario' | 'perfil' | 'mensagens';
+/**
+ * O que foi denunciado: "comentario" é uma resposta numa conversa; "pergunta", a que alguém fez numa aula; "mensagens", as que
+ * alguém mandou a outro líder.
+ */
+export type TipoDoDenunciado = 'post' | 'comentario' | 'pergunta' | 'perfil' | 'mensagens';
 
 /** Por quanto tempo a equipe pausa as mensagens de alguém (o servidor confere). */
 export type PrazoDaPausa = '7' | '30' | 'sem-prazo';
@@ -41,9 +46,9 @@ export interface DenunciaNoPainel {
   motivoNome: string;
   comunidade: string;
   /** Quem escreveu o que foi denunciado (no perfil, o próprio líder). Sem código: a conta foi excluída. */
-  autor: { nome: string; codigo: string | null };
+  autor: { nome: string; codigo: string | null; suspensa?: boolean };
   tipo: TipoDoDenunciado;
-  /** Onde estava: "no mural", "em Delegar sem medo". */
+  /** Onde estava: "no mural", "em Delegar sem medo", "na aula 2 de Delegar sem medo". */
   onde: string;
   /** Uma cópia curta do texto na hora da primeira denúncia. */
   trecho: string;
@@ -61,12 +66,16 @@ export interface DenunciaNoPainel {
   decididaEm?: string | null;
   decididaPor?: string | null;
   notaDaDecisao?: string | null;
+  /** O que a equipe contou, além do motivo: a quem publicou (removido) ou a quem denunciou (mantido). */
+  explicacao?: string | null;
   /** Só nas mensagens: quantas foram marcadas por quem denunciou (o texto a equipe abre à parte). */
   mensagens?: number;
   /** Só nas mensagens, depois de remover: por quanto tempo, e quem acabou com a pausa antes. */
   pausa?: PrazoDaPausa | null;
   liberadaEm?: string | null;
   liberadaPor?: string | null;
+  /** É de uma conta de teste. */
+  teste?: boolean;
 }
 
 export type DecisaoDaDenuncia = 'manter' | 'remover';
@@ -76,7 +85,7 @@ export interface ContestacaoNoPainel {
   id: string;
   denuncia: string;
   comunidade: string;
-  autor: string | { nome: string; codigo?: string | null };
+  autor: string | { nome: string; codigo?: string | null; suspensa?: boolean };
   tipo?: TipoDoDenunciado;
   motivoNome?: string;
   /** A decisão contestada, em texto. */
@@ -88,9 +97,45 @@ export interface ContestacaoNoPainel {
   prazo: string;
   mensagens?: number;
   pausa?: PrazoDaPausa | null;
+  /** É de uma conta de teste. */
+  teste?: boolean;
 }
 
 export type DecisaoDaContestacao = 'restaurar' | 'manter';
+
+// ——— Bloqueios e contas suspensas ———
+
+/** Quem outras pessoas bloquearam nos últimos 90 dias. Quem bloqueou, a equipe não fica sabendo. */
+export interface PessoaBloqueada {
+  codigo: string;
+  nome: string;
+  /** Quantas pessoas bloquearam. */
+  pessoas: number;
+  /** O bloqueio mais recente. */
+  ultimoEm: string;
+  /** Quantos bloqueios a equipe ainda não viu. */
+  novos: number;
+  suspensa?: boolean;
+  teste?: boolean;
+}
+
+export interface ContaSuspensa {
+  /** O id da suspensão: é por ele que a equipe a desfaz. */
+  id: string;
+  /** Nulo para quem nunca abriu a comunidade. */
+  codigo: string | null;
+  nome: string;
+  email: string;
+  motivoNome: string;
+  /** O que a pessoa fez, como foi no e-mail dela. */
+  explicacao: string;
+  em: string;
+  por: string;
+  teste?: boolean;
+}
+
+/** Até onde vai a explicação de uma suspensão (a mesma conta do servidor). */
+export const LIMITE_DA_EXPLICACAO = 500;
 
 /** Quem recebe o e-mail das denúncias graves (e-mails de usuários do painel). */
 export interface Plantao {
@@ -200,6 +245,7 @@ export interface PerguntasDeSegunda {
 export const NOMES_DO_DENUNCIADO: Record<TipoDoDenunciado, { nome: string; feminino: boolean }> = {
   post: { nome: 'post', feminino: false },
   comentario: { nome: 'resposta', feminino: true },
+  pergunta: { nome: 'pergunta', feminino: true },
   perfil: { nome: 'perfil', feminino: false },
   mensagens: { nome: 'mensagens', feminino: true },
 };

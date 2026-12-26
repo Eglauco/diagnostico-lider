@@ -7,6 +7,7 @@ import { problemaDe } from '../../api/diagnostico-api';
 import { baixarArquivo } from '../../compartilhado/download';
 import { estiloFaixa, ORDEM_FAIXAS } from '../../compartilhado/faixas';
 import { quando } from '../../compartilhado/formatos';
+import { ContasDeTeste } from '../acesso/contas-de-teste';
 import { API_ADMIN } from '../admin-modelos';
 import { TEMA_PADRAO } from '../cores/cores';
 import { EmpresaAtual } from '../empresa/empresa-atual';
@@ -51,6 +52,7 @@ const ATUALIZAR = 10_000;
 })
 export class AdminPalco {
   private readonly http = inject(HttpClient);
+  private readonly contas = inject(ContasDeTeste);
   private readonly atual = inject(EmpresaAtual);
   private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogo');
   private readonly confirmacao = viewChild.required<ElementRef<HTMLDialogElement>>('confirmacao');
@@ -229,7 +231,8 @@ export class AdminPalco {
     if (!empresa || this.trabalhando()) return;
     this.trabalhando.set(true);
     try {
-      await baixarArquivo(`${API_ADMIN}/empresas/${empresa}/palcos/${palco.id}/respostas.xlsx`, 'palco.xlsx');
+      const url = this.contas.endereco(`${API_ADMIN}/empresas/${empresa}/palcos/${palco.id}/respostas.xlsx`);
+      await baixarArquivo(url, 'palco.xlsx');
     } catch {
       this.aviso.set({ tipo: 'erro', texto: 'Não foi possível gerar a planilha agora. Tente de novo.' });
     } finally {

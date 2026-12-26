@@ -2,6 +2,7 @@ import { HttpClient, HttpParams, HttpResponse } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
 import { firstValueFrom, timeout } from 'rxjs';
 
+import { ContasDeTeste } from '../acesso/contas-de-teste';
 import type {
   AgoraNaMesa,
   Ajustes,
@@ -54,6 +55,7 @@ export type AcaoNaConversa = 'devolver' | 'perguntar' | 'avisar' | 'retomar';
 @Service()
 export class SuporteApi {
   private readonly http = inject(HttpClient);
+  private readonly contas = inject(ContasDeTeste);
 
   // ——— A mesa ———
 
@@ -163,7 +165,7 @@ export class SuporteApi {
   }
 
   enderecoDoPdf(id: number): string {
-    return `${this.de(id)}/atendimento.pdf`;
+    return this.contas.endereco(`${this.de(id)}/atendimento.pdf`);
   }
 
   // ——— O histórico e os números ———
@@ -177,7 +179,7 @@ export class SuporteApi {
   enderecoDaPlanilha(filtro: FiltroDoHistorico): string {
     const { pagina: _pagina, ...semPagina } = filtro;
     const params = parametros(semPagina).toString();
-    return `${API}/historico.xlsx${params ? `?${params}` : ''}`;
+    return this.contas.endereco(`${API}/historico.xlsx${params ? `?${params}` : ''}`);
   }
 
   numeros(de: string, ate: string): Promise<Numeros> {

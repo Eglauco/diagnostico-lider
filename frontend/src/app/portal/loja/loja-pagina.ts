@@ -110,9 +110,9 @@ export class LojaPagina {
         };
       default:
         return {
-          titulo: 'Os pedidos da Loja abrem em breve',
+          titulo: 'Os pedidos ainda não estão abertos',
           texto:
-            'Seus créditos já estão juntando e não vencem. Quando o regulamento sair, os pedidos abrem e avisamos você aqui no sino.',
+            'Você já junta créditos estudando, e avisamos por aqui se os pedidos abrirem, com o regulamento.',
         };
     }
   });

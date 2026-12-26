@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import br.com.diagnosticolider.portal.PortalDtos.AceitarTermos;
 import br.com.diagnosticolider.portal.PortalDtos.Cadastro;
 import br.com.diagnosticolider.portal.PortalDtos.Entrar;
 import br.com.diagnosticolider.portal.PortalDtos.Estado;
@@ -99,7 +100,7 @@ class PortalController {
 	@PostMapping("/cadastro")
 	Sessao criar(@RequestBody @Validated Cadastro pedido, HttpServletRequest request, HttpServletResponse response) {
 		var entrada = portal.criarConta(pedido.email(), pedido.codigo(), pedido.senha(), pedido.nome(),
-				request.getRemoteAddr(), request.getHeader(HttpHeaders.USER_AGENT));
+				request.getRemoteAddr(), request.getHeader(HttpHeaders.USER_AGENT), false, pedido.termos());
 		CookiePortal.gravar(request, response, entrada.token());
 		return sessaoDe(entrada.pessoa());
 	}
@@ -121,6 +122,12 @@ class PortalController {
 		tempoReal.fechar(entrada.pessoa().contaId());
 		CookiePortal.gravar(request, response, entrada.token());
 		return sessaoDe(entrada.pessoa());
+	}
+
+	/** Quem já tem conta aceita os Termos de uso (site e app). */
+	@PostMapping("/termos")
+	Sessao aceitarTermos(PortalService.Pessoa pessoa, @RequestBody @Validated AceitarTermos pedido, HttpServletRequest request) {
+		return sessaoDe(portal.aceitarTermos(pessoa, pedido.versao(), CookiePortal.peloApp(request)));
 	}
 
 	/**

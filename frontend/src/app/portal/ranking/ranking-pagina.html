@@ -11,6 +11,7 @@
       <app-icone nome="info" [tamanho]="20" />Como funciona
     </button>
   </header>
+  <app-aviso-de-demonstracao class="demonstracao" />
 
   <div class="grade">
     <div class="coluna c1">
@@ -345,7 +346,7 @@
   />
 } @else if (erro() === 'sem-ranking') {
   <div class="falha" role="alert">
-    <p>O ranking é dos líderes que fizeram o diagnóstico. Faça o seu para começar a pontuar.</p>
+    <p>O ranking é dos líderes.</p>
     <a class="j-botao j-botao-verde" routerLink="/portal-lider">Voltar ao início</a>
   </div>
 } @else if (erro()) {

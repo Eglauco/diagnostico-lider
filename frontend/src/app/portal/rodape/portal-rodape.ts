@@ -26,12 +26,13 @@ const LINKS_FIXOS = [
         @for (item of links(); track item.link) {
           <li><a [routerLink]="item.link">{{ item.rotulo }}</a></li>
         }
-        <li><a [href]="privacidade">Privacidade e cookies</a></li>
+        <li><a [href]="site + '/termos'">Termos de uso</a></li>
+        <li><a [href]="site + '/privacidade'">Privacidade e cookies</a></li>
       </ul>
       <button type="button" class="pl-codigo" (click)="mostrarCodigo.set(true)">
         {{ mostrarCodigo() ? 'Código do serviço: ' + codigo : 'Código do serviço' }}
       </button>
-      <p class="pl-copia">© 2026 Liderança Adulta. Portal do Líder, versão de demonstração.</p>
+      <p class="pl-copia">© 2026 Liderança Adulta. Portal do Líder.</p>
     </footer>
   `,
   styles: `
@@ -105,8 +106,8 @@ export class PortalRodape {
     ...this.catalogo.categoriasDoMenu().map((c) => ({ rotulo: c.plural, link: '/portal-lider/' + c.id })),
     ...LINKS_FIXOS,
   ]);
-  /** A política é do site, em outro endereço (compartilhado/enderecos.ts). */
-  protected readonly privacidade = SITE + '/privacidade';
+  /** Os Termos e a política são do site, em outro endereço (compartilhado/enderecos.ts). */
+  protected readonly site = SITE;
   protected readonly mostrarCodigo = signal(false);
   protected readonly codigo = `AP-${String(Math.floor(100_000 + Math.random() * 900_000))}`;
 }

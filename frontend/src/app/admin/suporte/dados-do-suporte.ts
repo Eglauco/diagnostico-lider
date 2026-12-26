@@ -77,7 +77,7 @@ export interface NaMesa {
   /** Escreveu com o Suporte fechado e ainda não respondeu. */
   recado: boolean;
   voltou: boolean;
-  /** Aberto por alguém da equipe, para testar. */
+  /** De uma conta de teste, ou de alguém da equipe experimentando. */
   teste: boolean;
   origem: 'app' | 'site';
   resumo: string | null;

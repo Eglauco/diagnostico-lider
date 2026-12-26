@@ -1,10 +1,10 @@
 import { Component, computed, effect, ElementRef, inject, input, signal, untracked, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
-import { SITE } from '../../compartilhado/enderecos';
 import { MarcaDaLideranca } from '../../compartilhado/marca-da-lideranca';
 import { armazenamento, vibrar } from '../../compartilhado/util';
 import { Icone } from '../icone';
+import { CaixaDosTermos } from './caixa-dos-termos';
 import { ContaPortal, ConviteDoPortal } from './conta-portal';
 import { FluxoDeAcesso, ModoDeAcesso, SENHA_MINIMA } from './fluxo-de-acesso';
 import { destinoSeguro } from './guardas';
@@ -21,7 +21,7 @@ export const ULTIMO_EMAIL = 'portal:email';
  */
 @Component({
   selector: 'app-acesso-pagina',
-  imports: [MarcaDaLideranca, RouterLink, Icone, MuralDaEntrada],
+  imports: [CaixaDosTermos, MarcaDaLideranca, RouterLink, Icone, MuralDaEntrada],
   templateUrl: './acesso-pagina.html',
   styleUrls: ['./acesso-pagina.css', './acesso-extras.css'],
 })
@@ -35,8 +35,6 @@ export class AcessoPagina {
   readonly nomeDoLink = input<string | undefined>(undefined, { alias: 'nome' });
   readonly diagnostico = input<string | undefined>();
   readonly volta = input<string | undefined>();
-
-  protected readonly privacidade = SITE + '/privacidade';
 
   private readonly campoCodigo = viewChild<ElementRef<HTMLInputElement>>('campoCodigo');
 

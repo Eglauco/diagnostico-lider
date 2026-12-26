@@ -13,6 +13,7 @@ import { juntarNomes, pedidosRecebidos, type PessoaDaConversa } from '@/dominio/
 import { soMentor } from '@/dominio/perguntas';
 import { Botao, BotaoDeIcone, tocar, Toque } from '@/ui/base';
 import { voltar } from '@/ui/cabecalho';
+import { AvisoDeDemonstracao } from '@/ui/demonstracao';
 import { Icone, type NomeDoIcone } from '@/ui/icones';
 import { avisarNoApp } from '@/ui/recado-do-app';
 import { AtalhoDoSuporte, useSituacaoDoSuporte } from '@/ui/suporte/atalho';
@@ -95,6 +96,7 @@ export function PrimeiraVez({ para }: { para?: { nome: string; pessoa: PessoaDaC
         {noSuporte ? <AtalhoDoSuporte style={estilos.suporte} /> : null}
       </View>
       <ScrollView style={noMeio ? estilos.noMeio : { flex: 1 }} contentContainerStyle={estilos.conteudo}>
+        <AvisoDeDemonstracao style={{ marginBottom: 20 }} />
         {frase ? (
           <View style={estilos.esperam}>
             <View style={estilos.rostos}>

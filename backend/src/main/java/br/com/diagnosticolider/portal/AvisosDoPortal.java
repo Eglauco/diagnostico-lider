@@ -304,11 +304,12 @@ public class AvisosDoPortal {
 		return comPreferencia(pessoa, (p, agora) -> contagem(visiveis(pessoa.contaId(), p, agora), p.getVistosEm()));
 	}
 
-	/** Quantos avisos novos a conta tem, sem atualizar o sino (o número no ícone do app no iPhone). */
+	/** O número no ícone do app, no iPhone: quantos avisos novos a conta tem, dos que o app mostra, sem atualizar o sino. */
 	int novosDaConta(Long contaId) {
 		Integer novos = transacao.execute(s -> {
 			PreferenciaPortal p = preferenciaDa(contaId);
-			return contagem(visiveis(contaId, p, clock.instant()), p.getVistosEm()).novos();
+			List<AvisoPortal> noApp = visiveis(contaId, p, clock.instant()).stream().filter(a -> AssuntoDoPush.apareceNoApp(a.getTipo())).toList();
+			return contagem(noApp, p.getVistosEm()).novos();
 		});
 		return novos == null ? 0 : novos;
 	}

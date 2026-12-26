@@ -61,6 +61,11 @@ public class ExclusaoDaConta {
 		confirmar(excluida, peloApp);
 	}
 
+	/** Tira uma conta de demonstração, com tudo o que é dela, sem código e sem e-mail (o pacote revisores a refaz). */
+	void excluirDeTeste(long conta) {
+		portal.excluirDeTeste(conta, acertos).ifPresent(e -> perfil.apagarFoto(e.contaId(), e.foto()));
+	}
+
 	/** A confirmação por e-mail. Se não sair, a conta já saiu do mesmo jeito: fica só o registro. */
 	private void confirmar(PortalService.ContaExcluida excluida, boolean peloApp) {
 		String nome = excluida.nome() == null || excluida.nome().isBlank() ? null : excluida.nome().strip().split("\\s+")[0];

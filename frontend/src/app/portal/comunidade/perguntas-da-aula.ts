@@ -85,8 +85,7 @@ export function perguntasNaOrdem(perguntas: readonly PerguntaAoMentor[]): Pergun
         </p>
       } @else {
         <p class="so-leitura">
-          <app-icone nome="olho" [tamanho]="18" /> As perguntas ao mentor são dos líderes que
-          fizeram o diagnóstico.
+          <app-icone nome="olho" [tamanho]="18" /> As perguntas ao mentor são dos líderes.
         </p>
       }
 

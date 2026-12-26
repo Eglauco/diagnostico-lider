@@ -42,8 +42,10 @@ backend/   Spring Boot (pacote por funcionalidade)
   apresentador/  a marca de quem apresenta o resultado para a diretoria (nome e logo)
   palco/         Modo Palco: o questionário relâmpago e anônimo da palestra, o telão ao vivo e o resumo da sala
   site/          os dois endereços da marca, a cópia de reserva da página inicial e da política, o robots.txt e o sitemap.xml
+  comunidade/    a comunidade: o mural, os perfis, as perguntas das aulas, as denúncias, os bloqueios e as suspensões
   mensagens/     Mensagens entre líderes: pedidos, conversas (cifradas), combinados, dois olhares e denúncias
   suporte/       o atendimento ao vivo: a fila, a mesa da equipe, o registro que só acrescenta, os números e os ajustes
+  revisores/     as contas de demonstração com que os revisores da App Store e do Google Play entram, com os dados delas
   temporeal/     as linhas ao vivo (WebSocket), que só avisam o que mudou: a do portal e do app, e a da mesa do Suporte
   arquivos/      onde ficam os arquivos (o bucket S3) e o ArquivosAApagar, que tira da S3 na subida o que
                  uma migração deixou de usar
@@ -51,6 +53,8 @@ backend/   Spring Boot (pacote por funcionalidade)
 frontend/  Angular
   inicio/        a página inicial, da Liderança Adulta: a sala com as nove crianças, a dinâmica e a semana no portal
   privacidade/   a política de privacidade, do site e do app
+  termos/        os Termos de uso, com as regras da comunidade
+  suporte/       a página de ajuda do site, que as lojas pedem (o atendimento ao vivo fica em portal/suporte/)
   diagnostico/   questionário: uma etapa por tela, progresso salvo no aparelho
   resultado/     resultado com a curva, dimensões, próximos passos e download do PDF
   admin/         painel; em apresentacao/ e resultado/, a apresentação para a diretoria; em
@@ -198,16 +202,17 @@ Desde 26/12/2026, a página inicial e o sistema moram em lugares diferentes, com
 
 | Endereço | O que é | Onde fica | Como vai para o ar |
 |----------|---------|-----------|--------------------|
-| `https://liderancaadulta.com.br` | o site: a página inicial e a política de privacidade | Turbo Cloud, no Brasil: a hospedagem de sites, com as caixas de e-mail do domínio | `node scripts/site/montar.mjs` e o envio do pacote (abaixo) |
+| `https://liderancaadulta.com.br` | o site: a página inicial, a política de privacidade, os Termos de uso e a página de Suporte | Turbo Cloud, no Brasil: a hospedagem de sites, com as caixas de e-mail do domínio | `node scripts/site/montar.mjs` e o envio do pacote (abaixo) |
 | `https://app.liderancaadulta.com.br` | o sistema: o portal, o diagnóstico, o painel e a API do app | Railway | `git push` na `main` |
 
 - **Quem abre um endereço do sistema no site** (`/diagnostico`, `/portal-lider`, `/c/{codigo}`…) é levado ao mesmo endereço no
-  sistema. No sentido contrário, `/privacidade` leva à política do site, e `/`, ao portal.
+  sistema. No sentido contrário, `/privacidade`, `/termos` e `/suporte` levam às páginas do site, e `/`, ao portal.
 - **Um link entre os dois** é um `[href]` com `SISTEMA` ou `SITE` na frente (`compartilhado/enderecos.ts`), nunca um `routerLink`:
   a rota existe só de um lado. Em desenvolvimento os dois são vazios, e tudo abre no `ng serve`.
 - **Os dois saem do mesmo projeto do Angular.** O site é a configuração `site` do `angular.json`: troca `enderecos.ts`,
   `app.config.ts`, `app.routes.ts` e `app.routes.server.ts` pelas versões `*.site.ts` e usa o `tsconfig.site.json`. Uma página nova do
-  site entra em `app.routes.site.ts`, em `app.routes.server.site.ts` e no `sitemap.xml` do `montar.mjs`.
+  site entra nas rotas dos dois (`app.routes.ts` e `app.routes.site.ts`), em `app.routes.server.ts` e `app.routes.server.site.ts`, em
+  `PaginasPublicasController` e `SpaWebConfig.ROTAS_DO_SITE`, no servidor, e em `PAGINAS` do `montar.mjs`.
 - **O clique em "Fazer meu diagnóstico" atravessa de um servidor para o outro,** e duas coisas o deixam rápido: no Chrome e no Edge, a
   página do diagnóstico é buscada quando a pessoa chega perto do botão (`adiantarOSistema`, em `compartilhado/tags-da-pagina.ts`); em
   todos os navegadores, o HTML dela já avisa os arquivos que a tela usa (`ArquivosDoDiagnostico`, no servidor), para virem de uma vez.
@@ -223,7 +228,8 @@ Desde 26/12/2026, a página inicial e o sistema moram em lugares diferentes, com
 3. abra o endereço e confira. Quem está com a página aberta não perde nada: os arquivos antigos têm outro nome e continuam lá. De tempos
    em tempos, apague de `public_html` os que sobraram.
 
-Mudou a página inicial **e** o sistema? Publique o sistema primeiro: é ele que recebe os cliques.
+Mudou a página inicial **e** o sistema? Publique o sistema primeiro: é ele que recebe os cliques. Com os Termos de uso é na mesma hora: o
+portal e o app abrem a página `/termos` do site para a pessoa ler o que vai aceitar.
 
 **O site não abre só para você?** A proteção da hospedagem recusa pedidos com nome de robô suspeito e, se eles se repetem, fecha o site
 por uns 5 minutos para a rede de quem pediu (o cPanel e o e-mail continuam abrindo). Ao conferir com um programa, como o `curl`, use o
@@ -233,7 +239,7 @@ pelo nome de cada um, em 26/12/2026).
 **A conta da hospedagem é só da Liderança Adulta,** com o `liderancaadulta.com.br` como domínio principal, desde 26/12/2026. O
 `.htaccess` responde 410 a quem chega por qualquer outro nome, como o IP do servidor.
 
-**Se a hospedagem cair,** o Railway tem uma cópia das duas páginas (`site/EnderecosPublicos`, com `SITE_URL_PUBLICO`), a da última
+**Se a hospedagem cair,** o Railway tem uma cópia das páginas do site (`site/EnderecosPublicos`, com `SITE_URL_PUBLICO`), a da última
 publicação do sistema. No Cloudflare, troque o `@` por um CNAME para o destino que o Railway mostra no domínio (ele continua cadastrado
 lá), com a nuvem cinza e a validade de 1 minuto. O `www` acompanha. Os e-mails não passam por ali.
 
@@ -337,26 +343,46 @@ em `responsavel.ts` (`VERSOES`). Onde está cada coisa:
 | Código do aparelho: 90 dias depois de desligar os avisos | `portal/PushDoPortal.faxina` |
 | Os cookies | `portal/CookiePortal`, `acesso/SegurancaConfig` (`XSRF-TOKEN`) e os do Vimeo com `dnt=1` |
 | O que a empresa recebe | `convite/ParticipacaoService` e os dois e-mails de `acompanhamento/` |
-| O que sai com a conta | `portal/` (a exclusão) e cada `AoExcluirConta` |
+| O que sai com a conta e o que fica | `portal/` (a exclusão) e cada `AoExcluirConta`. O mesmo texto está em `/excluir-conta`, no app (`excluir-conta.tsx`) e no e-mail `conta-excluida.html` |
+| O aceite dos Termos: a versão, quando e onde | `portal/AceitesDosTermos` (`termo_aceite`), que sai com a conta |
+| Contestar uma decisão: 30 dias | `comunidade/DenunciaDaComunidade.JANELA_DA_CONTESTACAO` |
+| Conta suspensa: o motivo e quem decidiu | `portal/ContasSuspensas` (`conta_suspensa`), que sai com a conta |
+| Os dados que o app coleta | as fichas das duas lojas (Segurança dos dados, no Google; Privacidade do app, na Apple) e `privacyManifests` de `app/app.json`: os três dizem o mesmo que a página (menos o endereço de entrega, enquanto a Loja estiver fora do app) |
 
 - **Falta preencher**, em `responsavel.ts`: a razão social, o CNPJ, o endereço e o encarregado dos dados. Enquanto estiverem
   vazios, a página mostra só a marca e o e-mail.
 - **Sem prazo no sistema:** o diagnóstico, os convites e o registro dos e-mails ficam até alguém pedir para apagar, e a página diz isso.
 
+### Termos de uso
+
+`/termos` (`frontend/src/app/termos/`) vale para o site, o portal e o app, com as regras da comunidade dentro. A App Store e o Google
+Play pedem o aceite antes de alguém publicar ou conversar (V64).
+
+- **O aceite** é uma caixa só, no cadastro do site e no do app: "Tenho 18 anos ou mais e li e aceito os Termos de uso, com as regras da
+  comunidade.". Quem já tinha conta vê a mesma caixa ao entrar, no lugar de qualquer outra tela. Enquanto não aceita, a pessoa ainda chega
+  aos certificados, ao Suporte, à exclusão da conta e à saída, e o servidor recusa (403) o que ela publicar ou mandar.
+- **A versão** é o dia em que o texto passou a valer. Ela se repete em `portal/TermosDeUso.java`, em
+  `frontend/src/app/compartilhado/termos.ts` e em `app/src/dominio/termos.ts`, e o `TextosIguaisTest` confere.
+- **Mudou o texto?** Uma frase mais clara não pede versão nova. O que mexe com os direitos da pessoa pede: a versão nos três lugares, uma
+  linha em `VERSOES` (`termos/textos-dos-termos.ts`) e a versão de antes em `TermosDeUso.VALEM` até a maioria dos aparelhos atualizar,
+  porque o app instalado só conhece a dele.
+- **Falta preencher** o mesmo da política (razão social, CNPJ e endereço) e passar por um advogado.
+
 ### Como as páginas são entregues
 
-**Na hospedagem do site,** são arquivos prontos: `index.html`, `privacidade.html` e `404.html` (a de endereço errado). O `.htaccess`,
+**Na hospedagem do site,** são arquivos prontos: `index.html`, `privacidade.html`, `termos.html`, `suporte.html` e `404.html` (a de
+endereço errado). O `.htaccess`,
 que o `montar.mjs` escreve, leva o "www." e o `http` ao endereço oficial e os endereços do sistema ao sistema (a lista vem de
 `app.routes.ts`), diz por quanto tempo cada arquivo vale e comprime o que é texto. `/.well-known/` fica fora das regras: é por ali que
 o certificado de segurança é renovado.
 
-**No sistema,** o build do Angular escreve três HTML: `index.html` (a cópia da página inicial), `privacidade/index.html` (a da política)
-e `index.csr.html` (a casca vazia em que o navegador monta as outras telas). Quem diz quais saem prontas é `app.routes.server.ts`. Em
+**No sistema,** o build do Angular escreve cinco HTML: a cópia das quatro páginas do site (`index.html`, `privacidade/index.html`,
+`termos/index.html` e `suporte/index.html`) e `index.csr.html` (a casca vazia em que o navegador monta as outras telas). Quem diz quais saem prontas é `app.routes.server.ts`. Em
 produção não há Node: tudo é arquivo dentro do jar.
 
 | Endereço | Quem responde |
 |----------|---------------|
-| `/` e `/privacidade` | `site/PaginasPublicasController`: levam ao portal e à política do site. Pelo endereço do site, ou sem `SITE_URL_PUBLICO`, saem as duas páginas prontas |
+| `/`, `/privacidade`, `/termos` e `/suporte` | `site/PaginasPublicasController`: a primeira leva ao portal, e as outras, às páginas do site. Pelo endereço do site, ou sem `SITE_URL_PUBLICO`, saem as páginas prontas |
 | `/diagnostico` e `/c/{codigo}` | `campanha/PreviaLinkController`: a casca, com o título e as tags da prévia |
 | `/certificado` e `/certificado/{codigo}` | `portal/CertificadosController`: a casca, com as tags do certificado |
 | as outras telas | `config/SpaWebConfig`: a casca. `ROTAS_DO_SITE` repete as rotas de `app.routes.ts`, e um teste confere |
@@ -488,6 +514,45 @@ todo usuário acessa tudo, inclusive a gestão de usuários em `/administrador/u
 | PUT    | `/api/admin/usuarios/{id}`                | Edita nome, e-mail e WhatsApp (e-mail novo de outra pessoa derruba as sessões dela) |
 | PUT    | `/api/admin/usuarios/{id}/senha`          | Define nova senha (derruba as sessões da pessoa)        |
 | PUT    | `/api/admin/usuarios/{id}/situacao`       | Desativa ou reativa (`{ ativo }`); os dois começam credenciais novas (as sessões abertas antes caem) |
+| GET, POST | `/api/admin/revisores`                | As contas dos revisores das lojas; cria as três (`{ senha }`) |
+| PUT    | `/api/admin/revisores/senha`              | Uma senha nova para as três (`{ senha }`)              |
+| POST   | `/api/admin/revisores/refazer`            | Refaz os dados das três com as datas de hoje            |
+
+#### As contas dos revisores das lojas
+
+Antes de liberar cada versão do app, a Apple e o Google entram nele e usam tudo. Eles usam três contas de demonstração, que a equipe cria em
+**Usuários › Contas dos revisores das lojas** (`revisores/`, V64; pedido do dono, 26/12/2026):
+
+| Conta | O que ela mostra |
+|-------|------------------|
+| `revisor@liderancaadulta.com.br` (Alex Moreira) | O app inteiro: conteúdos concluídos, certificados, comunidade, mensagens e ranking |
+| `revisor.novo@liderancaadulta.com.br` (Dani Rezende) | O primeiro acesso: o aceite dos Termos, as telas vazias e a exclusão da conta |
+| `revisor.mentor@liderancaadulta.com.br` (Cris Amaral) | O lado do mentor: as perguntas das aulas esperando resposta |
+
+- **São contas como as outras:** as mesmas telas e as mesmas regras. O app e o site dizem "Conta de demonstração", e as notas da revisão
+  contam tudo. Nunca faça uma tela, um botão ou um texto só para o revisor: esconder algo dele, ou mudar o app depois de aprovado, pode
+  custar a conta de desenvolvedor.
+- **A senha** é uma só para as três, com 12 letras e números ou mais. A equipe escolhe no painel, que a mostra uma vez.
+- **A exclusão é de verdade.** Os endereços não têm caixa de e-mail: o código que confirma é um combinado de 6 números, que o painel mostra.
+  A conta volta sozinha 15 minutos depois (`AcessosDosRevisores.VOLTA_EM`), com a mesma senha.
+- **"Refazer os dados"** apaga as três e os colegas inventados e monta tudo de novo com as datas de hoje. Use antes de cada envio às lojas
+  e depois da virada do mês, quando o ranking recomeça.
+- **Os colegas são inventados e não respondem.** As duas contas de líder podem conversar entre si.
+- Os textos estão em `resources/revisores/demonstracao.json`. Os conteúdos são escolhidos na hora, entre os publicados.
+
+#### Contas de teste
+
+`portal_conta.teste` (V64) marca as contas dos revisores e os líderes da demonstração, os de e-mail terminado em ".example". O que elas
+fazem é gravado como o de qualquer conta, mas em separado:
+
+- **Na comunidade,** ficam em `comunidade = 'teste'`, e os líderes de verdade, em `'aberta'`: um lado nunca vê o outro, nem nas mensagens.
+- **Fora dos números:** o ranking, a Loja, o Desenvolvimento, as contas do painel, os PDFs e as planilhas não as contam. O pedido de uma
+  conta de teste não gasta estoque, tiragem nem vaga.
+- **No painel,** "Ver as contas de teste" (menu da conta) troca de lado em todas as telas: toda chamada leva `?teste=true`
+  (`compartilhado/MundoDoPainel`). As filas em que alguém espera (denúncias, contestações, perguntas das aulas, Suporte e quem foi bloqueado)
+  mostram sempre os dois lados, com a etiqueta "Teste".
+- **Nenhum e-mail sai para elas** (`notificacao/QuemNaoRecebe`, conferido no `Correio`). O e-mail à equipe sai, com "Teste" no assunto.
+- **Uma consulta nova** que conta, soma ou lista líderes deixa as contas de teste de fora, ou segue o lado que o painel está vendo.
 
 ### API do painel
 
@@ -1692,6 +1757,9 @@ de detalhe; no computador, os cartões lado a lado. Os chips filtram só as cole
   categoria, a carga, a mentoria, a data, a aprovação, o QR Code com o endereço e o código, e o emissor. O
   QR é um SVG gerado no servidor (`QrDoCertificado`, com `io.nayuki:qrcodegen`). A assinatura e o CNPJ só
   saem quando configurados.
+- **O que ele é** está escrito no papel e na página: "Curso livre. Comprova a conclusão do conteúdo e a carga horária. Não é diploma.". O
+  de uma conta de teste diz que é de demonstração, também na prévia do link. As frases se repetem em
+  `frontend/src/app/certificado/certificado-publico.ts` e em `certificado.html`.
 - **A prévia do link** (`/certificado/{código}` servido pelo backend, `PaginaDoLink`): "Certificado:
   {conteúdo}" e "{nome} concluiu {conteúdo} no Portal do Líder em {data}" no WhatsApp e no LinkedIn.
 - **O painel** vê, na ficha de cada líder (aba Conteúdos), "· certificado" nos concluídos que deram
@@ -1820,14 +1888,18 @@ builds: `app/README.md`.
 - **Sessão:** o app manda `Authorization: Bearer` (180 dias) e guarda o acesso renovado que volta no cabeçalho
   `X-Acesso-Portal`; o site segue com o cookie. O que é só do app fica em `/api/app/v1`: `config`, `codigo`,
   `cadastro`, `entrar`, `senha`, `sair` e `excluir-conta`.
-- **Cadastro direto:** no app a conta nasce sem o diagnóstico (V52). No site, continua valendo o diagnóstico individual.
+- **Cadastro direto:** no app a conta nasce sem o diagnóstico (V52). No site, continua valendo o diagnóstico individual. Nos dois, com o
+  aceite dos Termos de uso.
+- **O app só mostra o que já funciona:** nada de "em breve", e a Loja fica fora enquanto `LOJA_NO_APP` for `false`
+  (`app/src/dominio/loja.ts` e `portal/AssuntoDoPush.java`, conferidos por um teste). Com ela saem as telas, o atalho, os avisos e as frases
+  que falam dela. No site, a Loja continua.
 - **Excluir a conta** (V53): no app e em `/excluir-conta` no site, com o código do e-mail
   (`POST /api/app/v1/excluir-conta` e `POST /api/portal/excluir-conta`). A conta sai com tudo o que depende dela, a
   foto sai da S3, os números dos posts dos colegas são recontados, os avisos que citam as conversas dela saem do sino dos
   colegas, e um e-mail confirma. O diagnóstico respondido no site fica. A equipe do painel não sai por aqui.
 - **Bloquear um líder** (V53): `PUT /api/portal/comunidade/lideres/{codigo}/bloqueio` e
-  `GET /api/portal/comunidade/bloqueios`. Vale nos dois sentidos e é filtrado no servidor: conversas, respostas (e o
-  número delas), perfil, busca e avisos. A tela de bloquear existe só no app; no site, o filtro já vale.
+  `GET /api/portal/comunidade/bloqueios`, no site e no app. Vale nos dois sentidos e é filtrado no servidor: conversas, respostas (e o
+  número delas), perfil, busca e avisos.
 
 #### Avisos no celular (push)
 
@@ -1836,7 +1908,7 @@ O sino é a fonte: todo push nasce de um aviso que já está em `portal_aviso` (
 | Assunto | O que toca o celular | Canal no Android |
 |---------|----------------------|------------------|
 | Comunidade | respostas às suas conversas, resposta do mentor e conversas novas no que você segue | `comunidade` |
-| Loja | o andamento do pedido e o item acompanhado | `loja` |
+| Loja | o andamento do pedido e o item acompanhado, quando a Loja está no app | `loja` |
 | Estudos | certificado pronto, estreia com lembrete e o aviso que a pessoa adiou | `estudos` |
 | Perguntas das aulas | só para os mentores: pergunta nova e pergunta parada há 3 dias | `mentor` |
 | Mensagens | mensagem nova, pedido de conversa, pedido aceito e o "Como foi?" de um combinado | `mensagens` e, das 21h às 8h, `mensagens-noite` (sem som) |
@@ -1865,7 +1937,7 @@ Novidades, revisões, "Sua semana" e o resto ficam só no sino.
 |--------|---------|-----------|
 | POST   | `/api/portal/push/aparelho` | `{ token, plataforma, fuso, versao }`: liga os avisos neste aparelho (só com a sessão do app) |
 | POST   | `/api/portal/push/aparelho/desligar` | `{ token }`: desliga |
-| POST   | `/api/portal/push/teste` | `{ token }`: manda um aviso de teste (um a cada 20 segundos); `{ deVerdade }` diz se saiu ou se foi só para o log |
+| POST   | `/api/portal/push/teste` | `{ token }`: manda um aviso para conferir (um a cada 20 segundos); `{ deVerdade }` diz se saiu ou se foi só para o log |
 
 ### Mentores com acesso e as perguntas das aulas
 
@@ -1915,6 +1987,49 @@ das contagens de líderes, a não ser que também seja líder (mesmo e-mail).
 | PUT    | `/api/portal/comunidade/respostas-das-aulas/{id}/resolveu` | "Resolveu minha dúvida" |
 | GET    | `/api/portal/comunidade/minhas-perguntas` | Todas as perguntas do líder, com as respostas |
 | GET    | `/api/portal/comunidade/mentores/{id}` | O que a página do mentor mostra além do catálogo (`PaginasDosMentores`): `{ responde, suaPagina, duvidas, perfil }`. O perfil vem nulo, nunca um erro, para o mentor sem acesso, bloqueado, denunciado por quem lê ou ocultado |
+
+### Denúncias, bloqueio e suspensão
+
+O que as lojas e a lei pedem de um lugar em que as pessoas escrevem umas para as outras (V64, 26/12/2026). Vale no site e no app.
+
+- **As regras** (4), o que não pode (10) e o que acontece com quem descumpre estão em `RegrasDaComunidade`: aparecem na entrada da
+  comunidade, no Escrever, na primeira vez nas Mensagens e nos Termos. O app lê do servidor; o site tem uma cópia
+  (`compartilhado/regras-da-comunidade.ts`), que um teste compara.
+- **Denunciar:** um post, uma resposta, um perfil, uma pergunta de uma aula ou uma conversa. São 14 motivos (`MotivoDaDenuncia`), cada um
+  com o prazo da revisão:
+
+  | Prazo | Motivos | Na hora |
+  |-------|---------|---------|
+  | 2 horas | criança ou adolescente, conteúdo íntimo, risco de vida | some para todos, e o plantão recebe um e-mail |
+  | 6 horas | violência ou ódio contra mulheres, crime | some para todos, e o plantão recebe um e-mail |
+  | 24 horas | os outros nove | some só para quem denunciou |
+
+  A janela da denúncia sempre mostra os telefones 180, 190 e 188.
+- **A decisão chega aos dois lados,** pelo sino, e nunca diz quem denunciou. Quem publicou sabe o que saiu, por qual regra e por quê, e tem
+  30 dias para contestar; a equipe responde em 24 horas. Quem denunciou sabe se a denúncia foi aceita. Ao decidir, a equipe pode escrever
+  uma explicação de até 300 caracteres. Só a remoção toca o celular, com um texto que não conta o motivo.
+- **Bloquear** vale nos dois sentidos e não espera o aceite das regras. A equipe vê quem foi bloqueado e por quantas pessoas, nunca por
+  quem.
+- **Suspender a conta** (`SuspensoesDaComunidade`): a pessoa sai de todos os aparelhos e não entra mais, o que ela publicou sai do ar, e um
+  e-mail diz a regra, o que aconteceu e como pedir a revisão. Sem entrar, ela ainda pode excluir a conta em `/excluir-conta`. Desfazer
+  devolve a entrada e as publicações; o que a equipe já tinha removido continua fora.
+- **Um link de casa de apostas** não sai em lugar nenhum (`LinksDeApostas`), porque a lei cobra de quem publica. A regra olha só o endereço,
+  nunca a palavra: "a aposta que fizemos na equipe" passa.
+- **O plantão** (painel, Comunidade, Denúncias) é quem recebe o e-mail da denúncia grave. Sem ninguém marcado, ela fica só na fila do
+  painel e no log. Os prazos correm também à noite e no fim de semana.
+
+| Método | Caminho | O que faz |
+|--------|---------|-----------|
+| POST   | `/api/portal/comunidade/denuncias` | Denuncia (`{ alvo, id, motivo, nota }`; alvo `post`, `resposta`, `perfil` ou `pergunta`) |
+| GET    | `/api/portal/comunidade/moderacao/{id}` | A decisão sobre algo que a pessoa publicou |
+| POST   | `/api/portal/comunidade/contestacoes` | Pede a revisão da decisão (`{ denuncia, argumento }`) |
+| GET    | `/api/admin/comunidade/denuncias` · `/contestacoes` · `/contagens` | As filas e quantas esperam |
+| POST   | `/api/admin/comunidade/denuncias/{id}/decisao` | Decide (`{ decisao, nota, prazo, explicacao }`) |
+| POST   | `/api/admin/comunidade/contestacoes/{id}/decisao` | Responde a contestação |
+| GET, POST | `/api/admin/comunidade/bloqueios` · `/bloqueios/{codigo}/visto` | Quem foi bloqueado · marca como visto |
+| POST   | `/api/admin/comunidade/contas/{codigo}/suspender` | Suspende (`{ motivo, explicacao }`) |
+| GET, POST | `/api/admin/comunidade/suspensas` · `/suspensas/{id}/desfazer` | As contas suspensas · desfaz |
+| GET, PUT | `/api/admin/comunidade/plantao` | Quem está no plantão (`{ titular, substituta }`) |
 
 ### Mensagens entre líderes
 

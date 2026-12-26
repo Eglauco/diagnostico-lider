@@ -24,6 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 import br.com.diagnosticolider.acesso.QuemEsta;
 import br.com.diagnosticolider.acesso.UsuarioLogado;
 import br.com.diagnosticolider.compartilhado.Datas;
+import br.com.diagnosticolider.compartilhado.MundoDoPainel;
 import br.com.diagnosticolider.compartilhado.NaoEncontradoException;
 import br.com.diagnosticolider.compartilhado.RegraNegocioException;
 import br.com.diagnosticolider.portal.ContasDosPontos;
@@ -99,7 +100,8 @@ class LojaDoPainel {
 	public LojaDtos.Resumo resumo() {
 		movimentos.darBoasVindas(null, CreditosDaLoja.BOAS_VINDAS);
 		ConfiguracaoDaLoja c = configuracao.findById(ConfiguracaoDaLoja.UNICA).orElseThrow();
-		List<PedidoDaLoja> todos = pedidos.findAllByOrderByFeitoEmDescIdDesc();
+		boolean teste = MundoDoPainel.teste();
+		List<PedidoDaLoja> todos = pedidos.todos(teste);
 		Instant inicioDoMes = RegrasDaLoja.inicio(RegrasDaLoja.inicioDoMes(RegrasDaLoja.dia(clock.instant())));
 		int aguardando = (int) todos.stream().filter(p -> p.isAberto() && p.isAguardaAprovacao()).count();
 		int andamento = (int) todos.stream().filter(p -> p.isAberto() && !p.isAguardaAprovacao()).count();
@@ -110,7 +112,7 @@ class LojaDoPainel {
 			.filter(p -> !p.isDesfeito() && !p.getFeitoEm().isBefore(inicioDoMes))
 			.mapToLong(PedidoDaLoja::getPreco)
 			.sum();
-		long passivo = movimentos.creditosDosPontos(ContasDosPontos.PONTOS_POR_CREDITO) + movimentos.somaDeTodos();
+		long passivo = movimentos.creditosDosPontos(ContasDosPontos.PONTOS_POR_CREDITO, teste) + movimentos.somaDeTodos(teste);
 		List<ItemDaLoja> lista = itens.findAllByOrderByPrecoAscIdAsc();
 		int publicados = (int) lista.stream().filter(i -> i.getSituacao() == ItemDaLoja.Situacao.PUBLICADO).count();
 		int esgotados = (int) lista.stream()
@@ -134,7 +136,7 @@ class LojaDoPainel {
 	 */
 	@Transactional(readOnly = true)
 	public List<LojaDtos.PedidoNaFila> fila(String situacao, String busca, Long item) {
-		List<PedidoDaLoja> lista = pedidos.findAllByOrderByFeitoEmDescIdDesc()
+		List<PedidoDaLoja> lista = pedidos.todos(MundoDoPainel.teste())
 			.stream()
 			.filter(p -> switch (situacao == null ? "todos" : situacao) {
 				case "aguardando" -> p.isAberto() && p.isAguardaAprovacao();
@@ -381,10 +383,11 @@ class LojaDoPainel {
 	public List<LojaDtos.ItemNaLista> itens() {
 		List<ItemDaLoja> lista = itens.findAllByOrderByPrecoAscIdAsc();
 		Map<Long, Integer> trocas = new HashMap<>();
-		pedidos.trocasPorItem().forEach(r -> trocas.put((Long) r[0], ((Number) r[1]).intValue()));
+		boolean teste = MundoDoPainel.teste();
+		pedidos.trocasPorItem(teste).forEach(r -> trocas.put((Long) r[0], ((Number) r[1]).intValue()));
 		Map<Long, Integer> abertos = new HashMap<>();
-		pedidos.findAllByOrderByFeitoEmDescIdDesc().stream().filter(PedidoDaLoja::isAberto).forEach(p -> abertos.merge(p.getItemId(), 1, Integer::sum));
-		Map<Long, Integer> avisos = contas.avisosPorItem();
+		pedidos.todos(teste).stream().filter(PedidoDaLoja::isAberto).forEach(p -> abertos.merge(p.getItemId(), 1, Integer::sum));
+		Map<Long, Integer> avisos = contas.avisosPorItem(teste);
 		Map<Long, FotoDoItem> primeiras = new HashMap<>();
 		if (!lista.isEmpty()) {
 			fotos.findByItemIdInAndChaveIsNotNullOrderByOrdemAscIdAsc(lista.stream().map(ItemDaLoja::getId).toList())
@@ -395,7 +398,7 @@ class LojaDoPainel {
 			Integer restam = null;
 			if (i.getEdicaoTotal() != null) {
 				Instant desde = RegrasDaLoja.inicio(RegrasDaLoja.inicioDaEdicao(i.getEdicaoPeriodo(), hoje));
-				restam = Math.max(0, i.getEdicaoTotal() - pedidos.valendoDoItemDesde(i.getId(), desde).size());
+				restam = Math.max(0, i.getEdicaoTotal() - pedidos.valendoDoItemDesde(i.getId(), desde, teste).size());
 			}
 			FotoDoItem f = primeiras.get(i.getId());
 			return new LojaDtos.ItemNaLista(i.getId(), i.getSlug(), i.getNome(), i.getPreco(),
@@ -415,10 +418,11 @@ class LojaDoPainel {
 	private LojaDtos.ItemNoPainel noPainel(ItemDaLoja i) {
 		List<OpcaoDoItem> doItem = opcoes.findByItemIdOrderByOrdemAscInicioAscIdAsc(i.getId());
 		Map<Long, Integer> ocupadas = new HashMap<>();
+		boolean teste = MundoDoPainel.teste();
 		if (!doItem.isEmpty()) {
-			pedidos.ocupadas(doItem.stream().map(OpcaoDoItem::getId).toList()).forEach(r -> ocupadas.put((Long) r[0], ((Number) r[1]).intValue()));
+			pedidos.ocupadas(doItem.stream().map(OpcaoDoItem::getId).toList(), teste).forEach(r -> ocupadas.put((Long) r[0], ((Number) r[1]).intValue()));
 		}
-		int trocas = pedidos.trocasPorItem().stream().filter(r -> i.getId().equals(r[0])).mapToInt(r -> ((Number) r[1]).intValue()).sum();
+		int trocas = pedidos.trocasPorItem(teste).stream().filter(r -> i.getId().equals(r[0])).mapToInt(r -> ((Number) r[1]).intValue()).sum();
 		List<LojaDtos.FotoNoPainel> imagens = fotos.findByItemIdAndChaveIsNotNullOrderByOrdemAscIdAsc(i.getId())
 			.stream()
 			.map(f -> new LojaDtos.FotoNoPainel(f.getId(), f.getLegenda(),
@@ -434,7 +438,7 @@ class LojaDoPainel {
 				i.getEtapas(), i.getCancelaAte(), i.isAprovacao(), i.getEscolha() == null ? null : i.getEscolha().name().toLowerCase(),
 				i.getEstoque(), i.getEdicaoTotal(), i.getEdicaoPeriodo() == null ? null : i.getEdicaoPeriodo().name().toLowerCase(),
 				i.getSituacao().name().toLowerCase().replace('_', '-'), i.getAbreEm(), i.getNovoAte(), i.getLinkDeEntrega(), imagens, lista,
-				trocas, contas.avisosPorItem().getOrDefault(i.getId(), 0), i.getAtualizadoEm());
+				trocas, contas.avisosPorItem(teste).getOrDefault(i.getId(), 0), i.getAtualizadoEm());
 	}
 
 	/** Um item novo nasce como rascunho: só o painel vê até publicar. */
@@ -639,7 +643,7 @@ class LojaDoPainel {
 	public LojaDtos.ItemNoPainel removerOpcao(Long id, Long opcaoId) {
 		ItemDaLoja item = itens.findById(id).orElseThrow(() -> new NaoEncontradoException("Item não encontrado."));
 		OpcaoDoItem o = opcao(id, opcaoId);
-		boolean temPedidos = pedidos.findAllByOrderByFeitoEmDescIdDesc().stream().anyMatch(p -> opcaoId.equals(p.getOpcaoId()));
+		boolean temPedidos = pedidos.existsByOpcaoId(opcaoId);
 		if (temPedidos) {
 			o.atualizar(o.getRotulo(), o.getDetalhe(), o.getInicio(), o.getVagas(), o.getLinkDaSala(), false);
 		}
@@ -678,7 +682,7 @@ class LojaDoPainel {
 	public List<LojaDtos.SaldoDaConta> saldos(String busca) {
 		movimentos.darBoasVindas(null, CreditosDaLoja.BOAS_VINDAS);
 		String b = busca == null ? "" : busca.strip();
-		return contas.saldos(b, ContasDosPontos.PONTOS_POR_CREDITO, 200)
+		return contas.saldos(b, ContasDosPontos.PONTOS_POR_CREDITO, 200, MundoDoPainel.teste())
 			.stream()
 			.map(s -> new LojaDtos.SaldoDaConta(s.contaId(), s.nome(), s.email(), s.saldo(), s.ganhos(), s.trocados()))
 			.toList();

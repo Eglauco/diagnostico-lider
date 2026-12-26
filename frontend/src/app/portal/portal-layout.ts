@@ -1,4 +1,14 @@
-import { Component, computed, DestroyRef, DOCUMENT, inject, signal } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  DestroyRef,
+  DOCUMENT,
+  effect,
+  inject,
+  Injector,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
@@ -6,6 +16,8 @@ import { filter } from 'rxjs';
 import { AvisoDoUso } from './aviso-do-uso/aviso-do-uso';
 import { PortalCabecalho } from './cabecalho/portal-cabecalho';
 import { CatalogoDoPortal } from './catalogo-do-portal';
+import { AceiteDosTermos } from './conta/aceite-dos-termos';
+import { ContaPortal } from './conta/conta-portal';
 import { JanelaDetalhes } from './detalhes/janela-detalhes';
 import { RecadoDasMensagens } from './mensagens/recado-das-mensagens';
 import { PortalPrevia } from './previa/portal-previa';
@@ -24,10 +36,14 @@ import { UsoDoPortal } from './uso-do-portal';
  * (data.telaCheia na rota) e, numa coluna só, sem o cabeçalho quando há uma conversa aberta (data.semCabecalho). O Suporte
  * também, e ele abre mesmo sem os conteúdos (data.semCatalogo): é justo quando a pessoa precisa de ajuda. Ali o aviso do ranking
  * espera: ele ficaria por cima do campo de escrever e do "Ativar mensagens".
+ *
+ * Enquanto a pessoa não aceita os Termos de uso, a tela do aceite ocupa o lugar de tudo, menos nas páginas que são dela de qualquer
+ * jeito (data.semAceite): os certificados e o Suporte.
  */
 @Component({
   selector: 'app-portal-layout',
   imports: [
+    AceiteDosTermos,
     RouterOutlet,
     PortalCabecalho,
     PortalRodape,
@@ -38,26 +54,30 @@ import { UsoDoPortal } from './uso-do-portal';
     BarraDoSuporte,
   ],
   template: `
-    <a class="pl-pular" href="#pl-conteudo">Pular para o conteúdo</a>
-    <app-portal-cabecalho />
-    <main id="pl-conteudo" tabindex="-1">
-      @if (catalogo.erro() && !semCatalogo()) {
-        <div class="pl-sem-catalogo" role="alert">
-          <p>Não deu para carregar os conteúdos. Confira a sua conexão e tente de novo.</p>
-          <button type="button" class="pl-botao pl-botao-claro" (click)="catalogo.ler()">Tentar de novo</button>
-        </div>
-      } @else {
-        <router-outlet />
+    @if (parado()) {
+      <app-aceite-dos-termos />
+    } @else {
+      <a class="pl-pular" href="#pl-conteudo">Pular para o conteúdo</a>
+      <app-portal-cabecalho />
+      <main id="pl-conteudo" tabindex="-1">
+        @if (catalogo.erro() && !semCatalogo()) {
+          <div class="pl-sem-catalogo" role="alert">
+            <p>Não deu para carregar os conteúdos. Confira a sua conexão e tente de novo.</p>
+            <button type="button" class="pl-botao pl-botao-claro" (click)="catalogo.ler()">Tentar de novo</button>
+          </div>
+        } @else {
+          <router-outlet />
+        }
+      </main>
+      <app-portal-rodape />
+      <app-portal-previa />
+      <app-janela-detalhes />
+      @if (!cheia() && !suporte.barra()) {
+        <app-aviso-do-uso />
       }
-    </main>
-    <app-portal-rodape />
-    <app-portal-previa />
-    <app-janela-detalhes />
-    @if (!cheia() && !suporte.barra()) {
-      <app-aviso-do-uso />
     }
     <app-barra-do-suporte [soQuandoChama]="soQuandoChama()" />
-    @if (!sobreposicoes.janelaAberta()) {
+    @if (!parado() && !sobreposicoes.janelaAberta()) {
       <app-recado-das-mensagens />
     }
   `,
@@ -68,7 +88,7 @@ import { UsoDoPortal } from './uso-do-portal';
     '[style.--m-recado-em]': 'recadoEm()',
     '[style.--pl-embaixo]': "barraEmbaixo() ? '64px' : null",
     '[style.--pl-no-alto]': "barraNoAlto() ? '64px' : null",
-    '[class.cheia]': 'cheia()',
+    '[class.cheia]': 'cheia() && !parado()',
     '[class.sem-cabecalho]': 'semCabecalho()',
   },
 })
@@ -77,10 +97,14 @@ export class PortalLayout {
   protected readonly catalogo = inject(CatalogoDoPortal);
   protected readonly sobreposicoes = inject(Sobreposicoes);
   protected readonly suporte = inject(SuporteDoPortal);
+  private readonly conta = inject(ContaPortal);
   private readonly router = inject(Router);
   protected readonly cheia = signal(false);
   protected readonly semCabecalho = signal(false);
   protected readonly semCatalogo = signal(false);
+  private readonly semAceite = signal(false);
+  /** Falta aceitar os Termos de uso, e a página da vez não abre sem isso. */
+  protected readonly parado = computed(() => this.conta.faltaAceitar() && !this.semAceite());
   /** Quando a página tem algo preso embaixo (data.presoEmbaixo): sempre, ou só numa coluna, sem o lado da direita. */
   private readonly presoEmbaixo = signal<'sempre' | 'numa-coluna' | null>(null);
   /** Ali, a barra do Suporte sai do caminho: aparece no alto, e só quando é a vez da pessoa. */
@@ -120,6 +144,22 @@ export class PortalLayout {
         uso.presente();
         this.lerARota();
       });
+    // Aceitou: a página da vez entra no lugar da tela do aceite, desde o começo, e o foco vai para ela.
+    const injector = inject(Injector);
+    let estavaParado = false;
+    effect(() => {
+      const parado = this.parado();
+      if (estavaParado && !parado) {
+        afterNextRender(
+          () => {
+            documento.defaultView?.scrollTo({ top: 0, behavior: 'instant' });
+            documento.getElementById('pl-conteudo')?.focus({ preventScroll: true });
+          },
+          { injector },
+        );
+      }
+      estavaParado = parado;
+    });
   }
 
   /** O que a rota de dentro pede do layout. */
@@ -129,6 +169,7 @@ export class PortalLayout {
     this.cheia.set(rota.data['telaCheia'] === true);
     this.semCabecalho.set(rota.data['semCabecalho'] === true);
     this.semCatalogo.set(rota.data['semCatalogo'] === true);
+    this.semAceite.set(rota.data['semAceite'] === true);
     this.presoEmbaixo.set(rota.data['presoEmbaixo'] ?? null);
   }
 }

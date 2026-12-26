@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { denunciaDe, useDenunciados } from '@/api/comunidade';
 import { useCatalogo } from '@/api/consultas';
 import { deixarRecado, usePerguntasDaAula, useRecado } from '@/api/perguntas';
 import { useSessao } from '@/api/sessao';
@@ -13,6 +14,7 @@ import { Botao, Falha, Texto, Toque, Vazio } from '@/ui/base';
 import { Cabecalho } from '@/ui/cabecalho';
 import { Icone } from '@/ui/icones';
 import { COLUNA, useColuna } from '@/ui/medidas';
+import { MenuDaPergunta, type PerguntaTocada } from '@/ui/menu-da-pergunta';
 import { CartaoDaPergunta, Recado } from '@/ui/perguntas';
 import { pedirPonto } from '@/ui/ponto-do-video';
 import { cor, esp, fonte, MARGEM, raio } from '@/ui/tema';
@@ -36,7 +38,9 @@ export default function PerguntasDaAula() {
   const coluna = useColuna();
   const colunaDoBotao = useColuna(COLUNA - MARGEM * 2);
   const recado = useRecado((r) => r.recado);
+  const denunciados = useDenunciados((s) => s.itens);
   const [agora] = useState(Date.now);
+  const [menu, setMenu] = useState<PerguntaTocada | null>(null);
   useEffect(() => () => deixarRecado(null), []);
 
   const t = titulo(id);
@@ -47,6 +51,8 @@ export default function PerguntasDaAula() {
   const naOrdem = perguntasNaOrdem(d?.perguntas ?? []);
   const daPedida = pedida ? naOrdem.filter((p) => p.id === pedida) : [];
   const perguntas = [...daPedida, ...naOrdem.filter((p) => !daPedida.includes(p))];
+  // No lugar da que você denunciou fica um recado, que não conta como pergunta.
+  const quantas = perguntas.filter((p) => !denunciaDe(denunciados, 'pergunta', p.id)).length;
   const escreve = podePerguntar(pessoa);
   const nomeDaAula = !t || !aula ? '' : umVideoSo(t) ? t.nome : `${rotuloDaAula(t, aula)} · ${aula.nome}`;
 
@@ -67,9 +73,7 @@ export default function PerguntasDaAula() {
           {nomeDaAula}
         </Texto>
       ) : null}
-      {perguntas.length ? (
-        <Texto variante="legenda">{contagem(perguntas.length, 'pergunta', 'perguntas')} nesta aula</Texto>
-      ) : null}
+      {quantas ? <Texto variante="legenda">{contagem(quantas, 'pergunta', 'perguntas')} nesta aula</Texto> : null}
       {recado ? <Recado texto={recado} aoFechar={() => deixarRecado(null)} /> : null}
       {d?.suaAula ? (
         <View style={estilos.suaAula}>
@@ -122,6 +126,7 @@ export default function PerguntasDaAula() {
               suaAula={d.suaAula}
               marcada={item.id === pedida}
               aoPonto={verNoVideo}
+              aoMenu={setMenu}
             />
           )}
           ItemSeparatorComponent={() => <View style={{ height: esp.sm }} />}
@@ -179,6 +184,7 @@ export default function PerguntasDaAula() {
           )}
         </View>
       ) : null}
+      <MenuDaPergunta pergunta={menu} aoFechar={() => setMenu(null)} />
     </View>
   );
 }

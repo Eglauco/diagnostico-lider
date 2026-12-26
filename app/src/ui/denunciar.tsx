@@ -1,11 +1,18 @@
 import { useRef, useState, type ComponentRef } from 'react';
-import { ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TextInput, View, type LayoutRectangle } from 'react-native';
 
-import { type AlvoDaDenuncia, denunciar } from '@/api/comunidade';
-import { LIMITE_DA_NOTA_DA_DENUNCIA, type Motivo, MOTIVOS } from '@/dominio/comunidade';
+import { denunciar } from '@/api/comunidade';
+import {
+  type AlvoDaDenuncia,
+  LIMITE_DA_NOTA_DA_DENUNCIA,
+  type Motivo,
+  type MotivoDaDenuncia,
+  MOTIVOS,
+} from '@/dominio/comunidade';
 
 import { Botao, tocar, Toque } from './base';
 import { Folha } from './folha';
+import { PrecisaDeAjuda } from './precisa-de-ajuda';
 import { cor, esp, fonte, raio } from './tema';
 
 export interface AlvoParaDenunciar {
@@ -13,31 +20,23 @@ export interface AlvoParaDenunciar {
   id: string;
 }
 
+const O_ALVO = { post: 'O post', resposta: 'A resposta', pergunta: 'A pergunta' };
+
 /** O que acontece quando a denúncia for enviada (o mesmo texto do site). */
 function oQueAcontece(tipo: AlvoDaDenuncia, grave: boolean): string {
   if (tipo === 'perfil')
     return grave
       ? 'O perfil fica escondido de todos agora e alguém da plataforma revê em poucas horas.'
       : 'Alguém da plataforma revê este perfil em até 24 horas.';
-  const nome = tipo === 'post' ? 'O post' : 'A resposta';
   return grave
-    ? `${nome} some para todos agora e alguém da plataforma revê em poucas horas.`
-    : `${nome} some para você agora e alguém da plataforma revê em até 24 horas.`;
-}
-
-/** O recado que fica no lugar do que você denunciou (o mesmo texto do site). */
-export function recadoDaDenuncia(tipo: AlvoDaDenuncia, grave: boolean): string {
-  if (tipo === 'perfil')
-    return 'Você denunciou este perfil. Alguém da plataforma revê, e ninguém fica sabendo que foi você.';
-  const prazo = grave ? 'em poucas horas' : 'em até 24 horas';
-  return tipo === 'post'
-    ? `Você denunciou este post e ele não aparece mais para você. Alguém da plataforma revê ${prazo}.`
-    : `Você denunciou esta resposta e ela não aparece mais para você. Alguém da plataforma revê ${prazo}.`;
+    ? `${O_ALVO[tipo]} some para todos agora e alguém da plataforma revê em poucas horas.`
+    : `${O_ALVO[tipo]} some para você agora e alguém da plataforma revê em até 24 horas.`;
 }
 
 /**
- * A folha de denunciar um post, uma resposta ou um perfil: o motivo (os graves somem para todos na hora), uma nota
- * opcional e o envio, sempre à vista embaixo. Ninguém fica sabendo quem denunciou.
+ * A folha de denunciar um post, uma resposta, a pergunta de uma aula ou um perfil: o motivo (os graves somem para todos
+ * na hora), uma nota opcional e, sempre à vista embaixo, os telefones de ajuda e o envio. Ninguém fica sabendo quem
+ * denunciou.
  */
 export function FolhaDeDenuncia({
   alvo,
@@ -46,9 +45,12 @@ export function FolhaDeDenuncia({
 }: {
   alvo: AlvoParaDenunciar | null;
   aoFechar: () => void;
-  aoDenunciar?: (alvo: AlvoParaDenunciar, grave: boolean) => void;
+  /** O servidor recebeu (o recado no lugar do que foi denunciado já apareceu: useDenunciados). */
+  aoDenunciar?: (alvo: AlvoParaDenunciar, motivo: MotivoDaDenuncia) => void;
 }) {
   const rolagem = useRef<ComponentRef<typeof ScrollView>>(null);
+  /** Quanto a folha já rolou, a altura dela à vista e onde a lista dos motivos começa. */
+  const vista = useRef({ y: 0, altura: 0, lista: 0 });
   const escrevendo = useRef(false);
   const [motivo, setMotivo] = useState<Motivo | null>(null);
   const [nota, setNota] = useState('');
@@ -70,10 +72,9 @@ export function FolhaDeDenuncia({
     try {
       await denunciar(alvo.tipo, alvo.id, motivo.id, nota.trim() || null);
       tocar(true);
-      const grave = !!motivo.grave;
       setEnviando(false);
       fechar();
-      aoDenunciar?.(alvo, grave);
+      aoDenunciar?.(alvo, motivo.id);
     } catch (e) {
       setEnviando(false);
       setErro((e as Error).message || 'Não deu para enviar agora. Confira a internet e tente de novo.');
@@ -85,6 +86,13 @@ export function FolhaDeDenuncia({
     if (escrevendo.current) rolagem.current?.scrollToEnd({ animated: false });
   }
 
+  /** Escolhido perto do pé da folha, o motivo cresce para baixo: ela rola até mostrar o que acontece. */
+  function mostrarOMotivo({ y, height }: LayoutRectangle) {
+    const { y: rolou, altura, lista } = vista.current;
+    const fim = lista + y + height;
+    if (fim > rolou + altura) rolagem.current?.scrollTo({ y: fim - altura, animated: true });
+  }
+
   const motivos = MOTIVOS.filter((m) => !m.soPerfil || alvo?.tipo === 'perfil');
   return (
     <Folha aberta={!!alvo} titulo="Denunciar" aoFechar={fechar}>
@@ -93,15 +101,30 @@ export function FolhaDeDenuncia({
         style={estilos.rolagem}
         contentContainerStyle={estilos.conteudo}
         keyboardShouldPersistTaps="handled"
-        onLayout={mostrarOCampo}
+        scrollEventThrottle={16}
+        onScroll={(e) => (vista.current.y = e.nativeEvent.contentOffset.y)}
+        onLayout={(e) => {
+          vista.current.altura = e.nativeEvent.layout.height;
+          mostrarOCampo();
+        }}
         onContentSizeChange={mostrarOCampo}
       >
         <Text style={estilos.pergunta}>O que está errado? Ninguém fica sabendo que foi você.</Text>
-        <View accessibilityRole="radiogroup" style={estilos.lista}>
+        <View
+          accessibilityRole="radiogroup"
+          style={estilos.lista}
+          onLayout={(e) => (vista.current.lista = e.nativeEvent.layout.y)}
+        >
           {motivos.map((m) => {
             const escolhido = motivo?.id === m.id;
             return (
-              <View key={m.id} style={[estilos.grupo, escolhido && estilos.grupoEscolhido]}>
+              <View
+                key={m.id}
+                style={[estilos.grupo, escolhido && estilos.grupoEscolhido]}
+                onLayout={(e) => {
+                  if (escolhido) mostrarOMotivo(e.nativeEvent.layout);
+                }}
+              >
                 <Toque
                   accessibilityRole="radio"
                   accessibilityState={{ checked: escolhido }}
@@ -157,6 +180,7 @@ export function FolhaDeDenuncia({
         </View>
       </ScrollView>
       <View style={estilos.rodape}>
+        <PrecisaDeAjuda />
         {erro ? (
           <Text style={estilos.erro} role="alert">
             {erro}

@@ -39,7 +39,7 @@ import { cor, esp, fonte, MARGEM, raio } from '@/ui/tema';
 export default function Buscar() {
   const margens = useSafeAreaInsets();
   const espacoDaBarra = useEspacoDaBarra();
-  const { catalogo, titulos, disponiveis, top10, isError, error, refetch } = useCatalogo();
+  const { catalogo, titulos, top10, isError, error, refetch } = useCatalogo();
   const [termo, setTermo] = useState('');
   const [focado, setFocado] = useState(false);
   const adiado = useDeferredValue(termo.trim());
@@ -76,8 +76,8 @@ export default function Buscar() {
         : null,
     [adiado, titulos, catalogo],
   );
-  const sugeridos = useMemo(() => emAlta(disponiveis, 12), [disponiveis]);
-  const temas = useMemo(() => temasDe(disponiveis), [disponiveis]);
+  const sugeridos = useMemo(() => emAlta(titulos, 12), [titulos]);
+  const temas = useMemo(() => temasDe(titulos), [titulos]);
   const digitando = focado || !!termo;
 
   return (

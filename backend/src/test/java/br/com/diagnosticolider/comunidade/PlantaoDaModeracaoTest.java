@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -81,6 +82,21 @@ class PlantaoDaModeracaoTest {
 		assertThat(texto).contains("Alguém pode estar correndo risco de vida", RegrasDaComunidade.TITULO, "15 de dezembro, às 14h", "Abrir as denúncias")
 			.doesNotContain("Texto que ninguém");
 		assertThat(mensagem.getValue().para()).containsExactly("ana@exemplo.test", "bia@exemplo.test");
+	}
+
+	@Test
+	void oEmailDizOQueFoiEscondido() {
+		when(plantoes.findById(1)).thenReturn(Optional.of(new PlantaoDaComunidade("ana@exemplo.test", null)));
+
+		plantao.avisar(denuncia(90, Alvo.PERGUNTA, 31, 8, MotivoDaDenuncia.VIDA, 0), RegrasDaComunidade.TITULO);
+		plantao.avisar(denuncia(91, Alvo.PERFIL, 8, 8, MotivoDaDenuncia.VIDA, 0), RegrasDaComunidade.TITULO);
+
+		ArgumentCaptor<PlantaoDaModeracao.EmailUrgente> evento = ArgumentCaptor.forClass(PlantaoDaModeracao.EmailUrgente.class);
+		verify(eventos, times(2)).publishEvent(evento.capture());
+		EmailDoPlantao daPergunta = evento.getAllValues().getFirst().modelo();
+		assertThat(daPergunta.titulo()).isEqualTo("Denúncia grave numa pergunta de aula");
+		assertThat(daPergunta.explicacao()).contains("escondeu uma pergunta de uma aula", "a devolve à aula");
+		assertThat(evento.getAllValues().getLast().modelo().explicacao()).contains("escondeu um perfil", "o devolve à comunidade");
 	}
 
 	@Test

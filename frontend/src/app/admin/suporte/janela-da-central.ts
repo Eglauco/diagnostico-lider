@@ -146,7 +146,7 @@ let proxima = 0;
     >
       <header>
         <h2 [id]="id" tabindex="-1" autofocus>{{ titulo() }}</h2>
-        <button type="button" aria-label="Fechar" [disabled]="ocupada()" (click)="noX($event)">
+        <button type="button" aria-label="Fechar" [disabled]="ocupada()" (click)="desistir($event)">
           <app-icone nome="fechar" [tamanho]="20" />
         </button>
       </header>
@@ -205,8 +205,11 @@ export class JanelaDaCentral {
     this.focar('[aria-invalid="true"]');
   }
 
-  /** Pelo teclado (detail 0) não houve toque: a pessoa está no próprio botão. */
-  protected noX(e: MouseEvent): void {
+  /**
+   * O X e o "Cancelar" de quem usa a janela: perguntam antes de perder algo. Pelo teclado (detail 0) não houve toque: a pessoa está
+   * no próprio botão.
+   */
+  desistir(e: MouseEvent): void {
     this.querFechar(e.detail ? this.antesDoToque : (e.currentTarget as Element));
   }
 

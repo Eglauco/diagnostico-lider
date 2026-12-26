@@ -1,0 +1,177 @@
+<app-topo-da-pagina />
+
+<main
+  class="mx-auto w-full max-w-[1240px] px-5 pb-20 sm:px-8 lg:grid lg:grid-cols-[17rem_minmax(0,46rem)] lg:justify-between lg:gap-x-16 lg:pb-28"
+>
+  <div class="pt-10 lg:col-span-2 lg:pt-16">
+    <h1 class="display text-[clamp(40px,11.4vw,76px)] leading-[0.96] font-extrabold">Suporte</h1>
+    <p class="mt-5 max-w-[38rem] text-[18px] text-abeto-2 sm:text-[20px]">
+      Para quem precisa de ajuda com este site, com {{ portal.o }} ou com o aplicativo {{ marca }}.
+    </p>
+  </div>
+
+  <app-indice-da-pagina
+    class="hidden pt-12 lg:block"
+    endereco="/suporte"
+    [partes]="partes"
+    rotulo="Partes desta página"
+  />
+
+  <div class="min-w-0">
+    <section id="contato" class="parte mt-10! lg:mt-12!" aria-labelledby="t-contato">
+      <h2 id="t-contato" class="display">Fale com a gente</h2>
+      <p>
+        Escreva para o nosso e-mail. Serve também para quem não tem conta ou não consegue entrar.
+      </p>
+      <app-cartao-de-contato assunto="Suporte" />
+      <h3>Já está na sua conta?</h3>
+      <p class="mt-3!">Fale com o Suporte lá dentro, e a conversa fica guardada:</p>
+      <ul class="lista">
+        <li>
+          <strong>{{ portal.No }},</strong> no menu do seu perfil, no alto da tela.
+        </li>
+        <li><strong>No aplicativo,</strong> na aba Minha jornada.</li>
+      </ul>
+      <p class="mt-5!">
+        <a class="botao-primario w-full no-underline! sm:w-auto" [href]="suporteDoPortal"
+          >Abrir o Suporte no portal</a
+        >
+      </p>
+      <p>
+        O atendimento é de segunda a sexta, das 9h às 18h, no horário de Brasília, menos nos
+        feriados nacionais. Fora desse horário, deixe um recado.
+      </p>
+    </section>
+
+    <app-resumo-da-pagina
+      class="block lg:hidden"
+      titulo="O que você precisa fazer?"
+      endereco="/suporte"
+      [itens]="atalhos"
+    />
+
+    <section id="entrar" class="parte" aria-labelledby="t-entrar">
+      <h2 id="t-entrar" class="display">Como entrar?</h2>
+      <p>
+        A conta é a mesma no aplicativo e {{ portal.no }}: use o mesmo e-mail e a mesma senha.
+        <a [href]="entrar">Entrar no portal</a>.
+      </p>
+      <h3>Ainda não tem conta?</h3>
+      <ul class="lista">
+        <li>
+          <strong>No aplicativo,</strong> toque em “Criar a minha conta” e preencha o seu nome, o
+          e-mail e uma senha.
+        </li>
+        <li>
+          <strong>{{ portal.No }},</strong> comece pelo
+          <a [href]="diagnostico">diagnóstico de carreira</a>. No fim dele, você cria o acesso com o
+          mesmo e-mail.
+        </li>
+      </ul>
+      <p>
+        Nos dois, um código de 6 números chega no seu e-mail, para confirmar que ele é mesmo seu.
+      </p>
+    </section>
+
+    <section id="senha" class="parte" aria-labelledby="t-senha">
+      <h2 id="t-senha" class="display">Esqueci a senha</h2>
+      <ol class="lista">
+        <li>
+          Abra <a [href]="senha">Esqueci a senha</a>. No aplicativo, o caminho fica na tela de
+          entrar.
+        </li>
+        <li>Digite o e-mail da conta. Um código de 6 números chega nele e vale por 10 minutos.</li>
+        <li>Digite o código e escolha uma senha nova, com pelo menos 8 caracteres.</li>
+      </ol>
+      <p>
+        O código não chegou? Veja no spam e confira se o e-mail está certo. Se você não usa mais
+        aquele e-mail, <a routerLink="/suporte" fragment="contato">escreva para nós</a>.
+      </p>
+    </section>
+
+    <section id="excluir-conta" class="parte" aria-labelledby="t-excluir-conta">
+      <h2 id="t-excluir-conta" class="display">Como excluir a conta?</h2>
+      <p>
+        No aplicativo, em Meu perfil. Aqui no site, sem precisar do aplicativo, pelo botão abaixo.
+        Um código no seu e-mail confirma que é você, e a conta sai na hora.
+      </p>
+      <p class="mt-5!">
+        <a class="botao-primario w-full no-underline! sm:w-auto" [href]="excluirConta"
+          >Excluir a minha conta</a
+        >
+      </p>
+      <p>
+        O que sai junto, o que fica e por quanto tempo está na
+        <a routerLink="/privacidade" fragment="excluir-conta">Política de Privacidade</a>.
+      </p>
+    </section>
+
+    <section id="denunciar" class="parte" aria-labelledby="t-denunciar">
+      <h2 id="t-denunciar" class="display">Como denunciar?</h2>
+      <p>
+        Qualquer pessoa pode denunciar algo que descumpre a lei ou os
+        <a routerLink="/termos">Termos de uso</a>. Não contamos a quem foi denunciado quem
+        denunciou.
+      </p>
+      <h3>Com a sua conta</h3>
+      <p class="mt-3!">
+        No aplicativo e {{ portal.no }}, toque em ⋯ ao lado do post, da resposta, da pergunta, do
+        perfil ou da conversa e escolha “Denunciar”.
+      </p>
+      <h3>Sem ter conta</h3>
+      <p class="mt-3!">Escreva para nós e conte:</p>
+      <ul class="lista">
+        <li>onde está: o nome de quem publicou, a tela ou o endereço;</li>
+        <li>o que há de errado;</li>
+        <li>como falar com você, para mandarmos a decisão.</li>
+      </ul>
+      <app-cartao-de-contato assunto="Denúncia" />
+      <p>
+        A equipe revê cada denúncia em até 24 horas, e os casos graves, em poucas horas. Você recebe
+        a decisão, com o motivo.
+      </p>
+
+      <h3>Os casos que vêm primeiro</h3>
+      <ul class="mt-4 grid gap-4">
+        @for (u of urgentes; track u.assunto) {
+          <li class="rounded-[24px] border-2 border-abeto px-5 py-6 sm:px-8 sm:py-7">
+            <h4 class="display text-[26px] leading-tight font-bold">{{ u.titulo }}</h4>
+            <p class="mt-3 text-[18px]">{{ u.texto }}</p>
+            <p class="mt-3 text-[18px] font-semibold">{{ u.cuidado }}</p>
+            <a class="botao-primario mt-5 w-full sm:w-auto" [href]="u.href"
+              >Avisar por e-mail<span class="sr-only"> sobre {{ u.sobre }}</span></a
+            >
+            <p class="mt-3 text-[16px] text-abeto-2">
+              Se o botão não abrir o seu e-mail, escreva para
+              <strong class="text-abeto"><app-email-de-contato /></strong> com o assunto “{{
+                u.assunto
+              }}”.
+            </p>
+          </li>
+        }
+      </ul>
+    </section>
+
+    <section id="ajuda" class="parte" aria-labelledby="t-ajuda">
+      <h2 id="t-ajuda" class="display">Precisa de ajuda agora?</h2>
+      <p>Os três atendem de graça, 24 horas.</p>
+      <ul class="mt-4 grid gap-3">
+        @for (t of telefones; track t.numero) {
+          <li>
+            <a
+              class="flex min-h-16 items-center gap-5 rounded-[20px] bg-white px-5 py-3 underline-offset-4 hover:underline sm:px-7"
+              [href]="'tel:' + t.numero"
+            >
+              <strong class="display text-[34px] leading-none font-bold tabular-nums">{{
+                t.numero
+              }}</strong>
+              <span class="text-[18px]">{{ t.para }}</span>
+            </a>
+          </li>
+        }
+      </ul>
+    </section>
+  </div>
+</main>
+
+<app-rodape-do-inicio simples />

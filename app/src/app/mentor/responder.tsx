@@ -4,17 +4,29 @@ import { useEffect, useRef, useState, type ComponentRef, type ReactNode } from '
 import { ActivityIndicator, Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { corrigirResposta, deixarRecado, falhaDe, responderNaAula, useFilaDoMentor } from '@/api/perguntas';
+import { denunciaDe, useDenunciados } from '@/api/comunidade';
+import {
+  corrigirResposta,
+  deixarRecado,
+  falhaDe,
+  responderNaAula,
+  tirarDenunciada,
+  useFilaDoMentor,
+} from '@/api/perguntas';
 import { apagarRascunho, gravarRascunhos, guardarRascunho, lerRascunho } from '@/api/rascunhos';
 import { useSessao } from '@/api/sessao';
 import type { ItemDaFila, SituacaoDaFila } from '@/api/tipos';
+import { type MotivoDaDenuncia, recadoDaDenuncia } from '@/dominio/comunidade';
 import { contagem, numero } from '@/dominio/formatos';
 import { chaveDoItem, conteudoEAula, LIMITE_DA_RESPOSTA_DA_AULA } from '@/dominio/perguntas';
 import { Botao, BotaoDeIcone, Falha, Texto, tocar, Toque, Vazio } from '@/ui/base';
 import { voltar } from '@/ui/cabecalho';
+import { depoisDeFechar } from '@/ui/folha';
 import { Icone } from '@/ui/icones';
 import { useColuna } from '@/ui/medidas';
+import { MaisDaPergunta, MenuDaPergunta, type PerguntaTocada } from '@/ui/menu-da-pergunta';
 import { PerguntaDoLider } from '@/ui/perguntas';
+import { RecadoDeDenuncia } from '@/ui/post';
 import { RolagemDeCampos, type RefDaRolagem } from '@/ui/rolagem';
 import { cor, esp, fonte, MARGEM, raio } from '@/ui/tema';
 
@@ -83,7 +95,10 @@ function Formulario({ item, pergunta }: { item: ItemDaFila; pergunta?: string })
   const dono = pessoa?.email ?? '';
   const chave = chaveDoItem(item);
   const r = item.resposta;
-  const varias = !r && item.perguntas.length > 1;
+  // A que ele denunciou aqui vira um recado: não entra na conta nem na resposta.
+  const denunciados = useDenunciados((s) => s.itens);
+  const perguntas = item.perguntas.filter((p) => !denunciaDe(denunciados, 'pergunta', p.id));
+  const varias = !r && perguntas.length > 1;
 
   const [texto, setTexto] = useState(() => lerRascunho(dono, chave) || (r?.texto ?? ''));
   const [marcadas, setMarcadas] = useState<ReadonlySet<string>>(
@@ -93,11 +108,13 @@ function Formulario({ item, pergunta }: { item: ItemDaFila; pergunta?: string })
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [semMarca, setSemMarca] = useState(false);
+  const [menu, setMenu] = useState<PerguntaTocada | null>(null);
   const rolagem = useRef<RefDaRolagem>(null);
   const campo = useRef<ComponentRef<typeof TextInput>>(null);
   useEffect(() => gravarRascunhos, []);
 
-  const quantas = varias ? marcadas.size : 1;
+  const cobertas = varias ? perguntas.filter((p) => marcadas.has(p.id)) : perguntas;
+  const quantas = cobertas.length;
 
   function escreveu(novo: string) {
     setTexto(novo);
@@ -113,6 +130,14 @@ function Formulario({ item, pergunta }: { item: ItemDaFila; pergunta?: string })
       if (!novas.delete(id)) novas.add(id);
       return novas;
     });
+  }
+
+  /** Sem pergunta nenhuma, não há o que responder: volta para a lista, com o recado no alto. */
+  function denunciou(id: string, motivo: MotivoDaDenuncia) {
+    tirarDenunciada(consultas, r ? 'respondidas' : 'abertas', item.aula?.conteudo ?? null, id);
+    if (perguntas.some((p) => p.id !== id)) return;
+    deixarRecado(recadoDaDenuncia('pergunta', motivo));
+    depoisDeFechar(voltar);
   }
 
   async function publicar() {
@@ -136,13 +161,12 @@ function Formulario({ item, pergunta }: { item: ItemDaFila; pergunta?: string })
         await corrigirResposta(consultas, r.id, limpo);
         deixarRecado('Correção salva na aula.');
       } else {
-        const ids = varias ? item.perguntas.filter((p) => marcadas.has(p.id)) : item.perguntas;
         await responderNaAula(
           consultas,
-          ids.map((p) => p.id),
+          cobertas.map((p) => p.id),
           limpo,
         );
-        const outros = ids.length > 1 || ids.some((p) => p.euTambem);
+        const outros = cobertas.length > 1 || cobertas.some((p) => p.euTambem);
         deixarRecado(
           `Resposta publicada em ${conteudoEAula(item.aula)}. ${outros ? 'Quem perguntou e quem tem a mesma dúvida recebem o aviso.' : 'Quem perguntou recebe o aviso.'}`,
         );
@@ -178,7 +202,7 @@ function Formulario({ item, pergunta }: { item: ItemDaFila; pergunta?: string })
         <Texto variante="legenda">{conteudoEAula(item.aula)}</Texto>
         {varias ? (
           <Texto variante="corpoForte">
-            {numero(item.perguntas.length)} perguntas. Marque as que a mesma resposta cobre.
+            {numero(perguntas.length)} perguntas. Marque as que a mesma resposta cobre.
           </Texto>
         ) : null}
         {semMarca ? (
@@ -187,25 +211,34 @@ function Formulario({ item, pergunta }: { item: ItemDaFila; pergunta?: string })
           </Text>
         ) : null}
         {item.perguntas.map((p) =>
-          varias ? (
-            <Toque
-              key={p.id}
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: marcadas.has(p.id) }}
-              accessibilityLabel={p.texto}
-              onPress={() => alternar(p.id)}
-              style={[estilos.pergunta, estilos.comMarca, marcadas.has(p.id) && estilos.marcada]}
-            >
-              <View style={[estilos.caixa, marcadas.has(p.id) && estilos.caixaCheia]}>
-                {marcadas.has(p.id) ? <Icone nome="check" tamanho={16} cor={cor.sobreDestaque} negrito /> : null}
-              </View>
-              <View style={{ flex: 1 }}>
-                <PerguntaDoLider pergunta={p} agora={agora} respondida={false} />
-              </View>
-            </Toque>
+          !perguntas.includes(p) ? (
+            <RecadoDeDenuncia key={p.id} alvo="pergunta" id={p.id} style={{ borderRadius: raio.campo }} />
           ) : (
-            <View key={p.id} style={estilos.pergunta}>
-              <PerguntaDoLider pergunta={p} agora={agora} respondida={!!r} />
+            <View
+              key={p.id}
+              style={[estilos.pergunta, varias && estilos.comMarca, varias && marcadas.has(p.id) && estilos.marcada]}
+            >
+              {varias ? (
+                <Toque
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: marcadas.has(p.id) }}
+                  accessibilityLabel={p.texto}
+                  onPress={() => alternar(p.id)}
+                  style={estilos.escolha}
+                >
+                  <View style={[estilos.caixa, marcadas.has(p.id) && estilos.caixaCheia]}>
+                    {marcadas.has(p.id) ? <Icone nome="check" tamanho={16} cor={cor.sobreDestaque} negrito /> : null}
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <PerguntaDoLider pergunta={p} agora={agora} respondida={false} />
+                  </View>
+                </Toque>
+              ) : (
+                <View style={{ flex: 1 }}>
+                  <PerguntaDoLider pergunta={p} agora={agora} respondida={!!r} />
+                </View>
+              )}
+              <MaisDaPergunta aoTocar={() => setMenu({ id: p.id })} style={estilos.mais} />
             </View>
           ),
         )}
@@ -248,6 +281,7 @@ function Formulario({ item, pergunta }: { item: ItemDaFila; pergunta?: string })
               : 'A resposta fica na aula para todos, com o seu nome e a sua foto. Quem perguntou recebe o aviso.'}
         </Texto>
       </RolagemDeCampos>
+      <MenuDaPergunta pergunta={menu} aoFechar={() => setMenu(null)} aoDenunciar={denunciou} />
     </Moldura>
   );
 }
@@ -258,13 +292,18 @@ const estilos = StyleSheet.create({
   titulo: { flex: 1, fontFamily: fonte.titulo, fontSize: 18, color: cor.texto },
   conteudo: { gap: esp.md, padding: MARGEM },
   pergunta: {
+    flexDirection: 'row',
+    gap: esp.xs,
     padding: esp.md,
     borderRadius: raio.campo,
     borderWidth: 1.5,
     borderColor: 'transparent',
     backgroundColor: cor.camada,
   },
-  comMarca: { flexDirection: 'row', gap: esp.sm, borderColor: cor.linha },
+  comMarca: { borderColor: cor.linha },
+  escolha: { flex: 1, flexDirection: 'row', gap: esp.sm },
+  /** Na altura da primeira linha do texto. */
+  mais: { marginTop: -esp.sm },
   marcada: { borderColor: cor.destaque },
   caixa: {
     width: 24,

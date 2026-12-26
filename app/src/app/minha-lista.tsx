@@ -20,7 +20,7 @@ const ORDENS: { id: Ordem; nome: string; comparar?: (a: Titulo, b: Titulo) => nu
   { id: 'inclusao', nome: 'Data de inclusão na lista' },
   { id: 'nome', nome: 'A - Z', comparar: (a, b) => a.nome.localeCompare(b.nome, 'pt-BR') },
   { id: 'vistos', nome: 'Mais vistos', comparar: (a, b) => b.popularidade - a.popularidade },
-  { id: 'novos', nome: 'Data de estreia', comparar: maisNovos },
+  { id: 'novos', nome: 'Mais novos', comparar: maisNovos },
 ];
 
 /**

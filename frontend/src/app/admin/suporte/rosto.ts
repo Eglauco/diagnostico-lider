@@ -1,5 +1,6 @@
-import { Component, computed, input, linkedSignal } from '@angular/core';
+import { Component, computed, inject, input, linkedSignal } from '@angular/core';
 
+import { ContasDeTeste } from '../acesso/contas-de-teste';
 import { iniciais } from '../acesso/sessao';
 import type { SituacaoDeQuemAtende } from './dados-do-suporte';
 
@@ -63,9 +64,9 @@ import type { SituacaoDeQuemAtende } from './dados-do-suporte';
     }
   `,
   template: `
-    @if (foto() && !semFoto()) {
+    @if (!semFoto() && endereco(); as src) {
       <img
-        [src]="foto()"
+        [src]="src"
         alt=""
         [width]="lado()"
         [height]="lado()"
@@ -81,6 +82,8 @@ import type { SituacaoDeQuemAtende } from './dados-do-suporte';
   `,
 })
 export class Rosto {
+  private readonly contas = inject(ContasDeTeste);
+
   readonly nome = input.required<string>();
   readonly foto = input<string | null>(null);
   readonly lado = input(40);
@@ -90,5 +93,6 @@ export class Rosto {
 
   /** A foto não carregou (trocada ou apagada): ficam as iniciais. */
   protected readonly semFoto = linkedSignal({ source: this.foto, computation: () => false });
+  protected readonly endereco = computed(() => this.contas.endereco(this.foto() ?? ''));
   protected readonly sigla = computed(() => iniciais(this.nome()));
 }

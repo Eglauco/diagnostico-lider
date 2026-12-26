@@ -177,12 +177,14 @@ class EmailsDoSuporte {
 		}
 		Duration maior = Duration.ZERO;
 		int quantos = 0;
+		int deTeste = 0;
 		for (Atendimento a : ninguem ? r.fila() : r.aoVivo()) {
 			Duration espera = r.horario().espera(a.esperaNaFilaDesde(), r.agora());
-			if (a.teste || espera.compareTo(!ninguem ? TOCANDO : a.recado ? RECADO_ESPERANDO : ESPERANDO) < 0) {
+			if (daPropriaEquipe(a) || espera.compareTo(!ninguem ? TOCANDO : a.recado ? RECADO_ESPERANDO : ESPERANDO) < 0) {
 				continue;
 			}
 			quantos++;
+			deTeste += a.teste ? 1 : 0;
 			maior = espera.compareTo(maior) > 0 ? espera : maior;
 		}
 		if (quantos == 0) {
@@ -192,7 +194,8 @@ class EmailsDoSuporte {
 		if (emails.isEmpty() || !banco.avisarAEquipe(r.agora(), r.agora().minus(ENTRE_AVISOS_A_EQUIPE))) {
 			return;
 		}
-		String titulo = quantos == 1 ? "Há 1 pessoa esperando no Suporte" : "Há " + Numeros.milhar(quantos) + " pessoas esperando no Suporte";
+		String titulo = (deTeste == quantos ? "Teste. " : "")
+				+ (quantos == 1 ? "Há 1 pessoa esperando no Suporte" : "Há " + Numeros.milhar(quantos) + " pessoas esperando no Suporte");
 		boolean saiu = enviar(emails, new Modelo(titulo, (ninguem ? "Ninguém da equipe está disponível agora." : "A fila está tocando, e ninguém assumiu ainda.")
 				+ " Quem espera há mais tempo está na fila há " + ContaDaEspera.tempo(maior.toSeconds()) + ".", null, "Atender agora", urlPublica + "/administrador/suporte",
 				"Você recebe este e-mail porque atende o Suporte. Ele sai no máximo a cada 30 minutos."), List.of(), null);
@@ -202,6 +205,11 @@ class EmailsDoSuporte {
 	}
 
 	// ------------------------------------------------------------------ apoio
+
+	/** A equipe experimentando o Suporte não chama a equipe. Uma conta de teste chama: o revisor de uma loja espera a resposta. */
+	private boolean daPropriaEquipe(Atendimento a) {
+		return a.teste && (a.contaId == null || banco.daEquipe(a.contaId));
+	}
 
 	/** Uma falha não derruba a rodada: a conversa continua lá, e o celular já foi avisado. */
 	private boolean enviar(List<String> para, Modelo modelo, List<EmailSender.Anexo> anexos, String chave) {

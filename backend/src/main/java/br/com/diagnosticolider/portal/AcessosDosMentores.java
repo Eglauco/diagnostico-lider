@@ -131,7 +131,7 @@ class AcessosDosMentores implements AcessoNoCadastro {
 				  from comunidade_pergunta p
 				  join conteudo c on c.slug = p.conteudo
 				  join conteudo_do_mentor cm on cm.conteudo_id = c.id
-				 where p.resposta_id is null and p.apagada_em is null and p.destino = 'MENTOR'
+				 where p.resposta_id is null and p.apagada_em is null and p.oculta_em is null and p.destino = 'MENTOR' and p.comunidade <> 'teste'
 				 group by cm.mentor_id
 				""").query((RowCallbackHandler) rs -> mapa.put(rs.getLong("mentor_id"), rs.getInt("quantas")));
 		return mapa;

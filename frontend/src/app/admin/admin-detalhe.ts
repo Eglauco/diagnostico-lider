@@ -10,6 +10,7 @@ import { estiloFaixa } from '../compartilhado/faixas';
 import { dataCompleta, duracao, linkWhatsapp, quando, whatsappLegivel } from '../compartilhado/formatos';
 import { DIAGNOSTICO } from '../compartilhado/nomes';
 import { telaDeComputador } from '../compartilhado/util';
+import { ContasDeTeste } from './acesso/contas-de-teste';
 import { API_ADMIN, Detalhe } from './admin-modelos';
 import { SeloStatus } from './selos';
 
@@ -24,6 +25,7 @@ export class AdminDetalhe {
   private readonly location = inject(Location);
   private readonly router = inject(Router);
   private readonly http = inject(HttpClient);
+  private readonly contas = inject(ContasDeTeste);
   private readonly computador = telaDeComputador();
   /** No computador, a curva é desenhada mais larga: na coluna de quase 800 px ela não cresce até 450 px de altura. */
   protected readonly larguraDaCurva = computed(() => (this.computador() ? 640 : 360));
@@ -92,7 +94,7 @@ export class AdminDetalhe {
     this.baixando.set(true);
     this.erro.set(null);
     try {
-      await baixarArquivo(`${API_ADMIN}/diagnosticos/${d.id}/relatorio.pdf`, 'diagnostico.pdf');
+      await baixarArquivo(this.contas.endereco(`${API_ADMIN}/diagnosticos/${d.id}/relatorio.pdf`), 'diagnostico.pdf');
     } catch {
       this.erro.set('Não foi possível gerar o PDF agora. Tente de novo.');
     } finally {

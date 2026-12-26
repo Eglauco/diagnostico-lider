@@ -163,7 +163,7 @@ export class HistoricoDoSuporte {
     }
     if (f.fim) uso.push({ texto: nome(FINS, f.fim), tirar: { fim: null } });
     if (f.avaliacao) uso.push({ texto: nome(AVALIACOES, f.avaliacao), tirar: { avaliacao: null } });
-    if (f.testes) uso.push({ texto: 'Com os testes da equipe', tirar: { testes: null } });
+    if (f.testes) uso.push({ texto: 'Com os de teste', tirar: { testes: null } });
     return uso.filter((u): u is { texto: string; tirar: Mudanca } => !!u.texto);
   });
   protected readonly filtrando = computed(
@@ -259,7 +259,7 @@ export class HistoricoDoSuporte {
     return [
       a.nome,
       a.recado && 'recado',
-      a.teste && 'teste da equipe',
+      a.teste && 'teste',
       a.resolveu === 'nao' && 'o líder diz que não resolveu',
       `protocolo ${a.protocolo}`,
       a.assunto ?? 'sem assunto',

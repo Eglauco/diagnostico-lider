@@ -7,6 +7,7 @@ import type { Categoria } from '@/dominio/catalogo';
 
 import { Toque } from './base';
 import { Escolha, type Opcao } from './escolha';
+import { POSICOES } from './folha';
 import { useMedidas } from './medidas';
 import { cor, esp, fonte } from './tema';
 
@@ -69,7 +70,14 @@ export function EscolherCategoria({
 
   const topo = (ancora?.y ?? 0) + (ancora?.altura ?? 0) + esp.xs;
   return (
-    <Modal visible={!!ancora} transparent animationType="fade" onRequestClose={aoFechar} statusBarTranslucent>
+    <Modal
+      visible={!!ancora}
+      transparent
+      animationType="fade"
+      onRequestClose={aoFechar}
+      statusBarTranslucent
+      supportedOrientations={POSICOES}
+    >
       <Pressable style={StyleSheet.absoluteFill} onPress={aoFechar} accessibilityLabel="Fechar as categorias" />
       <View
         style={[

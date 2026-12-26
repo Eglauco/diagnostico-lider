@@ -14,6 +14,7 @@ import java.util.regex.Pattern;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import br.com.diagnosticolider.compartilhado.LinksDeApostas;
 import br.com.diagnosticolider.compartilhado.PalavrasOfensivas;
 import br.com.diagnosticolider.comunidade.ComunidadeDtos.Mural;
 import br.com.diagnosticolider.comunidade.ComunidadeDtos.NovaResposta;
@@ -157,7 +158,7 @@ class MuralDaComunidade {
 	/** Apaga uma conversa sua (some para todos). Mesmo que você tenha mudado de comunidade depois. */
 	@Transactional
 	public void apagar(PortalService.Pessoa pessoa, String id) {
-		Contexto c = entrada.paraEscrever(pessoa);
+		Contexto c = entrada.paraDenunciar(pessoa);
 		PostDaComunidade p = existente(id);
 		if (!c.contaId().equals(p.getAutorId())) {
 			exigirNaComunidade(c, p);
@@ -197,7 +198,7 @@ class MuralDaComunidade {
 	/** Apaga uma resposta sua (some para todos, com as respostas a ela). */
 	@Transactional
 	public void apagarResposta(PortalService.Pessoa pessoa, String id) {
-		Contexto c = entrada.paraEscrever(pessoa);
+		Contexto c = entrada.paraDenunciar(pessoa);
 		RespostaDaComunidade r = respostas.findById(numero(id, ErrosDaComunidade.RESPOSTA_NAO_ENCONTRADA))
 			.filter(x -> x.getApagadoEm() == null)
 			.orElseThrow(() -> ErrosDaComunidade.naoEncontrado(ErrosDaComunidade.RESPOSTA_NAO_ENCONTRADA));
@@ -369,7 +370,10 @@ class MuralDaComunidade {
 		}
 	}
 
-	/** O texto de um post, de uma resposta ou de uma pergunta: sem espaços nas pontas, com as quebras de linha de sempre e sem ofensa pesada. */
+	/**
+	 * O texto de um post, de uma resposta ou de uma pergunta: sem espaços nas pontas, com as quebras de linha de sempre, sem ofensa pesada e
+	 * sem link de casa de apostas.
+	 */
 	static String texto(String bruto, int maximo, String vazio, String longo) {
 		String t = bruto == null ? "" : bruto.replace("\r\n", "\n").replace('\r', '\n').strip();
 		if (t.isEmpty()) {
@@ -380,6 +384,9 @@ class MuralDaComunidade {
 		}
 		if (PalavrasOfensivas.pesada(t)) {
 			throw ErrosDaComunidade.invalido(ErrosDaComunidade.SEM_OFENSA, "texto");
+		}
+		if (LinksDeApostas.tem(t)) {
+			throw ErrosDaComunidade.invalido(ErrosDaComunidade.SEM_APOSTAS, "texto");
 		}
 		return t;
 	}

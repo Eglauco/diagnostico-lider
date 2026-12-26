@@ -1,0 +1,250 @@
+{
+  "contas": [
+    {
+      "papel": "PRINCIPAL",
+      "titulo": "Líder com tudo preenchido",
+      "nome": "Alex Moreira",
+      "email": "revisor@liderancaadulta.com.br",
+      "perfil": {
+        "linha": "Coordenação de operações · rede de lojas",
+        "sobre": "Coordeno a operação de seis lojas e uma equipe de 14 pessoas. Estou aprendendo a delegar sem pegar a tarefa de volta.",
+        "temas": ["Delegação", "Feedback"],
+        "momento": "lideres",
+        "trajetoria": [
+          { "cargo": "Coordenação de operações", "inicio": 2024, "fim": null, "detalhe": "Rede de lojas" },
+          { "cargo": "Supervisão de loja", "inicio": 2020, "fim": 2024, "detalhe": null }
+        ]
+      },
+      "estudo": { "concluidos": 2, "recentes": 1, "andamento": [0.6, 0.2], "hora": "07:20", "ultimaHa": 3, "lista": 3, "errou": true,
+        "horario": { "dias": [0, 2, 4], "hora": "07:30", "minutos": 25 } }
+    },
+    { "papel": "NOVA", "titulo": "Líder que acabou de chegar", "nome": "Dani Rezende", "email": "revisor.novo@liderancaadulta.com.br" },
+    {
+      "papel": "MENTOR",
+      "titulo": "Mentor que responde perguntas",
+      "nome": "Cris Amaral",
+      "email": "revisor.mentor@liderancaadulta.com.br",
+      "perfil": {
+        "linha": "Mentoria de demonstração",
+        "sobre": "Respondo as perguntas das aulas nesta conta de demonstração.",
+        "temas": ["Delegação", "Conversas difíceis"],
+        "momento": null,
+        "trajetoria": []
+      }
+    }
+  ],
+  "especialidadeDoMentor": "Mentor(a) de demonstração",
+  "colegas": [
+    {
+      "chave": "bianca", "nome": "Bianca Torres", "email": "bianca.torres@demonstracao.example",
+      "perfil": {
+        "linha": "Gerente de loja · moda",
+        "sobre": "Gerente de uma loja com 11 pessoas. Gosto de reunião curta e de meta que cabe numa frase.",
+        "temas": ["Reuniões curtas", "Feedback"], "momento": "lideres",
+        "trajetoria": [{ "cargo": "Gerente de loja", "inicio": 2023, "fim": null, "detalhe": "Loja de moda" }, { "cargo": "Vendedora", "inicio": 2017, "fim": 2023, "detalhe": null }]
+      },
+      "estudo": { "concluidos": 3, "recentes": 2, "andamento": [0.4], "hora": "06:50", "ultimaHa": 9 }
+    },
+    {
+      "chave": "murilo", "nome": "Murilo Vidal", "email": "murilo.vidal@demonstracao.example",
+      "perfil": {
+        "linha": "Coordenador de manutenção · indústria de alimentos",
+        "sobre": "Cuido de três turnos de manutenção. Aprendi que elogio também precisa de hora marcada.",
+        "temas": ["Turnos", "Reconhecimento"], "momento": "lideres",
+        "trajetoria": [{ "cargo": "Coordenador de manutenção", "inicio": 2021, "fim": null, "detalhe": "Indústria de alimentos" }]
+      },
+      "estudo": { "concluidos": 2, "recentes": 2, "andamento": [0.3], "hora": "12:15", "ultimaHa": 28 }
+    },
+    {
+      "chave": "samira", "nome": "Samira Haddad", "email": "samira.haddad@demonstracao.example",
+      "perfil": {
+        "linha": "Gerente de atendimento · clínica",
+        "sobre": "Lidero a recepção e o atendimento de uma clínica. Estou treinando conversas difíceis, uma por semana.",
+        "temas": ["Conversas difíceis", "Feedback"], "momento": "gerencia",
+        "trajetoria": [{ "cargo": "Gerente de atendimento", "inicio": 2022, "fim": null, "detalhe": "Clínica" }, { "cargo": "Supervisora de recepção", "inicio": 2018, "fim": 2022, "detalhe": null }]
+      },
+      "estudo": { "concluidos": 2, "recentes": 1, "andamento": [0.5], "hora": "20:40", "ultimaHa": 15 }
+    },
+    {
+      "chave": "heitor", "nome": "Heitor Campos", "email": "heitor.campos@demonstracao.example",
+      "perfil": {
+        "linha": "Líder técnico · software",
+        "sobre": "Virei líder de quem era meu colega de equipe. Continuo escrevendo código, só que menos.",
+        "temas": ["Delegação", "Primeira liderança"], "momento": "primeira",
+        "trajetoria": [{ "cargo": "Líder técnico", "inicio": 2025, "fim": null, "detalhe": "Empresa de software" }]
+      },
+      "estudo": { "concluidos": 1, "recentes": 1, "andamento": [0.4, 0.2], "hora": "21:30", "ultimaHa": 20 }
+    },
+    {
+      "chave": "denise", "nome": "Denise Arantes", "email": "denise.arantes@demonstracao.example",
+      "perfil": {
+        "linha": "Supervisora de enfermagem · hospital",
+        "sobre": "Supervisiono 22 pessoas em turnos de 12 horas. Passagem de turno boa é a que ouve antes de cobrar.",
+        "temas": ["Turnos", "Conversas difíceis"], "momento": "lideres",
+        "trajetoria": [{ "cargo": "Supervisora de enfermagem", "inicio": 2019, "fim": null, "detalhe": "Hospital" }]
+      },
+      "estudo": { "concluidos": 1, "recentes": 0, "andamento": [0.7], "hora": "05:40", "ultimaHa": 33 }
+    },
+    {
+      "chave": "caetano", "nome": "Caetano Reis", "email": "caetano.reis@demonstracao.example",
+      "perfil": {
+        "linha": "Supervisor de logística · transportadora",
+        "sobre": "Cuido da expedição de madrugada. Quero que a equipe decida mais sem me ligar.",
+        "temas": ["Turnos", "Decisões"], "momento": "transicao",
+        "trajetoria": [{ "cargo": "Supervisor de logística", "inicio": 2022, "fim": null, "detalhe": "Transportadora" }]
+      },
+      "estudo": { "concluidos": 0, "recentes": 0, "andamento": [0.8], "hora": "14:10", "ultimaHa": 44 }
+    },
+    {
+      "chave": "yara", "nome": "Yara Monteiro", "email": "yara.monteiro@demonstracao.example",
+      "perfil": {
+        "linha": "Coordenadora pedagógica · escola",
+        "sobre": "Coordeno 18 professores. Estou começando as conversas de um para um.",
+        "temas": ["Conversas de um para um", "Reconhecimento"], "momento": "primeira",
+        "trajetoria": [{ "cargo": "Coordenadora pedagógica", "inicio": 2025, "fim": null, "detalhe": "Escola" }]
+      },
+      "estudo": { "concluidos": 0, "recentes": 0, "andamento": [0.3], "hora": "19:05", "ultimaHa": 26 }
+    }
+  ],
+  "conversas": [
+    {
+      "de": "murilo", "ha": 14, "hora": "12:32", "ajudou": ["bianca", "denise", "PRINCIPAL"],
+      "texto": "Perdi uma pessoa boa para outra empresa. Na conversa de saída, ela contou que nunca soube se estava indo bem. Desde então, eu falo no mesmo dia.",
+      "respostas": [
+        { "de": "denise", "depois": 71, "texto": "Dói ouvir isso, e é um presente também." },
+        { "de": "bianca", "depois": 190, "texto": "Eu anoto o nome de quem elogiei na semana. Quando a lista repete, sei quem eu esqueci.", "ajudou": ["murilo", "yara"] }
+      ]
+    },
+    {
+      "de": "yara", "ha": 12, "hora": "19:25", "ajudou": ["heitor"],
+      "texto": "Quem aqui faz conversa de um para um toda semana? Quero começar e não sei o que perguntar além de \"tudo bem?\".",
+      "respostas": [
+        { "de": "bianca", "depois": 38, "texto": "Pergunto três coisas: o que andou bem, o que está travado e em que eu posso ajudar.", "ajudou": ["yara", "samira", "PRINCIPAL"] },
+        { "de": "MENTOR", "depois": 820, "texto": "Comece a cada quinze dias, com meia hora, e deixe a pessoa trazer o primeiro assunto. A conversa é dela.", "ajudou": ["yara", "bianca"] },
+        { "de": "yara", "depois": 910, "pai": 1, "texto": "Meia hora, a cada quinze dias, assunto dela. Marquei a primeira para quinta." }
+      ]
+    },
+    {
+      "de": "denise", "ha": 10, "hora": "06:10", "ajudou": ["samira", "heitor", "murilo", "PRINCIPAL"],
+      "texto": "Três coisas que eu parei de fazer, e a equipe melhorou: responder mensagem fora do turno, corrigir alguém na frente dos outros e marcar reunião sem pauta.",
+      "respostas": [
+        { "de": "samira", "depois": 125, "texto": "Parar de corrigir na frente dos outros foi a minha maior lição do ano." },
+        { "de": "heitor", "depois": 204, "texto": "Sem pauta, eu cancelo. No começo estranharam, e hoje me agradecem." }
+      ]
+    },
+    {
+      "de": "heitor", "ha": 8, "hora": "21:48", "ajudou": ["yara", "PRINCIPAL"],
+      "texto": "Virei líder de quem era meu colega. O mais estranho foi o almoço. Como foi com você?",
+      "respostas": [
+        { "de": "yara", "depois": 55, "texto": "Continuei indo ao almoço e parei de falar de trabalho nele. Levou uns dois meses para ficar natural.", "ajudou": ["heitor"] },
+        { "de": "PRINCIPAL", "depois": 640, "texto": "Tentei fingir que nada mudou, e não deu certo. Falar da mudança com a equipe ajudou mais.", "ajudou": ["heitor", "bianca"] }
+      ]
+    },
+    {
+      "de": "caetano", "ha": 6, "hora": "14:20", "ajudou": ["murilo"],
+      "texto": "Minha equipe trabalha em três turnos, e eu só encontro todo mundo uma vez por mês. Como você mantém a equipe junta quando quase ninguém se vê?",
+      "respostas": [
+        { "de": "denise", "depois": 44, "texto": "Na passagem de turno, dois minutos para falar de gente, e não só de tarefa: quem precisa de ajuda hoje?", "ajudou": ["caetano", "murilo"] },
+        { "de": "murilo", "depois": 96, "texto": "Eu troco de turno uma vez por semana. Cansa, mas a equipe da noite parou de achar que ninguém liga para ela.", "ajudou": ["caetano"] },
+        { "de": "bianca", "depois": 300, "texto": "Um quadro com a foto do que deu certo em cada turno. Parece bobo, e todo mundo olha." }
+      ]
+    },
+    {
+      "de": "samira", "ha": 1, "hora": "18:55", "conteudo": 1, "ajudou": ["yara", "bianca", "caetano", "PRINCIPAL"],
+      "texto": "Dei um feedback difícil ontem. Preparei três frases: o que aconteceu, o efeito disso e o que eu espero daqui para a frente. Saiu curto e respeitoso, e a pessoa agradeceu.",
+      "respostas": [
+        { "de": "yara", "depois": 31, "texto": "Três frases. Vou copiar para a minha agenda." },
+        { "de": "caetano", "depois": 660, "texto": "E se a pessoa discordar do que aconteceu?" },
+        { "de": "samira", "depois": 702, "pai": 1, "texto": "Aconteceu isso. Perguntei como ela viu e ouvi até o fim. Eu não sabia de metade da história.", "ajudou": ["caetano", "PRINCIPAL"] }
+      ]
+    },
+    {
+      "de": "PRINCIPAL", "ha": 3, "hora": "07:52", "conteudo": 0, "ajudou": ["heitor", "bianca", "denise"],
+      "texto": "Passei uma tarefa para a equipe e, dois dias depois, peguei de volta sem perceber. Mais alguém faz isso? Como você se segura?",
+      "respostas": [
+        { "de": "heitor", "depois": 48, "texto": "Faço, e a equipe percebe antes de mim. Combinei uma frase com eles: \"essa é nossa\". Quando alguém fala, eu devolvo.", "ajudou": ["PRINCIPAL", "bianca"] },
+        { "de": "denise", "depois": 130, "texto": "Eu combino o dia em que vou olhar. Antes desse dia, só entro se me chamarem.", "ajudou": ["PRINCIPAL"] },
+        { "de": "PRINCIPAL", "depois": 165, "pai": 1, "texto": "Combinar o dia parece simples e resolve metade do meu problema. Vou fazer isso hoje." },
+        { "de": "samira", "depois": 760, "texto": "O que me ajudou foi dizer o que eu esperava no fim, e não como fazer." }
+      ]
+    },
+    {
+      "de": "MENTOR", "ha": 2, "hora": "09:05", "ajudou": ["murilo", "caetano", "PRINCIPAL", "yara"],
+      "texto": "Um exercício para esta semana: escolha uma decisão pequena que você sempre toma e passe para alguém da equipe, com o prazo e o limite combinados. Depois, pergunte como foi decidir. O que você vai passar?",
+      "respostas": [
+        { "de": "murilo", "depois": 200, "texto": "A escala do fim de semana. Dá um frio na barriga." },
+        { "de": "PRINCIPAL", "depois": 1190, "texto": "O relatório de sexta. Vou combinar só o horário e o que não pode faltar.", "ajudou": ["MENTOR"] },
+        { "de": "caetano", "depois": 1260, "texto": "A ordem das entregas da manhã. Já avisei a equipe." }
+      ]
+    },
+    {
+      "de": "bianca", "ha": 5, "hora": "08:42", "ajudou": ["samira", "murilo", "PRINCIPAL"], "seguem": ["PRINCIPAL"],
+      "texto": "Comecei a terminar a reunião de segunda com uma pergunta só: o que pode atrapalhar a nossa semana? Na primeira vez, silêncio. Na segunda, três pessoas falaram antes de mim. Que pergunta abre a conversa na sua equipe?",
+      "respostas": [
+        { "de": "murilo", "depois": 25, "texto": "Aqui funciona \"o que você faria diferente da semana passada?\". Anoto tudo no quadro e não respondo nada na hora.", "ajudou": ["bianca"] },
+        { "de": "PRINCIPAL", "depois": 60, "texto": "Vou testar amanhã. O difícil para mim é aguentar o silêncio sem responder por eles." },
+        { "de": "bianca", "depois": 74, "pai": 1, "texto": "Conta até dez. Funciona mesmo.", "ajudou": ["PRINCIPAL"] },
+        { "de": "MENTOR", "depois": 300, "texto": "O silêncio costuma durar poucos segundos e parece bem mais para quem lidera. Se ninguém falar, peça para cada pessoa escrever antes de falar. Quem é mais quieto agradece.", "ajudou": ["bianca", "PRINCIPAL"] }
+      ]
+    }
+  ],
+  "perguntas": [
+    {
+      "de": "PRINCIPAL", "ha": 9, "hora": "07:40", "conteudo": 1, "aula": 1, "nome": "NINGUEM", "euTambem": ["yara"],
+      "texto": "Com que frequência vale repetir este exercício com a equipe?",
+      "resposta": { "de": "EQUIPE", "depois": 1500, "texto": "Não há uma regra. Uma vez por mês costuma dar tempo de ver o que mudou. Anote a data e compare com a vez anterior." }
+    },
+    {
+      "de": "bianca", "ha": 7, "hora": "07:05", "conteudo": 0, "aula": 1, "nome": "TODOS", "euTambem": ["murilo", "samira"],
+      "texto": "Como saber se a equipe entendeu a meta sem parecer que estou testando as pessoas?",
+      "resposta": { "de": "MENTOR", "depois": 1380, "resolveu": ["bianca", "samira"], "texto": "Peça para alguém explicar a meta, com as próprias palavras, para quem chegou por último. Se cada pessoa explicar de um jeito, o problema está em como a meta foi contada, e a conversa é sobre isso." }
+    },
+    {
+      "de": "PRINCIPAL", "ha": 4, "hora": "07:35", "conteudo": 0, "aula": 2, "nome": "TODOS", "euTambem": ["heitor", "denise"],
+      "texto": "Se a pessoa erra de novo numa tarefa que eu passei para ela, pego de volta ou explico outra vez?",
+      "resposta": { "de": "MENTOR", "depois": 1220, "resolveu": ["heitor"], "texto": "De início, nenhum dos dois. Pergunte o que ela entendeu do combinado e ouça até o fim. Quase sempre faltou clareza sobre o resultado esperado. Refaça o combinado numa frase, marque quando vocês olham juntos e deixe a tarefa com ela." }
+    },
+    {
+      "de": "yara", "ha": 2, "hora": "19:20", "conteudo": 1, "aula": 1, "nome": "TODOS", "euTambem": ["heitor"],
+      "texto": "Este roteiro funciona com quem tem mais experiência do que eu?"
+    },
+    {
+      "de": "heitor", "ha": 1, "hora": "21:35", "conteudo": 0, "aula": 2, "nome": "MENTOR", "euTambem": ["yara", "PRINCIPAL"],
+      "texto": "E quando a pessoa pede a tarefa, mas ainda não está pronta para ela? Digo que não ou divido em partes?"
+    },
+    {
+      "de": "caetano", "ha": 0, "hora": "05:15", "conteudo": 0, "aula": 3, "nome": "NINGUEM", "euTambem": [],
+      "texto": "Como faço isso com uma equipe que trabalha de madrugada e quase não me vê?"
+    }
+  ],
+  "mensagens": [
+    {
+      "com": "bianca", "iniciou": "eu", "doMural": true, "naoLidas": 1,
+      "falas": [
+        { "de": "eu", "ha": 4, "hora": "12:10", "texto": "Oi, Bianca! Vi no mural que você termina a reunião de segunda com uma pergunta. Quanto tempo ela leva?" },
+        { "de": "ela", "ha": 4, "hora": "12:31", "texto": "Oi, Alex! Vinte minutos. Se passar disso, a loja abre sem mim." },
+        { "de": "ela", "ha": 4, "hora": "12:32", "texto": "O segredo é não responder nada na hora. Só anotar.", "reacao": "👏" },
+        { "de": "eu", "ha": 4, "hora": "12:45", "conteudo": 0, "aula": 2, "texto": "Esta aula me fez pensar nisso. Acho que respondo rápido demais." },
+        { "de": "ela", "ha": 3, "hora": "07:12", "texto": "Assisti no ônibus. Vou ver de novo com calma.", "reacao": "❤️" },
+        { "de": "eu", "ha": 3, "hora": "07:30", "combinado": "MONDAY", "texto": "Terminar a reunião de segunda com uma pergunta e só anotar" },
+        { "de": "ela", "ha": 0, "hora": "07:48", "texto": "E aí, já escolheu a pergunta? Me conta depois como foi." }
+      ]
+    },
+    {
+      "com": "denise", "iniciou": "ela",
+      "falas": [
+        { "de": "ela", "ha": 9, "hora": "06:20", "texto": "Oi, Alex! Você comentou que coordena seis lojas. Como você acompanha todo mundo sem virar fiscal?" },
+        { "de": "eu", "ha": 9, "hora": "12:05", "texto": "Oi, Denise! Escolhi três números por loja e uma conversa por semana com cada gerente." },
+        { "de": "ela", "ha": 9, "hora": "12:18", "texto": "Três números eu consigo. Hoje olho doze e não faço nada com nove.", "reacao": "😄" },
+        { "de": "eu", "ha": 8, "hora": "07:41", "texto": "Eu era igual. Cortar foi mais difícil do que acompanhar." },
+        { "de": "ela", "ha": 8, "hora": "18:02", "texto": "Cortei para quatro hoje. Obrigada pela conversa!", "reacao": "👏" }
+      ]
+    },
+    {
+      "com": "caetano", "iniciou": "ela", "pedido": true,
+      "falas": [
+        { "de": "ela", "ha": 1, "hora": "15:22", "texto": "Oi, Alex! Também cuido de equipe que quase não se encontra. Topa trocar uma ideia sobre passagem de turno?" }
+      ]
+    }
+  ]
+}

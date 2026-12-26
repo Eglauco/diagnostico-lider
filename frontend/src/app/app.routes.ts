@@ -15,6 +15,17 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./privacidade/privacidade-pagina').then((m) => m.PrivacidadePagina),
   },
+  // Os Termos de uso, aceitos no cadastro, e o suporte de quem não tem conta ou não consegue entrar: também abertos, para as lojas.
+  {
+    path: 'termos',
+    title: 'Termos de uso · Liderança Adulta',
+    loadComponent: () => import('./termos/termos-pagina').then((m) => m.TermosPagina),
+  },
+  {
+    path: 'suporte',
+    title: 'Suporte · Liderança Adulta',
+    loadComponent: () => import('./suporte/pagina-de-suporte').then((m) => m.PaginaDeSuporte),
+  },
   // Link geral do diagnóstico (vários clientes, sem empresa). Até 24/12/2026 ele ficava em "/".
   {
     path: 'diagnostico',

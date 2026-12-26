@@ -35,6 +35,7 @@ import {
   type ItemDaLista,
 } from '@/dominio/mensagens';
 import { Botao, BotaoDeIcone, Chip, Falha, tocar, Toque, Vazio } from '@/ui/base';
+import { AvisoDeDemonstracao } from '@/ui/demonstracao';
 import { Icone } from '@/ui/icones';
 import { useEspacoDaBarra } from '@/ui/medidas';
 import { avisarNoApp } from '@/ui/recado-do-app';
@@ -371,6 +372,7 @@ function Alto({
   const chip = (nome: string, f: FiltroDaLista) => (quantas(f) ? `${nome} · ${numero(quantas(f))}` : nome);
   return (
     <View>
+      <AvisoDeDemonstracao style={estilos.demonstracao} />
       {suporteChama ? null : <AtalhoDoSuporte />}
       {comFiltros ? (
         <ScrollView
@@ -567,6 +569,7 @@ const estilos = StyleSheet.create({
   barra: { flexDirection: 'row', alignItems: 'center', minHeight: 56, paddingHorizontal: esp.xxs },
   titulo: { flex: 1, fontFamily: fonte.titulo, fontSize: 24, lineHeight: 30, letterSpacing: -0.3, color: cor.texto },
   busca: { marginHorizontal: 12, marginBottom: 12 },
+  demonstracao: { marginHorizontal: 12, marginBottom: 8 },
   chips: { gap: 8, paddingHorizontal: 12, paddingBottom: 12 },
   nasArquivadas: { flexDirection: 'row', alignItems: 'center', gap: 4, minHeight: 48, paddingHorizontal: esp.xxs },
   tituloDasArquivadas: { fontFamily: fonte.titulo, fontSize: 18, lineHeight: 24, color: cor.texto },

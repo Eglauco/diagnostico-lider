@@ -24,6 +24,18 @@ export const comCatalogo: CanActivateFn = async () => {
   return true;
 };
 
+/**
+ * As páginas de fora do layout (a aula e a avaliação) também esperam o aceite dos Termos: quem ainda não aceitou vai para o portal,
+ * que mostra a tela do aceite, e depois dela segue para onde ia.
+ */
+export const exigeTermos: CanActivateFn = async (_rota, estado) => {
+  const conta = inject(ContaPortal);
+  const router = inject(Router);
+  await conta.carregar();
+  if (!conta.faltaAceitar()) return true;
+  conta.depoisDoAceite = estado.url;
+  return router.parseUrl('/portal-lider');
+};
 
 /** Quem já está conectado não vê Entrar nem Criar acesso: vai direto para o portal. */
 export const semConta: CanActivateFn = async (rota) => {

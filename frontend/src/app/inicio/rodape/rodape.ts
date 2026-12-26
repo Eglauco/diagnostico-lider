@@ -40,6 +40,7 @@ import { Rolagem } from '../motor/rolagem';
           }
         }
       </nav>
+      <!-- O símbolo da acessibilidade, à vista em todas as páginas do site (Lei 13.146/2015, artigo 63). -->
       <p class="acesso">
         <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
           <circle cx="12" cy="12" r="11" fill="none" stroke="currentColor" stroke-width="1.6" />
@@ -54,7 +55,7 @@ import { Rolagem } from '../motor/rolagem';
           />
         </svg>
         <span>
-          Acessibilidade: encontrou uma barreira nesta página? Escreva para
+          <strong>Site acessível.</strong> Encontrou uma barreira nesta página? Escreva para
           <a [href]="'mailto:' + email"><app-email-de-contato /></a>.
         </span>
       </p>
@@ -82,7 +83,7 @@ import { Rolagem } from '../motor/rolagem';
   `,
 })
 export class RodapeDoInicio {
-  /** Sem o letreiro e o urso: nas páginas de texto, como a de privacidade. */
+  /** Sem o letreiro e o urso: nas páginas de texto (a política, os Termos e o suporte). */
   readonly simples = input(false, { transform: booleanAttribute });
 
   private readonly letreiro = viewChild<ElementRef<HTMLElement>>('letreiro');
@@ -97,6 +98,8 @@ export class RodapeDoInicio {
     { nome: 'Entrar no portal', para: SISTEMA + '/portal-lider', aqui: false },
     { nome: 'Fazer o diagnóstico', para: SISTEMA + '/diagnostico', aqui: false },
     { nome: 'Conferir certificado', para: SISTEMA + '/certificado', aqui: false },
+    { nome: 'Suporte', para: '/suporte', aqui: true },
+    { nome: 'Termos de uso', para: '/termos', aqui: true },
     { nome: 'Privacidade e cookies', para: '/privacidade', aqui: true },
     { nome: 'Excluir a minha conta', para: SISTEMA + '/excluir-conta', aqui: false },
   ];

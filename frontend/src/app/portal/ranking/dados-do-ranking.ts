@@ -145,6 +145,7 @@ export const NAO_VALE = [
   'Rever uma aula que você já concluiu',
   'Refazer uma avaliação já aprovada',
   'A nota da avaliação (só a aprovação conta)',
+  'Escrever e responder na comunidade',
 ];
 
 /** Quanto vale uma conquista deste tipo. */

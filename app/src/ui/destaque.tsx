@@ -3,8 +3,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
-import { convidarParaOPush } from '@/api/push';
-import { disponivel, type Titulo } from '@/dominio/catalogo';
+import type { Titulo } from '@/dominio/catalogo';
 import { useEstado } from '@/dominio/estado';
 import { fonteDaImagem, focoDa } from '@/dominio/imagens';
 
@@ -35,10 +34,7 @@ export function Destaque({ titulo: t, frase }: { titulo: Titulo; frase: string }
   const capa = fonteDaImagem(t.foto, largura, proporcao);
   const naLista = useEstado((e) => e.dados.lista.includes(t.id));
   const alternarLista = useEstado((e) => e.alternarLista);
-  const comLembrete = useEstado((e) => e.dados.lembretes.includes(t.id));
-  const alternarLembrete = useEstado((e) => e.alternarLembrete);
   const abrir = () => router.push({ pathname: '/conteudo/[id]', params: { id: t.id } });
-  const pronto = disponivel(t);
   const larguraDoBotao = deitado ? 233 : 291;
 
   return (
@@ -104,25 +100,12 @@ export function Destaque({ titulo: t, frase }: { titulo: Titulo; frase: string }
           {t.temas.slice(0, 3).join('  •  ')}
         </Texto>
         <View style={[estilos.botoes, tablet && estilos.botoesLargos, tablet && deitado && estilos.botoesDeitados]}>
-          {pronto ? (
-            <Botao
-              rotulo="Assistir"
-              icone="play"
-              aoTocar={() => router.push({ pathname: '/assistir/[id]', params: { id: t.id } })}
-              style={tablet ? { width: larguraDoBotao } : estilos.botao}
-            />
-          ) : (
-            <Botao
-              rotulo={comLembrete ? 'Vou ser avisado' : 'Me avise'}
-              icone={comLembrete ? 'check' : 'sino'}
-              aoTocar={() => {
-                tocar();
-                alternarLembrete(t.id);
-                if (!comLembrete) convidarParaOPush('lembrete');
-              }}
-              style={tablet ? { width: larguraDoBotao } : estilos.botao}
-            />
-          )}
+          <Botao
+            rotulo="Assistir"
+            icone="play"
+            aoTocar={() => router.push({ pathname: '/assistir/[id]', params: { id: t.id } })}
+            style={tablet ? { width: larguraDoBotao } : estilos.botao}
+          />
           <Botao
             rotulo="Minha lista"
             tipo="secundario"

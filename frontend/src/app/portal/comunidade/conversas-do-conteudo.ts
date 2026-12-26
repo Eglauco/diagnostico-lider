@@ -145,9 +145,7 @@ const NA_PAGINA = 3;
     @if (estado.semAcesso()) {
       <div class="comecar">
         <small>Comunidade</small>
-        <p>
-          Os líderes que fizeram o diagnóstico conversam sobre este conteúdo na comunidade deles.
-        </p>
+        <p>Os líderes conversam sobre este conteúdo na comunidade deles.</p>
       </div>
     } @else if (!estado.pronta()) {
       @if (estado.erro(); as e) {

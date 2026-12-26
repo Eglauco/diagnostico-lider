@@ -16,7 +16,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 /**
- * O autor de uma publicação removida pediu para rever a decisão (uma vez por denúncia, até 24 horas depois dela). A
+ * O autor de uma publicação removida pediu para rever a decisão (uma vez por denúncia, até 30 dias depois dela). A
  * equipe decide em até 24 horas: RESTAURADO (a publicação volta) ou MANTIDO.
  */
 @Entity

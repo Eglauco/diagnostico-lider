@@ -21,6 +21,7 @@ import org.thymeleaf.context.Context;
 import br.com.diagnosticolider.compartilhado.Datas;
 import br.com.diagnosticolider.compartilhado.Numeros;
 import br.com.diagnosticolider.comunidade.PerguntasDtos.AulaDaFila;
+import br.com.diagnosticolider.comunidade.QuemResponde.ComMentor;
 import br.com.diagnosticolider.config.AppProperties;
 import br.com.diagnosticolider.conteudos.CatalogoService;
 import br.com.diagnosticolider.notificacao.Correio;
@@ -34,7 +35,7 @@ import br.com.diagnosticolider.portal.MentoresDoPortal.ComAcesso;
  * Os e-mails de quem responde: o mentor e quem da equipe pediu para receber (V56). "Na hora" manda a primeira pergunta
  * assim que ela chega e junta as seguintes, no máximo um e-mail a cada 3 horas; "uma vez por dia" junta tudo às 8h. O sino
  * e o push não passam por aqui. Também faz o lembrete das perguntas paradas há 3 dias, uma vez por pergunta. Nunca vai o
- * nome de quem perguntou no e-mail.
+ * nome de quem perguntou no e-mail. As perguntas das contas de teste não chegam a um mentor de verdade.
  */
 @Component
 class EmailsDasPerguntas {
@@ -111,7 +112,7 @@ class EmailsDasPerguntas {
 		Instant agora = clock.instant();
 		List<ComAcesso> doMentor = mentores.comAcesso()
 			.stream()
-			.filter(m -> m.contaId() != null && chegouAHora(m.avisoPorEmail(), m.emailEm(), agora))
+			.filter(m -> m.contaId() != null && !m.teste() && chegouAHora(m.avisoPorEmail(), m.emailEm(), agora))
 			.toList();
 		List<PerguntasPorEmailDaEquipe.Destinatario> daEquipe = equipe.destinatarios()
 			.stream()
@@ -129,13 +130,14 @@ class EmailsDasPerguntas {
 		if (novas.isEmpty()) {
 			return;
 		}
-		Set<String> comMentor = quemResponde.conteudosComMentor();
+		ComMentor comMentor = quemResponde.comMentor();
 		Map<String, CatalogoService.ConteudoNoMapa> mapa = catalogo.mapa();
 		for (ComAcesso m : doMentor) {
 			Set<String> conteudos = quemResponde.conteudosDe(m.mentorId());
 			List<PerguntaDaAula> dele = novas.stream()
 				.filter(p -> p.getChegouEm().isAfter(m.emailAte()) && p.getDestino() == DestinoDaPergunta.MENTOR
-						&& p.getConteudo() != null && conteudos.contains(p.getConteudo()) && !p.getContaId().equals(m.contaId()))
+						&& p.getConteudo() != null && conteudos.contains(p.getConteudo()) && !p.getContaId().equals(m.contaId())
+						&& chegaA(m, p))
 				.toList();
 			if (!dele.isEmpty() && mentores.reservarEmail(m, ate, agora)) {
 				enviar(m.email(), doMentor(dele, mapa, false), "perguntas-mentor-" + m.acessoId() + "-" + ate.getEpochSecond());
@@ -165,7 +167,7 @@ class EmailsDasPerguntas {
 		Map<String, CatalogoService.ConteudoNoMapa> mapa = catalogo.mapa();
 		for (ComAcesso m : mentores.comAcesso()) {
 			Set<String> conteudos = m.contaId() == null ? Set.of() : quemResponde.conteudosDe(m.mentorId());
-			List<PerguntaDaAula> dele = paradas.stream().filter(p -> conteudos.contains(p.getConteudo())).toList();
+			List<PerguntaDaAula> dele = paradas.stream().filter(p -> conteudos.contains(p.getConteudo()) && chegaA(m, p)).toList();
 			if (dele.isEmpty()) {
 				continue;
 			}
@@ -174,6 +176,11 @@ class EmailsDasPerguntas {
 				enviar(m.email(), doMentor(dele, mapa, true), "perguntas-lembrete-" + m.acessoId() + "-" + LocalDate.ofInstant(agora, Datas.FUSO));
 			}
 		}
+	}
+
+	/** A pergunta de uma conta de teste é só do mentor de demonstração, e a de um líder, só dos mentores de verdade. */
+	private static boolean chegaA(ComAcesso m, PerguntaDaAula p) {
+		return m.teste() == RegrasDaComunidade.deTeste(p.getComunidade());
 	}
 
 	// ------------------------------------------------------------------ o texto
@@ -194,9 +201,12 @@ class EmailsDasPerguntas {
 	private PerguntasNoEmail daEquipe(List<PerguntaDaAula> lista, Map<String, CatalogoService.ConteudoNoMapa> mapa) {
 		int n = lista.size();
 		String tela = urlPublica + "/administrador/comunidade";
+		boolean soDeTeste = lista.stream().allMatch(p -> RegrasDaComunidade.deTeste(p.getComunidade()));
 		return new PerguntasNoEmail(
-				n == 1 ? "Uma pergunta nova espera a equipe" : Numeros.milhar(n) + " perguntas novas esperam a equipe",
-				"A resposta sai assinada pela equipe da plataforma.", linhas(lista, mapa), Math.max(0, n - NO_EMAIL), tela,
+				(soDeTeste ? "Teste. " : "")
+						+ (n == 1 ? "Uma pergunta nova espera a equipe" : Numeros.milhar(n) + " perguntas novas esperam a equipe"),
+				soDeTeste ? "De uma conta de teste, como a dos revisores das lojas. A resposta sai assinada pela equipe da plataforma."
+						: "A resposta sai assinada pela equipe da plataforma.", linhas(lista, mapa), Math.max(0, n - NO_EMAIL), tela,
 				"Você recebe este e-mail porque pediu para saber das perguntas à equipe.", tela);
 	}
 

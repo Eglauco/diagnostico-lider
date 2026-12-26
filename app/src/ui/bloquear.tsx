@@ -17,7 +17,7 @@ export interface AlvoParaBloquear {
 /**
  * Confirma o bloqueio de um líder (Apple 1.2 e Google pedem nos apps com conteúdo de outras pessoas). Depois do
  * bloqueio, nenhum dos dois manda mensagem nem vê mais as conversas, as respostas e o perfil do outro; quem foi bloqueado
- * não fica sabendo.
+ * não fica sabendo, e a equipe da comunidade fica. Não depende de ter aceitado as regras da comunidade.
  */
 export function DialogoDeBloqueio({
   alvo,
@@ -57,7 +57,7 @@ export function DialogoDeBloqueio({
     <Dialogo
       aberto={!!alvo}
       titulo={`Bloquear ${nome}?`}
-      texto={`Vocês deixam de se falar e de ver as conversas, as respostas e o perfil um do outro, e os avisos de um não chegam ao outro. ${nome} não fica sabendo. Você pode desbloquear quando quiser, em Pessoas bloqueadas.`}
+      texto={`Vocês deixam de se falar e de ver as conversas, as respostas e o perfil um do outro, e os avisos de um não chegam ao outro. A equipe da comunidade fica sabendo do bloqueio; a pessoa, não. Você pode desbloquear quando quiser, em Pessoas bloqueadas.`}
       sim="Bloquear"
       nao="Cancelar"
       perigo

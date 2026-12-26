@@ -1,7 +1,6 @@
 package br.com.diagnosticolider.comunidade;
 
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -27,26 +26,22 @@ import br.com.diagnosticolider.comunidade.ModeracaoDtos.DenunciaNoPainel;
 import br.com.diagnosticolider.comunidade.ModeracaoDtos.Denunciar;
 import br.com.diagnosticolider.comunidade.ModeracaoDtos.Moderacao;
 import br.com.diagnosticolider.comunidade.ModeracaoDtos.Plantao;
-import br.com.diagnosticolider.conteudos.CatalogoService;
+import br.com.diagnosticolider.comunidade.PublicacoesDaComunidade.Denunciado;
+import br.com.diagnosticolider.portal.ContasSuspensas;
 import br.com.diagnosticolider.portal.PortalService;
 
 /**
- * As denúncias e a moderação da comunidade. No portal: denunciar um post, uma resposta ou um perfil (some na hora para
- * quem denunciou; nos motivos graves, para todos, e o plantão recebe um e-mail), a página da decisão sobre uma
- * publicação sua e o pedido de revisão (até 24 horas depois da remoção). No painel: as denúncias (manter ou remover),
- * as contestações (restaurar ou manter) e o plantão.
+ * As denúncias e a moderação da comunidade. No portal: denunciar um post, uma resposta, um perfil ou uma pergunta de uma
+ * aula (some na hora para quem denunciou; nos motivos graves, para todos, e o plantão recebe um e-mail), a página da decisão
+ * sobre uma publicação sua e o pedido de revisão (até 30 dias depois da remoção). No painel: as denúncias (manter ou
+ * remover), as contestações (restaurar ou manter) e o plantão. Quem publicou e quem denunciou recebem a decisão no sino, com
+ * o motivo, como a lei pede (Decreto 8.771/2016, art. 16-E).
  * <p>
  * As denúncias de mensagens entram na mesma fila ({@link FilaDeDenuncias}): remover pausa as mensagens da pessoa por um tempo, e
  * quem faz isso é a {@link ModeracaoDasMensagens}.
  */
 @Service
 class ModeracaoDaComunidade {
-
-	/** Escondido na hora por uma denúncia grave, até a decisão. */
-	static final String SISTEMA = "SISTEMA";
-
-	/** Removido pela equipe. */
-	static final String MODERACAO = "MODERACAO";
 
 	private static final String NAO_ENTENDEMOS = "Não entendemos o que você quer denunciar. Atualize a página e tente de novo.";
 
@@ -62,13 +57,11 @@ class ModeracaoDaComunidade {
 
 	private final PlantaoDaComunidadeRepository plantoes;
 
-	private final PostDaComunidadeRepository posts;
+	private final PublicacoesDaComunidade publicacoes;
 
-	private final RespostaDaComunidadeRepository respostas;
+	private final FilaDasPerguntas perguntas;
 
-	private final MembroDaComunidadeRepository membros;
-
-	private final CatalogoService catalogo;
+	private final ContasSuspensas suspensas;
 
 	private final AvisosDaComunidade avisos;
 
@@ -84,19 +77,18 @@ class ModeracaoDaComunidade {
 
 	ModeracaoDaComunidade(EntradaNaComunidade entrada, ConsultasDaComunidade consultas, ConsultasDaModeracao moderacao,
 			DenunciaDaComunidadeRepository denuncias, ContestacaoDaComunidadeRepository contestacoes, PlantaoDaComunidadeRepository plantoes,
-			PostDaComunidadeRepository posts, RespostaDaComunidadeRepository respostas, MembroDaComunidadeRepository membros,
-			CatalogoService catalogo, AvisosDaComunidade avisos, PlantaoDaModeracao plantao, NomesDasComunidades comunidades,
-			QuemDaEquipe equipe, UsuarioRepository usuarios, ModeracaoDasMensagens mensagens) {
+			PublicacoesDaComunidade publicacoes, FilaDasPerguntas perguntas, ContasSuspensas suspensas, AvisosDaComunidade avisos,
+			PlantaoDaModeracao plantao, NomesDasComunidades comunidades, QuemDaEquipe equipe, UsuarioRepository usuarios,
+			ModeracaoDasMensagens mensagens) {
 		this.entrada = entrada;
 		this.consultas = consultas;
 		this.moderacao = moderacao;
 		this.denuncias = denuncias;
 		this.contestacoes = contestacoes;
 		this.plantoes = plantoes;
-		this.posts = posts;
-		this.respostas = respostas;
-		this.membros = membros;
-		this.catalogo = catalogo;
+		this.publicacoes = publicacoes;
+		this.perguntas = perguntas;
+		this.suspensas = suspensas;
 		this.avisos = avisos;
 		this.plantao = plantao;
 		this.comunidades = comunidades;
@@ -105,35 +97,27 @@ class ModeracaoDaComunidade {
 		this.mensagens = mensagens;
 	}
 
-	/** O que foi denunciado, achado e conferido: quem escreveu, o trecho e se todos ainda o veem. */
-	private record Denunciado(Alvo alvo, Long id, Long autor, String comunidade, String trecho, boolean visivelParaTodos) {
-	}
-
 	// ------------------------------------------------------------------ no portal
 
 	/**
-	 * Denuncia um post, uma resposta ou um perfil desta comunidade (o que é seu, não). Some na hora para quem
+	 * Denuncia um post, uma resposta, um perfil ou uma pergunta de uma aula (o que é seu, não). Some na hora para quem
 	 * denunciou; várias pessoas no mesmo alvo somam numa denúncia só, com o motivo e o prazo do mais grave. Nos motivos
-	 * graves, o alvo some para todos e o plantão recebe um e-mail. A mesma pessoa de novo no mesmo alvo não conta.
+	 * graves, o alvo some para todos, quem publicou fica sabendo da revisão (sem saber que alguém denunciou) e o plantão
+	 * recebe um e-mail. A mesma pessoa de novo no mesmo alvo não conta.
 	 */
 	@Transactional
 	public void denunciar(PortalService.Pessoa pessoa, Denunciar pedido) {
 		Contexto c = entrada.paraDenunciar(pessoa);
 		MotivoDaDenuncia motivo = MotivoDaDenuncia.doId(pedido.motivo())
 			.orElseThrow(() -> ErrosDaComunidade.invalido("Escolha o que está errado.", "motivo"));
+		// As mensagens não chegam aqui: são denunciadas dentro da conversa, com as que a pessoa marcou.
 		Alvo alvo = alvo(pedido.alvo());
 		if (motivo.soPerfil() && alvo != Alvo.PERFIL) {
 			throw ErrosDaComunidade.invalido("Este motivo é só para perfis. Escolha outro.", "motivo");
 		}
 		String nota = opcional(pedido.nota(), RegrasDaComunidade.NOTA_DA_DENUNCIA, "O que você quer contar pode ter até 500 caracteres.",
 				"nota");
-		Denunciado d = switch (alvo) {
-			case POST -> post(c, pedido.id());
-			case RESPOSTA -> resposta(c, pedido.id());
-			case PERFIL -> perfil(c, pedido.id());
-			// As mensagens são denunciadas dentro da conversa, com as que a pessoa marcou.
-			case MENSAGENS -> throw ErrosDaComunidade.pedidoInvalido(NAO_ENTENDEMOS);
-		};
+		Denunciado d = publicacoes.achar(c, pessoa.mentor(), alvo, pedido.id());
 		if (d.autor().equals(c.contaId())) {
 			throw ErrosDaComunidade.proibido("Você não pode denunciar o que você mesmo escreveu.");
 		}
@@ -142,7 +126,7 @@ class ModeracaoDaComunidade {
 			return;
 		}
 		if (!d.visivelParaTodos()) {
-			throw ErrosDaComunidade.naoEncontrado(naoEncontrado(alvo));
+			throw ErrosDaComunidade.naoEncontrado(PublicacoesDaComunidade.naoEncontrado(alvo));
 		}
 		Instant agora = entrada.agora();
 		if (!moderacao.ocultarPara(c.contaId(), alvo.name(), d.id(), agora)) {
@@ -154,15 +138,19 @@ class ModeracaoDaComunidade {
 			return;
 		}
 		denuncia.somar(motivo, moderacao.pessoas(id), agora);
+		if (alvo == Alvo.PERGUNTA) {
+			perguntas.semOMentorQueDenunciou(pessoa, d.id());
+		}
 		if (denuncia.motivo().ocultaNaHora()) {
-			ocultar(alvo, d.id(), SISTEMA, agora);
+			publicacoes.ocultar(alvo, d.id(), PublicacoesDaComunidade.SISTEMA, agora);
+			avisos.emRevisao(denuncia);
 			plantao.avisar(denuncia, comunidades.titulo(d.comunidade()));
 		}
 	}
 
 	/**
 	 * A página da remoção de uma publicação sua: o motivo, a decisão e o pedido de revisão. Só depois que a equipe
-	 * removeu (ou com um pedido de revisão): uma denúncia aberta ou mantida nunca chega ao autor, que não fica sabendo
+	 * removeu (ou com um pedido de revisão): uma denúncia aberta ou mantida não aparece para o autor, que não fica sabendo
 	 * que alguém denunciou. Para qualquer outra pessoa (a equipe inclusive), 404.
 	 */
 	@Transactional(readOnly = true)
@@ -177,7 +165,7 @@ class ModeracaoDaComunidade {
 				d.getSituacao().name(), d.aberta() ? null : d.getSituacao().name().toLowerCase(Locale.ROOT), d.getDecididaEm(),
 				d.getContestavelAte(), removida && ct == null && d.getLiberadaEm() == null && d.contestavel(entrada.agora()),
 				ct == null ? null : new ContestacaoDoAutor(ct.getArgumento(), ct.getCriadaEm(), ct.getSituacao().name(), ct.getDecididaEm()),
-				d.pausadaAte(), d.getLiberadaEm(), outraPausa(d));
+				d.pausadaAte(), d.getLiberadaEm(), outraPausa(d), removida ? d.getExplicacao() : null);
 	}
 
 	/** Até quando outra decisão deixa as mensagens da pessoa pausadas depois desta (nulo: nenhuma). */
@@ -190,7 +178,7 @@ class ModeracaoDaComunidade {
 		return vale != null && (!d.pausada(agora) || vale.isAfter(d.pausadaAte())) ? vale : null;
 	}
 
-	/** Pede para rever a remoção de uma publicação sua (uma vez, até 24 horas depois da decisão). */
+	/** Pede para rever a remoção de uma publicação sua (uma vez, até 30 dias depois da decisão). */
 	@Transactional
 	public void contestar(PortalService.Pessoa pessoa, Contestar pedido) {
 		// Travada: dois pedidos ao mesmo tempo viram um só.
@@ -204,7 +192,7 @@ class ModeracaoDaComunidade {
 		}
 		Instant agora = entrada.agora();
 		if (!d.contestavel(agora)) {
-			throw ErrosDaComunidade.conflito("O prazo para pedir a revisão acabou: eram 24 horas depois da decisão.");
+			throw ErrosDaComunidade.conflito("O prazo para pedir a revisão acabou: eram 30 dias depois da decisão.");
 		}
 		String argumento = obrigatorio(pedido.argumento(), RegrasDaComunidade.ARGUMENTO_DA_CONTESTACAO,
 				"Conte por que a decisão deveria mudar.", "A explicação pode ter até 1.000 caracteres.", "argumento");
@@ -236,20 +224,22 @@ class ModeracaoDaComunidade {
 		Map<Long, ContestacaoDaComunidade> contestadas = contestacoes.findByDenunciaIdIn(ids)
 			.stream()
 			.collect(Collectors.toMap(ContestacaoDaComunidade::getDenunciaId, Function.identity()));
-		Map<Long, String> onde = onde(lista);
+		Map<Long, String> onde = publicacoes.onde(lista);
 		return lista.stream()
 			.map(d -> new DenunciaNoPainel(String.valueOf(d.getId()), d.motivo().id(), d.motivo().nome(), titulos.get(d.getComunidade()),
 					autores.get(d.getAutorId()), tipo(d.getAlvo()), onde.get(d.getId()), d.getTrecho(), notas.getOrDefault(d.getId(), List.of()),
 					d.getPessoas(), d.getCriadaEm(), d.getPrazoEm(),
 					d.getAlvo() == Alvo.MENSAGENS ? contidas.contains(d.getAlvoId()) : d.motivo().ocultaNaHora(),
 					situacao(d, contestadas.get(d.getId())), d.getDecididaEm(), d.getDecididaPor(), d.getNotaDaDecisao(),
-					marcadas.getOrDefault(d.getId(), 0), d.getPausa(), d.getLiberadaEm(), d.getLiberadaPor()))
+					d.getExplicacao(), marcadas.getOrDefault(d.getId(), 0), d.getPausa(), d.getLiberadaEm(), d.getLiberadaPor(),
+					RegrasDaComunidade.deTeste(d.getComunidade())))
 			.toList();
 	}
 
 	/**
 	 * Decide uma denúncia aberta. manter: o alvo volta, se estava escondido na hora. remover: o alvo sai do ar para
-	 * todos e o autor recebe o aviso, com o motivo e o pedido de revisão (até 24 horas). nota: só para a equipe.
+	 * todos e o autor recebe o aviso, com o motivo e o pedido de revisão (até 30 dias). Quem denunciou também recebe a
+	 * decisão. nota: só para a equipe; explicacao: vai para quem publicou (ao remover) ou para quem denunciou (ao manter).
 	 * <p>
 	 * Nas mensagens, remover apaga as que foram denunciadas e pausa as da pessoa pelo prazo escolhido.
 	 */
@@ -262,6 +252,8 @@ class ModeracaoDaComunidade {
 		}
 		String decisao = pedido.decisao() == null ? "" : pedido.decisao().strip();
 		String nota = opcional(pedido.nota(), RegrasDaComunidade.NOTA_DA_DECISAO, "A nota pode ter até 500 caracteres.", "nota");
+		String explicacao = opcional(pedido.explicacao(), RegrasDaComunidade.EXPLICACAO_DA_DECISAO,
+				"A explicação pode ter até 300 caracteres.", "explicacao");
 		boolean dasMensagens = d.getAlvo() == Alvo.MENSAGENS;
 		QuemDaEquipe.Autor autor = equipe.agora();
 		Instant agora = entrada.agora();
@@ -271,8 +263,8 @@ class ModeracaoDaComunidade {
 				if (dasMensagens) {
 					mensagens.manter(d.getAlvoId());
 				}
-				else {
-					mostrar(d.getAlvo(), d.getAlvoId(), true);
+				else if (publicacoes.mostrar(d.getAlvo(), d.getAlvoId(), true, suspensa(d), agora)) {
+					avisos.publicacaoVoltou(d);
 				}
 			}
 			case "remover" -> {
@@ -286,12 +278,21 @@ class ModeracaoDaComunidade {
 					mensagens.remover(d.getId(), d.getAlvoId(), outra != null && outra.isAfter(ate) ? outra : ate);
 				}
 				else {
-					ocultar(d.getAlvo(), d.getAlvoId(), MODERACAO, agora);
+					publicacoes.ocultar(d.getAlvo(), d.getAlvoId(), PublicacoesDaComunidade.MODERACAO, agora);
 				}
-				avisos.publicacaoRemovida(d);
 			}
 			default -> throw ErrosDaComunidade.pedidoInvalido("Escolha manter ou remover.");
 		}
+		d.explicar(explicacao);
+		if (d.getSituacao() == Situacao.REMOVIDO) {
+			avisos.publicacaoRemovida(d);
+		}
+		avisos.decisaoParaQuemDenunciou(d, moderacao.quemDenunciou(d.getId()));
+	}
+
+	/** Quem publicou está com a conta suspensa: o que ela publicou não volta antes dela. */
+	private boolean suspensa(DenunciaDaComunidade d) {
+		return d.getAutorId() != null && !suspensas.suspensas(List.of(d.getAutorId())).isEmpty();
 	}
 
 	/** Quantas denúncias esperam decisão. */
@@ -325,11 +326,15 @@ class ModeracaoDaComunidade {
 			DenunciaDaComunidade d = porId.get(ct.getDenunciaId());
 			return new ContestacaoNoPainel(String.valueOf(ct.getId()), String.valueOf(d.getId()), titulos.get(d.getComunidade()),
 					autores.get(d.getAutorId()), tipo(d.getAlvo()), "removido", d.motivo().nome(), d.getTrecho(), ct.getArgumento(),
-					ct.getCriadaEm(), ct.prazo(), ct.getSituacao().naApi(), marcadas.getOrDefault(d.getId(), 0), d.getPausa());
+					ct.getCriadaEm(), ct.prazo(), ct.getSituacao().naApi(), marcadas.getOrDefault(d.getId(), 0), d.getPausa(),
+					RegrasDaComunidade.deTeste(d.getComunidade()));
 		}).toList();
 	}
 
-	/** Decide uma contestação aberta. restaurar: a publicação volta. manter: continua removida. O autor recebe o aviso. */
+	/**
+	 * Decide uma contestação aberta. restaurar: a publicação volta. manter: continua removida. O autor recebe o aviso, e, se a
+	 * decisão mudou, quem denunciou também.
+	 */
 	@Transactional
 	public void decidirContestacao(String id, ModeracaoDtos.DecisaoDaContestacao pedido) {
 		ContestacaoDaComunidade ct = contestacoes.travar(numero(id, ErrosDaComunidade.CONTESTACAO_NAO_ENCONTRADA))
@@ -352,9 +357,12 @@ class ModeracaoDaComunidade {
 			mensagens.liberar(d.getAlvoId(), moderacao.pausaQueVale(d.getAlvoId(), agora));
 		}
 		else if (restaurar) {
-			mostrar(d.getAlvo(), d.getAlvoId(), false);
+			publicacoes.mostrar(d.getAlvo(), d.getAlvoId(), false, suspensa(d), entrada.agora());
 		}
 		avisos.contestacaoDecidida(d, restaurar, outraPausa(d));
+		if (restaurar) {
+			avisos.decisaoMudou(d, moderacao.quemDenunciou(d.getId()));
+		}
 	}
 
 	/** Quantas contestações esperam decisão. */
@@ -387,75 +395,6 @@ class ModeracaoDaComunidade {
 		return new Plantao(titular, substituta);
 	}
 
-	// ------------------------------------------------------------------ o que foi denunciado
-
-	private Denunciado post(Contexto c, String id) {
-		PostDaComunidade p = posts.findById(numero(id, ErrosDaComunidade.CONVERSA_NAO_ENCONTRADA))
-			.filter(x -> x.getApagadoEm() == null && x.getComunidade().equals(c.comunidade()))
-			.orElseThrow(() -> ErrosDaComunidade.naoEncontrado(ErrosDaComunidade.CONVERSA_NAO_ENCONTRADA));
-		if (p.getAutorId() == null) {
-			throw ErrosDaComunidade.invalido("Este post é da própria comunidade. Se algo nele está errado, fale com o Suporte.", "alvo");
-		}
-		return new Denunciado(Alvo.POST, p.getId(), p.getAutorId(), p.getComunidade(), trecho(p.getTexto()), p.visivel());
-	}
-
-	private Denunciado resposta(Contexto c, String id) {
-		RespostaDaComunidade r = respostas.findById(numero(id, ErrosDaComunidade.RESPOSTA_NAO_ENCONTRADA))
-			.filter(x -> x.getApagadoEm() == null)
-			.orElseThrow(() -> ErrosDaComunidade.naoEncontrado(ErrosDaComunidade.RESPOSTA_NAO_ENCONTRADA));
-		PostDaComunidade p = posts.findById(r.getPostId())
-			.filter(x -> x.getComunidade().equals(c.comunidade()))
-			.orElseThrow(() -> ErrosDaComunidade.naoEncontrado(ErrosDaComunidade.RESPOSTA_NAO_ENCONTRADA));
-		boolean paiVisivel = r.getPaiId() == null || respostas.findById(r.getPaiId()).filter(RespostaDaComunidade::visivel).isPresent();
-		return new Denunciado(Alvo.RESPOSTA, r.getId(), r.getAutorId(), p.getComunidade(), trecho(r.getTexto()),
-				r.visivel() && paiVisivel && p.visivel());
-	}
-
-	private Denunciado perfil(Contexto c, String codigo) {
-		MembroDaComunidade m = membros.findByCodigo(codigo == null ? "" : codigo.strip())
-			.filter(x -> x.getComunidade().equals(c.comunidade()) && x.aceitouRegras())
-			.orElseThrow(() -> ErrosDaComunidade.naoEncontrado(ErrosDaComunidade.LIDER_NAO_ENCONTRADO));
-		ConsultasDaComunidade.Cartao cartao = consultas.cartoes(List.of(m.getContaId())).get(m.getContaId());
-		List<String> partes = new ArrayList<>();
-		if (cartao != null) {
-			partes.add(cartao.nome());
-		}
-		partes.add(m.getLinha());
-		partes.add(m.getSobre());
-		String texto = partes.stream().filter(x -> x != null && !x.isBlank()).collect(Collectors.joining(" · "));
-		return new Denunciado(Alvo.PERFIL, m.getContaId(), m.getContaId(), m.getComunidade(), trecho(texto.isEmpty() ? "Perfil sem texto" : texto),
-				m.visivel());
-	}
-
-	/** Esconde o alvo de todos. por: SISTEMA (na hora) ou MODERACAO (removido). */
-	private void ocultar(Alvo alvo, Long id, String por, Instant agora) {
-		switch (alvo) {
-			case POST -> posts.findById(id).ifPresent(p -> p.ocultar(por, agora));
-			case RESPOSTA -> respostas.findById(id).ifPresent(r -> {
-				r.ocultar(por, agora);
-				// A recontagem é SQL: a resposta escondida já precisa estar no banco.
-				respostas.flush();
-				consultas.recontarRespostas(r.getPostId());
-			});
-			case PERFIL -> membros.findById(id).ifPresent(m -> m.ocultar(por, agora));
-			case MENSAGENS -> throw new IllegalArgumentException("As mensagens são com a ModeracaoDasMensagens");
-		}
-	}
-
-	/** O alvo volta para todos. soDoSistema: só se estava escondido na hora (o removido pela equipe fica). */
-	private void mostrar(Alvo alvo, Long id, boolean soDoSistema) {
-		switch (alvo) {
-			case POST -> posts.findById(id).filter(p -> !soDoSistema || SISTEMA.equals(p.getOcultoPor())).ifPresent(PostDaComunidade::mostrar);
-			case RESPOSTA -> respostas.findById(id).filter(r -> !soDoSistema || SISTEMA.equals(r.getOcultoPor())).ifPresent(r -> {
-				r.mostrar();
-				respostas.flush();
-				consultas.recontarRespostas(r.getPostId());
-			});
-			case PERFIL -> membros.findById(id).filter(m -> !soDoSistema || SISTEMA.equals(m.getOcultoPor())).ifPresent(MembroDaComunidade::mostrar);
-			case MENSAGENS -> throw new IllegalArgumentException("As mensagens são com a ModeracaoDasMensagens");
-		}
-	}
-
 	// ------------------------------------------------------------------ apoio
 
 	/** A denúncia de uma publicação da pessoa. De outra pessoa (ou para a equipe): 404. */
@@ -469,44 +408,14 @@ class ModeracaoDaComunidade {
 	/** Quem escreveu o que foi denunciado: o nome da conta e o código do perfil (a conta nula foi excluída). */
 	private Map<Long, AutorDenunciado> autores(List<Long> contas) {
 		Map<Long, ConsultasDaComunidade.Cartao> cartoes = consultas.cartoes(contas.stream().filter(Objects::nonNull).distinct().toList());
+		Set<Long> foraDoAr = suspensas.suspensas(contas);
 		Map<Long, AutorDenunciado> mapa = new HashMap<>();
 		for (Long conta : contas) {
 			ConsultasDaComunidade.Cartao c = cartoes.get(conta);
-			mapa.put(conta, c == null ? new AutorDenunciado(conta == null ? "Conta excluída" : "Líder que saiu da comunidade", null) : new AutorDenunciado(c.nome(), c.codigo()));
+			String nome = c != null ? c.nome() : conta == null ? "Conta excluída" : "Líder que saiu da comunidade";
+			mapa.put(conta, new AutorDenunciado(nome, c == null ? null : c.codigo(), conta != null && foraDoAr.contains(conta)));
 		}
 		return mapa;
-	}
-
-	/** Onde estava cada alvo: "no mural", "em Delegar sem medo" (o conteúdo da conversa), "no perfil" ou "nas mensagens". */
-	private Map<Long, String> onde(List<DenunciaDaComunidade> lista) {
-		List<Long> idsDasRespostas = lista.stream().filter(d -> d.getAlvo() == Alvo.RESPOSTA).map(DenunciaDaComunidade::getAlvoId).toList();
-		Map<Long, Long> postDaResposta = new HashMap<>();
-		respostas.findAllById(idsDasRespostas).forEach(r -> postDaResposta.put(r.getId(), r.getPostId()));
-		List<Long> idsDosPosts = new ArrayList<>(lista.stream().filter(d -> d.getAlvo() == Alvo.POST).map(DenunciaDaComunidade::getAlvoId).toList());
-		idsDosPosts.addAll(postDaResposta.values());
-		Map<Long, String> conteudoDoPost = new HashMap<>();
-		posts.findAllById(idsDosPosts.stream().distinct().toList()).forEach(p -> {
-			if (p.getConteudo() != null) {
-				conteudoDoPost.put(p.getId(), p.getConteudo());
-			}
-		});
-		Map<String, CatalogoService.ConteudoNoMapa> mapa = conteudoDoPost.isEmpty() ? Map.of() : catalogo.mapa();
-		Map<Long, String> onde = new HashMap<>();
-		for (DenunciaDaComunidade d : lista) {
-			Long post = switch (d.getAlvo()) {
-				case POST -> d.getAlvoId();
-				case RESPOSTA -> postDaResposta.get(d.getAlvoId());
-				case PERFIL, MENSAGENS -> null;
-			};
-			String conteudo = post == null ? null : conteudoDoPost.get(post);
-			CatalogoService.ConteudoNoMapa c = conteudo == null ? null : mapa.get(conteudo);
-			onde.put(d.getId(), switch (d.getAlvo()) {
-				case PERFIL -> "no perfil";
-				case MENSAGENS -> "nas mensagens";
-				case POST, RESPOSTA -> c == null ? "no mural" : "em " + c.nome();
-			});
-		}
-		return onde;
 	}
 
 	/** "aberta", "mantido", "removido" ou "restaurado" (removido e desfeito pela contestação). */
@@ -518,12 +427,13 @@ class ModeracaoDaComunidade {
 		};
 	}
 
-	/** Como o painel chama o alvo: "post", "comentario" (uma resposta), "perfil" ou "mensagens". */
+	/** Como o painel chama o alvo: "post", "comentario" (uma resposta), "perfil", "pergunta" ou "mensagens". */
 	static String tipo(Alvo alvo) {
 		return switch (alvo) {
 			case POST -> "post";
 			case RESPOSTA -> "comentario";
 			case PERFIL -> "perfil";
+			case PERGUNTA -> "pergunta";
 			case MENSAGENS -> "mensagens";
 		};
 	}
@@ -533,21 +443,9 @@ class ModeracaoDaComunidade {
 			case "post" -> Alvo.POST;
 			case "resposta" -> Alvo.RESPOSTA;
 			case "perfil" -> Alvo.PERFIL;
+			case "pergunta" -> Alvo.PERGUNTA;
 			default -> throw ErrosDaComunidade.pedidoInvalido(NAO_ENTENDEMOS);
 		};
-	}
-
-	private static String naoEncontrado(Alvo alvo) {
-		return switch (alvo) {
-			case POST -> ErrosDaComunidade.CONVERSA_NAO_ENCONTRADA;
-			case RESPOSTA -> ErrosDaComunidade.RESPOSTA_NAO_ENCONTRADA;
-			case PERFIL, MENSAGENS -> ErrosDaComunidade.LIDER_NAO_ENCONTRADO;
-		};
-	}
-
-	/** A cópia curta do texto denunciado, numa linha só. */
-	private static String trecho(String texto) {
-		return RegrasDaComunidade.comeco(texto, RegrasDaComunidade.TRECHO_DA_DENUNCIA);
 	}
 
 	/** O e-mail de uma usuária ativa do painel (vazio: nulo). */

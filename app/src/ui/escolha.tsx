@@ -2,6 +2,7 @@ import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BotaoDeIcone, Toque } from './base';
+import { POSICOES } from './folha';
 import { cor, esp, fonte, raio } from './tema';
 
 export interface Opcao {
@@ -28,7 +29,14 @@ export function Escolha({
 }) {
   const margens = useSafeAreaInsets();
   return (
-    <Modal visible={aberta} transparent animationType="fade" onRequestClose={aoFechar} statusBarTranslucent>
+    <Modal
+      visible={aberta}
+      transparent
+      animationType="fade"
+      onRequestClose={aoFechar}
+      statusBarTranslucent
+      supportedOrientations={POSICOES}
+    >
       <View style={[estilos.fundo, { paddingTop: margens.top + esp.xl, paddingBottom: margens.bottom + esp.md }]}>
         <ScrollView
           style={estilos.rolagem}

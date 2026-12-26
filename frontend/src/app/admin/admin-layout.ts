@@ -5,7 +5,9 @@ import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router
 import { filter, map } from 'rxjs';
 
 import { Marca } from '../compartilhado/marca';
+import { ContasDeTeste } from './acesso/contas-de-teste';
 import { DialogoMinhaSenha } from './acesso/dialogo-minha-senha';
+import { FaixaDeTeste } from './acesso/faixa-de-teste';
 import { MenuConta } from './acesso/menu-conta';
 import { SessaoPainel } from './acesso/sessao';
 import { CentralDoSuporte } from './suporte/central-do-suporte';
@@ -25,9 +27,16 @@ type Secao =
 
 @Component({
   selector: 'app-admin-layout',
-  imports: [DialogoMinhaSenha, Marca, MenuConta, RecadoDoSuporte, RouterLink, RouterOutlet],
-  host: { class: 'block min-h-dvh' },
+  imports: [DialogoMinhaSenha, FaixaDeTeste, Marca, MenuConta, RecadoDoSuporte, RouterLink, RouterOutlet],
+  host: { class: 'block min-h-dvh', '[class.vendo-teste]': 'contas.ligada()' },
   styles: `
+    /* Só com as contas de teste na tela: a faixa do alto rola com a página, e o cabeçalho, preso, continua marcado (na mesma altura). */
+    :host(.vendo-teste) { --faixa-do-painel: 3.25rem; }
+    :host(.vendo-teste) header {
+      border-bottom-color: var(--color-plato);
+      background: rgb(251 240 220 / 0.94);
+      box-shadow: inset 0 -2px 0 var(--color-plato);
+    }
     .aba {
       position: relative;
       align-items: center;
@@ -73,6 +82,7 @@ type Secao =
     }
   `,
   template: `
+    <app-faixa-de-teste />
     <header class="sticky top-0 z-30 border-b border-linha/80 bg-nevoa/85 backdrop-blur-md">
       <!-- No computador, três colunas: o menu fica no centro da página, não só entre a marca e a conta. -->
       <div class="mx-auto flex h-16 max-w-pagina items-center justify-between gap-2 px-4 sm:px-6 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:px-8">
@@ -119,6 +129,7 @@ export class AdminLayout {
   private readonly router = inject(Router);
   private readonly sessao = inject(SessaoPainel);
   private readonly suporte = inject(CentralDoSuporte);
+  protected readonly contas = inject(ContasDeTeste);
   protected readonly dialogoSenha = viewChild.required(DialogoMinhaSenha);
   protected readonly esperando = this.suporte.numero;
 

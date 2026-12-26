@@ -6,8 +6,9 @@ import { useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
 import { api, SITE } from '@/api/cliente';
-import { useCatalogo } from '@/api/consultas';
-import type { Aviso, Avisos, ContagemDeAvisos } from '@/api/tipos';
+import { useCatalogo, useContagemDeAvisos } from '@/api/consultas';
+import type { Aviso, Avisos } from '@/api/tipos';
+import { apareceNoApp } from '@/dominio/avisos';
 import { fonteDaImagem, focoDa } from '@/dominio/imagens';
 import { rotaDoLink } from '@/dominio/links';
 import { haQuanto } from '@/dominio/quando';
@@ -32,7 +33,6 @@ const ICONE_DO_TIPO: Record<string, NomeDoIcone> = {
   SEMANA: 'jornada',
   NOVIDADE: 'novidade',
   NOVO_MODULO: 'novidade',
-  EM_BREVE: 'relogio',
   LOJA: 'loja',
   COMUNIDADE: 'comunidade',
   MENTOR: 'conversa',
@@ -42,7 +42,7 @@ const ICONE_DO_TIPO: Record<string, NomeDoIcone> = {
 /**
  * Os avisos (o sino do site, os mesmos): os não lidos com a bolinha, a capa do conteúdo quando há, o "Novo" no que
  * chegou desde a última vez. Tocar abre e marca como lido; o ⋯ marca, adia ou remove. Abrir a lista zera o número
- * do sino.
+ * do sino. Os que falam do que o app não tem ficam só no sino do site (dominio/avisos.ts).
  */
 export default function PaginaDeAvisos() {
   const espacoDaBarra = useEspacoDaBarra();
@@ -58,25 +58,24 @@ export default function PaginaDeAvisos() {
     queryFn: ({ pageParam }) => api<Avisos>(`/api/portal/avisos?pagina=${pageParam}&naoLidos=${filtro === 'naoLidos'}`),
     getNextPageParam: (ultima, todas) => (ultima.mais ? todas.length : undefined),
   });
-  const avisos = consulta.data?.pages.flatMap((p) => p.avisos) ?? [];
-  const contagem = consulta.data?.pages.at(-1)?.contagem;
+  const avisos = consulta.data?.pages.flatMap((p) => p.avisos).filter(apareceNoApp) ?? [];
+  const naoLidos = useContagemDeAvisos().data?.naoLidos ?? 0;
 
   // A lista está à vista: o que chegou foi visto (o número do sino zera; o "Novo" fica até a próxima vez).
   const novos = consulta.data?.pages[0]?.contagem.novos ?? 0;
   useEffect(() => {
     if (!novos) return;
-    void api<ContagemDeAvisos>('/api/portal/avisos/vistos', { metodo: 'POST' })
-      .then((c) => cliente.setQueryData(['avisos', 'contagem'], c))
+    void api('/api/portal/avisos/vistos', { metodo: 'POST' })
+      .then(() => cliente.invalidateQueries({ queryKey: ['avisos', 'contagem'] }))
       .catch(() => undefined);
   }, [novos, cliente]);
 
-  /** Manda uma ação; o servidor devolve o número novo do sino. A lista é lida de novo depois. */
+  /** Manda uma ação. A lista e o número do sino são lidos de novo depois. */
   async function enviar(caminho: string, corpo?: unknown) {
     try {
-      const c = await api<ContagemDeAvisos>(`/api/portal/avisos${caminho}`, { metodo: 'POST', corpo });
-      cliente.setQueryData(['avisos', 'contagem'], c);
+      await api(`/api/portal/avisos${caminho}`, { metodo: 'POST', corpo });
     } finally {
-      void cliente.invalidateQueries({ queryKey: ['avisos', 'lista'] });
+      void cliente.invalidateQueries({ queryKey: ['avisos'] });
     }
   }
 
@@ -93,7 +92,7 @@ export default function PaginaDeAvisos() {
         titulo="Avisos"
         acao={
           <View style={{ flexDirection: 'row' }}>
-            {contagem?.naoLidos ? (
+            {naoLidos ? (
               <BotaoDeIcone icone="check" rotulo="Marcar todos como lidos" aoTocar={() => void enviar('/lidos')} />
             ) : null}
             <BotaoDeIcone
@@ -107,7 +106,7 @@ export default function PaginaDeAvisos() {
       <View style={estilos.filtros}>
         <Chip rotulo="Todos" ativo={filtro === 'todos'} aoTocar={() => setFiltro('todos')} />
         <Chip
-          rotulo={contagem?.naoLidos ? `Não lidos (${contagem.naoLidos})` : 'Não lidos'}
+          rotulo={naoLidos ? `Não lidos (${naoLidos})` : 'Não lidos'}
           ativo={filtro === 'naoLidos'}
           aoTocar={() => setFiltro('naoLidos')}
         />
@@ -129,7 +128,10 @@ export default function PaginaDeAvisos() {
           refreshControl={
             <RefreshControl
               refreshing={consulta.isRefetching && !consulta.isFetchingNextPage}
-              onRefresh={() => void consulta.refetch()}
+              onRefresh={() => {
+                void consulta.refetch();
+                void cliente.invalidateQueries({ queryKey: ['avisos', 'contagem'] });
+              }}
               tintColor={cor.texto}
               colors={[cor.destaque]}
               progressBackgroundColor={cor.camada2}
@@ -144,7 +146,7 @@ export default function PaginaDeAvisos() {
             <Vazio
               icone="sino"
               titulo={filtro === 'naoLidos' ? 'Tudo lido por aqui' : 'Nenhum aviso ainda'}
-              texto="Os seus certificados, as estreias e as respostas da comunidade aparecem aqui."
+              texto="Os seus certificados, as novidades e as respostas da comunidade aparecem aqui."
             />
           }
           ListFooterComponent={
@@ -175,7 +177,7 @@ export default function PaginaDeAvisos() {
                     )}
                   </View>
                   <View style={{ flex: 1, gap: 2 }}>
-                    <Text style={[estilos.titulo, a.lido && { color: cor.texto2 }]} numberOfLines={2}>
+                    <Text style={[estilos.titulo, a.lido && { color: cor.texto2 }]} numberOfLines={3}>
                       {a.titulo}
                     </Text>
                     {a.texto ? (

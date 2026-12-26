@@ -83,11 +83,11 @@ import type { Falha } from './mensagens-do-portal';
       padding: 0 14px;
     }
     .perigo {
-      background: #e5484d;
+      background: #d2383d;
       color: #fff;
     }
     .perigo:hover {
-      background: #f05a5f;
+      background: #be2f35;
     }
     @media (max-width: 599px) {
       dialog {

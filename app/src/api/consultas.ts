@@ -1,10 +1,12 @@
-import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, queryOptions, useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 
+import { contagemNoApp } from '@/dominio/avisos';
 import { disponivel, emAlta, type Titulo } from '@/dominio/catalogo';
 import type { FiltroDoMural } from '@/dominio/comunidade';
 import { useEstado } from '@/dominio/estado';
 import { registrarImagens } from '@/dominio/imagens';
+import { LOJA_NO_APP } from '@/dominio/loja';
 
 import { api } from './cliente';
 import type {
@@ -16,7 +18,6 @@ import type {
   Post,
   CatalogoDaApi,
   Certificados,
-  ContagemDeAvisos,
   JornadaDoServidor,
   Loja,
   Mural,
@@ -28,31 +29,45 @@ import type {
 } from './tipos';
 
 /**
+ * O app só mostra o que já dá para assistir: os conteúdos "em breve", que o site anuncia, saem aqui, na leitura, junto com a
+ * categoria e o mentor que só têm deles. Assim nenhuma fileira, busca ou página precisa conferir.
+ */
+function soOQueDaParaAssistir(c: CatalogoDaApi): CatalogoDaApi {
+  const titulos = c.titulos.filter(disponivel);
+  const categorias = new Set(titulos.map((t) => t.categoria));
+  const mentores = new Set(titulos.flatMap((t) => t.mentores));
+  return {
+    ...c,
+    titulos,
+    categorias: c.categorias?.filter((x) => categorias.has(x.id)),
+    mentores: c.mentores.filter((m) => mentores.has(m.nome)),
+  };
+}
+
+/**
  * As leituras da API, com cache em memória (TanStack Query): o catálogo vale 5 minutos e é lido de novo por trás
  * quando a pessoa volta ao app (o que acabou de ser publicado aparece sem recarregar).
  */
+const CATALOGO = queryOptions({
+  queryKey: ['catalogo'],
+  queryFn: async () => {
+    const lido = await api<CatalogoDaApi>('/api/portal/catalogo');
+    registrarImagens(lido.imagens);
+    return soOQueDaParaAssistir(lido);
+  },
+  staleTime: 5 * 60_000,
+});
+
 export function useCatalogo() {
-  const consulta = useQuery({
-    queryKey: ['catalogo'],
-    queryFn: async () => {
-      const lido = await api<CatalogoDaApi>('/api/portal/catalogo');
-      registrarImagens(lido.imagens);
-      return lido;
-    },
-    staleTime: 5 * 60_000,
-  });
+  const consulta = useQuery(CATALOGO);
   const dados = consulta.data;
   const derivado = useMemo(() => {
     const titulos = dados?.titulos ?? [];
     const porId = new Map(titulos.map((t) => [t.id, t]));
-    const usadas = new Set(titulos.map((t) => t.categoria));
-    const categorias = dados?.categorias ?? [];
     return {
       titulos,
-      disponiveis: titulos.filter(disponivel),
-      emBreve: titulos.filter((t) => !disponivel(t)),
       top10: new Set(emAlta(titulos).map((t) => t.id)),
-      categoriasDoMenu: categorias.filter((c) => c.noMenu && usadas.has(c.id)),
+      categoriasDoMenu: (dados?.categorias ?? []).filter((c) => c.noMenu),
       titulo: (id: string | null | undefined): Titulo | null => (id ? (porId.get(id) ?? null) : null),
       titulosDe: (ids: string[]) => ids.map((id) => porId.get(id)).filter((t): t is Titulo => !!t),
     };
@@ -60,10 +75,16 @@ export function useCatalogo() {
   return { ...consulta, catalogo: dados, ...derivado };
 }
 
+const idsDosMentores = (c: CatalogoDaApi) => new Set(c.mentores.map((m) => m.id));
+
+/** Os mentores que têm página no app, os do catálogo. O nome de outro (quem saiu, o de demonstração) aparece sem o link. */
+export const useMentoresComPagina = () => useQuery({ ...CATALOGO, select: idsDosMentores }).data;
+
+/** O número do sino. Vem com os não lidos, e não só o número, para descontar os que o app não mostra. */
 export const useContagemDeAvisos = () =>
   useQuery({
     queryKey: ['avisos', 'contagem'],
-    queryFn: () => api<ContagemDeAvisos>('/api/portal/avisos/contagem'),
+    queryFn: async () => contagemNoApp(await api<Avisos>('/api/portal/avisos?pagina=0&naoLidos=true')),
     staleTime: 60_000,
     refetchInterval: 5 * 60_000,
   });
@@ -71,13 +92,24 @@ export const useContagemDeAvisos = () =>
 export const useAvisos = () =>
   useQuery({ queryKey: ['avisos', 'lista'], queryFn: () => api<Avisos>('/api/portal/avisos') });
 
-export const useLoja = () => useQuery({ queryKey: ['loja'], queryFn: () => api<Loja>('/api/portal/loja') });
+/** A Loja, só com os itens que já abriram: o app não mostra o que ainda não dá para usar. */
+export const useLoja = (ligada = true) =>
+  useQuery({
+    queryKey: ['loja'],
+    queryFn: async () => {
+      const lida = await api<Loja>('/api/portal/loja');
+      return { ...lida, itens: lida.itens.filter((i) => i.bloqueio?.situacao !== 'em-breve') };
+    },
+    enabled: LOJA_NO_APP && ligada,
+  });
 export const usePedidos = () =>
   useQuery({ queryKey: ['loja', 'pedidos'], queryFn: () => api<PedidoDaLoja[]>('/api/portal/loja/pedidos') });
 export const useExtrato = () =>
   useQuery({ queryKey: ['loja', 'extrato'], queryFn: () => api<ExtratoDaLoja>('/api/portal/loja/extrato') });
 
-export const useRanking = () => useQuery({ queryKey: ['ranking'], queryFn: () => api<Ranking>('/api/portal/ranking') });
+/** ligada: quem é só mentor não tem posição, e o servidor recusa o pedido. */
+export const useRanking = (ligada = true) =>
+  useQuery({ queryKey: ['ranking'], queryFn: () => api<Ranking>('/api/portal/ranking'), enabled: ligada });
 
 const COMUNIDADE = '/api/portal/comunidade';
 

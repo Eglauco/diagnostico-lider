@@ -127,9 +127,14 @@ p {
 .pilula:disabled {
   cursor: default;
 }
-.eu-tambem,
 .excluir {
   margin-left: auto;
+}
+/* "Eu também" e o ⋯, sempre juntos na mesma linha. */
+.do-fim {
+  display: flex;
+  align-items: center;
+  margin: 0 -12px 0 auto;
 }
 .excluir > span {
   background: none;
@@ -278,6 +283,27 @@ p {
   padding: 10px 12px;
   border: 1px dashed rgba(255, 255, 255, 0.24);
   border-radius: 10px;
+}
+
+/* No lugar da pergunta que você denunciou. */
+.oculta {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: var(--pl-texto-2, rgba(255, 255, 255, 0.74));
+  font-size: 14px;
+  line-height: 1.45;
+}
+.oculta app-icone {
+  flex: none;
+}
+.oculta:focus {
+  outline: none;
+}
+.oculta:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid #fff;
+  outline-offset: 4px;
 }
 
 /* "Perguntar de novo", embaixo da última resposta. */

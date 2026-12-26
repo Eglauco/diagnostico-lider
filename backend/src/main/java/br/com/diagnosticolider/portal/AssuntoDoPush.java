@@ -32,6 +32,16 @@ enum AssuntoDoPush {
 	/** As respostas da equipe no Suporte e a vez na fila: também sem passar pelo sino. */
 	SUPORTE;
 
+	/**
+	 * A Loja aparece no app: igual a LOJA_NO_APP de {@code app/src/dominio/loja.ts} (um teste confere). Sem ela, o aviso da Loja fica
+	 * só no sino do site: no celular, o toque levaria a uma tela que não existe.
+	 */
+	static final boolean LOJA_NO_APP = false;
+
+	/** Os avisos que o app não mostra: igual a FORA_DO_APP de {@code app/src/dominio/avisos.ts}. */
+	private static final Set<TipoDeAviso> FORA_DO_APP = LOJA_NO_APP ? Set.of(TipoDeAviso.EM_BREVE)
+			: Set.of(TipoDeAviso.EM_BREVE, TipoDeAviso.LOJA);
+
 	/** Os tipos de aviso que tocam o celular sem a pessoa ter adiado. */
 	static final Set<TipoDeAviso> TIPOS = Set.of(TipoDeAviso.COMUNIDADE, TipoDeAviso.LOJA, TipoDeAviso.CERTIFICADO,
 			TipoDeAviso.ESTREIA, TipoDeAviso.MENTOR, TipoDeAviso.COMBINADO);
@@ -42,16 +52,30 @@ enum AssuntoDoPush {
 	/** O agradecimento a uma resposta: é bom de ver, mas não precisa interromper ninguém. */
 	private static final String RESOLVEU = "mentor:resolveu:";
 
+	/** A decisão contada a quem denunciou: numa tela bloqueada, ela mostraria a denúncia a quem está por perto. */
+	private static final String DENUNCIA = "comunidade:denuncia:";
+
+	/** Uma publicação que saiu para a revisão da equipe, e a volta dela: o que toca o celular é só a remoção. */
+	private static final Set<String> DA_REVISAO = Set.of(":revisao", ":voltou");
+
 	/** O assunto de um aviso; nulo: fica só no sino. */
 	static AssuntoDoPush de(TipoDeAviso tipo, String chave, boolean adiado) {
+		if (!apareceNoApp(tipo)) {
+			return null;
+		}
 		return switch (tipo) {
-			case COMUNIDADE -> COMUNIDADE;
+			case COMUNIDADE -> chave.startsWith(DENUNCIA) || DA_REVISAO.stream().anyMatch(chave::endsWith) ? null : COMUNIDADE;
 			case LOJA -> chave.endsWith(PEDIDO_CRIADO) ? null : LOJA;
 			case CERTIFICADO, ESTREIA -> ESTUDOS;
 			case MENTOR -> chave.startsWith(RESOLVEU) ? null : MENTOR;
 			case COMBINADO -> MENSAGENS;
 			default -> adiado ? ESTUDOS : null;
 		};
+	}
+
+	/** Este aviso está no sino do app (os outros, só no do site). */
+	static boolean apareceNoApp(TipoDeAviso tipo) {
+		return !FORA_DO_APP.contains(tipo);
 	}
 
 	/** O assunto com este nome; nulo: não existe (uma versão nova do app falando com um servidor antigo, ou o contrário). */

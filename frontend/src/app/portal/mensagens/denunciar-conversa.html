@@ -7,7 +7,7 @@
 >
   @switch (passo()) {
     @case ('mensagens') {
-      <h3 class="pergunta">Quais mensagens a equipe deve ver?</h3>
+      <h3 class="pergunta" tabindex="-1">Quais mensagens a equipe deve ver?</h3>
       <p class="explica">
         Ela só vai ler as que você marcar{{ comApagadas() ? ', mesmo as que foram apagadas' : '' }}.
       </p>
@@ -57,7 +57,10 @@
         <div class="escolha">
           <div>
             <b id="bloquear-tambem">Bloquear também</b>
-            <span id="bloquear-explica">Vocês deixam de se falar e de se ver na comunidade.</span>
+            <span id="bloquear-explica"
+              >Vocês deixam de se falar e de se ver na comunidade. A equipe da comunidade fica
+              sabendo do bloqueio; a pessoa, não.</span
+            >
           </div>
           <app-chave
             [ligada]="bloquear()"
@@ -76,7 +79,7 @@
     }
     @case ('motivo') {
       <fieldset>
-        <legend class="pergunta">O que está errado?</legend>
+        <legend class="pergunta" tabindex="-1">O que está errado?</legend>
         @for (m of motivos; track m.id) {
           <label class="motivo">
             <input
@@ -120,9 +123,10 @@
     }
     @case ('pronto') {
       <div role="status">
-        <h3 class="pergunta">Recebemos sua denúncia.</h3>
+        <h3 class="pergunta" tabindex="-1">Recebemos a sua denúncia.</h3>
         <p class="explica depois">
-          Avisamos você aqui quando ela for analisada.
+          O resultado chega no sino. A equipe revê
+          {{ motivo()?.grave ? 'em poucas horas' : 'em até 24 horas' }}.
           @if (mesa.conversa()?.bloqueada) {
             {{ mesa.nome() }} não fala mais com você.
           }
@@ -137,6 +141,9 @@
   }
 
   <div pe>
+    @if (passo() !== 'pronto') {
+      <app-precisa-de-ajuda class="ajuda" />
+    }
     @switch (passo()) {
       @case ('mensagens') {
         @if (falha(); as f) {

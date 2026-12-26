@@ -2,6 +2,8 @@ import type { Href } from 'expo-router';
 
 import type { NomeDoIcone } from '@/ui/icones';
 
+import { LOJA_NO_APP } from './loja';
+
 /**
  * As regras do push no app, sem a biblioteca nem a rede. Os assuntos e os canais do Android são os mesmos do servidor
  * (backend/.../portal/AssuntoDoPush.java): mude os dois juntos. Um canal que não existe no aparelho não mostra nada.
@@ -67,7 +69,7 @@ const TODOS: Assunto[] = [
     id: 'ESTUDOS',
     canal: 'estudos',
     nome: 'Estudos',
-    descricao: 'Certificado pronto, a estreia que você espera e o que você pediu para lembrar.',
+    descricao: 'Certificado pronto e o que você pediu para lembrar.',
     icone: 'certificado',
   },
 ];
@@ -79,7 +81,9 @@ export interface QuemRecebe {
 }
 
 export const assuntosDe = (quem: QuemRecebe): Assunto[] =>
-  TODOS.filter((a) => (quem.mentor || !a.doMentor) && (quem.mensagens || !a.dasMensagens));
+  TODOS.filter(
+    (a) => (quem.mentor || !a.doMentor) && (quem.mensagens || !a.dasMensagens) && (LOJA_NO_APP || a.id !== 'LOJA'),
+  );
 
 /** O canal das mensagens e do Suporte das 21h às 8h: aparecem no celular, sem som. Não é um assunto. */
 export const CANAL_DA_NOITE = {
@@ -91,14 +95,9 @@ export const CANAL_DA_NOITE = {
 // ------------------------------------------------------------------ o convite
 
 /** De onde veio o convite para ativar: o texto fala do que a pessoa acabou de fazer. */
-export type MotivoDoConvite =
-  'lembrete' | 'comunidade' | 'pergunta' | 'mentor' | 'loja' | 'mensagens' | 'suporte' | 'avisos';
+export type MotivoDoConvite = 'comunidade' | 'pergunta' | 'mentor' | 'loja' | 'mensagens' | 'suporte' | 'avisos';
 
 export const CONVITES: Record<MotivoDoConvite, { titulo: string; texto: string }> = {
-  lembrete: {
-    titulo: 'Quer o aviso no celular?',
-    texto: 'No dia da estreia, avisamos aqui no seu celular. Sem isso, o lembrete aparece só dentro do app.',
-  },
   comunidade: {
     titulo: 'Saiba quando responderem',
     texto: 'Quando chegar uma resposta na conversa, avisamos no seu celular, e você continua de onde parou.',
@@ -125,10 +124,21 @@ export const CONVITES: Record<MotivoDoConvite, { titulo: string; texto: string }
   },
   avisos: {
     titulo: 'Receba os avisos no celular',
-    texto:
-      'Mensagens, respostas do Suporte e da comunidade, pedidos da Loja, certificados prontos e as estreias que você espera.',
+    texto: LOJA_NO_APP
+      ? 'Mensagens, respostas do Suporte e da comunidade, pedidos da Loja e certificados prontos.'
+      : 'Mensagens, respostas do Suporte e da comunidade, e certificados prontos.',
   },
 };
+
+/**
+ * Os botões do convite. No iPhone, a tela que vem antes da pergunta do sistema tem um só, "Continuar", que sempre a abre: sem
+ * "Agora não", sem X e sem fechar tocando fora (App Store, 5.1.1(iv)). Quem não quer responde ao próprio iPhone. Depois da
+ * resposta, ou se algo falhar, dá para fechar: ninguém fica preso.
+ */
+export const botoesDoConvite = (iphone: boolean, semResposta: boolean, falhou: boolean) => ({
+  soContinuar: iphone && !falhou,
+  daParaFechar: !iphone || falhou || !semResposta,
+});
 
 /** Os convites que a pessoa já dispensou com "Agora não". */
 export interface Dispensas {

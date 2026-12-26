@@ -27,6 +27,8 @@ export interface CertificadoPublico {
   };
   /** Quem abriu é a dona do certificado (a sessão do portal neste aparelho é a dela). */
   seu: boolean;
+  /** De uma conta de demonstração, fictícia: o certificado não comprova nada. */
+  demonstracao?: boolean;
 }
 
 export const enderecoDoPdf = (codigo: string) =>
@@ -70,6 +72,16 @@ export function cargaHoraria(minutos: number): string | null {
   if (minutos < 60) return `${minutos} min`;
   const resto = minutos % 60;
   return `${Math.floor(minutos / 60)}h${resto ? String(resto).padStart(2, '0') : ''}`;
+}
+
+/** O que o certificado é: o mesmo texto do PDF (templates/relatorio/certificado.html). */
+export function natureza(c: Pick<CertificadoPublico, 'minutos' | 'demonstracao'>): string {
+  if (c.demonstracao) {
+    return 'Certificado de demonstração, de uma conta fictícia. Não comprova a conclusão de um conteúdo.';
+  }
+  return c.minutos > 0
+    ? 'Curso livre. Comprova a conclusão do conteúdo e a carga horária. Não é diploma.'
+    : 'Curso livre. Comprova a conclusão do conteúdo. Não é diploma.';
 }
 
 /** "Ana", "Ana e Bia", "Ana, Bia e Caio". */

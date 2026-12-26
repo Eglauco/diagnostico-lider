@@ -3,13 +3,13 @@ import { useMemo, useRef, useState, type ComponentRef } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useCatalogo } from '@/api/consultas';
-import { disponivel, temasDe, type Titulo } from '@/dominio/catalogo';
+import { temasDe, type Titulo } from '@/dominio/catalogo';
 import type { Fileira } from '@/dominio/fileiras';
 import { Falha, Texto, Toque } from '@/ui/base';
 import { Cabecalho } from '@/ui/cabecalho';
 import { Destaque } from '@/ui/destaque';
 import { EscolherCategoria, medirAncora, type Ancora } from '@/ui/escolher-categoria';
-import { FileiraDeCartazes, NomeDaFileira } from '@/ui/fileira';
+import { FileiraDeCartazes } from '@/ui/fileira';
 import { Grade } from '@/ui/grade';
 import { Icone } from '@/ui/icones';
 import { useEspacoDaBarra } from '@/ui/medidas';
@@ -21,22 +21,22 @@ const PARA_TER_FILEIRAS = 8;
 const NO_TEMA = 3;
 
 /** As fileiras da categoria: os mais vistos e um tema por vez, do que tem mais conteúdos para o que tem menos. */
-function fileirasDe(prontos: Titulo[]): Fileira[] {
-  if (prontos.length < PARA_TER_FILEIRAS) return [];
-  const temas = temasDe(prontos)
-    .map((tema) => ({ tema, itens: prontos.filter((t) => t.temas.includes(tema)) }))
+function fileirasDe(daCategoria: Titulo[]): Fileira[] {
+  if (daCategoria.length < PARA_TER_FILEIRAS) return [];
+  const temas = temasDe(daCategoria)
+    .map((tema) => ({ tema, itens: daCategoria.filter((t) => t.temas.includes(tema)) }))
     .filter(({ itens }) => itens.length >= NO_TEMA)
     .sort((a, b) => b.itens.length - a.itens.length);
   if (!temas.length) return [];
   return [
-    { chave: 'vistos', nome: 'Mais vistos', itens: prontos, variante: 'padrao' },
+    { chave: 'vistos', nome: 'Mais vistos', itens: daCategoria, variante: 'padrao' },
     ...temas.map(({ tema, itens }): Fileira => ({ chave: tema, nome: tema, itens, variante: 'padrao' })),
   ];
 }
 
 /**
  * Uma categoria (Trilhas, Palestras…), como a página de Séries dos apps de vídeo: a troca de categoria no topo, o
- * destaque e as fileiras por tema; com poucos conteúdos, a grade. No fim, os que vão estrear.
+ * destaque e as fileiras por tema; com poucos conteúdos, a grade.
  */
 export default function PaginaDaCategoria() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -46,21 +46,16 @@ export default function PaginaDaCategoria() {
   const refTela = useRef<ComponentRef<typeof View>>(null);
   const refCategorias = useRef<ComponentRef<typeof View>>(null);
   const categoria = catalogo?.categorias?.find((c) => c.id === id);
-  const { prontos, emBreve, fileiras } = useMemo(() => {
-    const daCategoria = titulos.filter((t) => t.categoria === id);
-    const publicados = daCategoria.filter(disponivel).sort((a, b) => b.popularidade - a.popularidade);
-    return {
-      prontos: publicados,
-      emBreve: daCategoria.filter((t) => !disponivel(t)),
-      fileiras: fileirasDe(publicados),
-    };
+  const { daCategoria, fileiras } = useMemo(() => {
+    const dela = titulos.filter((t) => t.categoria === id).sort((a, b) => b.popularidade - a.popularidade);
+    return { daCategoria: dela, fileiras: fileirasDe(dela) };
   }, [titulos, id]);
 
   return (
     <View ref={refTela} style={estilos.tela}>
       <Cabecalho titulo={categoria?.plural ?? 'Categoria'} />
       {!categoria && !isPending ? (
-        <Falha mensagem="Esta categoria não está mais no app." />
+        <Falha mensagem="Esta categoria não está no app." />
       ) : (
         <ScrollView
           contentContainerStyle={{ paddingBottom: espacoDaBarra, gap: 20 }}
@@ -83,27 +78,14 @@ export default function PaginaDaCategoria() {
           </View>
           {fileiras.length ? (
             <>
-              <Destaque titulo={prontos[0]} frase="" />
+              <Destaque titulo={daCategoria[0]} frase="" />
               {fileiras.map((f) => (
                 <FileiraDeCartazes key={f.chave} fileira={f} top10={top10} />
               ))}
             </>
           ) : (
-            <Grade titulos={prontos} top10={top10} />
+            <Grade titulos={daCategoria} top10={top10} />
           )}
-          {emBreve.length && fileiras.length ? (
-            <FileiraDeCartazes
-              fileira={{ chave: 'em-breve', nome: 'Em breve', itens: emBreve, variante: 'padrao' }}
-              top10={top10}
-            />
-          ) : emBreve.length ? (
-            <View style={{ gap: esp.xs }}>
-              <View style={{ flexDirection: 'row', paddingHorizontal: MARGEM }}>
-                <NomeDaFileira nome="Em breve" />
-              </View>
-              <Grade titulos={emBreve} />
-            </View>
-          ) : null}
         </ScrollView>
       )}
       <EscolherCategoria

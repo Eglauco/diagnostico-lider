@@ -53,11 +53,16 @@ public class MentoresDoCatalogo {
 		return mentores.findAllByOrderByPosicaoAscNomeAsc().stream().map(this::publico).toList();
 	}
 
-	/** Os endereços (slugs) dos conteúdos em que o mentor ensina, até os que saíram do ar. */
+	/**
+	 * Os endereços (slugs) dos conteúdos em que o mentor ensina, até os que saíram do ar. O mentor de demonstração não ensina em nenhum, mas
+	 * responde as contas de teste em todos os que estão no ar.
+	 */
 	public Set<String> conteudosDe(long mentorId) {
 		return new LinkedHashSet<>(banco.sql("""
-				select c.slug from conteudo_do_mentor cm join conteudo c on c.id = cm.conteudo_id
-				 where cm.mentor_id = :mentor order by c.nome
+				select c.slug from conteudo c
+				 where exists (select 1 from conteudo_do_mentor cm where cm.conteudo_id = c.id and cm.mentor_id = :mentor)
+				    or (c.estado = 'PUBLICADO' and exists (select 1 from conteudo_mentor m where m.id = :mentor and m.teste))
+				 order by c.nome
 				""").param("mentor", mentorId).query(String.class).list());
 	}
 

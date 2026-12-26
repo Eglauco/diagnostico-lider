@@ -206,6 +206,43 @@
   }
 }
 
+/* Uma pessoa por cartão: quem foi bloqueado e as contas suspensas. */
+.ficha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 20px;
+}
+.ficha-quem {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+.ficha-nome {
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.ficha-acoes {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ficha-acoes .botao-pequeno {
+  flex: 1 1 auto;
+}
+@media (min-width: 640px) {
+  .ficha-acoes,
+  .ficha-acoes .botao-pequeno {
+    flex: 0 1 auto;
+  }
+}
+/* Tem algo que a equipe ainda não viu. */
+.caixa.nova {
+  box-shadow: inset 0 0 0 1.5px var(--color-plato);
+}
+
 /* Os prazos da revisão. */
 .prazos {
   display: grid;

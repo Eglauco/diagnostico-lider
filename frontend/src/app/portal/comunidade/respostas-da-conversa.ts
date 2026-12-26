@@ -25,7 +25,7 @@ import { ComunidadeDoPortal } from './comunidade-do-portal';
 import { AlvoDaResposta, Post, quando, Resposta } from './dados-da-comunidade';
 import { DenunciaDialogo } from './denuncia-dialogo';
 import { ExcluirDialogo } from './excluir-dialogo';
-import { MotivoDaDenuncia, motivoDe } from './motivos-da-denuncia';
+import { MotivoDaDenuncia, recadoDaDenuncia } from './motivos-da-denuncia';
 import { ParaOPerfil } from './para-o-perfil';
 
 /**
@@ -87,10 +87,7 @@ import { ParaOPerfil } from './para-o-perfil';
       @if (estado.denuncia('resposta', r.id); as motivo) {
         <p class="denunciada" role="status" tabindex="-1" [id]="'denunciada-' + r.id">
           <app-icone nome="olho-fechado" [tamanho]="18" />
-          <span
-            >Você denunciou esta resposta e ela não aparece mais para você. Alguém da plataforma
-            revê {{ revisaoRapida(motivo) ? 'em poucas horas' : 'em até 24 horas' }}.</span
-          >
+          <span>{{ recado('resposta', motivo) }}</span>
         </p>
       } @else {
         <article class="resposta" [id]="'resposta-' + r.id" [class.nova]="r.id === nova()">
@@ -118,7 +115,7 @@ import { ParaOPerfil } from './para-o-perfil';
                   <span class="quando">{{ quando(r.criadoEm) }}</span>
                 }
               </p>
-              @if (estado.podeEscrever()) {
+              @if (estado.podeDenunciar()) {
                 <div class="menu">
                   <button
                     type="button"
@@ -237,6 +234,7 @@ export class RespostasDaConversa {
   protected readonly mensagens = inject(MensagensDoPortal);
   protected readonly fmt = numero;
   protected readonly quando = quando;
+  protected readonly recado = recadoDaDenuncia;
 
   /** A resposta com o ⋯ aberto. */
   protected readonly menuDe = signal<string | null>(null);
@@ -321,11 +319,6 @@ export class RespostasDaConversa {
     this.menuDe.set(null);
     this.excluirDe = r.id;
     this.excluindo.set(r);
-  }
-
-  /** Os motivos graves são revistos em poucas horas; os outros, em até 24. */
-  protected revisaoRapida(motivo: MotivoDaDenuncia): boolean {
-    return !!motivoDe(motivo)?.grave;
   }
 
   protected pedirDenuncia(r: Resposta): void {

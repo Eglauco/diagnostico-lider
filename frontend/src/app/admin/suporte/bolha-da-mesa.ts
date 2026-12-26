@@ -2,6 +2,7 @@ import { Component, computed, DOCUMENT, inject, input, output } from '@angular/c
 
 import { pedacosDoTexto } from '../../compartilhado/links-no-texto';
 import { Icone } from '../../portal/icone';
+import { ContasDeTeste } from '../acesso/contas-de-teste';
 import { hora } from './contas-do-suporte';
 import type { MensagemSaindo } from './conversa-aberta';
 import type { Imagem, MensagemNaMesa } from './dados-do-suporte';
@@ -89,6 +90,7 @@ const ALTURA_DA_FOTO = 300;
 })
 export class BolhaDaMesa {
   private readonly origem = inject(DOCUMENT).defaultView!.location.origin;
+  private readonly contas = inject(ContasDeTeste);
 
   /** Uma das duas: a que o servidor já tem ou a que ainda está saindo. */
   readonly mensagem = input<MensagemNaMesa | null>(null);
@@ -115,7 +117,8 @@ export class BolhaDaMesa {
   protected readonly foto = computed<Imagem | null>(() => {
     const s = this.saindo()?.imagem;
     if (s) return { url: s.previa, largura: s.largura, altura: s.altura };
-    return this.mensagem()?.imagem ?? null;
+    const i = this.mensagem()?.imagem;
+    return i ? { ...i, url: i.url && this.contas.endereco(i.url) } : null;
   });
   /** O tamanho em que ela aparece, já reservado: a conversa não pula quando a imagem chega. */
   protected readonly larguraDaFoto = computed(() => {

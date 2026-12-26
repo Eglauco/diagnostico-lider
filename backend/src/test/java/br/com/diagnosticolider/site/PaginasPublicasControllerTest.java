@@ -26,11 +26,13 @@ class PaginasPublicasControllerTest {
 		assertThat(desvio(separados.inicio(null, pedido(servidor)))).isEqualTo("/portal-lider");
 	}
 
-	/** O app instalado abre a política pelo endereço da API. */
+	/** O app instalado abre a política e os Termos pelo endereço da API. */
 	@ParameterizedTest
 	@ValueSource(strings = { "app.exemplo.com", "antigo.up.railway.app" })
-	void aPoliticaEADoSite(String servidor) {
+	void aPoliticaOsTermosEOSuporteSaoOsDoSite(String servidor) {
 		assertThat(desvio(separados.privacidade(pedido(servidor)))).isEqualTo("https://exemplo.com/privacidade");
+		assertThat(desvio(separados.termos(pedido(servidor)))).isEqualTo("https://exemplo.com/termos");
+		assertThat(desvio(separados.suporte(pedido(servidor)))).isEqualTo("https://exemplo.com/suporte");
 	}
 
 	/** Antes da virada do DNS, ou se ele voltar para cá: um desvio aqui mandaria a página para ela mesma, sem fim. */
@@ -39,6 +41,8 @@ class PaginasPublicasControllerTest {
 	void peloEnderecoDoSiteAsPaginasSaemDaqui(String servidor) {
 		assertThat(separados.inicio(null, pedido(servidor)).getHeaders().getLocation()).isNull();
 		assertThat(separados.privacidade(pedido(servidor)).getHeaders().getLocation()).isNull();
+		assertThat(separados.termos(pedido(servidor)).getHeaders().getLocation()).isNull();
+		assertThat(separados.suporte(pedido(servidor)).getHeaders().getLocation()).isNull();
 	}
 
 	@Test

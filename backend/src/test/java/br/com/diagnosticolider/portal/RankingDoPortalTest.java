@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -71,7 +72,7 @@ class RankingDoPortalTest {
 					1_300L - 100L * i));
 		}
 		linhas.add(linha(7L, "Simone Cardoso", false, 270L));
-		when(pontos.colocados(Instant.parse("2026-12-01T03:00:00Z"), Instant.parse("2027-01-01T03:00:00Z"))).thenReturn(linhas);
+		when(pontos.colocados(Instant.parse("2026-12-01T03:00:00Z"), Instant.parse("2027-01-01T03:00:00Z"), false)).thenReturn(linhas);
 
 		Ranking r = ranking.doLider(pessoa(true));
 
@@ -106,21 +107,21 @@ class RankingDoPortalTest {
 		List<Object[]> linhas = new ArrayList<>();
 		linhas.add(linha(100L, "Juliana Rocha", true, 300L));
 		linhas.add(linha(7L, "Simone Cardoso", false, 270L));
-		when(pontos.colocados(any(), any())).thenReturn(linhas);
+		when(pontos.colocados(any(), any(), eq(false))).thenReturn(linhas);
 
 		Ranking r = ranking.doLider(pessoa(true));
 
 		assertThat(r.participantes()).isEqualTo(2);
 		assertThat(r.top()).extracting(Colocado::nome, Colocado::voce).containsExactly(tuple("Juliana R.", false), tuple("S. C.", true));
 		assertThat(r.voce()).isEqualTo(new RankingDoPortal.Voce(2, 270));
-		verify(pontos).colocados(Instant.parse("2026-12-01T03:00:00Z"), Instant.parse("2027-01-01T03:00:00Z"));
+		verify(pontos).colocados(Instant.parse("2026-12-01T03:00:00Z"), Instant.parse("2027-01-01T03:00:00Z"), false);
 	}
 
 	@Test
 	void aEquipeVêORankingDeTodosSemEntrarNele() {
 		List<Object[]> linhas = new ArrayList<>();
 		linhas.add(linha(100L, "Juliana Rocha", true, 300L));
-		when(pontos.colocados(any(), any())).thenReturn(linhas);
+		when(pontos.colocados(any(), any(), eq(false))).thenReturn(linhas);
 
 		Ranking r = ranking.doLider(equipe());
 
@@ -135,7 +136,7 @@ class RankingDoPortalTest {
 		linhas.add(linhaComPerfil(100L, "Juliana Rocha", true, 300L, "juliana-rocha-1a2b", "f0t0"));
 		linhas.add(linhaComPerfil(101L, "Rafael Nunes", true, 290L, null, "f0t1"));
 		linhas.add(linhaComPerfil(102L, "Bruno Prado", false, 280L, "bruno-prado-9z8y", "f0t2"));
-		when(pontos.colocados(any(), any())).thenReturn(linhas);
+		when(pontos.colocados(any(), any(), eq(false))).thenReturn(linhas);
 
 		Ranking r = ranking.doLider(pessoa(true));
 
@@ -153,8 +154,8 @@ class RankingDoPortalTest {
 		doAno.add(linhaComPerfil(100L, "Juliana Rocha", true, 900L, null, null));
 		doAno.add(linhaComPerfil(7L, "Simone Cardoso", true, 420L, null, null));
 		doAno.add(linhaComPerfil(101L, "Rafael Nunes", true, 400L, null, null));
-		when(pontos.colocados(Instant.parse("2026-12-01T03:00:00Z"), Instant.parse("2027-01-01T03:00:00Z"))).thenReturn(doMes);
-		when(pontos.colocados(Instant.parse("2026-01-01T03:00:00Z"), Instant.parse("2027-01-01T03:00:00Z"))).thenReturn(doAno);
+		when(pontos.colocados(Instant.parse("2026-12-01T03:00:00Z"), Instant.parse("2027-01-01T03:00:00Z"), false)).thenReturn(doMes);
+		when(pontos.colocados(Instant.parse("2026-01-01T03:00:00Z"), Instant.parse("2027-01-01T03:00:00Z"), false)).thenReturn(doAno);
 
 		Ranking r = ranking.doLider(pessoa(true));
 

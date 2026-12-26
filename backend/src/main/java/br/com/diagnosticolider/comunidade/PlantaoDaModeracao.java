@@ -37,6 +37,12 @@ class PlantaoDaModeracao {
 	private static final String NO_MURAL = "Uma denúncia grave escondeu uma publicação de todos agora. Reveja no painel dentro do prazo: "
 			+ "manter a publicação a devolve à comunidade; remover avisa quem escreveu.";
 
+	private static final String NO_PERFIL = "Uma denúncia grave escondeu um perfil da comunidade agora. Reveja no painel dentro do prazo: "
+			+ "manter o perfil o devolve à comunidade; remover avisa a pessoa.";
+
+	private static final String NA_AULA = "Uma denúncia grave escondeu uma pergunta de uma aula agora. Reveja no painel dentro do prazo: "
+			+ "manter a pergunta a devolve à aula; remover avisa quem perguntou.";
+
 	private static final String NAS_MENSAGENS = "Uma denúncia grave chegou com mensagens de uma conversa. Quem foi denunciado não começa "
 			+ "conversas novas até a revisão. Reveja no painel dentro do prazo: manter libera a pessoa; remover apaga as mensagens "
 			+ "denunciadas e pausa as dela.";
@@ -76,12 +82,22 @@ class PlantaoDaModeracao {
 		}
 		MotivoDaDenuncia motivo = d.motivo();
 		String prazo = Datas.porExtenso(d.getPrazoEm(), clock.instant());
-		boolean mensagens = d.getAlvo() == DenunciaDaComunidade.Alvo.MENSAGENS;
-		String titulo = mensagens ? "Denúncia grave nas mensagens" : "Denúncia grave na comunidade";
-		var modelo = new EmailDoPlantao(
-				"Denúncia grave " + (mensagens ? "nas mensagens" : comunidadeEmMinusculas(comunidade)) + ". Reveja até " + prazo + ".", titulo,
-				mensagens ? NAS_MENSAGENS : NO_MURAL, motivo.nome(), comunidade, prazo, urlPublica + DENUNCIAS);
-		eventos.publishEvent(new EmailUrgente(para, titulo + ": " + motivo.nome(), modelo, d.getId()));
+		String onde = switch (d.getAlvo()) {
+			case MENSAGENS -> "nas mensagens";
+			case PERGUNTA -> "numa pergunta de aula";
+			case POST, RESPOSTA, PERFIL -> "na comunidade";
+		};
+		String explicacao = switch (d.getAlvo()) {
+			case MENSAGENS -> NAS_MENSAGENS;
+			case PERGUNTA -> NA_AULA;
+			case PERFIL -> NO_PERFIL;
+			case POST, RESPOSTA -> NO_MURAL;
+		};
+		String titulo = "Denúncia grave " + onde;
+		var modelo = new EmailDoPlantao(titulo + ". Reveja até " + prazo + ".", titulo, explicacao, motivo.nome(), comunidade, prazo,
+				urlPublica + DENUNCIAS);
+		String deTeste = RegrasDaComunidade.deTeste(d.getComunidade()) ? "Teste. " : "";
+		eventos.publishEvent(new EmailUrgente(para, deTeste + titulo + ": " + motivo.nome(), modelo, d.getId()));
 	}
 
 	@Async
@@ -103,11 +119,6 @@ class PlantaoDaModeracao {
 				// A auditoria não pode esconder a falha original (já registrada acima).
 			}
 		}
-	}
-
-	/** "na Comunidade da Vale Norte" vira "na comunidade da Vale Norte" no meio da frase. */
-	private static String comunidadeEmMinusculas(String titulo) {
-		return "na " + (titulo.startsWith("Comunidade") ? "c" + titulo.substring(1) : titulo);
 	}
 
 }

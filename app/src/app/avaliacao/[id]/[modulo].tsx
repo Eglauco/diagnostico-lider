@@ -46,8 +46,7 @@ export default function Avaliacao() {
   const { id, modulo: moduloDaRota } = useLocalSearchParams<{ id: string; modulo: string }>();
   const { titulo: tituloDe, isError: semCatalogo, isPending } = useCatalogo();
   const numero = Number(moduloDaRota);
-  const t = tituloDe(id);
-  const titulo = t && t.selo !== 'Em breve' ? t : null;
+  const titulo = tituloDe(id);
   const mod = titulo?.modulos?.find((m) => m.numero === numero) ?? null;
 
   const problema = !titulo

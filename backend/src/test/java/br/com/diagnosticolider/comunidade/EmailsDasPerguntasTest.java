@@ -184,7 +184,7 @@ class EmailsDasPerguntasTest {
 	}
 
 	private static ComAcesso acesso(AvisoPorEmail como, Long conta) {
-		return new ComAcesso(1, 2, "Juliana Ferraz", "juliana@exemplo.test", conta, como, Instant.EPOCH, null);
+		return new ComAcesso(1, 2, "Juliana Ferraz", "juliana@exemplo.test", conta, como, Instant.EPOCH, null, false);
 	}
 
 	private EmailSender.Mensagem enviado() {

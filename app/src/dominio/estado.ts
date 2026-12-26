@@ -34,6 +34,7 @@ interface Guardado {
   lista: string[];
   avaliacoes: Record<string, Avaliacao>;
   progresso: Record<string, Progresso>;
+  /** Os "Me avise" das estreias, do site (o app guarda o que veio, sem mexer: ele só tem o que já estreou). */
   lembretes: string[];
   provas: Record<string, Prova>;
   avisos: string[];
@@ -74,7 +75,6 @@ interface Estado {
   limpar(): void;
   alternarLista(id: string): void;
   avaliar(id: string, valor: Avaliacao): void;
-  alternarLembrete(id: string): void;
   salvarProgresso(titulo: Titulo, aula: string | null, segundos: number, duracao: number): void;
   tirarDoContinuar(id: string): void;
   salvarProva(tituloId: string, modulo: number, acertos: number, total: number): void;
@@ -163,12 +163,6 @@ export const useEstado = create<Estado>((set, get) => {
         else avaliacoes[id] = valor;
         return { ...d, avaliacoes };
       });
-    },
-    alternarLembrete(id) {
-      mudar((d) => ({
-        ...d,
-        lembretes: d.lembretes.includes(id) ? d.lembretes.filter((x) => x !== id) : [...d.lembretes, id],
-      }));
     },
     salvarProgresso(t, aula, segundos, duracao) {
       if (!Number.isFinite(duracao) || duracao <= 0) return;

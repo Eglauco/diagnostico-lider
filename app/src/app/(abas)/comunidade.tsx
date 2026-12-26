@@ -4,7 +4,7 @@ import { useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { aceitarRegras, foiDenunciado, reagirAoPost, seguirPost, useDenunciados } from '@/api/comunidade';
+import { aceitarRegras, denunciaDe, reagirAoPost, seguirPost, useDenunciados } from '@/api/comunidade';
 import { useCatalogo, useInicioDaComunidade, useMural } from '@/api/consultas';
 import type { InicioDaComunidade, PostResumo } from '@/api/tipos';
 import { FILTROS_DO_MURAL, type FiltroDoMural, primeiroNomeDe } from '@/dominio/comunidade';
@@ -12,14 +12,17 @@ import { numero } from '@/dominio/formatos';
 import { useSubirAoTocarNaAba } from '@/ui/abas';
 import { BotaoDeIcone, Botao, Chip, Falha, Texto, tocar, Toque, Vazio } from '@/ui/base';
 import { DialogoDeBloqueio, type AlvoParaBloquear } from '@/ui/bloquear';
-import { FolhaDeDenuncia, recadoDaDenuncia, type AlvoParaDenunciar } from '@/ui/denunciar';
-import { Folha, type ItemDaFolha } from '@/ui/folha';
+import { FaleComAGente } from '@/ui/contato';
+import { AvisoDeDemonstracao } from '@/ui/demonstracao';
+import { FolhaDeDenuncia, type AlvoParaDenunciar } from '@/ui/denunciar';
+import { depoisDeFechar, Folha, type ItemDaFolha } from '@/ui/folha';
 import { Icone } from '@/ui/icones';
 import { useAbrirPerfil } from '@/ui/abrir-perfil';
 import { mandarParaQuemEscreveu } from '@/ui/mensagens/entradas';
 import { BotaoDasMensagens, useMensagensNoAr } from '@/ui/mensagens/icone';
 import { CartaoDoPost, RecadoDeDenuncia } from '@/ui/post';
 import { useColuna, useEspacoDaBarra } from '@/ui/medidas';
+import { BlocosDasRegras, FolhaDasRegras } from '@/ui/regras-da-comunidade';
 import { cor, esp, fonte, MARGEM, raio } from '@/ui/tema';
 
 type Item = { chave: string; post: PostResumo; marca: 'fixado' | 'emAlta' | null };
@@ -59,6 +62,8 @@ export default function Comunidade() {
 
 function Barra({ inicio }: { inicio?: InicioDaComunidade }) {
   const abrirPerfil = useAbrirPerfil();
+  const [menu, setMenu] = useState(false);
+  const [regras, setRegras] = useState(false);
   return (
     <View style={estilos.barra}>
       <Text style={estilos.tituloDaBarra} accessibilityRole="header">
@@ -75,8 +80,32 @@ function Barra({ inicio }: { inicio?: InicioDaComunidade }) {
           {inicio.voce ? (
             <BotaoDeIcone icone="perfil" rotulo="Seu perfil na comunidade" aoTocar={() => abrirPerfil(inicio.voce!)} />
           ) : null}
+          <BotaoDeIcone icone="reticencias" rotulo="Mais opções da comunidade" aoTocar={() => setMenu(true)} />
         </>
       ) : null}
+      <Folha
+        aberta={menu}
+        titulo="Comunidade"
+        aoFechar={() => setMenu(false)}
+        itens={[
+          { chave: 'regras', rotulo: 'Regras da comunidade', icone: 'privacidade', aoTocar: () => setRegras(true) },
+          {
+            chave: 'bloqueadas',
+            rotulo: 'Pessoas bloqueadas',
+            icone: 'bloquear',
+            aoTocar: () => router.push('/pessoas-bloqueadas'),
+          },
+        ]}
+      >
+        <FaleComAGente
+          aoAbrir={(abrir) => {
+            setMenu(false);
+            depoisDeFechar(abrir);
+          }}
+          noMeio
+        />
+      </Folha>
+      <FolhaDasRegras aberta={regras} aoFechar={() => setRegras(false)} />
     </View>
   );
 }
@@ -115,6 +144,7 @@ function BoasVindas({ inicio }: { inicio: InicioDaComunidade }) {
           Um lugar para conversar com outros líderes sobre o dia a dia com a equipe
           {c.lideres ? `: ${numero(c.lideres)} líderes já estão aqui.` : '.'}
         </Texto>
+        <AvisoDeDemonstracao />
         <View style={estilos.bloco}>
           <Texto variante="subtitulo" accessibilityRole="header">
             Quem vê o quê
@@ -124,18 +154,8 @@ function BoasVindas({ inicio }: { inicio: InicioDaComunidade }) {
             Nunca aparecem: a sua faixa no diagnóstico, a sua posição no ranking, o seu e-mail e o seu WhatsApp.
           </Texto>
         </View>
-        <View style={estilos.bloco}>
-          <Texto variante="subtitulo" accessibilityRole="header">
-            As regras da comunidade
-          </Texto>
-          {c.regras.map((r) => (
-            <View key={r} style={estilos.regra}>
-              <Icone nome="check" tamanho={20} cor={cor.sucesso} />
-              <Texto style={{ flex: 1 }}>{r}</Texto>
-            </View>
-          ))}
-          <Texto variante="legenda">O que não segue as regras sai da comunidade depois da revisão.</Texto>
-        </View>
+        <BlocosDasRegras comunidade={c} />
+        <FaleComAGente noMeio />
         {erro ? (
           <Text style={estilos.erro} role="alert">
             {erro}
@@ -166,7 +186,6 @@ function MuralDaComunidade({ inicio }: { inicio: InicioDaComunidade }) {
   const [menu, setMenu] = useState<PostResumo | null>(null);
   const [denunciar, setDenunciar] = useState<AlvoParaDenunciar | null>(null);
   const [bloqueio, setBloqueio] = useState<AlvoParaBloquear | null>(null);
-  const [graves, setGraves] = useState<Record<string, boolean>>({});
   const [erro, setErro] = useState<string | null>(null);
   const somenteLeitura = inicio.somenteLeitura;
   const comMensagens = useMensagensNoAr();
@@ -258,6 +277,7 @@ function MuralDaComunidade({ inicio }: { inicio: InicioDaComunidade }) {
         }
         ListHeaderComponent={
           <View style={{ gap: esp.sm, paddingBottom: esp.sm }}>
+            <AvisoDeDemonstracao style={{ marginHorizontal: MARGEM }} />
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -310,8 +330,8 @@ function MuralDaComunidade({ inicio }: { inicio: InicioDaComunidade }) {
           ) : undefined
         }
         renderItem={({ item }) =>
-          foiDenunciado(denunciados, 'post', item.post.id) ? (
-            <RecadoDeDenuncia texto={recadoDaDenuncia('post', !!graves[item.post.id])} />
+          denunciaDe(denunciados, 'post', item.post.id) ? (
+            <RecadoDeDenuncia alvo="post" id={item.post.id} />
           ) : (
             <CartaoDoPost
               post={item.post}
@@ -340,11 +360,7 @@ function MuralDaComunidade({ inicio }: { inicio: InicioDaComunidade }) {
       )}
       <Folha aberta={!!menu} itens={itensDoMenu} aoFechar={() => setMenu(null)} />
       <DialogoDeBloqueio alvo={bloqueio} aoFechar={() => setBloqueio(null)} />
-      <FolhaDeDenuncia
-        alvo={denunciar}
-        aoFechar={() => setDenunciar(null)}
-        aoDenunciar={(alvo, grave) => setGraves((g) => ({ ...g, [alvo.id]: grave }))}
-      />
+      <FolhaDeDenuncia alvo={denunciar} aoFechar={() => setDenunciar(null)} />
     </>
   );
 }
@@ -372,7 +388,6 @@ const estilos = StyleSheet.create({
     marginTop: esp.sm,
   },
   bloco: { gap: esp.sm, padding: esp.md, borderRadius: raio.folha, backgroundColor: cor.camada },
-  regra: { flexDirection: 'row', gap: esp.sm, alignItems: 'flex-start' },
   erro: { fontFamily: fonte.textoMedio, fontSize: 14, color: cor.erro },
   fim: { textAlign: 'center', paddingVertical: esp.lg },
   escrever: {

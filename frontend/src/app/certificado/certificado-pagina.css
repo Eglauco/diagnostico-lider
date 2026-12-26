@@ -82,6 +82,9 @@
   background: var(--color-ascensao);
   color: #fff;
 }
+.verificado.demonstracao .verificado-icone {
+  background: var(--color-abeto-2);
+}
 .verificado strong {
   font-weight: 700;
 }

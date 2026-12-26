@@ -36,7 +36,7 @@ export function LinhaDeTitulo({
     <View style={estilos.linha}>
       <Toque
         accessibilityRole="button"
-        accessibilityLabel={`${t.nome}, ${detalhe ?? duracao(t)}`}
+        accessibilityLabel={[t.nome, detalhe ?? duracao(t)].filter(Boolean).join(', ')}
         accessibilityHint="Abre a página do conteúdo"
         onPress={() => router.push({ pathname: '/conteudo/[id]', params: { id: t.id } })}
         style={estilos.toque}
@@ -66,19 +66,18 @@ export function LinhaDeTitulo({
           </View>
         </View>
       </Toque>
-      {acao ??
-        (t.selo !== 'Em breve' ? (
-          <Toque
-            accessibilityRole="button"
-            accessibilityLabel={`${fracao != null ? 'Continuar' : 'Assistir'} ${t.nome}`}
-            onPress={() => router.push({ pathname: '/assistir/[id]', params: { id: t.id } })}
-            style={estilos.play}
-          >
-            <View style={estilos.circulo}>
-              <Icone nome="play" tamanho={16} cheio />
-            </View>
-          </Toque>
-        ) : null)}
+      {acao ?? (
+        <Toque
+          accessibilityRole="button"
+          accessibilityLabel={`${fracao != null ? 'Continuar' : 'Assistir'} ${t.nome}`}
+          onPress={() => router.push({ pathname: '/assistir/[id]', params: { id: t.id } })}
+          style={estilos.play}
+        >
+          <View style={estilos.circulo}>
+            <Icone nome="play" tamanho={16} cheio />
+          </View>
+        </Toque>
+      )}
     </View>
   );
 }

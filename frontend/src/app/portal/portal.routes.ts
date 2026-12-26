@@ -3,7 +3,7 @@ import { inject, Injector } from '@angular/core';
 import { CanActivateFn, ResolveFn, Routes } from '@angular/router';
 
 import { CatalogoDoPortal } from './catalogo-do-portal';
-import { comCatalogo, exigeConta, semConta } from './conta/guardas';
+import { comCatalogo, exigeConta, exigeTermos, semConta } from './conta/guardas';
 import { carregarImagem } from './imagens';
 
 const acesso = () => import('./conta/acesso-pagina').then((m) => m.AcessoPagina);
@@ -78,7 +78,8 @@ const tituloDaCategoria: ResolveFn<string> = (rota) => {
  * fora do layout; o player (tela cheia) e a avaliação dos módulos também, sem o cabeçalho, e o link
  * de parar o resumo semanal (sem conta). A equipe do painel entra direto, como os líderes (o portal é um só). As
  * outras páginas dividem o cabeçalho, o rodapé e a janela de detalhes (?t=). Todas com conta leem o
- * catálogo publicado antes de abrir (comCatalogo).
+ * catálogo publicado antes de abrir (comCatalogo). Quem ainda não aceitou os Termos de uso só abre as que têm
+ * data.semAceite (os certificados e o Suporte): nas outras, o layout mostra a tela do aceite.
  */
 export const ROTAS_PORTAL: Routes = [
   {
@@ -117,13 +118,13 @@ export const ROTAS_PORTAL: Routes = [
       {
         path: 'assistir/:id',
         title: 'Assistir · Portal do Líder',
-        canActivate: [exigeConta, comCatalogo],
+        canActivate: [exigeConta, exigeTermos, comCatalogo],
         loadComponent: () => import('./player/player-pagina').then((m) => m.PlayerPagina),
       },
       {
         path: 'avaliacao/:id/:modulo',
         title: 'Avaliação · Portal do Líder',
-        canActivate: [exigeConta, comCatalogo],
+        canActivate: [exigeConta, exigeTermos, comCatalogo],
         loadComponent: () => import('./prova/prova-pagina').then((m) => m.ProvaPagina),
       },
       {
@@ -168,6 +169,7 @@ export const ROTAS_PORTAL: Routes = [
           {
             path: 'minha-jornada/certificados',
             title: 'Seus certificados · Minha jornada · Portal do Líder',
+            data: { semAceite: true },
             loadComponent: () =>
               import('./jornada/certificados-pagina').then((m) => m.CertificadosPagina),
           },
@@ -305,7 +307,7 @@ export const ROTAS_PORTAL: Routes = [
               path,
               title: path === 'atendimentos' ? 'Meus atendimentos · Portal do Líder' : undefined,
               pathMatch: 'full' as const,
-              data: { telaCheia: true, semCabecalho: true, semCatalogo: true },
+              data: { telaCheia: true, semCabecalho: true, semCatalogo: true, semAceite: true },
               children: [],
             })),
           },

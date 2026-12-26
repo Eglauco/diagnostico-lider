@@ -772,8 +772,8 @@ export class PlayerPagina {
 
   protected tecla(evento: KeyboardEvent): void {
     if (evento.ctrlKey || evento.metaKey || evento.altKey) return;
-    // A janela de compartilhar cuida das teclas dela.
-    if (this.compartilhando()) return;
+    // Uma janela por cima (a de compartilhar, a de denunciar uma pergunta) cuida das teclas dela.
+    if (this.compartilhando() || this.documento.querySelector('dialog:modal')) return;
     // Com um diálogo do fim aberto, o vídeo de trás não responde: só o Esc, que fecha o diálogo.
     if (this.fimCobre() && evento.key !== 'Escape') return;
     const alvo = evento.target as HTMLElement;

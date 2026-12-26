@@ -13,7 +13,6 @@ import {
 import Animated, { useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
 
 import { useCatalogo } from '@/api/consultas';
-import { convidarParaOPush } from '@/api/push';
 import { diasNoPortal, duracao, ehNovidade, emAlta, maisNovos, type Titulo } from '@/dominio/catalogo';
 import { useEstado } from '@/dominio/estado';
 import { contagem } from '@/dominio/formatos';
@@ -24,19 +23,19 @@ import { Icone, type NomeDoIcone } from '@/ui/icones';
 import { useEspacoDaBarra, useMedidas } from '@/ui/medidas';
 import { cor, esp, fonte, MARGEM, raio } from '@/ui/tema';
 
-type Parte = 'novos' | 'breve' | 'top';
+type Parte = 'novos' | 'top';
 
 /** Com o tablet deitado, a parte do cartão que fica com a foto: o texto vai ao lado dela. */
 const PARTE_DA_FOTO = 0.55;
 
 /**
- * As Novidades, como a página de mesmo nome dos apps de vídeo: o que acabou de chegar, o que vai estrear (com o "Me
- * avise") e o Top 10, em cartões grandes numa rolagem só. Os atalhos do topo levam a cada parte e acompanham a
- * rolagem; o cartão longe do meio da tela fica apagado.
+ * As Novidades, como a página de mesmo nome dos apps de vídeo: o que acabou de chegar e o Top 10, em cartões grandes
+ * numa rolagem só. Os atalhos do topo levam a cada parte e acompanham a rolagem; o cartão longe do meio da tela fica
+ * apagado.
  */
 export default function Novidades() {
   const espacoDaBarra = useEspacoDaBarra();
-  const { titulos, disponiveis, emBreve, isPending, isError, error, refetch } = useCatalogo();
+  const { titulos, isPending, isError, error, refetch } = useCatalogo();
   const partes = useMemo(
     () =>
       (
@@ -50,11 +49,10 @@ export default function Novidades() {
               .sort(maisNovos)
               .slice(0, 10),
           },
-          { id: 'breve', nome: 'Em breve', icone: 'sino', itens: emBreve },
-          { id: 'top', nome: 'Top 10', icone: 'ranking', itens: emAlta(disponiveis) },
+          { id: 'top', nome: 'Top 10', icone: 'ranking', itens: emAlta(titulos) },
         ] satisfies { id: Parte; nome: string; icone: NomeDoIcone; itens: Titulo[] }[]
       ).filter((p) => p.itens.length),
-    [titulos, disponiveis, emBreve],
+    [titulos],
   );
   const [aqui, setAqui] = useState<Parte | null>(null);
   const atual = aqui ?? partes[0]?.id;
@@ -170,10 +168,9 @@ function ParteDaPagina({
   );
 }
 
-/** "Chegou hoje", "Chegou há 3 dias", "Estreia em 15 de janeiro", "2º no app hoje". */
+/** "Chegou hoje", "Chegou há 3 dias", "2º no app hoje". */
 function linhaDe(t: Titulo, posicao?: number): string {
   if (posicao) return `${posicao}º no app hoje`;
-  if (t.selo === 'Em breve') return t.estreia ? `Estreia em ${t.estreia}` : 'Estreia em breve';
   if (t.selo === 'Novo módulo') return 'Tem módulo novo';
   const dias = diasNoPortal(t);
   if (dias === null) return 'Novidade';
@@ -199,9 +196,7 @@ function Cartao({
   const larguraDaCapa = ladoALado ? Math.round(largura * PARTE_DA_FOTO) : largura;
   const capa = fonteDaImagem(t.foto, larguraDaCapa, 16 / 9);
   const naLista = useEstado((e) => e.dados.lista.includes(t.id));
-  const comLembrete = useEstado((e) => e.dados.lembretes.includes(t.id));
   const alternarLista = useEstado((e) => e.alternarLista);
-  const alternarLembrete = useEstado((e) => e.alternarLembrete);
   const quadro = useSharedValue({ y: 0, altura: 0 });
   const apagado = useAnimatedStyle(() => {
     const { y, altura } = quadro.get();
@@ -244,42 +239,24 @@ function Cartao({
         <Texto variante="titulo" style={tablet && { fontSize: 28, lineHeight: 33 }}>
           {t.nome}
         </Texto>
-        <Text style={estilos.linha}>
-          {linhaDe(t, posicao)}
-          {t.selo === 'Em breve' ? '' : ` · ${duracao(t)}`}
-        </Text>
+        <Text style={estilos.linha}>{[linhaDe(t, posicao), duracao(t)].filter(Boolean).join(' · ')}</Text>
         <Texto numberOfLines={4}>{t.resumo}</Texto>
         <View style={estilos.botoes}>
-          {t.selo === 'Em breve' ? (
-            <Botao
-              rotulo={comLembrete ? 'Vou ser avisado' : 'Me avise'}
-              icone={comLembrete ? 'check' : 'sino'}
-              tipo={comLembrete ? 'secundario' : 'primario'}
-              aoTocar={() => {
-                tocar();
-                alternarLembrete(t.id);
-                if (!comLembrete) convidarParaOPush('lembrete');
-              }}
-            />
-          ) : (
-            <>
-              <Botao
-                rotulo="Assistir"
-                icone="play"
-                aoTocar={() => router.push({ pathname: '/assistir/[id]', params: { id: t.id } })}
-              />
-              <Botao
-                rotulo="Minha lista"
-                tipo="secundario"
-                icone={naLista ? 'check' : 'mais'}
-                dica={naLista ? 'Tira da Minha lista' : 'Põe na Minha lista'}
-                aoTocar={() => {
-                  tocar();
-                  alternarLista(t.id);
-                }}
-              />
-            </>
-          )}
+          <Botao
+            rotulo="Assistir"
+            icone="play"
+            aoTocar={() => router.push({ pathname: '/assistir/[id]', params: { id: t.id } })}
+          />
+          <Botao
+            rotulo="Minha lista"
+            tipo="secundario"
+            icone={naLista ? 'check' : 'mais'}
+            dica={naLista ? 'Tira da Minha lista' : 'Põe na Minha lista'}
+            aoTocar={() => {
+              tocar();
+              alternarLista(t.id);
+            }}
+          />
         </View>
       </View>
     </Animated.View>

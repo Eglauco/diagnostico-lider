@@ -99,7 +99,7 @@ nav a[aria-current] .numero {
   }
   main.de-altura-cheia {
     display: flex;
-    height: calc(100dvh - 4rem - 1px);
+    height: calc(100dvh - 4rem - 1px - var(--faixa-do-painel, 0px));
     min-height: 30rem;
     flex-direction: column;
     padding-bottom: 16px;

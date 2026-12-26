@@ -27,8 +27,8 @@ import jakarta.servlet.http.HttpServletResponse;
  * (CascaDoSite) para qualquer endereço do site (/resultado/..., /portal-lider/...), deixando o
  * roteamento com o Angular. O que não existe responde 404 (ApiExceptionHandler).
  *
- * <p>A página inicial e a política de privacidade são do site, que mora na hospedagem
- * (site/PaginasPublicasController). "/diagnostico" e "/c/{codigo}" saem do PreviaLinkController, com
+ * <p>A página inicial, a política de privacidade, os Termos de uso e o suporte são do site, que mora na
+ * hospedagem (site/PaginasPublicasController). "/diagnostico" e "/c/{codigo}" saem do PreviaLinkController, com
  * as tags da prévia do link (WhatsApp).
  *
  * <p>Cache: o que tem o resumo do conteúdo no nome (main-3VFMUIPE.js) nunca muda, e o navegador guarda
@@ -41,8 +41,8 @@ import jakarta.servlet.http.HttpServletResponse;
 class SpaWebConfig implements WebMvcConfigurer {
 
 	/** Como começa cada endereço do site, igual ao app.routes.ts do front (o teste confere). */
-	static final Set<String> ROTAS_DO_SITE = Set.of("privacidade", "diagnostico", "c", "i", "resultado", "p", "telao",
-			"certificado", "excluir-conta", "portal-lider", "administrador");
+	static final Set<String> ROTAS_DO_SITE = Set.of("privacidade", "termos", "suporte", "diagnostico", "c", "i", "resultado",
+			"p", "telao", "certificado", "excluir-conta", "portal-lider", "administrador");
 
 	/** O que é de uma pessoa, de uma empresa ou da equipe: o buscador pode abrir, mas não guarda. */
 	private static final String[] FORA_DA_BUSCA = { "/c/**", "/i/**", "/resultado/**", "/p/**", "/telao/**",

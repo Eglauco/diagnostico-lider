@@ -1,9 +1,18 @@
 import { router } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
+import { denunciaDe, useDenunciados } from '@/api/comunidade';
 import type { Membro, PostResumo } from '@/api/tipos';
 import type { Titulo } from '@/dominio/catalogo';
-import { contar, inicialDe, MOMENTOS, quando, reacaoDo } from '@/dominio/comunidade';
+import {
+  type AlvoDaDenuncia,
+  contar,
+  inicialDe,
+  MOMENTOS,
+  quando,
+  reacaoDo,
+  recadoDaDenuncia,
+} from '@/dominio/comunidade';
 import { numero } from '@/dominio/formatos';
 
 import { useAbrirPerfil } from './abrir-perfil';
@@ -203,12 +212,22 @@ export function CartaoDoPost({
   );
 }
 
-/** O que fica no lugar do que você denunciou. */
-export function RecadoDeDenuncia({ texto }: { texto: string }) {
+/** O que fica no lugar do que você denunciou nesta sessão. */
+export function RecadoDeDenuncia({
+  alvo,
+  id,
+  style,
+}: {
+  alvo: AlvoDaDenuncia;
+  id: string;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const motivo = useDenunciados((s) => denunciaDe(s.itens, alvo, id));
+  if (!motivo) return null;
   return (
-    <View style={estilos.recado} role="status">
+    <View style={[estilos.recado, style]} role="status" accessibilityLiveRegion="polite">
       <Icone nome="denunciar" tamanho={18} cor={cor.texto3} />
-      <Text style={estilos.textoDoRecado}>{texto}</Text>
+      <Text style={estilos.textoDoRecado}>{recadoDaDenuncia(alvo, motivo)}</Text>
     </View>
   );
 }

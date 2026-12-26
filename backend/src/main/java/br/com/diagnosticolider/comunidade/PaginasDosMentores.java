@@ -40,28 +40,37 @@ class PaginasDosMentores {
 
 	private final RespostaDoMentorRepository respostas;
 
+	private final ConsultasDaComunidade consultas;
+
 	private final CatalogoService catalogo;
 
 	PaginasDosMentores(EntradaNaComunidade entrada, MentoresDoPortal acessos, PerfisDaComunidade perfis,
-			PerguntaDaAulaRepository perguntas, RespostaDoMentorRepository respostas, CatalogoService catalogo) {
+			PerguntaDaAulaRepository perguntas, RespostaDoMentorRepository respostas, ConsultasDaComunidade consultas,
+			CatalogoService catalogo) {
 		this.entrada = entrada;
 		this.acessos = acessos;
 		this.perfis = perfis;
 		this.perguntas = perguntas;
 		this.respostas = respostas;
+		this.consultas = consultas;
 		this.catalogo = catalogo;
 	}
 
 	/**
 	 * A página de um mentor, para qualquer líder, mentor ou alguém da equipe. Quem não vê o mentor na comunidade (ele não
-	 * entrou, um bloqueou o outro, quem lê o denunciou) recebe o perfil nulo, nunca um erro: os conteúdos dele continuam.
+	 * entrou, um bloqueou o outro, quem lê o denunciou) recebe o perfil nulo, nunca um erro: os conteúdos dele continuam. O mentor
+	 * de demonstração só existe para as contas de teste.
 	 */
 	@Transactional
 	public PaginaDoMentor pagina(PortalService.Pessoa pessoa, String id) {
 		Contexto c = entrada.paraLer(pessoa, null);
 		long mentor = PerguntasAoMentor.numero(id, MENTOR_NAO_ENCONTRADO);
-		Optional<ComAcesso> acesso = acessos.comAcesso().stream().filter(a -> a.mentorId() == mentor).findFirst();
-		return new PaginaDoMentor(acesso.isPresent(), pessoa.mentor() && pessoa.comoMentor().id() == mentor, duvidas(mentor),
+		Optional<ComAcesso> acesso = acessos.comAcesso()
+			.stream()
+			.filter(a -> a.mentorId() == mentor && (!a.teste() || RegrasDaComunidade.deTeste(c.comunidade())))
+			.findFirst();
+		return new PaginaDoMentor(acesso.isPresent(), pessoa.mentor() && pessoa.comoMentor().id() == mentor,
+				duvidas(mentor, c),
 				acesso.map(ComAcesso::contaId).flatMap(conta -> perfis.daConta(c, conta)).orElse(null));
 	}
 
@@ -69,17 +78,19 @@ class PaginasDosMentores {
 	 * As dúvidas que o mentor respondeu nas aulas que ainda estão no ar, as que mais resolveram primeiro. Uma resposta que
 	 * cobre várias perguntas aparece uma vez, com a mais marcada. As particulares nunca aparecem, nem o nome de quem
 	 * perguntou (a pessoa escolheu quem vê o nome na aula, não aqui); as de "Perguntar de novo" ficam na aula, com o começo
-	 * da conversa.
+	 * da conversa. As que quem lê denunciou não aparecem para ele.
 	 */
-	private List<DuvidaRespondida> duvidas(long mentor) {
+	private List<DuvidaRespondida> duvidas(long mentor, Contexto c) {
 		List<RespostaDoMentor> dadas = respostas.findTop100ByMentorIdOrderByResolveuDescRespondidaEmDescIdDesc(mentor);
 		if (dadas.isEmpty()) {
 			return List.of();
 		}
+		Set<Long> denunciadas = c.equipe() ? Set.of() : consultas.ocultosPara(c.contaId(), CartoesDaComunidade.PERGUNTA);
 		Map<Long, PerguntaDaAula> porResposta = perguntas
 			.findByRespostaIdInOrderByCriadoEmAscIdAsc(dadas.stream().map(RespostaDoMentor::getId).toList())
 			.stream()
-			.filter(p -> p.visivel() && !p.isParticular() && p.getAula() != null && p.raiz().equals(p.getId()))
+			.filter(p -> p.visivel() && p.getComunidade().equals(c.comunidade()) && !p.isParticular() && p.getAula() != null
+					&& p.raiz().equals(p.getId()) && !denunciadas.contains(p.getId()))
 			.collect(Collectors.toMap(PerguntaDaAula::getRespostaId, p -> p,
 					(a, b) -> Comparator.comparingInt(PerguntaDaAula::getEuTambem).compare(a, b) >= 0 ? a : b));
 		Set<String> slugs = new HashSet<>();

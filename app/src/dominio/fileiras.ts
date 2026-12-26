@@ -31,7 +31,7 @@ const maisVistos = (a: Titulo, b: Titulo) => b.popularidade - a.popularidade;
 /**
  * As fileiras do Início, na ordem do painel e com as mesmas regras do site (frontend/.../paginas/inicio-pagina.ts):
  * primeiro o que foi indicado à pessoa, depois as do painel (CONTINUAR, TOP10, COLECAO:…, TEMA:…, CATEGORIA:…,
- * MENTOR:…, FILEIRA:…) e, no fim, os que vão estrear. Fileira vazia não aparece; uma automática não se repete.
+ * MENTOR:…, FILEIRA:…). Fileira vazia não aparece; uma automática não se repete. A dos que vão estrear só o site tem.
  */
 export function montarFileiras(
   catalogo: CatalogoDaApi,
@@ -184,13 +184,6 @@ export function montarFileiras(
         break;
     }
   }
-  fileiras.push({
-    chave: 'EM_BREVE',
-    nome: 'Em breve',
-    itens: catalogo.titulos.filter((t) => !disponivel(t)),
-    variante: 'padrao',
-  });
-
   const vistas = new Set<string>();
   return fileiras.filter((f) => {
     const chave = f.chave.includes(':') ? f.chave : f.nome;

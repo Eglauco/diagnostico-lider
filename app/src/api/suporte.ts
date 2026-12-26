@@ -2,6 +2,7 @@ import { Directory, File, Paths } from 'expo-file-system';
 import { Platform } from 'react-native';
 import { create } from 'zustand';
 
+import { LOJA_NO_APP } from '@/dominio/loja';
 import {
   ateOnde,
   atendimentoNovo,
@@ -633,7 +634,9 @@ async function lerInicioDeVez(): Promise<void> {
   const saiu = Date.now();
   inicioEm = saiu;
   try {
-    const inicio = await pedir<Inicio>('');
+    const lido = await pedir<Inicio>('');
+    // Sem a Loja no app, o assunto dela também não aparece.
+    const inicio = LOJA_NO_APP ? lido : { ...lido, assuntos: lido.assuntos.filter((a) => a.icone !== 'loja') };
     porAtual(inicio.atual, saiu);
     mudar({ inicio: inicioDaqui(inicio), erroDoInicio: null, emDia: true });
   } catch (e) {

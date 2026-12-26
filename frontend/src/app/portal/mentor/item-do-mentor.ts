@@ -24,6 +24,8 @@ import {
 import { numero, quando } from '../../compartilhado/formatos';
 import { armazenamento, vibrar } from '../../compartilhado/util';
 import { falhaDe } from '../comunidade/falhas-da-comunidade';
+import { MenuDaPergunta } from '../comunidade/menu-da-pergunta';
+import { MotivoDaDenuncia } from '../comunidade/motivos-da-denuncia';
 import { Icone } from '../icone';
 import { MentorDoPortal } from './mentor-do-portal';
 
@@ -33,11 +35,11 @@ const rascunhoDe = (chave: string) => `portal:rascunho-do-mentor:${chave}`;
 /**
  * As perguntas de uma aula na tela do mentor. Sem resposta: as perguntas (quando há mais de uma, ele marca as que a mesma
  * resposta cobre), o campo com o rascunho guardado no aparelho e o "Passar para a equipe" em cada uma. Respondidas: a
- * resposta com a assinatura, quantas pessoas ela ajudou e o "Corrigir" da dele.
+ * resposta com a assinatura, quantas pessoas ela ajudou e o "Corrigir" da dele. Em toda pergunta, o ⋯ com o "Denunciar".
  */
 @Component({
   selector: 'app-item-do-mentor',
-  imports: [RouterLink, Icone],
+  imports: [RouterLink, Icone, MenuDaPergunta],
   styleUrls: ['../jornada/jornada-base.css', './item-do-mentor.css'],
   host: { role: 'article', tabindex: '-1', '[attr.aria-labelledby]': "'aula-' + uid()" },
   template: `
@@ -75,6 +77,10 @@ const rascunhoDe = (chave: string) => `portal:rascunho-do-mentor:${chave}`;
           } @else {
             <p class="texto">{{ p.texto }}</p>
           }
+          <app-menu-da-pergunta
+            [pergunta]="p.id"
+            (denunciou)="denunciou.emit({ id: p.id, motivo: $event })"
+          />
           <div class="detalhes">
             @if (p.autor; as a) {
               <span
@@ -242,6 +248,8 @@ export class ItemDoMentor {
   readonly corrigiu = output<ItemDaFila>();
   /** Passou uma pergunta para a equipe (o id dela). */
   readonly passou = output<string>();
+  /** Denunciou uma pergunta: ela sai da fila dele, e a equipe revê. */
+  readonly denunciou = output<{ id: string; motivo: MotivoDaDenuncia }>();
 
   private readonly mentor = inject(MentorDoPortal);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);

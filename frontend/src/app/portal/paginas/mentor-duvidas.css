@@ -11,9 +11,40 @@
   list-style: none;
 }
 .duvida {
+  position: relative;
   display: flex;
   flex-direction: column;
   padding: 20px 22px 6px;
+}
+/* O ⋯ no canto: o menu abre por cima do próprio cartão, e a fileira que desliza não o corta. */
+.duvida app-menu-da-pergunta {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+}
+.duvida app-menu-da-pergunta + .onde {
+  padding-right: 34px;
+}
+/* No lugar da pergunta que você denunciou. */
+.oculta {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0 0 14px;
+  color: var(--pl-texto-2);
+  font-size: 14px;
+  line-height: 1.45;
+}
+.oculta app-icone {
+  flex: none;
+}
+.oculta:focus {
+  outline: none;
+}
+.oculta:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid #fff;
+  outline-offset: 4px;
 }
 .onde {
   margin: 0 0 6px;

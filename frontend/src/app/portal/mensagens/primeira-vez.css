@@ -122,13 +122,6 @@ li p {
   margin: 0 auto;
   padding: 0 28px 32px;
 }
-/* Com as regras abertas, elas rolam aqui, e os botões continuam na tela. */
-.aceite {
-  max-height: 38vh;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
-}
 .pe .m-falha {
   margin: 0 0 10px;
 }

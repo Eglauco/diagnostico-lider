@@ -152,7 +152,7 @@ class MensagensController {
 
 	@PostMapping("/{codigo}/aceitar")
 	ConversaAberta aceitar(Pessoa pessoa, @PathVariable String codigo) {
-		return escrita.aceitar(entrada.entrar(pessoa), codigo);
+		return escrita.aceitar(entrada.paraConversar(pessoa), codigo);
 	}
 
 	@PostMapping("/{codigo}/recusar")
@@ -171,12 +171,12 @@ class MensagensController {
 
 	@PostMapping("/{codigo}/mensagens")
 	Gravada escrever(Pessoa pessoa, @PathVariable String codigo, @RequestBody Escrever pedido) {
-		return escrita.escrever(entrada.entrar(pessoa), codigo, pedido);
+		return escrita.escrever(entrada.paraConversar(pessoa), codigo, pedido);
 	}
 
 	@PutMapping("/{codigo}/mensagens/{seq}")
 	Gravada editar(Pessoa pessoa, @PathVariable String codigo, @PathVariable long seq, @RequestBody Editar pedido) {
-		return escrita.editar(entrada.entrar(pessoa), codigo, seq, pedido.texto());
+		return escrita.editar(entrada.paraConversar(pessoa), codigo, seq, pedido.texto());
 	}
 
 	@DeleteMapping("/{codigo}/mensagens/{seq}")
@@ -186,24 +186,24 @@ class MensagensController {
 
 	@PutMapping("/{codigo}/mensagens/{seq}/reacao")
 	Gravada reagir(Pessoa pessoa, @PathVariable String codigo, @PathVariable long seq, @RequestBody Reagir pedido) {
-		return escrita.reagir(entrada.entrar(pessoa), codigo, seq, pedido.reacao());
+		return escrita.reagir(entrada.paraConversar(pessoa), codigo, seq, pedido.reacao());
 	}
 
 	// ------------------------------------------------------------------ os cartões
 
 	@PutMapping("/combinados/{id}/junto")
 	Gravada junto(Pessoa pessoa, @PathVariable String id, @RequestBody Junto pedido) {
-		return cartoes.junto(entrada.entrar(pessoa), id, Boolean.TRUE.equals(pedido.junto()));
+		return cartoes.junto(entrada.paraConversar(pessoa), id, Boolean.TRUE.equals(pedido.junto()));
 	}
 
 	@PostMapping("/combinados/{id}/resposta")
 	Gravada comoFoi(Pessoa pessoa, @PathVariable String id, @RequestBody ContarComoFoi pedido) {
-		return cartoes.responder(entrada.entrar(pessoa), id, pedido);
+		return cartoes.responder(entrada.paraConversar(pessoa), id, pedido);
 	}
 
 	@PostMapping("/olhares/{id}/resposta")
 	Gravada olhar(Pessoa pessoa, @PathVariable String id, @RequestBody ResponderOlhares pedido) {
-		return cartoes.olhar(entrada.entrar(pessoa), id, pedido.texto());
+		return cartoes.olhar(entrada.paraConversar(pessoa), id, pedido.texto());
 	}
 
 }

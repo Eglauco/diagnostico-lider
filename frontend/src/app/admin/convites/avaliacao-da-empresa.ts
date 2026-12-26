@@ -8,6 +8,7 @@ import { firstValueFrom } from 'rxjs';
 import { problemaDe } from '../../api/diagnostico-api';
 import { baixarArquivo, buscarArquivo, compartilharArquivo, podeCompartilharArquivos } from '../../compartilhado/download';
 import { numero } from '../../compartilhado/formatos';
+import { ContasDeTeste } from '../acesso/contas-de-teste';
 import { API_ADMIN, Convites } from '../admin-modelos';
 import { encerramentoPorExtenso } from '../encerramento/secao-encerramento';
 import { CartaoAcompanhamento } from '../gestores/cartao-acompanhamento';
@@ -34,6 +35,7 @@ interface PassoDoFunil {
 })
 export class AvaliacaoDaEmpresa {
   private readonly http = inject(HttpClient);
+  private readonly contas = inject(ContasDeTeste);
   private readonly sanitizador = inject(DomSanitizer);
   private readonly dialogoEmail = viewChild<ElementRef<HTMLDialogElement>>('dialogoEmail');
   private readonly caixaEnvio = viewChild<ElementRef<HTMLDialogElement>>('dialogoEnvio');
@@ -114,7 +116,7 @@ export class AvaliacaoDaEmpresa {
   /** PDF de participação: compartilha no celular, baixa no computador. */
   protected async exportarPdf() {
     if (this.exportando()) return;
-    const url = `${API_ADMIN}/empresas/${this.empresaId()}/convites/participacao.pdf`;
+    const url = this.participacao('pdf');
     if (!this.compartilhaPdf) return this.baixarRelatorio('pdf', url, 'participacao.pdf');
     this.exportando.set('pdf');
     try {
@@ -132,7 +134,11 @@ export class AvaliacaoDaEmpresa {
   }
 
   protected exportarExcel() {
-    return this.baixarRelatorio('xlsx', `${API_ADMIN}/empresas/${this.empresaId()}/convites/participacao.xlsx`, 'participacao.xlsx');
+    return this.baixarRelatorio('xlsx', this.participacao('xlsx'), 'participacao.xlsx');
+  }
+
+  private participacao(tipo: 'pdf' | 'xlsx'): string {
+    return this.contas.endereco(`${API_ADMIN}/empresas/${this.empresaId()}/convites/participacao.${tipo}`);
   }
 
   private async baixarRelatorio(tipo: 'pdf' | 'xlsx', url: string, nome: string) {

@@ -16,8 +16,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { SITE } from '@/api/cliente';
-import { convidarParaOPush } from '@/api/push';
-import { disponivel, duracao, nomeDaCategoria, type Categoria, type Titulo } from '@/dominio/catalogo';
+import { duracao, nomeDaCategoria, type Categoria, type Titulo } from '@/dominio/catalogo';
 import type { ClipeDaFila } from '@/dominio/clipes';
 import { useEstado } from '@/dominio/estado';
 import { formatarTempo } from '@/dominio/formatos';
@@ -369,11 +368,7 @@ function Textos({
   const texto = frase || t.resumo;
   // O celular não diz se o texto foi cortado: a conta é pela largura média da letra.
   const corta = texto.length * 7.6 > largura - 130;
-  const informacoes = [
-    nomeDaCategoria(t, categorias),
-    ...t.temas.slice(0, 2),
-    disponivel(t) ? duracao(t) : t.estreia ? `Estreia em ${t.estreia}` : 'Em breve',
-  ];
+  const informacoes = [nomeDaCategoria(t, categorias), ...t.temas.slice(0, 2), duracao(t)].filter(Boolean);
   return (
     <View style={estilos.textos} pointerEvents="box-none">
       <Toque accessibilityRole="link" accessibilityLabel={`Abrir ${t.nome}`} onPress={() => abrir(t)} hitSlop={6}>
@@ -402,7 +397,7 @@ function Textos({
   );
 }
 
-/** A coluna da direita: o som, a Minha lista (ou o aviso da estreia), o compartilhar e o círculo do conteúdo. */
+/** A coluna da direita: o som, a Minha lista, o compartilhar e o círculo do conteúdo. */
 function Acoes({
   titulo: t,
   comSom,
@@ -415,9 +410,7 @@ function Acoes({
   tablet: boolean;
 }) {
   const naLista = useEstado((e) => e.dados.lista.includes(t.id));
-  const comLembrete = useEstado((e) => e.dados.lembretes.includes(t.id));
   const alternarLista = useEstado((e) => e.alternarLista);
-  const alternarLembrete = useEstado((e) => e.alternarLembrete);
   const compartilhar = useCompartilhar();
   const lado = tablet ? 92 : 68;
   const capa = fonteDaImagem(t.foto, lado, 1);
@@ -429,28 +422,15 @@ function Acoes({
         fundo={FUNDO_DO_BOTAO}
         aoTocar={aoTrocarSom}
       />
-      {disponivel(t) ? (
-        <BotaoDeIcone
-          icone={naLista ? 'check' : 'mais'}
-          rotulo={naLista ? 'Tirar da Minha lista' : 'Pôr na Minha lista'}
-          fundo={FUNDO_DO_BOTAO}
-          aoTocar={() => {
-            tocar();
-            alternarLista(t.id);
-          }}
-        />
-      ) : (
-        <BotaoDeIcone
-          icone={comLembrete ? 'check' : 'sino'}
-          rotulo={comLembrete ? 'Você vai ser avisado da estreia. Tirar o aviso' : 'Me avise na estreia'}
-          fundo={FUNDO_DO_BOTAO}
-          aoTocar={() => {
-            tocar();
-            alternarLembrete(t.id);
-            if (!comLembrete) convidarParaOPush('lembrete');
-          }}
-        />
-      )}
+      <BotaoDeIcone
+        icone={naLista ? 'check' : 'mais'}
+        rotulo={naLista ? 'Tirar da Minha lista' : 'Pôr na Minha lista'}
+        fundo={FUNDO_DO_BOTAO}
+        aoTocar={() => {
+          tocar();
+          alternarLista(t.id);
+        }}
+      />
       <BotaoDeIcone icone="compartilhar" rotulo="Compartilhar" fundo={FUNDO_DO_BOTAO} aoTocar={() => compartilhar(t)} />
       <Toque
         accessibilityRole="link"

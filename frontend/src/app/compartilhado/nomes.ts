@@ -1,6 +1,6 @@
 /**
- * Os nomes da marca, num lugar só. O portal vai mudar de nome: troque aqui e a página inicial e a de privacidade mudam
- * juntas. As formas com artigo existem porque o nome novo pode ser feminino.
+ * Os nomes da marca, num lugar só. O portal vai mudar de nome: troque aqui e as páginas públicas mudam juntas. As formas com artigo
+ * existem porque o nome novo pode ser feminino.
  */
 export const MARCA = 'Liderança Adulta';
 
@@ -17,8 +17,8 @@ export const PORTAL = {
 export const DIAGNOSTICO = '/diagnostico';
 
 /**
- * Os dois endereços da marca: o do site (a página inicial e a política, na hospedagem) e o do sistema (o portal, o diagnóstico e o
- * painel, no Railway). Para montar um link, use SITE e SISTEMA, de enderecos.ts.
+ * Os dois endereços da marca: o do site (a página inicial, a política, os Termos e o suporte, na hospedagem) e o do sistema (o
+ * portal, o diagnóstico e o painel, no Railway). Para montar um link, use SITE e SISTEMA, de enderecos.ts.
  */
 export const ENDERECO_DO_SITE = 'https://liderancaadulta.com.br';
 export const ENDERECO_DO_SISTEMA = 'https://app.liderancaadulta.com.br';

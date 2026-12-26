@@ -16,13 +16,16 @@ import { Router, RouterLink } from '@angular/router';
 
 import { AoAparecer } from '../../compartilhado/ao-aparecer';
 import { numero } from '../../compartilhado/formatos';
+import { REGRAS_DA_COMUNIDADE } from '../../compartilhado/regras-da-comunidade';
 import { MANTER_ROLAGEM } from '../../compartilhado/rolagem';
 import { Icone } from '../icone';
 import { AvatarDaComunidade } from './avatar-da-comunidade';
+import { BlocosDasRegras } from './blocos-das-regras';
 import { BuscaNaComunidade } from './busca-na-comunidade';
 import { CabecaDaRoda } from './cabeca-da-roda';
 import { CartaoDoPost } from './cartao-do-post';
 import { JanelaDaConversa } from './janela-da-conversa';
+import { JanelaDasRegras } from './janela-das-regras';
 import { ABRIR_ESCREVER } from './abrir-escrever';
 import { JanelaDeEscrever, PostPublicado } from './janela-de-escrever';
 import {
@@ -70,9 +73,11 @@ const NOVOS_ENTRE_EM_ALTA = 3;
     AoAparecer,
     Icone,
     AvatarDaComunidade,
+    BlocosDasRegras,
     CabecaDaRoda,
     CartaoDoPost,
     JanelaDaConversa,
+    JanelaDasRegras,
     JanelaDeEscrever,
     LadoDaRoda,
     MolduraDaComunidade,
@@ -109,6 +114,9 @@ export class MuralPagina {
   protected readonly quando = quando;
   protected readonly manter = MANTER_ROLAGEM;
   protected readonly abrirEscrever = ABRIR_ESCREVER;
+  protected readonly regras = REGRAS_DA_COMUNIDADE;
+  /** A janela com todas as regras, aberta pelo cartão do lado. */
+  protected readonly todasAsRegras = signal(false);
   /** Os cartões do "Em alta" abrem a conversa na janela, como o "Responder" (fechar volta ao mesmo ponto do mural). */
   private readonly router = inject(Router);
   private readonly location = inject(Location);

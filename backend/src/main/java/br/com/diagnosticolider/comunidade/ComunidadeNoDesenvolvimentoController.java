@@ -3,6 +3,7 @@ package br.com.diagnosticolider.comunidade;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import br.com.diagnosticolider.compartilhado.MundoDoPainel;
 import br.com.diagnosticolider.comunidade.NumerosDaComunidade.ComunidadeDeTodos;
 
 /**
@@ -21,7 +22,7 @@ class ComunidadeNoDesenvolvimentoController {
 	/** Todos os líderes na comunidade (o Desenvolvimento do painel): só números do mês, a partir de 5. */
 	@GetMapping("/api/admin/todos/desenvolvimento/comunidade")
 	ComunidadeDeTodos deTodos() {
-		return numeros.deTodos();
+		return numeros.deTodos(MundoDoPainel.teste());
 	}
 
 }

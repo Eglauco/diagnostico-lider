@@ -56,11 +56,13 @@ import { ProcuraDoCertificado } from './procura-do-certificado';
       @switch (estado()) {
         @case ('pronto') {
           @let c = certificado()!;
-          <p #resultado class="verificado" tabindex="-1">
+          <p #resultado class="verificado" tabindex="-1" [class.demonstracao]="c.demonstracao">
             <span class="verificado-icone" aria-hidden="true"
-              ><app-icone nome="ok" [tamanho]="16" [espessura]="3"
+              ><app-icone [nome]="c.demonstracao ? 'info' : 'ok'" [tamanho]="16" [espessura]="3"
             /></span>
-            <strong>Certificado verificado</strong>
+            <strong>{{
+              c.demonstracao ? 'Certificado de demonstração' : 'Certificado verificado'
+            }}</strong>
             <span class="verificado-codigo">Código {{ c.codigo }}</span>
           </p>
           <app-folha-do-certificado [certificado]="c" />
@@ -68,11 +70,18 @@ import { ProcuraDoCertificado } from './procura-do-certificado';
             <section class="cartao verificacao" aria-labelledby="verificado-titulo">
               <div class="texto">
                 <h2 id="verificado-titulo">Sobre este certificado</h2>
-                <p>
-                  Emitido por {{ c.emissor.nome ?? 'Alê Prates' }}, no Portal do Líder, em
-                  {{ emitidoEm() }}. Este endereço confirma a autenticidade a qualquer momento:
-                  quem abrir vê o nome, o conteúdo e as datas, nunca o e-mail.
-                </p>
+                @if (c.demonstracao) {
+                  <p>
+                    Esta conta é fictícia e existe para mostrar o Portal do Líder. O certificado é um
+                    exemplo e não comprova a conclusão de um conteúdo.
+                  </p>
+                } @else {
+                  <p>
+                    Emitido por {{ c.emissor.nome ?? 'Alê Prates' }}, no Portal do Líder, em
+                    {{ emitidoEm() }}. Este endereço confirma a autenticidade a qualquer momento:
+                    quem abrir vê o nome, o conteúdo e as datas, nunca o e-mail.
+                  </p>
+                }
                 <p class="codigo">Código <strong>{{ c.codigo }}</strong></p>
                 @if (c.emissor.cnpj) {
                   <p class="emissor">{{ c.emissor.nome }} · CNPJ {{ c.emissor.cnpj }}</p>

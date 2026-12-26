@@ -23,9 +23,10 @@ import org.springframework.web.util.UriComponentsBuilder;
 import jakarta.servlet.http.HttpServletRequest;
 
 /**
- * O começo do endereço. O site (a página inicial e a política de privacidade) mora na hospedagem: quem abre o endereço do sistema sem
- * dizer a página vai para o portal, e quem procura a política aqui, como o app já instalado, vai para a do site. Em desenvolvimento e
- * enquanto o endereço do site apontar para este servidor, as duas páginas saem daqui, prontas do build do Angular (EnderecosPublicos).
+ * O começo do endereço. O site (a página inicial, a política de privacidade, os Termos de uso e o suporte) mora na hospedagem: quem abre
+ * o endereço do sistema sem dizer a página vai para o portal, e quem procura uma das outras aqui, como o app já instalado, vai para a do
+ * site. Em desenvolvimento e enquanto o endereço do site apontar para este servidor, elas saem daqui, prontas do build do Angular
+ * (EnderecosPublicos).
  *
  * <p>Também saem daqui o robots.txt e o sitemap.xml do sistema. O que os buscadores não podem guardar está em SpaWebConfig.
  */
@@ -35,6 +36,10 @@ class PaginasPublicasController {
 	private static final String INICIO = "/";
 
 	private static final String PRIVACIDADE = "/privacidade";
+
+	private static final String TERMOS = "/termos";
+
+	private static final String SUPORTE = "/suporte";
 
 	/** As páginas do sistema que o Google deve conhecer. As do site estão no sitemap dele (scripts/site/montar.mjs). */
 	private static final List<String> DO_SISTEMA = List.of("/diagnostico");
@@ -62,8 +67,23 @@ class PaginasPublicasController {
 
 	@GetMapping(PRIVACIDADE)
 	ResponseEntity<String> privacidade(HttpServletRequest pedido) {
-		return enderecos.entregaOSite(pedido.getServerName()) ? pagina("static/privacidade/index.html")
-				: irPara(URI.create(enderecos.doSite() + PRIVACIDADE));
+		return doSite(PRIVACIDADE, pedido);
+	}
+
+	@GetMapping(TERMOS)
+	ResponseEntity<String> termos(HttpServletRequest pedido) {
+		return doSite(TERMOS, pedido);
+	}
+
+	/** A página aberta, para quem não tem conta ou não consegue entrar. O Suporte ao vivo fica no portal e no app. */
+	@GetMapping(SUPORTE)
+	ResponseEntity<String> suporte(HttpServletRequest pedido) {
+		return doSite(SUPORTE, pedido);
+	}
+
+	private ResponseEntity<String> doSite(String endereco, HttpServletRequest pedido) {
+		return enderecos.entregaOSite(pedido.getServerName()) ? pagina("static" + endereco + "/index.html")
+				: irPara(URI.create(enderecos.doSite() + endereco));
 	}
 
 	@GetMapping("/robots.txt")

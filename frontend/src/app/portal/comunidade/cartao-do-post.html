@@ -1,12 +1,9 @@
 @let p = post();
-@if (denunciado()) {
+@if (denunciado(); as motivo) {
   <!-- data-conversa: a janela da conversa fechada depois da denúncia devolve o foco para cá. -->
   <p class="oculto" role="status" tabindex="-1" [attr.data-conversa]="p.id">
     <app-icone nome="olho-fechado" [tamanho]="20" />
-    <span
-      >Você denunciou este post e ele não aparece mais para você. Alguém da plataforma revê
-      {{ revisaoRapida() ? 'em poucas horas' : 'em até 24 horas' }}.</span
-    >
+    <span>{{ recado('post', motivo) }}</span>
   </p>
 } @else {
   <div class="post" [class.fixado]="p.fixado">
@@ -45,8 +42,8 @@
         </div>
       }
 
-      <!-- O ⋯ só para quem escreve na comunidade (a equipe do painel só lê). -->
-      @if (estado.podeEscrever()) {
+      <!-- O ⋯: denunciar é de todo líder, mesmo antes de aceitar as regras; o resto, de quem escreve (a equipe só lê). -->
+      @if (estado.podeEscrever() || (p.autor && estado.podeDenunciar())) {
         <div class="menu">
           <button
             type="button"
@@ -59,10 +56,12 @@
           </button>
           @if (menuAberto()) {
             <div class="menu-painel">
-              <button type="button" (click)="seguir()">
-                <app-icone nome="sino" [tamanho]="18" />
-                {{ p.seguindo ? 'Parar de seguir a conversa' : 'Seguir a conversa' }}
-              </button>
+              @if (estado.podeEscrever()) {
+                <button type="button" (click)="seguir()">
+                  <app-icone nome="sino" [tamanho]="18" />
+                  {{ p.seguindo ? 'Parar de seguir a conversa' : 'Seguir a conversa' }}
+                </button>
+              }
               @if (p.autor && !p.autor.mentor && !p.seu && mensagens.disponivel()) {
                 <a
                   [routerLink]="['/portal-lider/mensagens', p.autor.codigo]"

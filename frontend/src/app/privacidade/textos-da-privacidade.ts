@@ -30,12 +30,14 @@ export const FICHAS: FichaDeDados[] = [
   },
   {
     nome: 'Conta e perfil',
-    oQue: 'Nome, e-mail, senha e os aparelhos conectados. A foto, o WhatsApp e o que você conta no perfil são escolha sua.',
-    paraQue: 'Deixar você entrar, manter a conta segura e mostrar o seu perfil aos outros líderes.',
-    base: PEDIDO,
+    oQue: 'Nome, e-mail, senha e os aparelhos conectados. A versão dos Termos de uso que você aceitou, quando e onde (no site ou no aplicativo). A foto, o WhatsApp e o que você conta no perfil são escolha sua.',
+    paraQue:
+      'Deixar você entrar, manter a conta segura, saber quais Termos valem para você e mostrar o seu perfil aos outros líderes.',
+    base: `${PEDIDO} Para a suspensão de uma conta, interesse legítimo.`,
     quanto:
       'Enquanto a conta existir. Sem uso, o site desconecta você em 30 dias, e o aplicativo, em 180.',
-    quem: 'Os outros líderes e os mentores veem o nome, a foto e o perfil. O e-mail e o WhatsApp, só a nossa equipe.',
+    quem: 'Os outros líderes e os mentores veem o nome, a foto e o perfil. O e-mail, o WhatsApp e o aceite dos Termos, só a nossa equipe.',
+    nota: 'Se suspendermos uma conta, guardamos também o motivo, a explicação, a data e quem decidiu. A pessoa recebe o motivo por e-mail.',
   },
   {
     nome: 'Aulas, avaliações e certificados',
@@ -56,12 +58,13 @@ export const FICHAS: FichaDeDados[] = [
   },
   {
     nome: 'Comunidade e perguntas das aulas',
-    oQue: 'O que você publica, responde e pergunta, as suas reações e as denúncias.',
+    oQue: 'O que você publica, responde e pergunta, as suas reações, as denúncias (também as de perguntas das aulas) e quem você bloqueia.',
     paraQue:
       'Mostrar a conversa aos outros líderes, levar a sua dúvida ao mentor e cuidar da convivência. Um filtro automático recusa palavras muito ofensivas.',
-    base: `${PEDIDO} Para as denúncias, interesse legítimo.`,
-    quanto: 'Até você apagar ou excluir a conta.',
-    quem: 'Quem participa da comunidade. Nas perguntas das aulas, você escolhe quem vê o seu nome: ninguém, só o mentor ou todos na aula.',
+    base: `${PEDIDO} Para as denúncias e os bloqueios, interesse legítimo.`,
+    quanto: 'Até você apagar ou excluir a conta. O bloqueio, até você desbloquear.',
+    quem: 'Quem participa da comunidade. Nas perguntas das aulas, você escolhe quem vê o seu nome: ninguém, só o mentor ou todos na aula. De um bloqueio, a nossa equipe vê quem foi bloqueado e quantas vezes, sem ver quem bloqueou.',
+    nota: 'Quem denuncia recebe a decisão. Quem foi denunciado nunca fica sabendo por nós quem denunciou. Se algo seu sair do ar, contamos o motivo, e você tem 30 dias para contestar.',
   },
   {
     nome: 'Mensagens entre líderes',
@@ -169,7 +172,7 @@ export const QUEM_VE = [
   },
   {
     quem: 'A nossa equipe',
-    oQue: 'O cadastro, o progresso, as notas, o resultado do diagnóstico, os pedidos e as conversas com o Suporte. Das mensagens entre líderes, só o que foi marcado numa denúncia.',
+    oQue: 'O cadastro, o progresso, as notas, o resultado do diagnóstico, os pedidos e as conversas com o Suporte. Das mensagens entre líderes, só o que foi marcado numa denúncia. Dos bloqueios, quem foi bloqueado e quantas vezes, sem ver quem bloqueou.',
   },
   { quem: 'Quem tem o link do seu resultado', oQue: 'O seu diagnóstico. O link não pede senha.' },
   { quem: 'Quem tem o código do seu certificado', oQue: 'O seu nome, o conteúdo e as datas.' },
@@ -194,9 +197,9 @@ export const FORNECEDORES = [
   },
   {
     nome: 'Turbo Cloud',
-    faz: 'Hospeda a página inicial, esta política e o nosso e-mail de contato.',
+    faz: 'Hospeda a página inicial, esta política, os Termos de uso, a página de suporte e o nosso e-mail de contato.',
     recebe:
-      'o seu IP, quando você abre uma dessas duas páginas, e o que você escreve para o nosso e-mail.',
+      'o seu IP, quando você abre uma dessas páginas, e o que você escreve para o nosso e-mail.',
     onde: 'no Brasil, e as nossas respostas podem passar por um serviço nos Estados Unidos',
   },
   {

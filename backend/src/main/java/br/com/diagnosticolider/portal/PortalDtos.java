@@ -30,10 +30,12 @@ final class PortalDtos {
 	 * faixa e dimensaoFraca (o nome e o código, que liga aos temas): do diagnóstico individual mais recente (null
 	 * para quem não fez; o da empresa não entra no portal). indicados: os conteúdos indicados à pessoa (slugs, o mais recente primeiro).
 	 * foto: o endereço da foto de perfil pequena (null sem foto). conta: a marca que o site devolve em cada chamada
-	 * ({@link MarcaDaConta}).
+	 * ({@link MarcaDaConta}). aceitarTermos: falta aceitar os Termos de uso de hoje. demonstracao: uma conta de demonstração, como a dos
+	 * revisores das lojas (a tela diz isso a quem usa).
 	 */
 	record PessoaDto(String nome, String email, String inicial, List<String> papeis, String faixa, String faixaTitulo,
-			String dimensaoFraca, String dimensaoFracaCodigo, List<String> indicados, String foto, MentorDto mentor, String conta) {
+			String dimensaoFraca, String dimensaoFracaCodigo, List<String> indicados, String foto, MentorDto mentor, String conta,
+			boolean aceitarTermos, boolean demonstracao) {
 
 		static PessoaDto de(PortalService.Pessoa p, List<String> indicados) {
 			List<String> papeis = new ArrayList<>();
@@ -51,7 +53,7 @@ final class PortalDtos {
 			return new PessoaDto(p.nome(), p.email(), inicial, papeis, p.faixa(), p.faixaTitulo(), p.dimensaoFraca(),
 					p.dimensaoFracaCodigo(), List.copyOf(indicados), foto,
 					p.mentor() ? new MentorDto(String.valueOf(p.comoMentor().id()), p.comoMentor().nome()) : null,
-					MarcaDaConta.de(p.contaId()));
+					MarcaDaConta.de(p.contaId()), p.aceitarTermos(), p.teste());
 		}
 
 	}
@@ -101,7 +103,13 @@ final class PortalDtos {
 	record PedirCodigo(@NotBlank String email, @NotNull FinalidadeCodigo finalidade) {
 	}
 
-	record Cadastro(@NotBlank String email, @NotBlank String codigo, @NotBlank String senha, @NotBlank String nome) {
+	/** termos: a versão dos Termos de uso que a tela mostrou e a pessoa aceitou (nula: um app de antes deles). */
+	record Cadastro(@NotBlank String email, @NotBlank String codigo, @NotBlank String senha, @NotBlank String nome,
+			@Pattern(regexp = "\\d{4}-\\d{2}-\\d{2}") String termos) {
+	}
+
+	/** Quem já tem conta aceita os Termos de uso: a versão que a tela mostrou. */
+	record AceitarTermos(@NotBlank String versao) {
 	}
 
 	record Entrar(@NotBlank String email, @NotBlank String senha) {

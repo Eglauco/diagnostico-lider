@@ -29,21 +29,26 @@ class PedidosDaLoja {
 
 	private final ItemDaLojaRepository itens;
 
-	PedidosDaLoja(EventoDoPedidoRepository eventos, MovimentoDeCreditosRepository movimentos, ItemDaLojaRepository itens) {
+	private final ContasDaLoja contas;
+
+	PedidosDaLoja(EventoDoPedidoRepository eventos, MovimentoDeCreditosRepository movimentos, ItemDaLojaRepository itens, ContasDaLoja contas) {
 		this.eventos = eventos;
 		this.movimentos = movimentos;
 		this.itens = itens;
+		this.contas = contas;
 	}
 
 	void evento(PedidoDaLoja p, EventoDoPedido.Tipo tipo, Integer etapa, String texto, Instant em, Autor autor) {
 		eventos.save(new EventoDoPedido(p.getId(), tipo, etapa, texto, em, autor.id(), autor.nome()));
 	}
 
-	/** Os créditos voltam e a unidade volta ao estoque (o pedido já foi cancelado ou recusado). */
+	/** Os créditos voltam e a unidade volta ao estoque (o pedido já foi cancelado ou recusado). O teste não tirou nada do estoque. */
 	void devolver(PedidoDaLoja p, String detalhe, Instant agora, Autor autor) {
 		movimentos.save(new MovimentoDeCreditos(p.getContaId(), MovimentoDeCreditos.Tipo.DEVOLUCAO, p.getPreco(), p.getItemNome(),
 				detalhe, p.getId(), agora, autor.id(), autor.nome()));
-		itens.travar(p.getItemId()).ifPresent(ItemDaLoja::devolverEstoque);
+		if (contas.conta(p.getContaId()).filter(ContasDaLoja.Conta::teste).isEmpty()) {
+			itens.travar(p.getItemId()).ifPresent(ItemDaLoja::devolverEstoque);
+		}
 	}
 
 	/**

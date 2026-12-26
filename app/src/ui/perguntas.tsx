@@ -3,6 +3,8 @@ import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { denunciaDe, useDenunciados } from '@/api/comunidade';
+import { useMentoresComPagina } from '@/api/consultas';
 import {
   alternarEuTambem,
   alternarResolveu,
@@ -34,7 +36,9 @@ import { Texto, tocar, Toque } from './base';
 import { Dialogo } from './dialogo';
 import { Folha } from './folha';
 import { Icone, type NomeDoIcone } from './icones';
+import { MaisDaPergunta, type PerguntaTocada } from './menu-da-pergunta';
 import { Opcoes } from './opcoes';
+import { RecadoDeDenuncia } from './post';
 import { cor, esp, fonte, raio } from './tema';
 
 const SEM_CONEXAO = 'Não deu para marcar agora. Confira a internet e tente de novo.';
@@ -133,7 +137,8 @@ export function Pilula({
  * Uma pergunta da aula com a conversa inteira (o do site: pergunta-ao-mentor.ts): o texto, o ponto do vídeo, o "Eu
  * também" de quem tem a mesma dúvida, a resposta assinada com o "Resolveu minha dúvida" e o que veio no "Perguntar de
  * novo". Na sua: quem vê o seu nome (dá para mudar), "Excluir" enquanto não há resposta e "Perguntar de novo" depois
- * dela. O nome de quem perguntou só aparece quando a pessoa escolheu mostrar a todos.
+ * dela. Na dos outros, o ⋯ com o "Denunciar": a pergunta some para quem denunciou, com o recado no lugar. O nome de quem
+ * perguntou só aparece quando a pessoa escolheu mostrar a todos.
  */
 export function CartaoDaPergunta({
   pergunta: p,
@@ -143,6 +148,7 @@ export function CartaoDaPergunta({
   marcada = false,
   onde,
   aoPonto,
+  aoMenu,
 }: {
   pergunta: PerguntaAoMentor;
   agora: number;
@@ -156,10 +162,14 @@ export function CartaoDaPergunta({
   onde?: ReactNode;
   /** Leva ao ponto do vídeo onde a dúvida surgiu. */
   aoPonto?: (segundos: number) => void;
+  /** O ⋯ da pergunta de outra pessoa (sem isto, ele não aparece). */
+  aoMenu?: (pergunta: PerguntaTocada) => void;
 }) {
   const consultas = useQueryClient();
   const { pessoa } = useSessao();
   const abrirPerfil = useAbrirPerfil();
+  const denunciados = useDenunciados((s) => s.itens);
+  const comPagina = useMentoresComPagina();
   const [falha, setFalha] = useState<string | null>(null);
   const [mudando, setMudando] = useState(false);
   const [salvando, setSalvando] = useState<QuemVeONome | null>(null);
@@ -169,7 +179,9 @@ export function CartaoDaPergunta({
   const [erroDaExclusao, setErroDaExclusao] = useState<string | null>(null);
 
   const escreve = podePerguntar(pessoa);
-  const conversa = [p, ...p.continuacoes];
+  // Denunciada, a primeira leva junto o nome de quem perguntou e as que a continuam.
+  const oculta = !!denunciaDe(denunciados, 'pergunta', p.id);
+  const conversa = oculta ? [p] : [p, ...p.continuacoes];
   const podeContinuar = p.sua && escreve && conversa.length < PERGUNTAS_POR_CONVERSA;
   // Uma conversa particular com a equipe, de antes do Suporte: é nele que ela continua.
   const comAEquipe = p.sua && escreve && p.particular && conversa.at(-1)!.para === 'EQUIPE';
@@ -241,7 +253,7 @@ export function CartaoDaPergunta({
             </Toque>
           ) : null}
         </View>
-      ) : p.autor ? (
+      ) : p.autor && !oculta ? (
         <Toque
           accessibilityRole="link"
           accessibilityLabel={`${p.autor.nome}. Abre o perfil`}
@@ -265,6 +277,9 @@ export function CartaoDaPergunta({
         const primeira = i === 0;
         const ultima = i === conversa.length - 1;
         const r = v.resposta;
+        const mentor = r?.autor.mentor;
+        if (denunciaDe(denunciados, 'pergunta', v.id))
+          return <RecadoDeDenuncia key={v.id} alvo="pergunta" id={v.id} style={estilos.denunciada} />;
         return (
           <View key={v.id} style={[{ gap: esp.xs }, !primeira && estilos.vez]}>
             {primeira ? null : (
@@ -273,42 +288,49 @@ export function CartaoDaPergunta({
             <Text style={estilos.texto} selectable>
               {v.texto}
             </Text>
-            <View style={estilos.acoes}>
-              {v.noVideo !== null && aoPonto ? (
-                <Pilula
-                  rotulo={`aos ${pontoDoVideo(v.noVideo)}`}
-                  nomeInteiro={`Ver no vídeo, aos ${pontoDoVideo(v.noVideo)}`}
-                  icone="play"
-                  aoTocar={() => aoPonto(v.noVideo!)}
-                />
+            <View style={estilos.linhaDasAcoes}>
+              <View style={[estilos.acoes, estilos.antesDoMenu]}>
+                {v.noVideo !== null && aoPonto ? (
+                  <Pilula
+                    rotulo={`aos ${pontoDoVideo(v.noVideo)}`}
+                    nomeInteiro={`Ver no vídeo, aos ${pontoDoVideo(v.noVideo)}`}
+                    icone="play"
+                    aoTocar={() => aoPonto(v.noVideo!)}
+                  />
+                ) : null}
+                {!p.sua && primeira ? (
+                  <Pilula
+                    rotulo="Eu também"
+                    icone={v.marquei ? 'check' : 'mais'}
+                    total={v.euTambem}
+                    ativa={v.marquei}
+                    desligada={!escreve || suaAula}
+                    aoTocar={() => void marcar(alternarEuTambem(consultas, v))}
+                  />
+                ) : p.sua && !r && escreve ? (
+                  <Pilula
+                    rotulo="Excluir"
+                    icone="lixeira"
+                    aoTocar={() => {
+                      setErroDaExclusao(null);
+                      setExcluir(v.id);
+                    }}
+                  />
+                ) : null}
+                <Text style={estilos.detalhe}>{quando(v.criadoEm, agora)}</Text>
+              </View>
+              {!p.sua && escreve && aoMenu ? (
+                <MaisDaPergunta aoTocar={() => aoMenu({ id: v.id, autor: p.autor })} />
               ) : null}
-              {!p.sua && primeira ? (
-                <Pilula
-                  rotulo="Eu também"
-                  icone={v.marquei ? 'check' : 'mais'}
-                  total={v.euTambem}
-                  ativa={v.marquei}
-                  desligada={!escreve || suaAula}
-                  aoTocar={() => void marcar(alternarEuTambem(consultas, v))}
-                />
-              ) : p.sua && !r && escreve ? (
-                <Pilula
-                  rotulo="Excluir"
-                  icone="lixeira"
-                  aoTocar={() => {
-                    setErroDaExclusao(null);
-                    setExcluir(v.id);
-                  }}
-                />
-              ) : null}
-              <Text style={estilos.detalhe}>{quando(v.criadoEm, agora)}</Text>
             </View>
             {r ? (
               <View style={estilos.resposta}>
                 <QuemRespondeu
                   autor={r.autor}
                   detalhe={`${r.autor.tipo === 'MENTOR' ? 'Mentor · respondeu' : 'Respondeu'} ${diaDaResposta(r.respondidaEm, agora)}`}
-                  aoTocar={r.autor.mentor ? () => router.push(rotaDaPaginaDoMentor(r.autor.mentor!)) : undefined}
+                  aoTocar={
+                    mentor && comPagina?.has(mentor) ? () => router.push(rotaDaPaginaDoMentor(mentor)) : undefined
+                  }
                 />
                 <Text style={estilos.texto} selectable>
                   {r.texto}
@@ -471,6 +493,11 @@ const estilos = StyleSheet.create({
   detalhe: { fontFamily: fonte.texto, fontSize: 13, lineHeight: 18, color: cor.texto3, flexShrink: 1 },
   texto: { fontFamily: fonte.texto, fontSize: 16, lineHeight: 24, color: cor.texto },
   acoes: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: esp.xs },
+  // O ⋯ fica sempre à direita, na altura da primeira linha de botões, mesmo quando eles quebram.
+  linhaDasAcoes: { flexDirection: 'row', gap: esp.xs },
+  antesDoMenu: { flex: 1, minHeight: 40, alignContent: 'center' },
+  /** O cartão já tem o fundo e o respiro. */
+  denunciada: { padding: 0, backgroundColor: 'transparent' },
   pilula: {
     flexDirection: 'row',
     alignItems: 'center',

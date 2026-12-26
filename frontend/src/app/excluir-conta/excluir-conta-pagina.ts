@@ -15,8 +15,10 @@ import { firstValueFrom } from 'rxjs';
 
 import { problemaDe } from '../api/diagnostico-api';
 import { problemaEmail } from '../compartilhado/email';
+import { EmailDeContato } from '../compartilhado/email-de-contato';
 import { SITE } from '../compartilhado/enderecos';
 import { MarcaDaLideranca } from '../compartilhado/marca-da-lideranca';
+import { EMAIL_DE_CONTATO } from '../compartilhado/nomes';
 
 type Passo = 'email' | 'codigo' | 'feito';
 
@@ -36,11 +38,12 @@ const O_QUE_SAI = [
 /**
  * Excluir a conta pela web, sem o app (/excluir-conta): o Google Play pede este caminho para quem já apagou o app, e a
  * LGPD também. A conta do app Liderança Adulta é a mesma do Portal do Líder. O e-mail, o código de 6 números que vai
- * para ele e a confirmação; quem não tem conta recebe a mesma resposta (e nenhum código).
+ * para ele e a confirmação; quem não tem conta recebe a mesma resposta (e nenhum código). O Google também pede que a
+ * página diga o que sai, o que fica e por quanto tempo: o mesmo da política de privacidade (FICA_DEPOIS_DA_CONTA).
  */
 @Component({
   selector: 'app-excluir-conta-pagina',
-  imports: [FormField, MarcaDaLideranca],
+  imports: [EmailDeContato, FormField, MarcaDaLideranca],
   host: { class: 'mx-auto flex min-h-dvh max-w-xl flex-col px-5 pt-5 pb-12 sm:px-8 sm:pt-8' },
   template: `
     <header class="flex"><app-marca-da-lideranca [altura]="44" /></header>
@@ -66,16 +69,26 @@ const O_QUE_SAI = [
           </p>
         </div>
 
-        <section class="rounded-2xl bg-white/70 p-5" aria-labelledby="o-que-sai">
+        <section class="rounded-2xl bg-white/70 p-5" aria-labelledby="o-que-sai o-que-fica">
           <h2 id="o-que-sai" class="text-[17px] font-semibold">O que sai junto</h2>
           <ul class="mt-3 flex list-disc flex-col gap-2 pl-5 text-[16px] text-abeto-2">
             @for (item of oQueSai; track item) {
               <li>{{ item }}</li>
             }
           </ul>
-          <p class="mt-4 text-[15px] text-abeto-2">
-            O diagnóstico de carreira respondido no site não faz parte da conta e não sai com ela.
-          </p>
+          <h2 id="o-que-fica" class="mt-6 text-[17px] font-semibold">O que fica</h2>
+          <ul class="mt-3 flex list-disc flex-col gap-2 pl-5 text-[16px] text-abeto-2">
+            <li>
+              O registro de acesso (a data, a hora e o endereço de internet), por 6 meses, porque a
+              lei manda.
+            </li>
+            <li>
+              O diagnóstico de carreira respondido no site e o registro dos e-mails, porque não
+              fazem parte da conta. Escreva para
+              <a class="link" [href]="'mailto:' + contato"><app-email-de-contato /></a> e eles
+              também saem.
+            </li>
+          </ul>
         </section>
 
         @if (passo() === 'email') {
@@ -106,6 +119,9 @@ const O_QUE_SAI = [
                 erroDoEmail() ?? 'Vamos mandar um código de 6 números para confirmar que é você.'
               }}
             </p>
+            @if (erro(); as mensagem) {
+              <p class="erro text-[15px]" role="alert">{{ mensagem }}</p>
+            }
             <button
               type="submit"
               class="botao-primario mt-1"
@@ -182,6 +198,13 @@ const O_QUE_SAI = [
         }
       }
     </main>
+    <footer class="mt-auto pt-12">
+      <nav class="flex flex-wrap gap-x-6" aria-label="Rodapé">
+        <a class="link do-pe" [href]="site + '/termos'">Termos de uso</a>
+        <a class="link do-pe" [href]="site + '/privacidade'">Privacidade e cookies</a>
+        <a class="link do-pe" [href]="site + '/suporte'">Suporte</a>
+      </nav>
+    </footer>
   `,
   styles: `
     .campo {
@@ -219,6 +242,12 @@ const O_QUE_SAI = [
       text-decoration: underline;
       text-underline-offset: 3px;
     }
+    .do-pe {
+      display: inline-flex;
+      align-items: center;
+      min-height: 48px;
+      font-size: 15px;
+    }
     .botao-perigo {
       display: inline-flex;
       align-items: center;
@@ -249,6 +278,9 @@ const O_QUE_SAI = [
 })
 export class ExcluirContaPagina {
   protected readonly inicio = SITE + '/';
+  /** Os Termos, a política e o suporte são do site, em outro endereço (compartilhado/enderecos.ts). */
+  protected readonly site = SITE;
+  protected readonly contato = EMAIL_DE_CONTATO;
   private readonly http = inject(HttpClient);
   private readonly injector = inject(Injector);
   private readonly campoEmail = viewChild<ElementRef<HTMLInputElement>>('campoEmail');

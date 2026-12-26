@@ -30,8 +30,8 @@ import { MensagensDoPortal } from './mensagens-do-portal';
     <div class="rolagem">
       <div class="miolo">
         <p class="abre">
-          Vocês não trocam mensagens nem se veem na comunidade. A pessoa não recebe aviso de que
-          você bloqueou.
+          Vocês não trocam mensagens nem se veem na comunidade. A equipe da comunidade fica sabendo
+          do bloqueio; a pessoa, não.
         </p>
         @if (erro(); as e) {
           <p class="m-falha" role="alert"><app-icone nome="alerta" [tamanho]="18" /> {{ e }}</p>

@@ -1,6 +1,8 @@
 :host {
   --pl-destaque: #2fcb6b;
   --pl-sobre-destaque: #07101f;
+  --pl-linha: rgba(255, 255, 255, 0.14);
+  --pl-texto-2: rgba(255, 255, 255, 0.74);
   --pl-fonte: var(--font-sans);
   --pl-fonte-titulo: var(--font-display);
   /* As bordas de dentro (o recorte da câmera e a barra do iPhone ficam fora dos controles). */

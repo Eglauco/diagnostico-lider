@@ -4,6 +4,7 @@ import {
   computed,
   ElementRef,
   inject,
+  Injector,
   input,
   output,
   signal,
@@ -11,6 +12,7 @@ import {
 } from '@angular/core';
 
 import { type Motivo, MOTIVOS } from '../comunidade/motivos-da-denuncia';
+import { PrecisaDeAjuda } from '../comunidade/precisa-de-ajuda';
 import { Icone } from '../icone';
 import { Chave } from './chave';
 import { Janela } from './janela';
@@ -30,7 +32,7 @@ const ANTERIORES = 5;
  */
 @Component({
   selector: 'app-denunciar-conversa',
-  imports: [Icone, Janela, Chave],
+  imports: [Icone, Janela, Chave, PrecisaDeAjuda],
   templateUrl: './denunciar-conversa.html',
   styleUrls: ['./mensagens-base.css', './campos-das-janelas.css', './denunciar-conversa.css'],
 })
@@ -43,6 +45,7 @@ export class DenunciarConversa {
 
   protected readonly mesa = inject(MesaDaConversa);
   private readonly mensagens = inject(MensagensDoPortal);
+  private readonly injector = inject(Injector);
   private readonly janela = viewChild.required(Janela);
   private readonly lista = viewChild<ElementRef<HTMLElement>>('lista');
   protected readonly limite = MENSAGENS_DA_DENUNCIA;
@@ -133,9 +136,11 @@ export class DenunciarConversa {
   }
 
   /** O que deu errado num passo não acompanha a pessoa até o outro. */
-  protected irAoPasso(passo: 'mensagens' | 'motivo'): void {
+  protected irAoPasso(passo: 'mensagens' | 'motivo' | 'pronto'): void {
     this.falha.set(null);
     this.passo.set(passo);
+    // O botão que a pessoa tocou saiu da tela: o foco vai para o título do passo novo.
+    afterNextRender(() => this.janela().irPara('.pergunta'), { injector: this.injector });
   }
 
   protected seguir(): void {
@@ -164,7 +169,7 @@ export class DenunciarConversa {
     });
     this.enviando.set(false);
     if (falha) this.falha.set(falha);
-    else this.passo.set('pronto');
+    else this.irAoPasso('pronto');
   }
 
   protected terminar(): void {

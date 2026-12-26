@@ -173,6 +173,15 @@
           }
         }
 
+        @if (modo() === 'criar' && f.etapa() === 'dados') {
+          <app-caixa-dos-termos
+            nome="pa-termos"
+            [marcada]="f.aceitouTermos()"
+            (marcadaChange)="f.marcouTermos($event)"
+            [erro]="f.errosDosCampos().termos ?? null"
+          />
+        }
+
         @if (f.erro(); as e) {
           <div id="pa-erro" class="pa-caixa pa-caixa-erro" role="alert">
             <app-icone nome="alerta" [tamanho]="20" />
@@ -260,7 +269,6 @@
               Nenhuma empresa vê o seu uso do portal nem o resultado do seu diagnóstico. A comunidade e o ranking são de
               todos os líderes do portal, sem empresa ao lado do nome.
             </p>
-            <p class="pa-miudo">O que fazemos com os seus dados está na <a [href]="privacidade">política de privacidade</a>.</p>
           }
         </div>
       }

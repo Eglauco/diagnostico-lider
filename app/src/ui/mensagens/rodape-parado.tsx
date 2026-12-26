@@ -8,10 +8,11 @@ import { falhaDe } from '@/api/perguntas';
 import type { Impedimento } from '@/dominio/mensagens';
 import { Botao, tocar, Toque } from '@/ui/base';
 import { Icone } from '@/ui/icones';
+import { FolhaDasRegras } from '@/ui/regras-da-comunidade';
 import { cor, esp, fonte } from '@/ui/tema';
 
 import { abrirDecisao } from './avisos-do-estado';
-import { AceiteDasRegras, FolhaDasRegras } from './regras';
+import { AceiteDasRegras } from './regras';
 
 /** Por que não dá para escrever, com o botão do que resolve, quando há um. */
 export function MotivoParado({

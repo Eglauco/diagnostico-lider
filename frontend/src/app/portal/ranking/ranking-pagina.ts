@@ -5,6 +5,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { numero } from '../../compartilhado/formatos';
 import { ContaPortal } from '../conta/conta-portal';
+import { AvisoDeDemonstracao } from '../conta/demonstracao';
 import { Icone } from '../icone';
 import { AvatarDoRanking } from './avatar-do-ranking';
 import { ComoFuncionaDialogo } from './como-funciona-dialogo';
@@ -57,7 +58,14 @@ const DIAS_VISIVEIS = 4;
  */
 @Component({
   selector: 'app-ranking-pagina',
-  imports: [RouterLink, Icone, AvatarDoRanking, CurvaDoMes, ComoFuncionaDialogo],
+  imports: [
+    RouterLink,
+    Icone,
+    AvatarDoRanking,
+    AvisoDeDemonstracao,
+    CurvaDoMes,
+    ComoFuncionaDialogo,
+  ],
   templateUrl: './ranking-pagina.html',
   styleUrls: [
     '../jornada/jornada-base.css',

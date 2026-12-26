@@ -43,7 +43,7 @@ import { JanelaDoRegistro } from './janela-do-registro';
 import { MenuSuspenso } from './menu-suspenso';
 import { Responder } from './responder';
 import { Rosto } from './rosto';
-import type { ComoEncerrar } from './suporte-api';
+import { type ComoEncerrar, SuporteApi } from './suporte-api';
 
 const MINUTO = 60_000;
 const DIA = 24 * 60 * MINUTO;
@@ -99,6 +99,7 @@ type Faixa =
 })
 export class ConversaDaMesa {
   protected readonly central = inject(CentralDoSuporte);
+  private readonly api = inject(SuporteApi);
   private readonly seOFocoSumir = seOFocoSumir();
 
   readonly conversa = input.required<ConversaAberta>();
@@ -422,7 +423,7 @@ export class ConversaDaMesa {
   }
 
   protected pdf(): string {
-    return `/api/admin/suporte/atendimentos/${this.conversa().id}/atendimento.pdf`;
+    return this.api.enderecoDoPdf(this.conversa().id);
   }
 
   // ——— Arrastar uma imagem para a conversa ———

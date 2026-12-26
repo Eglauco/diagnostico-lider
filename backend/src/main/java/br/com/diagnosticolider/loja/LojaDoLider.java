@@ -180,7 +180,8 @@ class LojaDoLider {
 		Integer exemplar = null;
 		if (item.getEdicaoTotal() != null) {
 			Instant desde = RegrasDaLoja.inicio(RegrasDaLoja.inicioDaEdicao(item.getEdicaoPeriodo(), c.hoje()));
-			exemplar = RegrasDaLoja.exemplarLivre(pedidos.valendoDoItemDesde(item.getId(), desde), item.getEdicaoTotal());
+			exemplar = RegrasDaLoja.exemplarLivre(pedidos.valendoDoItemDesde(item.getId(), desde, pessoa.teste()),
+					item.getEdicaoTotal());
 			if (exemplar == null) {
 				throw conflito("acabou", "A edição deste período acabou enquanto você confirmava. Seus créditos não foram usados.");
 			}
@@ -200,7 +201,7 @@ class LojaDoLider {
 			if (!RegrasDaLoja.turmaAberta(opcao, c.agora())) {
 				throw conflito("acabou", "Esta data fechou enquanto você confirmava. Escolha outra.");
 			}
-			if (opcao.getVagas() != null && ocupadas(List.of(opcao.getId())).getOrDefault(opcao.getId(), 0) >= opcao.getVagas()) {
+			if (opcao.getVagas() != null && ocupadas(List.of(opcao.getId()), pessoa.teste()).getOrDefault(opcao.getId(), 0) >= opcao.getVagas()) {
 				throw conflito("acabou", "As vagas desta data acabaram enquanto você confirmava. Escolha outra.");
 			}
 			opcaoTexto = (opcao.getVagas() != null && opcao.getVagas() == 1 ? "Horário de " : "Turma de ")
@@ -272,7 +273,9 @@ class LojaDoLider {
 			p.prever(previsao(item, opcao, aprovacao, agora));
 		}
 		p = pedidos.save(p);
-		item.baixarEstoque();
+		if (!pessoa.teste()) {
+			item.baixarEstoque();
+		}
 		movimentos.save(new MovimentoDeCreditos(pessoa.contaId(), MovimentoDeCreditos.Tipo.TROCA, -item.getPreco(), item.getNome(),
 				"Pedido " + p.getNumero(), p.getId(), agora, null, null));
 		operacoes.evento(p, EventoDoPedido.Tipo.CRIADO, 0, aprovacao ? "Pedido feito; créditos reservados até a equipe confirmar"
@@ -444,9 +447,10 @@ class LojaDoLider {
 				: opcoes.findByItemIdInOrderByOrdemAscInicioAscIdAsc(ids)
 					.stream()
 					.collect(Collectors.groupingBy(OpcaoDoItem::getItemId));
-		Map<Long, Integer> ocupadas = ocupadas(opcoesPorItem.values().stream().flatMap(List::stream).map(OpcaoDoItem::getId).toList());
+		Map<Long, Integer> ocupadas = ocupadas(opcoesPorItem.values().stream().flatMap(List::stream).map(OpcaoDoItem::getId).toList(),
+				c.pessoa().teste());
 		Map<Long, Integer> trocas = new HashMap<>();
-		pedidos.trocasPorItem().forEach(r -> trocas.put((Long) r[0], ((Number) r[1]).intValue()));
+		pedidos.trocasPorItem(c.pessoa().teste()).forEach(r -> trocas.put((Long) r[0], ((Number) r[1]).intValue()));
 
 		List<LojaDtos.Item> saida = new ArrayList<>();
 		for (ItemDaLoja item : lista) {
@@ -466,7 +470,7 @@ class LojaDoLider {
 			LojaDtos.Edicao edicao = null;
 			if (item.getEdicaoTotal() != null) {
 				Instant desde = RegrasDaLoja.inicio(RegrasDaLoja.inicioDaEdicao(item.getEdicaoPeriodo(), c.hoje()));
-				int usados = pedidos.valendoDoItemDesde(item.getId(), desde).size();
+				int usados = pedidos.valendoDoItemDesde(item.getId(), desde, c.pessoa().teste()).size();
 				edicao = new LojaDtos.Edicao(item.getEdicaoTotal(), Math.max(0, item.getEdicaoTotal() - usados),
 						RegrasDaLoja.periodoDaEdicao(item.getEdicaoPeriodo()));
 			}
@@ -489,21 +493,27 @@ class LojaDoLider {
 				arquivos.srcset(itemId, f.getChave()));
 	}
 
-	/** Por que o item não dá para trocar agora, na ordem do que a pessoa precisa saber primeiro. */
+	/**
+	 * Por que o item não dá para trocar agora, na ordem do que a pessoa precisa saber primeiro. Com os pedidos fechados, a tiragem e os
+	 * limites não importam. Nenhum texto promete uma data que não existe.
+	 */
 	private static LojaDtos.Bloqueio bloqueio(ItemDaLoja item, Contexto c, List<LojaDtos.Opcao> abertas, LojaDtos.Edicao edicao) {
 		if (item.getSituacao() == ItemDaLoja.Situacao.EM_BREVE) {
 			return new LojaDtos.Bloqueio("em-breve", "Em breve",
-					item.getAbreEm() == null ? "Abre em breve." : "Abre em " + FormatosDaLoja.diaEMes(item.getAbreEm()) + ".");
+					item.getAbreEm() == null ? "Este item ainda não abriu." : "Abre em " + FormatosDaLoja.diaEMes(item.getAbreEm()) + ".");
+		}
+		if (!c.trocas().ligadas()) {
+			return new LojaDtos.Bloqueio("consulta", "Só para consulta", textoDaConsulta(c.trocas()));
 		}
 		if (item.getEstoque() != null && item.getEstoque() <= 0) {
-			return new LojaDtos.Bloqueio("esgotado", "Esgotado", "Chega mais em breve.");
+			return new LojaDtos.Bloqueio("esgotado", "Esgotado", "Sem unidades no momento.");
 		}
 		if (edicao != null && edicao.restam() <= 0) {
 			return new LojaDtos.Bloqueio("esgotado", "Esgotado", "A edição deste período acabou. A próxima abre em "
 					+ FormatosDaLoja.diaEMes(RegrasDaLoja.proximaEdicao(item.getEdicaoPeriodo(), c.hoje())) + ".");
 		}
 		if (item.getEscolha() == ItemDaLoja.Escolha.TURMA && abertas.isEmpty()) {
-			return new LojaDtos.Bloqueio("esgotado", "Sem datas abertas", "As próximas datas abrem em breve.");
+			return new LojaDtos.Bloqueio("esgotado", "Sem datas abertas", "Sem datas no momento. Quando uma abrir, ela aparece aqui.");
 		}
 		List<PedidoDaLoja> doItem = c.valendo().stream().filter(p -> p.getItemId().equals(item.getId())).toList();
 		String limite = RegrasDaLoja.limite(item.getLimitePeriodo(), doItem, c.hoje());
@@ -514,18 +524,15 @@ class LojaDoLider {
 		if (doMes != null) {
 			return new LojaDtos.Bloqueio("limite", "Limite do mês", doMes);
 		}
-		if (!c.trocas().ligadas()) {
-			return new LojaDtos.Bloqueio("consulta", "Só para consulta", textoDaConsulta(c.trocas()));
-		}
 		return null;
 	}
 
-	private Map<Long, Integer> ocupadas(List<Long> idsDasOpcoes) {
+	private Map<Long, Integer> ocupadas(List<Long> idsDasOpcoes, boolean teste) {
 		Map<Long, Integer> mapa = new HashMap<>();
 		if (idsDasOpcoes.isEmpty()) {
 			return mapa;
 		}
-		pedidos.ocupadas(idsDasOpcoes).forEach(r -> mapa.put((Long) r[0], ((Number) r[1]).intValue()));
+		pedidos.ocupadas(idsDasOpcoes, teste).forEach(r -> mapa.put((Long) r[0], ((Number) r[1]).intValue()));
 		return mapa;
 	}
 
@@ -551,7 +558,7 @@ class LojaDoLider {
 	/** A Store é dos líderes; a equipe do painel consulta (as trocas ficam desligadas para ela). */
 	private static void exigirLider(PortalService.Pessoa pessoa) {
 		if (!pessoa.lider() && !pessoa.equipe()) {
-			throw RegraNegocioException.comStatus(HttpStatus.FORBIDDEN, "A Loja é dos líderes que fizeram o diagnóstico.");
+			throw RegraNegocioException.comStatus(HttpStatus.FORBIDDEN, "A Loja é dos líderes.");
 		}
 	}
 

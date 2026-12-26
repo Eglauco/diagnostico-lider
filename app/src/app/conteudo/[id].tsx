@@ -12,11 +12,9 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useCatalogo } from '@/api/consultas';
-import { convidarParaOPush } from '@/api/push';
 import { useSessao } from '@/api/sessao';
 import { andamentoDe, fracaoDaAula, rotuloDoPlay } from '@/dominio/andamento';
 import {
-  disponivel,
   duracao,
   formatarMinutos,
   formatoDo,
@@ -76,9 +74,7 @@ export default function PaginaDoConteudo() {
   const t = titulo(id);
   const progresso = useEstado((e) => (t ? e.dados.progresso[t.id] : undefined));
   const naLista = useEstado((e) => (t ? e.dados.lista.includes(t.id) : false));
-  const comLembrete = useEstado((e) => (t ? e.dados.lembretes.includes(t.id) : false));
   const alternarLista = useEstado((e) => e.alternarLista);
-  const alternarLembrete = useEstado((e) => e.alternarLembrete);
   const [aba, setAba] = useState<Aba>('aulas');
   const rolagem = useSharedValue(0);
   const aoRolar = useAnimatedScrollHandler((e) => {
@@ -86,7 +82,7 @@ export default function PaginaDoConteudo() {
   });
   const barraSolida = useAnimatedStyle(() => ({ opacity: interpolate(rolagem.value, [120, 200], [0, 1], 'clamp') }));
 
-  const parecidos = useMemo(() => (t ? semelhantes(t, titulos.filter(disponivel), 12) : []), [t, titulos]);
+  const parecidos = useMemo(() => (t ? semelhantes(t, titulos, 12) : []), [t, titulos]);
 
   const ladoALado = tablet && deitado;
 
@@ -112,14 +108,13 @@ export default function PaginaDoConteudo() {
         {isPending ? null : isError ? (
           <Falha mensagem={error.message} aoTentar={() => void refetch()} />
         ) : (
-          <Falha mensagem="Este conteúdo não está mais no app." />
+          <Falha mensagem="Este conteúdo não está no app." />
         )}
       </View>
     );
   }
 
   const andamento = andamentoDe(t, progresso);
-  const pronto = disponivel(t);
   const posicaoNoTop = top10.has(t.id) ? [...top10].indexOf(t.id) + 1 : 0;
   const faixa = pessoa?.faixa && indicadoPara(t, pessoa.faixa) ? NOME_DA_FAIXA[pessoa.faixa] : null;
   const categoria = catalogo?.categorias?.find((c) => c.id === t.categoria);
@@ -141,7 +136,7 @@ export default function PaginaDoConteudo() {
             key={t.id}
             titulo={t}
             largura={ladoALado ? Math.round(largura * PARTE_DA_PREVIA) : largura}
-            aoAssistir={pronto ? () => assistir(andamento?.aulaId) : null}
+            aoAssistir={() => assistir(andamento?.aulaId)}
             rotuloDoPlay={`${rotuloDoPlay(progresso)}: ${t.nome}`}
           />
 
@@ -162,7 +157,7 @@ export default function PaginaDoConteudo() {
               <View style={estilos.etiqueta}>
                 <Text style={estilos.textoDaEtiqueta}>N{t.nivel}</Text>
               </View>
-              <Text style={estilos.textoDaMeta}>{duracao(t)}</Text>
+              {duracao(t) ? <Text style={estilos.textoDaMeta}>{duracao(t)}</Text> : null}
               {categoria ? <Text style={estilos.textoDaMeta}>{categoria.nome}</Text> : null}
               <View style={estilos.etiqueta}>
                 <Text style={estilos.textoDaEtiqueta}>Certificado</Text>
@@ -179,26 +174,13 @@ export default function PaginaDoConteudo() {
               </View>
             ) : null}
 
-            {pronto ? (
-              <Botao
-                rotulo={rotuloDoPlay(progresso)}
-                icone="play"
-                cheio
-                aoTocar={() => assistir(andamento?.aulaId)}
-                dica={andamento?.rotulo ? `Continua da aula ${andamento.rotulo}, ${andamento.nome}` : undefined}
-              />
-            ) : (
-              <Botao
-                rotulo={comLembrete ? 'Você vai ser avisado' : 'Me avise na estreia'}
-                icone={comLembrete ? 'check' : 'sino'}
-                cheio
-                aoTocar={() => {
-                  tocar();
-                  alternarLembrete(t.id);
-                  if (!comLembrete) convidarParaOPush('lembrete');
-                }}
-              />
-            )}
+            <Botao
+              rotulo={rotuloDoPlay(progresso)}
+              icone="play"
+              cheio
+              aoTocar={() => assistir(andamento?.aulaId)}
+              dica={andamento?.rotulo ? `Continua da aula ${andamento.rotulo}, ${andamento.nome}` : undefined}
+            />
 
             {andamento ? (
               <View style={estilos.andamento}>
@@ -207,12 +189,6 @@ export default function PaginaDoConteudo() {
                   {andamento.total ? `${andamento.vistos} de ${formatarMinutos(andamento.total)}` : ''}
                 </Texto>
               </View>
-            ) : null}
-
-            {!pronto ? (
-              <Texto variante="corpoForte" style={{ color: cor.destaque }}>
-                {t.estreia ? `Estreia em ${t.estreia}` : 'Estreia em breve'}
-              </Texto>
             ) : null}
 
             {andamento?.rotulo ? (
@@ -261,7 +237,7 @@ export default function PaginaDoConteudo() {
         ) : (
           <Grade titulos={parecidos} top10={top10} />
         )}
-        {umVideoSo(t) && pronto && t.modulos?.[0]?.aulas[0] ? (
+        {umVideoSo(t) && t.modulos?.[0]?.aulas[0] ? (
           <View style={{ paddingHorizontal: MARGEM, marginTop: esp.lg, gap: esp.sm }}>
             <Toque
               accessibilityRole="link"
@@ -402,17 +378,15 @@ function Aulas({ titulo: t, aoAssistir }: { titulo: Titulo; aoAssistir: (aula: A
                     {fracao === 1 ? <Icone nome="check" tamanho={16} cor={cor.sucesso} negrito /> : null}
                   </View>
                 </View>
-                {disponivel(t) ? (
-                  <Toque
-                    accessibilityRole="link"
-                    accessibilityLabel={`Perguntas da aula ${aula.numero}: ${aula.nome}`}
-                    onPress={() => abrirPerguntas(t.id, aula.id)}
-                    style={estilos.perguntas}
-                  >
-                    <Icone nome="conversa" tamanho={22} cor={cor.texto2} />
-                    <Text style={estilos.textoDasPerguntas}>Perguntas</Text>
-                  </Toque>
-                ) : null}
+                <Toque
+                  accessibilityRole="link"
+                  accessibilityLabel={`Perguntas da aula ${aula.numero}: ${aula.nome}`}
+                  onPress={() => abrirPerguntas(t.id, aula.id)}
+                  style={estilos.perguntas}
+                >
+                  <Icone nome="conversa" tamanho={22} cor={cor.texto2} />
+                  <Text style={estilos.textoDasPerguntas}>Perguntas</Text>
+                </Toque>
               </Toque>
               {aula.resumo ? (
                 <Texto variante="legenda" style={{ color: cor.texto2 }} numberOfLines={3}>

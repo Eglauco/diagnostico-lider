@@ -2,11 +2,12 @@ import { Component, computed, ElementRef, inject, output, signal, viewChild } fr
 import { Router, RouterLink } from '@angular/router';
 
 import { CentralDoSuporte } from '../suporte/central-do-suporte';
+import { ContasDeTeste } from './contas-de-teste';
 import { iniciais, ROTA_ENTRAR, SessaoPainel } from './sessao';
 
 /**
- * Avatar no cabeçalho: quem está logado, sua marca, usuários do painel, trocar senha, abrir o
- * diagnóstico e o Portal do Líder (a equipe entra lá com a mesma senha) e sair.
+ * Avatar no cabeçalho: quem está logado, sua marca, usuários do painel, trocar senha, ver as contas de
+ * teste, abrir o diagnóstico e o Portal do Líder (a equipe entra lá com a mesma senha) e sair.
  */
 @Component({
   selector: 'app-menu-conta',
@@ -26,17 +27,21 @@ import { iniciais, ROTA_ENTRAR, SessaoPainel } from './sessao';
       aria-controls="menu-conta"
       [attr.aria-expanded]="aberto()"
       [attr.aria-label]="rotulo()"
-      (click)="naoSaiu.set(false); aberto.update((a) => !a)"
+      (click)="alternar()"
     >
       {{ sigla() }}
       <!-- Enquanto a aba Suporte não cabe no menu, o número dela fica aqui. -->
       @if (esperando(); as n) {
         <span class="absolute -top-1 -right-1.5 grid h-5 min-w-5 place-items-center rounded-full bg-white px-1 text-[12px] font-bold text-abeto tabular-nums ring-2 ring-abeto min-[52rem]:hidden" aria-hidden="true">{{ n > 99 ? '99+' : n }}</span>
       }
+      <!-- O cabeçalho fica preso e a faixa do alto, não: com a página rolada, é isto que diz de quem são os dados. -->
+      @if (contas.ligada()) {
+        <span class="absolute -bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-[#855300] px-1.5 text-[11.5px] leading-[17px] font-bold text-white ring-2 ring-white" aria-hidden="true">Teste</span>
+      }
     </button>
 
     @if (aberto() && usuario(); as u) {
-      <div id="menu-conta" class="aparecer absolute top-12 right-0 z-40 w-72 overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-linha">
+      <div id="menu-conta" [style.max-height]="'calc(100dvh - ' + ate() + 'px)'" class="aparecer absolute top-12 right-0 z-40 w-72 overflow-y-auto overscroll-contain rounded-2xl bg-white shadow-2xl ring-1 ring-linha">
         <div class="flex items-center gap-3 px-4 pt-4 pb-3.5">
           <span class="avatar size-10 text-[14px]" aria-hidden="true">{{ sigla() }}</span>
           <div class="min-w-0">
@@ -97,6 +102,17 @@ import { iniciais, ROTA_ENTRAR, SessaoPainel } from './sessao';
             </button>
           </li>
           <li>
+            <button type="button" class="flex min-h-12 w-full items-center gap-3 px-4 text-left text-[15px] font-medium hover:bg-nevoa-2" (click)="contas.trocar(!contas.ligada())">
+              @if (contas.ligada()) {
+                <svg class="text-abeto-2" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 14L4 9l5-5" stroke-linecap="round" stroke-linejoin="round" /><path d="M4 9h10a6 6 0 0 1 0 12h-3" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                Voltar aos líderes
+              } @else {
+                <svg class="text-abeto-2" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9.5 3.5v6L4.4 18a1.7 1.7 0 0 0 1.5 2.5h12.2a1.7 1.7 0 0 0 1.5-2.5l-5.1-8.5v-6" stroke-linejoin="round" /><path d="M8 3.5h8M7.3 14.5h9.4" stroke-linecap="round" /></svg>
+                Ver as contas de teste
+              }
+            </button>
+          </li>
+          <li>
             <a href="/diagnostico" target="_blank" rel="noopener" class="flex min-h-12 items-center gap-3 px-4 text-[15px] font-medium hover:bg-nevoa-2" (click)="fechar()">
               <svg class="text-abeto-2" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8" stroke-linecap="round" stroke-linejoin="round" /></svg>
               Abrir o diagnóstico<span class="sr-only"> (abre em nova aba)</span>
@@ -129,6 +145,7 @@ export class MenuConta {
   private readonly sessao = inject(SessaoPainel);
   private readonly router = inject(Router);
   private readonly suporte = inject(CentralDoSuporte);
+  protected readonly contas = inject(ContasDeTeste);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly botao = viewChild.required<ElementRef<HTMLButtonElement>>('botao');
 
@@ -139,11 +156,20 @@ export class MenuConta {
   protected readonly esperando = this.suporte.numero;
   protected readonly rotulo = computed(() => {
     const n = this.esperando();
-    return `Sua conta: ${this.usuario()?.nome ?? ''}${n ? `. Suporte: ${n} esperando` : ''}`;
+    const teste = this.contas.ligada() ? '. Vendo só as contas de teste' : '';
+    return `Sua conta: ${this.usuario()?.nome ?? ''}${n ? `. Suporte: ${n} esperando` : ''}${teste}`;
   });
   protected readonly aberto = signal(false);
   protected readonly saindo = signal(false);
   protected readonly naoSaiu = signal(false);
+  /** O que o menu desconta da altura da tela: onde ele começa (a faixa das contas de teste empurra o cabeçalho) e uma folga embaixo. */
+  protected readonly ate = signal(72);
+
+  protected alternar() {
+    this.naoSaiu.set(false);
+    this.ate.set(Math.round(this.host.nativeElement.getBoundingClientRect().top) + 60);
+    this.aberto.update((a) => !a);
+  }
 
   protected cliqueFora(evento: MouseEvent) {
     if (this.aberto() && !this.host.nativeElement.contains(evento.target as Node)) this.aberto.set(false);

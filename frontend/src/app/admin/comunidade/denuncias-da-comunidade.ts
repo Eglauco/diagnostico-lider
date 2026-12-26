@@ -1,9 +1,10 @@
-import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
+import { Component, computed, DOCUMENT, effect, inject, signal, untracked } from '@angular/core';
 
 import { numero } from '../../compartilhado/formatos';
 import { falhaDe } from '../../portal/comunidade/falhas-da-comunidade';
 import { CartaoDeContestacao } from './cartao-de-contestacao';
 import { CartaoDeDenuncia } from './cartao-de-denuncia';
+import { ContasSuspensas } from './contas-suspensas';
 import {
   ContestacaoNoPainel,
   DenunciaNoPainel,
@@ -11,17 +12,25 @@ import {
 } from './dados-do-painel-da-comunidade';
 import { PainelDaComunidade } from './painel-da-comunidade';
 import { PlantaoDaComunidade } from './plantao-da-comunidade';
+import { QuemFoiBloqueado } from './quem-foi-bloqueado';
 
 /**
  * Denúncias: do prazo mais curto para o mais longo (GET /api/admin/comunidade/denuncias), as do mural e as das mensagens
  * entre líderes na mesma fila. Nos motivos graves (criança ou adolescente, conteúdo íntimo e risco de vida, 2 h; crime
- * contra a mulher, 6 h) o alvo some na hora e a revisão vem depois; nos outros (24 h) fica visível até a decisão. "Para
- * decidir" traz também as contestações de quem teve algo removido ou pausado; "Decididas", o registro do que já foi
- * decidido. Ao lado, os prazos e o plantão (quem recebe o e-mail das denúncias graves).
+ * contra a mulher e crime ou conteúdo ilegal, 6 h) o alvo some na hora e a revisão vem depois; nos outros (24 h) fica visível
+ * até a decisão. "Para decidir" traz também as contestações de quem teve algo removido ou pausado e quem foi bloqueado;
+ * "Decididas", o registro do que já foi decidido. As contas suspensas aparecem nas duas. Ao lado, os prazos e o plantão (quem
+ * recebe o e-mail das denúncias graves).
  */
 @Component({
   selector: 'app-denuncias-da-comunidade',
-  imports: [CartaoDeDenuncia, CartaoDeContestacao, PlantaoDaComunidade],
+  imports: [
+    CartaoDeDenuncia,
+    CartaoDeContestacao,
+    ContasSuspensas,
+    PlantaoDaComunidade,
+    QuemFoiBloqueado,
+  ],
   styleUrls: ['../admin.css', '../conteudos/conteudos.css', './comunidade.css', './denuncias.css'],
   host: { class: 'block' },
   template: `
@@ -35,6 +44,13 @@ import { PlantaoDaComunidade } from './plantao-da-comunidade';
           Denúncias
         </h2>
         <p class="mt-1 text-[16px] text-abeto-2" aria-live="polite">{{ resumo() }}</p>
+        @if (bloqueios(); as n) {
+          <button type="button" class="botao-texto text-left" (click)="irParaOsBloqueados()">
+            {{
+              n === 1 ? '1 pessoa com bloqueio novo' : numero(n) + ' pessoas com bloqueios novos'
+            }}
+          </button>
+        }
 
         <div class="segmentado mt-4" role="group" aria-label="Mostrar">
           <button
@@ -74,6 +90,10 @@ import { PlantaoDaComunidade } from './plantao-da-comunidade';
             <li>
               <span class="horas">6 h</span
               ><span>Crime contra a mulher. Some para todos na hora.</span>
+            </li>
+            <li>
+              <span class="horas">6 h</span
+              ><span>Crime ou conteúdo ilegal. Some para todos na hora.</span>
             </li>
             <li>
               <span class="horas">24 h</span
@@ -163,7 +183,11 @@ import { PlantaoDaComunidade } from './plantao-da-comunidade';
               </ul>
             }
           </section>
+
+          <app-quem-foi-bloqueado class="mt-10" />
         }
+
+        <app-contas-suspensas class="mt-10" />
 
         <p class="ajuda mt-10">
           Registro de cada decisão guardado: quem decidiu, quando e por quê.
@@ -174,6 +198,7 @@ import { PlantaoDaComunidade } from './plantao-da-comunidade';
 })
 export class DenunciasDaComunidade {
   private readonly painel = inject(PainelDaComunidade);
+  private readonly documento = inject(DOCUMENT);
   protected readonly numero = numero;
 
   protected readonly situacao = signal<SituacaoDasDenuncias>('abertas');
@@ -200,8 +225,14 @@ export class DenunciasDaComunidade {
     if (!n) return 'Tudo decidido. O registro de cada decisão fica guardado.';
     return `${n === 1 ? '1 para decidir' : numero(n) + ' para decidir'}, do prazo mais curto para o mais longo.`;
   });
+  /** As pessoas com bloqueio que a equipe ainda não viu: a lista delas fica no fim, depois das contestações. */
+  protected readonly bloqueios = computed(() =>
+    this.situacao() === 'abertas' ? (this.painel.contagens()?.bloqueios ?? 0) : 0,
+  );
 
   constructor() {
+    // O que mudou numa visita anterior o servidor já conta: a lista vai ser lida agora.
+    this.painel.suspensoes.set(new Map());
     effect(() => {
       this.situacao();
       untracked(() => void this.ler());
@@ -219,12 +250,17 @@ export class DenunciasDaComunidade {
   protected async ler(): Promise<void> {
     const minha = ++this.leitura;
     const situacao = this.situacao();
+    const suspensoes = this.painel.suspensoes();
     this.carregando.set(true);
     this.erro.set(null);
     try {
       const lista = await this.painel.denuncias(situacao);
       if (minha !== this.leitura) return;
       this.lista.set(lista);
+      // A lista nova já diz quem está suspenso (a não ser que isso tenha mudado enquanto ela chegava).
+      if (suspensoes.size && this.painel.suspensoes() === suspensoes) {
+        this.painel.suspensoes.set(new Map());
+      }
     } catch (e) {
       if (minha !== this.leitura) return;
       this.erro.set(
@@ -247,6 +283,13 @@ export class DenunciasDaComunidade {
     } finally {
       this.carregandoContestacoes.set(false);
     }
+  }
+
+  /** A lista fica longe no celular: o foco vai com a rolagem. */
+  protected irParaOsBloqueados(): void {
+    const titulo = this.documento.getElementById('bloqueados-titulo');
+    titulo?.scrollIntoView({ block: 'start' });
+    titulo?.focus({ preventScroll: true });
   }
 
   /** Uma decisão saiu: o cartão fica com a confirmação; as contagens das abas são lidas de novo. */

@@ -15,8 +15,15 @@ interface PedidoDaLojaRepository extends JpaRepository<PedidoDaLoja, Long> {
 
 	List<PedidoDaLoja> findByContaIdOrderByFeitoEmDescIdDesc(Long contaId);
 
+	/** Todos os pedidos, do mais novo para o mais antigo: os dos líderes de verdade ou os das contas de teste (V64), nunca juntos. */
+	@Query("""
+			select p from PedidoDaLoja p
+			where exists (select 1 from ContaPortal c where c.id = p.contaId and c.teste = :teste)
+			order by p.feitoEm desc, p.id desc
+			""")
+	List<PedidoDaLoja> todos(boolean teste);
 
-	List<PedidoDaLoja> findAllByOrderByFeitoEmDescIdDesc();
+	boolean existsByOpcaoId(Long opcaoId);
 
 	Optional<PedidoDaLoja> findByIdAndContaId(Long id, Long contaId);
 
@@ -24,28 +31,31 @@ interface PedidoDaLojaRepository extends JpaRepository<PedidoDaLoja, Long> {
 	@Query("select p from PedidoDaLoja p where p.id = :id")
 	Optional<PedidoDaLoja> travar(Long id);
 
-	/** Os pedidos que valem (nem cancelados nem recusados) de um item, a partir de uma data. */
+	/** Os pedidos que valem (nem cancelados nem recusados) de um item, a partir de uma data. O teste não gasta a edição de ninguém. */
 	@Query("""
 			select p from PedidoDaLoja p
 			where p.itemId = :item and p.feitoEm >= :desde and p.situacao in ('ABERTO', 'CONCLUIDO')
+			  and exists (select 1 from ContaPortal c where c.id = p.contaId and c.teste = :teste)
 			""")
-	List<PedidoDaLoja> valendoDoItemDesde(Long item, Instant desde);
+	List<PedidoDaLoja> valendoDoItemDesde(Long item, Instant desde, boolean teste);
 
-	/** Quantos pedidos valem em cada opção (as vagas de cada turma). Cada linha: opcao_id, quantos. */
+	/** Quantos pedidos valem em cada opção (as vagas de cada turma; o teste não ocupa a de ninguém). Cada linha: opcao_id, quantos. */
 	@Query("""
 			select p.opcaoId, count(p) from PedidoDaLoja p
 			where p.opcaoId in :opcoes and p.situacao in ('ABERTO', 'CONCLUIDO')
+			  and exists (select 1 from ContaPortal c where c.id = p.contaId and c.teste = :teste)
 			group by p.opcaoId
 			""")
-	List<Object[]> ocupadas(Collection<Long> opcoes);
+	List<Object[]> ocupadas(Collection<Long> opcoes, boolean teste);
 
 	/** Quantos pedidos valem de cada item (para "Mais pedidos"). Cada linha: item_id, quantas. */
 	@Query("""
 			select p.itemId, count(p) from PedidoDaLoja p
 			where p.situacao in ('ABERTO', 'CONCLUIDO')
+			  and exists (select 1 from ContaPortal c where c.id = p.contaId and c.teste = :teste)
 			group by p.itemId
 			""")
-	List<Object[]> trocasPorItem();
+	List<Object[]> trocasPorItem(boolean teste);
 
 	/** Os pedidos que valem de uma conta. */
 	@Query("select p from PedidoDaLoja p where p.contaId = :conta and p.situacao in ('ABERTO', 'CONCLUIDO')")

@@ -2,6 +2,7 @@ package br.com.diagnosticolider.comunidade;
 
 import java.time.Instant;
 import java.util.Objects;
+import java.util.Set;
 
 import org.hibernate.annotations.DynamicUpdate;
 
@@ -16,12 +17,14 @@ import jakarta.persistence.Table;
 
 /**
  * Uma pergunta ao mentor, feita numa aula (o conteúdo pelo endereço e a aula pelo id do portal, "a" + id). Todos que
- * assistem a aula veem, sem o nome de quem perguntou (a não ser que a pessoa escolha mostrar); comunidade é sempre
- * "aberta" (a de todos, desde a V50). O "Eu também" o banco reconta ({@link ConsultasDasPerguntas}). respostaId: a
+ * assistem a aula veem, sem o nome de quem perguntou (a não ser que a pessoa escolha mostrar); comunidade é
+ * "aberta" (a de todos, desde a V50) ou "teste" (a das contas de teste, V64). O "Eu também" o banco reconta ({@link ConsultasDasPerguntas}). respostaId: a
  * resposta (nula: ainda sem resposta).
  * <p>
  * Desde a V56, a pergunta também pode ir para a equipe da plataforma: é particular (só quem perguntou e quem responde
  * veem) e pode não ter aula. E "Perguntar de novo" continua a conversa: continuaDeId é sempre a primeira pergunta.
+ * <p>
+ * Desde a V64, ela também pode ser denunciada e tirada do ar: ocultaEm e ocultaPor ({@link PublicacoesDaComunidade}).
  */
 @Entity
 @Table(name = "comunidade_pergunta")
@@ -62,6 +65,13 @@ class PerguntaDaAula {
 
 	@Column(name = "apagada_em")
 	private Instant apagadaEm;
+
+	@Column(name = "oculta_em")
+	private Instant ocultaEm;
+
+	/** SISTEMA (uma denúncia grave, na hora), MODERACAO (a equipe removeu) ou SUSPENSAO (a conta foi suspensa). */
+	@Column(name = "oculta_por", length = 20)
+	private String ocultaPor;
 
 	@Column(nullable = false)
 	private String busca;
@@ -144,6 +154,20 @@ class PerguntaDaAula {
 		}
 	}
 
+	/** Some para todos, até para quem perguntou, e sai da fila de quem responde. Já escondida: só muda quem escondeu. */
+	void ocultar(String por, Instant agora) {
+		if (ocultaEm == null) {
+			ocultaEm = agora;
+		}
+		ocultaPor = por;
+	}
+
+	/** A pergunta volta (a equipe manteve ou desfez a remoção). */
+	void mostrar() {
+		ocultaEm = null;
+		ocultaPor = null;
+	}
+
 	/** O mentor respondeu (a mesma resposta pode cobrir outras perguntas da aula). */
 	void responder(Long resposta) {
 		respostaId = resposta;
@@ -153,8 +177,14 @@ class PerguntaDaAula {
 		return respostaId != null;
 	}
 
+	/** Nem apagada por quem perguntou nem tirada do ar pela moderação. */
 	boolean visivel() {
-		return apagadaEm == null;
+		return apagadaEm == null && ocultaEm == null;
+	}
+
+	/** Ela, ou a primeira da conversa dela, está entre as dadas. */
+	boolean daConversaDe(Set<Long> perguntas) {
+		return perguntas.contains(id) || perguntas.contains(raiz());
 	}
 
 	/** É da mesma aula (o mesmo conteúdo e a mesma aula). */
@@ -204,6 +234,14 @@ class PerguntaDaAula {
 
 	Instant getApagadaEm() {
 		return apagadaEm;
+	}
+
+	Instant getOcultaEm() {
+		return ocultaEm;
+	}
+
+	String getOcultaPor() {
+		return ocultaPor;
 	}
 
 	String getBusca() {

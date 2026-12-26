@@ -19,7 +19,7 @@ import { ContaPortal } from './conta-portal';
 
 export type ModoDeAcesso = 'entrar' | 'criar' | 'senha';
 export type EtapaDeAcesso = 'dados' | 'codigo';
-export type CampoDeAcesso = 'nome' | 'email' | 'senha';
+export type CampoDeAcesso = 'nome' | 'email' | 'senha' | 'termos';
 
 export const SENHA_MINIMA = 8;
 const ESPERA_REENVIO = 30;
@@ -65,6 +65,8 @@ export class FluxoDeAcesso {
   readonly senha = signal('');
   readonly codigo = signal('');
   readonly mostrarSenha = signal(false);
+  /** Criar o acesso: a pessoa marcou a caixa dos Termos de uso (nasce desmarcada). */
+  readonly aceitouTermos = signal(false);
 
   readonly enviando = signal(false);
   /** O problema do formulário todo (o que o servidor respondeu). */
@@ -114,6 +116,11 @@ export class FluxoDeAcesso {
   digitouSenha(valor: string): void {
     this.senha.set(valor);
     this.limparErro('senha');
+  }
+
+  marcouTermos(aceitou: boolean): void {
+    this.aceitouTermos.set(aceitou);
+    this.limparErro('termos');
   }
 
   digitouCodigo(campo: HTMLInputElement): void {
@@ -204,6 +211,9 @@ export class FluxoDeAcesso {
       if (!senha) erros.senha = modo === 'entrar' ? 'Digite a sua senha.' : `Crie uma senha com pelo menos ${SENHA_MINIMA} caracteres.`;
       else if (modo !== 'entrar' && senha.length < SENHA_MINIMA) erros.senha = `A senha precisa de pelo menos ${SENHA_MINIMA} caracteres.`;
     }
+    if (modo === 'criar' && etapa === 'dados' && !this.aceitouTermos()) {
+      erros.termos = 'Para criar a conta, marque que você tem 18 anos ou mais e aceita os Termos de uso.';
+    }
     if (etapa === 'codigo' && this.codigo().length < 6) {
       this.erro.set('Digite os 6 números do código.');
       this.erroNoCodigo.set(true);
@@ -211,7 +221,7 @@ export class FluxoDeAcesso {
       return false;
     }
     this.errosDosCampos.set(erros);
-    const primeiro = (['nome', 'email', 'senha'] as const).find((c) => erros[c]);
+    const primeiro = (['nome', 'email', 'senha', 'termos'] as const).find((c) => erros[c]);
     if (primeiro) {
       this.campo(primeiro)?.focus();
       return false;
@@ -230,8 +240,8 @@ export class FluxoDeAcesso {
       return;
     }
     if (etapa === 'codigo' && problema.status === 422) {
-      // O nome ou a senha não passaram: volta ao campo com o aviso.
-      const campo: CampoDeAcesso = /nome/i.test(mensagem) ? 'nome' : 'senha';
+      // O nome, a senha ou o aceite dos Termos não passaram: volta ao campo com o aviso.
+      const campo: CampoDeAcesso = /nome/i.test(mensagem) ? 'nome' : /termos/i.test(mensagem) ? 'termos' : 'senha';
       if (modo === 'criar') this.voltar();
       this.errosDosCampos.set({ [campo]: mensagem });
       this.focar(campo);

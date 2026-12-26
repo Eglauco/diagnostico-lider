@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { useCatalogo } from '@/api/consultas';
-import { aulasDe, disponivel, duracao, fotoDaAula, umVideoSo, type Aula, type Titulo } from '@/dominio/catalogo';
+import { aulasDe, duracao, fotoDaAula, umVideoSo, type Aula, type Titulo } from '@/dominio/catalogo';
 import { useEstado } from '@/dominio/estado';
 import { formatarTempo } from '@/dominio/formatos';
 import { focoDa, fonteDaImagem } from '@/dominio/imagens';
@@ -37,7 +37,7 @@ export function useVistasHaPouco(quantas: number): VistaHaPouco[] {
     .sort(([, a], [, b]) => b.quando - a.quando)
     .flatMap(([id, p]) => {
       const t = titulo(id);
-      const a = t && disponivel(t) ? (aulasDe(t).find((x) => x.id === p.aula) ?? aulasDe(t)[0]) : undefined;
+      const a = t ? (aulasDe(t).find((x) => x.id === p.aula) ?? aulasDe(t)[0]) : undefined;
       return t && a ? [{ titulo: t, aula: a, parou: ondeParou(t, a) }] : [];
     })
     .slice(0, quantas);

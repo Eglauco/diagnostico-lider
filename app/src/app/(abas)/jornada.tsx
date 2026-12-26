@@ -1,16 +1,14 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect, type Href } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useMemo, useRef, useState, type ComponentRef } from 'react';
-import { Alert, Platform, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { SITE } from '@/api/cliente';
 import { useCatalogo, useCertificados, useContagemDeAvisos, useJornada, useLoja, useRanking } from '@/api/consultas';
 import { useEsperandoOMentor } from '@/api/perguntas';
 import { useSessao } from '@/api/sessao';
-import { disponivel, rotuloDaAula, umVideoSo, type Titulo } from '@/dominio/catalogo';
+import { rotuloDaAula, umVideoSo, type Titulo } from '@/dominio/catalogo';
 import {
   avaliacoesDaJornada,
   dataDe,
@@ -35,32 +33,38 @@ import { idsConcluidos, idsParaContinuar, useEstado } from '@/dominio/estado';
 import type { Fileira } from '@/dominio/fileiras';
 import { contagem, numero } from '@/dominio/formatos';
 import { fonteDaImagem, focoDa } from '@/dominio/imagens';
+import { LOJA_NO_APP } from '@/dominio/loja';
 import { mentorDe, soMentor } from '@/dominio/perguntas';
 import { useSubirAoTocarNaAba } from '@/ui/abas';
 import { Avatar } from '@/ui/avatar';
 import { BarraDeProgresso, Botao, BotaoDeIcone, Esqueleto, Falha, Texto, Toque } from '@/ui/base';
+import { FaleComAGente } from '@/ui/contato';
+import { EtiquetaDeDemonstracao } from '@/ui/demonstracao';
 import { FileiraDeCartazes } from '@/ui/fileira';
-import { Folha } from '@/ui/folha';
+import { depoisDeFechar, Folha } from '@/ui/folha';
 import { Icone, type NomeDoIcone } from '@/ui/icones';
 import { LinhaDeTitulo } from '@/ui/linha-de-titulo';
 import { useEspacoDaBarra, useMedidas } from '@/ui/medidas';
 import { BotaoDasMensagens } from '@/ui/mensagens/icone';
+import { useSairDoApp } from '@/ui/sair';
 import { useSituacaoDoSuporte } from '@/ui/suporte/atalho';
 import { cor, esp, fonte, MARGEM, raio } from '@/ui/tema';
+import { LinksDosTermos } from '@/ui/termos';
 
 /**
  * A Minha jornada, no lugar do "Minha Netflix": a pessoa no topo (foto, nome e o resumo), o próximo passo, os
  * atalhos (Ranking, Loja, Certificados, Avaliações), o ritmo das últimas semanas, a curva do diagnóstico e as
- * fileiras dela (Continuar assistindo, Minha lista). O menu (≡) leva ao perfil, aos avisos, à privacidade e ao sair.
+ * fileiras dela (Continuar assistindo, Minha lista). O menu (≡) leva ao perfil, aos avisos, aos Termos e ao sair.
  * As contas são as mesmas do site (dominio/contas-da-jornada.ts).
  */
 export default function MinhaJornada() {
   const margens = useSafeAreaInsets();
-  const { pessoa, sair } = useSessao();
+  const { pessoa } = useSessao();
+  const sair = useSairDoApp();
   const mentor = !!mentorDe(pessoa);
   const jornada = useJornada();
   const j = jornada.data;
-  const { titulo, titulosDe, disponiveis, catalogo, top10 } = useCatalogo();
+  const { titulo, titulos, titulosDe, catalogo, top10 } = useCatalogo();
   const progresso = useEstado((e) => e.dados.progresso);
   const lista = useEstado((e) => e.dados.lista);
   const contagemDeAvisos = useContagemDeAvisos().data;
@@ -99,10 +103,10 @@ export default function MinhaJornada() {
   const passos = useMemo(() => {
     const indicacoes = (j?.indicacoes ?? [])
       .map((i) => ({ titulo: titulo(i.conteudo), em: i.em }))
-      .filter((i): i is { titulo: Titulo; em: string } => !!i.titulo && disponivel(i.titulo));
+      .filter((i): i is { titulo: Titulo; em: string } => !!i.titulo);
     const codigo = pessoa?.dimensaoFracaCodigo;
     const temas = codigo ? (catalogo?.temas ?? []).filter((t) => t.dimensao === codigo).map((t) => t.nome) : [];
-    const daDimensao = temas.length ? disponiveis.filter((t) => t.temas.some((tema) => temas.includes(tema))) : [];
+    const daDimensao = temas.length ? titulos.filter((t) => t.temas.some((tema) => temas.includes(tema))) : [];
     return proximosPassos({
       continuar,
       progresso,
@@ -110,10 +114,10 @@ export default function MinhaJornada() {
       indicacoes,
       daDimensao,
       dimensao: pessoa?.dimensaoFraca ?? null,
-      disponiveis,
+      disponiveis: titulos,
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [j, progresso, avaliacoes, disponiveis, catalogo, pessoa]);
+  }, [j, progresso, avaliacoes, titulos, catalogo, pessoa]);
 
   const resumo = (() => {
     if (!j) return '';
@@ -133,16 +137,9 @@ export default function MinhaJornada() {
   };
   const fileiraDaLista: Fileira = { chave: 'lista', nome: 'Minha lista', itens: titulosDe(lista), variante: 'padrao' };
 
-  function confirmarSaida() {
-    const fazer = () => void sair();
-    if (Platform.OS === 'web') {
-      if (globalThis.confirm?.('Sair do app neste aparelho?')) fazer();
-      return;
-    }
-    Alert.alert('Sair do app?', 'Para voltar, você entra com o seu e-mail e a senha.', [
-      { text: 'Cancelar', style: 'cancel' },
-      { text: 'Sair', style: 'destructive', onPress: fazer },
-    ]);
+  function abrirDoMenu(abrir: () => void) {
+    setMenu(false);
+    depoisDeFechar(abrir);
   }
 
   return (
@@ -241,6 +238,7 @@ export default function MinhaJornada() {
 
       <Folha
         aberta={menu}
+        noTitulo={<EtiquetaDeDemonstracao />}
         aoFechar={() => setMenu(false)}
         itens={[
           { chave: 'perfil', rotulo: 'Meu perfil', icone: 'perfil', aoTocar: () => router.push('/meu-perfil') },
@@ -269,13 +267,7 @@ export default function MinhaJornada() {
             icone: 'bloquear',
             aoTocar: () => router.push('/pessoas-bloqueadas'),
           },
-          {
-            chave: 'privacidade',
-            rotulo: 'Privacidade',
-            icone: 'privacidade',
-            aoTocar: () => void WebBrowser.openBrowserAsync(`${SITE}/privacidade`),
-          },
-          { chave: 'sair', rotulo: 'Sair', icone: 'sair', aoTocar: confirmarSaida },
+          { chave: 'sair', rotulo: 'Sair', icone: 'sair', aoTocar: sair },
           {
             chave: 'excluir',
             rotulo: 'Excluir a conta',
@@ -284,7 +276,12 @@ export default function MinhaJornada() {
             aoTocar: () => router.push('/excluir-conta'),
           },
         ]}
-      />
+      >
+        <View style={estilos.peDoMenu}>
+          <LinksDosTermos aoAbrir={abrirDoMenu} />
+          <FaleComAGente aoAbrir={abrirDoMenu} noMeio />
+        </View>
+      </Folha>
     </View>
   );
 }
@@ -417,8 +414,10 @@ function ProximoPassoGrande({ passo: p }: { passo: ProximoPasso }) {
 /** Os atalhos da Minha jornada (como "Downloads" e "Minha lista" no app de vídeo): Ranking, Loja, Certificados e Avaliações. */
 function Atalhos({ passaram, paraFazer }: { passaram: number; paraFazer: number }) {
   const { pessoa } = useSessao();
-  const ranking = useRanking().data;
-  const loja = useLoja().data;
+  // O ranking e a Loja são dos líderes: quem é só mentor não tem posição nem saldo.
+  const doMentor = soMentor(pessoa);
+  const ranking = useRanking(!doMentor).data;
+  const loja = useLoja(!doMentor).data;
   const certificados = useCertificados().data;
   const voce = ranking?.voce;
   const nCertificados = certificados?.certificados.length ?? 0;
@@ -431,13 +430,17 @@ function Atalhos({ passaram, paraFazer }: { passaram: number; paraFazer: number 
       icone: 'ranking',
       destino: '/ranking',
     },
-    {
-      chave: 'loja',
-      rotulo: 'Loja',
-      valor: loja ? contagem(loja.saldo, 'crédito', 'créditos') : '…',
-      icone: 'loja',
-      destino: '/loja',
-    },
+    ...(LOJA_NO_APP
+      ? [
+          {
+            chave: 'loja',
+            rotulo: 'Loja',
+            valor: loja ? contagem(loja.saldo, 'crédito', 'créditos') : '…',
+            icone: 'loja' as const,
+            destino: '/loja' as const,
+          },
+        ]
+      : []),
     {
       chave: 'certificados',
       rotulo: 'Certificados',
@@ -463,8 +466,6 @@ function Atalhos({ passaram, paraFazer }: { passaram: number; paraFazer: number 
       destino: '/avaliacoes',
     },
   ];
-  // O ranking e os créditos são dos líderes: quem é só mentor não tem posição nem saldo.
-  const doMentor = soMentor(pessoa);
   const daPessoa = doMentor ? itens.filter((i) => i.chave !== 'ranking' && i.chave !== 'loja') : itens;
   return (
     <View style={estilos.grade}>
@@ -601,7 +602,7 @@ function QuemVe() {
       icone: 'comunidade',
       itens: [
         'O que você escreve na comunidade e o seu perfil de lá',
-        'Seu nome no Top 10 do ranking, se você escolher mostrar',
+        'Seu nome no Top 10 do ranking. Dá para mostrar só as iniciais',
         'As perguntas que você faz nas aulas, com o seu nome só se você escolher',
       ],
     },
@@ -671,6 +672,8 @@ const estilos = StyleSheet.create({
   textoDaCapa: { padding: esp.md, gap: esp.xxs },
   nomeDoPasso: { fontFamily: fonte.display, fontSize: 24, lineHeight: 27, color: cor.texto, letterSpacing: -0.4 },
   grade: { flexDirection: 'row', flexWrap: 'wrap', gap: esp.xs, paddingHorizontal: MARGEM },
+  // Embaixo das opções, que rolam: os Termos e o contato ficam sempre à vista.
+  peDoMenu: { paddingTop: esp.xxs, borderTopWidth: 1, borderTopColor: cor.linha },
   atalho: {
     flexBasis: '48%',
     flexGrow: 1,

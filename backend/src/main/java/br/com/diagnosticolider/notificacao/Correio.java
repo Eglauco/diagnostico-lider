@@ -1,8 +1,11 @@
 package br.com.diagnosticolider.notificacao;
 
 import java.time.Clock;
+import java.util.List;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,6 +18,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class Correio {
 
+	private static final Logger log = LoggerFactory.getLogger(Correio.class);
+
 	private final EmailSender sender;
 
 	private final EmailEnviadoRepository emails;
@@ -25,13 +30,16 @@ public class Correio {
 
 	private final LogoEmbutida logo;
 
+	private final QuemNaoRecebe quemNaoRecebe;
+
 	Correio(EmailSender sender, EmailEnviadoRepository emails, ApplicationEventPublisher eventos, Clock clock,
-			LogoEmbutida logo) {
+			LogoEmbutida logo, QuemNaoRecebe quemNaoRecebe) {
 		this.sender = sender;
 		this.emails = emails;
 		this.eventos = eventos;
 		this.clock = clock;
 		this.logo = logo;
+		this.quemNaoRecebe = quemNaoRecebe;
 	}
 
 	/** De onde veio o e-mail: o tipo e a quem ele se refere (empresa, convite, diagnóstico). */
@@ -53,10 +61,16 @@ public class Correio {
 
 	/**
 	 * Envia (com a logo embutida, ver {@link LogoEmbutida}) e guarda. Devolve o id no histórico;
-	 * lança {@link EmailSender.FalhaEnvio} se não saiu.
+	 * lança {@link EmailSender.FalhaEnvio} se não saiu. Para uma conta de teste não sai nada, e o id é nulo.
 	 */
 	@Transactional
-	public Long enviar(EmailSender.Mensagem mensagem, Origem origem) {
+	public Long enviar(EmailSender.Mensagem pedida, Origem origem) {
+		List<String> quemRecebe = pedida.para().stream().filter(e -> !quemNaoRecebe.naoRecebe(e)).toList();
+		if (quemRecebe.isEmpty()) {
+			log.info("Um e-mail ({}) não saiu: era para uma conta de teste.", origem.tipo());
+			return null;
+		}
+		EmailSender.Mensagem mensagem = pedida.com(quemRecebe, pedida.assunto(), pedida.html(), pedida.anexos());
 		String provedorId = sender.enviar(logo.embutir(mensagem));
 		String para = String.join(", ", mensagem.para());
 		EmailEnviado salvo = emails.save(new EmailEnviado(provedorId, origem.tipo(), origem.empresaId(),

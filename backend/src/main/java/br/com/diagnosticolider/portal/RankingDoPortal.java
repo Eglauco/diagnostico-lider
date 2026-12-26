@@ -112,7 +112,7 @@ public class RankingDoPortal {
 	@Transactional
 	public Ranking doLider(PortalService.Pessoa pessoa) {
 		if (!pessoa.lider() && !pessoa.equipe()) {
-			throw RegraNegocioException.comStatus(HttpStatus.FORBIDDEN, "O ranking é dos líderes que fizeram o diagnóstico.");
+			throw RegraNegocioException.comStatus(HttpStatus.FORBIDDEN, "O ranking é dos líderes.");
 		}
 		PontosDoLider.Conferencia conferencia = pontosDoLider.conferir(pessoa.contaId())
 			.orElseThrow(() -> RegraNegocioException.comStatus(HttpStatus.FORBIDDEN, "Esta conta não está ativa."));
@@ -129,7 +129,7 @@ public class RankingDoPortal {
 		List<PontoPortal> doMes = meus.stream().filter(p -> !p.getGanhoEm().isBefore(inicio) && p.getGanhoEm().isBefore(fim)).toList();
 		int noMes = doMes.stream().mapToInt(PontoPortal::getPontos).sum();
 
-		Contagem doMesTodo = contar(inicio, fim, pessoa.contaId(), noMes);
+		Contagem doMesTodo = contar(inicio, fim, pessoa, noMes);
 
 		Year ano = Year.from(hoje);
 		Instant inicioDoAno = ano.atDay(1).atStartOfDay(Datas.FUSO).toInstant();
@@ -138,7 +138,7 @@ public class RankingDoPortal {
 			.filter(p -> !p.getGanhoEm().isBefore(inicioDoAno) && p.getGanhoEm().isBefore(fimDoAno))
 			.mapToInt(PontoPortal::getPontos)
 			.sum();
-		Contagem doAno = contar(inicioDoAno, fimDoAno, pessoa.contaId(), noAno);
+		Contagem doAno = contar(inicioDoAno, fimDoAno, pessoa, noAno);
 		Placar anual = new Placar(ano.getValue(), doAno.participantes(), doAno.top(),
 				noAno > 0 ? new Voce(doAno.posicao(), noAno) : null, doAno.corte(), doAno.proximo());
 
@@ -166,13 +166,13 @@ public class RankingDoPortal {
 	}
 
 	/** O ranking de um período (o mês ou o ano), visto por quem tem {@code meus} pontos nele. */
-	private Contagem contar(Instant inicio, Instant fim, long contaId, int meus) {
-		List<Linha> linhas = pontos.colocados(inicio, fim).stream().map(RankingDoPortal::linha).toList();
+	private Contagem contar(Instant inicio, Instant fim, PortalService.Pessoa pessoa, int meus) {
+		List<Linha> linhas = pontos.colocados(inicio, fim, pessoa.teste()).stream().map(RankingDoPortal::linha).toList();
 		Integer posicao = null;
 		List<Colocado> lista = new ArrayList<>();
 		for (int i = 0; i < linhas.size(); i++) {
 			Linha l = linhas.get(i);
-			boolean voce = l.conta() == contaId;
+			boolean voce = l.conta() == pessoa.contaId();
 			if (voce) {
 				posicao = i + 1;
 			}
@@ -213,13 +213,13 @@ public class RankingDoPortal {
 
 	/**
 	 * O ranking inteiro de todos num mês, na ordem: mais pontos primeiro e, no empate, quem chegou antes. Fora: a
-	 * equipe do painel e os gestores.
+	 * equipe do painel e os gestores. teste: o das contas de teste, que é outro.
 	 */
 	@Transactional(readOnly = true)
-	public List<Colocacao> colocacoes(YearMonth mes) {
+	public List<Colocacao> colocacoes(YearMonth mes, boolean teste) {
 		Instant inicio = mes.atDay(1).atStartOfDay(Datas.FUSO).toInstant();
 		Instant fim = mes.plusMonths(1).atDay(1).atStartOfDay(Datas.FUSO).toInstant();
-		List<Object[]> linhas = pontos.colocados(inicio, fim);
+		List<Object[]> linhas = pontos.colocados(inicio, fim, teste);
 		List<Colocacao> lista = new ArrayList<>();
 		for (int i = 0; i < linhas.size(); i++) {
 			Object[] r = linhas.get(i);

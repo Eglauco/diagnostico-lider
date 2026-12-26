@@ -35,10 +35,11 @@ export const usePerguntasDaAula = (conteudo: string | undefined, aula: string | 
     staleTime: 30_000,
   });
 
-export const useMinhasPerguntas = () =>
+export const useMinhasPerguntas = (ligada = true) =>
   useQuery({
     queryKey: ['perguntas', 'minhas'],
     queryFn: () => api<{ perguntas: MinhaPergunta[] }>(`${COMUNIDADE}/minhas-perguntas`),
+    enabled: ligada,
     staleTime: 15_000,
   });
 
@@ -184,15 +185,17 @@ export async function excluirPergunta(consultas: QueryClient, id: string): Promi
 
 // ------------------------------------------------------------------ o mentor
 
+/** Os itens sem estas perguntas (o que ficou sem nenhuma sai). */
+const semAsPerguntas = (itens: ItemDaFila[], ids: ReadonlySet<string>): ItemDaFila[] =>
+  itens.map((i) => ({ ...i, perguntas: i.perguntas.filter((p) => !ids.has(p.id)) })).filter((i) => i.perguntas.length);
+
 /** Tira das filas o que foi respondido ou passado e baixa os números; o servidor confirma logo depois. */
 function tirarDaFila(consultas: QueryClient, conteudo: string | null, ids: ReadonlySet<string>): void {
   const menos = (n: number) => Math.max(0, n - ids.size);
   consultas.setQueriesData<FilaDoMentor>({ queryKey: ['mentor', 'fila', 'abertas'] }, (d) =>
     d
       ? {
-          itens: d.itens
-            .map((i) => ({ ...i, perguntas: i.perguntas.filter((p) => !ids.has(p.id)) }))
-            .filter((i) => i.perguntas.length),
+          itens: semAsPerguntas(d.itens, ids),
           conteudos: d.conteudos.map((c) => (c.id === conteudo ? { ...c, esperando: menos(c.esperando) } : c)),
           esperando: menos(d.esperando),
         }
@@ -230,6 +233,20 @@ export async function passarParaAEquipe(
 ): Promise<void> {
   await api(`${MENTOR}/perguntas/${enc(pergunta)}/passar`, { metodo: 'POST' });
   tirarDaFila(consultas, conteudo, new Set([pergunta]));
+}
+
+/** O mentor denunciou uma pergunta: ela sai das listas dele na hora. A equipe revê e, se ela ficar na aula, responde. */
+export function tirarDenunciada(
+  consultas: QueryClient,
+  situacao: SituacaoDaFila,
+  conteudo: string | null,
+  pergunta: string,
+): void {
+  const ids = new Set([pergunta]);
+  if (situacao === 'abertas') return tirarDaFila(consultas, conteudo, ids);
+  consultas.setQueriesData<FilaDoMentor>({ queryKey: ['mentor', 'fila', 'respondidas'] }, (d) =>
+    d ? { ...d, itens: semAsPerguntas(d.itens, ids) } : d,
+  );
 }
 
 export async function salvarAvisoPorEmail(consultas: QueryClient, avisoPorEmail: AvisoPorEmail): Promise<void> {

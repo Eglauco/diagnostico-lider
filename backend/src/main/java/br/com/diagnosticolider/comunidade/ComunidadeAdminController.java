@@ -12,11 +12,14 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import br.com.diagnosticolider.comunidade.ModeracaoDtos.Bloqueios;
 import br.com.diagnosticolider.comunidade.ModeracaoDtos.Contestacoes;
 import br.com.diagnosticolider.comunidade.ModeracaoDtos.Decisao;
 import br.com.diagnosticolider.comunidade.ModeracaoDtos.DecisaoDaContestacao;
 import br.com.diagnosticolider.comunidade.ModeracaoDtos.Denuncias;
 import br.com.diagnosticolider.comunidade.ModeracaoDtos.Plantao;
+import br.com.diagnosticolider.comunidade.ModeracaoDtos.Suspender;
+import br.com.diagnosticolider.comunidade.ModeracaoDtos.Suspensas;
 import br.com.diagnosticolider.comunidade.PerguntasDtos.Contagens;
 import br.com.diagnosticolider.comunidade.PerguntasDtos.Corrigir;
 import br.com.diagnosticolider.comunidade.PerguntasDtos.Fila;
@@ -30,8 +33,9 @@ import br.com.diagnosticolider.comunidade.RitualDtos.ListaPedido;
 
 /**
  * A Comunidade no painel do administrador (/api/admin/comunidade): a fila das perguntas das aulas (responder
- * como a equipe, corrigir, passar para o mentor e receber por e-mail), as denúncias (manter ou remover), as contestações (restaurar ou manter), o plantão das denúncias
- * graves, as perguntas da "Pergunta de segunda" e os números das abas.
+ * como a equipe, corrigir, passar para o mentor e receber por e-mail), as denúncias (manter ou remover), as contestações
+ * (restaurar ou manter), quem foi bloqueado, as contas suspensas, o plantão das denúncias graves, as perguntas da "Pergunta de
+ * segunda" e os números das abas.
  */
 @RestController
 @RequestMapping("/api/admin/comunidade")
@@ -47,22 +51,30 @@ class ComunidadeAdminController {
 
 	private final ModeracaoDaComunidade moderacao;
 
+	private final BloqueiosDaComunidade bloqueios;
+
+	private final SuspensoesDaComunidade suspensoes;
+
 	private final PerguntasDeSegunda perguntasDeSegunda;
 
 	ComunidadeAdminController(FilaDasPerguntas perguntas, PerguntasPorEmailDaEquipe porEmail, QuemDaEquipe quem, Clock clock,
-			ModeracaoDaComunidade moderacao, PerguntasDeSegunda perguntasDeSegunda) {
+			ModeracaoDaComunidade moderacao, BloqueiosDaComunidade bloqueios, SuspensoesDaComunidade suspensoes,
+			PerguntasDeSegunda perguntasDeSegunda) {
 		this.perguntas = perguntas;
 		this.porEmail = porEmail;
 		this.quem = quem;
 		this.clock = clock;
 		this.moderacao = moderacao;
+		this.bloqueios = bloqueios;
+		this.suspensoes = suspensoes;
 		this.perguntasDeSegunda = perguntasDeSegunda;
 	}
 
 	@GetMapping("/contagens")
 	Contagens contagens() {
 		PerguntasEsperando esperando = perguntas.esperando();
-		return new Contagens(esperando.equipe(), moderacao.denunciasAbertas(), moderacao.contestacoesAbertas(), esperando.mentores());
+		return new Contagens(esperando.equipe(), moderacao.denunciasAbertas(), moderacao.contestacoesAbertas(), esperando.mentores(),
+				bloqueios.porVer());
 	}
 
 	// ------------------------------------------------------------------ perguntas das aulas
@@ -134,6 +146,37 @@ class ComunidadeAdminController {
 	@PutMapping("/plantao")
 	Plantao salvarPlantao(@RequestBody Plantao pedido) {
 		return moderacao.salvarPlantao(pedido);
+	}
+
+	// ------------------------------------------------------------------ bloqueios e suspensões
+
+	@GetMapping("/bloqueios")
+	Bloqueios bloqueios() {
+		return new Bloqueios(bloqueios.lista());
+	}
+
+	/** A equipe viu os bloqueios desta pessoa: ela sai da conta dos novos. */
+	@PostMapping("/bloqueios/{codigo}/visto")
+	ResponseEntity<Void> bloqueiosVistos(@PathVariable String codigo) {
+		bloqueios.visto(codigo);
+		return ResponseEntity.noContent().build();
+	}
+
+	@PostMapping("/contas/{codigo}/suspender")
+	ResponseEntity<Void> suspender(@PathVariable String codigo, @RequestBody Suspender pedido) {
+		suspensoes.suspender(codigo, pedido);
+		return ResponseEntity.noContent().build();
+	}
+
+	@GetMapping("/suspensas")
+	Suspensas suspensas() {
+		return new Suspensas(suspensoes.lista());
+	}
+
+	@PostMapping("/suspensas/{id}/desfazer")
+	ResponseEntity<Void> desfazerSuspensao(@PathVariable String id) {
+		suspensoes.desfazer(id);
+		return ResponseEntity.noContent().build();
 	}
 
 	// ------------------------------------------------------------------ Pergunta de segunda

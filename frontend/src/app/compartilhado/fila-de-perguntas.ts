@@ -51,6 +51,8 @@ export interface PerguntaNaFila {
   /** Quem perguntou, só quando quem responde pode saber (o e-mail, só para a equipe, nas perguntas feitas a ela). */
   autor: { nome: string; email: string | null; codigo: string } | null;
   antes: Anterior[];
+  /** Quem perguntou é uma conta de teste: nenhum mentor de verdade recebe. */
+  teste?: boolean;
 }
 
 export interface RespostaNaFila {
@@ -88,10 +90,16 @@ export function chaveDaAula(aula: AulaDaFila | null): string {
   return aula ? `${aula.conteudo}#${aula.id}` : 'plataforma';
 }
 
-/** A chave de um item: a resposta, quando há; senão, a aula e o tipo (as particulares ficam à parte). */
+/** As perguntas do item são de contas de teste (o servidor nunca as junta com as dos líderes). */
+export function deTeste(item: ItemDaFila): boolean {
+  return item.perguntas.some((p) => p.teste);
+}
+
+/** A chave de um item: a resposta, quando há; senão, a aula e o tipo (as particulares e as de teste ficam à parte). */
 export function chaveDoItem(item: ItemDaFila): string {
   if (item.resposta) return `resposta-${item.resposta.id}`;
-  return `aula-${chaveDaAula(item.aula)}${item.particular ? '-particular' : ''}${item.daEquipe ? '-equipe' : ''}`;
+  const tipo = `${item.particular ? '-particular' : ''}${item.daEquipe ? '-equipe' : ''}${deTeste(item) ? '-teste' : ''}`;
+  return `aula-${chaveDaAula(item.aula)}${tipo}`;
 }
 
 /** "Feedback que move · Aula 2: Situação e impacto" (sem o número quando a aula saiu do conteúdo). */

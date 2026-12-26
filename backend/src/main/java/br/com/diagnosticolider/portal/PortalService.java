@@ -31,6 +31,7 @@ import br.com.diagnosticolider.acesso.UsuarioRepository;
 import br.com.diagnosticolider.compartilhado.Emails;
 import br.com.diagnosticolider.compartilhado.NaoEncontradoException;
 import br.com.diagnosticolider.compartilhado.NomeDePessoa;
+import br.com.diagnosticolider.compartilhado.PalavrasOfensivas;
 import br.com.diagnosticolider.compartilhado.RegraNegocioException;
 import br.com.diagnosticolider.config.AppProperties;
 import br.com.diagnosticolider.diagnostico.Diagnostico;
@@ -84,6 +85,10 @@ public class PortalService {
 
 	static final String MENTOR_DESATIVADO = "O seu acesso de mentor está desativado. Fale com a equipe da plataforma.";
 
+	/** Só para quem acertou a senha (ou o código): quem erra não descobre que a conta está suspensa. */
+	static final String CONTA_SUSPENSA = "Suspendemos esta conta porque ela descumpriu as regras da comunidade. Para pedir a revisão, "
+			+ "escreva para contato@liderancaadulta.com.br.";
+
 	private static final Locale PT_BR = Locale.forLanguageTag("pt-BR");
 
 	private static final SecureRandom ALEATORIO = new SecureRandom();
@@ -93,15 +98,23 @@ public class PortalService {
 	 * não entra no portal); dimensaoFraca é o nome da dimensão em que a pessoa foi pior e dimensaoFracaCodigo, o código
 	 * dela (liga aos temas). foto: a chave da foto de perfil (nula: sem foto). A equipe do painel entra direto: o portal é
 	 * um só para todos (desde a V46), então não há empresa para escolher ver. comoMentor: o papel de mentor (nulo: não é).
+	 * teste: a conta dos revisores das lojas ou da demonstração, que vive em separado dos líderes de verdade (V64).
+	 * aceitarTermos: falta aceitar os Termos de uso de hoje, e sem isso ela não publica nem conversa (a equipe não precisa).
 	 */
 	public record Pessoa(Long contaId, String email, String nome, boolean lider, boolean equipe, String faixa,
 			String faixaTitulo, String dimensaoFraca, String dimensaoFracaCodigo, boolean renovado, String foto,
-			MentoresDoPortal.ComoMentor comoMentor) {
+			MentoresDoPortal.ComoMentor comoMentor, boolean teste, boolean aceitarTermos) {
 
 		/** Quem não é mentor. */
 		public Pessoa(Long contaId, String email, String nome, boolean lider, boolean equipe, String faixa, String faixaTitulo,
 				String dimensaoFraca, String dimensaoFracaCodigo, boolean renovado, String foto) {
 			this(contaId, email, nome, lider, equipe, faixa, faixaTitulo, dimensaoFraca, dimensaoFracaCodigo, renovado, foto, null);
+		}
+
+		public Pessoa(Long contaId, String email, String nome, boolean lider, boolean equipe, String faixa, String faixaTitulo,
+				String dimensaoFraca, String dimensaoFracaCodigo, boolean renovado, String foto, MentoresDoPortal.ComoMentor comoMentor) {
+			this(contaId, email, nome, lider, equipe, faixa, faixaTitulo, dimensaoFraca, dimensaoFracaCodigo, renovado, foto, comoMentor,
+					false, false);
 		}
 
 		public boolean mentor() {
@@ -116,7 +129,13 @@ public class PortalService {
 		/** A mesma pessoa depois de salvar o Meu perfil (o nome e a foto que o topo do portal mostra). */
 		Pessoa comPerfil(String novoNome, String novaFoto) {
 			return new Pessoa(contaId, email, novoNome, lider, equipe, faixa, faixaTitulo, dimensaoFraca, dimensaoFracaCodigo,
-					renovado, novaFoto, comoMentor);
+					renovado, novaFoto, comoMentor, teste, aceitarTermos);
+		}
+
+		/** A mesma pessoa depois de aceitar os Termos de uso. */
+		Pessoa comTermosAceitos() {
+			return new Pessoa(contaId, email, nome, lider, equipe, faixa, faixaTitulo, dimensaoFraca, dimensaoFracaCodigo, renovado, foto,
+					comoMentor, teste, false);
 		}
 
 	}
@@ -148,6 +167,10 @@ public class PortalService {
 
 	private final MentoresDoPortal mentores;
 
+	private final AcessosDosRevisores revisores;
+
+	private final AceitesDosTermos aceites;
+
 	private final PasswordEncoder senhas;
 
 	private final Correio correio;
@@ -164,7 +187,8 @@ public class PortalService {
 	PortalService(ContaPortalRepository contas, CodigoPortalRepository codigos, AcessoPortalRepository acessos,
 			EstadoPortalRepository estados, DiagnosticoRepository diagnosticos,
 			UsuarioRepository usuarios, ProtecaoPortal protecao, ProtecaoLogin protecaoDoPainel,
-			MentoresDoPortal mentores, PasswordEncoder senhas, Correio correio, ITemplateEngine templates, Clock clock, AppProperties propriedades) {
+			MentoresDoPortal mentores, AcessosDosRevisores revisores, AceitesDosTermos aceites, PasswordEncoder senhas, Correio correio,
+			ITemplateEngine templates, Clock clock, AppProperties propriedades) {
 		this.contas = contas;
 		this.codigos = codigos;
 		this.acessos = acessos;
@@ -174,6 +198,8 @@ public class PortalService {
 		this.protecao = protecao;
 		this.protecaoDoPainel = protecaoDoPainel;
 		this.mentores = mentores;
+		this.revisores = revisores;
+		this.aceites = aceites;
 		this.senhas = senhas;
 		this.correio = correio;
 		this.templates = templates;
@@ -228,6 +254,10 @@ public class PortalService {
 			avisarEquipe(daEquipe, finalidade);
 			return;
 		}
+		if (dosRevisores(email)) {
+			log.info("Código do portal ({}) pedido para uma conta dos revisores das lojas: o endereço dela não recebe.", finalidade);
+			return;
+		}
 		boolean pode = finalidade == FinalidadeCodigo.CADASTRO ? peloApp || temAcesso(email) : temConta;
 		if (!pode) {
 			log.info("Código do portal ({}) pedido para um e-mail sem acesso.", finalidade);
@@ -240,7 +270,7 @@ public class PortalService {
 		var modelo = new CodigoPortalEmail(codigo, finalidade == FinalidadeCodigo.CADASTRO, "10 minutos",
 				urlPublica + "/portal-lider", peloApp, exclusao);
 		String assunto = exclusao ? codigo + " é o seu código para excluir a conta"
-				: codigo + (peloApp ? " é o seu código do Liderança Adulta" : " é o seu código do Portal do Líder");
+				: codigo + (peloApp ? " é o seu código do app Liderança Adulta" : " é o seu código do Portal do Líder");
 		enviar(email, assunto, "email/acesso-portal", modelo);
 	}
 
@@ -263,10 +293,19 @@ public class PortalService {
 		return criarConta(bruto, codigoDigitado, senha, nomeBruto, ip, aparelho, false);
 	}
 
-	/** peloApp: o cadastro direto do app, sem o diagnóstico; a conta vale como líder mesmo assim. */
 	@Transactional(noRollbackFor = RegraNegocioException.class)
 	public Entrada criarConta(String bruto, String codigoDigitado, String senha, String nomeBruto, String ip,
 			String aparelho, boolean peloApp) {
+		return criarConta(bruto, codigoDigitado, senha, nomeBruto, ip, aparelho, peloApp, null);
+	}
+
+	/**
+	 * peloApp: o cadastro direto do app, sem o diagnóstico; a conta vale como líder mesmo assim. termos: a versão dos Termos de uso que a
+	 * tela mostrou e a pessoa aceitou (nula: um app de antes deles).
+	 */
+	@Transactional(noRollbackFor = RegraNegocioException.class)
+	public Entrada criarConta(String bruto, String codigoDigitado, String senha, String nomeBruto, String ip,
+			String aparelho, boolean peloApp, String termos) {
 		String email = normalizar(bruto);
 		String nome = nomeBruto == null ? "" : nomeBruto.strip().replaceAll("\\s+", " ");
 		if (nome.length() < 2 || nome.length() > 120) {
@@ -274,6 +313,9 @@ public class PortalService {
 		}
 		if (NomeDePessoa.pareceDaEquipe(nome)) {
 			throw RegraNegocioException.comStatus(HttpStatus.UNPROCESSABLE_ENTITY, NomeDePessoa.USE_O_SEU);
+		}
+		if (PalavrasOfensivas.pesada(nome)) {
+			throw RegraNegocioException.comStatus(HttpStatus.UNPROCESSABLE_ENTITY, NomeDePessoa.SEM_OFENSA);
 		}
 		validarSenha(senha);
 		CodigoPortal c = conferirCodigo(email, FinalidadeCodigo.CADASTRO, codigoDigitado, ip);
@@ -302,7 +344,33 @@ public class PortalService {
 			}
 		}
 		ContaPortal conta = contas.save(nova);
+		// Uma versão que não vale mais não conta como aceite: a tela pede de novo logo depois.
+		if (TermosDeUso.vale(termos)) {
+			aceitar(conta, termos, peloApp, agora);
+		}
 		return criarAcesso(conta, aparelho, agora, peloApp);
+	}
+
+	// ------------------------------------------------------------------ os Termos de uso (V64)
+
+	/** Quem já tem conta aceita os Termos de uso (a versão que a tela mostrou). Devolve a pessoa já sem o pedido de aceite. */
+	@Transactional
+	public Pessoa aceitarTermos(Pessoa pessoa, String versao, boolean peloApp) {
+		if (!TermosDeUso.vale(versao)) {
+			throw RegraNegocioException.conflito("Os Termos de uso mudaram. Atualize a página, ou o aplicativo, para ler a versão nova.");
+		}
+		ContaPortal conta = contas.findById(pessoa.contaId())
+			.filter(ContaPortal::isAtiva)
+			.orElseThrow(() -> naoEntrou("Entre de novo para continuar."));
+		aceitar(conta, versao, peloApp, clock.instant());
+		return pessoa.comTermosAceitos();
+	}
+
+	private void aceitar(ContaPortal conta, String versao, boolean peloApp, Instant agora) {
+		if (!versao.equals(conta.getTermosVersao())) {
+			conta.aceitarOsTermos(versao, agora);
+			aceites.anotar(conta.getId(), versao, peloApp, agora);
+		}
 	}
 
 	/** De quem é um e-mail, para o cadastro do mentor. A equipe vem antes: a senha dela é a do painel. */
@@ -362,7 +430,9 @@ public class PortalService {
 	 * Entra com o e-mail e a senha. A equipe do painel usa a senha do painel, e a conta do portal
 	 * nasce no primeiro acesso, com o nome de lá; os outros usam a senha do portal. É sempre uma
 	 * conferência só, do mesmo custo: a resposta não revela quem é da equipe nem quem tem conta. Os
-	 * erros também contam no freio do painel (pelo e-mail): as duas portas somam as tentativas.
+	 * erros também contam no freio do painel (pelo e-mail): as duas portas somam as tentativas. O e-mail dos
+	 * revisores das lojas não trava: muita gente entra com ele, e o erro de uma pessoa trancaria as outras (o IP
+	 * continua contando).
 	 */
 	@Transactional(noRollbackFor = RegraNegocioException.class)
 	public Entrada entrar(String bruto, String senha, String ip, String aparelho) {
@@ -372,25 +442,31 @@ public class PortalService {
 	@Transactional(noRollbackFor = RegraNegocioException.class)
 	public Entrada entrar(String bruto, String senha, String ip, String aparelho, boolean peloApp) {
 		String email = normalizar(bruto);
-		protecao.bloqueioDeTentativa(email, ip)
-			.or(() -> protecaoDoPainel.bloqueioDoEmail(email))
+		String noFreio = dosRevisores(email) ? null : email;
+		protecao.bloqueioDeTentativa(noFreio, ip)
+			.or(() -> noFreio == null ? Optional.empty() : protecaoDoPainel.bloqueioDoEmail(noFreio))
 			.ifPresent(espera -> {
 				throw bloqueado(espera, "Muitas tentativas de entrar.");
 			});
 		Usuario daEquipe = daEquipe(email).orElse(null);
 		ContaPortal conta = contas.findByEmail(email).orElse(null);
-		boolean contaAtiva = conta != null && conta.isAtiva();
-		String hash = daEquipe != null ? daEquipe.getSenhaHash() : contaAtiva ? conta.getSenhaHash() : hashDeMentira;
+		String hash = daEquipe != null ? daEquipe.getSenhaHash() : conta != null ? conta.getSenhaHash() : hashDeMentira;
 		boolean confere = senhas.matches(senha == null ? "" : senha, hash);
-		// A equipe entra mesmo sem conta (ela nasce agora), mas ninguém entra numa conta desativada.
-		boolean podeEntrar = conta == null ? daEquipe != null : contaAtiva;
-		if (!confere || !podeEntrar) {
-			protecao.errou(email, ip);
-			protecaoDoPainel.falhouNoPortal(email);
+		// A equipe entra mesmo sem conta (ela nasce agora).
+		if (!confere || (conta == null && daEquipe == null)) {
+			protecao.errou(noFreio, ip);
+			if (noFreio != null) {
+				protecaoDoPainel.falhouNoPortal(noFreio);
+			}
 			throw naoEntrou("E-mail ou senha incorretos. Confira os dois ou use \"Esqueci a senha\".");
 		}
-		protecao.acertou(email);
-		protecaoDoPainel.entrou(email);
+		if (noFreio != null) {
+			protecao.acertou(noFreio);
+			protecaoDoPainel.entrou(noFreio);
+		}
+		if (conta != null && !conta.isAtiva()) {
+			throw RegraNegocioException.comStatus(HttpStatus.FORBIDDEN, CONTA_SUSPENSA);
+		}
 		Instant agora = clock.instant();
 		if (conta == null) {
 			// A senha da conta não vale para a equipe (vale a do painel): fica uma aleatória, que ninguém sabe.
@@ -415,12 +491,14 @@ public class PortalService {
 			throw RegraNegocioException.conflito(EQUIPE_TROCA_NO_PAINEL);
 		}
 		ContaPortal conta = contas.findByEmail(email)
-			.filter(ContaPortal::isAtiva)
 			.orElseThrow(() -> naoEntrou("Este código venceu ou já foi usado. Peça um novo."));
 		Instant agora = clock.instant();
 		c.usar(agora);
-		conta.trocarSenha(senhas.encode(senha), agora);
 		protecao.acertou(email);
+		if (!conta.isAtiva()) {
+			throw RegraNegocioException.comStatus(HttpStatus.FORBIDDEN, CONTA_SUSPENSA);
+		}
+		conta.trocarSenha(senhas.encode(senha), agora);
 		return criarAcesso(conta, aparelho, agora, peloApp);
 	}
 
@@ -441,6 +519,9 @@ public class PortalService {
 			throw RegraNegocioException.conflito(EQUIPE_TROCA_NO_PAINEL);
 		}
 		String email = pessoa.email();
+		if (dosRevisores(email)) {
+			throw RegraNegocioException.conflito("A senha da conta de demonstração não muda por aqui.");
+		}
 		protecao.bloqueioDeTentativa(email, ip).ifPresent(espera -> {
 			throw bloqueado(espera, "Muitas tentativas com a senha atual errada.");
 		});
@@ -477,6 +558,9 @@ public class PortalService {
 	 * certificados, os pontos, os créditos, os pedidos da Loja, o endereço, o perfil e o que a pessoa escreveu na
 	 * comunidade (V53). Os aparelhos conectados saem junto. Os acertos refazem o que foi calculado a partir da pessoa (os
 	 * números dos posts dos colegas). A equipe do painel não sai por aqui.
+	 * <p>
+	 * A conta dos revisores das lojas sai do mesmo jeito, com tudo o que é dela: só o código é outro, o combinado com eles, porque o
+	 * endereço não tem caixa. Minutos depois ela volta ({@link AcessosDosRevisores}).
 	 */
 	@Transactional(noRollbackFor = RegraNegocioException.class)
 	public ContaExcluida excluirConta(String bruto, String codigoDigitado, String ip, List<AoExcluirConta> acertos) {
@@ -484,20 +568,63 @@ public class PortalService {
 		if (daEquipe(email).isPresent()) {
 			throw RegraNegocioException.conflito("Contas da equipe do painel saem pelo painel, não por aqui.");
 		}
-		CodigoPortal c = conferirCodigo(email, FinalidadeCodigo.EXCLUSAO, codigoDigitado, ip);
+		AcessosDosRevisores.Acesso dosRevisores = revisores.doEmail(email).orElse(null);
+		CodigoPortal c = null;
+		if (dosRevisores == null) {
+			c = conferirCodigo(email, FinalidadeCodigo.EXCLUSAO, codigoDigitado, ip);
+		}
+		else {
+			conferirCombinado(dosRevisores, codigoDigitado, ip);
+		}
 		ContaPortal conta = contas.findByEmail(email)
 			.orElseThrow(() -> naoEntrou("Este código venceu ou já foi usado. Peça um novo."));
+		if (c != null) {
+			c.usar(clock.instant());
+			protecao.acertou(email);
+		}
+		ContaExcluida excluida = sair(conta, acertos);
+		if (dosRevisores != null) {
+			revisores.excluiu(email, clock.instant());
+		}
+		log.info("Conta {} do portal excluída a pedido da pessoa.", excluida.contaId());
+		return excluida;
+	}
+
+	/** Tira uma conta de demonstração (só elas), para o pacote revisores a refazer. Vazio: ela já não existe. */
+	@Transactional
+	Optional<ContaExcluida> excluirDeTeste(long contaId, List<AoExcluirConta> acertos) {
+		ContaPortal conta = contas.findById(contaId).orElse(null);
+		if (conta == null) {
+			return Optional.empty();
+		}
+		if (!conta.isTeste()) {
+			throw new IllegalStateException("A conta " + contaId + " não é de teste: ela só sai a pedido da pessoa");
+		}
+		return Optional.of(sair(conta, acertos));
+	}
+
+	/** A conta sai com tudo o que é dela, e quem tinha números feitos com ela os refaz, na mesma transação. */
+	private ContaExcluida sair(ContaPortal conta, List<AoExcluirConta> acertos) {
 		// Travada antes de listar o que é dela: uma mensagem que chega neste instante espera, e não fica de fora dos acertos.
 		contas.travarParaExcluir(conta.getId());
-		c.usar(clock.instant());
-		protecao.acertou(email);
-		var excluida = new ContaExcluida(conta.getId(), email, conta.getNome(), conta.getFoto());
+		var excluida = new ContaExcluida(conta.getId(), conta.getEmail(), conta.getNome(), conta.getFoto());
 		List<Runnable> depois = acertos.stream().map(a -> a.preparar(excluida.contaId())).toList();
 		contas.delete(conta);
 		contas.flush();
 		depois.forEach(Runnable::run);
-		log.info("Conta {} do portal excluída a pedido da pessoa.", excluida.contaId());
 		return excluida;
+	}
+
+	/** O código combinado com os revisores das lojas, no lugar do que iria por e-mail. Só o IP conta os erros. */
+	private void conferirCombinado(AcessosDosRevisores.Acesso acesso, String digitado, String ip) {
+		protecao.bloqueioDeTentativa(null, ip).ifPresent(espera -> {
+			throw bloqueado(espera, "Muitas tentativas erradas.");
+		});
+		String codigo = digitado == null ? "" : digitado.replaceAll("\\D", "");
+		if (!MessageDigest.isEqual(codigo.getBytes(StandardCharsets.UTF_8), acesso.codigo().getBytes(StandardCharsets.UTF_8))) {
+			protecao.errou(null, ip);
+			throw naoEntrou("Código incorreto. Confira os 6 números.");
+		}
 	}
 
 	private CodigoPortal conferirCodigo(String email, FinalidadeCodigo finalidade, String digitado, String ip) {
@@ -650,6 +777,11 @@ public class PortalService {
 		return diagnosticos.concluiuIndividualComEmail(email) || mentores.doEmail(email).isPresent();
 	}
 
+	/** O e-mail é o de uma das contas dos revisores das lojas (mesmo enquanto ela não volta de uma exclusão). */
+	private boolean dosRevisores(String email) {
+		return revisores.doEmail(email).isPresent();
+	}
+
 	/** Quem está ativo no painel (o e-mail já vem normalizado, como o do painel). */
 	private Optional<Usuario> daEquipe(String email) {
 		return usuarios.findByEmailIgnoreCase(email).filter(Usuario::isAtivo);
@@ -702,7 +834,8 @@ public class PortalService {
 		}
 		// Líder: fez um diagnóstico com este e-mail ou criou a conta no app (o cadastro de lá não pede o diagnóstico).
 		return new Pessoa(conta.getId(), email, conta.getNome(), !feitos.isEmpty() || conta.isCadastroPeloApp(), equipe, faixa,
-				faixaTitulo, dimensaoFraca, dimensaoFracaCodigo, renovado, conta.getFoto(), mentores.doEmail(email).orElse(null));
+				faixaTitulo, dimensaoFraca, dimensaoFracaCodigo, renovado, conta.getFoto(), mentores.doEmail(email).orElse(null),
+				conta.isTeste(), !equipe && !TermosDeUso.vale(conta.getTermosVersao()));
 	}
 
 	private static void validarSenha(String senha) {

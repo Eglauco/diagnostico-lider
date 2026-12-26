@@ -64,6 +64,8 @@
   }
   .detalhes dd { margin-top: 1.4mm; font-size: 11.5pt; font-weight: 600; }
   .aprovacao { margin-top: 3.2mm; font-size: 9.5pt; color: var(--tinta-2); }
+  /* O que ele é: o mesmo texto da página do certificado (folha-do-certificado.ts). */
+  .natureza { margin-top: 2.4mm; font-size: 8.5pt; color: var(--tinta-2); }
 
   .rodape {
     margin-top: 6mm; padding-top: 5mm; border-top: 0.3mm solid var(--linha);
@@ -109,6 +111,9 @@
     <div><dt>Concluído em</dt><dd th:text="${r.data}">8 de dezembro de 2026</dd></div>
   </dl>
   <p class="aprovacao" th:if="${r.avaliado}">Com aprovação nas avaliações dos módulos (nota mínima 7,0).</p>
+  <p class="natureza" th:text="${r.demonstracao} ? 'Certificado de demonstração, de uma conta fictícia. Não comprova a conclusão de um conteúdo.'
+      : (${r.carga == null} ? 'Curso livre. Comprova a conclusão do conteúdo. Não é diploma.'
+      : 'Curso livre. Comprova a conclusão do conteúdo e a carga horária. Não é diploma.')">Curso livre.</p>
 
   <footer class="rodape">
     <div class="verifique">

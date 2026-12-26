@@ -7,6 +7,7 @@ import { problemaDe } from '../../api/diagnostico-api';
 import { buscarArquivo, compartilharArquivo, podeCompartilharArquivos, salvarBlob } from '../../compartilhado/download';
 import { prazoPorExtenso, whatsappLegivel } from '../../compartilhado/formatos';
 import { MANTER_ROLAGEM } from '../../compartilhado/rolagem';
+import { ContasDeTeste } from '../acesso/contas-de-teste';
 import { SessaoPainel } from '../acesso/sessao';
 import { API_ADMIN } from '../admin-modelos';
 import { ApresentacaoDiretoria } from '../apresentacao/apresentacao-diretoria';
@@ -195,6 +196,7 @@ import { dadosDaApresentacao } from './dados-apresentacao';
 export class AdminResultado {
   private readonly router = inject(Router);
   private readonly atual = inject(EmpresaAtual);
+  private readonly contas = inject(ContasDeTeste);
 
   /** ?apresentar=3: a apresentação aberta na tela 3 (o "voltar" fecha). */
   readonly apresentar = input<string>();
@@ -217,7 +219,7 @@ export class AdminResultado {
     const e = this.dados.resultado.error();
     return e ? (problemaDe(e).detail ?? 'Não foi possível carregar o resultado.') : null;
   });
-  protected readonly arquivoPdf = computed(() => `${API_ADMIN}/empresas/${this.atual.id()}/relatorio.pdf`);
+  protected readonly arquivoPdf = computed(() => this.contas.endereco(`${API_ADMIN}/empresas/${this.atual.id()}/relatorio.pdf`));
 
   protected readonly agora = signal(Date.now());
   protected readonly compartilha = podeCompartilharArquivos();

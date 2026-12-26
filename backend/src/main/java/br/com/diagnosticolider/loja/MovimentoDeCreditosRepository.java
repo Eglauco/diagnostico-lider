@@ -29,16 +29,20 @@ interface MovimentoDeCreditosRepository extends JpaRepository<MovimentoDeCredito
 			""")
 	int darBoasVindas(Long conta, int valor);
 
-	/** Os créditos que vieram dos pontos (para o resumo do painel): a soma de cada conta, já dividida. */
+	/** Os créditos que vieram dos pontos (para o resumo do painel): a soma de cada conta, já dividida. teste: só as contas de teste. */
 	@Query(nativeQuery = true, value = """
 			select coalesce(sum(t.creditos), 0) from (
-			    select sum(p.pontos) / :porCredito as creditos from portal_ponto p group by p.conta_id
+			    select sum(p.pontos) / :porCredito as creditos from portal_ponto p
+			    join portal_conta c on c.id = p.conta_id and c.teste = :teste group by p.conta_id
 			) t
 			""")
-	long creditosDosPontos(int porCredito);
+	long creditosDosPontos(int porCredito, boolean teste);
 
-	@Query("select coalesce(sum(m.valor), 0) from MovimentoDeCreditos m")
-	long somaDeTodos();
+	@Query("""
+			select coalesce(sum(m.valor), 0) from MovimentoDeCreditos m
+			where exists (select 1 from ContaPortal c where c.id = m.contaId and c.teste = :teste)
+			""")
+	long somaDeTodos(boolean teste);
 
 	@Query("select coalesce(sum(m.valor), 0) from MovimentoDeCreditos m where m.tipo = :tipo and m.em >= :desde")
 	long somaDoTipoDesde(MovimentoDeCreditos.Tipo tipo, Instant desde);

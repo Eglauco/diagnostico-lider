@@ -26,4 +26,7 @@ public final class NomeDePessoa {
 	/** O que dizer a quem tentou. */
 	public static final String USE_O_SEU = "Use o seu nome: este parece o da nossa equipe.";
 
+	/** O nome passa pelo mesmo filtro do que se publica ({@link PalavrasOfensivas}): os outros líderes leem os dois. */
+	public static final String SEM_OFENSA = "Use o seu nome: este tem uma palavra que não cabe aqui.";
+
 }

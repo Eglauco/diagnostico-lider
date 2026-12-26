@@ -13,20 +13,14 @@ import {
 import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { foiDenunciado, useDenunciados } from '@/api/comunidade';
+import { denunciaDe, useDenunciados } from '@/api/comunidade';
 import { useCatalogo, useInicioDaComunidade, usePaginaDoMentor } from '@/api/consultas';
 import { useSituacaoCom } from '@/api/mensagens';
-import { deixarRecado, useRecado } from '@/api/perguntas';
+import { deixarRecado, useMinhasPerguntas, useRecado } from '@/api/perguntas';
 import { useSessao } from '@/api/sessao';
-import {
-  aulasDe,
-  conteudosDoMentor,
-  disponivel,
-  idDaRotaDoMentor,
-  primeiroNome,
-  principalDoMentor,
-} from '@/dominio/catalogo';
+import { aulasDe, conteudosDoMentor, idDaRotaDoMentor, primeiroNome, principalDoMentor } from '@/dominio/catalogo';
 import { idsParaContinuar, useEstado } from '@/dominio/estado';
+import { recadoDaDenuncia } from '@/dominio/comunidade';
 import { contagem } from '@/dominio/formatos';
 import {
   aulaParaPerguntar,
@@ -46,6 +40,7 @@ import { Folha } from '@/ui/folha';
 import { Icone, type NomeDoIcone } from '@/ui/icones';
 import { ALTURA_DO_INDICE, IndiceDoMentor, type ItemDoIndice } from '@/ui/indice-do-mentor';
 import { useEspacoDaBarra, useLarguraDaColuna, useMedidas } from '@/ui/medidas';
+import { MenuDaPergunta, type PerguntaTocada } from '@/ui/menu-da-pergunta';
 import { abrirConversa } from '@/ui/mensagens/abrir';
 import { useMensagensNoAr } from '@/ui/mensagens/icone';
 import {
@@ -97,6 +92,7 @@ export default function PaginaDoMentor() {
   const [agora] = useState(Date.now);
 
   const [menu, setMenu] = useState(false);
+  const [duvidaTocada, setDuvidaTocada] = useState<PerguntaTocada | null>(null);
   const [denunciar, setDenunciar] = useState<AlvoParaDenunciar | null>(null);
   const [bloqueio, setBloqueio] = useState<AlvoParaBloquear | null>(null);
   const [bloqueou, setBloqueou] = useState(false);
@@ -131,7 +127,7 @@ export default function PaginaDoMentor() {
       itens: caminhoPelosConteudos(conteudos, progresso, new Set(continuar.map((t) => t.id)), catalogo),
       feitos: quantosConcluiu(conteudos, progresso),
       principal: principalDoMentor(conteudos, continuar),
-      comAula: conteudos.filter((t) => disponivel(t) && aulasDe(t).length > 0),
+      comAula: conteudos.filter((t) => aulasDe(t).length > 0),
       temSobre: paragrafosDoSobre(m).length > 0 || linksDoMentor(m).length > 0,
     };
   }, [m, titulos, titulosDe, progresso, catalogo]);
@@ -142,6 +138,9 @@ export default function PaginaDoMentor() {
   if (doServidor && doServidor.membro.codigo !== codigo) setCodigo(doServidor.membro.codigo);
   const comMensagens = useMensagensNoAr() && !!doServidor && !consulta.data?.suaPagina;
   const { data: situacao } = useSituacaoCom(doServidor?.membro.codigo, comMensagens);
+  // A página não diz de quem é cada dúvida: as minhas saem das minhas perguntas, e nelas não há o que denunciar.
+  const perguntaNoApp = podePerguntarNoApp(pessoa);
+  const minhas = useMinhasPerguntas(perguntaNoApp && !!consulta.data?.duvidas.length).data?.perguntas;
 
   if (!m || !dados) {
     return (
@@ -166,11 +165,11 @@ export default function PaginaDoMentor() {
   const nome = primeiroNome(m.nome);
   const pagina = consulta.data;
   const sua = !!pagina?.suaPagina;
-  const denunciou = !!codigo && foiDenunciado(denunciados, 'perfil', codigo);
+  const denunciou = denunciaDe(denunciados, 'perfil', codigo);
   const perfil = denunciou || bloqueou ? null : doServidor;
   const duvidas = pagina?.duvidas ?? [];
   const temas = (sua ? inicio?.meuPerfil?.temas : null) ?? perfil?.temas ?? [];
-  const perguntavel = !!pagina?.responde && !sua && podePerguntarNoApp(pessoa) && dados.comAula.length > 0;
+  const perguntavel = !!pagina?.responde && !sua && perguntaNoApp && dados.comAula.length > 0;
   const naComunidade = perfil && (sua || perfil.conversas.length || perfil.respostas.length) ? perfil : null;
   const entrou = !inicio || inicio.aceitouRegras || inicio.somenteLeitura;
   const podeDenunciar = !!perfil && !sua && !!inicio && !inicio.somenteLeitura;
@@ -327,7 +326,14 @@ export default function PaginaDoMentor() {
 
         {duvidas.length ? (
           <Parte id="duvidas" aoMontar={montou}>
-            <DuvidasDoMentor mentor={m} duvidas={duvidas} largura={coluna} recuo={recuo} />
+            <DuvidasDoMentor
+              mentor={m}
+              duvidas={duvidas}
+              largura={coluna}
+              recuo={recuo}
+              daParaDenunciar={(d) => perguntaNoApp && !minhas?.some((p) => p.id === d)}
+              aoMenu={setDuvidaTocada}
+            />
           </Parte>
         ) : null}
 
@@ -357,10 +363,7 @@ export default function PaginaDoMentor() {
             </Parte>
           ) : null}
           {denunciou ? (
-            <Nota
-              icone="denunciar"
-              texto={`Você denunciou o perfil de ${nome} na comunidade. Alguém da plataforma revê, e ninguém fica sabendo que foi você.`}
-            />
+            <Nota icone="denunciar" texto={recadoDaDenuncia('perfil', denunciou)} />
           ) : bloqueou ? (
             <Nota
               icone="bloquear"
@@ -445,6 +448,7 @@ export default function PaginaDoMentor() {
         aoFechar={() => setMenu(false)}
       />
       <FolhaDeDenuncia alvo={denunciar} aoFechar={() => setDenunciar(null)} />
+      <MenuDaPergunta pergunta={duvidaTocada} aoFechar={() => setDuvidaTocada(null)} />
       {/* A comunidade dele some para você; os conteúdos e as dúvidas das aulas continuam. */}
       <DialogoDeBloqueio alvo={bloqueio} aoFechar={() => setBloqueio(null)} aoBloquear={() => setBloqueou(true)} />
     </View>

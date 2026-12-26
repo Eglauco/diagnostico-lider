@@ -126,10 +126,10 @@ type AbaDaComunidade = 'mentor' | 'denuncias' | 'mensagens' | 'pergunta-de-segun
           [attr.aria-current]="abaAtual() === 'denuncias' ? 'page' : null"
         >
           Denúncias
-          @if (paraDecidir(); as n) {
+          @if (naModeracao(); as n) {
             <span class="conta" aria-hidden="true">{{ numero(n) }}</span>
             <span class="sr-only"
-              >({{ n === 1 ? '1 para decidir' : numero(n) + ' para decidir' }})</span
+              >({{ n === 1 ? '1 esperando a equipe' : numero(n) + ' esperando a equipe' }})</span
             >
           }
         </a>
@@ -201,9 +201,9 @@ export class ComunidadePagina {
       ? aba
       : 'mentor';
   });
-  /** As denúncias e as contestações que esperam alguém decidir. */
-  protected readonly paraDecidir = computed(() => {
+  /** As denúncias e as contestações que esperam alguém decidir, e as pessoas com bloqueio que a equipe ainda não viu. */
+  protected readonly naModeracao = computed(() => {
     const c = this.painel.contagens();
-    return c ? c.denunciasAbertas + c.contestacoesAbertas : 0;
+    return c ? c.denunciasAbertas + c.contestacoesAbertas + (c.bloqueios ?? 0) : 0;
   });
 }

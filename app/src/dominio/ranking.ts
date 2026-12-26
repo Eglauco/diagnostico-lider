@@ -51,10 +51,11 @@ export const REGRA = Object.fromEntries(REGRAS.map((r) => [r.tipo, r])) as Recor
 /** O que não vale pontos, para ninguém correr atrás de tempo de tela. */
 export const NAO_VALE = [
   'Tempo de tela e minutos assistidos',
-  'Entrar no portal todo dia',
+  'Entrar no app todo dia',
   'Rever uma aula que você já concluiu',
   'Refazer uma avaliação já aprovada',
   'A nota da avaliação (só a aprovação conta)',
+  'Escrever e responder na comunidade',
 ];
 
 export const valeDe = (tipo: TipoDePonto, regras: RegrasDoRanking) => regras[tipo];

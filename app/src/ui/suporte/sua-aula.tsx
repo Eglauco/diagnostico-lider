@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { useCatalogo } from '@/api/consultas';
-import { aulasDe, disponivel, fotoDaAula, qualAula, umVideoSo } from '@/dominio/catalogo';
+import { aulasDe, fotoDaAula, qualAula, umVideoSo } from '@/dominio/catalogo';
 import { idsParaContinuar, useEstado } from '@/dominio/estado';
 import { focoDa, fonteDaImagem } from '@/dominio/imagens';
 import { continuarNa } from '@/dominio/suporte';
@@ -17,7 +17,7 @@ const LARGURA_DA_FOTO = 112;
 export function SuaAula({ rotulo, style }: { rotulo: string; style?: StyleProp<ViewStyle> }) {
   const { titulosDe } = useCatalogo();
   const progresso = useEstado((e) => e.dados.progresso);
-  const t = titulosDe(idsParaContinuar(progresso)).find(disponivel);
+  const t = titulosDe(idsParaContinuar(progresso))[0];
   const aula = t ? (aulasDe(t).find((x) => x.id === progresso[t.id]?.aula) ?? aulasDe(t)[0]) : undefined;
   if (!t || !aula) return null;
   const src = fotoDaAula(t, aula);

@@ -27,6 +27,7 @@ import br.com.diagnosticolider.comunidade.PerguntasDtos.PerguntaNaFila;
 import br.com.diagnosticolider.comunidade.PerguntasDtos.PerguntasEsperando;
 import br.com.diagnosticolider.comunidade.PerguntasDtos.QuemPerguntou;
 import br.com.diagnosticolider.comunidade.PerguntasDtos.RespostaNaFila;
+import br.com.diagnosticolider.comunidade.QuemResponde.ComMentor;
 import br.com.diagnosticolider.conteudos.CatalogoService;
 import br.com.diagnosticolider.portal.MentoresDoPortal.ComAcesso;
 import br.com.diagnosticolider.portal.PortalService;
@@ -36,6 +37,9 @@ import br.com.diagnosticolider.portal.PortalService;
  * portal e no app; a equipe vê todas, no painel. Cada um assina a própria resposta e ninguém corrige a do outro. O mentor
  * passa para a equipe o que não é com ele (e a equipe, para o mentor). Uma resposta pode cobrir várias perguntas parecidas
  * da mesma aula. Quem perguntou e quem marcou "Eu também" recebem o aviso no sino.
+ * <p>
+ * A pergunta que a moderação tirou do ar sai das filas. O mentor só vê as da comunidade dele: as das contas de teste ficam com o
+ * mentor de demonstração (V64).
  */
 @Service
 class FilaDasPerguntas {
@@ -49,14 +53,19 @@ class FilaDasPerguntas {
 	private static final String RESPOSTA_NAO_EXISTE = "Esta resposta não existe.";
 
 	/**
-	 * Quem está respondendo. mentorId, mentorNome e contaId: o mentor (nulos para a equipe); conteudos: os dele.
+	 * Quem está respondendo. mentorId, mentorNome, contaId e comunidade: o mentor (nulos para a equipe); conteudos: os dele;
+	 * denunciadas: as perguntas que ele denunciou e não vê mais.
 	 */
-	private record Quem(Long mentorId, String mentorNome, Long contaId, Set<String> conteudos) {
+	private record Quem(Long mentorId, String mentorNome, Long contaId, String comunidade, Set<String> conteudos, Set<Long> denunciadas) {
 
-		static final Quem EQUIPE = new Quem(null, null, null, Set.of());
+		static final Quem EQUIPE = new Quem(null, null, null, null, Set.of(), Set.of());
 
 		boolean mentor() {
 			return mentorId != null;
+		}
+
+		boolean ve(PerguntaDaAula p) {
+			return p.visivel() && (!mentor() || p.getComunidade().equals(comunidade) && !p.daConversaDe(denunciadas));
 		}
 
 		boolean assina(RespostaDoMentor r) {
@@ -118,9 +127,8 @@ class FilaDasPerguntas {
 			default -> throw ErrosDaComunidade.pedidoInvalido("Escolha as perguntas da equipe ou as dos mentores.");
 		};
 		if (abertas(situacao)) {
-			List<PerguntaDaAula> lista = slug == null ? perguntas.findByRespostaIdIsNullAndApagadaEmIsNullOrderByCriadoEmAscIdAsc()
-					: perguntas.findByConteudoAndRespostaIdIsNullAndApagadaEmIsNullOrderByCriadoEmAscIdAsc(slug);
-			Set<String> comMentor = lista.isEmpty() ? Set.of() : quemResponde.conteudosComMentor();
+			List<PerguntaDaAula> lista = slug == null ? perguntas.semResposta() : perguntas.semRespostaNoConteudo(slug);
+			ComMentor comMentor = lista.isEmpty() ? ComMentor.NENHUM : quemResponde.comMentor();
 			return new Fila(abertas(lista.stream().filter(p -> daEquipe == null || QuemResponde.daEquipe(p, comMentor) == daEquipe).toList(),
 					comMentor, Quem.EQUIPE));
 		}
@@ -154,9 +162,11 @@ class FilaDasPerguntas {
 		if (p.getConteudo() == null) {
 			throw ErrosDaComunidade.regra("Esta pergunta não é de uma aula: a equipe responde.");
 		}
-		List<ComAcesso> mentores = quemResponde.mentoresDe(p.getConteudo());
+		List<ComAcesso> mentores = quemResponde.mentoresDe(p.getConteudo(), p.getComunidade());
 		if (mentores.isEmpty()) {
-			throw ErrosDaComunidade.regra("Nenhum mentor deste conteúdo tem acesso ainda. Convide em Usuários.");
+			throw ErrosDaComunidade.regra(RegrasDaComunidade.deTeste(p.getComunidade())
+					? "Esta pergunta é de uma conta de teste: só a equipe ou o mentor de demonstração respondem."
+					: "Nenhum mentor deste conteúdo tem acesso ainda. Crie o acesso em Conteúdos, Mentores.");
 		}
 		p.passar(DestinoDaPergunta.MENTOR, equipe.agora().nome(), entrada.agora());
 		AulaDaFila aula = aulaDoMapa(catalogo.mapa(), p.getConteudo(), p.getAula());
@@ -166,11 +176,11 @@ class FilaDasPerguntas {
 	/** Quantas perguntas esperam a equipe (o número da aba do painel) e quantas esperam os mentores. */
 	@Transactional(readOnly = true)
 	public PerguntasEsperando esperando() {
-		List<PerguntaDaAula> lista = perguntas.findByRespostaIdIsNullAndApagadaEmIsNullOrderByCriadoEmAscIdAsc();
+		List<PerguntaDaAula> lista = perguntas.semResposta();
 		if (lista.isEmpty()) {
 			return new PerguntasEsperando(0, 0);
 		}
-		Set<String> comMentor = quemResponde.conteudosComMentor();
+		ComMentor comMentor = quemResponde.comMentor();
 		int daEquipe = (int) lista.stream().filter(p -> QuemResponde.daEquipe(p, comMentor)).count();
 		return new PerguntasEsperando(daEquipe, lista.size() - daEquipe);
 	}
@@ -185,12 +195,11 @@ class FilaDasPerguntas {
 	public FilaDoMentor doMentor(PortalService.Pessoa pessoa, String situacao, String conteudo) {
 		Quem quem = mentor(pessoa);
 		String slug = vazio(conteudo) ? null : MuralDaComunidade.slug(conteudo);
-		List<PerguntaDaAula> esperando = quem.conteudos().isEmpty() ? List.of()
-				: perguntas.findByConteudoInAndDestinoAndRespostaIdIsNullAndApagadaEmIsNullOrderByCriadoEmAscIdAsc(quem.conteudos(),
-						DestinoDaPergunta.MENTOR);
+		List<PerguntaDaAula> esperando = esperando(quem);
 		List<ItemDaFila> itens;
 		if (abertas(situacao)) {
-			itens = abertas(esperando.stream().filter(p -> slug == null || slug.equals(p.getConteudo())).toList(), quem.conteudos(), quem);
+			itens = abertas(esperando.stream().filter(p -> slug == null || slug.equals(p.getConteudo())).toList(),
+					new ComMentor(quem.conteudos(), true), quem);
 		}
 		else {
 			Instant desde = entrada.agora().minus(RegrasDaComunidade.JANELA_DAS_RESPONDIDAS);
@@ -213,12 +222,12 @@ class FilaDasPerguntas {
 	/** Quantas perguntas esperam este mentor (o número do menu; zero para quem não é mentor). */
 	@Transactional(readOnly = true)
 	public int esperandoOMentor(PortalService.Pessoa pessoa) {
-		if (!pessoa.mentor()) {
-			return 0;
-		}
-		Set<String> conteudos = quemResponde.conteudosDe(pessoa.comoMentor().id());
-		return conteudos.isEmpty() ? 0
-				: Math.toIntExact(perguntas.countByConteudoInAndDestinoAndRespostaIdIsNullAndApagadaEmIsNull(conteudos, DestinoDaPergunta.MENTOR));
+		return pessoa.mentor() ? esperando(mentor(pessoa)).size() : 0;
+	}
+
+	private List<PerguntaDaAula> esperando(Quem quem) {
+		return quem.conteudos().isEmpty() ? List.of()
+				: perguntas.esperandoOMentor(quem.comunidade(), quem.conteudos()).stream().filter(quem::ve).toList();
 	}
 
 	/** O mentor responde uma ou várias perguntas da mesma aula, com o nome e a foto dele. */
@@ -244,6 +253,24 @@ class FilaDasPerguntas {
 		avisos.perguntaSaiuDaFila(p.getId());
 	}
 
+	/** O mentor denunciou uma pergunta que esperava por ele: se ela ficar na aula, quem responde é a equipe. */
+	@Transactional
+	public void semOMentorQueDenunciou(PortalService.Pessoa pessoa, Long id) {
+		if (!pessoa.mentor()) {
+			return;
+		}
+		Quem quem = mentor(pessoa);
+		Long raiz = perguntas.findById(id).map(PerguntaDaAula::raiz).orElse(id);
+		perguntas.conversas(List.of(raiz))
+			.stream()
+			.filter(p -> p.daConversaDe(Set.of(id)) && !p.respondida() && p.getDestino() == DestinoDaPergunta.MENTOR)
+			.filter(p -> p.getConteudo() != null && quem.conteudos().contains(p.getConteudo()))
+			.forEach(p -> {
+				p.passar(DestinoDaPergunta.EQUIPE, quem.mentorNome(), entrada.agora());
+				avisos.perguntaSaiuDaFila(p.getId());
+			});
+	}
+
 	// ------------------------------------------------------------------ responder
 
 	private ItemDaFila responder(List<String> ids, String texto, Quem quem) {
@@ -259,6 +286,9 @@ class FilaDasPerguntas {
 		}
 		if (lista.stream().anyMatch(p -> p.isParticular() != primeira.isParticular())) {
 			throw ErrosDaComunidade.invalido("Uma pergunta particular não divide a resposta com as que ficam na aula.", "perguntas");
+		}
+		if (lista.stream().anyMatch(p -> !p.getComunidade().equals(primeira.getComunidade()))) {
+			throw ErrosDaComunidade.invalido("Uma pergunta de teste não divide a resposta com a de um líder.", "perguntas");
 		}
 		if (lista.stream().anyMatch(PerguntaDaAula::respondida)) {
 			throw ErrosDaComunidade.conflito(lista.size() == 1 ? "Outra pessoa já respondeu esta pergunta. Atualize a lista."
@@ -292,9 +322,9 @@ class FilaDasPerguntas {
 		return respondidas(List.of(r), quem).getFirst();
 	}
 
-	/** A pergunta tem de ser de um conteúdo do mentor e estar com ele. */
+	/** A pergunta tem de ser de um conteúdo do mentor, na comunidade dele, e estar com ele. */
 	private static void exigirQueSejaDele(PerguntaDaAula p, Quem quem) {
-		if (p.getConteudo() == null || !quem.conteudos().contains(p.getConteudo())) {
+		if (p.getConteudo() == null || !quem.conteudos().contains(p.getConteudo()) || !quem.ve(p)) {
 			throw ErrosDaComunidade.naoEncontrado(ErrosDaComunidade.PERGUNTA_NAO_ENCONTRADA);
 		}
 		if (p.getDestino() != DestinoDaPergunta.MENTOR) {
@@ -304,7 +334,7 @@ class FilaDasPerguntas {
 
 	// ------------------------------------------------------------------ montar a fila
 
-	private List<ItemDaFila> abertas(List<PerguntaDaAula> lista, Set<String> comMentor, Quem quem) {
+	private List<ItemDaFila> abertas(List<PerguntaDaAula> lista, ComMentor comMentor, Quem quem) {
 		if (lista.isEmpty()) {
 			return List.of();
 		}
@@ -312,7 +342,7 @@ class FilaDasPerguntas {
 		return agrupar(lista, comMentor).values().stream().map(grupo -> {
 			PerguntaDaAula p = grupo.getFirst();
 			return new ItemDaFila(aulaDoMapa(m.mapa(), p.getConteudo(), p.getAula()), m.naFila(grupo), null, QuemResponde.daEquipe(p, comMentor),
-					p.isParticular(), m.mentoresDe(p.getConteudo()));
+					p.isParticular(), m.mentoresDe(p));
 		}).toList();
 	}
 
@@ -323,6 +353,7 @@ class FilaDasPerguntas {
 		return respondidas(dadas,
 				perguntas.findByRespostaIdInOrderByCriadoEmAscIdAsc(dadas.stream().map(RespostaDoMentor::getId).toList())
 					.stream()
+					.filter(quem::ve)
 					.collect(Collectors.groupingBy(PerguntaDaAula::getRespostaId, LinkedHashMap::new, Collectors.toList())),
 				quem);
 	}
@@ -340,21 +371,24 @@ class FilaDasPerguntas {
 	}
 
 	/**
-	 * As perguntas agrupadas por aula, na ordem em que a primeira de cada aula chegou. As particulares e as que esperam a
-	 * equipe ficam em grupos próprios: uma resposta nunca mistura.
+	 * As perguntas agrupadas por aula, na ordem em que a primeira de cada aula chegou. As particulares, as que esperam a
+	 * equipe e as das contas de teste ficam em grupos próprios: uma resposta nunca mistura.
 	 */
-	static Map<String, List<PerguntaDaAula>> agrupar(List<PerguntaDaAula> lista, Set<String> comMentor) {
+	static Map<String, List<PerguntaDaAula>> agrupar(List<PerguntaDaAula> lista, ComMentor comMentor) {
 		Map<String, List<PerguntaDaAula>> grupos = new LinkedHashMap<>();
 		lista.stream()
 			.sorted(Comparator.comparing(PerguntaDaAula::getCriadoEm).thenComparing(PerguntaDaAula::getId))
 			.forEach(p -> grupos
-				.computeIfAbsent(p.getConteudo() + " " + p.getAula() + " " + p.isParticular() + " " + QuemResponde.daEquipe(p, comMentor),
-						x -> new ArrayList<>())
+				.computeIfAbsent(String.join(" ", p.getConteudo(), p.getAula(), String.valueOf(p.isParticular()),
+						String.valueOf(QuemResponde.daEquipe(p, comMentor)), p.getComunidade()), x -> new ArrayList<>())
 				.add(p));
 		return grupos;
 	}
 
-	/** O que a fila precisa ler junto: o catálogo, os títulos, quem perguntou, as conversas de antes e as assinaturas. */
+	/**
+	 * O que a fila precisa ler junto: o catálogo, os títulos, quem perguntou, as conversas de antes, as assinaturas e os mentores que podem
+	 * responder ({@link #ondeResponde}).
+	 */
 	private record Montagem(Map<String, CatalogoService.ConteudoNoMapa> mapa, Map<String, String> titulos, Map<Long, QuemPerguntou> autores,
 			Map<Long, List<Anterior>> antes, Map<Long, Assinatura> assinaturas, Map<String, List<String>> mentores) {
 
@@ -363,24 +397,26 @@ class FilaDasPerguntas {
 				.sorted(NA_FILA)
 				.map(p -> new PerguntaNaFila(String.valueOf(p.getId()), p.getTexto(), titulos.get(p.getComunidade()), p.getCriadoEm(),
 						p.getNoVideo(), p.getEuTambem(), p.getChegouEm(), p.getPassadaPor(), autores.get(p.getId()),
-						antes.getOrDefault(p.getId(), List.of())))
+						antes.getOrDefault(p.getId(), List.of()), RegrasDaComunidade.deTeste(p.getComunidade())))
 				.toList();
 		}
 
-		List<String> mentoresDe(String conteudo) {
-			return conteudo == null ? List.of() : mentores.getOrDefault(conteudo, List.of());
+		List<String> mentoresDe(PerguntaDaAula p) {
+			return mentores.getOrDefault(ondeResponde(p), List.of());
 		}
 
+	}
+
+	/** O conteúdo e a comunidade da pergunta: os dois dizem que mentores podem responder. */
+	private static String ondeResponde(PerguntaDaAula p) {
+		return p.getComunidade() + " " + p.getConteudo();
 	}
 
 	private Montagem montagem(List<PerguntaDaAula> lista, List<RespostaDoMentor> dadas, Quem quem) {
 		Map<String, List<String>> mentores = new HashMap<>();
 		if (!quem.mentor() && dadas.isEmpty()) {
-			lista.stream()
-				.map(PerguntaDaAula::getConteudo)
-				.filter(Objects::nonNull)
-				.distinct()
-				.forEach(s -> mentores.put(s, quemResponde.mentoresDe(s).stream().map(ComAcesso::nome).toList()));
+			lista.forEach(p -> mentores.computeIfAbsent(ondeResponde(p),
+					x -> quemResponde.mentoresDe(p.getConteudo(), p.getComunidade()).stream().map(ComAcesso::nome).toList()));
 		}
 		return new Montagem(catalogo.mapa(), comunidades.titulos(lista.stream().map(PerguntaDaAula::getComunidade).distinct().toList()),
 				autores(lista, quem), antes(lista), dadas.isEmpty() ? Map.of() : quemResponde.assinaturas(dadas), mentores);
@@ -464,8 +500,8 @@ class FilaDasPerguntas {
 		if (!pessoa.mentor()) {
 			throw ErrosDaComunidade.proibido("Esta tela é dos mentores.");
 		}
-		return new Quem(pessoa.comoMentor().id(), pessoa.comoMentor().nome(), pessoa.contaId(),
-				quemResponde.conteudosDe(pessoa.comoMentor().id()));
+		return new Quem(pessoa.comoMentor().id(), pessoa.comoMentor().nome(), pessoa.contaId(), RegrasDaComunidade.de(pessoa),
+				quemResponde.conteudosDe(pessoa.comoMentor().id()), comunidade.ocultosPara(pessoa.contaId(), CartoesDaComunidade.PERGUNTA));
 	}
 
 	private static boolean abertas(String situacao) {

@@ -15,13 +15,15 @@ import br.com.diagnosticolider.compartilhado.RegraNegocioException;
  */
 final class ErrosDaComunidade {
 
-	static final String SO_LIDERES = "A comunidade é dos líderes que fizeram o diagnóstico.";
+	static final String SO_LIDERES = "A comunidade é dos líderes e dos mentores.";
 
 	static final String EQUIPE_SO_LE = "Contas da equipe só leem a comunidade.";
 
 	static final String ACEITE_AS_REGRAS = "Aceite as regras da comunidade antes de escrever.";
 
 	static final String SEM_OFENSA = "Tire as palavras ofensivas do texto para enviar.";
+
+	static final String SEM_APOSTAS = "Aqui não dá para divulgar apostas. Tire o link para enviar.";
 
 	static final String COMUNIDADE_NAO_ENCONTRADA = "Esta comunidade não existe.";
 

@@ -13,6 +13,7 @@ import {
 import { quando } from '../../compartilhado/formatos';
 import { falhaDe } from '../../portal/comunidade/falhas-da-comunidade';
 import { Icone } from '../../portal/icone';
+import { SeloTeste } from '../selos';
 import {
   ContestacaoNoPainel,
   DecisaoDaContestacao,
@@ -32,13 +33,13 @@ function textoDaDecisao(decisao: string): string {
 }
 
 /**
- * Uma contestação: quem teve algo removido pediu para rever a decisão (prazo de 24 horas). "Restaurar" e "Manter
- * removido" pedem a confirmação no próprio cartão, com o que o autor fica sabendo; a decisão vai ao servidor. Nas
- * mensagens entre líderes, o que se contesta é a pausa.
+ * Uma contestação: quem teve algo removido pediu, em até 30 dias, para rever a decisão, e a equipe responde em até 24
+ * horas. "Restaurar" e "Manter removido" pedem a confirmação no próprio cartão, com o que o autor fica sabendo; a decisão
+ * vai ao servidor. Nas mensagens entre líderes, o que se contesta é a pausa.
  */
 @Component({
   selector: 'app-cartao-de-contestacao',
-  imports: [Icone, MensagensDenunciadas, RelogioDoPrazo],
+  imports: [Icone, MensagensDenunciadas, RelogioDoPrazo, SeloTeste],
   styleUrls: ['../conteudos/conteudos.css', './comunidade.css', './denuncias.css'],
   host: { class: 'block' },
   template: `
@@ -53,6 +54,14 @@ function textoDaDecisao(decisao: string): string {
       <p class="rotulo-motivo">Decisão contestada</p>
       <h3 [id]="'contestacao-' + c.id" class="motivo">{{ decisao() }}</h3>
       <p class="detalhes mt-2.5">
+        @if (c.teste) {
+          <app-selo-teste />
+        }
+        @if (suspensa()) {
+          <span class="estado" data-tom="oculto">
+            <app-icone nome="bloquear" [tamanho]="15" /> Conta suspensa
+          </span>
+        }
         <span>{{ autor() }}</span>
         @if (c.motivoNome) {
           <span>Motivo: {{ c.motivoNome }}</span>
@@ -88,7 +97,7 @@ function textoDaDecisao(decisao: string): string {
                     ? 'Pausa encerrada.'
                     : 'Restaurado.'
               }}</strong>
-              O aviso foi para {{ primeiroNome() }}. Decisão registrada agora.
+              {{ depois(f) }} Decisão registrada agora.
             </span>
           </p>
         </div>
@@ -105,12 +114,17 @@ function textoDaDecisao(decisao: string): string {
             {{ nomeDaAcao(acao) }}?
           </p>
           <p class="mt-1.5 text-[15px] leading-snug">
-            @if (acao === 'restaurar' && dasMensagens()) {
-              {{ primeiroNome() }} volta a conversar agora e recebe um aviso no sino. As mensagens
-              denunciadas continuam removidas.
+            @if (acao === 'restaurar' && suspensa()) {
+              A decisão é desfeita, mas nada volta enquanto a conta de {{ primeiroNome() }} estiver
+              suspensa. Quem denunciou recebe um aviso no sino.
+            } @else if (acao === 'restaurar' && dasMensagens()) {
+              {{ primeiroNome() }} volta a conversar agora. As mensagens denunciadas continuam
+              removidas. {{ primeiroNome() }} e quem denunciou recebem um aviso no sino.
             } @else if (acao === 'restaurar') {
-              O que foi removido volta a aparecer para todos {{ ondeFica() }}, e
-              {{ primeiroNome() }} recebe um aviso no sino.
+              O que foi removido volta a aparecer para todos {{ ondeFica() }}.
+              {{ primeiroNome() }} e quem denunciou recebem um aviso no sino.
+            } @else if (suspensa()) {
+              Nada muda. {{ primeiroNome() }} só vê o aviso se a suspensão da conta for desfeita.
             } @else {
               Nada muda. {{ primeiroNome() }} recebe um aviso no sino de que a decisão foi mantida.
             }
@@ -179,12 +193,27 @@ export class CartaoDeContestacao {
   });
   protected readonly autor = computed(() => nomeDoAutor(this.contestacao().autor));
   protected readonly primeiroNome = computed(() => this.autor().split(' ')[0]);
-  protected readonly ondeFica = computed(() => naComunidade(this.contestacao().comunidade));
+  protected readonly suspensa = computed(() => {
+    const { autor } = this.contestacao();
+    if (!autor || typeof autor === 'string' || !autor.codigo) return false;
+    return this.painel.suspensoes().get(autor.codigo) ?? !!autor.suspensa;
+  });
+  protected readonly ondeFica = computed(() =>
+    this.contestacao().tipo === 'pergunta'
+      ? 'na aula'
+      : naComunidade(this.contestacao().comunidade),
+  );
 
   /** "Restaurar" e "Manter removido"; nas mensagens, "Acabar com a pausa" e "Manter a pausa". */
   protected nomeDaAcao(acao: DecisaoDaContestacao): string {
     if (this.dasMensagens()) return acao === 'restaurar' ? 'Acabar com a pausa' : 'Manter a pausa';
     return acao === 'restaurar' ? 'Restaurar' : 'Manter removido';
+  }
+
+  /** Depois de decidir: quem ficou sabendo. Quem está com a conta suspensa não entra para ler o aviso. */
+  protected depois(decisao: DecisaoDaContestacao): string {
+    if (!this.suspensa()) return `O aviso foi para ${this.primeiroNome()}.`;
+    return decisao === 'restaurar' ? 'Vale quando a suspensão da conta for desfeita.' : '';
   }
 
   protected pedir(acao: DecisaoDaContestacao): void {

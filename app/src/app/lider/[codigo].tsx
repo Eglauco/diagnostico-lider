@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { api, ErroDaApi } from '@/api/cliente';
-import { foiDenunciado, reagirAoPost, useDenunciados } from '@/api/comunidade';
+import { denunciaDe, reagirAoPost, useDenunciados } from '@/api/comunidade';
 import { useCatalogo, useInicioDaComunidade, usePerfilDoLider } from '@/api/consultas';
 import { useSituacaoCom } from '@/api/mensagens';
 import type { InicioDaComunidade, PerfilDoLider } from '@/api/tipos';
@@ -14,7 +14,7 @@ import { Avatar } from '@/ui/avatar';
 import { BotaoDeIcone, Botao, Chip, Falha, Texto, Toque, Vazio } from '@/ui/base';
 import { Cabecalho, voltar } from '@/ui/cabecalho';
 import { DialogoDeBloqueio, type AlvoParaBloquear } from '@/ui/bloquear';
-import { FolhaDeDenuncia, recadoDaDenuncia, type AlvoParaDenunciar } from '@/ui/denunciar';
+import { FolhaDeDenuncia, type AlvoParaDenunciar } from '@/ui/denunciar';
 import { Folha } from '@/ui/folha';
 import { Icone } from '@/ui/icones';
 import { abrirPost, CartaoDoPost, RecadoDeDenuncia } from '@/ui/post';
@@ -40,11 +40,11 @@ export default function PerfilNaComunidade() {
   const naoExiste =
     consulta.error instanceof ErroDaApi && (consulta.error.status === 404 || consulta.error.status === 403);
 
-  if (foiDenunciado(denunciados, 'perfil', codigo ?? '')) {
+  if (denunciaDe(denunciados, 'perfil', codigo)) {
     return (
       <View style={estilos.tela}>
         <Cabecalho titulo="Perfil" />
-        <RecadoDeDenuncia texto={recadoDaDenuncia('perfil', false)} />
+        <RecadoDeDenuncia alvo="perfil" id={codigo} />
       </View>
     );
   }
@@ -368,8 +368,8 @@ function Perfil({
           p.conversas.length ? (
             <View style={{ gap: esp.xs }}>
               {p.conversas.map((post) =>
-                foiDenunciado(denunciados, 'post', post.id) ? (
-                  <RecadoDeDenuncia key={post.id} texto={recadoDaDenuncia('post', false)} />
+                denunciaDe(denunciados, 'post', post.id) ? (
+                  <RecadoDeDenuncia key={post.id} alvo="post" id={post.id} />
                 ) : (
                   <CartaoDoPost
                     key={post.id}

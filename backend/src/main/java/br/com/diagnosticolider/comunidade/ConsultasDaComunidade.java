@@ -101,14 +101,15 @@ class ConsultasDaComunidade {
 	}
 
 	/**
-	 * Destas contas, as que o leitor vê na comunidade: o perfil à vista de todos, sem denúncia dele e sem bloqueio entre os
-	 * dois.
+	 * Destas contas, as que o leitor vê na comunidade: na mesma que ele (a de todos ou a das contas de teste), o perfil à
+	 * vista de todos, sem denúncia dele e sem bloqueio entre os dois.
 	 */
 	Set<Long> quemVe(Collection<Long> contas, Long leitor) {
 		if (contas.isEmpty()) {
 			return Set.of();
 		}
 		Sql sql = new Sql("select m.conta_id from comunidade_membro m where m.conta_id in (:contas)").com("contas", contas);
+		mesmaComunidade(sql, "m.comunidade", leitor);
 		membroVisivel(sql, "m", leitor);
 		return ids(sql);
 	}
@@ -116,6 +117,7 @@ class ConsultasDaComunidade {
 	/** O leitor vê este post no mural. */
 	boolean vePost(long post, Long leitor) {
 		Sql sql = new Sql("select count(*) from comunidade_post p where p.id = :post").com("post", post);
+		mesmaComunidade(sql, "p.comunidade", leitor);
 		postVisivel(sql, "p", leitor);
 		return numero(sql) > 0;
 	}
@@ -614,7 +616,7 @@ class ConsultasDaComunidade {
 
 	// ------------------------------------------------------------------ o que cada leitor vê
 
-	/** O leitor denunciou o alvo (POST, RESPOSTA ou PERFIL) e não o vê mais. */
+	/** O leitor denunciou o alvo (POST, RESPOSTA, PERFIL ou PERGUNTA) e não o vê mais. */
 	boolean ocultoPara(Long leitor, String alvo, Long alvoId) {
 		if (leitor == null) {
 			return false;
@@ -623,6 +625,12 @@ class ConsultasDaComunidade {
 			.com("conta", leitor)
 			.com("alvo", alvo)
 			.com("id", alvoId)) > 0;
+	}
+
+	/** Tudo de um tipo que o leitor denunciou e não vê mais. */
+	Set<Long> ocultosPara(Long leitor, String alvo) {
+		return ids(new Sql("select alvo_id from comunidade_oculto_para where conta_id = :conta and alvo = :alvo").com("conta", leitor)
+			.com("alvo", alvo));
 	}
 
 	/** Quem denunciou o alvo e não o vê mais (os avisos dele não vão para essas pessoas). */
@@ -664,6 +672,15 @@ class ConsultasDaComunidade {
 		sql.e(m + ".oculto_em is null");
 		naoOcultoPara(sql, "PERFIL", m + ".conta_id", leitor);
 		semBloqueio(sql, m + ".conta_id", leitor);
+	}
+
+	/** E está na comunidade do leitor (a equipe, que só lê, está na de todos). */
+	private static void mesmaComunidade(Sql sql, String coluna, Long leitor) {
+		if (leitor == null) {
+			return;
+		}
+		sql.e(coluna + " = coalesce((select eu.comunidade from comunidade_membro eu where eu.conta_id = :comunidadeDe), '"
+				+ RegrasDaComunidade.ABERTA + "')").com("comunidadeDe", leitor);
 	}
 
 	/** E o leitor não denunciou o alvo (a coluna do id dele). */

@@ -17,6 +17,7 @@ import { isActive, Router, RouterLink } from '@angular/router';
 import { numero } from '../../compartilhado/formatos';
 import { primeiroNome } from '../catalogo';
 import { AvatarDaComunidade } from '../comunidade/avatar-da-comunidade';
+import { AvisoDeDemonstracao } from '../conta/demonstracao';
 import { Icone } from '../icone';
 import { AtalhoDoSuporte } from '../suporte/atalho-do-suporte';
 import { AvisosDoEstado } from './avisos-do-estado';
@@ -45,6 +46,7 @@ const ESPERA_DA_BUSCA = 250;
     Icone,
     AvatarDaComunidade,
     AtalhoDoSuporte,
+    AvisoDeDemonstracao,
     AvisosDoEstado,
     ComQuemFalar,
     EHoje,

@@ -3,9 +3,12 @@ package br.com.diagnosticolider.portal;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -21,6 +24,7 @@ import org.mockito.ArgumentCaptor;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.thymeleaf.ITemplateEngine;
 
 import br.com.diagnosticolider.acesso.ProtecaoLogin;
@@ -54,6 +58,8 @@ class CadastroPeloAppTest {
 
 	private final Correio correio = mock(Correio.class);
 
+	private final AceitesDosTermos aceites = mock(AceitesDosTermos.class);
+
 	private PortalService portal;
 
 	@BeforeEach
@@ -68,8 +74,75 @@ class CadastroPeloAppTest {
 		PasswordEncoder senhas = mock(PasswordEncoder.class);
 		when(senhas.encode(anyString())).thenReturn("{bcrypt}x");
 		portal = new PortalService(contas, codigos, acessos, mock(EstadoPortalRepository.class), diagnosticos, usuarios,
-				new ProtecaoPortal(relogio), new ProtecaoLogin(relogio), mock(MentoresDoPortal.class), senhas, correio, templates, relogio,
+				new ProtecaoPortal(relogio), new ProtecaoLogin(relogio), mock(MentoresDoPortal.class),
+				mock(AcessosDosRevisores.class), aceites, senhas, correio, templates, relogio,
 				new AppProperties("https://exemplo.com", null, null, null, null));
+	}
+
+	private void codigoDeCadastro() {
+		Instant agora = relogio.instant();
+		when(codigos.findFirstByEmailAndFinalidadeOrderByCriadoEmDescIdDesc(EMAIL, FinalidadeCodigo.CADASTRO))
+			.thenReturn(Optional.of(new CodigoPortal(EMAIL, FinalidadeCodigo.CADASTRO, PortalService.hash("123456"), agora,
+					agora.plus(PortalService.VALIDADE_CODIGO))));
+		when(contas.save(any())).thenAnswer(i -> {
+			ReflectionTestUtils.setField((Object) i.getArgument(0), "id", 42L);
+			return i.getArgument(0);
+		});
+	}
+
+	@Test
+	void oAceiteDosTermosNoCadastroFicaGuardado() {
+		codigoDeCadastro();
+
+		var entrada = portal.criarConta(EMAIL, "123456", "senha-forte-1", "Carla Dias", "10.0.0.1", "App · iPhone", true, TermosDeUso.VERSAO);
+
+		assertThat(entrada.pessoa().aceitarTermos()).isFalse();
+		verify(aceites).anotar(42L, TermosDeUso.VERSAO, true, relogio.instant());
+	}
+
+	/** Um app de antes dos Termos (sem a versão) ou com uma que não vale: a conta nasce, e a tela pede o aceite logo depois. */
+	@Test
+	void semAceiteValidoAContaNasceEATelaPedeDepois() {
+		codigoDeCadastro();
+
+		var entrada = portal.criarConta(EMAIL, "123456", "senha-forte-1", "Carla Dias", "10.0.0.1", "App · iPhone", true, "2020-01-01");
+
+		assertThat(entrada.pessoa().aceitarTermos()).isTrue();
+		verify(aceites, never()).anotar(anyLong(), anyString(), anyBoolean(), any());
+	}
+
+	@Test
+	void quemJaTemContaAceitaDepoisUmaVezSo() {
+		var conta = new ContaPortal(EMAIL, "Carla Dias", "{bcrypt}x", relogio.instant());
+		ReflectionTestUtils.setField(conta, "id", 42L);
+		when(contas.findById(42L)).thenReturn(Optional.of(conta));
+		PortalService.Pessoa pessoa = portal.pessoaDaConta(conta);
+		assertThat(pessoa.aceitarTermos()).isTrue();
+
+		assertThat(portal.aceitarTermos(pessoa, TermosDeUso.VERSAO, false).aceitarTermos()).isFalse();
+		portal.aceitarTermos(pessoa, TermosDeUso.VERSAO, false);
+
+		assertThat(portal.pessoaDaConta(conta).aceitarTermos()).isFalse();
+		verify(aceites, times(1)).anotar(42L, TermosDeUso.VERSAO, false, relogio.instant());
+	}
+
+	@Test
+	void umaVersaoQueNaoValeMaisPedeParaAtualizar() {
+		var conta = new ContaPortal(EMAIL, "Carla Dias", "{bcrypt}x", relogio.instant());
+
+		assertThatThrownBy(() -> portal.aceitarTermos(portal.pessoaDaConta(conta), "2020-01-01", true)).isInstanceOf(RegraNegocioException.class)
+			.hasMessageContaining("Atualize");
+	}
+
+	/** O nome aparece para os outros líderes: passa pelo mesmo filtro do que se publica (a Apple pede). */
+	@Test
+	void umNomeOfensivoNaoCriaConta() {
+		codigoDeCadastro();
+
+		assertThatThrownBy(() -> portal.criarConta(EMAIL, "123456", "senha-forte-1", "Vai se foder", "10.0.0.1", "App · iPhone", true))
+			.isInstanceOf(RegraNegocioException.class)
+			.hasMessageContaining("não cabe aqui");
+		verify(contas, never()).save(any());
 	}
 
 	@Test

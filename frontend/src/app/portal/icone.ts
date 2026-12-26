@@ -354,6 +354,8 @@ const DESENHOS = {
     tracos: ['M8 7h8a5 5 0 0 1 0 10H8A5 5 0 0 1 8 7z'],
     cheios: ['M16 9.3a2.7 2.7 0 1 0 0 5.4 2.7 2.7 0 0 0 0-5.4z'],
   },
+  /** Sair da conta. */
+  sair: { tracos: ['M13.5 4.5h-8v15h8', 'M10.5 12h9.5', 'M16.5 8.5L20 12l-3.5 3.5'] },
   /** O Suporte: o fone de quem atende. */
   suporte: {
     tracos: [

@@ -99,7 +99,7 @@ class AppDoPortalController {
 	@PostMapping("/cadastro")
 	SessaoDoApp criar(@RequestBody @Validated Cadastro pedido, HttpServletRequest request) {
 		return sessaoDe(portal.criarConta(pedido.email(), pedido.codigo(), pedido.senha(), pedido.nome(),
-				request.getRemoteAddr(), aparelho(request), true));
+				request.getRemoteAddr(), aparelho(request), true, pedido.termos()));
 	}
 
 	@PostMapping("/entrar")

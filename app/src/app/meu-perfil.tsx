@@ -16,12 +16,15 @@ import { Avatar } from '@/ui/avatar';
 import { Botao, Falha, Texto, tocar, Toque } from '@/ui/base';
 import { Cabecalho } from '@/ui/cabecalho';
 import { Campo } from '@/ui/campo';
+import { FaleComAGente } from '@/ui/contato';
+import { EtiquetaDeDemonstracao } from '@/ui/demonstracao';
 import { Folha, type ItemDaFolha } from '@/ui/folha';
 import { Icone, type NomeDoIcone } from '@/ui/icones';
 import { useColuna } from '@/ui/medidas';
 import { useMensagensNoAr } from '@/ui/mensagens/icone';
 import { RolagemDeCampos } from '@/ui/rolagem';
 import { cor, esp, fonte, MARGEM, raio } from '@/ui/tema';
+import { LinksDosTermos } from '@/ui/termos';
 
 const NOME_MAXIMO = 120;
 const SENHA_MINIMA = 8;
@@ -62,15 +65,19 @@ export default function MeuPerfil() {
               aoTocar={() => router.push('/avisos-no-celular')}
             />
           </View>
-          <Toque
-            accessibilityRole="link"
-            accessibilityHint="Abre a tela para excluir a sua conta e os seus dados"
-            onPress={() => router.push('/excluir-conta')}
-            style={estilos.excluir}
-          >
-            <Icone nome="lixeira" tamanho={18} cor={cor.erro} />
-            <Text style={estilos.textoDoExcluir}>Excluir a conta</Text>
-          </Toque>
+          <View>
+            <FaleComAGente noMeio />
+            <LinksDosTermos />
+            <Toque
+              accessibilityRole="link"
+              accessibilityHint="Abre a tela para excluir a sua conta e os seus dados"
+              onPress={() => router.push('/excluir-conta')}
+              style={estilos.excluir}
+            >
+              <Icone nome="lixeira" tamanho={18} cor={cor.erro} />
+              <Text style={estilos.textoDoExcluir}>Excluir a conta</Text>
+            </Toque>
+          </View>
         </RolagemDeCampos>
       )}
     </View>
@@ -197,6 +204,7 @@ function FotoDoPerfil({ perfil }: { perfil: Perfil }) {
 
   return (
     <View style={estilos.foto}>
+      <EtiquetaDeDemonstracao style={{ alignSelf: 'center' }} />
       <Toque
         accessibilityRole="button"
         accessibilityLabel={perfil.foto ? 'Trocar a foto' : 'Pôr uma foto'}

@@ -17,6 +17,7 @@ import org.springframework.stereotype.Component;
  * <li>errar a senha: 5 por e-mail e 20 por IP;</li>
  * <li>errar o código: 5 por código (no banco) e 20 por IP.</li>
  * </ul>
+ * Sem o e-mail (nulo), só o IP conta: o acesso dos revisores das lojas é de várias pessoas, e o erro de uma não pode trancar as outras.
  * Em memória: com uma instância só (Railway), é suficiente.
  */
 @Component
@@ -61,13 +62,15 @@ class ProtecaoPortal {
 	/** Quanto falta para poder tentar de novo (senha ou código), se passou do limite. */
 	Optional<Duration> bloqueioDeTentativa(String email, String ip) {
 		Instant agora = clock.instant();
-		return restante("erro-email:" + email, ERROS_POR_EMAIL, agora)
-			.or(() -> restante("erro-ip:" + ip, ERROS_POR_IP, agora));
+		Optional<Duration> peloEmail = email == null ? Optional.empty() : restante("erro-email:" + email, ERROS_POR_EMAIL, agora);
+		return peloEmail.or(() -> restante("erro-ip:" + ip, ERROS_POR_IP, agora));
 	}
 
 	void errou(String email, String ip) {
 		Instant agora = clock.instant();
-		contar("erro-email:" + email, agora);
+		if (email != null) {
+			contar("erro-email:" + email, agora);
+		}
 		contar("erro-ip:" + ip, agora);
 	}
 

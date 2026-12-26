@@ -47,6 +47,18 @@
 .regras li + li {
   margin-top: 8px;
 }
+.boas-regras {
+  max-width: 40em;
+  margin-top: 28px;
+}
+.todas-as-regras {
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--pl-fonte);
+  cursor: pointer;
+}
 .boas-vindas .j-acoes {
   margin-top: 28px;
 }

@@ -129,6 +129,15 @@
   font-size: 14px;
   line-height: 1.45;
 }
+.natureza {
+  margin: 16px 0 0;
+  color: var(--tinta-2);
+  font-size: 13px;
+  line-height: 1.45;
+}
+.aprovacao + .natureza {
+  margin-top: 6px;
+}
 /* A folha deitada: os detalhes numa linha só. */
 @container (min-width: 46rem) {
   .detalhes {

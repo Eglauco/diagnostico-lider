@@ -1,4 +1,4 @@
-/* O texto corrido das partes da política. As fichas e os cartões têm o próprio desenho. */
+/* O texto corrido das páginas de texto (a política, os Termos e o suporte). As fichas e os cartões têm o próprio desenho. */
 .parte {
   margin-top: 64px;
   scroll-margin-top: 24px;
@@ -22,7 +22,8 @@
   text-wrap: pretty;
 }
 
-.parte > p a {
+.parte > p a,
+.lista a {
   font-weight: 600;
   text-decoration: underline;
   text-underline-offset: 4px;
@@ -37,11 +38,22 @@
   font-size: 18px;
 }
 
+/* Numerada: com 10 itens ou mais, o número de dois dígitos precisa de mais espaço. */
+ol.lista {
+  padding-left: 30px;
+  list-style: decimal;
+}
+
 .lista li::marker {
   color: var(--color-abeto-3);
 }
 
-/* As duas partes que a lei e as lojas pedem em destaque: a ida dos dados para fora e a exclusão da conta. */
+ol.lista li::marker {
+  color: var(--color-abeto-2);
+  font-weight: 600;
+}
+
+/* O que a lei e as lojas pedem em destaque: na política, a ida dos dados para fora e a exclusão da conta; nos Termos, as regras. */
 .destaque {
   padding: 28px 20px 30px;
   border: 2px solid var(--color-abeto);

@@ -28,7 +28,7 @@ interface ResumoSemanalPortalRepository extends JpaRepository<ResumoSemanalPorta
 			select c.id from portal_conta c
 			left join portal_preferencia p on p.conta_id = c.id
 			left join portal_resumo_semanal r on r.conta_id = c.id and r.semana = :semana
-			where c.ativa = true
+			where c.ativa = true and not c.teste
 			  and (p.conta_id is null or p.resumo_semanal = true)
 			  and c.criada_em < :criadasAntes
 			  and (r.id is null

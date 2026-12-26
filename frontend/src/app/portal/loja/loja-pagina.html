@@ -21,8 +21,7 @@
     <p class="j-sobre">Portal do Líder</p>
     <h1>Loja</h1>
     <p>
-      Use seus créditos em tempo com os mentores, aulas e livros. Eles vêm do seu estudo e não
-      vencem.
+      Use seus créditos em tempo com os mentores, aulas e livros. Eles vêm do seu estudo.
     </p>
   </header>
 
@@ -46,7 +45,9 @@
             pedidos
           </li>
         }
-        <li><app-icone nome="ok" [tamanho]="16" />Seus créditos não vencem</li>
+        <li>
+          <app-icone nome="ok" [tamanho]="16" />Hoje, os créditos não têm data para vencer
+        </li>
       </ul>
 
       @if (loja.boasVindas(); as b) {
@@ -220,22 +221,22 @@
     }
   </section>
 
-  <!-- Como funciona: as regras que o regulamento vai detalhar. -->
+  <!-- Como funciona: as regras, em perguntas. -->
   <section class="secao-loja como" aria-labelledby="como-titulo">
     <h2 id="como-titulo">Como a Loja funciona</h2>
     <div class="perguntas">
       @if (!loja.trocasLigadas()) {
         <details open>
           <summary>Por que eu não consigo fazer um pedido?</summary>
-          @if (loja.trocas().motivo === 'equipe') {
+          @if (loja.trocas().motivo === 'geral') {
             <p>
-              Só os líderes fazem pedidos. As contas da equipe do painel veem a Loja só para
-              consulta.
+              Os pedidos ainda não estão abertos. Você já junta créditos estudando, e avisamos por
+              aqui se os pedidos abrirem, com o regulamento.
             </p>
           } @else {
             <p>
-              Os pedidos abrem depois que o regulamento da Loja sair. Até lá, seus créditos
-              continuam juntando e não vencem.
+              Só os líderes fazem pedidos. As contas da equipe e dos mentores veem a Loja só para
+              consulta.
             </p>
           }
         </details>
@@ -254,8 +255,9 @@
       <details>
         <summary>Meus créditos vencem?</summary>
         <p>
-          Não. Eles ficam com você enquanto a sua conta existir. Os créditos não têm valor em
-          dinheiro e não podem ser passados para outra pessoa.
+          Hoje os créditos não têm data para vencer. Se isso mudar, avisamos antes, e a mudança não
+          vale para o que você já juntou. Eles não são dinheiro e não podem ser passados para outra
+          pessoa.
         </p>
       </details>
       <details>
@@ -305,12 +307,6 @@
         </p>
       </details>
     </div>
-    @if (!loja.trocasLigadas() && loja.trocas().motivo === 'geral') {
-      <p class="regulamento">
-        <app-icone nome="arquivo" [tamanho]="16" />O regulamento da Loja está em preparação e sai
-        antes de os pedidos abrirem.
-      </p>
-    }
   </section>
 
   <p class="quem">

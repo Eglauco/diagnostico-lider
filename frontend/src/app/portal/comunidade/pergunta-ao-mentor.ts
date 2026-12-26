@@ -19,7 +19,10 @@ import { iniciais } from '../catalogo';
 import { ContaPortal } from '../conta/conta-portal';
 import { Icone } from '../icone';
 import { AvatarDaComunidade } from './avatar-da-comunidade';
+import { ComunidadeDoPortal } from './comunidade-do-portal';
 import { quando } from './dados-da-comunidade';
+import { MenuDaPergunta } from './menu-da-pergunta';
+import { recadoDaDenuncia } from './motivos-da-denuncia';
 import {
   LIMITE_DA_PERGUNTA,
   PerguntaAoMentor,
@@ -61,12 +64,21 @@ const SUA: Record<QuemVeONome, string> = {
  * Uma pergunta da aula com a conversa inteira: o texto, o ponto do vídeo, o "Eu também" de quem tem a mesma dúvida, a
  * resposta assinada (o mentor, com a foto, ou a equipe) com o "Resolveu minha dúvida", e o que veio no "Perguntar de
  * novo". Na sua: quem vê o seu nome (dá para mudar), "Excluir" enquanto não há resposta e "Perguntar de novo" depois dela (nas
- * antigas à equipe, "Falar com o Suporte").
+ * antigas à equipe, "Falar com o Suporte"). Na dos outros, o ⋯ com o "Denunciar": a pergunta some para quem denunciou, e o
+ * aviso fica no lugar.
  * O nome de quem perguntou só aparece quando a pessoa escolheu mostrar a todos.
  */
 @Component({
   selector: 'app-pergunta-ao-mentor',
-  imports: [NgTemplateOutlet, RouterLink, Icone, AvatarDaComunidade, EscolhaDoNome, ParaOPerfil],
+  imports: [
+    NgTemplateOutlet,
+    RouterLink,
+    Icone,
+    AvatarDaComunidade,
+    EscolhaDoNome,
+    MenuDaPergunta,
+    ParaOPerfil,
+  ],
   host: { '[class.minha]': 'minha()' },
   styleUrl: './pergunta-ao-mentor.css',
   template: `
@@ -103,7 +115,7 @@ const SUA: Record<QuemVeONome, string> = {
           />
         </div>
       }
-    } @else if (p.autor; as a) {
+    } @else if (autor(); as a) {
       <a class="autor" [routerLink]="a | paraOPerfil">
         <app-avatar-da-comunidade
           [nome]="a.nome"
@@ -118,69 +130,85 @@ const SUA: Record<QuemVeONome, string> = {
 
     @for (v of conversa(); track v.id; let primeira = $first, ultima = $last) {
       <div [class.vez]="!primeira">
-        @if (!primeira) {
-          <p class="vez-titulo">{{ minha() ? 'Você perguntou de novo' : 'Perguntou de novo' }}</p>
-        }
-        <p class="texto">{{ v.texto }}</p>
-        <div class="acoes">
-          @if (comPontoNoVideo() && v.noVideo !== null) {
-            <button type="button" class="pilula" (click)="irPara.emit(v.noVideo)">
-              <span
-                ><app-icone nome="play" [tamanho]="14" /><span class="sr-only">Ver no vídeo, </span
-                >aos {{ ponto(v.noVideo) }}</span
-              >
-            </button>
-          }
-          <span class="quando">{{ quando(v.criadoEm) }}</span>
-          @if (!minha() && primeira) {
-            <button
-              type="button"
-              class="pilula eu-tambem"
-              [attr.aria-pressed]="perguntas.podeEscrever() && !suaAula() ? v.marquei : null"
-              [disabled]="!perguntas.podeEscrever() || suaAula()"
-              (click)="marcar()"
-            >
-              <span>
-                <app-icone [nome]="v.marquei ? 'ok' : 'mais'" [tamanho]="16" />Eu também
-                @if (v.euTambem) {
-                  <b>{{ numero(v.euTambem) }}</b>
-                }
-              </span>
-            </button>
-          } @else if (minha() && !v.resposta && perguntas.podeEscrever() && !confirmando()) {
-            <button type="button" class="pilula excluir" (click)="pedirExclusao()">
-              <span><app-icone nome="lixeira" [tamanho]="16" />Excluir</span>
-            </button>
-          }
-        </div>
-        @if (confirmando() && !v.resposta) {
-          <div class="confirmar" role="group" [attr.aria-labelledby]="'pam-confirmar-' + v.id">
-            <p [id]="'pam-confirmar-' + v.id" class="confirmar-texto">
-              Excluir a sua pergunta?
-              {{ p.particular ? 'Ela some daqui' : 'Ela some desta aula' }} e não dá para desfazer.
-            </p>
-            <div class="botoes">
-              <button
-                type="button"
-                class="botao perigo"
-                [attr.aria-disabled]="excluindo() || null"
-                (click)="excluir(v.id)"
-              >
-                {{ excluindo() ? 'Excluindo…' : 'Excluir a pergunta' }}
-              </button>
-              <button type="button" class="botao" (click)="cancelar()">Manter</button>
-            </div>
-          </div>
-        }
-        @if (v.resposta; as r) {
-          <ng-container
-            [ngTemplateOutlet]="resposta"
-            [ngTemplateOutletContext]="{ $implicit: r, ultima }"
-          />
-        } @else {
-          <p class="fila">
-            <app-icone nome="relogio" [tamanho]="16" /><span>{{ espera(v) }}</span>
+        @if (denuncia(v.id); as motivo) {
+          <p class="oculta" role="status" tabindex="-1" [attr.data-denunciada]="v.id">
+            <app-icone nome="olho-fechado" [tamanho]="20" />
+            <span>{{ recado('pergunta', motivo) }}</span>
           </p>
+        } @else {
+          @if (!primeira) {
+            <p class="vez-titulo">{{ minha() ? 'Você perguntou de novo' : 'Perguntou de novo' }}</p>
+          }
+          <p class="texto">{{ v.texto }}</p>
+          <div class="acoes">
+            @if (comPontoNoVideo() && v.noVideo !== null) {
+              <button type="button" class="pilula" (click)="irPara.emit(v.noVideo)">
+                <span
+                  ><app-icone nome="play" [tamanho]="14" /><span class="sr-only"
+                    >Ver no vídeo, </span
+                  >aos {{ ponto(v.noVideo) }}</span
+                >
+              </button>
+            }
+            <span class="quando">{{ quando(v.criadoEm) }}</span>
+            @if (!minha()) {
+              <div class="do-fim">
+                @if (primeira) {
+                  <button
+                    type="button"
+                    class="pilula"
+                    [attr.aria-pressed]="perguntas.podeEscrever() && !suaAula() ? v.marquei : null"
+                    [disabled]="!perguntas.podeEscrever() || suaAula()"
+                    (click)="marcar()"
+                  >
+                    <span>
+                      <app-icone [nome]="v.marquei ? 'ok' : 'mais'" [tamanho]="16" />Eu também
+                      @if (v.euTambem) {
+                        <b>{{ numero(v.euTambem) }}</b>
+                      }
+                    </span>
+                  </button>
+                }
+                @if (perguntas.podeEscrever()) {
+                  <app-menu-da-pergunta [pergunta]="v.id" (denunciou)="denunciou(v.id)" />
+                }
+              </div>
+            } @else if (!v.resposta && perguntas.podeEscrever() && !confirmando()) {
+              <button type="button" class="pilula excluir" (click)="pedirExclusao()">
+                <span><app-icone nome="lixeira" [tamanho]="16" />Excluir</span>
+              </button>
+            }
+          </div>
+          @if (confirmando() && !v.resposta) {
+            <div class="confirmar" role="group" [attr.aria-labelledby]="'pam-confirmar-' + v.id">
+              <p [id]="'pam-confirmar-' + v.id" class="confirmar-texto">
+                Excluir a sua pergunta?
+                {{ p.particular ? 'Ela some daqui' : 'Ela some desta aula' }} e não dá para
+                desfazer.
+              </p>
+              <div class="botoes">
+                <button
+                  type="button"
+                  class="botao perigo"
+                  [attr.aria-disabled]="excluindo() || null"
+                  (click)="excluir(v.id)"
+                >
+                  {{ excluindo() ? 'Excluindo…' : 'Excluir a pergunta' }}
+                </button>
+                <button type="button" class="botao" (click)="cancelar()">Manter</button>
+              </div>
+            </div>
+          }
+          @if (v.resposta; as r) {
+            <ng-container
+              [ngTemplateOutlet]="resposta"
+              [ngTemplateOutletContext]="{ $implicit: r, ultima }"
+            />
+          } @else {
+            <p class="fila">
+              <app-icone nome="relogio" [tamanho]="16" /><span>{{ espera(v) }}</span>
+            </p>
+          }
         }
       </div>
     }
@@ -286,6 +314,7 @@ export class CartaoDaPergunta {
   readonly excluiu = output<void>();
 
   protected readonly perguntas = inject(PerguntasDoPortal);
+  private readonly comunidade = inject(ComunidadeDoPortal);
   private readonly conta = inject(ContaPortal);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
@@ -297,10 +326,19 @@ export class CartaoDaPergunta {
   protected readonly letras = iniciais;
   protected readonly sua = SUA;
   protected readonly limite = LIMITE_DA_PERGUNTA;
+  protected readonly recado = recadoDaDenuncia;
 
   protected readonly minha = computed(() => this.pergunta().sua);
-  /** A primeira pergunta e as do "Perguntar de novo", em ordem. */
-  protected readonly conversa = computed(() => [this.pergunta(), ...this.pergunta().continuacoes]);
+  /** Quem perguntou, se mostra o nome a todos (denunciada, a pergunta some com o nome). */
+  protected readonly autor = computed(() => {
+    const p = this.pergunta();
+    return this.denuncia(p.id) ? null : p.autor;
+  });
+  /** A primeira pergunta e as do "Perguntar de novo", em ordem. Denunciada, a primeira leva as que a continuam. */
+  protected readonly conversa = computed(() => {
+    const p = this.pergunta();
+    return this.denuncia(p.id) ? [p] : [p, ...p.continuacoes];
+  });
   /** Depois da última resposta, só quem perguntou continua a conversa. */
   protected readonly podeContinuar = computed(
     () =>
@@ -324,6 +362,16 @@ export class CartaoDaPergunta {
   protected readonly texto = signal('');
   /** O que deu errado, até a próxima ação. */
   protected readonly falha = signal<string | null>(null);
+
+  /** O motivo com que você denunciou esta pergunta agora há pouco (nulo: não denunciou). */
+  protected denuncia(id: string) {
+    return this.comunidade.denuncia('pergunta', id);
+  }
+
+  /** O aviso já está no lugar da pergunta: ele leva o foco. */
+  protected denunciou(id: string): void {
+    this.focar(`[data-denunciada="${id}"]`);
+  }
 
   /** A resposta que você mesmo deu, como mentor: não se marca. */
   protected respostaMinha(r: RespostaDaAula): boolean {

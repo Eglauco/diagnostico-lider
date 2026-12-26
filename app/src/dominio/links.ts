@@ -1,6 +1,7 @@
 import type { Href } from 'expo-router';
 
 import { idDaRotaDoMentor } from './catalogo';
+import { LOJA_NO_APP } from './loja';
 import { rotaDaPaginaDoMentor, type ParteDoMentor } from './mentores';
 
 /** As partes da página do mentor que um link pode pedir (#comunidade), as mesmas do site. */
@@ -108,6 +109,7 @@ export function rotaDoLink(link: string | null | undefined, conteudo?: string | 
       return rotaDaPaginaDoMentor(mentor, PARTES.has(ancora) ? (ancora as ParteDoMentor) : undefined);
     }
     case 'loja':
+      if (!LOJA_NO_APP) return '/';
       if (id === 'pedidos') return '/loja/pedidos';
       return id ? { pathname: '/loja/[id]', params: { id } } : '/loja';
     case 'minha-jornada':

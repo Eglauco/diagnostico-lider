@@ -73,7 +73,7 @@ public class FilaDeDenuncias {
 			throw ErrosDaComunidade.invalido("Este motivo é só para perfis. Escolha outro.", "motivo");
 		}
 		Instant agora = entrada.agora();
-		DenunciaDaComunidade d = aberta(denunciada, contaAtiva, m, agora);
+		DenunciaDaComunidade d = aberta(quem, denunciada, contaAtiva, m, agora);
 		long id = d.getId();
 		boolean eraGrave = d.getPessoas() > 0 && d.motivo().ocultaNaHora();
 		moderacao.somarPessoa(id, quem, m, nota, agora);
@@ -89,15 +89,17 @@ public class FilaDeDenuncias {
 	 * A denúncia aberta das mensagens desta conta, travada (uma nova, se não há). Se a equipe decidiu a que estava aberta enquanto esta
 	 * esperava a vez, abre outra: somar numa decidida seria não chegar a ninguém.
 	 */
-	private DenunciaDaComunidade aberta(long denunciada, boolean contaAtiva, MotivoDaDenuncia m, Instant agora) {
+	private DenunciaDaComunidade aberta(long quem, long denunciada, boolean contaAtiva, MotivoDaDenuncia m, Instant agora) {
 		for (int vez = 0; vez < TENTAR_ABRIR; vez++) {
 			banco.sql("""
 					insert into comunidade_denuncia (alvo, alvo_id, comunidade, autor_id, motivo, prazo_em, criada_em, pessoas, situacao, trecho)
-					values (:alvo, :conta, :comunidade, cast(:autor as bigint), :motivo, :prazo, :agora, 0, 'ABERTA', :trecho)
+					values (:alvo, :conta, coalesce((select m.comunidade from comunidade_membro m where m.conta_id = :quem), :comunidade),
+					        cast(:autor as bigint), :motivo, :prazo, :agora, 0, 'ABERTA', :trecho)
 					on conflict (alvo, alvo_id) where situacao = 'ABERTA' do nothing
 					""")
 				.param("alvo", MENSAGENS)
 				.param("conta", denunciada)
+				.param("quem", quem)
 				.param("comunidade", RegrasDaComunidade.ABERTA)
 				.param("autor", contaAtiva ? denunciada : null)
 				.param("motivo", m.id())

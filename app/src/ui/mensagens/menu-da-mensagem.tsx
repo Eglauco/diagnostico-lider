@@ -22,7 +22,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { MAIS_REACOES, nomeDaReacao, REACOES, type MensagemNaTela } from '@/dominio/mensagens';
 import { tocar, Toque } from '@/ui/base';
-import { depoisDeFechar } from '@/ui/folha';
+import { depoisDeFechar, POSICOES } from '@/ui/folha';
 import { Icone } from '@/ui/icones';
 import { cor, esp, fonte } from '@/ui/tema';
 
@@ -69,6 +69,7 @@ export function MenuDaMensagem({ aberto, ...props }: PropsDoMenu & { aberto: Men
       onRequestClose={props.aoFechar}
       statusBarTranslucent
       navigationBarTranslucent
+      supportedOrientations={POSICOES}
     >
       {aberto ? <Menu {...props} aberto={aberto} /> : null}
     </Modal>

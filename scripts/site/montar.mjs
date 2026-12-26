@@ -1,4 +1,4 @@
-// Monta o pacote do site (a página inicial e a política de privacidade) para a hospedagem de sites.
+// Monta o pacote do site (a página inicial, a política de privacidade, os Termos de uso e o Suporte) para a hospedagem de sites.
 //
 //   node scripts/site/montar.mjs               faz o build e monta o pacote
 //   node scripts/site/montar.mjs --sem-build   monta de novo com o último build
@@ -22,7 +22,9 @@ const nomes = readFileSync(join(FRONTEND, 'src', 'app', 'compartilhado', 'nomes.
 const SITE = constante('ENDERECO_DO_SITE');
 const SISTEMA = constante('ENDERECO_DO_SISTEMA');
 /** As páginas do site, na ordem do sitemap. */
-const PAGINAS = ['/', '/privacidade'];
+const PAGINAS = ['/', '/privacidade', '/termos', '/suporte'];
+/** As páginas além da inicial: "privacidade", "termos"… */
+const DE_DENTRO = PAGINAS.slice(1).map((p) => p.slice(1));
 
 if (!process.argv.includes('--sem-build')) construir();
 if (!existsSync(join(DO_BUILD, 'index.html'))) parar('não há build do site: rode sem o --sem-build.');
@@ -32,7 +34,7 @@ mkdirSync(PACOTE, { recursive: true });
 // O index.csr.html é a casca das telas montadas no navegador: aqui, toda página sai pronta.
 cpSync(DO_BUILD, PACOTE, { recursive: true, filter: (de) => !de.endsWith('index.csr.html') });
 // "privacidade.html" no lugar de "privacidade/index.html": com a pasta, a hospedagem mandaria "/privacidade" para "/privacidade/".
-for (const pagina of ['privacidade', '404']) {
+for (const pagina of [...DE_DENTRO, '404']) {
   cpSync(join(PACOTE, pagina, 'index.html'), join(PACOTE, `${pagina}.html`));
   rmSync(join(PACOTE, pagina), { recursive: true });
 }
@@ -118,9 +120,9 @@ AddType application/octet-stream .filme
   RewriteRule ^$ ${SISTEMA}/diagnostico [R=302,L]
   RewriteRule ^(${rotas.join('|')})(/.*)?$ ${SISTEMA}/$1$2 [R=302,L]
 
-  # A política, sem a barra no fim.
-  RewriteRule ^privacidade/$ /privacidade [R=301,L]
-  RewriteRule ^privacidade$ privacidade.html [L]
+  # As páginas de dentro, sem a barra no fim.
+  RewriteRule ^(${DE_DENTRO.join('|')})/$ /$1 [R=301,L]
+  RewriteRule ^(${DE_DENTRO.join('|')})$ $1.html [L]
 </IfModule>
 
 <IfModule mod_headers.c>
@@ -174,7 +176,7 @@ function conferir(lista) {
       if (!PAGINAS.includes(link)) problemas.push(`${nome} tem um link para ${link}, que não é do site: use SISTEMA, de enderecos.ts.`);
     }
   }
-  for (const pagina of ['index.html', 'privacidade.html']) {
+  for (const pagina of ['index.html', ...DE_DENTRO.map((p) => `${p}.html`)]) {
     const html = lista.find((a) => a.nome === pagina)?.bytes.toString('utf8') ?? '';
     for (const preciso of ['rel="canonical"', 'property="og:image"', 'name="description"', '</footer>']) {
       if (!html.includes(preciso)) problemas.push(`${pagina} saiu do build sem ${preciso}.`);

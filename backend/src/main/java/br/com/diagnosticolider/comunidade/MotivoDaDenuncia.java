@@ -5,7 +5,7 @@ import java.util.Arrays;
 import java.util.Optional;
 
 /**
- * Os motivos de uma denúncia, do mais grave ao menos grave, com o prazo da revisão. Os quatro primeiros agem na hora e avisam
+ * Os motivos de uma denúncia, do mais grave ao menos grave, com o prazo da revisão. Os cinco primeiros agem na hora e avisam
  * o plantão por e-mail: no mural, escondem o alvo de todos; nas mensagens, a pessoa denunciada não começa conversas novas até a
  * revisão. Os outros só escondem de quem denunciou. "falso" é só para perfis. A mesma lista (ids, nomes, prazos e o que oculta)
  * fica em MOTIVOS de frontend/src/app/portal/comunidade/motivos-da-denuncia.ts e de app/src/dominio/comunidade.ts: mude juntas.
@@ -16,12 +16,15 @@ enum MotivoDaDenuncia {
 	INTIMO("intimo", "Conteúdo íntimo ou sexual", Duration.ofHours(2), true, false),
 	VIDA("vida", "Alguém pode estar correndo risco de vida", Duration.ofHours(2), true, false),
 	MULHER("mulher", "Violência ou ódio contra mulheres", Duration.ofHours(6), true, false),
+	CRIME("crime", "Crime ou conteúdo ilegal", Duration.ofHours(6), true, false),
 	INVESTIDA("investida", "Cantada ou investida", Duration.ofHours(24), false, false),
 	ASSEDIO("assedio", "Assédio ou ofensa a alguém", Duration.ofHours(24), false, false),
 	DISCRIMINACAO("discriminacao", "Discriminação ou preconceito", Duration.ofHours(24), false, false),
 	FALSO("falso", "Perfil falso ou se passando por outra pessoa", Duration.ofHours(24), false, true),
 	VENDA("venda", "Venda, spam ou golpe", Duration.ofHours(24), false, false),
+	APOSTAS("apostas", "Divulgação de apostas", Duration.ofHours(24), false, false),
 	CONFIDENCIAL("confidencial", "Informação confidencial da empresa", Duration.ofHours(24), false, false),
+	AUTORAL("autoral", "Usa uma obra ou imagem minha sem permissão", Duration.ofHours(24), false, false),
 	OUTRO("outro", "Outro motivo", Duration.ofHours(24), false, false);
 
 	private final String id;

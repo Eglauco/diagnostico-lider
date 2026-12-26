@@ -2,6 +2,8 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
+import { ContasDeTeste } from '../acesso/contas-de-teste';
+
 /** A Loja no painel: o resumo, a chave geral, a fila de pedidos e os créditos (/api/admin/loja). */
 export const API_DA_LOJA = '/api/admin/loja';
 
@@ -143,6 +145,7 @@ export function dia(iso: string): string {
 @Service()
 export class PedidosDaLojaApi {
   private readonly http = inject(HttpClient);
+  private readonly contas = inject(ContasDeTeste);
 
   resumo(): Promise<ResumoDaLoja> {
     return firstValueFrom(this.http.get<ResumoDaLoja>(API_DA_LOJA));
@@ -165,7 +168,7 @@ export class PedidosDaLojaApi {
 
   /** O endereço da planilha da fila filtrada (com o endereço completo, para quem entrega). */
   planilha(situacao: FiltroDaFila, busca: string, item: number | null): string {
-    return `${API_DA_LOJA}/pedidos.xlsx?${this.parametros(situacao, busca, item).toString()}`;
+    return this.contas.endereco(`${API_DA_LOJA}/pedidos.xlsx?${this.parametros(situacao, busca, item).toString()}`);
   }
 
   pedido(numero: string): Promise<PedidoNoPainel> {

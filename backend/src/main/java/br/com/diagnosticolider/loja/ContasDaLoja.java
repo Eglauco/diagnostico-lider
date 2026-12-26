@@ -27,7 +27,8 @@ class ContasDaLoja {
 	record Ponto(String tipo, int pontos, Instant ganhoEm, String titulo, String detalhe) {
 	}
 
-	record Conta(Long id, String nome, String email, boolean ativa) {
+	/** teste: a conta dos revisores das lojas ou da demonstração (V64). */
+	record Conta(Long id, String nome, String email, boolean ativa, boolean teste) {
 	}
 
 	/**
@@ -76,10 +77,11 @@ class ContasDaLoja {
 
 	@SuppressWarnings("unchecked")
 	Optional<Conta> conta(Long id) {
-		List<Object[]> linhas = em.createNativeQuery("select id, nome, email, ativa from portal_conta where id = :c")
+		List<Object[]> linhas = em.createNativeQuery("select id, nome, email, ativa, teste from portal_conta where id = :c")
 			.setParameter("c", id)
 			.getResultList();
-		return linhas.stream().findFirst().map(r -> new Conta(((Number) r[0]).longValue(), (String) r[1], (String) r[2], (Boolean) r[3]));
+		return linhas.stream().findFirst().map(r -> new Conta(((Number) r[0]).longValue(), (String) r[1], (String) r[2], (Boolean) r[3],
+			(Boolean) r[4]));
 	}
 
 	@SuppressWarnings("unchecked")
@@ -88,11 +90,11 @@ class ContasDaLoja {
 		if (ids.isEmpty()) {
 			return mapa;
 		}
-		List<Object[]> linhas = em.createNativeQuery("select id, nome, email, ativa from portal_conta where id in (:ids)")
+		List<Object[]> linhas = em.createNativeQuery("select id, nome, email, ativa, teste from portal_conta where id in (:ids)")
 			.setParameter("ids", ids)
 			.getResultList();
 		linhas.forEach(r -> mapa.put(((Number) r[0]).longValue(),
-				new Conta(((Number) r[0]).longValue(), (String) r[1], (String) r[2], (Boolean) r[3])));
+				new Conta(((Number) r[0]).longValue(), (String) r[1], (String) r[2], (Boolean) r[3], (Boolean) r[4])));
 		return mapa;
 	}
 
@@ -182,10 +184,12 @@ class ContasDaLoja {
 		return linhas.stream().map(r -> ((Number) r).longValue()).toList();
 	}
 
-	/** Quantas pessoas pediram "Avise-me" de cada item (para o painel). */
+	/** Quantas pessoas pediram "Avise-me" de cada item (para o painel). teste: só as contas de teste. */
 	@SuppressWarnings("unchecked")
-	Map<Long, Integer> avisosPorItem() {
-		List<Object[]> linhas = em.createNativeQuery("select item_id, count(*) from loja_aviso group by item_id").getResultList();
+	Map<Long, Integer> avisosPorItem(boolean teste) {
+		List<Object[]> linhas = em.createNativeQuery("""
+				select a.item_id, count(*) from loja_aviso a join portal_conta c on c.id = a.conta_id and c.teste = :teste group by a.item_id
+				""").setParameter("teste", teste).getResultList();
 		Map<Long, Integer> mapa = new HashMap<>();
 		linhas.forEach(r -> mapa.put(((Number) r[0]).longValue(), ((Number) r[1]).intValue()));
 		return mapa;
@@ -193,10 +197,10 @@ class ContasDaLoja {
 
 	/**
 	 * Os saldos de todas as contas que têm pontos ou movimentos (a lista de créditos do painel), dos maiores
-	 * para os menores. busca: parte do nome ou do e-mail (vazia: todas).
+	 * para os menores. busca: parte do nome ou do e-mail (vazia: todas). teste: só as contas de teste.
 	 */
 	@SuppressWarnings("unchecked")
-	List<Saldos> saldos(String busca, int porCredito, int limite) {
+	List<Saldos> saldos(String busca, int porCredito, int limite, boolean teste) {
 		List<Object[]> linhas = em.createNativeQuery("""
 				select c.id, c.nome, c.email,
 				       coalesce(p.pontos, 0) / :porCredito as ganhos,
@@ -207,12 +211,13 @@ class ContasDaLoja {
 				left join (select conta_id, sum(valor) as valor from loja_movimento group by conta_id) m on m.conta_id = c.id
 				left join (select conta_id, -sum(valor) as trocados from loja_movimento where tipo in ('TROCA', 'DEVOLUCAO')
 				           group by conta_id) t on t.conta_id = c.id
-				where (p.conta_id is not null or m.conta_id is not null)
+				where c.teste = :teste and (p.conta_id is not null or m.conta_id is not null)
 				  and (:busca = '' or lower(c.nome) like :padrao or lower(c.email) like :padrao)
 				order by coalesce(p.pontos, 0) / :porCredito + coalesce(m.valor, 0) desc, c.nome
 				limit :limite
 				""")
 			.setParameter("porCredito", porCredito)
+			.setParameter("teste", teste)
 			.setParameter("busca", busca)
 			.setParameter("padrao", "%" + busca.toLowerCase() + "%")
 			.setParameter("limite", limite)

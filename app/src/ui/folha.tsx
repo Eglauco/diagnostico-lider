@@ -14,7 +14,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { BotaoDeIcone, tocar, Toque } from './base';
 import { Icone, type NomeDoIcone } from './icones';
-import { cor, esp, fonte, noPeDaTela, raio } from './tema';
+import { ALVO, cor, esp, fonte, noPeDaTela, raio } from './tema';
 
 /** No tablet, a folha não vai de uma margem à outra: fica no meio, com esta largura. */
 export const LARGURA_DA_FOLHA = 640;
@@ -43,9 +43,10 @@ export function depoisDeFechar(acao: () => void) {
 
 /**
  * No iPhone, uma janela que não diz as posições só aceita ficar em pé. Aberta por cima do player, que trava a tela deitada,
- * não sobra posição em comum e o iOS derruba o app. Quem decide o giro continua sendo a trava (giro.ts).
+ * não sobra posição em comum e o iOS derruba o app. Toda janela (Modal) leva isto; quem decide o giro continua sendo a trava
+ * (giro.ts).
  */
-const POSICOES: ModalProps['supportedOrientations'] = ['portrait', 'landscape'];
+export const POSICOES: ModalProps['supportedOrientations'] = ['portrait', 'landscape'];
 
 /**
  * A folha que sobe de baixo (o menu da Minha jornada, os três pontos de um cartaz), como nos apps de vídeo: um véu
@@ -54,13 +55,19 @@ const POSICOES: ModalProps['supportedOrientations'] = ['portrait', 'landscape'];
 export function Folha({
   aberta,
   titulo,
+  noTitulo,
   itens,
+  daParaFechar = true,
   aoFechar,
   children,
 }: {
   aberta: boolean;
   titulo?: string;
+  /** No lugar do título, quando não é um texto (a etiqueta da conta, no menu da Minha jornada). */
+  noTitulo?: ReactNode;
   itens?: ItemDaFolha[];
+  /** Falso só quando a resposta vem de um botão de dentro (o convite dos avisos, no iPhone): sem X, e o véu não fecha. */
+  daParaFechar?: boolean;
   aoFechar: () => void;
   children?: ReactNode;
 }) {
@@ -71,7 +78,7 @@ export function Folha({
       visible={aberta}
       transparent
       animationType="slide"
-      onRequestClose={aoFechar}
+      onRequestClose={daParaFechar ? aoFechar : undefined}
       statusBarTranslucent
       supportedOrientations={POSICOES}
     >
@@ -81,13 +88,23 @@ export function Folha({
         // O teclado cobre a barra do aparelho: o espaço dela não fica sobrando entre a folha e ele.
         keyboardVerticalOffset={esp.md - pe}
       >
-        <Pressable style={estilos.veu} onPress={aoFechar} accessibilityLabel="Fechar" accessibilityRole="button" />
+        {daParaFechar ? (
+          <Pressable style={estilos.veu} onPress={aoFechar} accessibilityLabel="Fechar" accessibilityRole="button" />
+        ) : (
+          <View style={estilos.veu} />
+        )}
         <View style={[estilos.folha, { paddingBottom: pe }]} accessibilityViewIsModal>
           <View style={estilos.cabeca}>
-            <Text style={estilos.titulo} accessibilityRole="header" numberOfLines={2}>
-              {titulo ?? ''}
-            </Text>
-            <BotaoDeIcone icone="fechar" rotulo="Fechar" aoTocar={aoFechar} tamanho={20} fundo={cor.camada3} />
+            {noTitulo ? (
+              <View style={{ flex: 1 }}>{noTitulo}</View>
+            ) : (
+              <Text style={estilos.titulo} accessibilityRole="header" numberOfLines={2}>
+                {titulo ?? ''}
+              </Text>
+            )}
+            {daParaFechar ? (
+              <BotaoDeIcone icone="fechar" rotulo="Fechar" aoTocar={aoFechar} tamanho={20} fundo={cor.camada3} />
+            ) : null}
           </View>
           {itens ? (
             // Com o celular deitado ou o texto grande, as opções rolam dentro da folha.
@@ -174,6 +191,8 @@ const estilos = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: esp.sm,
+    // Com ou sem o X, a mesma altura.
+    minHeight: ALVO + esp.xxs,
     paddingLeft: esp.md,
     paddingRight: esp.xxs,
     paddingBottom: esp.xxs,
@@ -187,7 +206,7 @@ const estilos = StyleSheet.create({
     paddingHorizontal: esp.md,
     borderRadius: raio.campo,
   },
-  rotulo: { fontFamily: fonte.textoMedio, fontSize: 16, color: cor.texto },
+  rotulo: { flexShrink: 1, fontFamily: fonte.textoMedio, fontSize: 16, lineHeight: 21, color: cor.texto },
   opcao: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 68, paddingHorizontal: 14 },
   quadrado: {
     width: 44,

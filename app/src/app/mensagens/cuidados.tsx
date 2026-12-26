@@ -23,7 +23,10 @@ const CONTROLA: [string, string][] = [
   ['Recusar um pedido', ': a pessoa não fica sabendo.'],
   ['Silenciar uma conversa', ': ela continua, sem avisos.'],
   ['Arquivar', ' tira a conversa da lista. Ela volta quando chegar mensagem nova.'],
-  ['Bloquear', ': vocês deixam de se falar e de se ver na comunidade.'],
+  [
+    'Bloquear',
+    ': vocês deixam de se falar e de se ver na comunidade. A equipe da comunidade fica sabendo do bloqueio; a pessoa, não.',
+  ],
   ['Denunciar', ': a equipe analisa as mensagens que você marcar.'],
   ['Desligar as mensagens', ': ninguém escreve para você, e o que já foi conversado fica guardado.'],
 ];

@@ -16,7 +16,16 @@ import { useLoja } from '@/api/consultas';
 import { useSessao } from '@/api/sessao';
 import type { ItemDaLoja, Loja } from '@/api/tipos';
 import { numero } from '@/dominio/formatos';
-import { contaDaMeta, creditos, escada, lojaFechada, prazoDe, textoDaEscada } from '@/dominio/loja';
+import {
+  contaDaMeta,
+  creditos,
+  escada,
+  lojaFechada,
+  prazoDe,
+  textoDaEscada,
+  VALIDADE,
+  VALIDADE_CURTA,
+} from '@/dominio/loja';
 import { soMentor } from '@/dominio/perguntas';
 import { BarraDeProgresso, BotaoDeIcone, Botao, Falha, Texto, Toque, Vazio } from '@/ui/base';
 import { Cabecalho } from '@/ui/cabecalho';
@@ -27,8 +36,8 @@ import { useEspacoDaBarra, useMedidas } from '@/ui/medidas';
 import { cor, esp, fonte, MARGEM, raio } from '@/ui/tema';
 
 /**
- * A Loja: o saldo de créditos (que vêm do estudo e não vencem), a escada até cada item, a meta e o catálogo. Os
- * créditos não são dinheiro: o que o líder faz aqui é um pedido.
+ * A Loja: o saldo de créditos (que vêm do estudo), a escada até cada item, a meta e o catálogo. Os créditos não são
+ * dinheiro: o que o líder faz aqui é um pedido.
  */
 export default function PaginaDaLoja() {
   const loja = useLoja();
@@ -79,9 +88,7 @@ export default function PaginaDaLoja() {
             />
           }
         >
-          <Texto>
-            Use seus créditos em tempo com os mentores, aulas e livros. Eles vêm do seu estudo e não vencem.
-          </Texto>
+          <Texto>Use seus créditos em tempo com os mentores, aulas e livros. Eles vêm do seu estudo.</Texto>
           <View style={ladoALado ? estilos.ladoALado : estilos.umEmbaixoDoOutro}>
             <View style={ladoALado && { flex: 3 }}>
               <Saldo loja={l} />
@@ -94,7 +101,7 @@ export default function PaginaDaLoja() {
           <Catalogo loja={l} />
         </ScrollView>
       )}
-      {l ? <ComoFunciona aberta={comoFunciona} aoFechar={() => setComoFunciona(false)} /> : null}
+      {l ? <ComoFunciona loja={l} aberta={comoFunciona} aoFechar={() => setComoFunciona(false)} /> : null}
     </View>
   );
 }
@@ -117,8 +124,8 @@ function Saldo({ loja: l }: { loja: Loja }) {
           +{numero(l.noMes)} em {l.mes}
         </Texto>
         {l.reservado ? <Texto variante="legenda">· {numero(l.reservado)} reservados em pedidos</Texto> : null}
-        <Texto variante="legenda">· Seus créditos não vencem</Texto>
       </View>
+      <Texto variante="legenda">{VALIDADE_CURTA}</Texto>
       {l.boasVindas ? (
         <View style={estilos.boasVindas}>
           <Icone nome="novidade" tamanho={20} cor={COR_DO_CREDITO} />
@@ -267,21 +274,18 @@ function Catalogo({ loja: l }: { loja: Loja }) {
   );
 }
 
-function ComoFunciona({ aberta, aoFechar }: { aberta: boolean; aoFechar: () => void }) {
+function ComoFunciona({ loja: l, aberta, aoFechar }: { loja: Loja; aberta: boolean; aoFechar: () => void }) {
   const { height } = useWindowDimensions();
+  const fechada = lojaFechada(l);
   const perguntas: [string, string][] = [
-    [
-      'Por que eu não consigo fazer um pedido?',
-      'Os pedidos abrem depois que o regulamento da Loja sair. Até lá, seus créditos continuam juntando e não vencem. As contas da equipe veem a Loja só para consulta.',
-    ],
+    ...(fechada
+      ? [['Por que eu não consigo fazer um pedido?', `${fechada.titulo}. ${fechada.texto}`] as [string, string]]
+      : []),
     [
       'Como eu ganho créditos?',
       'Estudando. Os créditos vêm dos pontos do ranking: cada 10 pontos viram 1 crédito. Os pontos do ranking recomeçam todo mês; os créditos ficam com você.',
     ],
-    [
-      'Meus créditos vencem?',
-      'Não. Eles ficam com você enquanto a sua conta existir. Os créditos não têm valor em dinheiro e não podem ser passados para outra pessoa.',
-    ],
+    ['Meus créditos vencem?', VALIDADE],
     [
       'Quanto tempo demora para chegar?',
       'O prazo aparece no item antes de você pedir: os digitais abrem na hora, as vagas com os mentores têm data marcada e os itens pelo correio chegam em até 10 dias úteis depois do envio.',

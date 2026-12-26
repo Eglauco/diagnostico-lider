@@ -127,7 +127,8 @@ class MeuPerfilTest {
 		when(templates.process(anyString(), any())).thenReturn("<p>e-mail</p>");
 		portal = new PortalService(contas, mock(CodigoPortalRepository.class), acessos, mock(EstadoPortalRepository.class),
 				diagnosticos, usuarios, new ProtecaoPortal(relogio),
-				new ProtecaoLogin(relogio), mock(MentoresDoPortal.class), senhas, mock(Correio.class), templates, relogio,
+				new ProtecaoLogin(relogio), mock(MentoresDoPortal.class), mock(AcessosDosRevisores.class),
+				mock(AceitesDosTermos.class), senhas, mock(Correio.class), templates, relogio,
 				new AppProperties("https://exemplo.com", null, null, null, null));
 	}
 

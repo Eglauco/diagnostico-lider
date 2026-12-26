@@ -33,7 +33,7 @@
                   <span>Editar<span class="longo"> perfil</span></span>
                 </a>
               }
-            } @else if (estado.podeEscrever() && !denunciado()) {
+            } @else if (estado.podeDenunciar() && !denunciado()) {
               <div class="perfil-menu">
                 <button
                   type="button"
@@ -46,11 +46,9 @@
                 </button>
                 @if (menuAberto()) {
                   <div class="menu-painel">
-                    @if (mensagens.disponivel()) {
-                      <button type="button" (click)="pedirBloqueio()">
-                        <app-icone nome="bloquear" [tamanho]="18" /> Bloquear {{ primeiro() }}
-                      </button>
-                    }
+                    <button type="button" (click)="pedirBloqueio()">
+                      <app-icone nome="bloquear" [tamanho]="18" /> Bloquear {{ primeiro() }}
+                    </button>
                     <button type="button" (click)="denunciar()">
                       <app-icone nome="bandeira" [tamanho]="18" /> Denunciar este perfil
                     </button>
@@ -89,13 +87,10 @@
             @if (comMensagens()) {
               <app-mandar-mensagem class="mandar" [codigo]="m.codigo" [situacao]="situacao()" />
             }
-            @if (!eu() && denunciado()) {
+            @if (!eu() && denunciado(); as motivo) {
               <p class="denunciado">
                 <app-icone nome="bandeira" [tamanho]="16" />
-                <span
-                  >Você denunciou este perfil. Alguém da plataforma revê, e ninguém fica sabendo que
-                  foi você.</span
-                >
+                <span>{{ recado('perfil', motivo) }}</span>
               </p>
             }
           </div>
@@ -351,7 +346,7 @@
     @if (bloqueando()) {
       <app-confirmar
         [titulo]="'Bloquear ' + primeiro() + '?'"
-        texto="Vocês deixam de se falar e de ver as conversas e o perfil um do outro. Não avisamos a outra pessoa, e você pode desbloquear quando quiser."
+        texto="Vocês deixam de se falar e de ver as conversas e o perfil um do outro. A equipe da comunidade fica sabendo do bloqueio; a pessoa, não. Você pode desbloquear quando quiser."
         sim="Bloquear"
         [acao]="bloquear"
         (feito)="bloqueou()"

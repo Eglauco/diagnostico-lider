@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,8 +44,8 @@ public class LideresDaComunidade {
 	}
 
 	/**
-	 * A outra pessoa de uma conversa. aVista: a conta está ativa e a moderação não escondeu o perfil dela. bloqueei: eu bloqueei;
-	 * bloqueou: ela me bloqueou.
+	 * A outra pessoa de uma conversa. aVista: a conta está ativa, a moderação não escondeu o perfil dela e as duas estão na mesma
+	 * comunidade (a de todos ou a das contas de teste). bloqueei: eu bloqueei; bloqueou: ela me bloqueou.
 	 */
 	public record Outra(Conta conta, Lider cartao, boolean aVista, boolean bloqueei, boolean bloqueou) {
 	}
@@ -83,7 +84,8 @@ public class LideresDaComunidade {
 
 	private final CartoesDaComunidade cartoes;
 
-	private volatile TemasDeAgora temas;
+	/** Os temas de cada comunidade (a de todos e a das contas de teste), por alguns minutos. */
+	private final Map<String, TemasDeAgora> temas = new ConcurrentHashMap<>();
 
 	LideresDaComunidade(EntradaNaComunidade entrada, MembroDaComunidadeRepository membros, ConsultasDaComunidade consultas,
 			ConsultasDosLideres lideres, CartoesDaComunidade cartoes) {
@@ -134,7 +136,10 @@ public class LideresDaComunidade {
 		if (cartao == null) {
 			return Optional.empty();
 		}
-		boolean aVista = lideres.ativa(conta) && membros.findById(conta).filter(MembroDaComunidade::visivel).isPresent();
+		boolean aVista = lideres.ativa(conta) && membros.findById(conta)
+			.filter(MembroDaComunidade::visivel)
+			.filter(m -> m.getComunidade().equals(lideres.comunidadeDe(eu)))
+			.isPresent();
 		return Optional.of(new Outra(conta(cartao), lider(CartoesDaComunidade.membro(cartao)), aVista, lideres.bloqueou(eu, conta),
 				lideres.bloqueou(conta, eu)));
 	}
@@ -186,7 +191,7 @@ public class LideresDaComunidade {
 		if (termos.isEmpty()) {
 			return List.of();
 		}
-		List<ConsultasDaComunidade.Cartao> achados = consultas.buscarMembros(RegrasDaComunidade.ABERTA, leitor, termos, entre, quantos + 1)
+		List<ConsultasDaComunidade.Cartao> achados = consultas.buscarMembros(lideres.comunidadeDe(leitor), leitor, termos, entre, quantos + 1)
 			.stream()
 			.filter(c -> !c.contaId().equals(leitor))
 			.limit(quantos)
@@ -220,7 +225,7 @@ public class LideresDaComunidade {
 	@Transactional(readOnly = true)
 	public List<Sugestao> doTema(long leitor, String tema, int quantos) {
 		Map<Long, String> motivos = new LinkedHashMap<>();
-		for (ConsultasDosLideres.ComTema l : lideres.doTema(TermosDaBusca.normalizar(tema), leitor, quantos)) {
+		for (ConsultasDosLideres.ComTema l : lideres.doTema(lideres.comunidadeDe(leitor), TermosDaBusca.normalizar(tema), leitor, quantos)) {
 			motivos.put(l.conta(), switch (l.ajudou()) {
 				case 0 -> l.sobre() == null || l.sobre().isBlank() ? null : RegrasDaComunidade.comeco(l.sobre(), COMECO);
 				case 1 -> "Uma resposta já ajudou alguém no mural";
@@ -247,14 +252,15 @@ public class LideresDaComunidade {
 		return lideres.conversaram(a, b);
 	}
 
-	/** Os temas com mais gente (o nome como a maioria escreveu). */
+	/** Os temas com mais gente na comunidade do leitor (o nome como a maioria escreveu). */
 	@Transactional(readOnly = true)
-	public List<Tema> temas(int quantos) {
-		TemasDeAgora de = temas;
+	public List<Tema> temas(long leitor, int quantos) {
+		String comunidade = lideres.comunidadeDe(leitor);
+		TemasDeAgora de = temas.get(comunidade);
 		Instant agora = entrada.agora();
 		if (de == null || de.quando().plus(TEMAS_VALEM).isBefore(agora)) {
-			de = new TemasDeAgora(contarTemas(lideres.temasDeTodos()), agora);
-			temas = de;
+			de = new TemasDeAgora(contarTemas(lideres.temasDeTodos(comunidade)), agora);
+			temas.put(comunidade, de);
 		}
 		return de.temas().stream().limit(quantos).toList();
 	}

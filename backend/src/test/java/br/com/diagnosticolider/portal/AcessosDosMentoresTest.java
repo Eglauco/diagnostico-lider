@@ -143,8 +143,8 @@ class AcessosDosMentoresTest {
 		when(catalogo.porId(JULIANA)).thenReturn(Optional.of(new MentorPublico(JULIANA, "Juliana Ferraz", "Conversas difíceis", null, null)));
 
 		portal = new PortalService(contas, mock(CodigoPortalRepository.class), aparelhos, mock(EstadoPortalRepository.class), diagnosticos,
-				usuarios, new ProtecaoPortal(relogio), new ProtecaoLogin(relogio), mentores, senhas, mock(Correio.class),
-				mock(ITemplateEngine.class), relogio, new AppProperties("https://exemplo.com/", null, null, null, null));
+				usuarios, new ProtecaoPortal(relogio), new ProtecaoLogin(relogio), mentores, mock(AcessosDosRevisores.class),
+				mock(AceitesDosTermos.class), senhas, mock(Correio.class), mock(ITemplateEngine.class), relogio, new AppProperties("https://exemplo.com/", null, null, null, null));
 		servico = new AcessosDosMentores(acessos, catalogo, portal, mock(JdbcClient.class, RETURNS_DEEP_STUBS), relogio);
 	}
 

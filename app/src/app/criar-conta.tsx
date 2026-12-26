@@ -1,15 +1,16 @@
 import { router } from 'expo-router';
-import * as WebBrowser from 'expo-web-browser';
 import { useRef, useState, type ComponentRef } from 'react';
 import { View, TextInput } from 'react-native';
 
-import { ErroDaApi, SITE } from '@/api/cliente';
+import { ErroDaApi } from '@/api/cliente';
 import { useSessao } from '@/api/sessao';
 import { problemaEmail } from '@/dominio/email';
+import { FALTA_MARCAR_PARA_CRIAR } from '@/dominio/termos';
 import { Botao, Texto } from '@/ui/base';
 import { Campo } from '@/ui/campo';
 import { ReenviarCodigo } from '@/ui/codigo';
 import { TelaDeFormulario } from '@/ui/formulario';
+import { AvisoDaPrivacidade, CaixaDosTermos } from '@/ui/termos';
 import { cor, esp } from '@/ui/tema';
 
 const SENHA_MINIMA = 8;
@@ -25,6 +26,7 @@ export default function CriarConta() {
   const [codigo, setCodigo] = useState('');
   const [nome, setNome] = useState('');
   const [senha, setSenha] = useState('');
+  const [aceitou, setAceitou] = useState(false);
   const [erros, setErros] = useState<Record<string, string | null>>({});
   const [erro, setErro] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -54,6 +56,7 @@ export default function CriarConta() {
       codigo: /^\d{6}$/.test(codigo) ? null : 'Digite os 6 números do código.',
       nome: nome.trim().length >= 2 ? null : 'Digite o seu nome (como quer ser chamado na comunidade).',
       senha: senha.length >= SENHA_MINIMA ? null : `A senha precisa de pelo menos ${SENHA_MINIMA} caracteres.`,
+      termos: aceitou ? null : FALTA_MARCAR_PARA_CRIAR,
     };
     setErros(novos);
     if (Object.values(novos).some(Boolean)) return;
@@ -156,7 +159,7 @@ export default function CriarConta() {
           setErros((e) => ({ ...e, nome: null }));
         }}
         erro={erros.nome}
-        ajuda="Como os outros líderes vão ver você na comunidade."
+        ajuda="Aparece na comunidade e no ranking. No ranking, dá para mostrar só as iniciais."
         autoCapitalize="words"
         autoComplete="name"
         textContentType="name"
@@ -184,24 +187,23 @@ export default function CriarConta() {
         onSubmitEditing={() => void criar()}
         maxLength={128}
       />
+      <View style={{ gap: esp.xs }}>
+        <CaixaDosTermos
+          marcada={aceitou}
+          aoMudar={(marcada) => {
+            setAceitou(marcada);
+            setErros((e) => ({ ...e, termos: null }));
+          }}
+          erro={erros.termos}
+        />
+        <AvisoDaPrivacidade />
+      </View>
       {erro ? (
         <Texto style={{ color: cor.erro }} accessibilityRole="alert">
           {erro}
         </Texto>
       ) : null}
       <Botao rotulo="Criar a conta" tipo="destaque" cheio carregando={enviando} aoTocar={() => void criar()} />
-      <Texto variante="legenda" style={{ textAlign: 'center' }}>
-        Ao criar a conta, você aceita a{' '}
-        <Texto
-          variante="legenda"
-          style={{ color: cor.texto, textDecorationLine: 'underline' }}
-          accessibilityRole="link"
-          onPress={() => void WebBrowser.openBrowserAsync(`${SITE}/privacidade`)}
-        >
-          política de privacidade
-        </Texto>
-        .
-      </Texto>
     </TelaDeFormulario>
   );
 }

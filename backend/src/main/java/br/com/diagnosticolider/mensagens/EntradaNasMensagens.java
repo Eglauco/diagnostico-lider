@@ -8,6 +8,7 @@ import org.springframework.stereotype.Component;
 
 import br.com.diagnosticolider.comunidade.LideresDaComunidade;
 import br.com.diagnosticolider.portal.PortalService;
+import br.com.diagnosticolider.portal.TermosDeUso;
 
 /** Quem usa as Mensagens: os líderes e os mentores. A equipe do painel não entra (e nunca lê uma conversa). */
 @Component
@@ -59,6 +60,18 @@ class EntradaNasMensagens {
 		}
 		LideresDaComunidade.Eu eu = lideres.entrar(pessoa);
 		return new Contexto(eu, conversas.ajuste(eu.contaId()), geral, agora());
+	}
+
+	/**
+	 * Para o que a outra pessoa vai ver (escrever, reagir, aceitar a conversa, combinar): só quem já aceitou os Termos de uso. Ler,
+	 * apagar, recusar, denunciar e bloquear não dependem deles.
+	 */
+	Contexto paraConversar(PortalService.Pessoa pessoa) {
+		Contexto c = entrar(pessoa);
+		if (pessoa.aceitarTermos()) {
+			throw ErrosDasMensagens.proibido(TermosDeUso.FALTA_ACEITAR);
+		}
+		return c;
 	}
 
 	/** Agora, na precisão do banco (micros). */

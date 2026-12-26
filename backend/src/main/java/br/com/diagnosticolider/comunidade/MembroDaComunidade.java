@@ -83,12 +83,12 @@ class MembroDaComunidade {
 		this.atualizadoEm = agora;
 	}
 
-	/** A busca com o nome de hoje, na comunidade de todos. Verdadeiro: mudou. */
-	boolean acompanhar(String buscaDeHoje, Instant agora) {
-		if (Objects.equals(comunidade, RegrasDaComunidade.ABERTA) && Objects.equals(busca, buscaDeHoje)) {
+	/** A busca com o nome de hoje, na comunidade em que a pessoa está. Verdadeiro: mudou. */
+	boolean acompanhar(String chave, String buscaDeHoje, Instant agora) {
+		if (Objects.equals(comunidade, chave) && Objects.equals(busca, buscaDeHoje)) {
 			return false;
 		}
-		comunidade = RegrasDaComunidade.ABERTA;
+		comunidade = chave;
 		busca = buscaDeHoje;
 		atualizadoEm = agora;
 		return true;

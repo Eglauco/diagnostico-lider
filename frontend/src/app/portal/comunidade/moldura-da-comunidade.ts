@@ -1,6 +1,7 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { AvisoDeDemonstracao } from '../conta/demonstracao';
 import { Icone } from '../icone';
 import { CabecaDaComunidade } from './cabeca-da-comunidade';
 import { ComunidadeDoPortal } from './comunidade-do-portal';
@@ -29,7 +30,7 @@ import { TrilhoDaComunidade } from './trilho-da-comunidade';
  */
 @Component({
   selector: 'app-moldura-da-comunidade',
-  imports: [RouterLink, Icone, CabecaDaComunidade, TrilhoDaComunidade],
+  imports: [RouterLink, Icone, AvisoDeDemonstracao, CabecaDaComunidade, TrilhoDaComunidade],
   styleUrls: ['../jornada/jornada-base.css'],
   host: { '[class.lado-antes]': 'ladoAntes()', '[class.sem-trilho]': 'centralizada()' },
   template: `
@@ -60,6 +61,7 @@ import { TrilhoDaComunidade } from './trilho-da-comunidade';
       </section>
     } @else {
       <p class="sr-only" role="status">{{ estado.anuncio() }}</p>
+      <app-aviso-de-demonstracao class="topo-da-pagina" />
       @if (cabeca()) {
         <app-cabeca-da-comunidade [compacta]="compacta()" [buscaNoCampo]="buscaNoCampo()" />
       }

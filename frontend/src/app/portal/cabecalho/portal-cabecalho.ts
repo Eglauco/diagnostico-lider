@@ -21,6 +21,7 @@ import { MANTER_ROLAGEM } from '../../compartilhado/rolagem';
 import { AvisosDoPortal } from '../avisos/avisos-do-portal';
 import { PainelDeAvisos } from '../avisos/painel-de-avisos';
 import { ContaPortal } from '../conta/conta-portal';
+import { EtiquetaDeDemonstracao } from '../conta/demonstracao';
 import { Icone } from '../icone';
 import { MensagensDoPortal } from '../mensagens/mensagens-do-portal';
 import { MentorDoPortal } from '../mentor/mentor-do-portal';
@@ -66,7 +67,7 @@ type Menu = 'navegar' | 'avisos' | 'perfil';
  */
 @Component({
   selector: 'app-portal-cabecalho',
-  imports: [MarcaDaLideranca, RouterLink, RouterLinkActive, Icone, PainelDeAvisos],
+  imports: [EtiquetaDeDemonstracao, MarcaDaLideranca, RouterLink, RouterLinkActive, Icone, PainelDeAvisos],
   templateUrl: './portal-cabecalho.html',
   styleUrl: './portal-cabecalho.css',
   host: {

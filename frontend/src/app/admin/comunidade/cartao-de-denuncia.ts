@@ -14,6 +14,7 @@ import { numero, quando } from '../../compartilhado/formatos';
 import { falhaDe } from '../../portal/comunidade/falhas-da-comunidade';
 import { motivoDe } from '../../portal/comunidade/motivos-da-denuncia';
 import { Icone } from '../../portal/icone';
+import { SeloTeste } from '../selos';
 import {
   DecisaoDaDenuncia,
   DenunciaNoPainel,
@@ -23,12 +24,15 @@ import {
   porQuantoTempo,
   PrazoDaPausa,
 } from './dados-do-painel-da-comunidade';
+import { JanelaDeSuspender } from './janela-de-suspender';
 import { MensagensDenunciadas } from './mensagens-denunciadas';
 import { PainelDaComunidade } from './painel-da-comunidade';
 import { RelogioDoPrazo } from './relogio-do-prazo';
 
 /** Até onde vai a nota da decisão (a mesma conta do servidor). */
 const LIMITE_DA_NOTA = 500;
+/** Igual a EXPLICACAO_DA_DECISAO de RegrasDaComunidade, no servidor. */
+const LIMITE_DA_EXPLICACAO = 300;
 
 /**
  * Uma denúncia: o prazo, o motivo que quem denunciou escolheu, o estado (escondido na hora ou visível até a decisão), a
@@ -38,12 +42,21 @@ const LIMITE_DA_NOTA = 500;
  *
  * Nas mensagens entre líderes, o texto fica fechado (cada abertura é registrada) e remover quer dizer pausar: a equipe
  * escolhe por quanto tempo a pessoa fica sem trocar mensagens.
+ *
+ * A denúncia trata do que foi publicado. Suspender a conta de quem publicou é outra decisão: fica separada, no pé do cartão.
  */
 @Component({
   selector: 'app-cartao-de-denuncia',
-  imports: [Icone, MensagensDenunciadas, RelogioDoPrazo],
+  imports: [Icone, JanelaDeSuspender, MensagensDenunciadas, RelogioDoPrazo, SeloTeste],
   styleUrls: ['../conteudos/conteudos.css', './comunidade.css', './denuncias.css'],
   host: { class: 'block' },
+  styles: `
+    .da-conta {
+      margin-top: 12px;
+      padding-top: 6px;
+      border-top: 1px solid var(--color-linha);
+    }
+  `,
   template: `
     @let d = denuncia();
     <article class="caixa" [attr.aria-labelledby]="'denuncia-' + d.id">
@@ -80,7 +93,14 @@ const LIMITE_DA_NOTA = 500;
       <h3 [id]="'denuncia-' + d.id" class="motivo">{{ nomeDoMotivo() }}</h3>
 
       <p class="detalhes mt-2.5">
-        @if (aberta() && !feita()) {
+        @if (d.teste) {
+          <app-selo-teste />
+        }
+        @if (suspensa()) {
+          <span class="estado focavel" data-tom="oculto" tabindex="-1" [id]="'suspensa-' + d.id">
+            <app-icone nome="bloquear" [tamanho]="15" /> Conta suspensa
+          </span>
+        } @else if (aberta() && !feita()) {
           <span class="estado" [attr.data-tom]="d.ocultoNaHora ? 'oculto' : 'visivel'">
             <app-icone
               [nome]="dasMensagens() ? 'conversa' : d.ocultoNaHora ? 'olho-fechado' : 'olho'"
@@ -125,6 +145,13 @@ const LIMITE_DA_NOTA = 500;
         </div>
       }
 
+      @if (!aberta() && d.explicacao) {
+        <p class="nota">
+          <app-icone nome="conversa" [tamanho]="15" /> Explicamos
+          {{ removidaNaTela() || restaurada() ? 'a ' + primeiroNome() : 'a quem denunciou' }}:
+          {{ d.explicacao }}
+        </p>
+      }
       @if (!aberta() && d.notaDaDecisao) {
         <p class="nota">
           <app-icone nome="lapis" [tamanho]="15" /> Nota da decisão: {{ d.notaDaDecisao }}
@@ -154,7 +181,9 @@ const LIMITE_DA_NOTA = 500;
             <p [id]="'pergunta-' + d.id" class="text-[16.5px] leading-snug font-bold">
               {{ nomeDaAcao(acao) }}?
             </p>
-            <p class="mt-1.5 text-[15px] leading-snug">{{ consequencia(acao) }}</p>
+            <p class="mt-1.5 text-[15px] leading-snug">
+              {{ consequencia(acao) }} Quem denunciou recebe a decisão no sino.
+            </p>
 
             @if (acao === 'remover' && escolhePausa()) {
               <fieldset
@@ -184,6 +213,33 @@ const LIMITE_DA_NOTA = 500;
               }
             }
 
+            @if (explicaA(acao); as quem) {
+              <label class="campo-nota" [for]="'explicacao-' + d.id">
+                Explicação para {{ quem }}
+                <span class="font-normal text-abeto-2">(opcional)</span>
+              </label>
+              <textarea
+                #explica
+                [id]="'explicacao-' + d.id"
+                class="area mt-2"
+                rows="2"
+                autocapitalize="sentences"
+                [attr.maxlength]="limiteDaExplicacao"
+                [attr.aria-describedby]="'explicacao-dica-' + d.id"
+                [value]="textoDaExplicacao()"
+                (input)="textoDaExplicacao.set(explica.value)"
+              ></textarea>
+              <p [id]="'explicacao-dica-' + d.id" class="ajuda mt-1">
+                {{
+                  acao === 'remover'
+                    ? 'Vai no aviso, junto com o motivo. Não conte quem denunciou.'
+                    : 'Vai no aviso da decisão, no lugar de “não descumpre as regras”.'
+                }}
+                {{ numero(textoDaExplicacao().length) }} de {{ numero(limiteDaExplicacao) }}
+                caracteres.
+              </p>
+            }
+
             <label class="campo-nota" [for]="'nota-' + d.id">
               Nota da decisão <span class="font-normal text-abeto-2">(opcional)</span>
             </label>
@@ -198,8 +254,8 @@ const LIMITE_DA_NOTA = 500;
               (input)="textoDaNota.set(nota.value)"
             ></textarea>
             <p [id]="'nota-dica-' + d.id" class="ajuda mt-1">
-              Fica no registro desta decisão. {{ numero(textoDaNota().length) }} de
-              {{ numero(limite) }} caracteres.
+              Fica no registro desta decisão, só para a equipe.
+              {{ numero(textoDaNota().length) }} de {{ numero(limite) }} caracteres.
             </p>
 
             @if (falha(); as f) {
@@ -246,6 +302,28 @@ const LIMITE_DA_NOTA = 500;
           </div>
         }
       }
+
+      @if (podeSuspender()) {
+        <p class="da-conta">
+          <button
+            type="button"
+            class="botao-texto"
+            [id]="'suspender-' + d.id"
+            (click)="suspendendo.set(true)"
+          >
+            Suspender a conta de {{ primeiroNome() }}
+          </button>
+        </p>
+      }
+      @if (suspendendo() && d.autor.codigo; as codigo) {
+        <app-janela-de-suspender
+          [codigo]="codigo"
+          [nome]="d.autor.nome"
+          [motivoInicial]="d.motivo"
+          [teste]="!!d.teste"
+          (fechou)="fechouASuspensao()"
+        />
+      }
     </article>
   `,
 })
@@ -261,16 +339,20 @@ export class CartaoDeDenuncia {
   protected readonly numero = numero;
   protected readonly quando = quando;
   protected readonly limite = LIMITE_DA_NOTA;
+  protected readonly limiteDaExplicacao = LIMITE_DA_EXPLICACAO;
 
   protected readonly pausas = PAUSAS;
 
   protected readonly confirmando = signal<DecisaoDaDenuncia | null>(null);
   protected readonly textoDaNota = signal('');
+  protected readonly textoDaExplicacao = signal('');
   /** Só nas mensagens: por quanto tempo a pessoa fica sem trocar mensagens. Nada vem escolhido. */
   protected readonly pausa = signal<PrazoDaPausa | null>(null);
   protected readonly faltaPausa = signal(false);
   protected readonly enviando = signal(false);
   protected readonly falha = signal<string | null>(null);
+  /** A janela de suspender a conta de quem publicou está aberta. */
+  protected readonly suspendendo = signal(false);
   /** A decisão registrada agora (o cartão fica com a confirmação até a lista ser lida de novo). */
   protected readonly feita = signal<DecisaoDaDenuncia | null>(null);
 
@@ -287,6 +369,20 @@ export class CartaoDeDenuncia {
   /** A conta denunciada foi excluída (só nas mensagens: as outras denúncias saem com a conta). */
   protected readonly saiu = computed(() => this.dasMensagens() && !this.denuncia().autor.codigo);
   protected readonly escolhePausa = computed(() => this.dasMensagens() && !this.saiu());
+  /** A conta de quem publicou está suspensa: por este cartão, por outro ou de antes. */
+  protected readonly suspensa = computed(() => {
+    const { codigo, suspensa } = this.denuncia().autor;
+    return !!codigo && (this.painel.suspensoes().get(codigo) ?? !!suspensa);
+  });
+
+  /** O botão de suspender: enquanto a equipe decide e depois de remover. Quem foi mantido não tem por que perder a conta. */
+  protected readonly podeSuspender = computed(
+    () =>
+      !!this.denuncia().autor.codigo &&
+      !this.suspensa() &&
+      !this.confirmando() &&
+      ((this.aberta() && !this.feita()) || this.removidaNaTela()),
+  );
 
   protected readonly decisaoNaTela = computed(() => {
     const removida = this.removidaNaTela();
@@ -354,20 +450,37 @@ export class CartaoDeDenuncia {
     return `${acao === 'remover' ? 'Remover' : 'Manter'} ${this.oQue().toLowerCase()}`;
   }
 
+  /** Quem lê a explicação no aviso: quem publicou (ao remover) ou quem denunciou (ao manter). Nulo: a conta já não existe. */
+  protected explicaA(acao: DecisaoDaDenuncia): string | null {
+    if (acao === 'manter') return 'quem denunciou';
+    return this.saiu() ? null : this.primeiroNome();
+  }
+
   protected consequencia(acao: DecisaoDaDenuncia): string {
     const d = this.denuncia();
-    const onde = naComunidade(d.comunidade);
+    // A pergunta de uma aula não está no mural: o servidor diz em qual aula ela fica.
+    const onde = d.tipo === 'pergunta' ? d.onde : naComunidade(d.comunidade);
+    const nome = this.primeiroNome();
+    if (this.suspensa()) {
+      if (this.dasMensagens()) {
+        return acao === 'manter'
+          ? `As mensagens ficam como estão. ${nome} só volta a conversar se a suspensão da conta for desfeita.`
+          : 'As mensagens denunciadas somem para os dois lados. A pausa vale mesmo que a suspensão da conta seja desfeita.';
+      }
+      return acao === 'manter'
+        ? `${this.oQue()} só volta a aparecer se a suspensão da conta for desfeita.`
+        : `${this.oQue()} não volta a aparecer, mesmo que a suspensão da conta seja desfeita.`;
+    }
     if (this.dasMensagens()) {
-      const nome = this.primeiroNome();
       if (acao === 'manter') {
         return d.ocultoNaHora && !this.saiu()
           ? `${nome} volta a poder começar conversas novas. As mensagens ficam como estão.`
-          : 'As mensagens ficam como estão, e ninguém recebe aviso.';
+          : `As mensagens ficam como estão${this.saiu() ? '' : `, e ${nome} não fica sabendo da denúncia`}.`;
       }
       if (this.saiu()) {
         return 'As mensagens denunciadas somem também para quem as recebeu. A conta já foi excluída, então não há o que pausar.';
       }
-      return `As mensagens denunciadas somem para os dois lados. ${nome} continua lendo as conversas, mas não escreve para ninguém até a pausa acabar. Recebe um aviso no sino, com o motivo, e pode contestar em até 24 horas.`;
+      return `As mensagens denunciadas somem para os dois lados. ${nome} continua lendo as conversas, mas não escreve para ninguém até a pausa acabar. Recebe um aviso no sino, com o motivo, e pode contestar em até 30 dias.`;
     }
     if (acao === 'manter') {
       return d.ocultoNaHora
@@ -375,22 +488,24 @@ export class CartaoDeDenuncia {
         : `${this.oQue()} continua ${onde}, como está.`;
     }
     if (d.tipo === 'perfil') {
-      return `O perfil de ${this.primeiroNome()} some da busca e da comunidade (as conversas dele continuam). ${this.primeiroNome()} recebe um aviso no sino, com o motivo, e pode contestar em até 24 horas.`;
+      return `O perfil de ${nome} some da busca e da comunidade (as conversas dele continuam). ${nome} recebe um aviso no sino, com o motivo, e pode contestar em até 30 dias.`;
     }
-    return `${this.oQue()} some para todos ${onde}. ${this.primeiroNome()} recebe um aviso no sino, com o motivo, e pode contestar em até 24 horas.`;
+    return `${this.oQue()} some para todos ${onde}. ${nome} recebe um aviso no sino, com o motivo, e pode contestar em até 30 dias.`;
   }
 
   protected resumoDaDecisao(decisao: DecisaoDaDenuncia): string {
+    // Quem está com a conta suspensa não entra para ler o aviso.
+    const aviso = this.suspensa() ? '' : ` O aviso foi para ${this.primeiroNome()}.`;
     if (this.dasMensagens()) {
       if (decisao === 'manter') return 'As mensagens ficaram como estavam.';
       return this.saiu()
         ? 'Mensagens removidas.'
-        : `Mensagens pausadas ${porQuantoTempo(this.pausa())}. O aviso foi para ${this.primeiroNome()}.`;
+        : `Mensagens pausadas ${porQuantoTempo(this.pausa())}.${aviso}`;
     }
     if (decisao === 'manter') {
       return `${this.g('Mantido', 'Mantida')}.`;
     }
-    return `${this.g('Removido', 'Removida')}. O aviso foi para ${this.primeiroNome()}.`;
+    return `${this.g('Removido', 'Removida')}.${aviso}`;
   }
 
   protected escolherPausa(p: PrazoDaPausa): void {
@@ -399,6 +514,8 @@ export class CartaoDeDenuncia {
   }
 
   protected pedir(acao: DecisaoDaDenuncia): void {
+    // Ela é escrita para uma pessoa: trocar de decisão troca de leitor.
+    this.textoDaExplicacao.set('');
     this.falha.set(null);
     this.faltaPausa.set(false);
     this.confirmando.set(acao);
@@ -424,7 +541,8 @@ export class CartaoDeDenuncia {
     try {
       // Sem conta para pausar, o servidor ainda pede um prazo: vale o menor.
       const pausa = this.dasMensagens() && acao === 'remover' ? (this.pausa() ?? '7') : null;
-      await this.painel.decidir(this.denuncia().id, acao, this.textoDaNota(), pausa);
+      const explicacao = this.explicaA(acao) ? this.textoDaExplicacao() : '';
+      await this.painel.decidir(this.denuncia().id, acao, this.textoDaNota(), pausa, explicacao);
       this.feita.set(acao);
       this.confirmando.set(null);
       this.decidiu.emit(acao);
@@ -436,6 +554,12 @@ export class CartaoDeDenuncia {
     } finally {
       this.enviando.set(false);
     }
+  }
+
+  /** Suspendeu: o botão que abriu a janela sumiu, e o foco vai para o aviso. Desistiu: volta para o botão. */
+  protected fechouASuspensao(): void {
+    this.suspendendo.set(false);
+    this.focar(`${this.suspensa() ? 'suspensa' : 'suspender'}-${this.denuncia().id}`);
   }
 
   private focar(id: string): void {

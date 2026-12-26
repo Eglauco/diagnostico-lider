@@ -16,6 +16,7 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { fonteDaImagem } from '@/dominio/imagens';
 import type { Fala } from '@/dominio/suporte';
 import { BotaoDeIcone } from '@/ui/base';
+import { POSICOES } from '@/ui/folha';
 
 const MAIOR = 6;
 /** O toque duplo aproxima pelo menos até aqui: o texto de um print fica legível. */
@@ -48,7 +49,7 @@ export function ImagemGrande({ imagem, aoFechar }: { imagem: ImagemDaFala | null
       animationType="fade"
       statusBarTranslucent
       navigationBarTranslucent
-      supportedOrientations={['portrait', 'landscape']}
+      supportedOrientations={POSICOES}
       onRequestClose={aoFechar}
     >
       <GestureHandlerRootView style={{ flex: 1 }}>

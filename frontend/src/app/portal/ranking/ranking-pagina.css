@@ -27,6 +27,9 @@
 .cabeca {
   padding: 0 var(--pl-margem) 24px;
 }
+.demonstracao {
+  padding: 0 var(--pl-margem);
+}
 .cabeca h1 {
   margin: 4px 0 0;
   font-size: clamp(30px, 3vw, 42px);

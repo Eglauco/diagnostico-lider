@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import br.com.diagnosticolider.compartilhado.Datas;
+import br.com.diagnosticolider.compartilhado.LinksDeApostas;
 import br.com.diagnosticolider.compartilhado.PalavrasOfensivas;
 import br.com.diagnosticolider.comunidade.ComunidadeDtos.Bloqueado;
 import br.com.diagnosticolider.comunidade.ComunidadeDtos.Cargo;
@@ -107,6 +108,12 @@ class PerfisDaComunidade {
 		if (PalavrasOfensivas.pesada(sobre)) {
 			throw ErrosDaComunidade.invalido(ErrosDaComunidade.SEM_OFENSA, "sobre");
 		}
+		if (LinksDeApostas.tem(linha)) {
+			throw ErrosDaComunidade.invalido(ErrosDaComunidade.SEM_APOSTAS, "linha");
+		}
+		if (LinksDeApostas.tem(sobre)) {
+			throw ErrosDaComunidade.invalido(ErrosDaComunidade.SEM_APOSTAS, "sobre");
+		}
 		List<String> temas = temas(pedido.temas());
 		if (temas.stream().anyMatch(PalavrasOfensivas::pesada)) {
 			throw ErrosDaComunidade.invalido(ErrosDaComunidade.SEM_OFENSA, "temas");
@@ -189,11 +196,12 @@ class PerfisDaComunidade {
 	/**
 	 * Bloqueia (ou desbloqueia) um líder pelo código do perfil (Apple 1.2 e Google pedem): nenhum dos dois vê mais as
 	 * conversas, as respostas e o perfil do outro, e os avisos de um não chegam ao outro. O bloqueado não é avisado.
-	 * Desbloquear desfaz só o bloqueio de quem pede. Devolve a lista de quem você bloqueou.
+	 * Desbloquear desfaz só o bloqueio de quem pede. Vale até para quem não aceitou as regras, e a equipe fica sabendo que alguém bloqueou a
+	 * pessoa ({@link ConsultasDaModeracao#bloqueadas}). Devolve a lista de quem você bloqueou.
 	 */
 	@Transactional
 	public List<Bloqueado> bloquear(PortalService.Pessoa pessoa, String codigo, boolean bloqueado) {
-		Contexto c = entrada.paraEscrever(pessoa);
+		Contexto c = entrada.paraDenunciar(pessoa);
 		MembroDaComunidade alvo = membros.findByCodigo(codigo == null ? "" : codigo.strip())
 			.filter(m -> m.getComunidade().equals(c.comunidade()))
 			.orElseThrow(() -> ErrosDaComunidade.naoEncontrado(ErrosDaComunidade.LIDER_NAO_ENCONTRADO));
@@ -259,7 +267,7 @@ class PerfisDaComunidade {
 		Comunidade comunidade = new Comunidade(c.comunidade(), RegrasDaComunidade.TITULO, RegrasDaComunidade.QUEM_LE,
 				RegrasDaComunidade.contagem(consultas.lideres(c.comunidade())),
 				RegrasDaComunidade.contagem(consultas.ativos(c.comunidade(), entrada.agora().minus(RegrasDaComunidade.JANELA_DOS_ATIVOS))),
-				RegrasDaComunidade.REGRAS);
+				RegrasDaComunidade.REGRAS, RegrasDaComunidade.PROIBIDO, RegrasDaComunidade.CONSEQUENCIAS);
 		if (c.equipe()) {
 			return new Inicio(comunidade, null, true, true, List.of(), List.of(), List.of(), null, null);
 		}

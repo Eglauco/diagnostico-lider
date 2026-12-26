@@ -85,7 +85,7 @@ function Item({ item: it, loja: l }: { item: ItemDaLoja; loja: Loja }) {
   const eMeta = l.meta === it.id;
   const avisando = l.avisos.includes(it.id);
   const podePedir = !bloqueio && alcanca && l.trocas.ligadas;
-  const podeAvisar = bloqueio?.situacao === 'esgotado' || bloqueio?.situacao === 'em-breve';
+  const podeAvisar = bloqueio?.situacao === 'esgotado';
   const perto = escada(l.itens)
     .filter((i) => i.id !== it.id)
     .sort((a, b) => Math.abs(a.preco - l.saldo) - Math.abs(b.preco - l.saldo))
@@ -195,15 +195,9 @@ function Item({ item: it, loja: l }: { item: ItemDaLoja; loja: Loja }) {
                     cheio
                   />
                 ) : null}
-                {podeAvisar && bloqueio ? (
+                {podeAvisar ? (
                   <Botao
-                    rotulo={
-                      avisando
-                        ? 'Vamos avisar você'
-                        : bloqueio.situacao === 'esgotado'
-                          ? 'Avise-me quando voltar'
-                          : 'Avise-me quando abrir'
-                    }
+                    rotulo={avisando ? 'Vamos avisar você' : 'Avise-me quando voltar'}
                     icone="sino"
                     tipo={avisando ? 'fantasma' : 'secundario'}
                     carregando={salvando === 'aviso'}

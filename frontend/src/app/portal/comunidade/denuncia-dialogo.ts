@@ -14,24 +14,27 @@ import { form, FormField, maxLength } from '@angular/forms/signals';
 
 import { numero } from '../../compartilhado/formatos';
 import { Icone } from '../icone';
-import { Motivo, MotivoDaDenuncia, MOTIVOS } from './motivos-da-denuncia';
+import { AlvoDaDenuncia, Motivo, MotivoDaDenuncia, MOTIVOS } from './motivos-da-denuncia';
+import { PrecisaDeAjuda } from './precisa-de-ajuda';
 
 /** Até onde vai a nota de quem denuncia (a mesma conta do servidor). */
 const LIMITE_DA_NOTA = 500;
 
 /**
- * Denunciar um post, uma resposta ou um perfil: o motivo, uma nota se a pessoa quiser e o que acontece depois. Os motivos
- * graves (criança ou adolescente, conteúdo íntimo, violência contra a mulher e risco de vida) escondem o alvo de todos na hora; os outros, só de
- * quem denunciou, até a revisão. Abre sozinha ao entrar na tela; quem usa passa a ação (`denunciar`), que devolve nulo ou
- * o que deu errado, e a janela fica aberta com a mensagem até dar certo ou a pessoa desistir.
+ * Denunciar um post, uma resposta, a pergunta de uma aula ou um perfil: o motivo, uma nota se a pessoa quiser e o que acontece
+ * depois. Os motivos graves (criança ou adolescente, conteúdo íntimo, risco de vida, violência contra a mulher e crime) escondem o
+ * alvo de todos na hora; os outros, só de quem denunciou, até a revisão. Os telefones de ajuda ficam à vista o tempo todo, junto do
+ * botão. Abre sozinha ao entrar na tela; quem usa passa a ação (`denunciar`), que devolve nulo ou o que deu errado, e a janela fica
+ * aberta com a mensagem até dar certo ou a pessoa desistir.
  */
 @Component({
   selector: 'app-denuncia-dialogo',
-  imports: [FormField, Icone],
+  imports: [FormField, Icone, PrecisaDeAjuda],
   template: `
     <dialog
       #dialogo
       aria-labelledby="denuncia-titulo"
+      (pointerdown)="apertou = $event.target"
       (click)="fecharPeloFundo($event)"
       (close)="fechou.emit()"
     >
@@ -104,6 +107,7 @@ const LIMITE_DA_NOTA = 500;
           </p>
         }
         <div class="j-acoes">
+          <app-precisa-de-ajuda />
           <button
             type="submit"
             class="j-botao j-botao-verde"
@@ -218,7 +222,10 @@ const LIMITE_DA_NOTA = 500;
       margin-top: 2px;
       color: #ff8a8a;
     }
-    /* Sempre à vista: com tantos motivos, o botão ficaria fora da tela num notebook. */
+    /* Sempre à vista: com tantos motivos, o botão e os telefones de ajuda ficariam fora da tela num notebook. */
+    .j-acoes app-precisa-de-ajuda {
+      flex-basis: 100%;
+    }
     .j-acoes {
       position: sticky;
       bottom: 0;
@@ -240,8 +247,8 @@ const LIMITE_DA_NOTA = 500;
   `,
 })
 export class DenunciaDialogo {
-  /** O que está sendo denunciado: um post, uma resposta ou o perfil de um líder. */
-  readonly oQue = input<'post' | 'resposta' | 'perfil'>('post');
+  /** O que está sendo denunciado: um post, uma resposta, a pergunta de uma aula ou o perfil de um líder. */
+  readonly oQue = input<AlvoDaDenuncia>('post');
   /** Denuncia de fato: nulo quando deu certo, ou o que deu errado (a janela fica aberta com a mensagem). */
   readonly denunciar =
     input.required<(motivo: MotivoDaDenuncia, nota: string) => Promise<string | null>>();
@@ -255,8 +262,17 @@ export class DenunciaDialogo {
     MOTIVOS.filter((m) => !m.soPerfil || this.oQue() === 'perfil'),
   );
   protected readonly escolhido = signal<Motivo | null>(null);
-  /** "O post" ou "A resposta", no começo da frase do que acontece depois. */
-  protected readonly oAlvo = computed(() => (this.oQue() === 'resposta' ? 'A resposta' : 'O post'));
+  /** "O post", "A resposta" ou "A pergunta", no começo da frase do que acontece depois. */
+  protected readonly oAlvo = computed(() => {
+    switch (this.oQue()) {
+      case 'resposta':
+        return 'A resposta';
+      case 'pergunta':
+        return 'A pergunta';
+      default:
+        return 'O post';
+    }
+  });
 
   /** A nota (opcional) de quem denuncia; o limite vira o maxlength do campo. */
   private readonly modelo = signal({ nota: '' });
@@ -265,6 +281,7 @@ export class DenunciaDialogo {
 
   protected readonly enviando = signal(false);
   protected readonly falha = signal<string | null>(null);
+  protected apertou: EventTarget | null = null;
 
   private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogo');
   private readonly foco = inject(DOCUMENT).activeElement;
@@ -301,7 +318,12 @@ export class DenunciaDialogo {
     if (this.origem?.isConnected) this.origem.focus();
   }
 
+  /**
+   * Só o clique que começa e termina fora fecha: ao tocar na nota, o teclado do celular muda a janela de lugar, e o fim do mesmo
+   * toque cairia no fundo.
+   */
   protected fecharPeloFundo(evento: MouseEvent): void {
-    if (evento.target === this.dialogo().nativeElement && !this.enviando()) this.fechar();
+    const dialogo = this.dialogo().nativeElement;
+    if (evento.target === dialogo && this.apertou === dialogo && !this.enviando()) this.fechar();
   }
 }

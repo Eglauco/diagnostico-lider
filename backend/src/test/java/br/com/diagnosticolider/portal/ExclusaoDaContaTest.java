@@ -60,6 +60,8 @@ class ExclusaoDaContaTest {
 
 	private final Runnable depois = mock(Runnable.class);
 
+	private final AcessosDosRevisores revisores = mock(AcessosDosRevisores.class);
+
 	private PortalService portal;
 
 	private ExclusaoDaConta exclusao;
@@ -72,8 +74,8 @@ class ExclusaoDaContaTest {
 		PasswordEncoder senhas = mock(PasswordEncoder.class);
 		DiagnosticoRepository diagnosticos = mock(DiagnosticoRepository.class);
 		portal = new PortalService(contas, codigos, mock(AcessoPortalRepository.class), mock(EstadoPortalRepository.class),
-				diagnosticos, usuarios, new ProtecaoPortal(relogio), new ProtecaoLogin(relogio), mock(MentoresDoPortal.class), senhas, correio, templates,
-				relogio, new AppProperties("https://exemplo.com", null, null, null, null));
+				diagnosticos, usuarios, new ProtecaoPortal(relogio), new ProtecaoLogin(relogio), mock(MentoresDoPortal.class),
+				revisores, mock(AceitesDosTermos.class), senhas, correio, templates, relogio, new AppProperties("https://exemplo.com", null, null, null, null));
 		exclusao = new ExclusaoDaConta(portal, perfil, List.of(acerto), correio, templates);
 		when(acerto.preparar(42L)).thenReturn(depois);
 	}
@@ -140,6 +142,69 @@ class ExclusaoDaContaTest {
 		verify(contas, never()).delete(any());
 		verify(acerto, never()).preparar(anyLong());
 		verify(correio, never()).enviar(any(), any());
+	}
+
+	// ------------------------------------------------------------------ as contas dos revisores das lojas (V64)
+
+	private ContaPortal dosRevisores() {
+		ContaPortal conta = new ContaPortal(EMAIL, "Alex Moreira", "{bcrypt}x", Instant.parse("2026-12-20T12:00:00Z"));
+		ReflectionTestUtils.setField(conta, "id", 42L);
+		ReflectionTestUtils.setField(conta, "teste", true);
+		when(revisores.doEmail(EMAIL)).thenReturn(Optional.of(new AcessosDosRevisores.Acesso(EMAIL, "482913")));
+		when(contas.existsByEmail(EMAIL)).thenReturn(true);
+		when(contas.findByEmail(EMAIL)).thenReturn(Optional.of(conta));
+		return conta;
+	}
+
+	/** O endereço dela não recebe: o pedido responde como sempre, e o código é o combinado com os revisores. */
+	@Test
+	void paraOsRevisoresNenhumCodigoSaiPorEmail() {
+		dosRevisores();
+
+		portal.pedirCodigo(EMAIL, FinalidadeCodigo.EXCLUSAO, "10.0.0.1", true);
+		portal.pedirCodigo(EMAIL, FinalidadeCodigo.SENHA, "10.0.0.1", true);
+
+		verify(codigos, never()).save(any());
+		verify(correio, never()).enviar(any(), any());
+	}
+
+	/** A exclusão deles é de verdade, pelo mesmo caminho de qualquer líder: só o código é o combinado. Minutos depois a conta volta. */
+	@Test
+	void osRevisoresExcluemDeVerdadeComOCodigoCombinado() {
+		ContaPortal conta = dosRevisores();
+
+		exclusao.excluir(EMAIL, "482 913", "10.0.0.1", true);
+
+		var ordem = inOrder(contas, acerto, depois, revisores);
+		ordem.verify(contas).travarParaExcluir(42L);
+		ordem.verify(acerto).preparar(42L);
+		ordem.verify(contas).delete(conta);
+		ordem.verify(contas).flush();
+		ordem.verify(depois).run();
+		ordem.verify(revisores).excluiu(EMAIL, relogio.instant());
+		verify(perfil).apagarFoto(42L, null);
+	}
+
+	@Test
+	void comOCodigoErradoAContaDosRevisoresFica() {
+		dosRevisores();
+
+		assertThatThrownBy(() -> exclusao.excluir(EMAIL, "111111", "10.0.0.1", true)).isInstanceOf(RegraNegocioException.class)
+			.hasMessageContaining("Código incorreto");
+		verify(contas, never()).delete(any());
+		verify(revisores, never()).excluiu(anyString(), any());
+	}
+
+	/** Uma conta comum, mesmo de teste, continua com o código do e-mail: o combinado é só o das contas dos revisores. */
+	@Test
+	void oCodigoCombinadoNaoValeParaMaisNinguem() {
+		codigoValido();
+		ContaPortal conta = new ContaPortal(EMAIL, "Carla Dias", "{bcrypt}x", relogio.instant());
+		ReflectionTestUtils.setField(conta, "teste", true);
+		when(contas.findByEmail(EMAIL)).thenReturn(Optional.of(conta));
+
+		assertThatThrownBy(() -> exclusao.excluir(EMAIL, "482913", "10.0.0.1", true)).isInstanceOf(RegraNegocioException.class)
+			.hasMessageContaining("Código incorreto");
 	}
 
 	@Test

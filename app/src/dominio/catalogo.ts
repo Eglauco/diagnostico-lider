@@ -1,7 +1,8 @@
 /**
  * O catálogo, como o site: os tipos no formato de /api/portal/catalogo e as contas sobre a lista de títulos (Top 10,
  * semelhantes, busca, duração). CÓPIA de frontend/src/app/portal/catalogo.ts: mude os dois juntos, para o app e o
- * site mostrarem o mesmo (a mesma busca, o mesmo Top 10, a mesma duração).
+ * site mostrarem o mesmo (a mesma busca, o mesmo Top 10, a mesma duração). A diferença: o app não mostra os conteúdos
+ * "em breve" (saem na leitura do catálogo, em api/consultas.ts), e a duração nunca diz isso.
  */
 
 /** As faixas do diagnóstico, as mesmas da curva da carreira. */
@@ -327,11 +328,11 @@ export function formatarMinutos(minutos: number): string {
   return horas ? `${horas}h ${resto}min` : `${resto}min`;
 }
 
-/** "3 módulos", "6 aulas" ou, no conteúdo de um vídeo só, "52min": como aparece na capa e nos detalhes. */
+/** "3 módulos", "6 aulas" ou, no conteúdo de um vídeo só, "52min" (vazia sem a duração dele): como aparece nos detalhes. */
 export function duracao(t: Titulo): string {
   if (umVideoSo(t)) {
     const minutos = minutosTotais(t);
-    return minutos ? formatarMinutos(minutos) : 'Em breve';
+    return minutos ? formatarMinutos(minutos) : '';
   }
   const modulosDoTitulo = t.modulos?.length ?? 0;
   return modulosDoTitulo > 1 ? `${modulosDoTitulo} módulos` : `${aulasDe(t).length} aulas`;

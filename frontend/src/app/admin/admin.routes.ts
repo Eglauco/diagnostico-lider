@@ -167,6 +167,12 @@ export const ROTAS_ADMIN: Routes = [
         title: 'Usuários · Administrador',
         loadComponent: () => import('./acesso/admin-usuarios').then((m) => m.AdminUsuarios),
       },
+      {
+        // As contas com que a Apple e o Google entram no app para conferir cada versão (/api/admin/revisores).
+        path: 'usuarios/revisores',
+        title: 'Contas dos revisores das lojas · Administrador',
+        loadComponent: () => import('./acesso/contas-dos-revisores').then((m) => m.PaginaDosRevisores),
+      },
     ],
   },
 ];

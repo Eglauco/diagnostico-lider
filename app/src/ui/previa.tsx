@@ -30,8 +30,8 @@ export function Previa({
 }: {
   titulo: Titulo;
   largura: number;
-  /** Assistir ao conteúdo (nulo nos que ainda vão estrear). */
-  aoAssistir: (() => void) | null;
+  /** Assistir ao conteúdo. */
+  aoAssistir: () => void;
   rotuloDoPlay: string;
 }) {
   // Abrir o player ou outra página para o vídeo.
@@ -105,15 +105,13 @@ export function Previa({
           ) : null}
         </Animated.View>
       )}
-      {aoAssistir ? (
-        <Toque accessibilityRole="button" accessibilityLabel={rotuloDoPlay} onPress={aoAssistir} style={estilos.centro}>
-          {passando ? null : (
-            <View style={estilos.play}>
-              <Icone nome="play" tamanho={28} cheio />
-            </View>
-          )}
-        </Toque>
-      ) : null}
+      <Toque accessibilityRole="button" accessibilityLabel={rotuloDoPlay} onPress={aoAssistir} style={estilos.centro}>
+        {passando ? null : (
+          <View style={estilos.play}>
+            <Icone nome="play" tamanho={28} cheio />
+          </View>
+        )}
+      </Toque>
       {passando ? (
         <>
           <BotaoDeIcone

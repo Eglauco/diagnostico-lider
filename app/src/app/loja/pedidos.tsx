@@ -7,7 +7,16 @@ import { api } from '@/api/cliente';
 import { useExtrato, useLoja, usePedidos } from '@/api/consultas';
 import type { Loja, MovimentoDosCreditos, PedidoDaLoja, PedidoFeito } from '@/api/tipos';
 import { numero } from '@/dominio/formatos';
-import { creditos, dataDaEtapa, diaCurto, diaEMes, iconeDoItem, pedidoAberto, situacaoDoPedido } from '@/dominio/loja';
+import {
+  creditos,
+  dataDaEtapa,
+  diaCurto,
+  diaEMes,
+  iconeDoItem,
+  pedidoAberto,
+  situacaoDoPedido,
+  VALIDADE_CURTA,
+} from '@/dominio/loja';
 import { Botao, Chip, Falha, Texto, tocar, Vazio } from '@/ui/base';
 import { Cabecalho } from '@/ui/cabecalho';
 import { Dialogo } from '@/ui/dialogo';
@@ -365,7 +374,7 @@ function Extrato() {
       }
     >
       <Texto>
-        Tudo o que entrou e saiu dos seus créditos. Cada 10 pontos do ranking viram 1 crédito, e eles não vencem.
+        Tudo o que entrou e saiu dos seus créditos. Cada 10 pontos do ranking viram 1 crédito. {VALIDADE_CURTA}
       </Texto>
       <View style={estilos.numeros}>
         <Numero rotulo="Disponível para usar" valor={numero(extrato.data.saldo)} destaque />

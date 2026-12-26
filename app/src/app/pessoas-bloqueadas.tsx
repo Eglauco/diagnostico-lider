@@ -42,8 +42,8 @@ export default function PessoasBloqueadas() {
       ) : (
         <ScrollView contentContainerStyle={[estilos.conteudo, coluna, { paddingBottom: fim }]}>
           <Texto>
-            Vocês não se falam e não veem as conversas, as respostas e o perfil um do outro. Ao desbloquear, tudo volta
-            a aparecer, e ninguém é avisado.
+            Vocês não se falam e não veem as conversas, as respostas e o perfil um do outro. A equipe da comunidade fica
+            sabendo do bloqueio; a pessoa, não. Ao desbloquear, tudo volta a aparecer, e ninguém é avisado.
           </Texto>
           <View style={estilos.lista}>
             {lista.data.map((b) => (

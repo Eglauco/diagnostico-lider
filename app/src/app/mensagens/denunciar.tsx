@@ -5,7 +5,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { buscarMudancas, denunciarMensagens, puxarAntigas, useConversa } from '@/api/mensagens';
 import { falhaDe } from '@/api/perguntas';
-import { MOTIVOS, primeiroNomeDe, type Motivo } from '@/dominio/comunidade';
+import { MOTIVOS, prazoDaRevisao, primeiroNomeDe, type Motivo } from '@/dominio/comunidade';
 import {
   coberta,
   diaDaConversa,
@@ -23,6 +23,7 @@ import { useAgora } from '@/ui/mensagens/agora';
 import { AreaDeTexto, Formulario, Pergunta } from '@/ui/mensagens/formulario';
 import { voltarParaAsMensagens } from '@/ui/mensagens/na-frente';
 import { tom } from '@/ui/mensagens/tons';
+import { PrecisaDeAjuda } from '@/ui/precisa-de-ajuda';
 import { cor, esp, fonte, raio } from '@/ui/tema';
 import { useVoltarDoAndroid } from '@/ui/voltar-do-android';
 
@@ -128,9 +129,9 @@ function Denunciar({ conversa: c, comecaEm }: { conversa: Conversa; comecaEm: nu
       <Formulario naPilha aoFechar={fechar} botao={{ rotulo: 'Fechar', tipo: 'primario', aoTocar: fechar }}>
         <View style={estilos.enviada}>
           <Icone nome="feito" tamanho={52} cor={cor.destaque} cheio />
-          <Pergunta>Recebemos sua denúncia.</Pergunta>
+          <Pergunta>Recebemos a sua denúncia.</Pergunta>
           <Text style={estilos.explica}>
-            Avisamos você aqui quando ela for analisada.
+            O resultado chega no sino. A equipe revê {motivo ? prazoDaRevisao(motivo.id) : ''}.
             {!semConta && (bloquear || c.bloqueada) ? ` ${primeiro} não fala mais com você.` : ''}
           </Text>
           {motivo?.ajuda ? <Text style={[estilos.explica, estilos.ajuda]}>{motivo.ajuda}</Text> : null}
@@ -146,6 +147,7 @@ function Denunciar({ conversa: c, comecaEm }: { conversa: Conversa; comecaEm: nu
         naPilha
         seta
         aoFechar={fechar}
+        acimaDoBotao={<PrecisaDeAjuda />}
         botao={{ rotulo: 'Enviar a denúncia', tipo: 'primario', carregando: enviando, aoTocar: () => void enviar() }}
         erro={erro}
       >
@@ -173,9 +175,7 @@ function Denunciar({ conversa: c, comecaEm }: { conversa: Conversa; comecaEm: nu
                 {/* Logo abaixo do que foi escolhido: no fim da lista, um telefone de ajuda ficaria fora da tela. */}
                 {escolhido ? (
                   <View style={estilos.prazo} accessibilityLiveRegion="polite">
-                    <Text style={estilos.textoDoPrazo}>
-                      Alguém da plataforma revê {m.grave ? 'em poucas horas' : 'em até 24 horas'}.
-                    </Text>
+                    <Text style={estilos.textoDoPrazo}>Alguém da plataforma revê {prazoDaRevisao(m.id)}.</Text>
                     {m.ajuda ? (
                       <Text style={[estilos.textoDoPrazo, { fontFamily: fonte.textoForte }]}>{m.ajuda}</Text>
                     ) : null}
@@ -204,6 +204,7 @@ function Denunciar({ conversa: c, comecaEm }: { conversa: Conversa; comecaEm: nu
       naPilha
       seta
       aoFechar={fechar}
+      acimaDoBotao={<PrecisaDeAjuda />}
       botao={{ rotulo: 'Continuar', tipo: 'primario', aoTocar: continuar }}
       erro={erro}
     >
@@ -221,7 +222,7 @@ function Denunciar({ conversa: c, comecaEm }: { conversa: Conversa; comecaEm: nu
         <View style={estilos.bloquear}>
           <Chave
             nome="Bloquear também"
-            descricao="Vocês deixam de se falar e de se ver na comunidade."
+            descricao="Vocês deixam de se falar e de se ver na comunidade. A equipe da comunidade fica sabendo do bloqueio; a pessoa, não."
             ligada={bloquear}
             aoTrocar={(sim) => {
               tocar();

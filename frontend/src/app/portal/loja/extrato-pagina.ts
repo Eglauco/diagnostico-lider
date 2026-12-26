@@ -23,7 +23,7 @@ const ICONES: Record<string, NomeDoIcone> = {
 /**
  * O extrato dos créditos: o disponível, o reservado em pedidos e o que entrou no mês; a lista por mês, com
  * os ganhos, os pedidos (reservados ou debitados), as devoluções e os ajustes da equipe. Sem coluna de
- * validade, porque os créditos não vencem.
+ * validade, porque hoje os créditos não têm data para vencer.
  */
 @Component({
   selector: 'app-extrato-pagina',

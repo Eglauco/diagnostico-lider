@@ -293,6 +293,7 @@ const TELAS: [RegExp, string][] = [
   [/^\/(minhas-)?pergunta/, 'Minhas perguntas'],
   [/^\/mensagens/, 'Mensagens'],
   [/^\/excluir-conta/, 'Excluir a conta'],
+  [/^\/aceitar-termos/, 'Termos de uso'],
   [/^\/pessoas-bloqueadas/, 'Pessoas bloqueadas'],
 ];
 

@@ -21,6 +21,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import br.com.diagnosticolider.compartilhado.Datas;
+import br.com.diagnosticolider.compartilhado.MundoDoPainel;
 import br.com.diagnosticolider.compartilhado.NaoEncontradoException;
 import br.com.diagnosticolider.convite.ParticipacaoService;
 import br.com.diagnosticolider.portal.ContasDosPontos;
@@ -30,7 +31,8 @@ import br.com.diagnosticolider.portal.RankingDoPortal;
  * O ranking e a Loja vistos pelo painel do administrador (o Portal do Gestor não vê mais nada disso desde
  * 19/12/2026). O ranking é um só, de todos os líderes, e desde 20/12/2026 o líder do portal não tem empresa: nada aqui
  * separa ou mostra a empresa de ninguém. O painel vê o nome de todos, mesmo de quem mostra só as iniciais aos colegas,
- * e os pedidos de cada líder sem o endereço, a pergunta e a dedicatória.
+ * e os pedidos de cada líder sem o endereço, a pergunta e a dedicatória. As contas de teste (V64) têm o próprio ranking
+ * e a própria Loja: o painel mostra um ou outro, nunca os dois juntos.
  */
 @Service
 class AcompanhamentoDosLideres {
@@ -42,7 +44,7 @@ class AcompanhamentoDosLideres {
 	private static final String TODOS = "Todos os líderes";
 
 	/** Um líder: o id na aba Desenvolvimento (nulo quando vem só da conta), a conta (nula: não entrou), o nome e o e-mail. */
-	private record Pessoa(Long lider, Long conta, String nome, String email) {
+	private record Pessoa(Long lider, Long conta, String nome, String email, boolean teste) {
 	}
 
 	private final ParticipacaoService participacao;
@@ -89,18 +91,19 @@ class AcompanhamentoDosLideres {
 
 	private LojaDtos.RankingDoGrupo ranking(String mesPedido, boolean todosOsLideres) {
 		YearMonth mes = mes(mesPedido);
-		List<RankingDoPortal.Colocacao> colocacoes = ranking.colocacoes(mes);
+		boolean teste = MundoDoPainel.teste();
+		List<RankingDoPortal.Colocacao> colocacoes = ranking.colocacoes(mes, teste);
 		Map<Long, RankingDoPortal.Colocacao> porConta = colocacoes.stream()
 			.collect(Collectors.toMap(RankingDoPortal.Colocacao::contaId, Function.identity(), (a, b) -> a));
 		List<Pessoa> pessoas = todosOsLideres ? lideres() : colocacoes.stream()
-			.map(c -> new Pessoa(null, c.contaId(), c.nome(), c.email()))
+			.map(c -> new Pessoa(null, c.contaId(), c.nome(), c.email(), teste))
 			.toList();
 
 		List<Long> idsDasContas = pessoas.stream().map(Pessoa::conta).filter(Objects::nonNull).toList();
 		Map<Long, ContasDaLoja.Saldos> saldos = contas.saldosDasContas(idsDasContas, ContasDosPontos.PONTOS_POR_CREDITO);
 		Map<Long, Map<String, Integer>> porTipo = contas.pontosPorTipo(idsDasContas, inicio(mes), inicio(mes.plusMonths(1)));
 		Map<Long, Integer> trocas = new HashMap<>();
-		pedidos.findAllByOrderByFeitoEmDescIdDesc()
+		pedidos.todos(teste)
 			.stream()
 			.filter(p -> !p.isDesfeito())
 			.forEach(p -> trocas.merge(p.getContaId(), 1, Integer::sum));
@@ -146,7 +149,7 @@ class AcompanhamentoDosLideres {
 	@Transactional(readOnly = true)
 	public LojaDtos.RankingDoLider daConta(Long conta, String mesPedido) {
 		ContasDaLoja.Conta c = contas.conta(conta).orElseThrow(() -> new NaoEncontradoException("Conta não encontrada."));
-		return detalhe(new Pessoa(null, c.id(), c.nome(), c.email()), mes(mesPedido));
+		return detalhe(new Pessoa(null, c.id(), c.nome(), c.email(), c.teste()), mes(mesPedido));
 	}
 
 	private LojaDtos.RankingDoLider detalhe(Pessoa p, YearMonth mes) {
@@ -160,8 +163,8 @@ class AcompanhamentoDosLideres {
 				zeros.add(0);
 			}
 			return new LojaDtos.RankingDoLider(p.lider(), null, p.nome(), p.email(), TODOS, mes.toString(), nomeDoMes(mes), meses, null,
-					ranking.colocacoes(mes).size(), false, 0, tipos(Map.of()), List.of(), zeros, mes.lengthOfMonth(), List.of(),
-					new LojaDtos.CreditosETrocas(0, 0, 0, 0, List.of()), corte(ranking.colocacoes(mes)));
+					ranking.colocacoes(mes, p.teste()).size(), false, 0, tipos(Map.of()), List.of(), zeros, mes.lengthOfMonth(), List.of(),
+					new LojaDtos.CreditosETrocas(0, 0, 0, 0, List.of()), corte(ranking.colocacoes(mes, p.teste())));
 		}
 
 		// O mês pedido, dia a dia.
@@ -192,7 +195,7 @@ class AcompanhamentoDosLideres {
 		Integer corte = null;
 		for (LojaDtos.MesDoRanking m : meses) {
 			YearMonth ym = YearMonth.parse(m.mes());
-			List<RankingDoPortal.Colocacao> doGrupo = ranking.colocacoes(ym);
+			List<RankingDoPortal.Colocacao> doGrupo = ranking.colocacoes(ym, p.teste());
 			RankingDoPortal.Colocacao minha = doGrupo.stream().filter(c -> c.contaId() == p.conta()).findFirst().orElse(null);
 			Instant i = inicio(ym);
 			Instant f = inicio(ym.plusMonths(1));
@@ -234,11 +237,11 @@ class AcompanhamentoDosLideres {
 		List<Pessoa> pessoas = lideres();
 		Map<Long, Pessoa> porConta = new HashMap<>();
 		pessoas.stream().filter(p -> p.conta() != null).forEach(p -> porConta.putIfAbsent(p.conta(), p));
-		List<PedidoDaLoja> lista = pedidos.findAllByOrderByFeitoEmDescIdDesc();
+		List<PedidoDaLoja> lista = pedidos.todos(MundoDoPainel.teste());
 
 		// Quem pediu e já não está na lista (sem diagnóstico que valha, por exemplo) entra pelo nome da conta.
 		List<Long> semPessoa = lista.stream().map(PedidoDaLoja::getContaId).filter(c -> !porConta.containsKey(c)).distinct().toList();
-		contas.contas(semPessoa).values().forEach(c -> porConta.put(c.id(), new Pessoa(null, c.id(), c.nome(), c.email())));
+		contas.contas(semPessoa).values().forEach(c -> porConta.put(c.id(), new Pessoa(null, c.id(), c.nome(), c.email(), c.teste())));
 
 		List<Long> idsDasContas = List.copyOf(porConta.keySet());
 		Map<Long, ContasDaLoja.Saldos> saldos = contas.saldosDasContas(idsDasContas, ContasDosPontos.PONTOS_POR_CREDITO);
@@ -320,7 +323,7 @@ class AcompanhamentoDosLideres {
 			Long conta = contasPorEmail.get(email);
 			ContasDaLoja.Conta c = conta == null ? null : dados.get(conta);
 			String nome = c != null && c.nome() != null && !c.nome().isBlank() ? c.nome() : r.diagnostico().getRespondente().getNome();
-			lista.add(new Pessoa(r.id(), conta, nome, email));
+			lista.add(new Pessoa(r.id(), conta, nome, email, MundoDoPainel.teste()));
 		});
 		return lista;
 	}

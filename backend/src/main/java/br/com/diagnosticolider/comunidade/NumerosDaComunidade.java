@@ -59,20 +59,22 @@ class NumerosDaComunidade {
 		this.clock = clock;
 	}
 
-	/** Os números de todos os líderes do portal (o Desenvolvimento do painel). */
+	/** Os números de todos os líderes do portal (o Desenvolvimento do painel). teste: os das contas de teste, em separado. */
 	@Transactional(readOnly = true)
-	public ComunidadeDeTodos deTodos() {
+	public ComunidadeDeTodos deTodos(boolean teste) {
+		String comunidade = teste ? RegrasDaComunidade.TESTE : RegrasDaComunidade.ABERTA;
 		Mes mes = mes(clock.instant());
-		Integer lideres = RegrasDaComunidade.contagem(numeros.lideres());
+		Integer lideres = RegrasDaComunidade.contagem(numeros.lideres(comunidade));
 		if (lideres == null) {
 			return new ComunidadeDeTodos(mes.nome(), null, null, null, null, null, null, List.of());
 		}
-		long[] conversas = numeros.conversas(mes.inicio(), mes.fim());
-		long[] perguntas = numeros.perguntas(mes.inicio(), mes.fim());
-		Map<String, Long> porConteudo = numeros.conversasPorConteudo(mes.inicio(), mes.fim(), RegrasDaComunidade.MINIMO_PARA_CONTAR);
+		long[] conversas = numeros.conversas(comunidade, mes.inicio(), mes.fim());
+		long[] perguntas = numeros.perguntas(comunidade, mes.inicio(), mes.fim());
+		Map<String, Long> porConteudo = numeros.conversasPorConteudo(comunidade, mes.inicio(), mes.fim(),
+				RegrasDaComunidade.MINIMO_PARA_CONTAR);
 		Map<String, String> nomes = porConteudo.isEmpty() ? Map.of() : catalogo.nomes(porConteudo.keySet());
 		return new ComunidadeDeTodos(mes.nome(), lideres,
-				RegrasDaComunidade.contagem(numeros.ativos(mes.inicio(), mes.fim())), RegrasDaComunidade.contagem(conversas[0]),
+				RegrasDaComunidade.contagem(numeros.ativos(comunidade, mes.inicio(), mes.fim())), RegrasDaComunidade.contagem(conversas[0]),
 				RegrasDaComunidade.contagem(conversas[1]), RegrasDaComunidade.contagem(perguntas[0]),
 				RegrasDaComunidade.contagem(perguntas[1]), maisConversados(porConteudo, nomes));
 	}

@@ -9,6 +9,8 @@ import { Platform } from 'react-native';
  */
 export const API = (process.env.EXPO_PUBLIC_API_URL ?? 'https://app.liderancaadulta.com.br').replace(/\/+$/, '');
 export const SITE = (process.env.EXPO_PUBLIC_SITE_URL ?? API).replace(/\/+$/, '');
+/** As páginas públicas da marca (os Termos de uso, a política de privacidade): no site dela, fora do sistema. */
+export const PAGINAS = process.env.EXPO_PUBLIC_SITE_URL ? SITE : 'https://liderancaadulta.com.br';
 
 /** O erro que a tela mostra: a mensagem do servidor (o "detail" do problem+json) ou uma explicação do que houve. */
 export class ErroDaApi extends Error {

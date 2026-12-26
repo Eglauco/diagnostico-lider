@@ -86,16 +86,17 @@ public class CertificadosDoPortal {
 	/**
 	 * A verificação pública: o código, o nome da pessoa, o conteúdo, a carga em minutos, as datas, o
 	 * endereço da verificação, quem emite e se quem abriu é a dona do certificado (seu: a sessão do portal
-	 * neste aparelho é a dela), para a página mostrar o compartilhar e o LinkedIn.
+	 * neste aparelho é a dela), para a página mostrar o compartilhar e o LinkedIn. demonstracao: a conta é fictícia, e a página diz que
+	 * o certificado não comprova nada.
 	 */
 	public record Publico(String codigo, String nome, String conteudo, String conteudoNome, String categoria, List<String> mentores,
-			int minutos, boolean avaliado, Instant concluidoEm, Instant emitidoEm, String endereco, Emissor emissor, boolean seu) {
+			int minutos, boolean avaliado, Instant concluidoEm, Instant emitidoEm, String endereco, Emissor emissor, boolean seu, boolean demonstracao) {
 	}
 
 	/** O que o template do PDF (relatorio/certificado.html) usa, tudo já escrito como sai no papel. */
 	public record NoPapel(String nome, String conteudo, String categoria, String mentores, String carga, String data,
 			boolean avaliado, String codigo, String endereco, String enderecoCurto, int qrTamanho, String qrCaminho, String emissor,
-			String cnpj, String assinatura, String cargo, String nomeArquivo) {
+			String cnpj, String assinatura, String cargo, String nomeArquivo, boolean demonstracao) {
 	}
 
 	private final CertificadoPortalRepository certificados;
@@ -245,7 +246,7 @@ public class CertificadosDoPortal {
 		boolean seu = token != null
 				&& portal.pessoa(token).map(PortalService.Pessoa::contaId).filter(c.getContaId()::equals).isPresent();
 		return new Publico(formatar(c.getCodigo()), c.getNome(), c.getConteudo(), c.getConteudoNome(), c.getCategoria(), c.getMentores(),
-				minutos(c.getSegundos()), c.isAvaliado(), c.getConcluidoEm(), c.getEmitidoEm(), endereco(c.getCodigo()), emissor(), seu);
+				minutos(c.getSegundos()), c.isAvaliado(), c.getConcluidoEm(), c.getEmitidoEm(), endereco(c.getCodigo()), emissor(), seu, deDemonstracao(c));
 	}
 
 	@Transactional(readOnly = true)
@@ -257,7 +258,7 @@ public class CertificadosDoPortal {
 		return new NoPapel(c.getNome(), c.getConteudoNome(), c.getCategoria(), juntar(c.getMentores()), carga(c.getSegundos()),
 				DIA.format(c.getConcluidoEm().atZone(Datas.FUSO)), c.isAvaliado(), formatar(c.getCodigo()), endereco,
 				endereco.replaceFirst("^https?://", ""), qr.tamanho(), qr.caminho(), e.nome(), e.cnpj(), e.assinatura(), e.cargo(),
-				nomeDoArquivo(c));
+				nomeDoArquivo(c), deDemonstracao(c));
 	}
 
 	/**
@@ -275,7 +276,8 @@ public class CertificadosDoPortal {
 					"Confira a autenticidade de um certificado do Portal do Líder pelo código.", null, null, SITE);
 		}
 		String data = DIA.format(c.getConcluidoEm().atZone(Datas.FUSO));
-		return PaginaDoLink.tags(endereco(c.getCodigo()), "Certificado: " + c.getConteudoNome(), c.getNome() + " concluiu "
+		return PaginaDoLink.tags(endereco(c.getCodigo()),
+				(deDemonstracao(c) ? "Certificado de demonstração: " : "Certificado: ") + c.getConteudoNome(), c.getNome() + " concluiu "
 				+ c.getConteudoNome() + " no Portal do Líder em " + data + ". Confira a autenticidade.", null, null, SITE);
 	}
 
@@ -334,13 +336,17 @@ public class CertificadosDoPortal {
 		return notas;
 	}
 
+	private boolean deDemonstracao(CertificadoPortal c) {
+		return contas.findById(c.getContaId()).map(ContaPortal::isTeste).orElse(false);
+	}
+
 	private CertificadoPortal doCodigo(String codigo) {
 		String limpo = codigo == null ? "" : codigo.toUpperCase(Locale.ROOT).replaceAll("[^0-9A-Z]", "");
 		return (limpo.length() == TAMANHO ? certificados.findByCodigo(limpo) : Optional.<CertificadoPortal>empty())
 			.orElseThrow(() -> new NaoEncontradoException("Não encontramos um certificado com este código."));
 	}
 
-	private String novoCodigo() {
+	String novoCodigo() {
 		for (int tentativa = 0; tentativa < 8; tentativa++) {
 			StringBuilder codigo = new StringBuilder(TAMANHO);
 			for (int i = 0; i < TAMANHO; i++) {

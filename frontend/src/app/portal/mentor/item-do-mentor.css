@@ -33,11 +33,24 @@ ul {
   line-height: 1.45;
 }
 .pergunta {
+  position: relative;
   margin-top: 14px;
 }
 .pergunta + .pergunta {
   padding-top: 14px;
   border-top: 1px solid var(--pl-linha);
+}
+/* O ⋯ fica no canto, na altura da primeira linha da pergunta. */
+.pergunta > app-menu-da-pergunta {
+  position: absolute;
+  top: -12px;
+  right: -12px;
+}
+.pergunta + .pergunta > app-menu-da-pergunta {
+  top: 2px;
+}
+.pergunta .texto {
+  padding-right: 34px;
 }
 .pergunta.pedida {
   border-radius: 12px;

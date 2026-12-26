@@ -29,6 +29,14 @@ export class SeloFaixa {
   protected readonly estilo = computed(() => estiloFaixa(this.faixa()));
 }
 
+/** "Teste": é de uma conta de teste (a dos revisores das lojas ou a demonstração). O mesmo desenho da etiqueta do Suporte. */
+@Component({
+  selector: 'app-selo-teste',
+  host: { class: 'inline-flex', title: 'De uma conta de teste' },
+  template: `<span class="inline-flex min-h-[21px] items-center rounded-full bg-nevoa px-2 text-[12px] font-bold whitespace-nowrap text-abeto">Teste</span>`,
+})
+export class SeloTeste {}
+
 /** Situação do diagnóstico; em andamento mostra quantas perguntas já foram respondidas. */
 @Component({
   selector: 'app-selo-status',

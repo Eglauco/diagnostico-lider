@@ -6,6 +6,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
 
+import br.com.diagnosticolider.portal.PortalService;
+
 /**
  * As regras fixas da Comunidade, uma só para todos os líderes do portal (desde 19/12/2026), sem empresa (desde
  * 20/12/2026): a chave, o título, os combinados, os limites de cada campo, a cor de cada líder e o endereço do perfil.
@@ -17,6 +19,22 @@ final class RegrasDaComunidade {
 	 * sem empresa).
 	 */
 	static final String ABERTA = "aberta";
+
+	/**
+	 * A comunidade das contas de teste (V64): os revisores das lojas e os líderes da demonstração. É igual à outra, em
+	 * separado: quem está numa não vê a outra, e só o painel vê as duas.
+	 */
+	static final String TESTE = "teste";
+
+	/** A comunidade em que esta pessoa lê e escreve. */
+	static String de(PortalService.Pessoa pessoa) {
+		return pessoa.teste() ? TESTE : ABERTA;
+	}
+
+	/** O que está nesta comunidade é de uma conta de teste (no painel, a etiqueta "Teste"). */
+	static boolean deTeste(String comunidade) {
+		return TESTE.equals(comunidade);
+	}
 
 	/** Os números da comunidade (líderes, ativos, quem faz um conteúdo) só aparecem a partir de 5, como os do RH. */
 	static final int MINIMO_PARA_CONTAR = 5;
@@ -97,16 +115,44 @@ final class RegrasDaComunidade {
 
 	static final int NOTA_DA_DECISAO = 500;
 
+	/** O que a equipe conta a quem recebe a decisão (cabe no aviso do sino). */
+	static final int EXPLICACAO_DA_DECISAO = 300;
+
+	/** O que a pessoa fez, no e-mail da conta suspensa. */
+	static final int EXPLICACAO_DA_SUSPENSAO = 500;
+
+	/** O painel mostra quem foi bloqueado nos últimos 90 dias. */
+	static final Duration JANELA_DOS_BLOQUEIOS = Duration.ofDays(90);
+
 	/** A cópia do texto denunciado que o painel lê (mesmo depois de apagado). */
 	static final int TRECHO_DA_DENUNCIA = 280;
 
 	/** A lista de denúncias e contestações decididas do painel mostra as dos últimos 90 dias. */
 	static final Duration JANELA_DAS_DECIDIDAS = Duration.ofDays(90);
 
+	/**
+	 * Como se conversa aqui, o que não pode e o que acontece com quem descumpre (a Apple e o Google pedem os três à vista). São os mesmos
+	 * textos dos Termos de uso: REGRAS_DA_COMUNIDADE de frontend/src/app/compartilhado/regras-da-comunidade.ts (o teste confere).
+	 */
 	static final List<String> REGRAS = List.of("Fale da situação, não da pessoa. Não diga quem disse nem de que área é.",
 			"Aqui há líderes de várias empresas: salários, reajustes, benefícios e planos da sua empresa ficam fora.",
 			"Aqui ninguém vende nada, nem recruta, nem cobra participação.",
-			"Viu algo errado? Use o ⋯ para denunciar: o post some para você na hora e alguém revê.");
+			"Viu algo errado? Use o ⋯ para denunciar: some para você na hora, e a equipe revê em até 24 horas.");
+
+	static final List<String> PROIBIDO = List.of("Assédio, ameaça, humilhação ou perseguição.",
+			"Ódio ou discriminação por raça, cor, gênero, orientação sexual, religião, origem, idade ou deficiência.",
+			"Conteúdo sexual ou nudez, cantada insistente e imagem íntima de qualquer pessoa.",
+			"Qualquer conteúdo que sexualize, exponha ou ponha em risco criança ou adolescente. Sai na hora, a conta é encerrada e as autoridades são avisadas.",
+			"Violência, crime, terrorismo, armas ou drogas: mostrar para incentivar, ensinar ou vender.",
+			"Incentivo ao suicídio ou à automutilação. Se você está passando por isso, ligue 188 (CVV): é de graça e funciona 24 horas.",
+			"Golpe, spam, venda, recrutamento e divulgação de apostas.",
+			"Dados pessoais de outra pessoa e informação confidencial de empresa.",
+			"Perfil falso ou se passar por outra pessoa.",
+			"Textos, imagens e vídeos de outra pessoa sem permissão.");
+
+	static final String CONSEQUENCIAS = "Não toleramos conteúdo ofensivo nem quem desrespeita os outros. A equipe revê cada denúncia em até 24 horas "
+			+ "(os casos graves, em poucas horas), tira do ar o que descumpre as regras e pode suspender ou encerrar a conta. Quem publicou recebe o "
+			+ "motivo e pode pedir a revisão em até 30 dias.";
 
 	/** O momento de liderança que o próprio líder declara. */
 	static final Set<String> MOMENTOS = Set.of("primeira", "lideres", "gerencia", "transicao");

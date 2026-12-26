@@ -17,6 +17,7 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
 
 import br.com.diagnosticolider.arquivos.Armazenamento;
 import br.com.diagnosticolider.compartilhado.NomeDePessoa;
+import br.com.diagnosticolider.compartilhado.PalavrasOfensivas;
 import br.com.diagnosticolider.compartilhado.RegraNegocioException;
 import br.com.diagnosticolider.compartilhado.Telefones;
 import br.com.diagnosticolider.diagnostico.DiagnosticoRepository;
@@ -91,6 +92,9 @@ public class PerfilDoPortal {
 		}
 		if (NomeDePessoa.pareceDaEquipe(nome)) {
 			throw new RegraNegocioException(NomeDePessoa.USE_O_SEU).noCampo("nome");
+		}
+		if (PalavrasOfensivas.pesada(nome)) {
+			throw new RegraNegocioException(NomeDePessoa.SEM_OFENSA).noCampo("nome");
 		}
 		String whatsapp = whatsappBruto == null ? "" : whatsappBruto.strip();
 		Telefones.problema(whatsapp).ifPresent(problema -> {

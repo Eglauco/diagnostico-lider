@@ -9,6 +9,7 @@ import { Botao, Texto, Toque } from '@/ui/base';
 import { Campo } from '@/ui/campo';
 import { Icone } from '@/ui/icones';
 import { TelaDeFormulario } from '@/ui/formulario';
+import { LinksDosTermos } from '@/ui/termos';
 import { cor, esp, raio } from '@/ui/tema';
 
 /** Entrar com o e-mail e a senha (a mesma conta do site). */
@@ -44,11 +45,12 @@ export default function Entrar() {
   return (
     <TelaDeFormulario
       titulo="Entre na sua conta"
-      texto="Use o e-mail e a senha da sua conta, os mesmos do site."
+      texto="Use o e-mail e a senha da sua conta, os mesmos do site. A conta guarda o seu progresso, os seus certificados e as suas conversas."
       rodape={
         <>
           <Texto>Ainda não tem conta?</Texto>
           <Botao rotulo="Criar a minha conta" tipo="fantasma" cheio aoTocar={() => router.push('/criar-conta')} />
+          <LinksDosTermos />
         </>
       }
     >

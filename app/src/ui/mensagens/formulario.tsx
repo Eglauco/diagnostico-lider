@@ -21,6 +21,8 @@ const Preso = (NA_WEB ? View : KeyboardStickyView) as typeof KeyboardStickyView;
 
 const FOLGA = 12;
 const ALTURA_DO_BOTAO = 48;
+/** O que vem acima do botão, na tela alta: até duas linhas e o vão. */
+const ALTURA_DO_QUE_FICA = 48;
 
 export interface BotaoDoFormulario {
   rotulo: string;
@@ -42,6 +44,7 @@ export function Formulario({
   seta,
   aoFechar = voltarParaAsMensagens,
   acao,
+  acimaDoBotao,
   botao,
   erro,
   children,
@@ -54,6 +57,8 @@ export function Formulario({
   aoFechar?: () => void;
   /** À direita do título. */
   acao?: ReactNode;
+  /** O que fica à vista com o botão o tempo todo (os telefones de ajuda, numa denúncia). */
+  acimaDoBotao?: ReactNode;
   botao?: BotaoDoFormulario;
   erro?: string | null;
   children: ReactNode;
@@ -70,10 +75,12 @@ export function Formulario({
 
   const [area, setArea] = useState(Infinity);
   const [preenchido, setPreenchido] = useState(0);
+  const alturaDoBotao = ALTURA_DO_BOTAO + (acimaDoBotao ? ALTURA_DO_QUE_FICA : 0);
   /** O botão logo depois do conteúdo. Com mais conteúdo do que tela, ele ficaria escondido lá embaixo. */
-  const junto = alta && preenchido + ALTURA_DO_BOTAO + esp.xl * 2 + pe <= area;
+  const junto = alta && preenchido + alturaDoBotao + esp.xl * 2 + pe <= area;
   const oBotao = botao ? (
     <>
+      {acimaDoBotao}
       {erro ? (
         <Text style={estilos.erroNoPe} role="alert" accessibilityLiveRegion="polite">
           {erro}
@@ -106,7 +113,7 @@ export function Formulario({
           coluna,
           { paddingBottom: botao && !junto ? altura + esp.md : pe + esp.xl },
         ]}
-        bottomOffset={botao ? (junto ? ALTURA_DO_BOTAO + esp.xl : altura - pe) + esp.sm : esp.lg}
+        bottomOffset={botao ? (junto ? alturaDoBotao + esp.xl : altura - pe) + esp.sm : esp.lg}
         onLayout={(e) => setArea(e.nativeEvent.layout.height)}
       >
         <View onLayout={(e) => setPreenchido(e.nativeEvent.layout.height)}>{children}</View>

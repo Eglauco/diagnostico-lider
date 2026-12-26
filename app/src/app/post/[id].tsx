@@ -8,7 +8,7 @@ import { ErroDaApi } from '@/api/cliente';
 import {
   apagarPost,
   apagarResposta,
-  foiDenunciado,
+  denunciaDe,
   reagirAoPost,
   reagirAResposta,
   responder,
@@ -22,7 +22,7 @@ import { contar, LIMITE_DA_RESPOSTA, MINIMO_DA_RESPOSTA, primeiroNomeDe } from '
 import { BotaoDeIcone, Botao, Falha, Texto, tocar, Toque, Vazio } from '@/ui/base';
 import { DialogoDeBloqueio, type AlvoParaBloquear } from '@/ui/bloquear';
 import { Cabecalho, voltar } from '@/ui/cabecalho';
-import { FolhaDeDenuncia, recadoDaDenuncia, type AlvoParaDenunciar } from '@/ui/denunciar';
+import { FolhaDeDenuncia, type AlvoParaDenunciar } from '@/ui/denunciar';
 import { Dialogo } from '@/ui/dialogo';
 import { Folha, type ItemDaFolha } from '@/ui/folha';
 import { Icone } from '@/ui/icones';
@@ -49,7 +49,6 @@ export default function Conversa() {
   const post = consulta.data;
   const inicio = useInicioDaComunidade().data;
   const denunciados = useDenunciados((s) => s.itens);
-  const [graves, setGraves] = useState<Record<string, boolean>>({});
 
   const naoExiste =
     consulta.error instanceof ErroDaApi && (consulta.error.status === 404 || consulta.error.status === 403);
@@ -77,10 +76,10 @@ export default function Conversa() {
           <Cabecalho titulo="Conversa" />
           <ActivityIndicator color={cor.texto} style={{ marginTop: esp.xl }} />
         </>
-      ) : foiDenunciado(denunciados, 'post', post.id) ? (
+      ) : denunciaDe(denunciados, 'post', post.id) ? (
         <>
           <Cabecalho titulo="Conversa" />
-          <RecadoDeDenuncia texto={recadoDaDenuncia('post', !!graves[post.id])} />
+          <RecadoDeDenuncia alvo="post" id={post.id} />
         </>
       ) : (
         <ConversaAberta
@@ -89,10 +88,8 @@ export default function Conversa() {
           aoAtualizar={() => void consulta.refetch()}
           somenteLeitura={!!inicio?.somenteLeitura}
           aceitou={!!inicio?.aceitouRegras}
-          graves={graves}
           publicado={publicado === '1'}
           pedida={resposta}
-          aoDenunciar={(alvo, grave) => setGraves((g) => ({ ...g, [alvo.id]: grave }))}
         />
       )}
     </View>
@@ -105,21 +102,17 @@ function ConversaAberta({
   aoAtualizar,
   somenteLeitura,
   aceitou,
-  graves,
   publicado,
   pedida,
-  aoDenunciar,
 }: {
   post: Post;
   atualizando: boolean;
   aoAtualizar: () => void;
   somenteLeitura: boolean;
   aceitou: boolean;
-  graves: Record<string, boolean>;
   publicado: boolean;
   /** A resposta que o link pediu: a conversa desce até ela, com a borda acesa. */
   pedida?: string;
-  aoDenunciar: (alvo: AlvoParaDenunciar, grave: boolean) => void;
 }) {
   const consultas = useQueryClient();
   const { titulo } = useCatalogo();
@@ -271,8 +264,8 @@ function ConversaAberta({
           ];
 
   const umaResposta = (r: Resposta, fio: Resposta, nivel: 1 | 2) =>
-    foiDenunciado(denunciados, 'resposta', r.id) ? (
-      <RecadoDeDenuncia key={r.id} texto={recadoDaDenuncia('resposta', !!graves[r.id])} />
+    denunciaDe(denunciados, 'resposta', r.id) ? (
+      <RecadoDeDenuncia key={r.id} alvo="resposta" id={r.id} />
     ) : (
       <View
         key={r.id}
@@ -451,7 +444,7 @@ function ConversaAberta({
       )}
 
       <Folha aberta={!!menu} itens={itensDoMenu} aoFechar={() => setMenu(null)} />
-      <FolhaDeDenuncia alvo={denunciar} aoFechar={() => setDenunciar(null)} aoDenunciar={aoDenunciar} />
+      <FolhaDeDenuncia alvo={denunciar} aoFechar={() => setDenunciar(null)} />
       <DialogoDeBloqueio
         alvo={bloqueio}
         aoFechar={() => setBloqueio(null)}

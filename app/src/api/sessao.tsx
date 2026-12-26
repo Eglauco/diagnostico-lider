@@ -2,9 +2,12 @@ import { useQueryClient } from '@tanstack/react-query';
 import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 
+import { VERSAO_DOS_TERMOS } from '@/dominio/termos';
+
 import * as cofre from './armazenamento';
 import { esvaziarCaixa } from './caixa-de-saida';
-import { api, ouvir, usarToken } from './cliente';
+import { api, ErroDaApi, ouvir, usarToken } from './cliente';
+import { esquecerDenuncias } from './comunidade';
 import { conferirPush, soltarEndereco } from './push';
 import { apagarRascunhosDe } from './rascunhos';
 import { quandoARedeVoltar } from './rede';
@@ -27,7 +30,10 @@ interface ContextoDaSessao {
   primeiroNome: string;
   entrar(email: string, senha: string): Promise<void>;
   pedirCodigo(email: string, finalidade: Finalidade): Promise<void>;
+  /** Só com a caixa dos Termos marcada: a versão deles vai junto. */
   criarConta(dados: { email: string; codigo: string; nome: string; senha: string }): Promise<void>;
+  /** Quem já tinha conta aceita os Termos de agora. */
+  aceitarTermos(): Promise<void>;
   redefinirSenha(dados: { email: string; codigo: string; senha: string }): Promise<void>;
   /** Exclui a conta de vez com o código do e-mail e volta para a tela de entrar, com o aviso de que ela saiu. */
   excluirConta(dados: { email: string; codigo: string }): Promise<void>;
@@ -62,6 +68,7 @@ export function ProvedorDaSessao({ children }: { children: ReactNode }) {
     usarToken(null);
     await cofre.apagar(CHAVE_DO_TOKEN);
     consultas.clear();
+    esquecerDenuncias();
     setPessoa(null);
     setSituacao('fora');
   }, [consultas]);
@@ -154,7 +161,18 @@ export function ProvedorDaSessao({ children }: { children: ReactNode }) {
         await api('/api/app/v1/codigo', { metodo: 'POST', corpo: { email, finalidade } });
       },
       async criarConta(dados) {
-        await comecar(await api<SessaoDoApp>('/api/app/v1/cadastro', { metodo: 'POST', corpo: dados }));
+        const corpo = { ...dados, termos: VERSAO_DOS_TERMOS };
+        await comecar(await api<SessaoDoApp>('/api/app/v1/cadastro', { metodo: 'POST', corpo }));
+      },
+      async aceitarTermos() {
+        const { pessoa: quem } = await api<{ pessoa: Pessoa }>('/api/portal/termos', {
+          metodo: 'POST',
+          corpo: { versao: VERSAO_DOS_TERMOS },
+        });
+        // O servidor já tem Termos mais novos que os deste app: aceitar os de antes não adianta.
+        if (quem.aceitarTermos)
+          throw new ErroDaApi(409, 'Os Termos de uso mudaram. Atualize o aplicativo para ler e aceitar os de agora.');
+        setPessoa(quem);
       },
       async redefinirSenha(dados) {
         await comecar(await api<SessaoDoApp>('/api/app/v1/senha', { metodo: 'POST', corpo: dados }));

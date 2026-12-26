@@ -1,12 +1,12 @@
-import { NgTemplateOutlet } from '@angular/common';
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import { BotaoDeCopiar } from '../compartilhado/botao-de-copiar';
-import { EmailDeContato } from '../compartilhado/email-de-contato';
 import { SISTEMA } from '../compartilhado/enderecos';
-import { MarcaDaLideranca } from '../compartilhado/marca-da-lideranca';
-import { EMAIL_DE_CONTATO, PORTAL } from '../compartilhado/nomes';
+import { PORTAL } from '../compartilhado/nomes';
+import { CartaoDeContato } from '../compartilhado/pagina-de-texto/cartao-de-contato';
+import { IndiceDaPagina } from '../compartilhado/pagina-de-texto/indice-da-pagina';
+import { ResumoDaPagina } from '../compartilhado/pagina-de-texto/resumo-da-pagina';
+import { TopoDaPagina } from '../compartilhado/pagina-de-texto/topo-da-pagina';
 import { descreverPagina, dizerOEndereco } from '../compartilhado/tags-da-pagina';
 import { RodapeDoInicio } from '../inicio/rodape/rodape';
 import { Ficha } from './ficha-de-dados';
@@ -32,23 +32,22 @@ import {
   selector: 'app-privacidade-pagina',
   host: { class: 'pagina-aberta' },
   imports: [
-    BotaoDeCopiar,
-    EmailDeContato,
+    CartaoDeContato,
     Ficha,
-    MarcaDaLideranca,
-    NgTemplateOutlet,
+    IndiceDaPagina,
+    ResumoDaPagina,
     RodapeDoInicio,
     RouterLink,
+    TopoDaPagina,
   ],
   templateUrl: './privacidade-pagina.html',
-  styleUrl: './privacidade-pagina.css',
+  styleUrl: '../compartilhado/pagina-de-texto/pagina-de-texto.css',
 })
 export class PrivacidadePagina {
   protected readonly responsavel = RESPONSAVEL;
   protected readonly versoes = VERSOES;
   protected readonly portal = PORTAL;
   protected readonly excluirConta = SISTEMA + '/excluir-conta';
-  protected readonly email = EMAIL_DE_CONTATO;
   protected readonly resumo = RESUMO;
   protected readonly partes = INDICE;
   protected readonly fichas = FICHAS;

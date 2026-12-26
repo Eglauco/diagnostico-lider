@@ -101,7 +101,7 @@ export class JanelasDaConversa {
         this.mesa.conversa()?.situacao === 'pedido-recebido'
           ? 'O pedido sai daqui.'
           : 'O que já conversaram continua aqui para você ler.'
-      } Não avisamos a outra pessoa.`,
+      } A equipe da comunidade fica sabendo do bloqueio; a pessoa, não.`,
   );
 
   protected fechar(): void {

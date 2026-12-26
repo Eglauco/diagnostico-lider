@@ -22,6 +22,10 @@ export interface Pessoa {
   indicados: string[];
   /** O endereço da foto pequena (128 px), relativo à API; null sem foto. */
   foto: string | null;
+  /** Falta aceitar os Termos de uso de agora: o app só abre a tela de aceite e o que funciona sem ele. */
+  aceitarTermos?: boolean;
+  /** Uma conta de demonstração: as pessoas e as conversas que ela vê são fictícias, e as telas dizem isso. */
+  demonstracao?: boolean;
 }
 
 /** O que /api/app/v1/entrar, /cadastro e /senha devolvem. */
@@ -290,6 +294,9 @@ export interface InicioDaComunidade {
     /** Nulo com menos de 5. */
     ativos: number | null;
     regras: string[];
+    /** O que não pode, um a um, e o que acontece com quem faz. Um servidor de antes não manda. */
+    proibido?: string[];
+    consequencias?: string;
   };
   /** Nulo na conta da equipe. */
   voce: Membro | null;

@@ -9,6 +9,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
@@ -82,7 +83,8 @@ class PerguntasAoMentor {
 
 	/**
 	 * As perguntas de uma aula, para qualquer líder, mentor ou alguém da equipe. As particulares só aparecem para quem
-	 * perguntou. "Perguntar de novo" vem dentro da primeira pergunta.
+	 * perguntou, e cada um deixa de ver as que denunciou e as de quem bloqueou. "Perguntar de novo" vem dentro da primeira
+	 * pergunta.
 	 */
 	@Transactional(readOnly = true)
 	public PerguntasDaAula daAula(PortalService.Pessoa pessoa, String conteudo, String aula) {
@@ -90,15 +92,17 @@ class PerguntasAoMentor {
 		String slug = MuralDaComunidade.slug(conteudo);
 		String idDaAula = aula(aula);
 		Long leitor = leitor(pessoa);
-		List<PerguntaDaAula> lista = perguntas.findByConteudoAndAulaAndApagadaEmIsNull(slug, idDaAula)
+		List<PerguntaDaAula> lista = perguntas.daAula(slug, idDaAula)
 			.stream()
+			.filter(p -> p.getComunidade().equals(RegrasDaComunidade.de(pessoa)))
 			.filter(p -> !p.isParticular() || p.getContaId().equals(leitor))
+			.filter(aVista(leitor))
 			.toList();
 		Map<Long, List<PerguntaDaAula>> conversas = conversas(lista);
 		List<PerguntaDaAula> primeiras = conversas.values().stream().map(List::getFirst).sorted(NA_AULA).toList();
 		Vista vista = vista(lista, pessoa);
 		return new PerguntasDaAula(primeiras.stream().map(p -> vista.conversa(conversas.get(p.raiz()))).toList(),
-				!quemResponde.mentoresDe(slug).isEmpty(), ensina(pessoa, slug));
+				!quemResponde.mentoresDe(slug, RegrasDaComunidade.de(pessoa)).isEmpty(), ensina(pessoa, slug));
 	}
 
 	/**
@@ -111,7 +115,7 @@ class PerguntasAoMentor {
 		if (leitor(pessoa) == null) {
 			return List.of();
 		}
-		List<PerguntaDaAula> lista = perguntas.findByContaIdAndApagadaEmIsNullOrderByCriadoEmDescIdDesc(pessoa.contaId());
+		List<PerguntaDaAula> lista = perguntas.daConta(pessoa.contaId());
 		if (lista.isEmpty()) {
 			return List.of();
 		}
@@ -147,7 +151,7 @@ class PerguntasAoMentor {
 				noVideo(pedido.noVideo()), TermosDaBusca.normalizar(texto), entrada.agora());
 		nova.mostrarNome(quemVe);
 		PerguntaDaAula p = perguntas.save(nova);
-		avisos.perguntaNova(p, aula.conteudoNome() + ", " + aula.nome(), quemResponde.mentoresDe(aula.conteudo()));
+		avisos.perguntaNova(p, aula.conteudoNome() + ", " + aula.nome(), quemResponde.mentoresDe(aula.conteudo(), c.comunidade()));
 		return vista(List.of(p), pessoa).conversa(List.of(p));
 	}
 
@@ -158,7 +162,7 @@ class PerguntasAoMentor {
 	@Transactional
 	public PerguntaAoMentor deNovo(PortalService.Pessoa pessoa, String id, DeNovo pedido) {
 		Contexto c = entrada.paraPerguntar(pessoa);
-		PerguntaDaAula p = sua(c.contaId(), id, "Só quem perguntou pode continuar esta conversa.");
+		PerguntaDaAula p = sua(c, id, "Só quem perguntou pode continuar esta conversa.");
 		String texto = textoDaPergunta(pedido.texto());
 		// Dois toques no botão ao mesmo tempo não abrem duas perguntas.
 		perguntas.travar(p.raiz());
@@ -179,16 +183,19 @@ class PerguntasAoMentor {
 		conversa.add(perguntas.save(nova));
 		if (nova.getDestino() == DestinoDaPergunta.MENTOR) {
 			AulaDaFila aula = FilaDasPerguntas.aulaDoMapa(catalogo.mapa(), nova.getConteudo(), nova.getAula());
-			avisos.perguntaNova(nova, aula.conteudoNome() + ", " + aula.nome(), quemResponde.mentoresDe(nova.getConteudo()));
+			avisos.perguntaNova(nova, aula.conteudoNome() + ", " + aula.nome(), quemResponde.mentoresDe(nova.getConteudo(), nova.getComunidade()));
 		}
 		return vista(conversa, pessoa).conversa(conversa);
 	}
 
-	/** Muda quem vê o seu nome na conversa inteira (vale na hora, também nas perguntas já respondidas). */
+	/**
+	 * Muda quem vê o seu nome na conversa inteira (vale na hora, também nas perguntas já respondidas). Esconder o nome não depende
+	 * dos Termos de uso.
+	 */
 	@Transactional
 	public PerguntaAoMentor mostrarNome(PortalService.Pessoa pessoa, String id, String quem) {
-		Contexto c = entrada.paraPerguntar(pessoa);
-		PerguntaDaAula p = sua(c.contaId(), id, "Só quem perguntou escolhe quem vê o nome.");
+		Contexto c = entrada.paraDenunciar(pessoa);
+		PerguntaDaAula p = sua(c, id, "Só quem perguntou escolhe quem vê o nome.");
 		if (p.isParticular()) {
 			throw ErrosDaComunidade.regra("As perguntas à equipe são particulares: só você e a equipe veem.");
 		}
@@ -202,7 +209,7 @@ class PerguntasAoMentor {
 	@Transactional
 	public EuTambemFeito euTambem(PortalService.Pessoa pessoa, String id, boolean marcado) {
 		Contexto c = entrada.paraPerguntar(pessoa);
-		PerguntaDaAula p = visivel(c.contaId(), id);
+		PerguntaDaAula p = visivel(c, id);
 		if (p.getContaId().equals(c.contaId())) {
 			throw ErrosDaComunidade.proibido("Esta pergunta é sua: o “Eu também” é para as perguntas dos colegas.");
 		}
@@ -226,7 +233,7 @@ class PerguntasAoMentor {
 		RespostaDoMentor r = respostas.findById(numero(idDaResposta, naoExiste)).orElseThrow(() -> ErrosDaComunidade.naoEncontrado(naoExiste));
 		PerguntaDaAula p = perguntas.findByRespostaIdInOrderByCriadoEmAscIdAsc(List.of(r.getId()))
 			.stream()
-			.filter(x -> x.visivel() && (!x.isParticular() || x.getContaId().equals(c.contaId())))
+			.filter(podeVer(c))
 			.findFirst()
 			.orElseThrow(() -> ErrosDaComunidade.naoEncontrado(naoExiste));
 		if (r.doMentor() && pessoa.mentor() && Objects.equals(r.getMentorId(), pessoa.comoMentor().id())) {
@@ -234,7 +241,7 @@ class PerguntasAoMentor {
 		}
 		if (marcado) {
 			if (consultas.marcarResolveu(c.contaId(), r.getId(), entrada.agora()) && r.doMentor()) {
-				quemResponde.mentoresDe(r.getConteudo())
+				quemResponde.mentoresDe(r.getConteudo(), p.getComunidade())
 					.stream()
 					.filter(m -> Objects.equals(m.mentorId(), r.getMentorId()))
 					.map(ComAcesso::contaId)
@@ -251,8 +258,7 @@ class PerguntasAoMentor {
 	/** Apaga uma pergunta sua, enquanto ela não tem resposta (depois, ela fica guardada). */
 	@Transactional
 	public void apagar(PortalService.Pessoa pessoa, String id) {
-		EntradaNaComunidade.exigirLider(pessoa);
-		PerguntaDaAula p = sua(pessoa.contaId(), id, "Só quem perguntou pode apagar esta pergunta.");
+		PerguntaDaAula p = sua(entrada.paraDenunciar(pessoa), id, "Só quem perguntou pode apagar esta pergunta.");
 		if (p.respondida()) {
 			throw ErrosDaComunidade.conflito("Esta pergunta já tem resposta e fica guardada.");
 		}
@@ -340,16 +346,36 @@ class PerguntasAoMentor {
 				: ErrosDaComunidade.CONTEUDO_NAO_ENCONTRADO));
 	}
 
-	/** A pergunta que a pessoa ainda pode ver (não apagada; a particular, só a dela). Fora disso, 404. */
-	private PerguntaDaAula visivel(Long conta, String id) {
+	/** No ar, da comunidade da pessoa e à vista dela; a particular, só a dela. */
+	private Predicate<PerguntaDaAula> podeVer(Contexto c) {
+		Predicate<PerguntaDaAula> daPessoa = p -> p.visivel() && p.getComunidade().equals(c.comunidade())
+				&& (!p.isParticular() || p.getContaId().equals(c.contaId()));
+		return daPessoa.and(aVista(c.contaId()));
+	}
+
+	/**
+	 * Menos as perguntas que a pessoa denunciou (a primeira leva as que a continuam) e as de quem ela bloqueou ou a bloqueou. Do
+	 * bloqueio, só as que mostram o nome a todos: se as sem nome também sumissem, bloquear alguém contaria quem as fez.
+	 */
+	private Predicate<PerguntaDaAula> aVista(Long leitor) {
+		if (leitor == null) {
+			return p -> true;
+		}
+		Set<Long> denunciadas = comunidade.ocultosPara(leitor, CartoesDaComunidade.PERGUNTA);
+		Set<Long> bloqueios = comunidade.bloqueiosDe(leitor);
+		return p -> p.getContaId().equals(leitor) || !p.daConversaDe(denunciadas) && !(mostraONome(p) && bloqueios.contains(p.getContaId()));
+	}
+
+	/** A pergunta que a pessoa ainda pode ver. Fora disso, 404. */
+	private PerguntaDaAula visivel(Contexto c, String id) {
 		return perguntas.findById(numero(id, ErrosDaComunidade.PERGUNTA_NAO_ENCONTRADA))
-			.filter(p -> p.visivel() && (!p.isParticular() || p.getContaId().equals(conta)))
+			.filter(podeVer(c))
 			.orElseThrow(() -> ErrosDaComunidade.naoEncontrado(ErrosDaComunidade.PERGUNTA_NAO_ENCONTRADA));
 	}
 
-	private PerguntaDaAula sua(Long conta, String id, String recusa) {
-		PerguntaDaAula p = visivel(conta, id);
-		if (!p.getContaId().equals(conta)) {
+	private PerguntaDaAula sua(Contexto c, String id, String recusa) {
+		PerguntaDaAula p = visivel(c, id);
+		if (!p.getContaId().equals(c.contaId())) {
 			throw ErrosDaComunidade.proibido(recusa);
 		}
 		return p;

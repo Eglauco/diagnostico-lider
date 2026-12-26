@@ -113,7 +113,8 @@ class PortalDaEquipeTest {
 		when(templates.process(anyString(), any())).thenReturn("<p>e-mail</p>");
 		portal = new PortalService(contas, codigos, acessos, mock(EstadoPortalRepository.class),
 				mock(DiagnosticoRepository.class), usuarios,
-				new ProtecaoPortal(relogio), protecaoDoPainel, mock(MentoresDoPortal.class), senhas, correio, templates, relogio,
+				new ProtecaoPortal(relogio), protecaoDoPainel, mock(MentoresDoPortal.class),
+				mock(AcessosDosRevisores.class), mock(AceitesDosTermos.class), senhas, correio, templates, relogio,
 				new AppProperties("https://exemplo.com", null, null, null, null));
 	}
 

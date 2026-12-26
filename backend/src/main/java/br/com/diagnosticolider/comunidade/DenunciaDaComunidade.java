@@ -14,10 +14,9 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 /**
- * Uma denúncia de um post, de uma resposta, de um perfil ou das mensagens de alguém: uma só por alvo aberto, somando quem denuncia depois
- * (pessoas). O motivo é o mais grave de quem denunciou e o prazo, o desse motivo contado de quando ele chegou (o mais
- * cedo vale). A equipe decide: MANTIDO (o alvo volta, se estava escondido) ou REMOVIDO (o autor pode contestar por 24
- * horas). Nasce pelo banco ({@link ConsultasDaModeracao#abrirDenuncia}): duas pessoas ao mesmo tempo abrem uma só.
+ * Uma denúncia de um post, de uma resposta, de um perfil, de uma pergunta de uma aula ou das mensagens de alguém: uma só por alvo aberto,
+ * somando quem denuncia depois (pessoas). O motivo é o mais grave de quem denunciou e o prazo, o desse motivo contado de quando ele chegou
+ * (o mais cedo vale). A equipe decide: MANTIDO (o alvo volta, se estava escondido) ou REMOVIDO (o autor pode contestar por 30 dias). Nasce pelo banco ({@link ConsultasDaModeracao#abrirDenuncia}): duas pessoas ao mesmo tempo abrem uma só.
  * <p>
  * Nas mensagens (MENSAGENS), o alvo é a conta de quem as mandou, REMOVIDO quer dizer que a equipe pausou as mensagens dela
  * ({@link PausaDasMensagens}), e a denúncia fica mesmo se a conta for excluída (sem autor).
@@ -27,13 +26,13 @@ import jakarta.persistence.Table;
 @DynamicUpdate
 class DenunciaDaComunidade {
 
-	/** O autor pode contestar uma remoção até 24 horas depois da decisão. */
-	static final Duration JANELA_DA_CONTESTACAO = Duration.ofHours(24);
+	/** O autor pode contestar uma remoção até 30 dias depois da decisão (as telas dizem o mesmo). */
+	static final Duration JANELA_DA_CONTESTACAO = Duration.ofDays(30);
 
 	enum Alvo {
-		POST, RESPOSTA, PERFIL, MENSAGENS;
+		POST, RESPOSTA, PERFIL, MENSAGENS, PERGUNTA;
 
-		/** Como a API do portal escreve: "post", "resposta", "perfil" ou "mensagens". */
+		/** Como a API do portal escreve: "post", "resposta", "perfil", "mensagens" ou "pergunta". */
 		String naApi() {
 			return name().toLowerCase(Locale.ROOT);
 		}
@@ -88,6 +87,10 @@ class DenunciaDaComunidade {
 	@Column(name = "nota_da_decisao", length = 500)
 	private String notaDaDecisao;
 
+	/** O que a equipe explicou ao decidir (opcional): a quem publicou, se saiu do ar, ou a quem denunciou, se ficou. */
+	@Column(length = 300)
+	private String explicacao;
+
 	@Column(nullable = false, length = 300)
 	private String trecho;
 
@@ -141,7 +144,12 @@ class DenunciaDaComunidade {
 		decidir(Situacao.MANTIDO, agora, usuarioId, usuarioNome, nota);
 	}
 
-	/** A equipe removeu o alvo: o autor pode contestar até 24 horas depois. */
+	/** O que a equipe conta, além do motivo, a quem recebe a decisão. */
+	void explicar(String texto) {
+		explicacao = texto;
+	}
+
+	/** A equipe removeu o alvo: o autor pode contestar até 30 dias depois. */
 	void remover(Instant agora, Long usuarioId, String usuarioNome, String nota) {
 		decidir(Situacao.REMOVIDO, agora, usuarioId, usuarioNome, nota);
 		contestavelAte = agora.plus(JANELA_DA_CONTESTACAO);
@@ -181,7 +189,7 @@ class DenunciaDaComunidade {
 		return situacao == Situacao.ABERTA;
 	}
 
-	/** Removido e ainda dentro das 24 horas da contestação. */
+	/** Removido e ainda dentro do prazo da contestação. */
 	boolean contestavel(Instant agora) {
 		return situacao == Situacao.REMOVIDO && contestavelAte != null && !agora.isAfter(contestavelAte);
 	}
@@ -236,6 +244,10 @@ class DenunciaDaComunidade {
 
 	String getNotaDaDecisao() {
 		return notaDaDecisao;
+	}
+
+	String getExplicacao() {
+		return explicacao;
 	}
 
 	String getTrecho() {

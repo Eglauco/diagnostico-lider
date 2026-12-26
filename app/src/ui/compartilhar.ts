@@ -2,7 +2,7 @@ import { Platform, Share } from 'react-native';
 import { create } from 'zustand';
 
 import { SITE } from '@/api/cliente';
-import { aulasDe, disponivel, umVideoSo, type Aula, type Titulo } from '@/dominio/catalogo';
+import { aulasDe, umVideoSo, type Aula, type Titulo } from '@/dominio/catalogo';
 import { formatarTempo } from '@/dominio/formatos';
 
 import { useMensagensNoAr } from './mensagens/icone';
@@ -29,12 +29,12 @@ export const useCompartilhando = create<Compartilhando>(() => ({
 
 /**
  * O que o botão Compartilhar faz: abre a folha, com as conversas e os outros apps. Vão direto para os outros apps quem não
- * tem as Mensagens (a equipe) e o que ainda vai estrear, que não entra numa conversa.
+ * tem as Mensagens (a equipe) e o conteúdo sem aulas, que não entra numa conversa.
  */
 export function useCompartilhar(): (t: Titulo, aula?: Aula, ponto?: number) => void {
   const comMensagens = useMensagensNoAr();
   return (titulo, aula, ponto) => {
-    if (comMensagens && disponivel(titulo) && aulasDe(titulo).length)
+    if (comMensagens && aulasDe(titulo).length)
       useCompartilhando.setState({ aberta: true, saiu: false, titulo, aula, ponto });
     else void compartilharFora(titulo, aula);
   };

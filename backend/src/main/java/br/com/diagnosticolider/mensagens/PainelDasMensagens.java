@@ -11,13 +11,15 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import br.com.diagnosticolider.compartilhado.MundoDoPainel;
 import br.com.diagnosticolider.comunidade.FilaDeDenuncias;
 import br.com.diagnosticolider.comunidade.ModeracaoDasMensagens;
 import br.com.diagnosticolider.comunidade.QuemDaEquipe;
 
 /**
  * O que a equipe vê das Mensagens no painel: as chaves gerais, os números (só contagens, nunca o que foi escrito) e, numa denúncia,
- * as mensagens que a pessoa marcou. Cada vez que alguém abre as mensagens de uma denúncia, fica registrado quem foi.
+ * as mensagens que a pessoa marcou. Cada vez que alguém abre as mensagens de uma denúncia, fica registrado quem foi. Os números das
+ * contas de teste (V64) nunca se somam aos dos líderes: o painel mostra um ou outro.
  */
 @Service
 class PainelDasMensagens {
@@ -107,24 +109,28 @@ class PainelDasMensagens {
 	Numeros numeros() {
 		Instant agora = entrada.agora();
 		return banco.sql("""
-				select (select count(*) from mensagem_ajuste where ligadas) as ligadas,
-				       (select count(*) from mensagem_ajuste where not ligadas) as desligadas,
-				       (select count(*) from mensagem_ajuste where suspensa_ate > :agora) as pausadas,
-				       (select count(*) from conversa where situacao = 'ACEITA') as conversas,
-				       (select count(distinct conversa_id) from mensagem m join conversa c on c.id = m.conversa_id
-				         where c.situacao = 'ACEITA' and m.criada_em > :mes) as ativas,
-				       (select count(*) from conversa where ultima_seq > 0 and criada_em > :mes) as pedidos,
-				       (select count(*) from conversa where situacao = 'ACEITA' and criada_em > :mes) as aceitos,
-				       (select count(*) from conversa where situacao = 'PEDIDO' and pedido_apagado_em is null and saiu_conta is null and ultima_seq > 0
+				with ajuste as (select a.* from mensagem_ajuste a join portal_conta p on p.id = a.conta_id and p.teste = :teste),
+				     daqui as (select c.* from conversa c join portal_conta p on p.id = coalesce(c.conta_a, c.conta_b) and p.teste = :teste),
+				     escrita as (select m.conversa_id, m.tipo, m.criada_em, c.situacao from mensagem m join daqui c on c.id = m.conversa_id)
+				select (select count(*) from ajuste where ligadas) as ligadas,
+				       (select count(*) from ajuste where not ligadas) as desligadas,
+				       (select count(*) from ajuste where suspensa_ate > :agora) as pausadas,
+				       (select count(*) from daqui where situacao = 'ACEITA') as conversas,
+				       (select count(distinct conversa_id) from escrita where situacao = 'ACEITA' and criada_em > :mes) as ativas,
+				       (select count(*) from daqui where ultima_seq > 0 and criada_em > :mes) as pedidos,
+				       (select count(*) from daqui where situacao = 'ACEITA' and criada_em > :mes) as aceitos,
+				       (select count(*) from daqui where situacao = 'PEDIDO' and pedido_apagado_em is null and saiu_conta is null and ultima_seq > 0
 				           and criada_em > :mes) as esperando,
-				       (select count(*) from mensagem where criada_em > :semana) as na_semana,
-				       (select count(*) from mensagem where criada_em > :mes) as no_mes,
-				       (select count(*) from mensagem where tipo = 'TRECHO' and criada_em > :mes) as aulas,
-				       (select count(*) from combinado where situacao = 'ABERTO') as abertos,
-				       (select count(*) from combinado where situacao = 'FEITO') as feitos,
-				       (select count(*) from dois_olhares where aberto_em is not null) as olhares,
-				       (select count(*) from comunidade_denuncia where alvo = 'MENSAGENS' and criada_em > :mes) as denuncias
+				       (select count(*) from escrita where criada_em > :semana) as na_semana,
+				       (select count(*) from escrita where criada_em > :mes) as no_mes,
+				       (select count(*) from escrita where tipo = 'TRECHO' and criada_em > :mes) as aulas,
+				       (select count(*) from combinado where situacao = 'ABERTO' and conversa_id in (select id from daqui)) as abertos,
+				       (select count(*) from combinado where situacao = 'FEITO' and conversa_id in (select id from daqui)) as feitos,
+				       (select count(*) from dois_olhares where aberto_em is not null and conversa_id in (select id from daqui)) as olhares,
+				       (select count(*) from comunidade_denuncia where alvo = 'MENSAGENS' and criada_em > :mes
+				           and (comunidade = 'teste') = :teste) as denuncias
 				""")
+			.param("teste", MundoDoPainel.teste())
 			.param("agora", Colunas.data(agora))
 			.param("mes", Colunas.data(agora.minus(Duration.ofDays(30))))
 			.param("semana", Colunas.data(agora.minus(Duration.ofDays(7))))
@@ -141,7 +147,7 @@ class PainelDasMensagens {
 		return banco.sql("""
 				select d.id, c.nome, m.codigo, d.motivo, d.decidida_em, d.decidida_por, d.pausa, a.suspensa_ate
 				  from mensagem_ajuste a
-				  join portal_conta c on c.id = a.conta_id
+				  join portal_conta c on c.id = a.conta_id and c.teste = :teste
 				  left join comunidade_membro m on m.conta_id = a.conta_id
 				  join lateral (select * from comunidade_denuncia x
 				                 where x.alvo = 'MENSAGENS' and x.autor_id = a.conta_id and x.situacao = 'REMOVIDO' and x.pausa is not null
@@ -152,6 +158,7 @@ class PainelDasMensagens {
 				 where a.suspensa_ate > :agora
 				 order by d.decidida_em desc, d.id desc
 				""")
+			.param("teste", MundoDoPainel.teste())
 			.param("agora", Colunas.data(entrada.agora()))
 			.query((rs, n) -> new Pausada(String.valueOf(rs.getLong("id")), rs.getString("nome"), rs.getString("codigo"), rs.getString("motivo"),
 					Colunas.instante(rs, "decidida_em"), rs.getString("decidida_por"),

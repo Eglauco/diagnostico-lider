@@ -2,6 +2,7 @@ package br.com.diagnosticolider.comunidade;
 
 import static br.com.diagnosticolider.comunidade.DadosDeTeste.AGORA;
 import static br.com.diagnosticolider.comunidade.DadosDeTeste.COMUNIDADE;
+import static br.com.diagnosticolider.comunidade.DadosDeTeste.deTeste;
 import static br.com.diagnosticolider.comunidade.DadosDeTeste.equipe;
 import static br.com.diagnosticolider.comunidade.DadosDeTeste.erro;
 import static br.com.diagnosticolider.comunidade.DadosDeTeste.lider;
@@ -66,6 +67,10 @@ class PerguntasDosMentoresTest {
 
 	private static final MentorPublico JULIANA = new MentorPublico(2, "Juliana Ferraz", "Conversas difíceis", "https://s3/juliana.jpg", null);
 
+	/** O mentor de demonstração, que responde as contas de teste. */
+	private static final ComAcesso DEMONSTRACAO = new ComAcesso(9, 9, "Vera Campos", "mentor@liderancaadulta.example", 30L, AvisoPorEmail.NA_HORA,
+			Instant.EPOCH, null, true);
+
 	private final MembroDaComunidadeRepository membros = mock(MembroDaComunidadeRepository.class);
 
 	private final ConsultasDaComunidade consultas = mock(ConsultasDaComunidade.class);
@@ -114,6 +119,7 @@ class PerguntasDosMentoresTest {
 		when(membros.findById(7L)).thenReturn(Optional.of(membro(7, "simone-cardoso-ab12", COMUNIDADE, true)));
 		when(membros.findById(8L)).thenReturn(Optional.of(membro(8, "bruno-lima-cd34", COMUNIDADE, true)));
 		when(membros.findById(20L)).thenReturn(Optional.of(membro(20, "juliana-ferraz-ef56", COMUNIDADE, true)));
+		when(membros.findById(9L)).thenReturn(Optional.of(membro(9, "rita-moreira-aa11", RegrasDaComunidade.TESTE, true)));
 		when(painel.agora()).thenReturn(new QuemDaEquipe.Autor(5L, "Ana da Equipe"));
 		when(catalogo.mapa()).thenReturn(Map.of(FEEDBACK, new CatalogoService.ConteudoNoMapa("Feedback que move", "Trilha",
 				List.of(new CatalogoService.AulaNoMapa("a11", "Por que feedback"), new CatalogoService.AulaNoMapa("a12", "Situação e impacto")))));
@@ -171,6 +177,145 @@ class PerguntasDosMentoresTest {
 		verify(sino, never()).doMentor(eq(21L), anyString(), anyString(), anyString(), anyString(), anyString());
 	}
 
+	/** A dúvida de uma conta de teste só chega ao mentor de demonstração, e os líderes não a veem na aula. */
+	@Test
+	void aPerguntaDeUmaContaDeTesteFicaComOMentorDeDemonstracao() {
+		PortalService.Pessoa revisor = deTeste(9, "Rita Moreira");
+		comAcesso(acesso(1, 2, "Juliana Ferraz", 20L), DEMONSTRACAO);
+		guardar(1, pergunta(1, 7, 2, 0, null));
+
+		PerguntaAoMentor feita = servico.perguntar(revisor, new NovaPergunta(FEEDBACK, "a12", "Como começo?", null));
+
+		assertThat(feita.para()).isEqualTo("MENTOR");
+		assertThat(feita.particular()).isFalse();
+		verify(sino).doMentor(eq(30L), eq("mentor:pergunta:" + feita.id()), anyString(), anyString(), anyString(), anyString());
+		verify(sino, never()).doMentor(eq(20L), anyString(), anyString(), anyString(), anyString(), anyString());
+		when(perguntas.daAula(FEEDBACK, "a12")).thenReturn(List.copyOf(banco.values()));
+		assertThat(servico.daAula(revisor, FEEDBACK, "a12").perguntas()).extracting(PerguntaAoMentor::id).containsExactly(feita.id());
+		assertThat(servico.daAula(simone, FEEDBACK, "a12").perguntas()).extracting(PerguntaAoMentor::id).containsExactly("1");
+		erro(catchThrowable(() -> servico.euTambem(simone, feita.id(), true)), 404, "Esta pergunta não está mais na aula.");
+	}
+
+	@Test
+	void noPainelAPerguntaDeTesteTemAEtiquetaENaoSeMisturaNaResposta() {
+		guardar(1, pergunta(1, 7, 2, 0, null));
+		guardar(2, perguntaDeTeste());
+		when(perguntas.semResposta()).thenReturn(List.copyOf(banco.values()));
+
+		assertThat(fila.fila("abertas", null, null).itens()).hasSize(2)
+			.flatExtracting(i -> i.perguntas())
+			.extracting(p -> p.id() + " " + p.teste())
+			.containsExactlyInAnyOrder("1 false", "2 true");
+		erro(catchThrowable(() -> fila.responder(List.of("1", "2"), "Comece pelo que os dois querem.")), 422,
+				"Uma pergunta de teste não divide a resposta com a de um líder.");
+		// Sem o mentor de demonstração, a de teste espera a equipe, e nunca passa para um mentor de verdade.
+		assertThat(fila.esperando()).isEqualTo(new PerguntasEsperando(1, 1));
+		banco.get(2L).passar(DestinoDaPergunta.EQUIPE, "Juliana Ferraz", AGORA);
+		erro(catchThrowable(() -> fila.passarParaOMentor("2")), 422,
+				"Esta pergunta é de uma conta de teste: só a equipe ou o mentor de demonstração respondem.");
+
+		comAcesso(acesso(1, 2, "Juliana Ferraz", 20L), DEMONSTRACAO);
+		fila.passarParaOMentor("2");
+		assertThat(fila.esperando()).isEqualTo(new PerguntasEsperando(0, 2));
+		verify(sino).doMentor(eq(30L), anyString(), anyString(), anyString(), anyString(), anyString());
+	}
+
+	/** Cada mentor responde na comunidade dele: o de verdade nunca abre nem responde a de uma conta de teste, nem o contrário. */
+	@Test
+	void umMentorNaoAlcancaAPerguntaDaOutraComunidade() {
+		guardar(1, pergunta(1, 7, 2, 0, null));
+		guardar(2, perguntaDeTeste());
+		when(mentores.conteudosDe(9)).thenReturn(Set.of(FEEDBACK));
+		PortalService.Pessoa demonstracao = new PortalService.Pessoa(30L, "mentor@liderancaadulta.example", "Vera Campos", false, false, null, null,
+				null, null, false, null, new MentoresDoPortal.ComoMentor(9, "Vera Campos"), true, false);
+
+		erro(catchThrowable(() -> fila.responderComoMentor(juliana, List.of("2"), "Oi")), 404, "Esta pergunta não está mais na aula.");
+		erro(catchThrowable(() -> fila.responderComoMentor(demonstracao, List.of("1"), "Oi")), 404, "Esta pergunta não está mais na aula.");
+		assertThat(fila.responderComoMentor(demonstracao, List.of("2"), "Comece pelo fato.").perguntas()).extracting(PerguntaNaFila::id)
+			.containsExactly("2");
+	}
+
+	// ------------------------------------------------------------------ o que foi denunciado e quem foi bloqueado
+
+	@Test
+	void aPerguntaDenunciadaLevaAConversaDaVistaDeQuemDenunciou() {
+		PerguntaDaAula primeira = guardar(1, pergunta(1, 8, 5, 0, responder(1, 2L)));
+		guardar(2, pergunta(2, 8, 1, 0, null)).continuar(primeira, primeira);
+		guardar(3, pergunta(3, 9, 1, 0, null));
+		when(perguntas.daAula(FEEDBACK, "a12")).thenReturn(List.copyOf(banco.values()));
+		when(consultas.ocultosPara(7L, CartoesDaComunidade.PERGUNTA)).thenReturn(Set.of(1L));
+
+		assertThat(servico.daAula(simone, FEEDBACK, "a12").perguntas()).extracting(PerguntaAoMentor::id).containsExactly("3");
+		assertThat(servico.daAula(lider(9, "Bruno Lima"), FEEDBACK, "a12").perguntas()).extracting(PerguntaAoMentor::id).containsExactly("1", "3");
+		erro(catchThrowable(() -> servico.euTambem(simone, "2", true)), 404, "Esta pergunta não está mais na aula.");
+		erro(catchThrowable(() -> servico.resolveu(simone, "1", true)), 404, "Esta resposta não está mais na aula.");
+	}
+
+	/** A sem nome continua: se ela sumisse ao bloquear alguém, a tela contaria de quem ela é. */
+	@Test
+	void deQuemFoiBloqueadoSoSomemAsPerguntasComNome() {
+		guardar(1, pergunta(1, 8, 5, 0, null)).mostrarNome(QuemVeONome.TODOS);
+		guardar(2, pergunta(2, 8, 1, 0, null));
+		guardar(3, pergunta(3, 8, 1, 0, null)).mostrarNome(QuemVeONome.MENTOR);
+		when(perguntas.daAula(FEEDBACK, "a12")).thenReturn(List.copyOf(banco.values()));
+		when(consultas.bloqueiosDe(7L)).thenReturn(Set.of(8L));
+
+		assertThat(servico.daAula(simone, FEEDBACK, "a12").perguntas()).extracting(PerguntaAoMentor::id).containsExactlyInAnyOrder("2", "3");
+		assertThat(servico.daAula(lider(8, "Bruno Lima"), FEEDBACK, "a12").perguntas()).hasSize(3);
+	}
+
+	/** Quem denuncia não vê mais a pergunta: se ela ficar na aula, quem responde é a equipe, e ninguém espera por quem não a vê. */
+	@Test
+	void aPerguntaQueOMentorDenunciouPassaParaAEquipe() {
+		PerguntaDaAula primeira = guardar(1, pergunta(1, 8, 5, 0, responder(1, 2L)));
+		PerguntaDaAula continua = guardar(2, pergunta(2, 8, 1, 0, null));
+		continua.continuar(primeira, primeira);
+
+		fila.semOMentorQueDenunciou(rafael, 1L);
+		fila.semOMentorQueDenunciou(simone, 1L);
+		assertThat(continua.getDestino()).isEqualTo(DestinoDaPergunta.MENTOR);
+
+		fila.semOMentorQueDenunciou(juliana, 1L);
+
+		assertThat(continua.getDestino()).isEqualTo(DestinoDaPergunta.EQUIPE);
+		assertThat(continua.getPassadaPor()).isEqualTo("Juliana Ferraz");
+		verify(sino).resolvidoParaOMentor("mentor:pergunta:2");
+		// A que já tinha resposta fica como estava.
+		assertThat(primeira.getDestino()).isEqualTo(DestinoDaPergunta.MENTOR);
+
+		esperando(2);
+		when(consultas.ocultosPara(20L, CartoesDaComunidade.PERGUNTA)).thenReturn(Set.of(1L));
+		assertThat(fila.doMentor(juliana, null, null).itens()).isEmpty();
+	}
+
+	@Test
+	void quemDenunciouNaoRecebeOAvisoDaRespostaQueTambemQueria() {
+		guardar(1, pergunta(1, 7, 3, 2, null));
+		when(marcas.quemMarcou(List.of(1L))).thenReturn(Map.of(1L, List.of(8L, 9L)));
+		when(consultas.quemOcultou(CartoesDaComunidade.PERGUNTA, 1L)).thenReturn(Set.of(9L));
+
+		fila.responderComoMentor(juliana, List.of("1"), "Comece pelo fato.");
+
+		verify(sino).daComunidade(eq(8L), anyString(), anyString(), anyString(), anyString(), anyString());
+		verify(sino, never()).daComunidade(eq(9L), anyString(), anyString(), anyString(), anyString(), anyString());
+	}
+
+	/** Antes dos Termos de uso, a pessoa lê, esconde o nome e apaga o que é dela, mas não publica nada novo. */
+	@Test
+	void semOsTermosAPessoaNaoPerguntaMasEscondeONomeEApaga() {
+		PortalService.Pessoa semTermos = new PortalService.Pessoa(7L, "conta7@exemplo.test", "Simone Cardoso", true, false, null, null, null, null,
+				false, null, null, false, true);
+		guardar(1, pergunta(1, 7, 3, 0, null)).mostrarNome(QuemVeONome.TODOS);
+		guardar(2, pergunta(2, 8, 3, 0, null));
+		String termos = "Para continuar, aceite os Termos de uso. Se esta tela não apareceu, atualize o aplicativo.";
+
+		erro(catchThrowable(() -> servico.perguntar(semTermos, new NovaPergunta(FEEDBACK, "a12", "Como começo?", null))), 403, termos);
+		erro(catchThrowable(() -> servico.euTambem(semTermos, "2", true)), 403, termos);
+		assertThat(servico.mostrarNome(semTermos, "1", "NINGUEM").quemVeONome()).isEqualTo("NINGUEM");
+		servico.apagar(semTermos, "1");
+		assertThat(banco.get(1L).getApagadaEm()).isEqualTo(AGORA);
+	}
+
 	@Test
 	void falarComAEquipeENoSuporte() {
 		guardar(1, pergunta(1, 7, 5, 0, responder(1, 2L))).paraAEquipe();
@@ -186,7 +331,7 @@ class PerguntasDosMentoresTest {
 	void aParticularSoApareceParaQuemPerguntou() {
 		guardar(1, pergunta(1, 7, 2, 0, null)).paraAEquipe();
 		guardar(2, pergunta(2, 8, 1, 0, null));
-		when(perguntas.findByConteudoAndAulaAndApagadaEmIsNull(FEEDBACK, "a12")).thenReturn(List.copyOf(banco.values()));
+		when(perguntas.daAula(FEEDBACK, "a12")).thenReturn(List.copyOf(banco.values()));
 
 		assertThat(servico.daAula(simone, FEEDBACK, "a12").perguntas()).extracting(PerguntaAoMentor::id).containsExactly("2", "1");
 		assertThat(servico.daAula(lider(8, "Bruno Lima"), FEEDBACK, "a12").perguntas()).extracting(PerguntaAoMentor::id).containsExactly("2");
@@ -196,7 +341,7 @@ class PerguntasDosMentoresTest {
 
 	@Test
 	void oMentorNaoPerguntaNoProprioConteudoEAAulaDizQueEDele() {
-		when(perguntas.findByConteudoAndAulaAndApagadaEmIsNull(FEEDBACK, "a12")).thenReturn(List.of());
+		when(perguntas.daAula(FEEDBACK, "a12")).thenReturn(List.of());
 
 		PerguntasDaAula aula = servico.daAula(juliana, FEEDBACK, "a12");
 
@@ -218,7 +363,7 @@ class PerguntasDosMentoresTest {
 
 		assertThat(nomes(fila.doMentor(juliana, "abertas", null).itens())).containsExactly(null, "Simone Cardoso", "Bruno Lima");
 		// A equipe só vê o nome de quem mostra a todos (e, nas perguntas a ela, também o e-mail).
-		when(perguntas.findByRespostaIdIsNullAndApagadaEmIsNullOrderByCriadoEmAscIdAsc()).thenReturn(List.copyOf(banco.values()));
+		when(perguntas.semResposta()).thenReturn(List.copyOf(banco.values()));
 		assertThat(nomes(fila.fila(null, null, null).itens())).containsExactly(null, null, "Bruno Lima");
 		// Quem bloqueou o mentor não aparece para ele.
 		when(consultas.quemVe(anyCollection(), eq(20L))).thenReturn(Set.of(8L));
@@ -228,7 +373,7 @@ class PerguntasDosMentoresTest {
 	@Test
 	void aEquipeVeQuemPerguntouAElaComOEmail() {
 		guardar(1, new PerguntaDaAula(7L, COMUNIDADE, null, null, "Não recebi o certificado", null, "nao recebi", AGORA)).paraAEquipe();
-		when(perguntas.findByRespostaIdIsNullAndApagadaEmIsNullOrderByCriadoEmAscIdAsc()).thenReturn(List.copyOf(banco.values()));
+		when(perguntas.semResposta()).thenReturn(List.copyOf(banco.values()));
 		when(marcas.emails(List.of(7L))).thenReturn(Map.of(7L, "simone@exemplo.test"));
 
 		ItemDaFila item = fila.fila("abertas", null, "equipe").itens().getFirst();
@@ -345,14 +490,14 @@ class PerguntasDosMentoresTest {
 
 		erro(catchThrowable(() -> fila.passarParaOMentor("1")), 422, "Esta pergunta não é de uma aula: a equipe responde.");
 		erro(catchThrowable(() -> fila.passarParaOMentor("2")), 422,
-				"Nenhum mentor deste conteúdo tem acesso ainda. Convide em Usuários.");
+				"Nenhum mentor deste conteúdo tem acesso ainda. Crie o acesso em Conteúdos, Mentores.");
 	}
 
 	@Test
 	void semMentorComAcessoAPerguntaEsperaAEquipe() {
 		guardar(1, pergunta(1, 7, 3, 0, null));
 		guardar(2, pergunta(2, 8, 3, 0, null)).paraAEquipe();
-		when(perguntas.findByRespostaIdIsNullAndApagadaEmIsNullOrderByCriadoEmAscIdAsc()).thenReturn(List.copyOf(banco.values()));
+		when(perguntas.semResposta()).thenReturn(List.copyOf(banco.values()));
 
 		assertThat(fila.esperando()).isEqualTo(new PerguntasEsperando(1, 1));
 		comAcesso(acesso(2, 4, "Rafael Moura", 21L));
@@ -458,8 +603,13 @@ class PerguntasDosMentoresTest {
 		when(acessos.comAcesso()).thenReturn(List.of(lista));
 	}
 
+	/** Uma pergunta de uma conta de teste, na mesma aula das outras. */
+	private static PerguntaDaAula perguntaDeTeste() {
+		return new PerguntaDaAula(9L, RegrasDaComunidade.TESTE, FEEDBACK, "a12", "Como começo?", null, "como comeco", AGORA.minusSeconds(3_600));
+	}
+
 	private static ComAcesso acesso(long id, long mentor, String nome, Long conta) {
-		return new ComAcesso(id, mentor, nome, "mentor" + mentor + "@exemplo.test", conta, AvisoPorEmail.NA_HORA, Instant.EPOCH, null);
+		return new ComAcesso(id, mentor, nome, "mentor" + mentor + "@exemplo.test", conta, AvisoPorEmail.NA_HORA, Instant.EPOCH, null, false);
 	}
 
 	private static PortalService.Pessoa mentor(long conta, long id, String nome) {
@@ -483,9 +633,7 @@ class PerguntasDosMentoresTest {
 
 	private void esperando(long... ids) {
 		List<PerguntaDaAula> lista = java.util.Arrays.stream(ids).mapToObj(banco::get).toList();
-		when(perguntas.findByConteudoInAndDestinoAndRespostaIdIsNullAndApagadaEmIsNullOrderByCriadoEmAscIdAsc(Set.of(FEEDBACK),
-				DestinoDaPergunta.MENTOR))
-			.thenReturn(lista);
+		when(perguntas.esperandoOMentor(COMUNIDADE, Set.of(FEEDBACK))).thenReturn(lista);
 	}
 
 	private static List<String> nomes(List<ItemDaFila> itens) {

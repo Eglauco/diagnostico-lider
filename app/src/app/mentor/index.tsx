@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
 import {
@@ -8,12 +8,14 @@ import {
   falhaDe,
   passarParaAEquipe,
   salvarAvisoPorEmail,
+  tirarDenunciada,
   useAvisoPorEmail,
   useFilaDoMentor,
   useRecado,
 } from '@/api/perguntas';
 import { useSessao } from '@/api/sessao';
 import type { AvisoPorEmail, ItemDaFila, PerguntaNaFila, SituacaoDaFila } from '@/api/tipos';
+import { recadoDaDenuncia } from '@/dominio/comunidade';
 import { contagem, numero } from '@/dominio/formatos';
 import {
   AVISOS_POR_EMAIL,
@@ -31,6 +33,7 @@ import { Escolha } from '@/ui/escolha';
 import { Folha } from '@/ui/folha';
 import { Icone } from '@/ui/icones';
 import { useColuna, useEspacoDaBarra } from '@/ui/medidas';
+import { MaisDaPergunta, MenuDaPergunta, type PerguntaTocada } from '@/ui/menu-da-pergunta';
 import { Opcoes } from '@/ui/opcoes';
 import { PerguntaDoLider, Pilula, QuemRespondeu, Recado } from '@/ui/perguntas';
 import { CartaoDoPush } from '@/ui/push';
@@ -83,6 +86,8 @@ function TelaDoMentor() {
   const [passar, setPassar] = useState<{ pergunta: string; conteudo: string | null; onde: string } | null>(null);
   const [passando, setPassando] = useState(false);
   const [erroAoPassar, setErroAoPassar] = useState<string | null>(null);
+  const [menu, setMenu] = useState<PerguntaTocada | null>(null);
+  const lista = useRef<FlatList<ItemDaFila>>(null);
   useEffect(() => () => deixarRecado(null), []);
 
   // O aviso pede uma pergunta ou uma resposta: ela vem primeiro, com a borda acesa. Outro aviso com a tela já aberta
@@ -129,6 +134,12 @@ function TelaDoMentor() {
     setSituacao(qual);
   }
 
+  /** A pergunta em que a pessoa estava saiu da lista: o recado do que aconteceu fica no alto, à vista. */
+  function dizer(oQue: string) {
+    deixarRecado(oQue);
+    lista.current?.scrollToOffset({ offset: 0, animated: true });
+  }
+
   async function confirmarPassagem() {
     if (!passar) return;
     setPassando(true);
@@ -136,7 +147,7 @@ function TelaDoMentor() {
     try {
       await passarParaAEquipe(consultas, passar.conteudo, passar.pergunta);
       setPassar(null);
-      deixarRecado('Pergunta passada para a equipe da plataforma. A resposta dela chega a quem perguntou.');
+      dizer('Pergunta passada para a equipe da plataforma. A resposta dela chega a quem perguntou.');
     } catch (e) {
       setErroAoPassar(falhaDe(e, 'Não deu para passar agora. Confira a internet e tente de novo.'));
       void consultas.invalidateQueries({ queryKey: ['mentor'] });
@@ -219,6 +230,7 @@ function TelaDoMentor() {
         />
       ) : (
         <FlatList
+          ref={lista}
           data={naOrdem}
           keyExtractor={chaveDoItem}
           ListHeaderComponent={cabeca}
@@ -236,6 +248,7 @@ function TelaDoMentor() {
                   onde: conteudoEAula(item.aula),
                 });
               }}
+              aoMenu={setMenu}
             />
           )}
           ItemSeparatorComponent={() => <View style={{ height: esp.sm }} />}
@@ -278,6 +291,14 @@ function TelaDoMentor() {
         aoConfirmar={() => void confirmarPassagem()}
         aoFechar={() => setPassar(null)}
       />
+      <MenuDaPergunta
+        pergunta={menu}
+        aoFechar={() => setMenu(null)}
+        aoDenunciar={(id, motivo) => {
+          tirarDenunciada(consultas, situacao, itens.find((i) => temNaFila([i], id))?.aula?.conteudo ?? null, id);
+          dizer(recadoDaDenuncia('pergunta', motivo));
+        }}
+      />
       <EmailsDoMentor aberta={emails} aoFechar={() => setEmails(false)} />
     </View>
   );
@@ -290,12 +311,14 @@ function Item({
   marcado,
   pedida,
   aoPassar,
+  aoMenu,
 }: {
   item: ItemDaFila;
   agora: number;
   marcado: boolean;
   pedida: string | null;
   aoPassar: (p: PerguntaNaFila) => void;
+  aoMenu: (p: PerguntaTocada) => void;
 }) {
   const r = item.resposta;
   const abrir = () =>
@@ -323,7 +346,12 @@ function Item({
       {item.particular ? <Texto variante="legenda">Particular: só quem perguntou vê a resposta.</Texto> : null}
       {item.perguntas.map((p, i) => (
         <View key={p.id} style={[{ gap: esp.xs }, i > 0 && estilos.outra]}>
-          <PerguntaDoLider pergunta={p} agora={agora} respondida={!!r} />
+          <View style={estilos.daPergunta}>
+            <View style={{ flex: 1 }}>
+              <PerguntaDoLider pergunta={p} agora={agora} respondida={!!r} />
+            </View>
+            <MaisDaPergunta aoTocar={() => aoMenu({ id: p.id })} style={estilos.mais} />
+          </View>
           <View style={estilos.acoes}>
             {item.aula?.numero ? (
               <Pilula
@@ -473,6 +501,9 @@ const estilos = StyleSheet.create({
   conteudo: { fontFamily: fonte.textoForte, fontSize: 13, lineHeight: 18, color: cor.destaque },
   outra: { paddingTop: esp.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: cor.linhaForte },
   texto: { fontFamily: fonte.texto, fontSize: 16, lineHeight: 24, color: cor.texto },
+  daPergunta: { flexDirection: 'row', gap: esp.xs },
+  /** Na altura da primeira linha do texto. */
+  mais: { marginTop: -esp.sm },
   acoes: { flexDirection: 'row', flexWrap: 'wrap', gap: esp.xs },
   resposta: { gap: esp.sm, paddingLeft: esp.sm, borderLeftWidth: 2, borderLeftColor: cor.destaque },
   fato: { flexDirection: 'row', alignItems: 'center', gap: 6 },

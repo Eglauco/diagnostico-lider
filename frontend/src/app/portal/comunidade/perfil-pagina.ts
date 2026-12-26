@@ -31,7 +31,7 @@ import { CapaDoPerfil } from './capa-do-perfil';
 import { ComunidadeDoPortal, falhaDe, PerfilDoLider } from './comunidade-do-portal';
 import { contar, fotoGrande, Membro, mesEAno, MOMENTOS, quando } from './dados-da-comunidade';
 import { DenunciaDialogo } from './denuncia-dialogo';
-import { MotivoDaDenuncia } from './motivos-da-denuncia';
+import { MotivoDaDenuncia, recadoDaDenuncia } from './motivos-da-denuncia';
 import { EditarPerfil } from './editar-perfil';
 import { MolduraDaComunidade } from './moldura-da-comunidade';
 import { CaminhoDoPerfil, ParaOPerfil } from './para-o-perfil';
@@ -244,7 +244,8 @@ export class PerfilPagina {
   protected readonly menuAberto = signal(false);
   protected readonly denunciando = signal(false);
   /** Você denunciou este perfil agora há pouco: o ⋯ sai (não dá para denunciar duas vezes). */
-  protected readonly denunciado = computed(() => !!this.estado.denuncia('perfil', this.id()));
+  protected readonly denunciado = computed(() => this.estado.denuncia('perfil', this.id()));
+  protected readonly recado = recadoDaDenuncia;
   /** Denunciar de fato (a janela da denúncia chama). */
   protected readonly enviarDenuncia = (motivo: MotivoDaDenuncia, nota: string) =>
     this.estado.denunciar('perfil', this.id() ?? '', motivo, nota);
@@ -391,7 +392,9 @@ export class PerfilPagina {
     const [codigo, nome] = [this.id(), this.primeiro()];
     await this.router.navigate(['/portal-lider/comunidade']);
     if (codigo) this.estado.mudouOBloqueio(codigo);
-    this.mensagens.dizer(`Você bloqueou ${nome}. Para desbloquear, vá em Mensagens, Ajustes.`);
+    this.mensagens.dizer(
+      `Você bloqueou ${nome}.${this.mensagens.disponivel() ? ' Para desbloquear, vá em Mensagens, Ajustes.' : ''}`,
+    );
   }
 
   protected desistiuDoBloqueio(): void {
@@ -412,8 +415,6 @@ export class PerfilPagina {
 
   protected denunciou(): void {
     this.fecharDenuncia();
-    this.anuncio.set(
-      'Denúncia enviada. Alguém da plataforma revê este perfil, e ninguém fica sabendo que foi você.',
-    );
+    this.anuncio.set(recadoDaDenuncia('perfil', this.denunciado()));
   }
 }

@@ -129,13 +129,13 @@ function OsConteudos({
   aoEscolherConteudo: (t: Titulo) => void;
   aoEscolherAula: (t: Titulo, a: Aula, veioDasAulas: boolean) => void;
 }) {
-  const { disponiveis, isPending, isError, error, refetch } = useCatalogo();
+  const { titulos, isPending, isError, error, refetch } = useCatalogo();
   const vistas = useVistasHaPouco(5);
   const termo = useDeferredValue(busca.trim());
   if (isPending) return <ActivityIndicator color={cor.destaque} style={{ marginTop: esp.xl }} />;
   if (isError) return <Falha mensagem={error.message} aoTentar={() => void refetch()} />;
   // Só o que tem aula entra numa conversa.
-  const comAulas = disponiveis.filter((t) => aulasDe(t).length > 0);
+  const comAulas = titulos.filter((t) => aulasDe(t).length > 0);
 
   if (termo.length >= 2) {
     const aulas = buscarAulas(termo, comAulas).slice(0, 12);

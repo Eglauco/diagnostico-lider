@@ -249,6 +249,14 @@ class BancoDoSuporte {
 		return banco.sql("select email from portal_conta where id = :id and ativa").param("id", conta).query(String.class).optional();
 	}
 
+	/** O atendimento é de alguém da própria equipe, experimentando. O de uma conta de teste também é de teste, mas espera resposta. */
+	boolean daEquipe(long conta) {
+		return banco.sql("select exists (select 1 from portal_conta c join usuario u on lower(u.email) = c.email and u.ativo where c.id = :id)")
+			.param("id", conta)
+			.query(Boolean.class)
+			.single();
+	}
+
 	/** O aviso à equipe sai no máximo de tempos em tempos. Falso: já saiu há pouco. */
 	boolean avisarAEquipe(Instant agora, Instant seAntesDe) {
 		return banco.sql("update suporte_geral set equipe_avisada_em = :agora where id = 1 and (equipe_avisada_em is null or equipe_avisada_em < :antes)")

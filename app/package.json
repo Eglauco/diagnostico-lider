@@ -70,6 +70,14 @@
       "exclude": [
         "react-native-keyboard-controller"
       ]
+    },
+    "autolinking": {
+      "ios": {
+        "buildFromSource": [
+          "expo-image",
+          "expo-image-manipulator"
+        ]
+      }
     }
   }
 }

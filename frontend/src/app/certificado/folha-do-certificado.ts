@@ -7,6 +7,7 @@ import {
   CertificadoPublico,
   dataPorExtenso,
   juntarNomes,
+  natureza,
   PONTO_DA_CURVA,
 } from './certificado-publico';
 
@@ -61,6 +62,7 @@ import {
       @if (c.avaliado) {
         <p class="aprovacao">Com aprovação nas avaliações dos módulos (nota mínima 7,0).</p>
       }
+      <p class="natureza">{{ natureza() }}</p>
     </article>
   `,
   styleUrl: './folha-do-certificado.css',
@@ -71,6 +73,7 @@ export class FolhaDoCertificado {
   protected readonly caminho = CAMINHO_DA_CURVA;
   protected readonly ponto = PONTO_DA_CURVA;
   protected readonly carga = computed(() => cargaHoraria(this.certificado().minutos));
+  protected readonly natureza = computed(() => natureza(this.certificado()));
   protected readonly mentores = computed(() => juntarNomes(this.certificado().mentores) || null);
   protected readonly data = computed(() => dataPorExtenso(this.certificado().concluidoEm));
 }

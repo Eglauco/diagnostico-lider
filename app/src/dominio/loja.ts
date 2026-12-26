@@ -8,6 +8,13 @@ import { numero } from './formatos';
  * troca-dialogo.ts (mude juntos). O saldo, os limites, a tiragem e as vagas saem do servidor.
  */
 
+/**
+ * A Loja aparece no app. Com `false`, ela some inteira daqui, sem deixar rastro: as telas (um link para elas volta para o
+ * Início), o atalho da Minha jornada, os créditos no ranking, os avisos dela e as frases que falam dela. O site não muda. Mude junto
+ * com `LOJA_NO_APP` de backend/.../portal/AssuntoDoPush.java, que não manda ao celular os avisos dela (um teste confere).
+ */
+export const LOJA_NO_APP: boolean = false;
+
 /** "1 crédito", "540 créditos". */
 export const creditos = (n: number) => `${numero(n)} ${Math.abs(n) === 1 ? 'crédito' : 'créditos'}`;
 
@@ -108,11 +115,15 @@ export function lojaFechada(loja: Pick<Loja, 'trocas'>): { titulo: string; texto
         'Contas de mentor só consultam a Loja: quem faz pedidos são os líderes, com os créditos que juntam estudando.',
     };
   return {
-    titulo: 'Os pedidos da Loja abrem em breve',
-    texto:
-      'Seus créditos já estão juntando e não vencem. Quando o regulamento sair, os pedidos abrem e avisamos você aqui no sino.',
+    titulo: 'Os pedidos ainda não estão abertos',
+    texto: 'Você já junta créditos estudando, e avisamos por aqui se os pedidos abrirem, com o regulamento.',
   };
 }
+
+/** A validade dos créditos, por inteiro (no "Como a Loja funciona") e numa linha. Só promete o que vale hoje. */
+export const VALIDADE =
+  'Hoje os créditos não têm data para vencer. Se isso mudar, avisamos antes, e a mudança não vale para o que você já juntou. Eles não são dinheiro e não podem ser passados para outra pessoa.';
+export const VALIDADE_CURTA = 'Hoje, os créditos não têm data para vencer.';
 
 /** O ícone de cada item (os nomes do painel) no conjunto de ícones do app. */
 const ICONES: Record<string, NomeDoIcone> = {

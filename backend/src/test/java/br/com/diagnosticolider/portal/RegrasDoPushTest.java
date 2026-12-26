@@ -2,6 +2,9 @@ package br.com.diagnosticolider.portal;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
@@ -35,11 +38,33 @@ class RegrasDoPushTest {
 	}
 
 	@Test
-	void osQuatroTiposTocamCadaUmNoSeuCanal() {
+	void cadaTipoTocaNoSeuCanal() {
 		assertThat(AssuntoDoPush.de(TipoDeAviso.COMUNIDADE, "comunidade:post:1:2026-12-22", false).canal()).isEqualTo("comunidade");
-		assertThat(AssuntoDoPush.de(TipoDeAviso.LOJA, "loja:pedido:1:aprovado", false).canal()).isEqualTo("loja");
 		assertThat(AssuntoDoPush.de(TipoDeAviso.CERTIFICADO, "certificado:x", false).canal()).isEqualTo("estudos");
 		assertThat(AssuntoDoPush.de(TipoDeAviso.ESTREIA, "estreia:x", false).canal()).isEqualTo("estudos");
+	}
+
+	/** O app não tem a Loja nem os conteúdos que ainda não estrearam: o toque no aviso levaria a uma tela que não existe. */
+	@Test
+	void oQueNaoEstaNoAppNaoTocaNemQuandoAPessoaPediuParaLembrar() throws IOException {
+		Path loja = Path.of("../app/src/dominio/loja.ts");
+		if (Files.exists(loja)) {
+			assertThat(Files.readString(loja)).contains("LOJA_NO_APP: boolean = " + AssuntoDoPush.LOJA_NO_APP + ";");
+		}
+		AssuntoDoPush daLoja = AssuntoDoPush.LOJA_NO_APP ? AssuntoDoPush.LOJA : null;
+		assertThat(AssuntoDoPush.de(TipoDeAviso.LOJA, "loja:pedido:1:aprovado", false)).isEqualTo(daLoja);
+		assertThat(AssuntoDoPush.de(TipoDeAviso.LOJA, "loja:pedido:1:aprovado", true)).isEqualTo(daLoja);
+		assertThat(AssuntoDoPush.de(TipoDeAviso.EM_BREVE, "em-breve:x", true)).isNull();
+	}
+
+	/** Numa tela bloqueada, a decisão contaria a quem está por perto que a pessoa denunciou alguém. */
+	@Test
+	void aDecisaoDeUmaDenunciaFicaSoNoSinoDeQuemDenunciou() {
+		assertThat(AssuntoDoPush.de(TipoDeAviso.COMUNIDADE, "comunidade:denuncia:90", false)).isNull();
+		assertThat(AssuntoDoPush.de(TipoDeAviso.COMUNIDADE, "comunidade:denuncia:90:mudou", true)).isNull();
+		assertThat(AssuntoDoPush.de(TipoDeAviso.COMUNIDADE, "comunidade:moderacao:90:revisao", false)).isNull();
+		assertThat(AssuntoDoPush.de(TipoDeAviso.COMUNIDADE, "comunidade:moderacao:90:voltou", false)).isNull();
+		assertThat(AssuntoDoPush.de(TipoDeAviso.COMUNIDADE, "comunidade:moderacao:90:removido", false)).isEqualTo(AssuntoDoPush.COMUNIDADE);
 	}
 
 	@Test
@@ -59,7 +84,7 @@ class RegrasDoPushTest {
 	@Test
 	void oRestoFicaNoSinoAMenosQueAPessoaTenhaPedidoParaLembrar() {
 		for (TipoDeAviso tipo : List.of(TipoDeAviso.NOVIDADE, TipoDeAviso.SEMANA, TipoDeAviso.REVISAO, TipoDeAviso.MEDIR,
-				TipoDeAviso.INDICACAO, TipoDeAviso.EM_BREVE, TipoDeAviso.NOVO_MODULO)) {
+				TipoDeAviso.INDICACAO, TipoDeAviso.NOVO_MODULO)) {
 			assertThat(AssuntoDoPush.de(tipo, "x", false)).as(tipo.name()).isNull();
 			assertThat(AssuntoDoPush.de(tipo, "x", true)).as(tipo.name()).isEqualTo(AssuntoDoPush.ESTUDOS);
 		}
@@ -102,8 +127,8 @@ class RegrasDoPushTest {
 	}
 
 	@Test
-	void aComunidadeTemLimitePorDiaMasALojaEAModeracaoPassam() {
-		List<Decisao> d = RegrasDoPush.decidir(List.of(conversa(1), conversa(2), aviso(3, TipoDeAviso.LOJA, "loja:pedido:1:aprovado"),
+	void aComunidadeTemLimitePorDiaMasOsEstudosEAModeracaoPassam() {
+		List<Decisao> d = RegrasDoPush.decidir(List.of(conversa(1), conversa(2), aviso(3, TipoDeAviso.CERTIFICADO, "certificado:x"),
 				aviso(4, TipoDeAviso.COMUNIDADE, "comunidade:moderacao:9:removido")), RegrasDoPush.CONVERSAS_POR_DIA - 1);
 		assertThat(comMensagem(d)).extracting(x -> x.candidato().avisoId()).containsExactly(1L, 3L, 4L);
 		assertThat(d).filteredOn(x -> x.mensagem() == null).extracting(Decisao::motivo).containsExactly("limite do dia");

@@ -21,6 +21,7 @@ import {
 import { BotaoDeIcone, Botao, Texto, tocar, Toque } from './base';
 import { Campo } from './campo';
 import { Escolha } from './escolha';
+import { POSICOES } from './folha';
 import { Icone } from './icones';
 import { COR_DO_CREDITO, MiniaturaDoItem } from './loja';
 import { useColuna } from './medidas';
@@ -63,6 +64,7 @@ export function ConfirmarPedido({
       animationType="slide"
       presentationStyle={Platform.OS === 'ios' ? 'pageSheet' : undefined}
       onRequestClose={aoFechar}
+      supportedOrientations={POSICOES}
     >
       {aberto ? <Formulario key={item.id} item={item} loja={loja} aoFechar={aoFechar} /> : null}
     </Modal>

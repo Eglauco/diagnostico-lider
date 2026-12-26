@@ -15,8 +15,10 @@ import {
 import { numero, quando } from '../../compartilhado/formatos';
 import { falhaDe } from '../../portal/comunidade/falhas-da-comunidade';
 import { Icone } from '../../portal/icone';
+import { SeloTeste } from '../selos';
 import {
   chaveDoItem,
+  deTeste,
   espera,
   ItemDaFila,
   LIMITE_DA_RESPOSTA,
@@ -28,18 +30,26 @@ import { PainelDaComunidade } from './painel-da-comunidade';
 /**
  * As perguntas de uma aula na fila. Sem resposta: a resposta que a equipe escreve (e assina) e, quando a aula tem
  * mais de uma pergunta, as caixas de quais ela cobre (todas marcadas de início); publicar manda o aviso a cada pessoa.
- * Quando o conteúdo tem mentor com acesso, dá para passar a pergunta para ele. Respondidas: a resposta publicada com a
- * assinatura e, só na da equipe, o "Corrigir a resposta".
+ * Quando o conteúdo tem mentor com acesso, dá para passar a pergunta para ele (a de uma conta de teste, só para o de demonstração).
+ * Respondidas: a resposta publicada com a assinatura e, só na da equipe, o "Corrigir a resposta".
  */
 @Component({
   selector: 'app-item-da-fila',
-  imports: [Icone, NgTemplateOutlet],
+  imports: [Icone, NgTemplateOutlet, SeloTeste],
   styleUrls: ['../conteudos/conteudos.css', './comunidade.css', './fila.css'],
   host: { class: 'block' },
   template: `
     @let i = item();
     @let k = chave();
     <article class="caixa" [attr.aria-labelledby]="'titulo-' + k">
+      @if (teste()) {
+        <p class="detalhes mb-2">
+          <app-selo-teste />
+          @if (!i.resposta) {
+            <span>De uma conta de teste: nenhum mentor de verdade recebe.</span>
+          }
+        </p>
+      }
       @if (i.perguntas.length > 1) {
         <h4 [id]="'titulo-' + k" class="focavel text-[16.5px] leading-snug font-bold" tabindex="-1">
           {{ numero(i.perguntas.length) }} perguntas
@@ -149,7 +159,13 @@ import { PainelDaComunidade } from './painel-da-comunidade';
             <p class="texto-dado mt-1.5 text-[15.5px] leading-relaxed">{{ r.texto }}</p>
             <p class="destino">
               <app-icone [nome]="i.particular ? 'cadeado' : 'livro'" [tamanho]="16" />
-              {{ i.particular ? 'Só quem perguntou vê' : 'Guardada na aula, para todos' }}
+              {{
+                i.particular
+                  ? 'Só quem perguntou vê'
+                  : teste()
+                    ? 'Guardada na aula, só para as contas de teste'
+                    : 'Guardada na aula, para todos'
+              }}
               @if (r.resolveu) {
                 · resolveu a dúvida de {{ numero(r.resolveu) }}
                 {{ r.resolveu === 1 ? 'pessoa' : 'pessoas' }}
@@ -193,7 +209,9 @@ import { PainelDaComunidade } from './painel-da-comunidade';
             {{
               i.particular
                 ? 'Só quem perguntou vê esta resposta, assinada como Equipe da plataforma.'
-                : 'A resposta fica na aula para todos, assinada como Equipe da plataforma.'
+                : teste()
+                  ? 'Só as contas de teste veem esta resposta na aula, assinada como Equipe da plataforma.'
+                  : 'A resposta fica na aula para todos, assinada como Equipe da plataforma.'
             }}
           </p>
           @if (i.perguntas.length > 1) {
@@ -335,6 +353,8 @@ export class ItemDaFilaVista {
   protected readonly chave = computed(() =>
     chaveDoItem(this.item()).replace(/[^a-zA-Z0-9-]/g, '-'),
   );
+
+  protected readonly teste = computed(() => deTeste(this.item()));
 
   /** O texto da resposta (ou da correção). Fica quando a fila é lida de novo. */
   protected readonly texto = signal('');

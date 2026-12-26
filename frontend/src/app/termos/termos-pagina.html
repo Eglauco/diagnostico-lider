@@ -1,0 +1,440 @@
+<app-topo-da-pagina />
+
+<main
+  class="mx-auto w-full max-w-[1240px] px-5 pb-20 sm:px-8 lg:grid lg:grid-cols-[17rem_minmax(0,46rem)] lg:justify-between lg:gap-x-16 lg:pb-28"
+>
+  <div class="pt-10 lg:col-span-2 lg:pt-16">
+    <h1 class="display text-[clamp(40px,11.4vw,76px)] leading-[0.96] font-extrabold">
+      Termos de uso
+    </h1>
+    <p class="mt-5 max-w-[38rem] text-[18px] text-abeto-2 sm:text-[20px]">
+      Valem para este site, para {{ portal.o }} e para o aplicativo {{ responsavel.marca }}. A conta
+      é uma só, e as regras também.
+    </p>
+    <p class="mt-2 text-[16px] text-abeto-2">Versão de {{ data }}.</p>
+  </div>
+
+  <app-indice-da-pagina
+    class="hidden pt-12 lg:block"
+    endereco="/termos"
+    [partes]="partes"
+    rotulo="Partes destes Termos"
+  />
+
+  <div class="min-w-0">
+    <app-resumo-da-pagina endereco="/termos" [itens]="resumo" />
+
+    <app-indice-da-pagina
+      class="block lg:hidden"
+      dobrada
+      endereco="/termos"
+      [partes]="partes"
+      rotulo="Partes destes Termos"
+    />
+
+    <section id="quem-oferece" class="parte" aria-labelledby="t-quem-oferece">
+      <h2 id="t-quem-oferece" class="display">{{ titulo('quem-oferece') }}</h2>
+      <p>
+        Quem oferece este site, {{ portal.o }} e o aplicativo é a
+        @if (responsavel.razaoSocial) {
+          <strong>{{ responsavel.razaoSocial }}</strong>, CNPJ {{ responsavel.cnpj }},
+          {{ responsavel.endereco }}, dona da marca {{ responsavel.marca }}.
+        } @else {
+          <strong>{{ responsavel.marca }}</strong>.
+        }
+        Quando dizemos “nós”, é dela que falamos. “Você” é quem usa.
+      </p>
+      <p>
+        O nosso e-mail é
+        <a [href]="'mailto:' + email"><app-email-de-contato /></a>.
+      </p>
+    </section>
+
+    <section id="o-que-e" class="parte" aria-labelledby="t-o-que-e">
+      <h2 id="t-o-que-e" class="display">{{ titulo('o-que-e') }}</h2>
+      <ul class="lista">
+        <li>O diagnóstico de carreira, que você responde no site.</li>
+        <li>Aulas em vídeo para quem lidera pessoas, com avaliações e certificados.</li>
+        <li>Perguntas aos mentores, dentro das aulas.</li>
+        <li>Uma comunidade de líderes, com mensagens entre duas pessoas.</li>
+        <li>Um ranking de quem estuda e uma Loja de créditos.</li>
+        <li>O Suporte, para quando você precisar de ajuda.</li>
+      </ul>
+      <p>
+        <strong>É gratuito.</strong> Se um dia algo passar a ser pago, avisamos antes, e nada é
+        cobrado sem você pedir.
+      </p>
+      <p>
+        O diagnóstico, as aulas e as respostas ajudam você a se desenvolver, mas não prometemos
+        promoção, salário nem outro resultado. Eles também não substituem a orientação de um
+        advogado, de um médico ou de um psicólogo.
+      </p>
+    </section>
+
+    <section id="idade" class="parte" aria-labelledby="t-idade">
+      <h2 id="t-idade" class="display">{{ titulo('idade') }}</h2>
+      <p>
+        <strong>Só maiores de 18 anos.</strong> O serviço foi feito para quem trabalha e lidera, no
+        Brasil. Não criamos contas para crianças nem adolescentes.
+      </p>
+      <p>
+        Cada pessoa tem uma conta só, com o próprio nome e um e-mail que é dela. Não crie várias
+        contas nem use robôs.
+      </p>
+      <p>
+        Se soubermos que uma conta é de alguém com menos de 18 anos, avisamos e damos a chance de
+        provar a idade. Sem a prova, a conta é encerrada e os dados saem, menos o que a lei manda
+        guardar. Se você souber de uma conta assim, escreva para nós.
+      </p>
+      <p>
+        @if (classificacao.faixa) {
+          A classificação indicativa do aplicativo no Brasil é
+          <strong>{{ classificacao.faixa }}</strong>, com: {{ classificacao.motivos }}.
+        } @else {
+          A classificação indicativa do aplicativo aparece na página dele, em cada loja.
+        }
+        Ela informa o tipo de conteúdo e não muda a idade mínima para ter uma conta.
+      </p>
+    </section>
+
+    <section id="conta" class="parte" aria-labelledby="t-conta">
+      <h2 id="t-conta" class="display">{{ titulo('conta') }}</h2>
+      <ul class="lista">
+        <li>A senha é só sua: não passe para ninguém.</li>
+        <li>
+          Se achar que outra pessoa entrou na sua conta, troque a senha, o que desconecta os outros
+          aparelhos, e fale com a gente. Ajudamos você a recuperar o acesso.
+        </li>
+        <li>
+          A conta é sua, e não da empresa em que você trabalha. Ela não recebe o que você estuda,
+          pergunta ou responde aqui.
+        </li>
+        <li>
+          Cuidar da segurança do sistema é com a gente. A
+          <a routerLink="/privacidade" fragment="seguranca">Política de Privacidade</a> conta como.
+        </li>
+      </ul>
+    </section>
+
+    <section id="privacidade" class="parte" aria-labelledby="t-privacidade">
+      <h2 id="t-privacidade" class="display">{{ titulo('privacidade') }}</h2>
+      <p>
+        A <a routerLink="/privacidade">Política de Privacidade</a> conta quais dados usamos, para
+        quê, por quanto tempo e quem vê o quê. Ela é um aviso: não faz parte do que você aceita
+        aqui.
+      </p>
+      <p>Só entregamos os seus dados a uma autoridade quando a lei ou um juiz mandar.</p>
+    </section>
+
+    <section id="comunidade" class="parte destaque" aria-labelledby="t-comunidade">
+      <h2 id="t-comunidade" class="display">{{ titulo('comunidade') }}</h2>
+      <p>
+        Valem para tudo o que você escreve ou mostra aqui: posts, respostas, perguntas das aulas,
+        mensagens, o seu nome, a sua foto e o seu perfil.
+      </p>
+      <h3>{{ titulos.conversa }}</h3>
+      <ul class="lista">
+        @for (r of regras.conversa; track r) {
+          <li>{{ r }}</li>
+        }
+      </ul>
+      <h3>{{ titulos.proibido }}</h3>
+      <ol class="lista">
+        @for (r of regras.proibido; track r) {
+          <li>{{ r }}</li>
+        }
+      </ol>
+      <p>
+        Também não pode tentar burlar um bloqueio, uma suspensão ou a segurança do sistema, com
+        outra conta ou de outro jeito.
+      </p>
+      <h3>{{ titulos.consequencias }}</h3>
+      <p class="mt-3!">{{ regras.consequencias }}</p>
+    </section>
+
+    <section id="mensagens" class="parte" aria-labelledby="t-mensagens">
+      <h2 id="t-mensagens" class="display">{{ titulo('mensagens') }}</h2>
+      <ul class="lista">
+        <li>
+          <strong>São reservadas.</strong> Só você e a outra pessoa veem a conversa. A nossa equipe
+          lê apenas o que for marcado numa denúncia, e cada leitura fica registrada.
+        </li>
+        <li>
+          Elas ficam cifradas no nosso servidor, e a chave fica com a gente. Um juiz pode mandar
+          entregar uma conversa.
+        </li>
+        <li>
+          Um filtro automático procura ofensas e sinais de golpe, e avisa quem recebe a mensagem.
+        </li>
+        <li>
+          Você pode bloquear uma pessoa quando quiser: vocês deixam de se falar e de se ver na
+          comunidade. A equipe da comunidade fica sabendo do bloqueio; a pessoa, não.
+        </li>
+        <li>Também dá para denunciar uma conversa e para desligar as mensagens.</li>
+      </ul>
+    </section>
+
+    <section id="denunciar" class="parte" aria-labelledby="t-denunciar">
+      <h2 id="t-denunciar" class="display">{{ titulo('denunciar') }}</h2>
+      <h3>Com a sua conta</h3>
+      <p class="mt-3!">
+        No aplicativo e {{ portal.no }}, toque em ⋯ ao lado do post, da resposta, da pergunta, do
+        perfil ou da conversa e escolha “Denunciar”. O que você denunciou some para você na hora.
+      </p>
+      <h3>Sem ter conta</h3>
+      <p class="mt-3!">
+        Qualquer pessoa pode denunciar um conteúdo criminoso, ilícito ou que descumpre estas regras.
+        Escreva para
+        <a [href]="'mailto:' + email + '?subject=Den%C3%BAncia'"><app-email-de-contato /></a>
+        e conte onde ele está, o que há de errado e como falar com você. A página de
+        <a routerLink="/suporte" fragment="denunciar">Suporte</a> tem um caminho próprio para imagem
+        íntima publicada sem permissão e para conteúdo que envolva criança ou adolescente.
+      </p>
+      <h3>O que acontece depois</h3>
+      <ul class="lista">
+        <li>
+          A equipe revê cada denúncia em até 24 horas, e os casos graves, em poucas horas. Na
+          comunidade e nas aulas, o que foi denunciado por um motivo grave some para todos até a
+          decisão.
+        </li>
+        <li>
+          Você recebe a decisão, com o motivo: no sino, se denunciou com a sua conta, ou por e-mail.
+          Se não concordar, peça outra revisão pelo Suporte ou por e-mail.
+        </li>
+        <li>
+          Não contamos a quem foi denunciado quem denunciou. A única exceção é uma ordem da Justiça.
+        </li>
+        <li>Denunciar de má-fé, só para prejudicar alguém, também descumpre as regras.</li>
+      </ul>
+      <p>{{ ajuda }}</p>
+    </section>
+
+    <section id="decisoes" class="parte" aria-labelledby="t-decisoes">
+      <h2 id="t-decisoes" class="display">{{ titulo('decisoes') }}</h2>
+      <p>Quando algo descumpre as regras, a equipe pode, do mais leve ao mais sério:</p>
+      <ul class="lista">
+        <li>tirar o conteúdo do ar;</li>
+        <li>pausar as suas mensagens, por alguns dias ou até uma nova decisão;</li>
+        <li>suspender a conta: você deixa de entrar, e o que publicou some para todos;</li>
+        <li>encerrar a conta.</li>
+      </ul>
+      <p>
+        A escolha depende da gravidade, de já ter acontecido antes e do risco para outras pessoas.
+        Um filtro automático recusa palavras muito ofensivas antes de publicar, e uma denúncia grave
+        esconde o conteúdo até a equipe olhar. Fora isso, quem decide é sempre uma pessoa.
+      </p>
+      <p>
+        <strong>Você fica sabendo.</strong> O aviso diz o que foi, qual regra foi descumprida e o
+        que fizemos. Ele chega no sino ou, com a conta suspensa, por e-mail. Nos casos graves,
+        agimos primeiro e avisamos em seguida.
+      </p>
+      <p>
+        <strong>Você pode contestar em até 30 dias.</strong> Use o botão que vem no aviso ou, com a
+        conta suspensa, escreva para nós, e conte por que acha que foi um engano. Sempre que
+        possível, quem revê é outra pessoa da equipe. A resposta chega com o motivo.
+      </p>
+      <p>
+        Antes de encerrar uma conta, nós a suspendemos, contamos o motivo e ouvimos você. Só
+        encerramos sem esperar quando há risco para alguém ou quando a lei manda. Nesses casos, você
+        contesta depois, no mesmo prazo.
+      </p>
+    </section>
+
+    <section id="transparencia" class="parte" aria-labelledby="t-transparencia">
+      <h2 id="t-transparencia" class="display">{{ titulo('transparencia') }}</h2>
+      <p>
+        Aqui não há anúncios, e ninguém paga para aparecer mais. Quando a lei exigir um relatório
+        anual das denúncias e das decisões, ele será publicado neste site.
+      </p>
+    </section>
+
+    <section id="aulas" class="parte" aria-labelledby="t-aulas">
+      <h2 id="t-aulas" class="display">{{ titulo('aulas') }}</h2>
+      <p>As aulas, os textos, os desenhos e a marca são nossos ou de quem nos autorizou a usar.</p>
+      <ul class="lista">
+        <li>
+          <strong>Pode:</strong> assistir, baixar os materiais que as aulas oferecem, usar no
+          trabalho o que você aprendeu e citar, com a fonte.
+        </li>
+        <li>
+          <strong>Não pode:</strong> copiar ou gravar as aulas, vender, publicar em outro lugar ou
+          usar para treinar sistemas de inteligência artificial.
+        </li>
+      </ul>
+      <p>O que a lei já permite, como citar um trecho, continua permitido.</p>
+    </section>
+
+    <section id="o-que-voce-publica" class="parte" aria-labelledby="t-o-que-voce-publica">
+      <h2 id="t-o-que-voce-publica" class="display">{{ titulo('o-que-voce-publica') }}</h2>
+      <p>
+        <strong>O que você publica continua sendo seu.</strong> Para o aplicativo e
+        {{ portal.o }} funcionarem, você nos autoriza, de graça e sem exclusividade, a guardar,
+        mostrar aos outros líderes, ajustar o formato e conferir se o que você publicou segue as
+        regras, só dentro deles.
+      </p>
+      <p>
+        A autorização termina quando você apaga a publicação ou exclui a conta. O que ainda fica
+        guardado, fora da vista dos outros, e por quanto tempo, está na
+        <a routerLink="/privacidade" fragment="dados">Política de Privacidade</a>.
+      </p>
+      <p>
+        Não usamos o seu nome, a sua foto nem o que você escreveu em divulgação sem pedir antes.
+      </p>
+      <p>
+        Publique só o que é seu ou o que você pode usar. Se alguém usou aqui uma obra ou imagem sua
+        sem permissão, denuncie: há um motivo só para isso.
+      </p>
+    </section>
+
+    <section id="pontos" class="parte" aria-labelledby="t-pontos">
+      <h2 id="t-pontos" class="display">{{ titulo('pontos') }}</h2>
+      <ul class="lista">
+        <li>
+          Estudar dá pontos, com a mesma regra para todos: ela está em “Como funciona”, no ranking.
+          Publicar e responder na comunidade não dá pontos.
+        </li>
+        <li>
+          O ranking recomeça todo mês e todo ano. É um reconhecimento: não há prêmio. Você escolhe
+          se aparece com o nome ou só com as iniciais.
+        </li>
+        <li>
+          Cada 10 pontos viram 1 crédito da Loja.
+          <strong
+            >Os créditos não são dinheiro: não se compram, não se vendem e não podem ser passados
+            para outra pessoa.</strong
+          >
+        </li>
+        <li>
+          Eles servem para os pedidos da Loja, quando os pedidos estiverem abertos, conforme o
+          regulamento que sai junto. Não há data marcada para isso.
+        </li>
+        <li>
+          Hoje os créditos não têm data para vencer. Se isso mudar, avisamos antes, e a mudança não
+          vale para o que você já juntou.
+        </li>
+        <li>
+          Créditos ganhos com fraude podem ser retirados. Contamos o motivo, e você pode contestar.
+        </li>
+      </ul>
+    </section>
+
+    <section id="certificados" class="parte" aria-labelledby="t-certificados">
+      <h2 id="t-certificados" class="display">{{ titulo('certificados') }}</h2>
+      <p>
+        São certificados de curso livre: mostram que você concluiu o conteúdo e a carga horária
+        dele.
+        <strong
+          >Não são diploma, não dependem do Ministério da Educação e não habilitam para uma
+          profissão.</strong
+        >
+        Quem recebe o certificado, como uma empresa ou uma faculdade, decide se aceita.
+      </p>
+      <p>
+        Com o código do certificado, qualquer pessoa
+        <a [href]="certificado">confere o seu nome, o conteúdo e as datas</a>.
+      </p>
+    </section>
+
+    <section id="suporte" class="parte" aria-labelledby="t-suporte">
+      <h2 id="t-suporte" class="display">{{ titulo('suporte') }}</h2>
+      <p>
+        O Suporte fica no aplicativo e {{ portal.no }}. O atendimento é de segunda a sexta, das 9h
+        às 18h, no horário de Brasília, menos nos feriados nacionais. Fora desse horário, deixe um
+        recado. Se você não consegue entrar na conta, a página de
+        <a routerLink="/suporte">Suporte</a> mostra o que fazer.
+      </p>
+      <p>As perguntas das aulas são respondidas pelos mentores, no tempo de cada um.</p>
+    </section>
+
+    <section id="responsabilidade" class="parte" aria-labelledby="t-responsabilidade">
+      <h2 id="t-responsabilidade" class="display">{{ titulo('responsabilidade') }}</h2>
+      <p>
+        Trabalhamos para tudo funcionar, mas pode haver manutenção ou falha. Quando der, avisamos
+        antes.
+      </p>
+      <p>
+        Respondemos pelo serviço como a lei manda, e nada nestes Termos tira um direito seu. Cada
+        pessoa responde pelo que publica: a opinião de outro líder é dele, e não nossa. Quando
+        sabemos de algo que descumpre a lei ou as regras, agimos como está nas partes
+        {{ numero('denunciar') }} e {{ numero('decisoes') }}.
+      </p>
+    </section>
+
+    <section id="sair" class="parte" aria-labelledby="t-sair">
+      <h2 id="t-sair" class="display">{{ titulo('sair') }}</h2>
+      <p>
+        Você pode excluir a conta quando quiser, sem custo e sem explicar: no aplicativo, em Meu
+        perfil, ou aqui no site.
+      </p>
+      <p class="mt-5!">
+        <a class="botao-primario w-full no-underline! sm:w-auto" [href]="excluirConta"
+          >Excluir a minha conta</a
+        >
+      </p>
+      <p>
+        <strong
+          >Os certificados deixam de valer, e os pontos e os créditos saem com a conta.</strong
+        >
+        A lista do que sai, do que fica e por quanto tempo está na
+        <a routerLink="/privacidade" fragment="excluir-conta">Política de Privacidade</a>.
+      </p>
+      <p>
+        Nós só encerramos a sua conta nos casos das partes {{ numero('idade') }} e
+        {{ numero('decisoes') }}. Se um dia o serviço acabar, avisamos pelo menos 30 dias antes, e
+        você pode baixar os seus certificados até lá.
+      </p>
+    </section>
+
+    <section id="mudancas" class="parte" aria-labelledby="t-mudancas">
+      <h2 id="t-mudancas" class="display">{{ titulo('mudancas') }}</h2>
+      <p>
+        Avisamos antes, no aplicativo e {{ portal.no }}, com um resumo do que mudou. Se a mudança
+        mexer com os seus direitos, o aviso chega pelo menos 15 dias antes, e pedimos o seu aceite
+        de novo. Se você não concordar, pode sair, sem custo.
+      </p>
+      <p>Uma mudança pedida pela lei ou pela segurança pode valer antes, sempre com aviso.</p>
+      <p>Esta é a lista das versões. Quer ler uma antiga? Escreva para nós.</p>
+      <ul class="lista">
+        @for (v of versoes; track v.data) {
+          <li>
+            <strong>{{ v.data }}.</strong> {{ v.oQueMudou }}
+          </li>
+        }
+      </ul>
+    </section>
+
+    <section id="lojas" class="parte" aria-labelledby="t-lojas">
+      <h2 id="t-lojas" class="display">{{ titulo('lojas') }}</h2>
+      <p>
+        Você baixa o aplicativo na App Store ou no Google Play, mas a Apple e o Google não fazem
+        parte deste acordo. Quem responde pelo aplicativo, pelo conteúdo e pelo atendimento somos
+        nós. Para baixar, valem também as regras de cada loja.
+      </p>
+    </section>
+
+    <section id="lei" class="parte" aria-labelledby="t-lei">
+      <h2 id="t-lei" class="display">{{ titulo('lei') }}</h2>
+      <p>
+        Vale a lei brasileira. Se precisar ir à Justiça, você pode escolher a da cidade em que mora.
+      </p>
+      <p>
+        Se preferir tentar antes, fale com a gente ou com o Procon. Sobre os seus dados, também com
+        a
+        <a
+          href="https://www.gov.br/pt-br/servicos/abrir-requerimento-relacionado-a-lgpd"
+          target="_blank"
+          rel="noopener"
+          >ANPD<span class="sr-only"> (abre em outra aba)</span></a
+        >. Nada disso é obrigatório antes de ir à Justiça.
+      </p>
+    </section>
+
+    <section id="contato" class="parte" aria-labelledby="t-contato">
+      <h2 id="t-contato" class="display">{{ titulo('contato') }}</h2>
+      <p>Para tirar uma dúvida, contestar uma decisão ou denunciar sem ter conta, escreva para:</p>
+      <app-cartao-de-contato />
+    </section>
+  </div>
+</main>
+
+<app-rodape-do-inicio simples />

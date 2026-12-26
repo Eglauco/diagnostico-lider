@@ -118,10 +118,10 @@ final class PerguntasDtos {
 	/**
 	 * Uma pergunta na fila. comunidade: o título da comunidade de quem perguntou. chegouEm: desde quando espera quem
 	 * responde hoje. passadaPor: quem a passou adiante (nulo: ninguém). autor: nulo quando o nome não aparece. antes: a
-	 * conversa até aqui (vazia na primeira pergunta).
+	 * conversa até aqui (vazia na primeira pergunta). teste: quem perguntou é uma conta de teste.
 	 */
 	record PerguntaNaFila(String id, String texto, String comunidade, Instant criadoEm, Integer noVideo, int euTambem, Instant chegouEm,
-			String passadaPor, QuemPerguntou autor, List<Anterior> antes) {
+			String passadaPor, QuemPerguntou autor, List<Anterior> antes, boolean teste) {
 	}
 
 	/**
@@ -180,9 +180,9 @@ final class PerguntasDtos {
 
 	/**
 	 * Os números das abas do painel da comunidade. perguntasAbertas: as que esperam a equipe; perguntasDosMentores: as que
-	 * esperam um mentor.
+	 * esperam um mentor; bloqueios: quantas pessoas têm bloqueio que a equipe ainda não viu.
 	 */
-	record Contagens(int perguntasAbertas, int denunciasAbertas, int contestacoesAbertas, int perguntasDosMentores) {
+	record Contagens(int perguntasAbertas, int denunciasAbertas, int contestacoesAbertas, int perguntasDosMentores, int bloqueios) {
 	}
 
 }

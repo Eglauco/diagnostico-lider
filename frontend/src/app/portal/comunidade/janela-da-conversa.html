@@ -31,6 +31,8 @@
             <app-icone nome="sino" [tamanho]="18" />
             {{ p.seguindo ? 'Seguindo' : 'Seguir' }}
           </button>
+        }
+        @if (estado.podeDenunciar()) {
           <!-- O ⋯: no seu post, "Excluir"; no de um colega, "Denunciar" (o ritual da comunidade não tem). -->
           @if (p.seu || p.autor) {
             <div class="menu" (keydown.escape)="fecharMenuComEsc($event)">

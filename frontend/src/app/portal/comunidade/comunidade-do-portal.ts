@@ -16,7 +16,7 @@ import {
   Resposta,
 } from './dados-da-comunidade';
 import { falhaDe, situacaoDe } from './falhas-da-comunidade';
-import { MotivoDaDenuncia } from './motivos-da-denuncia';
+import { AlvoDaDenuncia, MotivoDaDenuncia } from './motivos-da-denuncia';
 
 export const API_DA_COMUNIDADE = '/api/portal/comunidade';
 const API = API_DA_COMUNIDADE;
@@ -172,9 +172,6 @@ const VAZIA: Comunidade = {
 // falhaDe e situacaoDe moram em falhas-da-comunidade.ts (o painel usa também); as telas do portal importam daqui.
 export { falhaDe, situacaoDe };
 
-/** O que se denuncia: um post, uma resposta ou o perfil de um líder (pelo código). */
-export type AlvoDaDenuncia = 'post' | 'resposta' | 'perfil';
-
 /** O que a moderação decide: o que se denuncia na comunidade e as mensagens (sem o texto delas). */
 export type AlvoDaModeracao = AlvoDaDenuncia | 'mensagens';
 
@@ -203,6 +200,8 @@ export interface DecisaoDaModeracao {
   trecho: string | null;
   motivo: string;
   motivoNome?: string | null;
+  /** O que a equipe contou, além do motivo (nula: nada). */
+  explicacao?: string | null;
   situacao: string;
   decididaEm: string | null;
   contestavelAte: string | null;
@@ -291,6 +290,8 @@ export class ComunidadeDoPortal {
   readonly podeEscrever = computed(
     () => this.pronta() && this.aceitouRegras() && !this.somenteLeitura() && !!this.voce(),
   );
+  /** Denunciar e bloquear: todo líder e todo mentor, mesmo antes de aceitar as regras (a equipe modera pelo painel). */
+  readonly podeDenunciar = computed(() => this.pronta() && !this.somenteLeitura() && !!this.voce());
   readonly meuPerfil = computed(() => this.inicio()?.meuPerfil ?? null);
   /** Quando você entrou na comunidade (ISO). */
   readonly desde = computed(() => this.inicio()?.desde ?? null);
@@ -334,12 +335,7 @@ export class ComunidadeDoPortal {
       })
       .catch((e: unknown) => {
         if (situacaoDe(e) === 403) {
-          this.semAcesso.set(
-            falhaDe(
-              e,
-              'A comunidade é dos líderes que fizeram o diagnóstico, dos mentores e da equipe do painel.',
-            ),
-          );
+          this.semAcesso.set(falhaDe(e, 'A comunidade é dos líderes, dos mentores e da equipe.'));
         } else {
           this.erro.set(
             falhaDe(
@@ -865,14 +861,14 @@ export class ComunidadeDoPortal {
   /** O que você denunciou nesta visita (alvo:id → motivo): some para você na hora, antes de o servidor ler de novo. */
   private readonly denunciados = signal<ReadonlyMap<string, MotivoDaDenuncia>>(new Map());
 
-  /** O motivo com que você denunciou este post, resposta ou perfil agora há pouco (nulo: não denunciou). */
+  /** O motivo com que você denunciou este post, resposta, pergunta ou perfil agora há pouco (nulo: não denunciou). */
   denuncia(alvo: AlvoDaDenuncia, id: string | null | undefined): MotivoDaDenuncia | null {
     return id ? (this.denunciados().get(`${alvo}:${id}`) ?? null) : null;
   }
 
   /**
-   * Denuncia um post, uma resposta ou um perfil (POST /denuncias). Deu certo: o alvo some para você na hora (o servidor
-   * também deixa de mandá-lo para você). Ninguém fica sabendo quem denunciou.
+   * Denuncia um post, uma resposta, a pergunta de uma aula ou um perfil (POST /denuncias). Deu certo: o alvo some para você na
+   * hora (o servidor também deixa de mandá-lo para você), e a decisão chega no sino. Ninguém fica sabendo quem denunciou.
    */
   async denunciar(
     alvo: AlvoDaDenuncia,
@@ -911,7 +907,7 @@ export class ComunidadeDoPortal {
     }
   }
 
-  /** Contesta a remoção (só quem escreveu, até o prazo): alguém da plataforma revê em até 24 horas. */
+  /** Contesta a remoção (só quem escreveu, em até 30 dias): alguém da plataforma responde em até 24 horas. */
   async contestar(denuncia: string, argumento: string): Promise<Falha> {
     try {
       await firstValueFrom(this.http.post(`${API}/contestacoes`, { denuncia, argumento }));

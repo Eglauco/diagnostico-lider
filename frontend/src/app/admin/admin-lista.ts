@@ -10,6 +10,7 @@ import { quando } from '../compartilhado/formatos';
 import { DIAGNOSTICO } from '../compartilhado/nomes';
 import { MANTER_ROLAGEM } from '../compartilhado/rolagem';
 import { telaDeComputador } from '../compartilhado/util';
+import { ContasDeTeste } from './acesso/contas-de-teste';
 import { API_ADMIN, EncontradoEmEmpresa, ItemLista, OrigemLider, Pagina, Painel } from './admin-modelos';
 import { AvaliacaoDaEmpresa } from './convites/avaliacao-da-empresa';
 import { EmpresaAtual } from './empresa/empresa-atual';
@@ -57,6 +58,7 @@ function semVazios(valores: Record<string, string | number | null | undefined>):
 export class AdminLista {
   private readonly router = inject(Router);
   private readonly rota = inject(ActivatedRoute);
+  private readonly contas = inject(ContasDeTeste);
   private readonly empresaAtual = inject(EmpresaAtual, { optional: true });
   private readonly computador = telaDeComputador();
   /**
@@ -192,7 +194,8 @@ export class AdminLista {
     const e = this.empresa();
     return e ? Math.max(0, e.minimoRelatorio - e.indicadores.concluidos) : 0;
   });
-  protected readonly urlRelatorio = computed(() => `${API_ADMIN}/empresas/${this.empresa()?.id}/relatorio.pdf`);
+  private readonly relatorio = computed(() => `${API_ADMIN}/empresas/${this.empresa()?.id}/relatorio.pdf`);
+  protected readonly verRelatorio = computed(() => this.contas.endereco(`${this.relatorio()}?visualizar=true`));
   protected readonly gerandoRelatorio = signal(false);
 
   constructor() {
@@ -261,7 +264,7 @@ export class AdminLista {
     this.baixando.set(item.id);
     this.erro.set(null);
     try {
-      await baixarArquivo(`${API_ADMIN}/diagnosticos/${item.id}/relatorio.pdf`, 'diagnostico.pdf');
+      await baixarArquivo(this.contas.endereco(`${API_ADMIN}/diagnosticos/${item.id}/relatorio.pdf`), 'diagnostico.pdf');
     } catch {
       this.erro.set(`Não foi possível gerar o PDF de ${item.nome}. Tente de novo.`);
     } finally {
@@ -273,9 +276,8 @@ export class AdminLista {
   protected async exportar(tipo: 'pdf' | 'xlsx') {
     const filtros = this.filtrosApi();
     if (this.exportando() || !filtros || !this.dadosLista()?.total) return;
-    const url = `${API_ADMIN}/diagnosticos/exportacao.${tipo}?${new URLSearchParams(
-      Object.entries(filtros).map(([chave, valor]) => [chave, String(valor)]),
-    )}`;
+    const parametros = new URLSearchParams(Object.entries(filtros).map(([chave, valor]) => [chave, String(valor)]));
+    const url = this.contas.endereco(`${API_ADMIN}/diagnosticos/exportacao.${tipo}?${parametros}`);
     const nome = `diagnosticos.${tipo}`;
     this.exportando.set(tipo);
     this.erro.set(null);
@@ -301,7 +303,7 @@ export class AdminLista {
     this.gerandoRelatorio.set(true);
     this.erro.set(null);
     try {
-      await baixarArquivo(this.urlRelatorio(), 'relatorio-consolidado.pdf');
+      await baixarArquivo(this.contas.endereco(this.relatorio()), 'relatorio-consolidado.pdf');
     } catch (e) {
       this.erro.set(e instanceof Error && !e.message.startsWith('Falha') ? e.message : 'Não foi possível gerar o relatório agora. Tente de novo.');
     } finally {

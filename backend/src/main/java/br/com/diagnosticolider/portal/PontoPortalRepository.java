@@ -17,7 +17,8 @@ interface PontoPortalRepository extends JpaRepository<PontoPortal, Long> {
 	 * empresa (nem no painel). Fora: contas desativadas e a equipe do painel
 	 * (desde 21/12/2026 estar na lista de gestores de uma empresa não tira ninguém: o gestor não tem mais o portal).
 	 *
-	 * Serve ao mês e ao ano (o período vai de {@code inicio} a {@code fim}).
+	 * Serve ao mês e ao ano (o período vai de {@code inicio} a {@code fim}). teste: o ranking das contas de teste (V64), que é outro: os
+	 * líderes de verdade nunca aparecem com elas.
 	 *
 	 * Cada linha: conta_id, nome, nome_no_ranking, pontos, chegou (a última conquista do período), e-mail, o código do
 	 * perfil na comunidade (nulo: sem perfil que os outros vejam,
@@ -34,11 +35,11 @@ interface PontoPortalRepository extends JpaRepository<PontoPortal, Long> {
 			    select s.conta_id, s.pontos, s.chegou, c.nome, c.nome_no_ranking, lower(c.email) as email, c.foto,
 			           c.cadastro_pelo_app
 			    from soma s
-			    join portal_conta c on c.id = s.conta_id and c.ativa
+			    join portal_conta c on c.id = s.conta_id and c.ativa and c.teste = :teste
 			)
 			select c.conta_id, c.nome, c.nome_no_ranking, c.pontos, c.chegou, c.email, m.codigo as perfil, c.foto
 			from contas c
-			left join comunidade_membro m on m.conta_id = c.conta_id and m.comunidade = 'aberta'
+			left join comunidade_membro m on m.conta_id = c.conta_id
 			     and m.aceitou_regras_em is not null and m.oculto_em is null
 			where (c.cadastro_pelo_app
 			       or exists (select 1 from diagnostico d where d.status = 'CONCLUIDO' and lower(d.email) = c.email))
@@ -46,7 +47,7 @@ interface PontoPortalRepository extends JpaRepository<PontoPortal, Long> {
 			  and not exists (select 1 from mentor_acesso ma where ma.email = c.email and ma.ativo)
 			order by c.pontos desc, c.chegou asc, c.conta_id asc
 			""")
-	List<Object[]> colocados(Instant inicio, Instant fim);
+	List<Object[]> colocados(Instant inicio, Instant fim, boolean teste);
 
 	/**
 	 * As contas ativas que tiveram atividade (tempo assistido, avaliação, certificado ou o estado do portal)
