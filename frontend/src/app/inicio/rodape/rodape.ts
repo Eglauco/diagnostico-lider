@@ -14,6 +14,7 @@ import { RouterLink } from '@angular/router';
 import { EmailDeContato } from '../../compartilhado/email-de-contato';
 import { SISTEMA } from '../../compartilhado/enderecos';
 import { EMAIL_DE_CONTATO, MARCA } from '../../compartilhado/nomes';
+import { RESPONSAVEL } from '../../privacidade/responsavel';
 import giro from '../imagens/giro-urso.filme' with { loader: 'file' };
 import urso from '../imagens/objeto-urso.webp' with { loader: 'file' };
 import { daRaiz, lerAparelho, suave } from '../motor/aparelho';
@@ -59,7 +60,9 @@ import { Rolagem } from '../motor/rolagem';
           <a [href]="'mailto:' + email"><app-email-de-contato /></a>.
         </span>
       </p>
-      <p class="direitos">© 2026 {{ marca }}</p>
+      <p class="direitos">
+        <span>© 2026 {{ marca }}</span> <span>CNPJ {{ cnpj }}</span>
+      </p>
       @if (!simples()) {
         <div class="letreiro" #letreiro aria-hidden="true">
           <span class="banco"
@@ -92,6 +95,7 @@ export class RodapeDoInicio {
   protected readonly girando = signal(false);
   protected readonly urso = daRaiz(urso);
   protected readonly marca = MARCA;
+  protected readonly cnpj = RESPONSAVEL.cnpj;
   protected readonly email = EMAIL_DE_CONTATO;
   /** aqui: a página é deste mesmo pacote. As outras são do sistema, em outro endereço (compartilhado/enderecos.ts). */
   protected readonly links = [

@@ -171,7 +171,7 @@ import { prepararFoto } from './preparar-foto';
   `,
 })
 export class FotoDoPerfil {
-  protected readonly mentor = inject(ContaPortal).mentor;
+  protected readonly mentor = inject(ContaPortal).cadastroDeMentor;
   private readonly perfis = inject(PerfilDoPortal);
   private readonly botaoFoto = viewChild<ElementRef<HTMLButtonElement>>('botaoFoto');
 

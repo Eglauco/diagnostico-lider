@@ -10,7 +10,7 @@ import type { Colocado, PosicaoDaPessoa, Proximo, Ranking } from '@/api/tipos';
 import { contagem, numero } from '@/dominio/formatos';
 import { COR_ANONIMA, corDe, letrasDoCirculo } from '@/dominio/iniciais';
 import { LOJA_NO_APP } from '@/dominio/loja';
-import { mentorDe, soMentor } from '@/dominio/perguntas';
+import { soMentor } from '@/dominio/perguntas';
 import { extrato, NAO_VALE, nomeDoDia, REGRA, REGRAS } from '@/dominio/ranking';
 import { Avatar } from '@/ui/avatar';
 import { BarraDeProgresso, BotaoDeIcone, Botao, Chip, Falha, Texto, tocar, Toque, Vazio } from '@/ui/base';
@@ -42,8 +42,6 @@ export default function PaginaDoRanking() {
   const ranking = useRanking();
   const r = ranking.data;
   const { pessoa } = useSessao();
-  // Os mentores não pontuam: veem o Top 10 como os líderes veem, sem a posição nem a chave do nome.
-  const mentor = !!mentorDe(pessoa) && !pessoa?.papeis.includes('EQUIPE');
   const espacoDaBarra = useEspacoDaBarra();
   const coluna = useColuna();
   const [periodo, setPeriodo] = useState<Periodo>('mes');
@@ -95,16 +93,10 @@ export default function PaginaDoRanking() {
             <Chip rotulo={capitalizar(r.mes)} ativo={periodo === 'mes'} aoTocar={() => setPeriodo('mes')} />
             <Chip rotulo={String(r.anual.ano)} ativo={periodo === 'ano'} aoTocar={() => setPeriodo('ano')} />
           </View>
-          {mentor ? (
-            <View style={estilos.posicao}>
-              <Texto>Os mentores não entram no ranking: aqui você vê o Top 10 como os líderes veem.</Texto>
-            </View>
-          ) : (
-            <SuaPosicao r={r} placar={placar} periodo={periodo} />
-          )}
+          <SuaPosicao r={r} placar={placar} periodo={periodo} />
           <Top r={r} placar={placar} periodo={periodo} />
-          {periodo === 'mes' && !mentor ? <DoMes r={r} /> : null}
-          {mentor ? null : <ChaveDoNome r={r} />}
+          {periodo === 'mes' ? <DoMes r={r} /> : null}
+          <ChaveDoNome r={r} />
           {LOJA_NO_APP ? (
             <>
               <View style={estilos.creditos}>

@@ -26,18 +26,24 @@ class DemonstracaoTest {
 
 	private static final Demonstracao TEXTOS = Demonstracao.ler();
 
-	private static final Set<String> CHAVES = Stream.concat(TEXTOS.colegas().stream().map(Demonstracao.Colega::chave), Stream.of("PRINCIPAL", "MENTOR"))
+	private static final Set<String> CHAVES = Stream
+		.concat(TEXTOS.colegas().stream().map(Demonstracao.Colega::chave), Stream.of(Demonstracao.REVISOR))
+		.collect(Collectors.toSet());
+
+	/** Os colegas que respondem as perguntas das aulas. */
+	private static final Set<String> MENTORES = TEXTOS.colegas()
+		.stream()
+		.filter(Demonstracao.Colega::mentor)
+		.map(Demonstracao.Colega::chave)
 		.collect(Collectors.toSet());
 
 	private static List<Perfil> perfis() {
-		return Stream.concat(TEXTOS.contas().stream().map(Demonstracao.Conta::perfil).filter(p -> p != null),
-				TEXTOS.colegas().stream().map(Demonstracao.Colega::perfil))
-			.toList();
+		return Stream.concat(Stream.of(TEXTOS.conta().perfil()), TEXTOS.colegas().stream().map(Demonstracao.Colega::perfil)).toList();
 	}
 
 	private static List<String> tudoOQueAparece() {
 		List<String> textos = new ArrayList<>();
-		TEXTOS.contas().forEach(c -> textos.add(c.nome()));
+		textos.add(TEXTOS.conta().nome());
 		TEXTOS.colegas().forEach(c -> textos.add(c.nome()));
 		perfis().forEach(p -> {
 			textos.add(p.linha());
@@ -59,17 +65,40 @@ class DemonstracaoTest {
 	}
 
 	@Test
-	@DisplayName("Uma conta de cada papel, no domínio da marca, e os colegas no domínio reservado")
+	@DisplayName("A conta dos revisores no domínio da marca, e os colegas no domínio reservado")
 	void contas() {
-		assertThat(TEXTOS.contas()).extracting(Demonstracao.Conta::papel).containsExactly(Papel.PRINCIPAL, Papel.NOVA, Papel.MENTOR);
-		assertThat(TEXTOS.contas()).extracting(Demonstracao.Conta::email).allMatch(e -> e.endsWith("@liderancaadulta.com.br") && e.equals(e.toLowerCase()));
+		assertThat(TEXTOS.conta().email()).isEqualTo("revisor@liderancaadulta.com.br");
 		assertThat(TEXTOS.colegas()).extracting(Demonstracao.Colega::email)
 			.allMatch(e -> e.endsWith(Demonstracao.DOS_COLEGAS) && e.equals(e.toLowerCase()))
 			.doesNotHaveDuplicates();
-		assertThat(TEXTOS.conta(Papel.NOVA).perfil()).isNull();
-		assertThat(TEXTOS.conta(Papel.NOVA).estudo()).isNull();
-		assertThat(TEXTOS.conta(Papel.MENTOR).estudo()).isNull();
-		assertThat(CHAVES).hasSize(TEXTOS.colegas().size() + 2);
+		assertThat(CHAVES).hasSize(TEXTOS.colegas().size() + 1);
+		assertThat(MENTORES).hasSize(1);
+		// Quem é só mentor não estuda; os outros todos têm um estudo.
+		assertThat(TEXTOS.colegas()).allSatisfy(c -> assertThat(c.estudo() == null).as(c.nome()).isEqualTo(c.mentor()));
+	}
+
+	@Test
+	@DisplayName("Uma conta só mostra tudo: ela estuda, erra uma avaliação, conversa, pergunta e tem o que responder")
+	void aContaECompleta() {
+		var estudo = TEXTOS.conta().estudo();
+		assertThat(estudo.concluidos() + estudo.recentes()).isPositive();
+		assertThat(estudo.recentes()).as("pontos no ranking do mês").isPositive();
+		assertThat(estudo.andamento()).as("Continuar assistindo").isNotEmpty();
+		assertThat(estudo.lista()).as("Minha lista").isPositive();
+		assertThat(estudo.horario()).as("horário de estudo").isNotNull();
+		assertThat(estudo.errou()).as("uma avaliação para rever").isTrue();
+		assertThat(TEXTOS.conversas()).filteredOn(c -> c.de().equals(Demonstracao.REVISOR)).as("a conversa dela no mural").isNotEmpty();
+		assertThat(TEXTOS.mensagens()).anyMatch(DemonstracaoDasMensagens.Conversa::pedido).anyMatch(m -> m.naoLidas() > 0);
+
+		var dela = TEXTOS.perguntas().stream().filter(p -> p.de().equals(Demonstracao.REVISOR)).toList();
+		assertThat(dela).as("as Minhas perguntas, com a resposta da equipe e a de um mentor")
+			.extracting(p -> p.resposta() == null ? null : p.resposta().de())
+			.contains("EQUIPE")
+			.containsAnyElementsOf(MENTORES);
+		// Como mentor, ela tem perguntas de outros para responder, e não marca que também quer saber.
+		var esperando = TEXTOS.perguntas().stream().filter(p -> p.resposta() == null).toList();
+		assertThat(esperando).as("o que responder").hasSizeGreaterThan(1).noneMatch(p -> p.de().equals(Demonstracao.REVISOR));
+		assertThat(esperando).allSatisfy(p -> assertThat(p.euTambem()).doesNotContain(Demonstracao.REVISOR));
 	}
 
 	@Test
@@ -102,10 +131,12 @@ class DemonstracaoTest {
 			assertThat(p.nome()).isIn("NINGUEM", "MENTOR", "TODOS");
 			assertThat(p.aula()).isPositive();
 			if (p.resposta() != null) {
-				assertThat(p.resposta().de()).isIn("MENTOR", "EQUIPE");
+				assertThat(p.resposta().de()).matches(quem -> quem.equals("EQUIPE") || MENTORES.contains(quem), "a equipe ou um mentor");
+				// Ninguém responde nem marca que resolveu o que é seu.
+				assertThat(p.resposta().de()).isNotEqualTo(p.de());
+				assertThat(CHAVES).containsAll(p.resposta().resolveu() == null ? List.of() : p.resposta().resolveu());
 			}
 		}
-		assertThat(TEXTOS.perguntas().stream().filter(p -> p.resposta() == null)).as("o mentor tem o que responder").hasSizeGreaterThan(1);
 	}
 
 	@Test

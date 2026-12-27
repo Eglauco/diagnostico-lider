@@ -8,7 +8,7 @@ import { problemaNaSenha } from './dados-dos-revisores';
 import { gerarSenhaDosRevisores } from './senha-sugerida';
 
 /**
- * A senha das contas dos revisores das lojas, ao criar e ao trocar: escrever ou aceitar a sugestão, ver, copiar e o aviso de que ela não
+ * A senha da conta dos revisores das lojas, ao criar e ao trocar: escrever ou aceitar a sugestão, ver, copiar e o aviso de que ela não
  * aparece de novo. A senha só existe aqui, na memória da tela: some quando a página ou a janela fecha.
  */
 @Component({
@@ -53,7 +53,7 @@ import { gerarSenhaDosRevisores } from './senha-sugerida';
 export class SenhaDosRevisores {
   private readonly documento = inject(DOCUMENT);
   readonly idCampo = input.required<string>();
-  readonly rotulo = input('Senha das três contas');
+  readonly rotulo = input('Senha da conta');
 
   protected readonly modelo = signal({ senha: '' });
   protected readonly formulario = form(this.modelo, (c) => {

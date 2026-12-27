@@ -104,7 +104,7 @@ class ContaPortal {
 		this.ultimoAcesso = agora;
 	}
 
-	/** Uma conta de demonstração (os revisores das lojas e os colegas deles). acesso: a última vez que entrou (nula: ainda não entrou). */
+	/** Uma conta de demonstração (a dos revisores das lojas e as dos colegas inventados). acesso: a última vez que entrou (nula: ainda não entrou). */
 	void deDemonstracao(Instant acesso) {
 		this.teste = true;
 		this.ultimoAcesso = acesso;

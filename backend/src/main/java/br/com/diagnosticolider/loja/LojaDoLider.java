@@ -416,7 +416,7 @@ class LojaDoLider {
 		if (pessoa.equipe() || contas.daEquipe(pessoa.email())) {
 			trocas = new LojaDtos.Trocas(false, "equipe");
 		}
-		else if (pessoa.mentor()) {
+		else if (pessoa.mentor() && !pessoa.lider()) {
 			trocas = new LojaDtos.Trocas(false, "mentor");
 		}
 		else if (!geral) {

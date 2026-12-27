@@ -50,7 +50,6 @@ public class LideresSemEmpresa {
 			from grupo g
 			where g.empresa_id is null and g.inativado_em is null
 			  and not exists (select 1 from usuario u where lower(u.email) = g.email)
-			  and not exists (select 1 from mentor_acesso ma where ma.email = g.email and ma.ativo)
 			""";
 
 	private final EntityManager em;
@@ -118,17 +117,14 @@ public class LideresSemEmpresa {
 				respostas.stream().max(Comparator.naturalOrder()).orElse(null), 0, grupos);
 	}
 
-	/** Os e-mails (em minúsculas) da lista que são da equipe do painel ou de um mentor: ficam fora dos líderes. */
+	/** Os e-mails (em minúsculas) da lista que são da equipe do painel: ficam fora dos líderes. O mentor que fez o diagnóstico também é líder. */
 	@Transactional(readOnly = true)
 	public Set<String> daEquipe(Collection<String> emails) {
 		if (emails.isEmpty()) {
 			return Set.of();
 		}
 		@SuppressWarnings("unchecked")
-		List<String> linhas = em.createNativeQuery("""
-				select lower(email) from usuario where lower(email) in (:emails)
-				union select email from mentor_acesso where ativo and email in (:emails)
-				""")
+		List<String> linhas = em.createNativeQuery("select lower(email) from usuario where lower(email) in (:emails)")
 			.setParameter("emails", emails.stream().map(e -> e.toLowerCase(Locale.ROOT)).toList())
 			.getResultList();
 		return Set.copyOf(linhas);

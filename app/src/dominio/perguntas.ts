@@ -22,6 +22,13 @@ type Quem = Pick<Pessoa, 'papeis' | 'mentor'> | null | undefined;
 /** O mentor desta conta (nulo para quem não é). */
 export const mentorDe = (pessoa: Quem) => pessoa?.mentor ?? null;
 
+/**
+ * O cadastro de mentor que aparece no lugar do perfil da pessoa, nas respostas e na comunidade. O da conta de demonstração não tem página:
+ * nela, o que os outros veem é o perfil.
+ */
+export const cadastroDeMentor = (pessoa: (Quem & Partial<Pick<Pessoa, 'demonstracao'>>) | null | undefined) =>
+  pessoa?.demonstracao ? null : mentorDe(pessoa);
+
 const ehLider = (pessoa: Quem) => !!pessoa?.papeis.includes('LIDER');
 const ehEquipe = (pessoa: Quem) => !!pessoa?.papeis.includes('EQUIPE');
 

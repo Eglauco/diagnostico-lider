@@ -119,8 +119,8 @@ let proxima = 0;
       @if (!jaEstava()) {
         @if (teste()) {
           <p class="de-teste">
-            Esta é uma conta de teste. As dos revisores das lojas não podem ser suspensas: a Apple e
-            o Google entram com elas.
+            Esta é uma conta de teste. A dos revisores das lojas não pode ser suspensa: a Apple e o
+            Google entram com ela.
           </p>
         }
         <ul class="o-que-acontece">

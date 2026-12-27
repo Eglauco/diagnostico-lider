@@ -183,7 +183,7 @@ Desde 24/12/2026. Como funciona: "Site público" no `README.md`.
 
 ## Contas de teste, Termos e moderação
 
-O que as lojas e a lei pedem (V64, 26/12/2026). Como funciona: "Termos de uso", "As contas dos revisores das lojas", "Contas de teste" e
+O que as lojas e a lei pedem (V64, 26/12/2026). Como funciona: "Termos de uso", "A conta dos revisores das lojas", "Contas de teste" e
 "Denúncias, bloqueio e suspensão" no `README.md`.
 
 - **Uma conta de teste** (`portal_conta.teste`: a dos revisores das lojas e a demonstração, ".example") tem as mesmas telas e as mesmas
@@ -192,8 +192,9 @@ O que as lojas e a lei pedem (V64, 26/12/2026). Como funciona: "Termos de uso", 
   fila em que alguém espera mostra os dois lados, com a etiqueta "Teste". Nenhum e-mail sai para elas.
 - **Nada pode saber que é um revisor.** Uma tela, um botão ou um texto só para ele, ou algo que liga depois da aprovação, pode custar a
   conta de desenvolvedor. No app e no site, a etiqueta é "Conta de demonstração"; "Teste" só existe no painel.
-- **As três contas dos revisores são refeitas pelo servidor** (`revisores/`), nunca à mão nem por SQL. Um recurso novo do app entra também em
-  `demonstracao.json`, para o revisor ver a tela preenchida.
+- **A conta dos revisores é uma só, completa** (decisão do dono, 26/12/2026): a de um líder que também é mentor. O servidor a refaz
+  (`revisores/`), nunca à mão nem por SQL. Um recurso novo do app entra também em `demonstracao.json`, para o revisor ver a tela
+  preenchida, e uma tela só de um papel precisa abrir para ela.
 - **Nada do que outra pessoa vê sai antes do aceite dos Termos:** o que publica ou conversa passa por `EntradaNaComunidade` ou por
   `EntradaNasMensagens`, que conferem. Quem não aceitou ainda chega aos certificados, ao Suporte, à exclusão da conta e à saída.
 - **Quem perde algo sabe o motivo.** A equipe decidiu tirar do ar, pausar ou suspender: a pessoa recebe a regra, o que aconteceu e como
@@ -290,7 +291,7 @@ funciona: "Suporte (atendimento ao vivo)" no `README.md`.
 
 - O mentor entra no portal e no app, nunca no painel (V56, decisões do dono de 22/12/2026). Ele fica fora do ranking, da
   Loja, do Desenvolvimento e de toda contagem de líderes, a não ser que também seja líder: uma tela ou conta nova de
-  líderes precisa deixar de fora quem é só mentor.
+  líderes precisa deixar de fora quem é só mentor (`soMentor`, no site e no app; `SEM_QUEM_E_SO_MENTOR`, no SQL), e não todo mentor.
 - O acesso do mentor (e-mail e senha) fica no cadastro dele, em Conteúdos, Mentores: uma pessoa, um cadastro (decisão do
   dono de 22/12/2026). Não crie outra tela de acesso. A senha do painel só vale para a conta que nasceu no cadastro: a de um
   líder e a da equipe não mudam por ali.

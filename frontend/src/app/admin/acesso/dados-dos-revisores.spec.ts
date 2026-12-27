@@ -1,7 +1,12 @@
-import { ContaDoRevisor, acessoEDados, problemaNaSenha, quandoVolta } from './dados-dos-revisores';
+import {
+  ContaDosRevisores,
+  acessoEDados,
+  problemaNaSenha,
+  quandoVolta,
+} from './dados-dos-revisores';
 import { gerarSenhaDosRevisores } from './senha-sugerida';
 
-describe('As contas dos revisores das lojas', () => {
+describe('A conta dos revisores das lojas', () => {
   it('a senha tem de 12 a 64 letras e números, os dois, sem espaço, acento nem símbolo', () => {
     expect(problemaNaSenha('')).toBe('Escreva uma senha ou use a sugestão.');
     expect(problemaNaSenha('abc 123')).toContain('sem espaço nem símbolo');
@@ -36,7 +41,7 @@ describe('As contas dos revisores das lojas', () => {
 
   it('diz o último acesso e quando os dados foram feitos', () => {
     const agora = new Date(2026, 11, 26, 18, 5);
-    const conta = { papel: 'NOVA', situacao: 'PRONTA' } as ContaDoRevisor;
+    const conta = { situacao: 'PRONTA' } as ContaDosRevisores;
     const feitaEm = new Date(2026, 11, 26, 14, 0).toISOString();
     const ultimoAcesso = new Date(2026, 11, 26, 16, 32).toISOString();
     expect(acessoEDados(conta, agora)).toEqual(['Ninguém entrou ainda.']);

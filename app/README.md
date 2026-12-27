@@ -188,13 +188,13 @@ logo, cores, fontes e artes são nossos). No celular elas foram calculadas a par
   - excluir a conta dentro do app (Meu perfil e Minha jornada) e na web em `/excluir-conta`;
   - o aceite dos Termos de uso antes de publicar ou conversar, com a pergunta dos 18 anos;
   - denunciar (post, resposta, perfil, pergunta de aula e conversa) e bloquear, com o bloqueio nos dois sentidos, filtrado no servidor;
-  - as contas dos revisores, criadas no painel com tudo preenchido ("As contas dos revisores das lojas", no README da raiz);
+  - a conta dos revisores, criada no painel com tudo preenchido ("A conta dos revisores das lojas", no README da raiz);
   - o manifesto de privacidade da Apple (`ios.privacyManifests` em `app.json`) e as permissões que o Android não
     precisa bloqueadas (`android.blockedPermissions`); a câmera só pede permissão quando a pessoa tira a foto do perfil.
 - A política de privacidade já existe, em `/privacidade` no site (o que ela diz e onde está cada prazo: "Política de privacidade" no
-  `README.md` da raiz). Falta nela a razão social, o CNPJ e o encarregado dos dados, e a revisão jurídica. Vale o mesmo para os Termos.
+  `README.md` da raiz). Falta nela a razão social, o endereço e o encarregado dos dados, e a revisão jurídica. Vale o mesmo para os Termos.
 - **Antes de cada envio às lojas:**
-  1. no painel, Usuários, Contas dos revisores das lojas: "Refazer os dados". O ranking recomeça no dia 1º, e uma conta vazia parece um app
+  1. no painel, Usuários, Conta dos revisores das lojas: "Refazer os dados". O ranking recomeça no dia 1º, e uma conta vazia parece um app
      quebrado;
   2. alguém marcado para atender no Suporte e alguém no plantão das denúncias: o revisor escreve, denuncia e espera a resposta;
   3. os formulários de privacidade (App Privacy e Data safety), a política e `privacyManifests` dizendo o mesmo, e as notas da revisão só com o

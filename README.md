@@ -45,7 +45,7 @@ backend/   Spring Boot (pacote por funcionalidade)
   comunidade/    a comunidade: o mural, os perfis, as perguntas das aulas, as denúncias, os bloqueios e as suspensões
   mensagens/     Mensagens entre líderes: pedidos, conversas (cifradas), combinados, dois olhares e denúncias
   suporte/       o atendimento ao vivo: a fila, a mesa da equipe, o registro que só acrescenta, os números e os ajustes
-  revisores/     as contas de demonstração com que os revisores da App Store e do Google Play entram, com os dados delas
+  revisores/     a conta de demonstração com que os revisores da App Store e do Google Play entram, com os dados dela
   temporeal/     as linhas ao vivo (WebSocket), que só avisam o que mudou: a do portal e do app, e a da mesa do Suporte
   arquivos/      onde ficam os arquivos (o bucket S3) e o ArquivosAApagar, que tira da S3 na subida o que
                  uma migração deixou de usar
@@ -349,8 +349,9 @@ em `responsavel.ts` (`VERSOES`). Onde está cada coisa:
 | Conta suspensa: o motivo e quem decidiu | `portal/ContasSuspensas` (`conta_suspensa`), que sai com a conta |
 | Os dados que o app coleta | as fichas das duas lojas (Segurança dos dados, no Google; Privacidade do app, na Apple) e `privacyManifests` de `app/app.json`: os três dizem o mesmo que a página (menos o endereço de entrega, enquanto a Loja estiver fora do app) |
 
-- **Falta preencher**, em `responsavel.ts`: a razão social, o CNPJ, o endereço e o encarregado dos dados. Enquanto estiverem
-  vazios, a página mostra só a marca e o e-mail.
+- **Quem responde** está em `responsavel.ts`: o CNPJ (informado pelo dono em 26/12/2026) sai na política, nos Termos e no rodapé das
+  páginas do site. **Falta preencher** a razão social, o endereço e o encarregado dos dados: o que está vazio não aparece, e
+  `quem-responde.ts` monta a frase das duas páginas com o que houver.
 - **Sem prazo no sistema:** o diagnóstico, os convites e o registro dos e-mails ficam até alguém pedir para apagar, e a página diz isso.
 
 ### Termos de uso
@@ -366,7 +367,7 @@ Play pedem o aceite antes de alguém publicar ou conversar (V64).
 - **Mudou o texto?** Uma frase mais clara não pede versão nova. O que mexe com os direitos da pessoa pede: a versão nos três lugares, uma
   linha em `VERSOES` (`termos/textos-dos-termos.ts`) e a versão de antes em `TermosDeUso.VALEM` até a maioria dos aparelhos atualizar,
   porque o app instalado só conhece a dele.
-- **Falta preencher** o mesmo da política (razão social, CNPJ e endereço) e passar por um advogado.
+- **Falta preencher** o mesmo da política (razão social e endereço) e passar por um advogado.
 
 ### Como as páginas são entregues
 
@@ -514,35 +515,37 @@ todo usuário acessa tudo, inclusive a gestão de usuários em `/administrador/u
 | PUT    | `/api/admin/usuarios/{id}`                | Edita nome, e-mail e WhatsApp (e-mail novo de outra pessoa derruba as sessões dela) |
 | PUT    | `/api/admin/usuarios/{id}/senha`          | Define nova senha (derruba as sessões da pessoa)        |
 | PUT    | `/api/admin/usuarios/{id}/situacao`       | Desativa ou reativa (`{ ativo }`); os dois começam credenciais novas (as sessões abertas antes caem) |
-| GET, POST | `/api/admin/revisores`                | As contas dos revisores das lojas; cria as três (`{ senha }`) |
-| PUT    | `/api/admin/revisores/senha`              | Uma senha nova para as três (`{ senha }`)              |
-| POST   | `/api/admin/revisores/refazer`            | Refaz os dados das três com as datas de hoje            |
+| GET, POST | `/api/admin/revisores`                | A conta dos revisores das lojas; cria (`{ senha }`)      |
+| PUT    | `/api/admin/revisores/senha`              | Uma senha nova para ela (`{ senha }`)                  |
+| POST   | `/api/admin/revisores/refazer`            | Refaz os dados dela com as datas de hoje                |
 
-#### As contas dos revisores das lojas
+#### A conta dos revisores das lojas
 
-Antes de liberar cada versão do app, a Apple e o Google entram nele e usam tudo. Eles usam três contas de demonstração, que a equipe cria em
-**Usuários › Contas dos revisores das lojas** (`revisores/`, V64; pedido do dono, 26/12/2026):
+Antes de liberar cada versão do app, a Apple e o Google entram nele e usam tudo. Os dois entram com a mesma conta de demonstração, que a
+equipe cria em **Usuários › Conta dos revisores das lojas** (`revisores/`, V64; pedido do dono, 26/12/2026):
+`revisor@liderancaadulta.com.br`, Alex Moreira.
 
-| Conta | O que ela mostra |
-|-------|------------------|
-| `revisor@liderancaadulta.com.br` (Alex Moreira) | O app inteiro: conteúdos concluídos, certificados, comunidade, mensagens e ranking |
-| `revisor.novo@liderancaadulta.com.br` (Dani Rezende) | O primeiro acesso: o aceite dos Termos, as telas vazias e a exclusão da conta |
-| `revisor.mentor@liderancaadulta.com.br` (Cris Amaral) | O lado do mentor: as perguntas das aulas esperando resposta |
-
-- **São contas como as outras:** as mesmas telas e as mesmas regras. O app e o site dizem "Conta de demonstração", e as notas da revisão
+- **É uma só, completa** (decisão do dono, no mesmo dia: antes eram três, uma para cada papel). É a de um líder com conteúdos concluídos,
+  certificados, pontos, publicações e conversas, que também é mentor, com perguntas das aulas esperando resposta: um login abre todas as
+  telas. O primeiro acesso e o aceite dos Termos, o revisor vê ao criar uma conta com o e-mail dele, e as notas da revisão dizem isso.
+- **É uma conta como as outras:** as mesmas telas e as mesmas regras. O app e o site dizem "Conta de demonstração", e as notas da revisão
   contam tudo. Nunca faça uma tela, um botão ou um texto só para o revisor: esconder algo dele, ou mudar o app depois de aprovado, pode
   custar a conta de desenvolvedor.
-- **A senha** é uma só para as três, com 12 letras e números ou mais. A equipe escolhe no painel, que a mostra uma vez.
-- **A exclusão é de verdade.** Os endereços não têm caixa de e-mail: o código que confirma é um combinado de 6 números, que o painel mostra.
-  A conta volta sozinha 15 minutos depois (`AcessosDosRevisores.VOLTA_EM`), com a mesma senha.
-- **"Refazer os dados"** apaga as três e os colegas inventados e monta tudo de novo com as datas de hoje. Use antes de cada envio às lojas
+- **A senha** tem 12 letras e números ou mais. A equipe escolhe no painel, e ela não aparece de novo: quem a perdeu troca por outra.
+- **A exclusão é de verdade.** O endereço não tem caixa de e-mail: o código que confirma é um combinado de 6 números, que o painel mostra.
+  A conta volta sozinha 5 minutos depois (`AcessosDosRevisores.VOLTA_EM`), com a mesma senha.
+- **"Refazer os dados"** apaga a conta e os colegas inventados e monta tudo de novo com as datas de hoje. Use antes de cada envio às lojas
   e depois da virada do mês, quando o ranking recomeça.
-- **Os colegas são inventados e não respondem.** As duas contas de líder podem conversar entre si.
-- Os textos estão em `resources/revisores/demonstracao.json`. Os conteúdos são escolhidos na hora, entre os publicados.
+- **Os colegas são inventados e não respondem.** Um dos perfis, Cris Amaral, também é de mentor: é de lá que vêm as respostas já dadas.
+- **Os dois mentores de demonstração** (`conteudo_mentor.teste`) não ensinam em conteúdo nenhum e não têm página: respondem só as contas de
+  teste, em qualquer aula. Na comunidade, aparecem com o perfil de líder, e por isso o Meu perfil não fala do cadastro de mentor
+  (`cadastroDeMentor`, no site e no app).
+- Os textos estão em `resources/revisores/demonstracao.json`. Os conteúdos são escolhidos na hora, entre os publicados. Em
+  `conta_dos_revisores`, só o papel `PRINCIPAL` é usado.
 
 #### Contas de teste
 
-`portal_conta.teste` (V64) marca as contas dos revisores e os líderes da demonstração, os de e-mail terminado em ".example". O que elas
+`portal_conta.teste` (V64) marca a conta dos revisores e os líderes da demonstração, os de e-mail terminado em ".example". O que elas
 fazem é gravado como o de qualquer conta, mas em separado:
 
 - **Na comunidade,** ficam em `comunidade = 'teste'`, e os líderes de verdade, em `'aberta'`: um lado nunca vê o outro, nem nas mensagens.
@@ -2300,8 +2303,10 @@ na regra no meio do caminho.
     produção e `localhost:4200` para testar;
   - a tela do fim em branco, porque o portal mostra a próxima aula.
 
-  Esconder a barra do Vimeo (`controls=0`) e mudar a velocidade dependem do plano: confira no plano
-  contratado. Sem a velocidade, o botão some do player.
+  O plano (conferido no Vimeo em 26/12/2026): esconder a barra (`controls=0`) e mudar a velocidade pedem o Creator ou mais;
+  incorporar só nos domínios do portal, o Core ou mais. A [política de uso](https://vimeo.com/legal/policies/plan-usage) manda a conta
+  de uma empresa para o Studio, e outra página deles abre exceção até 10 funcionários: pergunte ao Vimeo antes de contratar. Sem a
+  velocidade, o botão some do player.
 
 | Método | Caminho | O que faz |
 |--------|---------|-----------|
@@ -2466,10 +2471,9 @@ não há como a pessoa seguir assim mesmo. É por isso que não existem `webmail
    no Registro.br (o domínio, "Alterar servidores DNS", "+ DNSSEC"): key tag `2371` e digest
    `A7BB56FC1FC5A12C48A685023CA5E80B2C116B6B2FED8FF9FB1CAC623CC4C2AF` (algoritmo 13, digest do tipo 2). Sem ele, o endereço abre do mesmo
    jeito. **Com ele, tire o DS antes de trocar os servidores DNS do domínio:** senão o endereço para de abrir;
-2. quando os vídeos forem para a conta própria do Vimeo, liberar neles o `app.liderancaadulta.com.br`, sem tirar o endereço do Railway;
-3. gerar a versão nova do app: o código já chama o `app.`, e as versões instaladas, o endereço do Railway.
+2. quando os vídeos forem para a conta própria do Vimeo, liberar neles o `app.liderancaadulta.com.br` (o app o usa desde a 1.2.0).
 
-O endereço do Railway **continua respondendo, sem redirecionar**: as versões do app já instaladas chamam `/api/**` e
+O endereço do Railway **continua respondendo, sem redirecionar**: as versões 1.0.0 e 1.1.0 do app chamam `/api/**` e
 `player-do-app.html` nele, os avisos da Resend chegam por ele, e o QR Code dos primeiros certificados aponta para ele. O canonical diz ao
 Google qual é o oficial.
 

@@ -134,21 +134,30 @@ class ConsultasDaComunidade {
 		return lista(sql).stream().map(this::cartao).toList();
 	}
 
-	/** Quantos líderes estão na comunidade (os que aceitaram os combinados, com a conta ativa), sem os mentores. */
+	/**
+	 * Tira quem é só mentor de uma contagem de líderes (c: a conta). O mentor que também é líder, porque fez o diagnóstico ou se cadastrou
+	 * pelo app, conta como os outros.
+	 */
+	static final String SEM_QUEM_E_SO_MENTOR = """
+			 and (c.cadastro_pelo_app
+			      or not exists (select 1 from mentor_acesso ma where ma.email = c.email and ma.ativo)
+			      or exists (select 1 from diagnostico d where d.status = 'CONCLUIDO' and lower(d.email) = c.email))
+			""";
+
+	/** Quantos líderes estão na comunidade (os que aceitaram os combinados, com a conta ativa), sem quem é só mentor. */
 	long lideres(String comunidade) {
 		return numero(new Sql("""
 				select count(*) from comunidade_membro m join portal_conta c on c.id = m.conta_id
 				where m.comunidade = :comunidade and m.aceitou_regras_em is not null and c.ativa
-				  and not exists (select 1 from mentor_acesso ma where ma.email = c.email and ma.ativo)
-				""").com("comunidade", comunidade));
+				""" + SEM_QUEM_E_SO_MENTOR).com("comunidade", comunidade));
 	}
 
-	/** Quantos líderes da comunidade (sem os mentores) escreveram ou reagiram desde a data. */
+	/** Quantos líderes da comunidade (sem quem é só mentor) escreveram ou reagiram desde a data. */
 	long ativos(String comunidade, Instant desde) {
 		return numero(new Sql("""
 				select count(*) from comunidade_membro m join portal_conta c on c.id = m.conta_id
 				where m.comunidade = :comunidade and m.aceitou_regras_em is not null and c.ativa
-				  and not exists (select 1 from mentor_acesso ma where ma.email = c.email and ma.ativo)
+				""" + SEM_QUEM_E_SO_MENTOR + """
 				  and (exists (select 1 from comunidade_post p
 				               where p.autor_id = m.conta_id and p.comunidade = :comunidade and p.criado_em >= :desde)
 				    or exists (select 1 from comunidade_resposta r join comunidade_post p on p.id = r.post_id

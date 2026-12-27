@@ -14,20 +14,14 @@ import { BotaoDeCopiar } from '../../compartilhado/botao-de-copiar';
 import { falhaDe, situacaoDe } from '../../portal/comunidade/falhas-da-comunidade';
 import { Icone } from '../../portal/icone';
 import { campoRecusado } from '../campo-recusado';
-import {
-  acessoEDados,
-  ContasDosRevisores,
-  PARA_QUE_SERVE,
-  quandoVolta,
-} from './dados-dos-revisores';
+import { acessoEDados, ContaDosRevisores, quandoVolta } from './dados-dos-revisores';
 import { JanelaDaSenhaDosRevisores } from './janela-da-senha-dos-revisores';
 import { API_DOS_REVISORES, RevisoresApi } from './revisores-api';
 import { SenhaDosRevisores } from './senha-dos-revisores';
 
 /**
- * As contas com que a Apple e o Google entram no app para conferir cada versão (/api/admin/revisores): criar as três com uma senha só,
- * copiar o que vai nas fichas das lojas, ver o que há em cada uma, refazer os dados e trocar a senha. A senha nunca volta do servidor:
- * quem a perdeu troca por outra.
+ * A conta com que a Apple e o Google entram no app para conferir cada versão (/api/admin/revisores): criar, copiar o que vai nas fichas
+ * das lojas, ver o que há nela, refazer os dados e trocar a senha. A senha nunca volta do servidor: quem a perdeu troca por outra.
  */
 @Component({
   selector: 'app-pagina-dos-revisores',
@@ -46,11 +40,11 @@ import { SenhaDosRevisores } from './senha-dos-revisores';
         <h1
           class="display mt-2 max-w-2xl text-[36px] leading-[1.02] font-bold text-balance sm:text-[52px]"
         >
-          Contas dos revisores das lojas
+          Conta dos revisores das lojas
         </h1>
         <p class="mt-3 max-w-xl text-[16px] text-abeto-2">
-          Antes de liberar cada versão do app, a Apple e o Google entram nele com estas contas. O
-          que elas fazem só aparece entre as contas de teste: nenhum líder vê.
+          Antes de liberar cada versão do app, a Apple e o Google entram nele com esta conta. O que
+          ela faz só aparece entre as contas de teste: nenhum líder vê.
         </p>
         <div
           class="mt-5 flex items-start gap-3 rounded-2xl bg-plato-suave p-4 text-[#5C3B00] sm:p-5"
@@ -59,10 +53,10 @@ import { SenhaDosRevisores } from './senha-dos-revisores';
           <app-icone class="mt-0.5 shrink-0" nome="alerta" [tamanho]="22" />
           <div>
             <p class="text-[17px] leading-snug font-bold">
-              Não mexa nestas contas: a Apple e o Google entram com elas.
+              Não mexa nesta conta: a Apple e o Google entram com ela.
             </p>
             <p class="mt-1 text-[15px] leading-snug">
-              Se o login de uma delas falhar, a loja pode recusar a próxima versão do app.
+              Se o login falhar, a loja pode recusar a próxima versão do app.
             </p>
           </div>
         </div>
@@ -75,123 +69,109 @@ import { SenhaDosRevisores } from './senha-dos-revisores';
               <app-icone class="mt-0.5 shrink-0" nome="ok" [tamanho]="18" /> {{ f }}
             </p>
           }
-          @if (jaExistiam()) {
+          @if (jaExistia()) {
             <p
               class="mt-4 flex items-start gap-2 rounded-2xl bg-plato-suave px-4 py-3 text-[15px] font-semibold text-[#5C3B00]"
             >
               <app-icone class="mt-0.5 shrink-0" nome="alerta" [tamanho]="18" />
-              As contas já tinham sido criadas. Se você não tem certeza de qual é a senha delas,
-              troque por outra.
+              A conta já tinha sido criada. Se você não tem certeza de qual é a senha dela, troque
+              por outra.
             </p>
           }
         </div>
 
-        @if (contas.error()) {
+        @if (conta.error()) {
           <div class="cartao mt-8 p-6" role="alert">
-            <p class="font-semibold">Não foi possível carregar as contas dos revisores.</p>
-            <button type="button" class="botao-secundario mt-4" (click)="contas.reload()">
+            <p class="font-semibold">Não foi possível carregar a conta dos revisores.</p>
+            <button type="button" class="botao-secundario mt-4" (click)="conta.reload()">
               Tentar de novo
             </button>
           </div>
-        } @else if (contas.hasValue()) {
-          @let r = contas.value();
-          @if (r.aviso) {
+        } @else if (conta.hasValue()) {
+          @let c = conta.value();
+          @let criada = c.situacao !== 'NAO_CRIADA';
+          @if (c.aviso) {
             <p
               class="mt-4 flex items-start gap-2 rounded-2xl bg-plato-suave px-4 py-3 text-[15px] text-[#5C3B00]"
             >
-              <app-icone class="mt-0.5 shrink-0" nome="calendario" [tamanho]="18" /> {{ r.aviso }}
+              <app-icone class="mt-0.5 shrink-0" nome="calendario" [tamanho]="18" /> {{ c.aviso }}
             </p>
           }
 
-          <h2
-            id="contas-titulo"
-            tabindex="-1"
-            class="display mt-8 rounded-md text-[28px] leading-tight font-bold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-abeto"
-          >
-            {{ r.criadas ? 'As três contas' : 'As três contas que vão ser criadas' }}
-          </h2>
-          <ul class="cartao mt-3 divide-y divide-linha">
-            @for (c of r.contas; track c.papel) {
-              <li class="p-4 sm:p-6">
-                <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <h3 class="text-[18px] leading-snug font-bold">{{ c.titulo }}</h3>
-                  @if (r.criadas) {
-                    @switch (c.situacao) {
-                      @case ('PRONTA') {
-                        <span
-                          class="rounded-full bg-ascensao-suave px-2.5 py-0.5 text-[13px] font-semibold text-[#135C3D]"
-                          >Pronta</span
-                        >
-                      }
-                      @case ('VOLTA') {
-                        <span
-                          class="rounded-full bg-plato-suave px-2.5 py-0.5 text-[13px] font-semibold text-[#5C3B00]"
-                          >Excluída</span
-                        >
-                      }
-                      @case ('NAO_CRIADA') {
-                        <span
-                          class="rounded-full bg-nevoa px-2.5 py-0.5 text-[13px] font-semibold text-abeto"
-                          >Não criada</span
-                        >
-                      }
-                    }
-                  }
-                </div>
-                <p class="mt-1 max-w-2xl text-[15px] leading-snug text-pretty text-abeto-2">
-                  {{ paraQueServe[c.papel] }}
-                </p>
-
-                @if (c.situacao === 'VOLTA') {
-                  <p
-                    class="mt-3 max-w-2xl rounded-2xl bg-plato-suave px-4 py-3 text-[15px] leading-snug text-[#5C3B00]"
+          <section class="cartao mt-6 p-4 sm:p-6" aria-labelledby="conta-titulo">
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+              <h2
+                id="conta-titulo"
+                tabindex="-1"
+                class="display rounded-md text-[24px] leading-tight font-bold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-abeto"
+              >
+                {{ c.nome }}
+              </h2>
+              @switch (c.situacao) {
+                @case ('PRONTA') {
+                  <span
+                    class="rounded-full bg-ascensao-suave px-2.5 py-0.5 text-[13px] font-semibold text-[#135C3D]"
+                    >Pronta</span
                   >
-                    O revisor excluiu esta conta. Ela volta sozinha {{ quandoVolta(c.voltaEm) }}.
+                }
+                @case ('VOLTA') {
+                  <span
+                    class="rounded-full bg-plato-suave px-2.5 py-0.5 text-[13px] font-semibold text-[#5C3B00]"
+                    >Excluída</span
+                  >
+                }
+              }
+            </div>
+            <p class="mt-1 max-w-2xl text-[15px] leading-snug text-pretty text-abeto-2">
+              Conta completa: a de um líder com tudo preenchido, que também é mentor. Com um login
+              só, o revisor vê todas as telas do app.
+            </p>
+
+            @if (c.situacao === 'VOLTA') {
+              <p
+                class="mt-3 max-w-2xl rounded-2xl bg-plato-suave px-4 py-3 text-[15px] leading-snug text-[#5C3B00]"
+              >
+                O revisor excluiu esta conta. Ela volta sozinha {{ quandoVolta(c.voltaEm) }}.
+              </p>
+            }
+
+            <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+              <div class="min-w-0 flex-[1_1_14rem]">
+                <p class="text-[15px] font-semibold break-all">{{ c.email }}</p>
+                @if (c.situacao === 'PRONTA') {
+                  <p class="mt-0.5 text-[14px] text-abeto-2">
+                    @for (frase of acessoEDados(c); track $index) {
+                      <span class="inline-block">{{ frase }}</span>&ngsp;
+                    }
                   </p>
                 }
-
-                <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-                  <div class="min-w-0 flex-[1_1_14rem]">
-                    <p class="text-[15px] font-semibold">{{ c.nome }}</p>
-                    <p class="text-[15px] break-all">{{ c.email }}</p>
-                    @if (r.criadas && c.situacao === 'PRONTA') {
-                      <p class="mt-0.5 text-[14px] text-abeto-2">
-                        @for (frase of acessoEDados(c); track $index) {
-                          <span class="inline-block">{{ frase }}</span>&ngsp;
-                        }
-                      </p>
-                    }
-                  </div>
-                  @if (r.criadas) {
-                    <app-botao-de-copiar
-                      [texto]="c.email"
-                      rotulo="Copiar e-mail"
-                      feito="E-mail copiado"
-                      classe="w-full sm:w-auto"
-                    />
-                  }
-                </div>
-                @if (c.situacao === 'PRONTA' && c.resumo?.length) {
-                  <ul
-                    class="mt-3 list-disc gap-x-10 space-y-1 pl-5 text-[15px] leading-snug marker:text-abeto-3 sm:columns-2"
-                    [attr.aria-label]="'O que há na conta de ' + c.nome"
-                  >
-                    @for (item of c.resumo; track $index) {
-                      <li class="break-inside-avoid">{{ item }}</li>
-                    }
-                  </ul>
+              </div>
+              @if (criada) {
+                <app-botao-de-copiar
+                  [texto]="c.email"
+                  rotulo="Copiar e-mail"
+                  feito="E-mail copiado"
+                  classe="w-full sm:w-auto"
+                />
+              }
+            </div>
+            @if (c.resumo?.length) {
+              <ul
+                class="mt-4 list-disc gap-x-10 space-y-1 pl-5 text-[15px] leading-snug marker:text-abeto-3 sm:columns-2"
+                aria-label="O que há na conta"
+              >
+                @for (item of c.resumo; track $index) {
+                  <li class="break-inside-avoid">{{ item }}</li>
                 }
-              </li>
+              </ul>
             }
-          </ul>
+          </section>
 
-          @if (!r.criadas) {
-            <section class="cartao mt-6 p-4 sm:p-6" aria-labelledby="criar-titulo">
-              <h2 id="criar-titulo" class="display text-[24px] leading-tight font-bold">
-                Criar as contas
-              </h2>
+          @if (!criada) {
+            <section class="cartao mt-4 p-4 sm:p-6" aria-labelledby="criar-titulo">
+              <h2 id="criar-titulo" class="text-[18px] leading-snug font-bold">Criar a conta</h2>
               <p class="mt-1 mb-5 max-w-xl text-[15px] text-abeto-2">
-                As três entram com a mesma senha.
+                Você só escolhe a senha: os dados já vêm prontos.
               </p>
               <app-senha-dos-revisores class="max-w-xl" idCampo="senha-dos-revisores" />
               <button
@@ -200,7 +180,7 @@ import { SenhaDosRevisores } from './senha-dos-revisores';
                 [attr.aria-busy]="fazendo() === 'criar' || null"
                 (click)="criar()"
               >
-                {{ fazendo() === 'criar' ? 'Criando as contas…' : 'Criar as contas' }}
+                {{ fazendo() === 'criar' ? 'Criando a conta…' : 'Criar a conta' }}
               </button>
               <div role="status">
                 @if (fazendo() === 'criar') {
@@ -214,14 +194,14 @@ import { SenhaDosRevisores } from './senha-dos-revisores';
               }
             </section>
           } @else {
-            @if (r.codigo; as codigo) {
+            @if (c.codigo; as codigo) {
               <section class="cartao mt-4 p-4 sm:p-6" aria-labelledby="codigo-titulo">
                 <h2 id="codigo-titulo" class="text-[18px] leading-snug font-bold">
                   Código para excluir a conta
                 </h2>
                 <p class="mt-1 max-w-2xl text-[15px] leading-snug text-pretty text-abeto-2">
                   O app pede este código quando o revisor testa a exclusão da conta. Ele iria por
-                  e-mail, mas estes endereços não recebem: escreva nas fichas das duas lojas.
+                  e-mail, mas este endereço não recebe: escreva nas fichas das duas lojas.
                 </p>
                 <div class="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2">
                   <p
@@ -238,12 +218,12 @@ import { SenhaDosRevisores } from './senha-dos-revisores';
               </section>
             }
 
-            <section class="cartao mt-4 divide-y divide-linha" aria-label="Cuidar das contas">
+            <section class="cartao mt-4 divide-y divide-linha" aria-label="Cuidar da conta">
               <div class="p-4 sm:p-6">
                 <h2 class="text-[18px] leading-snug font-bold">Refazer os dados</h2>
                 <p class="mt-1 max-w-2xl text-[15px] leading-snug text-pretty text-abeto-2">
-                  Deixa as três contas como novas, com datas de hoje. Vale fazer antes de mandar uma
-                  versão do app para as lojas.
+                  Deixa a conta como nova, com datas de hoje. Vale fazer antes de mandar uma versão
+                  do app para as lojas.
                 </p>
                 @if (confirmando()) {
                   <div
@@ -255,11 +235,11 @@ import { SenhaDosRevisores } from './senha-dos-revisores';
                     (keydown.escape)="desistir()"
                   >
                     <p id="pergunta-refazer" class="text-[16.5px] leading-snug font-bold">
-                      Refazer os dados das três contas?
+                      Refazer os dados da conta?
                     </p>
                     <p class="mt-1.5 max-w-2xl text-[15px] leading-snug">
-                      O que os revisores fizeram nelas é apagado, e quem estiver no app agora
-                      precisa entrar de novo. Os e-mails, a senha e o código continuam os mesmos.
+                      O que os revisores fizeram nela é apagado, e quem estiver no app agora precisa
+                      entrar de novo. O e-mail, a senha e o código continuam os mesmos.
                     </p>
                     @if (falha(); as f) {
                       <p class="mt-3 text-[15px] font-medium text-[#A52B40]" role="alert">
@@ -329,11 +309,9 @@ import { SenhaDosRevisores } from './senha-dos-revisores';
             </section>
           }
         } @else {
-          <p class="sr-only" role="status">Carregando as contas…</p>
-          <div class="cartao mt-8 space-y-px overflow-hidden" aria-hidden="true">
-            @for (i of [1, 2, 3]; track i) {
-              <div class="h-[168px] animate-pulse bg-nevoa-2/60"></div>
-            }
+          <p class="sr-only" role="status">Carregando a conta…</p>
+          <div class="cartao mt-6 overflow-hidden" aria-hidden="true">
+            <div class="h-[260px] animate-pulse bg-nevoa-2/60"></div>
           </div>
         }
       </div>
@@ -350,17 +328,16 @@ export class PaginaDosRevisores {
   private readonly injector = inject(Injector);
   private readonly campo = viewChild(SenhaDosRevisores);
 
-  protected readonly contas = httpResource<ContasDosRevisores>(() => API_DOS_REVISORES);
-  protected readonly paraQueServe = PARA_QUE_SERVE;
+  protected readonly conta = httpResource<ContaDosRevisores>(() => API_DOS_REVISORES);
   protected readonly quandoVolta = quandoVolta;
   protected readonly acessoEDados = acessoEDados;
 
   protected readonly fazendo = signal<'criar' | 'refazer' | null>(null);
   protected readonly falha = signal<string | null>(null);
-  /** O que acabou de dar certo com as três contas: aparece em cima da lista. */
+  /** O que acabou de dar certo: aparece em cima da conta. */
   protected readonly feito = signal<string | null>(null);
-  /** Ao criar, elas já existiam: a senha que vale pode ser a de outra pessoa da equipe. */
-  protected readonly jaExistiam = signal(false);
+  /** Ao criar, ela já existia: a senha que vale pode ser a de outra pessoa da equipe. */
+  protected readonly jaExistia = signal(false);
   protected readonly senhaTrocada = signal(false);
   protected readonly confirmando = signal(false);
   protected readonly trocando = signal(false);
@@ -371,22 +348,22 @@ export class PaginaDosRevisores {
     this.fazendo.set('criar');
     this.falha.set(null);
     try {
-      this.contas.set(await this.api.criar(campo.senha()));
+      this.conta.set(await this.api.criar(campo.senha()));
       this.feito.set(
-        'Contas criadas. A senha não aparece mais: se você não guardou, troque por outra.',
+        'Conta criada. A senha não aparece mais: se você não guardou, troque por outra.',
       );
-      this.focar('contas-titulo');
+      this.focar('conta-titulo');
     } catch (e) {
       if (situacaoDe(e) === 409) {
-        this.jaExistiam.set(true);
-        this.contas.reload();
-        this.focar('contas-titulo');
+        this.jaExistia.set(true);
+        this.conta.reload();
+        this.focar('conta-titulo');
         return;
       }
       const recusado = campoRecusado(e) ?? undefined;
       const texto = falhaDe(
         e,
-        'Não deu para criar as contas. Confira a internet e tente de novo.',
+        'Não deu para criar a conta. Confira a internet e tente de novo.',
         recusado,
       );
       if (recusado === 'senha') campo.recusar(texto);
@@ -414,10 +391,10 @@ export class PaginaDosRevisores {
     this.fazendo.set('refazer');
     this.falha.set(null);
     try {
-      this.contas.set(await this.api.refazer());
+      this.conta.set(await this.api.refazer());
       this.confirmando.set(false);
-      this.feito.set('Dados refeitos. As três contas estão como novas.');
-      this.focar('contas-titulo');
+      this.feito.set('Dados refeitos. A conta está como nova.');
+      this.focar('conta-titulo');
     } catch (e) {
       this.falha.set(
         falhaDe(e, 'Não deu para refazer os dados. Confira a internet e tente de novo.'),
@@ -427,9 +404,9 @@ export class PaginaDosRevisores {
     }
   }
 
-  protected trocou(contas: ContasDosRevisores): void {
-    this.contas.set(contas);
-    this.jaExistiam.set(false);
+  protected trocou(conta: ContaDosRevisores): void {
+    this.conta.set(conta);
+    this.jaExistia.set(false);
     this.senhaTrocada.set(true);
   }
 

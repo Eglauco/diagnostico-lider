@@ -16,28 +16,27 @@ import br.com.diagnosticolider.mensagens.DemonstracaoDasMensagens;
 import br.com.diagnosticolider.portal.DemonstracaoDoPortal.Estudo;
 
 /**
- * O que as contas de demonstração têm, em resources/revisores/demonstracao.json: as três contas dos revisores, os colegas (pessoas
- * inventadas, com um e-mail do domínio reservado ".example"), as conversas, as perguntas e as mensagens. As datas são sempre "há tantos
- * dias", para os dados parecerem de agora em qualquer dia.
+ * O que a demonstração tem, em resources/revisores/demonstracao.json: a conta dos revisores, os colegas (pessoas inventadas, com um e-mail
+ * do domínio reservado ".example"), as conversas, as perguntas e as mensagens. As datas são sempre "há tantos dias", para os dados
+ * parecerem de agora em qualquer dia.
  */
-record Demonstracao(List<Conta> contas, String especialidadeDoMentor, List<Colega> colegas, List<DemonstracaoDaComunidade.Conversa> conversas,
+record Demonstracao(Conta conta, List<Colega> colegas, List<DemonstracaoDaComunidade.Conversa> conversas,
 		List<DemonstracaoDaComunidade.Pergunta> perguntas, List<DemonstracaoDasMensagens.Conversa> mensagens) {
 
 	private static final String ARQUIVO = "revisores/demonstracao.json";
 
+	/** Como os textos chamam a conta dos revisores. Os colegas têm cada um a sua chave. */
+	static final String REVISOR = "REVISOR";
+
 	/** O domínio dos colegas inventados. Ele é só deles: a conta que o usa sai e volta com a demonstração. */
 	static final String DOS_COLEGAS = "@demonstracao.example";
 
-	/** Uma conta dos revisores. perfil e estudo: nulos na de quem acabou de chegar (e o estudo, no mentor). */
-	record Conta(Papel papel, String titulo, String nome, String email, Perfil perfil, Estudo estudo) {
+	/** A conta dos revisores: um líder com tudo preenchido, que também é mentor. Assim um login só abre todas as telas do app. */
+	record Conta(String nome, String email, Perfil perfil, Estudo estudo) {
 	}
 
-	/** Um colega fictício. chave: como os textos o chamam ("bianca"). */
-	record Colega(String chave, String nome, String email, Perfil perfil, Estudo estudo) {
-	}
-
-	Conta conta(Papel papel) {
-		return contas.stream().filter(c -> c.papel() == papel).findFirst().orElseThrow();
+	/** Um colega fictício. chave: como os textos o chamam ("bianca"). mentor: ele responde as perguntas das aulas e não estuda (sem estudo). */
+	record Colega(String chave, String nome, String email, boolean mentor, Perfil perfil, Estudo estudo) {
 	}
 
 	static Demonstracao ler() {

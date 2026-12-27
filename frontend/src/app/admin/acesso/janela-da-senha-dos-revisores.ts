@@ -3,11 +3,11 @@ import { Component, computed, inject, output, signal, viewChild } from '@angular
 import { falhaDe } from '../../portal/comunidade/falhas-da-comunidade';
 import { campoRecusado } from '../campo-recusado';
 import { JanelaDaCentral } from '../suporte/janela-da-central';
-import { ContasDosRevisores } from './dados-dos-revisores';
+import { ContaDosRevisores } from './dados-dos-revisores';
 import { RevisoresApi } from './revisores-api';
 import { SenhaDosRevisores } from './senha-dos-revisores';
 
-/** Trocar a senha das três contas dos revisores (PUT /api/admin/revisores/senha). */
+/** Trocar a senha da conta dos revisores (PUT /api/admin/revisores/senha). */
 @Component({
   selector: 'app-janela-da-senha-dos-revisores',
   imports: [JanelaDaCentral, SenhaDosRevisores],
@@ -27,8 +27,8 @@ import { SenhaDosRevisores } from './senha-dos-revisores';
       (fechou)="fechou.emit()"
     >
       <p class="vazio mb-5">
-        Vale para as três contas, e quem estiver no app agora precisa entrar de novo. Troque também
-        nas fichas das duas lojas: com a senha antiga, o revisor não entra.
+        Quem estiver no app agora precisa entrar de novo. Troque também nas fichas das duas lojas:
+        com a senha antiga, o revisor não entra.
       </p>
       <app-senha-dos-revisores idCampo="nova-senha-dos-revisores" rotulo="Nova senha" />
       <div pe>
@@ -61,7 +61,7 @@ export class JanelaDaSenhaDosRevisores {
   private readonly api = inject(RevisoresApi);
   private readonly aJanela = viewChild.required(JanelaDaCentral);
   private readonly campo = viewChild.required(SenhaDosRevisores);
-  readonly trocou = output<ContasDosRevisores>();
+  readonly trocou = output<ContaDosRevisores>();
   readonly fechou = output();
 
   protected readonly enviando = signal(false);

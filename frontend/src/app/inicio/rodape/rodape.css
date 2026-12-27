@@ -62,8 +62,14 @@ nav a:hover {
   text-underline-offset: 4px;
 }
 .direitos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 20px;
   margin-top: 22px;
   font-size: 15px;
+}
+.direitos span {
+  white-space: nowrap;
 }
 /* O nome, com a letra da marca (Instrument Sans 500), vai de uma margem à outra e encosta no fim da página; o urso senta nele. */
 .letreiro {

@@ -13,7 +13,8 @@ interface PontoPortalRepository extends JpaRepository<PontoPortal, Long> {
 
 	/**
 	 * Quem pontuou no mês, no ranking de todos os líderes do portal (desde 19/12/2026), já em ordem: mais pontos primeiro e, no empate, quem chegou antes (a última conquista do mês mais
-	 * cedo). Só quem fez o diagnóstico ou se cadastrou pelo app Liderança Adulta (que não pede o diagnóstico, V52). Sem empresa nenhuma: desde 20/12/2026 o líder do portal não tem vínculo com
+	 * cedo). Só quem fez o diagnóstico ou se cadastrou pelo app Liderança Adulta (que não pede o diagnóstico, V52): quem é só mentor não entra, e
+	 * o mentor que também é líder entra como os outros. Sem empresa nenhuma: desde 20/12/2026 o líder do portal não tem vínculo com
 	 * empresa (nem no painel). Fora: contas desativadas e a equipe do painel
 	 * (desde 21/12/2026 estar na lista de gestores de uma empresa não tira ninguém: o gestor não tem mais o portal).
 	 *
@@ -44,7 +45,6 @@ interface PontoPortalRepository extends JpaRepository<PontoPortal, Long> {
 			where (c.cadastro_pelo_app
 			       or exists (select 1 from diagnostico d where d.status = 'CONCLUIDO' and lower(d.email) = c.email))
 			  and not exists (select 1 from usuario u where lower(u.email) = c.email)
-			  and not exists (select 1 from mentor_acesso ma where ma.email = c.email and ma.ativo)
 			order by c.pontos desc, c.chegou asc, c.conta_id asc
 			""")
 	List<Object[]> colocados(Instant inicio, Instant fim, boolean teste);

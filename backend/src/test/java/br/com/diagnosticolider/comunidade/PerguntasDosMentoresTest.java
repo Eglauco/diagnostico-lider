@@ -196,6 +196,35 @@ class PerguntasDosMentoresTest {
 		erro(catchThrowable(() -> servico.euTambem(simone, feita.id(), true)), 404, "Esta pergunta não está mais na aula.");
 	}
 
+	/**
+	 * A conta dos revisores é de um líder que também é mentor. O mentor de demonstração responde as contas de teste em todos os conteúdos e
+	 * não ensina em nenhum: ele pergunta como qualquer líder, e a pergunta dele fica na fila, para ele mesmo ver como é responder.
+	 */
+	@Test
+	void oMentorDeDemonstracaoTambemPergunta() {
+		PortalService.Pessoa revisor = mentorDeTeste(true);
+		when(mentores.conteudosDe(9)).thenReturn(Set.of(FEEDBACK));
+		when(membros.findById(30L)).thenReturn(Optional.of(membro(30, "vera-campos-bb22", RegrasDaComunidade.TESTE, true)));
+		comAcesso(acesso(1, 2, "Juliana Ferraz", 20L), DEMONSTRACAO);
+
+		assertThat(servico.daAula(revisor, FEEDBACK, "a12").suaAula()).isFalse();
+		PerguntaAoMentor feita = servico.perguntar(revisor, new NovaPergunta(FEEDBACK, "a12", "Como começo?", null));
+
+		// O sino é de quem precisa saber: ninguém recebe o aviso da própria pergunta.
+		verify(sino, never()).doMentor(anyLong(), anyString(), anyString(), anyString(), anyString(), anyString());
+		assertThat(fila.responderComoMentor(revisor, List.of(feita.id()), "Comece pelo fato.").perguntas()).extracting(PerguntaNaFila::id)
+			.containsExactly(feita.id());
+		// O mentor de verdade continua sem perguntar no que ele ensina.
+		assertThat(servico.daAula(juliana, FEEDBACK, "a12").suaAula()).isTrue();
+		erro(catchThrowable(() -> servico.perguntar(juliana, new NovaPergunta(FEEDBACK, "a12", "Como começo?", null))), 422,
+				"Este conteúdo é seu: as perguntas dele chegam em “Perguntas das aulas”.");
+	}
+
+	private static PortalService.Pessoa mentorDeTeste(boolean lider) {
+		return new PortalService.Pessoa(30L, "mentor@liderancaadulta.example", "Vera Campos", lider, false, null, null, null, null, false, null,
+				new MentoresDoPortal.ComoMentor(9, "Vera Campos"), true, false);
+	}
+
 	@Test
 	void noPainelAPerguntaDeTesteTemAEtiquetaENaoSeMisturaNaResposta() {
 		guardar(1, pergunta(1, 7, 2, 0, null));
@@ -226,8 +255,7 @@ class PerguntasDosMentoresTest {
 		guardar(1, pergunta(1, 7, 2, 0, null));
 		guardar(2, perguntaDeTeste());
 		when(mentores.conteudosDe(9)).thenReturn(Set.of(FEEDBACK));
-		PortalService.Pessoa demonstracao = new PortalService.Pessoa(30L, "mentor@liderancaadulta.example", "Vera Campos", false, false, null, null,
-				null, null, false, null, new MentoresDoPortal.ComoMentor(9, "Vera Campos"), true, false);
+		PortalService.Pessoa demonstracao = mentorDeTeste(false);
 
 		erro(catchThrowable(() -> fila.responderComoMentor(juliana, List.of("2"), "Oi")), 404, "Esta pergunta não está mais na aula.");
 		erro(catchThrowable(() -> fila.responderComoMentor(demonstracao, List.of("1"), "Oi")), 404, "Esta pergunta não está mais na aula.");

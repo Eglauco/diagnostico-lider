@@ -2,45 +2,30 @@ import { quando } from '../../compartilhado/formatos';
 import { asHoras } from '../suporte/contas-do-suporte';
 
 /**
- * As contas com que os revisores da App Store e do Google Play entram no app, como a API as manda (/api/admin/revisores). São três,
- * com a mesma senha. Existem de verdade, no meio das contas de teste.
+ * A conta com que os revisores da App Store e do Google Play entram no app, como a API a manda (/api/admin/revisores). É uma só, completa:
+ * a de um líder que também é mentor. Existe de verdade, no meio das contas de teste.
  */
-
-export type PapelDoRevisor = 'PRINCIPAL' | 'NOVA' | 'MENTOR';
 
 /** VOLTA: o revisor excluiu a conta, e o servidor a faz de novo em `voltaEm`. */
 export type SituacaoDaConta = 'PRONTA' | 'VOLTA' | 'NAO_CRIADA';
 
-export interface ContaDoRevisor {
-  papel: PapelDoRevisor;
-  titulo: string;
+export interface ContaDosRevisores {
+  situacao: SituacaoDaConta;
   nome: string;
   email: string;
-  situacao: SituacaoDaConta;
+  /** O código combinado que confirma a exclusão da conta (nulo antes de criar). */
+  codigo?: string | null;
   voltaEm?: string | null;
   ultimoAcesso?: string | null;
   /** Quando os dados dela foram montados pela última vez. */
   feitaEm?: string | null;
   /** O que há nela, uma linha por item. */
   resumo?: string[];
-}
-
-export interface ContasDosRevisores {
-  criadas: boolean;
-  /** O código combinado que confirma a exclusão de uma destas contas. */
-  codigo: string | null;
-  contas: ContaDoRevisor[];
+  /** O que a equipe precisa saber (a virada do ranking). */
   aviso?: string | null;
 }
 
-/** Para que serve cada uma. */
-export const PARA_QUE_SERVE: Record<PapelDoRevisor, string> = {
-  PRINCIPAL: 'Para ver o app inteiro: conteúdos concluídos, conversas e ranking.',
-  NOVA: 'Para ver os primeiros passos, como um líder que entra pela primeira vez.',
-  MENTOR: 'Para ver a parte do mentor: as perguntas dos líderes e a página dele.',
-};
-
-/** O que falta na senha das contas dos revisores (nulo: está boa). A mesma regra do servidor. */
+/** O que falta na senha da conta dos revisores (nulo: está boa). A mesma regra do servidor. */
 export function problemaNaSenha(senha: string): string | null {
   if (!senha) return 'Escreva uma senha ou use a sugestão.';
   if (!/^[A-Za-z0-9]*$/.test(senha)) {
@@ -64,7 +49,7 @@ export function quandoVolta(voltaEm: string | null | undefined, agora = new Date
  * "Último acesso: hoje, 16:32." e "Dados feitos hoje, 14:00.". Sem acesso, "Ninguém entrou desde então.": refazer os dados começa a
  * conta de novo, e os acessos de antes não contam.
  */
-export function acessoEDados(c: ContaDoRevisor, agora = new Date()): string[] {
+export function acessoEDados(c: ContaDosRevisores, agora = new Date()): string[] {
   const dados = c.feitaEm ? [`Dados feitos ${quando(c.feitaEm, agora).toLowerCase()}.`] : [];
   if (c.ultimoAcesso) {
     return [`Último acesso: ${quando(c.ultimoAcesso, agora).toLowerCase()}.`, ...dados];

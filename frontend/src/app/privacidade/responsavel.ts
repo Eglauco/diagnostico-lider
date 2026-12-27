@@ -9,13 +9,13 @@ interface Responsavel {
 }
 
 /**
- * Quem responde pelos dados. A LGPD pede a razão social, o CNPJ e o nome completo do encarregado: enquanto estiverem vazios, a
- * página mostra só a marca e o e-mail. Preencha aqui e ela passa a dizer (24/12/2026: o dono ainda não informou).
+ * Quem responde pelos dados. A LGPD pede a razão social, o CNPJ e o nome completo do encarregado. O dono informou o CNPJ em 26/12/2026.
+ * O que ainda está vazio não aparece nas páginas: preencha aqui e elas passam a dizer.
  */
 export const RESPONSAVEL: Responsavel = {
   marca: MARCA,
   razaoSocial: '',
-  cnpj: '',
+  cnpj: '49.725.747/0001-04',
   endereco: '',
   encarregado: '',
 };

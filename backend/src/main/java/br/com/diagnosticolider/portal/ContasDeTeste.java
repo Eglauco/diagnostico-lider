@@ -13,7 +13,7 @@ import org.springframework.stereotype.Component;
 import br.com.diagnosticolider.notificacao.QuemNaoRecebe;
 
 /**
- * Quem é conta de teste (V64): as dos revisores das lojas e os líderes da demonstração. O que elas fazem fica em separado dos líderes de
+ * Quem é conta de teste (V64): a dos revisores das lojas e as dos líderes da demonstração. O que elas fazem fica em separado dos líderes de
  * verdade, na comunidade, no ranking, na Loja e nos números do painel, e nenhum e-mail sai para elas.
  */
 @Component

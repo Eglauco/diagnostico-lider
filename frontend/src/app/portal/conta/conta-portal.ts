@@ -100,6 +100,11 @@ export class ContaPortal {
   depoisDoAceite: string | null = null;
   /** Uma conta de demonstração: as telas dizem isso (demonstracao.ts), e de resto ela é igual às outras. */
   readonly demonstracao = computed(() => this.pessoa()?.demonstracao === true);
+  /**
+   * O cadastro de mentor que aparece no lugar do perfil da pessoa, nas respostas e na comunidade. O da conta de demonstração não tem
+   * página: nela, o que os outros veem é o perfil.
+   */
+  readonly cadastroDeMentor = computed(() => (this.demonstracao() ? null : this.mentor()));
   /** Só mentor: fica fora do ranking e da Loja (os créditos são dos líderes). */
   readonly soMentor = computed(() => !!this.mentor() && !this.lider() && !this.equipe());
 

@@ -111,7 +111,7 @@ export class DadosDoPerfil {
   });
 
   protected readonly lider = computed(() => this.conta.pessoa()?.papeis.includes('LIDER') ?? false);
-  protected readonly mentor = this.conta.mentor;
+  protected readonly mentor = this.conta.cadastroDeMentor;
   protected readonly ajudaDoWhatsapp = computed(() => {
     const p = this.perfil();
     if (p.whatsappSugerido && this.modelo().whatsapp === p.whatsapp) {

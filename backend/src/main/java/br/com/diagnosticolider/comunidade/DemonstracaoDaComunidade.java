@@ -24,7 +24,7 @@ import br.com.diagnosticolider.portal.DemonstracaoDoPortal.ComAulas;
 /**
  * A comunidade das contas de demonstração (V64): os perfis, as conversas do mural, as perguntas das aulas e as respostas, com datas de
  * antes de agora. Tudo entra na comunidade das contas de teste, que os líderes de verdade não veem. Pode rodar de novo: o que já existe
- * fica como está, e entra só o que falta (a conta de um revisor que voltou, por exemplo).
+ * fica como está, e entra só o que falta (a conta dos revisores que voltou de uma exclusão, por exemplo).
  */
 @Component
 @Transactional
@@ -47,7 +47,7 @@ public class DemonstracaoDaComunidade {
 			List<Resposta> respostas) {
 	}
 
-	/** A resposta do mentor ou da equipe. resolveu: quem marcou que ela resolveu a dúvida. */
+	/** A resposta de um mentor ou da equipe ("EQUIPE"). resolveu: quem marcou que ela resolveu a dúvida. */
 	public record RespostaDaPergunta(String de, int depois, String texto, List<String> resolveu) {
 	}
 
@@ -56,12 +56,12 @@ public class DemonstracaoDaComunidade {
 			RespostaDaPergunta resposta) {
 	}
 
-	/** Quem participa: a conta e o nome. */
-	public record Pessoa(long conta, String nome) {
+	/** Quem participa: a conta, o nome e o cadastro de mentor de demonstração (nulo: não é mentor). */
+	public record Pessoa(long conta, String nome, Long mentor) {
 	}
 
-	/** Os participantes que existem agora, pela chave de cada um nos textos, e o cadastro do mentor de demonstração. */
-	public record Elenco(Map<String, Pessoa> pessoas, String chaveDoMentor, long mentorId, String mentorNome) {
+	/** Os participantes que existem agora, pela chave de cada um nos textos. */
+	public record Elenco(Map<String, Pessoa> pessoas) {
 
 		Long conta(String chave) {
 			Pessoa p = pessoas.get(chave);
@@ -202,7 +202,7 @@ public class DemonstracaoDaComunidade {
 
 	// ------------------------------------------------------------------ as perguntas das aulas
 
-	/** Faz as perguntas e responde as que já têm resposta. As outras esperam o mentor de demonstração. */
+	/** Faz as perguntas e responde as que já têm resposta. As outras esperam os mentores de demonstração. */
 	public void perguntar(List<Pergunta> feitas, Elenco elenco, List<ComAulas> conteudos, Instant agora) {
 		if (!conteudos.isEmpty()) {
 			feitas.forEach(p -> pergunta(p, elenco, conteudos, agora));
@@ -232,7 +232,7 @@ public class DemonstracaoDaComunidade {
 		}
 		marcas.recontar(pergunta.getId());
 		if (p.resposta() == null) {
-			esperaOMentor(pergunta, conteudo, aula, elenco);
+			esperar(pergunta, conteudo, aula, elenco);
 		}
 		else {
 			responder(pergunta, p.resposta(), elenco, agora);
@@ -240,16 +240,17 @@ public class DemonstracaoDaComunidade {
 	}
 
 	private void responder(PerguntaDaAula pergunta, RespostaDaPergunta r, Elenco elenco, Instant agora) {
-		boolean mentor = r.de().equals(elenco.chaveDoMentor());
+		// Quem não está no elenco é a equipe.
+		Pessoa mentor = elenco.pessoas().get(r.de());
 		if (!pergunta.respondida()) {
 			Instant em = DemonstracaoDoPortal.antesDe(pergunta.getCriadoEm().plus(Duration.ofMinutes(r.depois())), agora, 2);
-			RespostaDoMentor nova = doMentor.saveAndFlush(mentor
-					? RespostaDoMentor.doMentor(pergunta.getConteudo(), pergunta.getAula(), r.texto(), em, elenco.mentorId(), elenco.mentorNome())
-					: new RespostaDoMentor(pergunta.getConteudo(), pergunta.getAula(), r.texto(), em, null, "Demonstração"));
+			RespostaDoMentor nova = doMentor.saveAndFlush(
+					mentor != null ? RespostaDoMentor.doMentor(pergunta.getConteudo(), pergunta.getAula(), r.texto(), em, mentor.mentor(), mentor.nome())
+							: new RespostaDoMentor(pergunta.getConteudo(), pergunta.getAula(), r.texto(), em, null, "Demonstração"));
 			pergunta.responder(nova.getId());
 			perguntas.saveAndFlush(pergunta);
 			portal.avisar(pergunta.getContaId(), new Aviso(false, "comunidade:mentor:" + nova.getId(),
-					(mentor ? elenco.mentorNome() : "A equipe") + " respondeu sua pergunta", entreAspas(pergunta.getTexto()),
+					(mentor != null ? mentor.nome() : "A equipe") + " respondeu sua pergunta", entreAspas(pergunta.getTexto()),
 					RegrasDaComunidade.linkDaAula(pergunta.getConteudo(), pergunta.getAula(), pergunta.raiz()), pergunta.getConteudo(), em,
 					em.isBefore(agora.minus(Duration.ofDays(6)))));
 		}
@@ -260,14 +261,15 @@ public class DemonstracaoDaComunidade {
 		marcas.recontarResolveu(resposta.getId());
 	}
 
-	/** A pergunta espera a conta do mentor de demonstração, que vê o aviso no sino. */
-	private void esperaOMentor(PerguntaDaAula pergunta, ComAulas conteudo, Aulas aula, Elenco elenco) {
-		Long mentor = elenco.conta(elenco.chaveDoMentor());
-		if (mentor != null && !pergunta.respondida()) {
-			portal.avisar(mentor, new Aviso(true, "mentor:pergunta:" + pergunta.getId(), "Pergunta nova numa aula sua",
-					conteudo.nome() + ", " + aula.nome() + ": " + entreAspas(pergunta.getTexto()), RegrasDaComunidade.linkDoMentor(pergunta.getId()),
-					conteudo.slug(), pergunta.getCriadoEm(), false));
+	/** A pergunta espera os mentores de demonstração, que veem o aviso no sino. */
+	private void esperar(PerguntaDaAula pergunta, ComAulas conteudo, Aulas aula, Elenco elenco) {
+		if (pergunta.respondida()) {
+			return;
 		}
+		var aviso = new Aviso(true, "mentor:pergunta:" + pergunta.getId(), "Pergunta nova numa aula sua",
+				conteudo.nome() + ", " + aula.nome() + ": " + entreAspas(pergunta.getTexto()), RegrasDaComunidade.linkDoMentor(pergunta.getId()),
+				conteudo.slug(), pergunta.getCriadoEm(), false);
+		elenco.pessoas().values().stream().filter(p -> p.mentor() != null).forEach(p -> portal.avisar(p.conta(), aviso));
 	}
 
 	// ------------------------------------------------------------------ apoio

@@ -154,30 +154,29 @@ public class DemonstracaoDoPortal {
 	}
 
 	/**
-	 * O mentor de demonstração, com o acesso ativo neste e-mail. Ele não aparece na página Mentores e responde só as contas de teste. Nenhum
-	 * e-mail sai para ele.
+	 * O cadastro de um mentor de demonstração, com o acesso ativo neste e-mail: faz, ou põe em dia o que já existe. Ele não aparece na página
+	 * Mentores e responde só as contas de teste. Nenhum e-mail sai para ele. Sem especialidade: na comunidade fica a linha do perfil dele.
 	 */
-	public long mentor(String nome, String especialidade, String email, Instant agora) {
+	public long mentor(String nome, String email, Instant agora) {
 		OffsetDateTime quando = agora.atOffset(ZoneOffset.UTC);
-		long id = banco.sql("select id from conteudo_mentor where teste order by id limit 1").query(Long.class).optional().orElseGet(() -> banco.sql("""
-				insert into conteudo_mentor (nome, especialidade, teste, criado_em, atualizado_em)
-				values (:nome, :especialidade, true, :agora, :agora) returning id
+		long id = banco.sql("""
+				select m.id from conteudo_mentor m join mentor_acesso a on a.mentor_id = m.id where m.teste and a.email = :email
+				""").param("email", email).query(Long.class).optional().orElseGet(() -> banco.sql("""
+				insert into conteudo_mentor (nome, teste, criado_em, atualizado_em) values (:nome, true, :agora, :agora) returning id
 				""")
 			.param("nome", nome)
-			.param("especialidade", especialidade)
 			.param("agora", quando, Types.TIMESTAMP_WITH_TIMEZONE)
 			.query(Long.class)
 			.single());
-		banco.sql("update conteudo_mentor set nome = :nome, especialidade = :especialidade, atualizado_em = :agora where id = :id")
+		banco.sql("update conteudo_mentor set nome = :nome, atualizado_em = :agora where id = :id")
 			.param("nome", nome)
-			.param("especialidade", especialidade)
 			.param("agora", quando, Types.TIMESTAMP_WITH_TIMEZONE)
 			.param("id", id)
 			.update();
 		banco.sql("""
 				insert into mentor_acesso (mentor_id, email, ativo, criado_em, aviso_por_email, email_ate)
 				values (:mentor, :email, true, :agora, 'DESLIGADO', :agora)
-				on conflict (mentor_id) do update set email = excluded.email, ativo = true
+				on conflict (mentor_id) do update set ativo = true, aviso_por_email = excluded.aviso_por_email, email_ate = excluded.email_ate
 				""")
 			.param("mentor", id)
 			.param("email", email)

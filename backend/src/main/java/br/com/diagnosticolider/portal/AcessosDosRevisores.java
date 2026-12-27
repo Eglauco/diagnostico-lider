@@ -10,15 +10,18 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 /**
- * O acesso das contas de demonstração com que os revisores da App Store e do Google Play entram (V64). Ele fica fora da conta porque a
+ * O acesso da conta de demonstração com que os revisores da App Store e do Google Play entram (V64). Ele fica fora da conta porque a
  * exclusão é de verdade: a conta sai com tudo, e minutos depois o pacote revisores a refaz, com o mesmo e-mail e a mesma senha. O endereço
  * não tem caixa, então o código que confirma a exclusão é um combinado com eles, e nenhum e-mail sai para lá.
  */
 @Component
 public class AcessosDosRevisores {
 
-	/** Quanto a conta excluída demora para voltar: dá tempo de o revisor ver que ela saiu mesmo. */
-	static final Duration VOLTA_EM = Duration.ofMinutes(15);
+	/**
+	 * Quanto a conta excluída demora para voltar. Dá tempo de o revisor tentar entrar e ver que ela saiu mesmo, e não deixa esperando quem
+	 * revisa na outra loja, com o mesmo login.
+	 */
+	static final Duration VOLTA_EM = Duration.ofMinutes(5);
 
 	/** O código combinado (6 números). */
 	record Acesso(String email, String codigo) {

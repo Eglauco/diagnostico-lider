@@ -144,7 +144,7 @@ class ExclusaoDaContaTest {
 		verify(correio, never()).enviar(any(), any());
 	}
 
-	// ------------------------------------------------------------------ as contas dos revisores das lojas (V64)
+	// ------------------------------------------------------------------ a conta dos revisores das lojas (V64)
 
 	private ContaPortal dosRevisores() {
 		ContaPortal conta = new ContaPortal(EMAIL, "Alex Moreira", "{bcrypt}x", Instant.parse("2026-12-20T12:00:00Z"));
@@ -195,7 +195,7 @@ class ExclusaoDaContaTest {
 		verify(revisores, never()).excluiu(anyString(), any());
 	}
 
-	/** Uma conta comum, mesmo de teste, continua com o código do e-mail: o combinado é só o das contas dos revisores. */
+	/** Uma conta comum, mesmo de teste, continua com o código do e-mail: o combinado é só o da conta dos revisores. */
 	@Test
 	void oCodigoCombinadoNaoValeParaMaisNinguem() {
 		codigoValido();

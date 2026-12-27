@@ -42,15 +42,9 @@
     <section id="quem-cuida" class="parte" aria-labelledby="t-quem-cuida">
       <h2 id="t-quem-cuida" class="display">Quem cuida dos seus dados?</h2>
       <p>
-        Quem decide sobre os seus dados é a
-        @if (responsavel.razaoSocial) {
-          <strong>{{ responsavel.razaoSocial }}</strong>, CNPJ {{ responsavel.cnpj }},
-          {{ responsavel.endereco }}, dona da marca {{ responsavel.marca }}.
-        } @else {
-          <strong>{{ responsavel.marca }}</strong>.
-        }
-        A lei chama isso de controlador. As empresas que trabalham para nós, como a que hospeda o
-        site, usam os dados só para o serviço que prestam. São os operadores.
+        Quem decide sobre os seus dados é a <app-quem-responde />. A lei chama isso de controlador.
+        As empresas que trabalham para nós, como a que hospeda o site, usam os dados só para o
+        serviço que prestam. São os operadores.
       </p>
       <p>
         @if (responsavel.encarregado) {

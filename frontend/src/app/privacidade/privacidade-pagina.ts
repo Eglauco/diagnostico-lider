@@ -10,6 +10,7 @@ import { TopoDaPagina } from '../compartilhado/pagina-de-texto/topo-da-pagina';
 import { descreverPagina, dizerOEndereco } from '../compartilhado/tags-da-pagina';
 import { RodapeDoInicio } from '../inicio/rodape/rodape';
 import { Ficha } from './ficha-de-dados';
+import { QuemResponde } from './quem-responde';
 import { RESPONSAVEL, VERSOES } from './responsavel';
 import {
   COOKIES,
@@ -35,6 +36,7 @@ import {
     CartaoDeContato,
     Ficha,
     IndiceDaPagina,
+    QuemResponde,
     ResumoDaPagina,
     RodapeDoInicio,
     RouterLink,

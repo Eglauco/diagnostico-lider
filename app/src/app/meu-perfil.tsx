@@ -10,7 +10,7 @@ import { useAjustesDasMensagens } from '@/api/mensagens';
 import { useSessao } from '@/api/sessao';
 import type { Perfil, PerfilSalvo } from '@/api/tipos';
 import { escolherFoto, prepararFoto, type OrigemDaFoto } from '@/dominio/foto-do-perfil';
-import { mentorDe } from '@/dominio/perguntas';
+import { cadastroDeMentor } from '@/dominio/perguntas';
 import { formatarTelefone, problemaTelefone } from '@/dominio/telefone';
 import { Avatar } from '@/ui/avatar';
 import { Botao, Falha, Texto, tocar, Toque } from '@/ui/base';
@@ -240,7 +240,7 @@ function FotoDoPerfil({ perfil }: { perfil: Perfil }) {
         </Text>
       ) : (
         <Texto variante="legenda" style={{ textAlign: 'center' }}>
-          {mentorDe(pessoa)
+          {cadastroDeMentor(pessoa)
             ? 'Ela aparece só para você, no app. Nas respostas e na comunidade fica a foto do seu cadastro de mentor: para mudar, fale com o Suporte.'
             : 'A foto aparece no seu perfil da comunidade e no ranking.'}
         </Texto>
@@ -254,7 +254,7 @@ type CampoDosDados = 'nome' | 'whatsapp';
 
 function DadosDoPerfil({ perfil }: { perfil: Perfil }) {
   const guardar = useGuardarPerfil();
-  const mentor = mentorDe(useSessao().pessoa);
+  const mentor = cadastroDeMentor(useSessao().pessoa);
   const [nome, setNome] = useState(perfil.nome);
   const [whatsapp, setWhatsapp] = useState(formatarTelefone(perfil.whatsapp ?? ''));
   const [tentou, setTentou] = useState(false);

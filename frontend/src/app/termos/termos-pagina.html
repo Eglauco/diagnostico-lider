@@ -35,14 +35,8 @@
     <section id="quem-oferece" class="parte" aria-labelledby="t-quem-oferece">
       <h2 id="t-quem-oferece" class="display">{{ titulo('quem-oferece') }}</h2>
       <p>
-        Quem oferece este site, {{ portal.o }} e o aplicativo é a
-        @if (responsavel.razaoSocial) {
-          <strong>{{ responsavel.razaoSocial }}</strong>, CNPJ {{ responsavel.cnpj }},
-          {{ responsavel.endereco }}, dona da marca {{ responsavel.marca }}.
-        } @else {
-          <strong>{{ responsavel.marca }}</strong>.
-        }
-        Quando dizemos “nós”, é dela que falamos. “Você” é quem usa.
+        Quem oferece este site, {{ portal.o }} e o aplicativo é a <app-quem-responde />. Quando
+        dizemos “nós”, é dela que falamos. “Você” é quem usa.
       </p>
       <p>
         O nosso e-mail é

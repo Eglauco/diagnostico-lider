@@ -7,38 +7,38 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import br.com.diagnosticolider.revisores.RevisoresDtos.Revisores;
+import br.com.diagnosticolider.revisores.RevisoresDtos.NoPainel;
 import br.com.diagnosticolider.revisores.RevisoresDtos.Senha;
 
-/** As contas dos revisores das lojas no painel do administrador (/api/admin/revisores). */
+/** A conta dos revisores das lojas no painel do administrador (/api/admin/revisores). */
 @RestController
 @RequestMapping("/api/admin/revisores")
 class RevisoresController {
 
-	private final ContasDosRevisores contas;
+	private final ContaDosRevisores conta;
 
-	RevisoresController(ContasDosRevisores contas) {
-		this.contas = contas;
+	RevisoresController(ContaDosRevisores conta) {
+		this.conta = conta;
 	}
 
 	@GetMapping
-	Revisores ver() {
-		return contas.ver();
+	NoPainel ver() {
+		return conta.ver();
 	}
 
 	@PostMapping
-	Revisores criar(@RequestBody Senha pedido) {
-		return contas.criar(pedido.senha());
+	NoPainel criar(@RequestBody Senha pedido) {
+		return conta.criar(pedido.senha());
 	}
 
 	@PutMapping("/senha")
-	Revisores trocarSenha(@RequestBody Senha pedido) {
-		return contas.trocarSenha(pedido.senha());
+	NoPainel trocarSenha(@RequestBody Senha pedido) {
+		return conta.trocarSenha(pedido.senha());
 	}
 
 	@PostMapping("/refazer")
-	Revisores refazer() {
-		return contas.refazer();
+	NoPainel refazer() {
+		return conta.refazer();
 	}
 
 }

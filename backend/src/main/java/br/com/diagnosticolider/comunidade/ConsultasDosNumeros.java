@@ -29,8 +29,7 @@ class ConsultasDosNumeros {
 		return numero(em.createNativeQuery("""
 				select count(*) from comunidade_membro m join portal_conta c on c.id = m.conta_id
 				where m.comunidade = :comunidade and m.aceitou_regras_em is not null and c.ativa
-				  and not exists (select 1 from mentor_acesso ma where ma.email = c.email and ma.ativo)
-				""").setParameter("comunidade", comunidade));
+				""" + ConsultasDaComunidade.SEM_QUEM_E_SO_MENTOR).setParameter("comunidade", comunidade));
 	}
 
 	/**
@@ -41,7 +40,7 @@ class ConsultasDosNumeros {
 		return numero(periodo(em.createNativeQuery("""
 				select count(*) from comunidade_membro m join portal_conta c on c.id = m.conta_id
 				where m.comunidade = :comunidade and m.aceitou_regras_em is not null and c.ativa
-				  and not exists (select 1 from mentor_acesso ma where ma.email = c.email and ma.ativo)
+				""" + ConsultasDaComunidade.SEM_QUEM_E_SO_MENTOR + """
 				  and (exists (select 1 from comunidade_post p
 				               where p.autor_id = m.conta_id and p.criado_em >= :inicio and p.criado_em < :fim)
 				    or exists (select 1 from comunidade_resposta r

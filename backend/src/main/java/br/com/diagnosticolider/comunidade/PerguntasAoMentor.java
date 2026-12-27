@@ -335,8 +335,12 @@ class PerguntasAoMentor {
 		return pessoa.equipe() && !pessoa.mentor() ? null : pessoa.contaId();
 	}
 
+	/**
+	 * Quem ensina o conteúdo não pergunta nele: responde. O mentor de demonstração não ensina em nenhum, só responde as contas de teste, e
+	 * por isso também pergunta.
+	 */
 	private boolean ensina(PortalService.Pessoa pessoa, String slug) {
-		return pessoa.mentor() && quemResponde.conteudosDe(pessoa.comoMentor().id()).contains(slug);
+		return pessoa.mentor() && !pessoa.teste() && quemResponde.conteudosDe(pessoa.comoMentor().id()).contains(slug);
 	}
 
 	private CatalogoService.AulaCitavel aulaCitavel(NovaPergunta pedido) {

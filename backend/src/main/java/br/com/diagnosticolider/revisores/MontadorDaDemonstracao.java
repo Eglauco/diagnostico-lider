@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
@@ -21,13 +22,13 @@ import br.com.diagnosticolider.revisores.BancoDosRevisores.Guardada;
 import br.com.diagnosticolider.revisores.Demonstracao.Colega;
 
 /**
- * Monta os dados da demonstração, na transação de quem chama: as contas dos revisores, os colegas inventados e o que eles fizeram. Cada
- * parte do sistema escreve o que é dela (o portal, a comunidade e as mensagens); aqui fica só quem faz o quê.
+ * Monta os dados da demonstração, na transação de quem chama: a conta dos revisores, os colegas inventados e o que eles fizeram. Cada parte
+ * do sistema escreve o que é dela (o portal, a comunidade e as mensagens); aqui fica só quem faz o quê.
  */
 @Component
 class MontadorDaDemonstracao {
 
-	/** Há quantos dias os colegas chegaram, no mínimo. */
+	/** Há quantos dias a conta existe. Os colegas chegaram antes. */
 	private static final int DIAS_DE_CASA = 41;
 
 	private final Demonstracao textos = Demonstracao.ler();
@@ -52,74 +53,68 @@ class MontadorDaDemonstracao {
 		return textos;
 	}
 
-	/** Tira as contas dos revisores e os colegas, com tudo o que é deles. */
-	void desmontar(List<Guardada> contas) {
-		contas.stream().map(Guardada::contaId).filter(id -> id != null).forEach(portal::excluir);
+	/** Tira a conta dos revisores (nula: ela já saiu) e os colegas, com tudo o que é deles. */
+	void desmontar(Long conta) {
+		if (conta != null) {
+			portal.excluir(conta);
+		}
 		portal.doDominio(Demonstracao.DOS_COLEGAS).values().forEach(portal::excluir);
 	}
 
-	/** Cria a conta de um papel, com o estudo dela. O que ela fez na comunidade e nas mensagens entra em {@link #completar}. */
-	long criar(Guardada g, Instant agora) {
-		Demonstracao.Conta textosDela = textos.conta(g.papel());
-		boolean chegouAgora = g.papel() == Papel.NOVA;
-		Instant desde = chegouAgora ? agora : agora.minus(Duration.ofDays(DIAS_DE_CASA));
-		if (g.papel() == Papel.MENTOR) {
-			portal.mentor(g.nome(), textos.especialidadeDoMentor(), g.email(), agora);
-		}
-		long conta = portal.criar(new Conta(g.email(), g.nome(), g.hash(), g.papel() == Papel.MENTOR, !chegouAgora, desde, null));
-		if (textosDela.perfil() != null) {
-			comunidade.entrar(new Pessoa(conta, g.nome()), textosDela.perfil(), desde.plus(Duration.ofHours(2)));
-			mensagens.ligar(conta, desde.plus(Duration.ofHours(3)));
-		}
-		if (textosDela.estudo() != null) {
-			portal.estudar(conta, g.nome(), textosDela.estudo(), 0, agora);
-		}
+	/**
+	 * Cria a conta dos revisores com tudo o que ela tem e completa a demonstração em volta dela: os colegas, as conversas, as perguntas e as
+	 * mensagens. O que já existe fica como está, e entra só o que falta (os colegas continuam lá quando a conta volta de uma exclusão).
+	 */
+	long montar(Guardada g, Instant agora) {
+		Demonstracao.Conta dela = textos.conta();
+		Instant desde = agora.minus(Duration.ofDays(DIAS_DE_CASA));
+		long mentor = portal.mentor(g.nome(), g.email(), agora);
+		long conta = portal.criar(new Conta(g.email(), g.nome(), g.hash(), false, true, desde, null));
+		var revisor = new Pessoa(conta, g.nome(), mentor);
+		comunidade.entrar(revisor, dela.perfil(), desde.plus(Duration.ofHours(2)));
+		mensagens.ligar(conta, desde.plus(Duration.ofHours(3)));
+		portal.estudar(conta, g.nome(), dela.estudo(), 0, agora);
+
+		Map<String, Pessoa> pessoas = colegas(agora);
+		Map<String, Long> colegas = pessoas.entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey, e -> e.getValue().conta()));
+		pessoas.put(Demonstracao.REVISOR, revisor);
+		List<ComAulas> conteudos = portal.conteudos();
+		comunidade.conversar(textos.conversas(), new Elenco(pessoas), conteudos, agora);
+		comunidade.perguntar(textos.perguntas(), new Elenco(pessoas), conteudos, agora);
+		mensagens.tirarAsQueSobraram(Demonstracao.DOS_COLEGAS);
+		mensagens.conversar(conta, textos.mensagens(), colegas, conteudos, agora);
 		return conta;
 	}
 
-	/**
-	 * Completa a demonstração com as contas dos revisores que existem agora: cria os colegas que faltam e escreve as conversas, as perguntas
-	 * e as mensagens que ainda não estão lá. O que já existe fica como está.
-	 */
-	void completar(Map<Papel, Long> contas, List<Guardada> guardadas, Instant agora) {
-		Guardada mentor = guardadas.stream().filter(g -> g.papel() == Papel.MENTOR).findFirst().orElseThrow();
-		long cadastro = portal.mentor(mentor.nome(), textos.especialidadeDoMentor(), mentor.email(), agora);
-		Map<String, Long> colegas = colegas(agora);
-		Map<String, Pessoa> pessoas = new HashMap<>();
-		textos.colegas().forEach(c -> pessoas.put(c.chave(), new Pessoa(colegas.get(c.chave()), c.nome())));
-		guardadas.stream()
-			.filter(g -> g.papel() != Papel.NOVA && contas.containsKey(g.papel()))
-			.forEach(g -> pessoas.put(g.papel().name(), new Pessoa(contas.get(g.papel()), g.nome())));
-
-		List<ComAulas> conteudos = portal.conteudos();
-		var elenco = new Elenco(pessoas, Papel.MENTOR.name(), cadastro, mentor.nome());
-		comunidade.conversar(textos.conversas(), elenco, conteudos, agora);
-		comunidade.perguntar(textos.perguntas(), elenco, conteudos, agora);
-		mensagens.tirarAsQueSobraram(Demonstracao.DOS_COLEGAS);
-		if (contas.containsKey(Papel.PRINCIPAL)) {
-			mensagens.conversar(contas.get(Papel.PRINCIPAL), textos.mensagens(), colegas, conteudos, agora);
-		}
-	}
-
 	/** Os colegas, pela chave de cada um. Ninguém entra com essas contas: a senha é um sorteio que não fica em lugar nenhum. */
-	private Map<String, Long> colegas(Instant agora) {
+	private Map<String, Pessoa> colegas(Instant agora) {
 		Map<String, Long> porEmail = portal.doDominio(Demonstracao.DOS_COLEGAS);
-		Map<String, Long> colegas = new HashMap<>();
+		Map<String, Pessoa> colegas = new HashMap<>();
 		String semDono = null;
 		for (int i = 0; i < textos.colegas().size(); i++) {
 			Colega c = textos.colegas().get(i);
+			Long mentor = c.mentor() ? portal.mentor(c.nome(), c.email(), agora) : null;
 			Long conta = porEmail.get(c.email());
 			if (conta == null) {
 				semDono = semDono == null ? encoder.encode(UUID.randomUUID().toString()) : semDono;
-				Instant desde = agora.minus(Duration.ofDays(DIAS_DE_CASA + i));
-				conta = portal.criar(new Conta(c.email(), c.nome(), semDono, false, true, desde, agora.minus(Duration.ofHours(c.estudo().ultimaHa()))));
-				comunidade.entrar(new Pessoa(conta, c.nome()), c.perfil(), desde.plus(Duration.ofHours(1)));
-				mensagens.ligar(conta, desde.plus(Duration.ofHours(1)));
-				portal.estudar(conta, c.nome(), c.estudo(), i + 1, agora);
+				conta = criar(c, mentor, i + 1, semDono, agora);
 			}
-			colegas.put(c.chave(), conta);
+			colegas.put(c.chave(), new Pessoa(conta, c.nome(), mentor));
 		}
 		return colegas;
+	}
+
+	/** vez: o lugar do colega na lista, a partir de 1. Cada um chegou um dia antes do outro e começou a estudar por um conteúdo. */
+	private long criar(Colega c, Long mentor, int vez, String hash, Instant agora) {
+		Instant desde = agora.minus(Duration.ofDays(DIAS_DE_CASA + vez));
+		Instant acessou = c.estudo() == null ? null : agora.minus(Duration.ofHours(c.estudo().ultimaHa()));
+		long conta = portal.criar(new Conta(c.email(), c.nome(), hash, c.mentor(), true, desde, acessou));
+		comunidade.entrar(new Pessoa(conta, c.nome(), mentor), c.perfil(), desde.plus(Duration.ofHours(1)));
+		mensagens.ligar(conta, desde.plus(Duration.ofHours(1)));
+		if (c.estudo() != null) {
+			portal.estudar(conta, c.nome(), c.estudo(), vez, agora);
+		}
+		return conta;
 	}
 
 	void perguntaDaSemana() {

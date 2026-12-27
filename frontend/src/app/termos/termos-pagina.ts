@@ -16,6 +16,7 @@ import {
 import { descreverPagina, dizerOEndereco } from '../compartilhado/tags-da-pagina';
 import { DATA_DOS_TERMOS } from '../compartilhado/termos';
 import { RodapeDoInicio } from '../inicio/rodape/rodape';
+import { QuemResponde } from '../privacidade/quem-responde';
 import { RESPONSAVEL } from '../privacidade/responsavel';
 import { CLASSIFICACAO, Parte, PARTES, RESUMO, VERSOES } from './textos-dos-termos';
 
@@ -31,6 +32,7 @@ import { CLASSIFICACAO, Parte, PARTES, RESUMO, VERSOES } from './textos-dos-term
     CartaoDeContato,
     EmailDeContato,
     IndiceDaPagina,
+    QuemResponde,
     ResumoDaPagina,
     RodapeDoInicio,
     RouterLink,

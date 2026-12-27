@@ -11,19 +11,19 @@ class AgendadorDosRevisores {
 
 	private static final Logger log = LoggerFactory.getLogger(AgendadorDosRevisores.class);
 
-	private final ContasDosRevisores contas;
+	private final ContaDosRevisores conta;
 
-	AgendadorDosRevisores(ContasDosRevisores contas) {
-		this.contas = contas;
+	AgendadorDosRevisores(ContaDosRevisores conta) {
+		this.conta = conta;
 	}
 
 	@Scheduled(cron = "50 * * * * *", zone = "America/Sao_Paulo")
 	void rodada() {
 		try {
-			contas.trazerDeVolta();
+			conta.trazerDeVolta();
 		}
 		catch (RuntimeException e) {
-			log.warn("A conta de um revisor não voltou agora; tenta de novo no próximo minuto", e);
+			log.warn("A conta dos revisores não voltou agora; tenta de novo no próximo minuto", e);
 		}
 	}
 

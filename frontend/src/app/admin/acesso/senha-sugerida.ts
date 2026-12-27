@@ -15,7 +15,7 @@ export function gerarSenha(): string {
 }
 
 /**
- * A das contas dos revisores das lojas: 14 letras e números, sem símbolo (o revisor digita num celular), sempre com maiúscula,
+ * A da conta dos revisores das lojas: 14 letras e números, sem símbolo (o revisor digita num celular), sempre com maiúscula,
  * minúscula e número. ~80 bits.
  */
 export function gerarSenhaDosRevisores(): string {

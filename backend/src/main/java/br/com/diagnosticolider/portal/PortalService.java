@@ -255,7 +255,7 @@ public class PortalService {
 			return;
 		}
 		if (dosRevisores(email)) {
-			log.info("Código do portal ({}) pedido para uma conta dos revisores das lojas: o endereço dela não recebe.", finalidade);
+			log.info("Código do portal ({}) pedido para a conta dos revisores das lojas: o endereço dela não recebe.", finalidade);
 			return;
 		}
 		boolean pode = finalidade == FinalidadeCodigo.CADASTRO ? peloApp || temAcesso(email) : temConta;
@@ -777,7 +777,7 @@ public class PortalService {
 		return diagnosticos.concluiuIndividualComEmail(email) || mentores.doEmail(email).isPresent();
 	}
 
-	/** O e-mail é o de uma das contas dos revisores das lojas (mesmo enquanto ela não volta de uma exclusão). */
+	/** O e-mail é o da conta dos revisores das lojas (mesmo enquanto ela não volta de uma exclusão). */
 	private boolean dosRevisores(String email) {
 		return revisores.doEmail(email).isPresent();
 	}
