@@ -12,10 +12,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import br.com.diagnosticolider.convite.ParticipacaoService;
+import br.com.diagnosticolider.convite.ParticipacaoService.LiderDoPortal;
 import br.com.diagnosticolider.conteudos.CatalogoService;
 import br.com.diagnosticolider.conteudos.CatalogoService.AulaNoMapa;
 import br.com.diagnosticolider.conteudos.CatalogoService.ConteudoNoMapa;
 import br.com.diagnosticolider.diagnostico.Diagnostico;
+import br.com.diagnosticolider.diagnostico.DiagnosticoIndividual;
 import br.com.diagnosticolider.portal.AtividadeNoPortal;
 import br.com.diagnosticolider.portal.AtividadeNoPortal.Atividade;
 import br.com.diagnosticolider.portal.AtividadeNoPortal.Estado;
@@ -24,9 +26,8 @@ import br.com.diagnosticolider.portal.AulasVistas;
 import br.com.diagnosticolider.admin.FichaDoLider.ConteudoFeito;
 
 /**
- * As fichas dos líderes que responderam o diagnóstico da empresa (aba Desenvolvimento do painel):
- * o resultado individual e o que cada um fez no Portal do Líder, com os nomes dos conteúdos, das aulas
- * e dos módulos. A conta do portal é a do e-mail de quem respondeu.
+ * As fichas dos líderes do portal (o Desenvolvimento do painel): o que cada um fez no Portal do Líder, com os nomes dos
+ * conteúdos, das aulas e dos módulos, e o resultado do diagnóstico de quem o fez (nenhum, com o individual desligado).
  */
 @Service
 public class FichasDosLideres {
@@ -37,24 +38,31 @@ public class FichasDosLideres {
 
 	private final CatalogoService catalogo;
 
-	FichasDosLideres(ParticipacaoService participacao, AtividadeNoPortal portal, CatalogoService catalogo) {
+	private final DiagnosticoIndividual individual;
+
+	FichasDosLideres(ParticipacaoService participacao, AtividadeNoPortal portal, CatalogoService catalogo, DiagnosticoIndividual individual) {
 		this.participacao = participacao;
 		this.portal = portal;
 		this.catalogo = catalogo;
+		this.individual = individual;
 	}
 
 	@Transactional(readOnly = true)
 	List<FichaDoLider> deTodos() {
-		List<ParticipacaoService.Respondeu> lideres = participacao.responderam();
-		Map<String, Atividade> atividades = portal.dosEmails(lideres.stream().map(ParticipacaoService.Respondeu::email).toList());
+		List<LiderDoPortal> lideres = participacao.lideresDoPortal();
+		Map<String, Atividade> atividades = portal.dosEmails(lideres.stream().map(LiderDoPortal::email).toList());
 		Map<String, ConteudoNoMapa> mapa = atividades.isEmpty() ? Map.of() : catalogo.mapa();
 		return lideres.stream()
-			.map(l -> new FichaDoLider(l.id(), resultado(l.diagnostico()),
+			.map(l -> new FichaDoLider(l.id(), individual.ligado() ? resultado(l.diagnostico()) : null,
 					noPortal(atividades.get(AtividadeNoPortal.chave(l.email())), mapa)))
 			.toList();
 	}
 
-	static FichaDoLider.Resultado resultado(Diagnostico d) {
+	/** O resultado do diagnóstico (nulo: criou a conta direto, sem fazer um). */
+	private static FichaDoLider.Resultado resultado(Diagnostico d) {
+		if (d == null) {
+			return null;
+		}
 		var faixa = d.getFaixa();
 		return new FichaDoLider.Resultado(d.getId(), faixa.getCodigo(), faixa.getTitulo(), d.getPontuacao(),
 				d.getConcluidoEm(), d.dimensoesOrdenadas().stream()

@@ -52,7 +52,8 @@ public class AsaasNaRede extends NaRede {
 
 	private static final Pattern EMAIL = Pattern.compile("[A-Za-z0-9_+-]+(\\.[A-Za-z0-9_+-]+)*@[A-Za-z0-9-]+(\\.[A-Za-z0-9-]+)+");
 
-	private static final Pattern CINCO_IGUAIS = Pattern.compile("(.)\\1{4}");
+	/** Ele também recusa uma senha com cinco algarismos em ordem. */
+	private static final Pattern FACIL_DEMAIS = Pattern.compile("(.)\\1{4}|01234|12345|23456|34567|45678|56789|98765|87654|76543|65432|54321|43210");
 
 	/** O relógio dos dois lados. */
 	public static final class Relogio extends Clock {
@@ -125,6 +126,9 @@ public class AsaasNaRede extends NaRede {
 	/** Este pedido ("POST /subscriptions") não chega. */
 	String cai;
 
+	/** Quantos desses pedidos ainda chegam antes de ele cair. */
+	int passam;
+
 	private final List<byte[]> avisos = new ArrayList<>();
 
 	private int numero;
@@ -143,10 +147,7 @@ public class AsaasNaRede extends NaRede {
 
 	/** A pessoa digita o cartão na página de uma cobrança. Ele fica guardado para as próximas, até para a que já nasceu. */
 	public void pagarNaPagina(String endereco, String cartao) {
-		Map<String, Object> c = cobrancas.values().stream().filter(x -> endereco.equals(x.get("invoiceUrl"))).findFirst().orElseThrow();
-		if (!emAberto(c)) {
-			throw new IllegalStateException("Fatura cancelada, ou já paga.");
-		}
+		Map<String, Object> c = naPagina(endereco);
 		if (recusados.contains(cartao)) {
 			throw new IllegalStateException("O banco recusou o cartão.");
 		}
@@ -156,6 +157,61 @@ public class AsaasNaRede extends NaRede {
 		}
 		c.put("creditCard", guardado(cartao));
 		confirmar(c);
+	}
+
+	private Map<String, Object> naPagina(String endereco) {
+		Map<String, Object> c = cobrancas.values().stream().filter(x -> endereco.equals(x.get("invoiceUrl"))).findFirst().orElseThrow();
+		if (!emAberto(c)) {
+			throw new IllegalStateException("Fatura cancelada, ou já paga.");
+		}
+		return c;
+	}
+
+	/** A pessoa digita o cartão, e ele segura o pagamento para conferir. Devolve o código da cobrança. */
+	public String pagarEAnalisar(String endereco, String cartao) {
+		Map<String, Object> c = naPagina(endereco);
+		c.put("creditCard", guardado(cartao));
+		c.put("status", "AWAITING_RISK_ANALYSIS");
+		avisar("PAYMENT_AWAITING_RISK_ANALYSIS", "payment", c);
+		return (String) c.get("id");
+	}
+
+	/** Aprovado, vale como qualquer pagamento: o cartão fica guardado para as próximas. */
+	public void aprovarNaAnalise(String cobranca) {
+		Map<String, Object> c = cobrancas.get(cobranca);
+		mudarOCartao((String) c.get("subscription"), (String) ((Map<?, ?>) c.get("creditCard")).get("creditCardNumber"));
+		avisar("PAYMENT_APPROVED_BY_RISK_ANALYSIS", "payment", c);
+		confirmar(c);
+	}
+
+	/** Recusado. A documentação dele não diz como a cobrança fica: ou volta a esperar um cartão, ou o que saiu é devolvido. */
+	public void recusarNaAnalise(String cobranca, boolean devolve) {
+		Map<String, Object> c = cobrancas.get(cobranca);
+		if (devolve) {
+			estornar(c, new BigDecimal(c.get("value").toString()));
+		}
+		else {
+			c.put("status", "PENDING");
+			c.remove("creditCard");
+		}
+		avisar("PAYMENT_REPROVED_BY_RISK_ANALYSIS", "payment", c);
+	}
+
+	/** A pessoa contesta no banco dela, e a empresa tem até este dia para responder no painel dele. */
+	void contestar(String cobranca, String ate) {
+		Map<String, Object> c = cobrancas.get(cobranca);
+		c.put("status", "CHARGEBACK_REQUESTED");
+		c.put("chargeback", Map.of("status", "REQUESTED", "disputeStartDate", relogio.hoje().toString(), "deadlineToSendDisputeDocuments", ate));
+		avisar("PAYMENT_CHARGEBACK_REQUESTED", "payment", c);
+	}
+
+	/** A empresa respondeu: o banco decide, e o prazo continua escrito lá. */
+	void responderAContestacao(String cobranca) {
+		Map<String, Object> c = cobrancas.get(cobranca);
+		c.put("status", "CHARGEBACK_DISPUTE");
+		c.put("chargeback", Map.of("status", "IN_DISPUTE", "disputeStatus", "REQUESTED", "deadlineToSendDisputeDocuments",
+				((Map<?, ?>) c.get("chargeback")).get("deadlineToSendDisputeDocuments")));
+		avisar("PAYMENT_CHARGEBACK_DISPUTE", "payment", c);
 	}
 
 	/** O da assinatura e o das cobranças dela que ainda não foram pagas. */
@@ -331,7 +387,7 @@ public class AsaasNaRede extends NaRede {
 		}
 		String onde = p.caminho().replaceFirst("^/v3", "");
 		pedidos.add(p.metodo() + " " + onde);
-		if ((p.metodo() + " " + onde).equals(cai)) {
+		if ((p.metodo() + " " + onde).equals(cai) && passam-- <= 0) {
 			return new Resposta(503, null);
 		}
 		JsonNode corpo = p.corpo().length == 0 ? json.createObjectNode() : json.readTree(p.corpo());
@@ -475,6 +531,10 @@ public class AsaasNaRede extends NaRede {
 			return new Resposta(404, null);
 		}
 		LocalDate proxima = corpo.has("nextDueDate") ? LocalDate.parse(corpo.path("nextDueDate").asString()) : null;
+		boolean volta = !ativa(a) && "ACTIVE".equals(corpo.path("status").asString(""));
+		if (volta && proxima != null && !proxima.isAfter(relogio.hoje())) {
+			return erro(400, "Para reativar a assinatura, é necessário que a data do próximo vencimento seja maior que hoje.");
+		}
 		if (proxima != null && proxima.isBefore(relogio.hoje())) {
 			return erro(400, "A data de vencimento não pode ser inferior à data de hoje.");
 		}
@@ -483,6 +543,11 @@ public class AsaasNaRede extends NaRede {
 			a.put("diaDoMes", proxima.getDayOfMonth());
 		}
 		a.put("status", corpo.path("status").asString((String) a.get("status")));
+		if (volta && proxima != null && !proxima.isAfter(relogio.hoje().plusDays(1))) {
+			// A de amanhã não espera a madrugada: nasce na hora, já com o cartão guardado.
+			nascer(a, proxima);
+			a.put("nextDueDate", depois(a, proxima).toString());
+		}
 		avisar("INACTIVE".equals(a.get("status")) ? "SUBSCRIPTION_INACTIVATED" : "SUBSCRIPTION_UPDATED", "subscription", a);
 		return new Resposta(200, a);
 	}
@@ -554,8 +619,8 @@ public class AsaasNaRede extends NaRede {
 	}
 
 	private Resposta guardarWebhook(JsonNode corpo) {
-		if (CINCO_IGUAIS.matcher(corpo.path("authToken").asString("")).find()) {
-			return erro(400, "O token de autenticação não pode ter mais de quatro caracteres iguais em sequência.");
+		if (FACIL_DEMAIS.matcher(corpo.path("authToken").asString("")).find()) {
+			return erro(400, "O token de autenticação não pode ter mais de quatro caracteres iguais ou em ordem.");
 		}
 		String id = UUID.randomUUID().toString();
 		Map<String, Object> w = new LinkedHashMap<>();

@@ -4,7 +4,14 @@ import { RouterLink } from '@angular/router';
 import { EmailDeContato } from '../compartilhado/email-de-contato';
 import { SISTEMA } from '../compartilhado/enderecos';
 import { linkParaOSistema } from '../compartilhado/no-app';
-import { EMAIL_DE_CONTATO, MARCA, PORTAL } from '../compartilhado/nomes';
+import {
+  CRIAR_CONTA,
+  DIAGNOSTICO,
+  DIAGNOSTICO_INDIVIDUAL,
+  EMAIL_DE_CONTATO,
+  MARCA,
+  PORTAL,
+} from '../compartilhado/nomes';
 import { CartaoDeContato } from '../compartilhado/pagina-de-texto/cartao-de-contato';
 import { IndiceDaPagina } from '../compartilhado/pagina-de-texto/indice-da-pagina';
 import { ResumoDaPagina } from '../compartilhado/pagina-de-texto/resumo-da-pagina';
@@ -131,7 +138,9 @@ export class PaginaDeSuporte {
   protected readonly suporteDoPortal = SISTEMA + '/portal-lider/suporte';
   protected readonly entrar = SISTEMA + '/portal-lider/entrar';
   protected readonly senha = SISTEMA + '/portal-lider/esqueci-a-senha';
-  protected readonly diagnostico = SISTEMA + '/diagnostico';
+  protected readonly criarConta = SISTEMA + CRIAR_CONTA;
+  protected readonly comDiagnostico = DIAGNOSTICO_INDIVIDUAL;
+  protected readonly diagnostico = SISTEMA + DIAGNOSTICO;
   protected readonly excluirConta = linkParaOSistema(SISTEMA + '/excluir-conta');
 
   /** No celular, onde a lista do lado não cabe: o que a pessoa veio resolver. */

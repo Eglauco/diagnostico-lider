@@ -425,8 +425,9 @@
             empresa vê.
           </p>
           <p class="c-aviso">
-            <app-icone nome="cadeado" [tamanho]="16" /> Nunca aparecem: a sua faixa no diagnóstico,
-            a sua posição no ranking, o seu e-mail e o seu WhatsApp.
+            <app-icone nome="cadeado" [tamanho]="16" /> Nunca aparecem:
+            {{ comDiagnostico ? 'a sua faixa no diagnóstico,' : '' }} a sua posição no ranking, o
+            seu e-mail e o seu WhatsApp.
           </p>
           <a class="j-link" routerLink="/portal-lider/meu-perfil"
             ><app-icone nome="camera" [tamanho]="18" /> Trocar a foto ou o nome</a

@@ -313,8 +313,7 @@ const semAcento = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLo
       @if (semConta().length) {
         <h4 class="sobretitulo mt-8">Ainda sem conta no portal</h4>
         <p class="texto-apoio mt-1">
-          Responderam o diagnóstico, mas ainda não entraram no Portal do Líder. Os pontos começam
-          quando criarem a conta.
+          Ainda não criaram a conta no Portal do Líder. Os pontos começam quando criarem.
         </p>
         <ul class="cartao mt-3 divide-y divide-linha/70 overflow-hidden">
           @for (l of limitar(semConta(), 'semConta'); track l.lider ?? l.email) {

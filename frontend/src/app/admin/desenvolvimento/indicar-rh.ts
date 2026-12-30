@@ -28,7 +28,7 @@ const porPopularidade = (lista: Titulo[]) =>
 
 /**
  * Indicar um conteúdo do Portal do Líder a um líder (ou a vários). Abre com as sugestões para a
- * dimensão mais frágil do grupo e, depois, os conteúdos de cada categoria; com um líder só, marca o que ele já concluiu, o que está
+ * dimensão mais frágil do grupo, quando há uma, e, depois, os conteúdos de cada categoria; com um líder só, marca o que ele já concluiu, o que está
  * fazendo e o que já foi indicado. Depois de indicar, a página oferece a mensagem pronta.
  */
 @Component({
@@ -185,8 +185,8 @@ const porPopularidade = (lista: Titulo[]) =>
 })
 export class IndicarRh {
   readonly lideres = input.required<EvolucaoDoLider[]>();
-  /** A dimensão mais frágil do grupo (as sugestões do topo). */
-  readonly dimensao = input.required<string>();
+  /** A dimensão mais frágil do grupo (as sugestões do topo); nula, a lista começa pelas categorias. */
+  readonly dimensao = input.required<string | null>();
   /** Um foco no lugar da dimensão do grupo (o conteúdo aberto no painel do conteúdo). */
   readonly foco = input<FocoDaIndicacao | null>(null);
   /** O que já foi indicado ao líder (com um líder só). */
@@ -220,8 +220,10 @@ export class IndicarRh {
   protected readonly sugeridos = computed(() => {
     const doFoco = this.doFoco();
     if (doFoco.length) return doFoco.slice(0, 4);
+    const dimensao = this.dimensao();
+    if (!dimensao) return [];
     return porPopularidade(
-      this.todos().filter((t) => this.dados.dimensaoDoTitulo(t) === this.dimensao()),
+      this.todos().filter((t) => this.dados.dimensaoDoTitulo(t) === dimensao),
     ).slice(0, 4);
   });
   /** Os conteúdos de cada categoria, na ordem do painel (os de uma categoria que não veio ficam no fim, em "Outros conteúdos"). */

@@ -34,6 +34,7 @@ import { idsConcluidos, idsParaContinuar, useEstado } from '@/dominio/estado';
 import type { Fileira } from '@/dominio/fileiras';
 import { contagem, numero } from '@/dominio/formatos';
 import { fonteDaImagem, focoDa } from '@/dominio/imagens';
+import { DIAGNOSTICO_NO_APP } from '@/dominio/diagnostico';
 import { LOJA_NO_APP } from '@/dominio/loja';
 import { mentorDe, soMentor } from '@/dominio/perguntas';
 import { conviteDo, temMeuPlano } from '@/dominio/planos';
@@ -57,8 +58,8 @@ import { LinksDosTermos } from '@/ui/termos';
 
 /**
  * A Minha jornada, no lugar do "Minha Netflix": a pessoa no topo (foto, nome e o resumo), o próximo passo, os
- * atalhos (Ranking, Loja, Certificados, Avaliações), o ritmo das últimas semanas, a curva do diagnóstico e as
- * fileiras dela (Continuar assistindo, Minha lista). O menu (≡) leva ao perfil, aos avisos, aos Termos e ao sair.
+ * atalhos (Ranking, Loja, Certificados, Avaliações), o ritmo das últimas semanas, a curva do diagnóstico (só com
+ * DIAGNOSTICO_NO_APP) e as fileiras dela (Continuar assistindo, Minha lista). O menu (≡) leva ao perfil, aos avisos, aos Termos e ao sair.
  * As contas são as mesmas do site (dominio/contas-da-jornada.ts).
  */
 export default function MinhaJornada() {
@@ -643,7 +644,7 @@ function QuemVe() {
       icone: 'privacidade',
       itens: [
         'O seu uso do app: conteúdos, tempo, dias e horários',
-        'O resultado do seu diagnóstico',
+        ...(DIAGNOSTICO_NO_APP ? ['O resultado do seu diagnóstico'] : []),
         'As notas e as respostas das avaliações',
         'Suas conversas com o Suporte',
       ],

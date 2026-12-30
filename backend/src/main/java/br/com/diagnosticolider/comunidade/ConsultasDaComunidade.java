@@ -135,8 +135,8 @@ class ConsultasDaComunidade {
 	}
 
 	/**
-	 * Tira quem é só mentor de uma contagem de líderes (c: a conta). O mentor que também é líder, porque fez o diagnóstico ou se cadastrou
-	 * pelo app, conta como os outros.
+	 * Tira quem é só mentor de uma contagem de líderes (c: a conta). O mentor que também é líder, porque fez o diagnóstico ou criou a conta
+	 * direto, conta como os outros.
 	 */
 	static final String SEM_QUEM_E_SO_MENTOR = """
 			 and (c.cadastro_pelo_app

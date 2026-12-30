@@ -63,7 +63,10 @@ const SEM_SABER_ONDE: (typeof O_QUE_SAI)[number] = {
     'A sua assinatura. Se ela foi feita no iPhone, cancele antes, em Ajustes, no seu nome, Assinaturas: a Apple só aceita o pedido da própria pessoa e, sem ele, continua cobrando.',
 };
 
-/** O que fica, e por quanto tempo: o mesmo da página do site e da política de privacidade. */
+/**
+ * O que fica, e por quanto tempo: o mesmo da página do site e da política de privacidade. As respostas de fora da conta são as do
+ * diagnóstico de carreira, que só existe no site: o app não fala dele.
+ */
 const O_QUE_FICA: { icone: NomeDoIcone; texto: string }[] = [
   {
     icone: 'relogio',
@@ -72,7 +75,7 @@ const O_QUE_FICA: { icone: NomeDoIcone; texto: string }[] = [
   {
     icone: 'envelope',
     texto:
-      'O diagnóstico de carreira respondido no site e o registro dos e-mails, porque não fazem parte desta conta. Escreva para contato@liderancaadulta.com.br e eles também saem.',
+      'As respostas que você já deu no nosso site, fora desta conta, e o registro dos e-mails. Escreva para contato@liderancaadulta.com.br e eles também saem.',
   },
 ];
 

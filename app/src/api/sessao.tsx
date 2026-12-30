@@ -2,6 +2,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { createContext, use, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 
+import { pessoaDoApp } from '@/dominio/diagnostico';
 import { VERSAO_DOS_TERMOS } from '@/dominio/termos';
 
 import * as cofre from './armazenamento';
@@ -79,7 +80,7 @@ export function ProvedorDaSessao({ children }: { children: ReactNode }) {
       await cofre.gravar(CHAVE_DO_TOKEN, sessao.token);
       consultas.clear();
       setRecado(null);
-      setPessoa(sessao.pessoa);
+      setPessoa(pessoaDoApp(sessao.pessoa));
       setSituacao('dentro');
     },
     [consultas],
@@ -106,7 +107,7 @@ export function ProvedorDaSessao({ children }: { children: ReactNode }) {
         const { pessoa: quem } = await api<{ pessoa: Pessoa | null }>('/api/portal/sessao');
         if (!vivo) return;
         if (quem) {
-          setPessoa(quem);
+          setPessoa(pessoaDoApp(quem));
           setSituacao('dentro');
         } else {
           await limpar();
@@ -131,7 +132,7 @@ export function ProvedorDaSessao({ children }: { children: ReactNode }) {
       void api<{ pessoa: Pessoa | null }>('/api/portal/sessao').then(
         ({ pessoa: quem }) => {
           if (!vivo) return;
-          if (quem) setPessoa(quem);
+          if (quem) setPessoa(pessoaDoApp(quem));
           else void limpar();
         },
         () => undefined,
@@ -172,7 +173,7 @@ export function ProvedorDaSessao({ children }: { children: ReactNode }) {
         // O servidor já tem Termos mais novos que os deste app: aceitar os de antes não adianta.
         if (quem.aceitarTermos)
           throw new ErroDaApi(409, 'Os Termos de uso mudaram. Atualize o aplicativo para ler e aceitar os de agora.');
-        setPessoa(quem);
+        setPessoa(pessoaDoApp(quem));
       },
       async redefinirSenha(dados) {
         await comecar(await api<SessaoDoApp>('/api/app/v1/senha', { metodo: 'POST', corpo: dados }));
@@ -197,10 +198,11 @@ export function ProvedorDaSessao({ children }: { children: ReactNode }) {
         await limpar();
       },
       async atualizar() {
-        const { pessoa: quem } = await api<{ pessoa: Pessoa | null }>('/api/portal/sessao');
+        const { pessoa } = await api<{ pessoa: Pessoa | null }>('/api/portal/sessao');
+        if (!pessoa) return limpar();
+        const quem = pessoaDoApp(pessoa);
         // Nada mudou: fica o mesmo objeto, e as telas não se redesenham.
-        if (quem) setPessoa((antes) => (JSON.stringify(antes) === JSON.stringify(quem) ? antes : quem));
-        else await limpar();
+        setPessoa((antes) => (JSON.stringify(antes) === JSON.stringify(quem) ? antes : quem));
       },
     }),
     [situacao, pessoa, recado, comecar, limpar],

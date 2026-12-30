@@ -1,17 +1,13 @@
 package br.com.diagnosticolider.convite;
 
-import java.time.Clock;
 import java.time.Instant;
-import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 
@@ -21,20 +17,19 @@ import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
-import br.com.diagnosticolider.compartilhado.Datas;
-import br.com.diagnosticolider.convite.ParticipacaoService.Respondeu;
+import br.com.diagnosticolider.convite.ParticipacaoService.LiderDoPortal;
 import br.com.diagnosticolider.diagnostico.Diagnostico;
 import br.com.diagnosticolider.diagnostico.DiagnosticoDimensao;
 import br.com.diagnosticolider.diagnostico.DiagnosticoRepository;
 import jakarta.persistence.EntityManager;
 
 /**
- * Os líderes sem empresa: quem fez o diagnóstico pelo link geral. Desde 20/12/2026 é o diagnóstico individual que libera
- * o Portal do Líder: o diagnóstico mais recente que vale de cada e-mail não tem empresa (quem depois
- * respondeu pela empresa passa para ela). Quem é da equipe do painel, o mentor e o diagnóstico inativado ficam de fora.
+ * Os líderes sem empresa: quem fez o diagnóstico individual, pelo link geral (o mais recente que vale de cada e-mail não tem empresa: quem
+ * depois respondeu pela empresa passa para ela), e quem criou a conta do Portal do Líder direto, sem diagnóstico. Quem é da equipe do
+ * painel, o mentor e o diagnóstico inativado ficam de fora.
  * <p>
- * Numa empresa, o líder da aba Desenvolvimento é o convite. Aqui não há convite: cada e-mail ganha um número
- * na tabela lider_sem_empresa (V45), que fica o mesmo quando o líder refaz o diagnóstico.
+ * Numa empresa, o líder da aba Desenvolvimento é o convite. Aqui não há convite: cada e-mail que respondeu ganha um número
+ * na tabela lider_sem_empresa (V45), que fica o mesmo quando o líder refaz o diagnóstico. Quem tem a conta já tem o número dela.
  */
 @Service
 public class LideresSemEmpresa {
@@ -52,25 +47,28 @@ public class LideresSemEmpresa {
 			  and not exists (select 1 from usuario u where lower(u.email) = g.email)
 			""";
 
+	private static final String CADASTRO_DIRETO = """
+			select c.id, lower(c.email), c.nome, nullif(c.whatsapp, ''), c.criada_em
+			from portal_conta c
+			where c.cadastro_pelo_app and c.ativa
+			""";
+
 	private final EntityManager em;
 
 	private final DiagnosticoRepository diagnosticos;
 
 	private final TransactionTemplate novaTransacao;
 
-	private final Clock clock;
-
-	LideresSemEmpresa(EntityManager em, DiagnosticoRepository diagnosticos, PlatformTransactionManager transacoes, Clock clock) {
+	LideresSemEmpresa(EntityManager em, DiagnosticoRepository diagnosticos, PlatformTransactionManager transacoes) {
 		this.em = em;
 		this.diagnosticos = diagnosticos;
 		this.novaTransacao = new TransactionTemplate(transacoes);
 		this.novaTransacao.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
-		this.clock = clock;
 	}
 
-	/** Os líderes sem empresa, com o número de cada um e o diagnóstico que vale: o mais recente primeiro. */
+	/** Quem fez o diagnóstico individual, com o id na lista de todos e o diagnóstico que vale. */
 	@Transactional(readOnly = true)
-	public List<Respondeu> responderam() {
+	List<LiderDoPortal> responderam() {
 		@SuppressWarnings("unchecked")
 		List<Object[]> linhas = em.createNativeQuery(SQL).getResultList();
 		if (linhas.isEmpty()) {
@@ -81,40 +79,28 @@ public class LideresSemEmpresa {
 			emailDoDiagnostico.put(UUID.fromString((String) l[0]), (String) l[1]);
 		}
 		Map<String, Long> numeros = numeros(emailDoDiagnostico.values());
-		List<Respondeu> lista = new ArrayList<>();
+		List<LiderDoPortal> lista = new ArrayList<>();
 		for (Diagnostico d : diagnosticos.findAllById(emailDoDiagnostico.keySet())) {
 			Long numero = numeros.get(emailDoDiagnostico.get(d.getId()));
 			if (numero != null) {
-				lista.add(new Respondeu(numero, d.getRespondente().getEmail(), d));
+				lista.add(LiderDoPortal.doDiagnostico(ParticipacaoService.idNaListaDeTodos(numero), d));
 			}
 		}
-		lista.sort(Comparator.comparing((Respondeu r) -> r.diagnostico().getConcluidoEm(), Comparator.nullsLast(Comparator.reverseOrder()))
-			.thenComparing(Respondeu::id));
 		return lista;
 	}
 
 	/**
-	 * A participação no formato da aba Desenvolvimento (o mesmo das empresas): todos no grupo "Já responderam",
-	 * com o cargo que descreveram no diagnóstico. Sem convite, não há envio, acesso ao link nem alerta.
+	 * Quem criou a conta direto, no app (desde 21/12/2026) ou no site (desde 30/12/2026), sem o diagnóstico: o e-mail em minúsculas e o que
+	 * está na conta. A suspensa fica de fora.
 	 */
 	@Transactional(readOnly = true)
-	public ParticipacaoAoVivo aoVivo() {
-		Instant agora = clock.instant();
-		List<ParticipacaoAoVivo.Lider> lideres = responderam().stream().map(r -> {
-			Diagnostico d = r.diagnostico();
-			var quem = d.getRespondente();
-			return new ParticipacaoAoVivo.Lider(r.id(), quem.getNome(), d.cargoDescrito(), quem.getEmail(), quem.getWhatsapp(),
-					SituacaoParticipacao.RESPONDEU.name(), null, 0, null, null, 0, d.getConcluidoEm(), null, null, null, null,
-					OrigemLider.LINK.name(), false);
-		}).toList();
-		SituacaoParticipacao s = SituacaoParticipacao.RESPONDEU;
-		List<ParticipacaoAoVivo.Grupo> grupos = lideres.isEmpty() ? List.of()
-				: List.of(new ParticipacaoAoVivo.Grupo(s.name(), s.titulo(), s.dica(), lideres));
-		Instant inicioDoDia = LocalDate.ofInstant(agora, Datas.FUSO).atStartOfDay(Datas.FUSO).toInstant();
-		List<Instant> respostas = lideres.stream().map(ParticipacaoAoVivo.Lider::respondeuEm).filter(Objects::nonNull).toList();
-		return new ParticipacaoAoVivo(lideres.size(), lideres.size(), 0, 0, 0, lideres.size(),
-				(int) respostas.stream().filter(r -> !r.isBefore(inicioDoDia)).count(),
-				respostas.stream().max(Comparator.naturalOrder()).orElse(null), 0, grupos);
+	List<LiderDoPortal> comCadastroDireto() {
+		@SuppressWarnings("unchecked")
+		List<Object[]> linhas = em.createNativeQuery(CADASTRO_DIRETO).getResultList();
+		return linhas.stream()
+			.map(l -> new LiderDoPortal(ParticipacaoService.idDaConta(((Number) l[0]).longValue()), (String) l[1], (String) l[2], (String) l[3],
+					(Instant) l[4], null))
+			.toList();
 	}
 
 	/** Os e-mails (em minúsculas) da lista que são da equipe do painel: ficam fora dos líderes. O mentor que fez o diagnóstico também é líder. */
@@ -147,26 +133,22 @@ public class LideresSemEmpresa {
 		return Set.copyOf(linhas);
 	}
 
-	/** A média de uma dimensão nos diagnósticos que valem dos líderes sem empresa. */
+	/** A média de uma dimensão nos diagnósticos que valem de todos os líderes. */
 	public record MediaDaDimensao(String codigo, String nome, int media, int lideres) {
 	}
 
 	/**
-	 * As dimensões do diagnóstico, na ordem do questionário, com a média dos líderes sem empresa (o diagnóstico que vale
-	 * de cada um). Sem a foto anônima das empresas: o painel vê os líderes um a um, e a média só aponta o ponto mais
-	 * frágil do grupo.
+	 * A média de cada dimensão, na ordem do questionário, nos diagnósticos que valem destes líderes (quem criou a conta direto não tem). Sem a
+	 * foto anônima das empresas: o painel vê os líderes um a um, e a média só aponta o ponto mais frágil do grupo.
 	 */
-	@Transactional(readOnly = true)
-	public List<MediaDaDimensao> dimensoes() {
-		return mediasDe(responderam());
-	}
-
-	/** A média de cada dimensão, na ordem do questionário, nos diagnósticos que valem destes líderes. */
-	public static List<MediaDaDimensao> mediasDe(List<Respondeu> lideres) {
+	static List<MediaDaDimensao> mediasDe(List<LiderDoPortal> lideres) {
 		Map<String, String> nomes = new LinkedHashMap<>();
 		Map<String, long[]> somas = new HashMap<>();
-		for (Respondeu r : lideres) {
-			for (DiagnosticoDimensao dd : r.diagnostico().dimensoesOrdenadas()) {
+		for (LiderDoPortal l : lideres) {
+			if (l.diagnostico() == null) {
+				continue;
+			}
+			for (DiagnosticoDimensao dd : l.diagnostico().dimensoesOrdenadas()) {
 				String codigo = dd.getDimensao().getCodigo();
 				nomes.putIfAbsent(codigo, dd.getDimensao().getNome());
 				long[] soma = somas.computeIfAbsent(codigo, c -> new long[2]);

@@ -178,10 +178,10 @@
       </div>
     </dl>
     <div class="convite">
-      <a class="botao-primario" [href]="diagnostico">
-        Fazer meu diagnóstico <span class="seta" aria-hidden="true">→</span>
+      <a class="botao-primario" [href]="convite.para">
+        {{ convite.botao }} <span class="seta" aria-hidden="true">→</span>
       </a>
-      <p>É por ele que você entra {{ portal.no }}. É&nbsp;grátis.</p>
+      <p>{{ embaixo }}</p>
       <a class="entrar" [href]="entrar">Já tenho conta: entrar</a>
     </div>
   </footer>

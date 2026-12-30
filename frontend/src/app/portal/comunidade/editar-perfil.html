@@ -237,8 +237,9 @@
 
         <p class="c-aviso">
           <app-icone nome="cadeado" [tamanho]="16" /> Seu perfil só aparece para os líderes e
-          mentores desta comunidade e para a equipe que cuida dela. A faixa do diagnóstico, o
-          ranking, o e-mail e o WhatsApp nunca aparecem nele.
+          mentores desta comunidade e para a equipe que cuida dela.
+          {{ comDiagnostico ? 'A faixa do diagnóstico, o' : 'O' }} ranking, o e-mail e o WhatsApp
+          nunca aparecem nele.
         </p>
         <p class="c-aviso">
           <app-icone nome="camera" [tamanho]="16" /> A foto e o nome ficam no Meu perfil e valem

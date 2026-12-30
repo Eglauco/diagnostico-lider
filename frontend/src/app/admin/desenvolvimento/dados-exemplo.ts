@@ -9,7 +9,7 @@ import {
 import { CATEGORIAS_DE_EXEMPLO, TEMAS_DA_DIMENSAO } from '../../portal/catalogo-exemplo';
 import { TITULOS_DE_EXEMPLO as TITULOS } from '../../portal/catalogo-exemplo';
 import { DadosRh, LiderRh } from '../dados-rh';
-import { acessou } from './uso-real';
+import { acessou, minutosEntre } from './uso-real';
 
 /**
  * Os tipos do desenvolvimento de cada líder no Portal do Líder e as somas do time. O uso já é de
@@ -23,7 +23,8 @@ import { acessou } from './uso-real';
  * líder fica na ficha do painel do administrador.
  */
 
-export type SituacaoNoPortal = 'ACELERANDO' | 'EM_RITMO' | 'DESACELEROU' | 'PAROU' | 'SEM_CONTA';
+export type SituacaoNoPortal =
+  'ACELERANDO' | 'EM_RITMO' | 'DESACELEROU' | 'PAROU' | 'NAO_COMECOU' | 'SEM_CONTA';
 
 /** A categoria de um conteúdo, como a aba mostra: o nome de um conteúdo dela ("Trilha") e os pontos de concluir um. */
 export interface CategoriaDoConteudo {
@@ -379,6 +380,7 @@ export const conquistaRecente = (e: EvolucaoDoLider) =>
 export const ORDEM_SITUACAO: SituacaoNoPortal[] = [
   'PAROU',
   'DESACELEROU',
+  'NAO_COMECOU',
   'SEM_CONTA',
   'EM_RITMO',
   'ACELERANDO',
@@ -408,8 +410,9 @@ export function resumoDoTime(
     concluiramConteudo: comConta.filter((e) => e.conteudos.some((t) => t.concluidoHa !== null))
       .length,
     refizeram: comConta.filter((e) => e.refezHa !== null).length,
-    minutosMes: soma(evolucoes.map((e) => e.minutosMes)),
-    minutosMesAnterior: soma(evolucoes.map((e) => e.minutosMesAnterior)),
+    // Arredonda só a soma: com cada líder arredondado, o total passava do que a aba mostra ao lado.
+    minutosMes: Math.round(soma(evolucoes.map((e) => minutosEntre(e, 0, 30)))),
+    minutosMesAnterior: Math.round(soma(evolucoes.map((e) => minutosEntre(e, 30, 60)))),
     conteudosConcluidos: soma(
       evolucoes.map((e) => e.conteudos.filter((t) => t.concluidoHa !== null).length),
     ),

@@ -130,7 +130,7 @@ header > .botao-primario {
     display: none !important;
   }
 }
-/* No celular, com o botão do diagnóstico, só cabe um dos dois: o som de quem já ligou, ou Entrar. */
+/* No celular, com o botão do convite, só cabe um dos dois: o som de quem já ligou, ou Entrar. */
 @media (max-width: 639px) {
   .da-lugar {
     display: none !important;

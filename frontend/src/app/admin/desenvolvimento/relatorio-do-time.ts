@@ -35,7 +35,7 @@ export interface RelatorioDoTime {
   filtro: string | null;
   busca: string;
   ordem: string;
-  /** Quem tem o portal liberado (respondeu o diagnóstico), no cargo: a lista sai deles. */
+  /** Os líderes da aba, no cargo: a lista sai deles. */
   liberados: number;
   /** Quem ainda não respondeu o diagnóstico, no cargo. */
   semDiagnostico: number;

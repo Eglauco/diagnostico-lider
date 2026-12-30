@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
 import br.com.diagnosticolider.compartilhado.NaoEncontradoException;
 import br.com.diagnosticolider.compartilhado.RegraNegocioException;
 import br.com.diagnosticolider.convite.ParticipacaoService;
-import br.com.diagnosticolider.convite.ParticipacaoService.Respondeu;
+import br.com.diagnosticolider.convite.ParticipacaoService.LiderDoPortal;
 import br.com.diagnosticolider.conteudos.CatalogoService;
 import br.com.diagnosticolider.conteudos.CatalogoService.PerguntaDoGabarito;
 import br.com.diagnosticolider.conteudos.ConteudoDtos.CatalogoDoPortal;
@@ -85,8 +85,8 @@ class UsoDosLideresTest {
 
 	@BeforeEach
 	void empresa() {
-		when(participacao.responderam()).thenReturn(List.of(new Respondeu(10L, "ana@valenorte.example", null),
-				new Respondeu(11L, " Bruno@ValeNorte.example", null)));
+		when(participacao.lideresDoPortal()).thenReturn(List.of(new LiderDoPortal(10L, "ana@valenorte.example", "Ana", null, AGORA, null),
+				new LiderDoPortal(11L, " Bruno@ValeNorte.example", "Bruno", null, AGORA, null)));
 		when(catalogo.catalogo()).thenReturn(new CatalogoDoPortal(List.of(titulo("conversas"), titulo("visibilidade")), List.of(),
 				null, null, List.of(), List.of(), List.of(), List.of(), List.of(), List.of()));
 		when(temas.dimensoes()).thenReturn(List.of(new DimensaoDoTema("PRESENCA", "Presença", "")));

@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { LiderRh, numeroWhatsapp, primeiroNome } from '../dados-rh';
 import { estiloFaixa } from '../../compartilhado/faixas';
 import { linkWhatsapp, quando, whatsappLegivel } from '../../compartilhado/formatos';
+import { DIAGNOSTICO_INDIVIDUAL } from '../../compartilhado/nomes';
 import { ConteudoDaFicha, FichaDoLider } from './ficha-modelos';
 
 const DIA = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'short' });
@@ -16,7 +17,7 @@ const DIA_ANO = new Intl.DateTimeFormat('pt-BR', {
 /**
  * A ficha do líder no painel do administrador, a primeira aba do painel dele na aba Desenvolvimento:
  * o contato (WhatsApp, ligar e e-mail, para quem acompanha e para a SDR), o resultado individual do
- * diagnóstico e o que ele já fez no Portal do Líder. Tudo de verdade, ao contrário do resto da aba.
+ * diagnóstico, quando há um, e o que ele já fez no Portal do Líder. Tudo de verdade, ao contrário do resto da aba.
  * Com espaço (o painel grande do computador e do tablet), o diagnóstico e o portal ficam lado a lado.
  */
 @Component({
@@ -166,7 +167,7 @@ const DIA_ANO = new Intl.DateTimeFormat('pt-BR', {
       .contato-linha > p {
         margin-top: 0;
       }
-      .blocos {
+      .blocos.lado-a-lado {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         column-gap: 32px;
@@ -336,15 +337,16 @@ const DIA_ANO = new Intl.DateTimeFormat('pt-BR', {
         </svg>
         <span
           ><strong class="font-semibold">Ofertas ainda sem autorização.</strong> Hoje
-          {{ primeiro() }} só autorizou o uso dos dados para gerar e enviar o diagnóstico.</span
+          {{ primeiro() }} só autorizou o uso dos dados para
+          {{ comDiagnostico ? 'gerar e enviar o diagnóstico' : 'o portal funcionar' }}.</span
         >
       </p>
 
       @if (ficha(); as f) {
-        <!-- O diagnóstico: a faixa, a nota e cada dimensão (a mais fraca é o ponto de partida da conversa). -->
-        @let r = f.resultado;
-        @let estilo = faixa();
-        <div class="blocos">
+        <div class="blocos" [class.lado-a-lado]="!!f.resultado">
+          <!-- O diagnóstico: a faixa, a nota e cada dimensão (a mais fraca é o ponto de partida da conversa). -->
+          @if (f.resultado; as r) {
+          @let estilo = faixa();
           <div class="bloco">
             <h4 class="bloco-titulo">Diagnóstico</h4>
             <div class="mt-3 flex flex-wrap items-center justify-between gap-2">
@@ -396,6 +398,7 @@ const DIA_ANO = new Intl.DateTimeFormat('pt-BR', {
               </svg>
             </a>
           </div>
+          }
 
           <!-- O Portal do Líder: a conta, o último acesso, onde parou em cada título e os interesses. -->
           <div class="bloco">
@@ -452,8 +455,12 @@ const DIA_ANO = new Intl.DateTimeFormat('pt-BR', {
               }
             } @else {
               <p class="mt-2 text-[14px] leading-snug text-abeto-2">
-                Ainda não criou a conta. O acesso ao Portal do Líder está liberado desde que
-                respondeu o diagnóstico.
+                Ainda não criou a conta.
+                {{
+                  comDiagnostico
+                    ? 'O acesso ao Portal do Líder está liberado desde que respondeu o diagnóstico.'
+                    : 'Deixou o contato antes de o cadastro ser direto.'
+                }}
               </p>
             }
           </div>
@@ -461,7 +468,7 @@ const DIA_ANO = new Intl.DateTimeFormat('pt-BR', {
       } @else if (erro()) {
         <div class="bloco" role="alert">
           <p class="text-[14px] leading-snug">
-            Não deu para carregar o diagnóstico e o portal de {{ primeiro() }} agora.
+            Não deu para carregar a ficha de {{ primeiro() }} agora.
           </p>
           <button type="button" class="tentar mt-2" (click)="tentarDeNovo.emit()">
             Tentar de novo
@@ -469,14 +476,14 @@ const DIA_ANO = new Intl.DateTimeFormat('pt-BR', {
         </div>
       } @else if (carregando()) {
         <div class="bloco space-y-2.5" aria-busy="true">
-          <span class="sr-only">Carregando o diagnóstico e o portal…</span>
+          <span class="sr-only">Carregando a ficha…</span>
           <span class="esqueleto w-2/5"></span>
           <span class="esqueleto w-4/5"></span>
           <span class="esqueleto w-3/5"></span>
         </div>
       } @else {
         <p class="bloco text-[14px] text-abeto-2">
-          Sem o diagnóstico de {{ primeiro() }} agora.
+          Sem a ficha de {{ primeiro() }} agora.
         </p>
       }
     </section>
@@ -489,9 +496,10 @@ export class FichaLider {
   readonly erro = input(false);
   readonly tentarDeNovo = output<void>();
 
+  protected readonly comDiagnostico = DIAGNOSTICO_INDIVIDUAL;
   protected readonly quando = quando;
   protected readonly primeiro = computed(() => primeiroNome(this.lider().nome));
-  protected readonly faixa = computed(() => estiloFaixa(this.ficha()?.resultado.faixa));
+  protected readonly faixa = computed(() => estiloFaixa(this.ficha()?.resultado?.faixa));
 
   /** O WhatsApp do cadastro vira os dois botões: a conversa e a ligação (com o país, como o wa.me pede). */
   protected readonly telefone = computed(() => {
@@ -523,7 +531,7 @@ export class FichaLider {
 
   /** A dimensão com a menor nota (a primeira, no empate). */
   protected readonly maisFraca = computed(() => {
-    const dimensoes = this.ficha()?.resultado.dimensoes ?? [];
+    const dimensoes = this.ficha()?.resultado?.dimensoes ?? [];
     return (
       dimensoes.reduce<{ nome: string; pontuacao: number } | null>(
         (menor, d) => (!menor || d.pontuacao < menor.pontuacao ? d : menor),

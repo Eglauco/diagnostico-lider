@@ -27,7 +27,7 @@ public record CodigoPortalEmail(String codigo, boolean cadastro, String validade
 		if (exclusao) {
 			return "Seu código para excluir a conta";
 		}
-		return cadastro ? "Seu código para criar o acesso" : "Seu código para trocar a senha";
+		return cadastro ? "Seu código para criar a conta" : "Seu código para trocar a senha";
 	}
 
 }

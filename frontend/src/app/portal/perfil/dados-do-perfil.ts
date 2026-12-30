@@ -115,7 +115,7 @@ export class DadosDoPerfil {
   protected readonly ajudaDoWhatsapp = computed(() => {
     const p = this.perfil();
     if (p.whatsappSugerido && this.modelo().whatsapp === p.whatsapp) {
-      return 'O número que você informou no diagnóstico. Confira e salve.';
+      return 'O número que você já informou. Confira e salve.';
     }
     return 'Com DDD, como (11) 98765-4321.';
   });

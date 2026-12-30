@@ -28,7 +28,7 @@ final class DesenvolvimentoDtos {
 	}
 
 	/**
-	 * Um líder que respondeu o diagnóstico (o id é o da participação ao vivo). conta: nula enquanto ele
+	 * Um líder da lista (o id é o da participação ao vivo). conta: nula enquanto ele
 	 * não cria o acesso ao portal. horas: [dias atrás, hora em Brasília (0 a 23), segundos assistidos,
 	 * 1 no celular ou 0 no computador, índice do conteúdo], dos últimos 91 dias. visitas: [dias atrás,
 	 * duração em segundos], dos mesmos dias. segundosNoTotal: tudo o que assistiu, desde sempre.
@@ -105,8 +105,8 @@ final class DesenvolvimentoDtos {
 	}
 
 	/**
-	 * Um conteúdo na equipe, para o painel do conteúdo na aba: cada líder que respondeu o diagnóstico da
-	 * empresa e assistiu ao conteúdo ou fez uma avaliação dele e, só no painel do administrador, as
+	 * Um conteúdo na equipe, para o painel do conteúdo na aba: cada líder que
+	 * assistiu ao conteúdo ou fez uma avaliação dele e, só no painel do administrador, as
 	 * perguntas das avaliações como os líderes viram por último, com a certa.
 	 */
 	record ConteudoNaEquipe(LocalDate hoje, List<LiderNoConteudo> lideres, List<PerguntaDoConteudo> perguntas) {

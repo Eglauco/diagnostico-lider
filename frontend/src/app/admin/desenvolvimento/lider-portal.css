@@ -77,6 +77,8 @@
   height: 44px;
   place-items: center;
   border-radius: 14px;
+  /* Quem não começou tem o fundo na cor da barra: sem o traço, o quadrado sumia. */
+  box-shadow: inset 0 0 0 1px var(--color-linha);
   font-size: 16px;
   font-weight: 700;
 }

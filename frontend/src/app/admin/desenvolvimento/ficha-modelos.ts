@@ -1,11 +1,12 @@
 /**
- * A ficha de um líder no painel (GET /api/admin/empresas/{id}/desenvolvimento), tudo de verdade: o
+ * A ficha de um líder no painel (GET /api/admin/todos/desenvolvimento), tudo de verdade: o
  * resultado individual do diagnóstico e o que ele fez no Portal do Líder. O id é o mesmo do líder
  * na participação (LiderRh.id). O gestor nunca vê.
  */
 export interface FichaDoLider {
   id: number;
-  resultado: ResultadoDaFicha;
+  /** Nulo: criou a conta sem o diagnóstico individual, ou ele está desligado. */
+  resultado: ResultadoDaFicha | null;
   /** Nulo: ainda não criou a conta no portal. */
   portal: PortalDaFicha | null;
 }

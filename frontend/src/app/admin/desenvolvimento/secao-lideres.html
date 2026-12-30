@@ -116,7 +116,9 @@
         <option value="atencao">Atenção primeiro</option>
         <option value="horas">Mais tempo no portal</option>
         <option value="pontos">Mais pontos (exemplo)</option>
-        <option value="plano">Mais plano feito (exemplo)</option>
+        @if (comDiagnostico) {
+          <option value="plano">Mais plano feito (exemplo)</option>
+        }
         <option value="nome">Nome</option>
       </select>
     </div>
@@ -124,7 +126,12 @@
 
   <!-- No computador, os títulos das colunas; a partir de 1.280 px, também o cargo de cada um. -->
   <div
-    class="mt-5 hidden grid-cols-[minmax(0,1fr)_120px_112px_96px_20px] items-end gap-4 px-5 text-[12.5px] font-semibold text-abeto-2 lg:grid xl:grid-cols-[minmax(0,1fr)_180px_120px_112px_96px_20px]"
+    class="mt-5 hidden items-end gap-4 px-5 text-[12.5px] font-semibold text-abeto-2 lg:grid"
+    [class]="
+      comDiagnostico
+        ? 'grid-cols-[minmax(0,1fr)_120px_112px_96px_20px] xl:grid-cols-[minmax(0,1fr)_180px_120px_112px_96px_20px]'
+        : 'grid-cols-[minmax(0,1fr)_120px_112px_20px] xl:grid-cols-[minmax(0,1fr)_180px_120px_112px_20px]'
+    "
     aria-hidden="true"
   >
     <!-- "Líder" em cima do nome (o avatar tem 44 px e o espaço, 16). -->
@@ -132,9 +139,11 @@
     <span class="hidden xl:block">Cargo</span>
     <span>Últimas 12 semanas</span>
     <span class="text-right">Em {{ dados.periodo() }} dias</span>
-    <span class="text-right leading-tight"
-      >Plano<span class="block text-[11px] font-normal">exemplo</span></span
-    >
+    @if (comDiagnostico) {
+      <span class="text-right leading-tight"
+        >Plano<span class="block text-[11px] font-normal">exemplo</span></span
+      >
+    }
     <span></span>
   </div>
   <ul class="cartao-rh mt-4 divide-y divide-linha/70 overflow-hidden lg:mt-2">
@@ -160,8 +169,8 @@
                 horas(minutos) +
                 ' em ' +
                 dados.periodo() +
-                ' dias, plano de exemplo ' +
-                porcentagem(plano(e)))
+                ' dias' +
+                (comDiagnostico ? ', plano de exemplo ' + porcentagem(plano(e)) : ''))
           "
         >
           <span
@@ -215,17 +224,19 @@
               >em {{ dados.periodo() }} dias</span
             >
           </span>
-          <span class="hidden w-[96px] shrink-0 lg:block" aria-hidden="true">
-            <span class="block text-right text-[14px] font-semibold">{{
-              e.contaHa === null ? '—' : porcentagem(plano(e))
-            }}</span>
-            <span class="mt-1 block h-1.5 overflow-hidden rounded-full bg-nevoa">
-              <span
-                class="block h-full rounded-full bg-acao"
-                [style.width.%]="plano(e) * 100"
-              ></span>
+          @if (comDiagnostico) {
+            <span class="hidden w-[96px] shrink-0 lg:block" aria-hidden="true">
+              <span class="block text-right text-[14px] font-semibold">{{
+                e.contaHa === null ? '—' : porcentagem(plano(e))
+              }}</span>
+              <span class="mt-1 block h-1.5 overflow-hidden rounded-full bg-nevoa">
+                <span
+                  class="block h-full rounded-full bg-acao"
+                  [style.width.%]="plano(e) * 100"
+                ></span>
+              </span>
             </span>
-          </span>
+          }
           <svg
             class="shrink-0 text-abeto-3"
             width="18"
@@ -247,7 +258,9 @@
             ? 'Ninguém com “' + dados.busca() + '” no nome.'
             : dados.linhas().length
               ? 'Ninguém neste filtro.'
-              : 'Quando os líderes responderem o diagnóstico, eles aparecem aqui.'
+              : comDiagnostico
+                ? 'Quando os líderes responderem o diagnóstico, eles aparecem aqui.'
+                : 'Quando os líderes criarem a conta no portal, eles aparecem aqui.'
         }}
       </li>
     }

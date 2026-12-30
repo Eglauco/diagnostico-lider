@@ -10,6 +10,7 @@ import { buscarArquivo, compartilharArquivo, podeCompartilharArquivos, salvarBlo
 import { FAIXAS } from '../compartilhado/faixas';
 import { MarcaDaLideranca } from '../compartilhado/marca-da-lideranca';
 import { CreditoDiagnostico, MarcaEmpresaCabecalho } from '../compartilhado/marca-empresa';
+import { DIAGNOSTICO_INDIVIDUAL } from '../compartilhado/nomes';
 import { aplicarTema } from '../compartilhado/tema-marca';
 import { semMovimento, vibrar } from '../compartilhado/util';
 import { NaoEncontrado } from '../nao-encontrado';
@@ -25,6 +26,7 @@ export class ResultadoPagina {
 
   readonly id = input.required<string>();
 
+  protected readonly comDiagnostico = DIAGNOSTICO_INDIVIDUAL;
   protected readonly resultado = httpResource<Resultado>(() => `/api/public/diagnosticos/${this.id()}/resultado`);
   /** O convite do Portal do Líder: o e-mail deste diagnóstico e se ele já tem conta (aí o botão só entra). */
   protected readonly convite = httpResource<ConviteDoPortal>(() =>

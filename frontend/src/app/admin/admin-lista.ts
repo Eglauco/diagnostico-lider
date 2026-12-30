@@ -7,7 +7,7 @@ import { Curva } from '../compartilhado/curva';
 import { baixarArquivo, buscarArquivo, compartilharArquivo, podeCompartilharArquivos } from '../compartilhado/download';
 import { estiloFaixa, FAIXAS, ORDEM_FAIXAS } from '../compartilhado/faixas';
 import { quando } from '../compartilhado/formatos';
-import { DIAGNOSTICO } from '../compartilhado/nomes';
+import { DIAGNOSTICO, DIAGNOSTICO_INDIVIDUAL } from '../compartilhado/nomes';
 import { MANTER_ROLAGEM } from '../compartilhado/rolagem';
 import { telaDeComputador } from '../compartilhado/util';
 import { ContasDeTeste } from './acesso/contas-de-teste';
@@ -43,7 +43,8 @@ function semVazios(valores: Record<string, string | number | null | undefined>):
 
 /**
  * Indicadores, curva com os líderes e a lista de diagnósticos, em dois lugares:
- * - Diagnóstico Geral (/administrador/geral): só quem respondeu pelo link geral, sem empresa;
+ * - Diagnóstico Geral (/administrador/geral): só quem respondeu pelo link geral, sem empresa (com ele desligado, o
+ *   histórico, sem o link);
  * - aba Diagnóstico da empresa (/administrador/empresas/:id/diagnostico): o link dela, com cargos,
  *   a origem de cada líder e o relatório consolidado.
  * Todos os filtros vivem na URL, então dá para compartilhar ou voltar para a mesma visão.
@@ -61,6 +62,7 @@ export class AdminLista {
   private readonly contas = inject(ContasDeTeste);
   private readonly empresaAtual = inject(EmpresaAtual, { optional: true });
   private readonly computador = telaDeComputador();
+  protected readonly comDiagnostico = DIAGNOSTICO_INDIVIDUAL;
   /**
    * No computador, a curva "Onde estão os líderes" é desenhada mais larga: numa coluna de 800 px ela não
    * cresce até quase 500 px de altura (traço e bolinhas ficam do tamanho certo, e o cartão ao lado não sobra vazio).

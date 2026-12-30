@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, effect, inject, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { ContaPortal } from '../conta/conta-portal';
@@ -16,7 +16,8 @@ const CHAVE = 'ranking-com-nome';
  * líderes do portal, sem empresa; o nome no ranking vem ligado (primeiro nome e inicial do sobrenome, com o
  * link para o perfil na comunidade) e quem preferir mostra só as iniciais, em Ranking › Sua participação; o ranking
  * tem o do mês e o do ano; e nenhuma empresa vê o uso do portal. A LGPD pede o aviso destacado da mudança. Só para
- * líderes. Some com o "Entendi" e não volta (fica guardado na conta, vale no celular e no computador).
+ * líderes. Some com o "Entendi" e não volta (fica guardado na conta, vale no celular e no computador). Quem acabou de criar
+ * a conta não vê: para essa pessoa nada mudou, e o cadastro já disse onde o nome aparece.
  */
 @Component({
   selector: 'app-aviso-do-uso',
@@ -120,8 +121,15 @@ export class AvisoDoUso {
     () =>
       (this.conta.pessoa()?.papeis.includes('LIDER') ?? false) &&
       this.estado.carregado() &&
+      !this.conta.criouAgora() &&
       !this.estado.avisoVisto(CHAVE),
   );
+
+  constructor() {
+    effect(() => {
+      if (this.conta.criouAgora() && this.estado.carregado()) untracked(() => this.fechar());
+    });
+  }
 
   protected fechar(): void {
     this.estado.fecharAviso(CHAVE);

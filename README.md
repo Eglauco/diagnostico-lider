@@ -1,11 +1,12 @@
 # Diagnóstico do Líder
 
-Diagnóstico de carreira para líderes: o líder abre um link, responde um questionário curto
+Diagnóstico de carreira para líderes: o líder abre o link da empresa dele, responde um questionário curto
 (pensado para o celular) e recebe o resultado na tela e em PDF por e-mail. O resultado
 posiciona o líder na **curva da carreira** (subida, platô, queda).
 
-Desde 24/12/2026 o site abre com a página da **Liderança Adulta**, o nome definitivo da marca, e o diagnóstico geral fica em
-`/diagnostico`: é por ele que o líder entra no Portal do Líder pelo site. Ver **Site público**.
+Desde 24/12/2026 o site abre com a página da **Liderança Adulta**, o nome definitivo da marca, e convida para o **Portal do Líder**, no
+site e em app. Ver **Site público**. O diagnóstico individual, o de quem não responde por uma empresa, está desligado desde 30/12/2026:
+ver **O diagnóstico individual está desligado**, logo abaixo.
 
 ## Stack
 
@@ -76,7 +77,7 @@ Dockerfile Build único para o Railway
 
 - **Questionário orientado a dados e versionado.** Mudar perguntas é criar uma nova versão.
   Cada diagnóstico aponta para a versão respondida, então resultados antigos continuam corretos.
-- **Campanha = link.** Sem empresa é o link geral (`/diagnostico`); com empresa (`/c/{codigo}`), os
+- **Campanha = link.** Sem empresa é o link geral (`/diagnostico`, desligado); com empresa (`/c/{codigo}`), os
   diagnósticos entram no relatório consolidado daquela empresa (`diagnostico.empresa_id`).
   O líder nunca digita a empresa: no link de empresa ela vem do próprio link; no geral, não há.
 - **Empresa nasce com o link.** Cadastrar uma empresa no painel cria a campanha `/c/{codigo}`
@@ -84,6 +85,32 @@ Dockerfile Build único para o Railway
 - **Resultado gravado na conclusão** (`pontuacao`, `faixa_id`, `diagnostico_dimensao`):
   o consolidado por empresa é um `AVG ... GROUP BY`.
 - **Sem login.** O id do diagnóstico é um UUID aleatório e funciona como chave de acesso ao resultado.
+
+### O diagnóstico individual está desligado
+
+Decisão do dono de 30/12/2026, "por enquanto": quem não responde por uma empresa vai direto para o Portal do Líder e cria a conta sem responder nada
+antes. **O diagnóstico das empresas não mudou em nada:** é feito pelo link (`/c/{codigo}`) ou pelo convite (`/i/{token}`) de cada uma, no navegador,
+fora do app.
+
+- **O que a pessoa vê:** `/diagnostico` e o link geral levam ao portal, o site convida a "Criar minha conta", o cadastro é direto (como já era no
+  app) e nenhuma tela do site, do portal ou do app fala do diagnóstico individual. Ficam de fora a cena dos três passos da página inicial, as
+  fileiras e o "Indicado para você" que vinham dele, a "Sua curva" e o aviso de medir de novo. No painel, o Desenvolvimento não mostra a faixa, as
+  dimensões nem o plano.
+- **O que não se perdeu:** nada foi apagado do banco. As respostas antigas estão no painel (menu da conta, "Respostas do Diagnóstico Geral"), cada
+  resultado abre pelo link que a pessoa recebeu por e-mail, e quem estava com um aberto termina.
+- **A chave está em três lugares, que mudam juntos** (o `TextosIguaisTest` compara):
+
+  | Onde | O quê |
+  |------|-------|
+  | o servidor | `app.diagnostico-individual`, no `application.yml`, lida por `diagnostico/DiagnosticoIndividual` |
+  | o site, o portal e o painel | `DIAGNOSTICO_INDIVIDUAL`, em `frontend/src/app/compartilhado/nomes.ts` |
+  | o app | `DIAGNOSTICO_NO_APP`, em `app/src/dominio/diagnostico.ts`: vale no build, então um app que já está nas lojas não muda sozinho |
+
+- **Um texto novo que fale dele fica atrás da chave.** O que o servidor não manda some sozinho das telas; o que está escrito à mão, não. Para ver
+  ligado num ensaio: `APP_DIAGNOSTICO_INDIVIDUAL=true` no servidor e as duas constantes em `true`.
+- **Para ligar de novo,** numa entrega só: as três chaves; os Termos e a política, com uma versão nova (a data em que ele foi desligado está no
+  histórico dos dois, na ficha "Diagnóstico de carreira" da política e em `admin/admin-lista.html`); o sistema e o site publicados juntos; e, no app,
+  uma versão nova, com a ficha das lojas revista.
 
 ## Rodando localmente
 
@@ -139,7 +166,8 @@ MENSAGENS_CHAVE=...
 São 32 bytes em base64. Para gerar uma: `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"`.
 Trocou ou perdeu a chave, as conversas já gravadas não abrem mais.
 
-Links de exemplo: `/diagnostico` (link geral) e `/c/demo` (vinculado à "Empresa Demonstração").
+Link de exemplo: `/c/demo` (vinculado à "Empresa Demonstração"). O link geral, `/diagnostico`, leva ao portal enquanto o diagnóstico
+individual estiver desligado.
 
 ## A logomarca
 
@@ -217,10 +245,11 @@ Desde 26/12/2026, a página inicial e o sistema moram em lugares diferentes, com
   `app.config.ts`, `app.routes.ts` e `app.routes.server.ts` pelas versões `*.site.ts` e usa o `tsconfig.site.json`. Uma página nova do
   site entra nas rotas dos dois (`app.routes.ts` e `app.routes.site.ts`), em `app.routes.server.ts` e `app.routes.server.site.ts`, em
   `PaginasPublicasController` e `SpaWebConfig.ROTAS_DO_SITE`, no servidor, e em `PAGINAS` do `montar.mjs`.
-- **O clique em "Fazer meu diagnóstico" atravessa de um servidor para o outro,** e duas coisas o deixam rápido: no Chrome e no Edge, a
-  página do diagnóstico é buscada quando a pessoa chega perto do botão (`adiantarOSistema`, em `compartilhado/tags-da-pagina.ts`); em
-  todos os navegadores, o HTML dela já avisa os arquivos que a tela usa (`ArquivosDoDiagnostico`, no servidor), para virem de uma vez.
-  Se um build novo mudar de forma, o log diz "Não achei os arquivos da tela do diagnóstico", e a página abre só mais devagar.
+- **O clique em "Criar minha conta" atravessa de um servidor para o outro.** No Chrome e no Edge, a página do sistema é buscada quando a
+  pessoa chega perto do botão (`adiantarOSistema`, em `compartilhado/tags-da-pagina.ts`).
+- **A tela do diagnóstico de uma empresa** (`/c/{codigo}`) abre rápido em todos os navegadores porque o HTML dela já avisa os arquivos que ela
+  usa (`ArquivosDoDiagnostico`, no servidor), para virem de uma vez. Se um build novo mudar de forma, o log diz "Não achei os arquivos da
+  tela do diagnóstico", e a página abre só mais devagar.
 
 **Publicar uma mudança no site:**
 
@@ -264,8 +293,8 @@ para a `contato@` é recusado até a caixa existir outra vez:
 ### Página inicial (Liderança Adulta)
 
 O endereço `/` é a página da Liderança Adulta (`frontend/src/app/inicio/`), desde 24/12/2026. Até esse dia ali ficava o diagnóstico
-geral, que agora mora em `/diagnostico`; um endereço antigo (`/?passo=2`) é levado para lá. Os links das empresas (`/c/{codigo}`), os
-convites (`/i/{token}`) e os resultados não mudaram.
+geral, que passou para `/diagnostico`; um endereço antigo (`/?passo=2`) é levado para lá e, com o individual desligado, os dois levam ao
+portal. Os links das empresas (`/c/{codigo}`), os convites (`/i/{token}`) e os resultados não mudaram.
 
 A página é um filme numa sala só, de uma noite até a manhã, e ele anda com a rolagem da pessoa. Às 22:47, há um urso de pelúcia na
 cadeira do presidente; no fim, as portas se abrem para a mesma sala, com a cadeira de quem lidera esperando quem lê.
@@ -298,7 +327,7 @@ cadeira do presidente; no fim, as portas se abrem para a mesma sala, com a cadei
   mesmo, maior. As partes de texto (empresas, dúvidas e rodapé) mudam em 1.024 px.
 - **O começo é leve de propósito:** só a abertura é calculada ao abrir. As outras partes nascem com uma altura estimada (a classe
   `depois` e `--altura`, em `inicio-pagina.ts`) e entram nas folgas do navegador (`aos-poucos.ts`). Mudou a altura de uma parte?
-  Acerte a estimativa dela: com 100 px de erro, a barra de rolagem pula e quem volta do diagnóstico cai fora do lugar. O
+  Acerte a estimativa dela: com 100 px de erro, a barra de rolagem pula e quem volta do portal cai fora do lugar. O
   `marca/pagina-inicial/scripts/alturas-todas.cjs` mede as partes em várias telas, e o `ajuste.cjs` calcula a conta.
 - **As imagens** ficam em `inicio/imagens/` e entram por `import … with { loader: 'file' }`: saem em `media/` com o resumo do conteúdo
   no nome e valem um ano no navegador. Cada cena tem a versão deitada e a em pé. Um `.filme` é um arquivo só: 4 bytes com o tamanho do
@@ -311,8 +340,9 @@ cadeira do presidente; no fim, as portas se abrem para a mesma sala, com a cadei
 - **Girar o celular ou recarregar não perde o lugar:** `motor/mesmo-lugar.ts` devolve a pessoa ao mesmo ponto da mesma cena quando a
   largura muda, porque a altura das cenas depende da tela. Ao recarregar, quem devolve é o navegador (`compartilhado/rolagem.ts`), e isso
   só vale para as páginas que saem prontas do build. Um link com âncora (`/#empresas`) desce até a parte dela.
-- **"Fazer meu diagnóstico"** está na abertura, no fim da roda, no fim do portal, nos passos e nas portas. No cabeçalho, ele aparece
-  depois que o da abertura sai da tela, e o cabeçalho volta quando a pessoa sobe um pouco.
+- **O botão principal** (`CONVITE`, em `inicio/convite.ts`), "Criar minha conta", está na abertura, no fim da roda, no fim do portal e nas
+  portas. No cabeçalho, ele aparece depois que o da abertura sai da tela, e o cabeçalho volta quando a pessoa sobe um pouco. Com o
+  diagnóstico individual ligado, ele vira "Fazer meu diagnóstico", e a cena dos três passos (`comece/passos.ts`) volta com ele.
 - **Os originais** (os quadros, os filmes e os sons gerados, as fotos do Alê em alta e os scripts que recortam, tratam e exportam) ficam em
   `marca/pagina-inicial/`, fora do Git. As salas e os objetos foram gerados por IA; **as fotos do Alê são todas de verdade**, só com
   corte, cor, luz e fundo tratados aqui. Nenhuma imagem, voz ou vídeo dele é gerado.
@@ -321,7 +351,8 @@ cadeira do presidente; no fim, as portas se abrem para a mesma sala, com a cadei
 - **Todo número tem a fonte ao lado:** Gartner 2026 (a pesquisa), Levine e Cohen 2018 (a mesa) e ABTD 2025/2026 (o portal).
 - **Escrito à mão, e precisa mudar junto:**
   - o horário do Suporte (`portal/portal.html`), quando ele mudar nos Ajustes do Suporte;
-  - "3 perguntas" (na abertura, na roda, nos passos e nas portas) e "uns 2 minutos" (nos passos), quando o questionário do link geral mudar;
+  - "3 perguntas" (na abertura, na roda, nos passos e nas portas) e "uns 2 minutos" (nos passos), quando o questionário do link geral mudar
+    (só aparecem com o diagnóstico individual ligado);
   - as abas do telefone (`abas`, em `portal/portal.ts`), quando as do app mudarem (`app/src/ui/barra-de-abas.tsx`);
   - "O aplicativo está chegando às lojas" (no portal e nas dúvidas): quando ele for público, troque pelos links das lojas;
   - "Preciso pagar alguma coisa? Hoje, não.", quando houver mensalidade.
@@ -397,11 +428,11 @@ produção não há Node: tudo é arquivo dentro do jar.
 | Endereço | Quem responde |
 |----------|---------------|
 | `/`, `/privacidade`, `/termos` e `/suporte` | `site/PaginasPublicasController`: a primeira leva ao portal, e as outras, às páginas do site. Pelo endereço do site, ou sem `SITE_URL_PUBLICO`, saem as páginas prontas |
-| `/diagnostico` e `/c/{codigo}` | `campanha/PreviaLinkController`: a casca, com o título e as tags da prévia |
+| `/c/{codigo}` e `/diagnostico` | `campanha/PreviaLinkController`: a casca, com o título e as tags da prévia. Com o diagnóstico individual desligado, o link geral leva ao portal |
 | `/certificado` e `/certificado/{codigo}` | `portal/CertificadosController`: a casca, com as tags do certificado |
 | as outras telas | `config/SpaWebConfig`: a casca. `ROTAS_DO_SITE` repete as rotas de `app.routes.ts`, e um teste confere |
 | o que não existe | 404 com "Não encontramos esta página" (`ApiExceptionHandler`); a API e os arquivos respondem o 404 de sempre |
-| `/robots.txt` e `/sitemap.xml` | `site/PaginasPublicasController` |
+| `/robots.txt` e `/sitemap.xml` | `site/PaginasPublicasController`. Com o diagnóstico individual desligado, o sistema não tem página para a busca, e o mapa dele é 404 (o do site continua) |
 
 - **Busca:** o que é de uma pessoa, de uma empresa ou da equipe sai com `X-Robots-Tag: noindex` (`SpaWebConfig.FORA_DA_BUSCA`). O
   `robots.txt` deixa tudo aberto de propósito: o buscador só vê o `noindex` se puder abrir o endereço.
@@ -441,7 +472,8 @@ painel, **Desenvolvimento** (`/administrador/desenvolvimento`), com todos os lí
 painel**). O endereço antigo `/empresas/:id/desenvolvimento` abre essa tela já filtrada na empresa.
 
 O **Diagnóstico Geral** (`/administrador/geral`) mostra só quem respondeu pelo link geral, sem
-empresa. A busca de lá avisa quando a pessoa aparece numa empresa ("também aparece em: Empresa X")
+empresa. Com o individual desligado, é um histórico: está no menu da conta ("Respostas do Diagnóstico Geral"), sem o
+link para copiar. A busca de lá avisa quando a pessoa aparece numa empresa ("também aparece em: Empresa X")
 e leva à aba Diagnóstico dela já filtrada. Um link antigo da lista com `?campanha=` de empresa
 vai para essa aba. Nas duas listas: busca (atalho `/`), situação e faixa na URL, exportação em
 PDF e Excel e o detalhe de cada diagnóstico (o "voltar" leva à lista de onde ele é). Na tabela de
@@ -933,7 +965,8 @@ Os componentes do **Desenvolvimento** do painel (ver **Desenvolvimento no painel
 desenvolvem no Portal do Líder. Nenhum gestor vê o uso do portal desde 19/12/2026, e os componentes saíram de
 `acompanhar/desenvolvimento/` para `admin/desenvolvimento/` em 21/12/2026, com o Portal do Gestor. **O uso do portal
 é de verdade** (o que o player mede, ver **O uso de verdade**, abaixo); só o plano indicado pelo diagnóstico e o
-novo diagnóstico ainda saem de um sorteio fixo por líder. Na pasta:
+novo diagnóstico ainda saem de um sorteio fixo por líder, e os dois ficam fora da tela com o diagnóstico individual
+desligado. Na pasta:
 
 - `uso-real.ts`: a evolução de cada líder a partir do uso do servidor (minutos por dia, as 12 semanas, a
   situação, as trilhas e palestras, o horário, o risco de parar) e as contas de Conteúdos.
@@ -954,7 +987,7 @@ dias) e de cargo que vale para as três primeiras. Metas e PDI, Engajamento e Im
   conteúdo e, de exemplo, refizeram o diagnóstico).
 - **Líderes:** cada líder com a situação, as 12 semanas, o tempo no período, o plano (exemplo) e o sinal
   "Pode parar" quando o risco é alto. Filtros (precisam de atenção = parou ou desacelerou; podem parar =
-  risco alto; sem acesso; em ritmo; acelerando), busca, ordem, planilha e PDF (com Imprimir, Abrir e
+  risco alto; não começaram; sem acesso; em ritmo; acelerando), busca, ordem, planilha e PDF (com Imprimir, Abrir e
   Baixar; ver **O PDF da lista de líderes**). O painel do líder
   (`?lider=`) tem as ações (lembrar, parabenizar, convidar, indicar e o relatório em PDF) e
   cinco abas, cada uma com o seu assunto: a **Ficha do painel** (ver **Desenvolvimento no painel**),
@@ -1000,12 +1033,12 @@ dias) e de cargo que vale para as três primeiras. Metas e PDI, Engajamento e Im
   máximo 120 s por aviso e 3.600 s por hora) e as visitas (`portal_visita`: 30 min sem sinal começam outra).
   Tabelas da `V27`. A aula entrou na `V30`: o tempo gravado antes fica com a aula vazia e conta só no
   conteúdo.
-- **A aba:** `GET /api/admin/todos/desenvolvimento/uso` (`admin/UsoDosLideres`) traz cada líder que respondeu o
-  diagnóstico (o id é o do convite; nos sem empresa, o número do diagnóstico negativo), a conta do portal pelo e-mail do diagnóstico, os minutos de cada um dos últimos 91 dias,
+- **A aba:** `GET /api/admin/todos/desenvolvimento/uso` (`admin/UsoDosLideres`) traz cada líder da lista (quem entra nela e o id de
+  cada um: **Desenvolvimento no painel**), a conta do portal pelo e-mail, os minutos de cada um dos últimos 91 dias,
   as horas por dia, hora e aparelho, os dias com acesso, onde parou em cada conteúdo, as curtidas e as
   indicações. Período, cargo, situação e horários são contas do front.
-- **Situação:** **sem acesso** (sem conta no portal); **parou** (21 dias ou mais sem assistir, ou nunca
-  assistiu); **desacelerou** (as 2 últimas semanas abaixo da metade do ritmo das 6 anteriores);
+- **Situação:** **sem acesso** (sem conta no portal); **não começou** (tem a conta e ainda não assistiu a 1 minuto);
+  **parou** (21 dias ou mais sem assistir); **desacelerou** (as 2 últimas semanas abaixo da metade do ritmo das 6 anteriores);
   **acelerando** (30% ou mais acima desse ritmo, com pelo menos 1 h nas 2 semanas); **em ritmo** (o resto).
 - **Risco de parar** (`riscoPeloUso`), só de quem tem acesso e não parou: dias sem entrar (7 ou mais),
   queda do tempo no mês (25% ou mais), sequência de semanas quebrada e trilha parada (10 dias ou mais).
@@ -1260,11 +1293,13 @@ mais vínculo com empresa, nem no painel. Saíram o selo da empresa em cada líd
 "Empresa de onde o líder veio" (`?empresa=`), o "De onde eles vêm" da visão geral, a empresa nos relatórios, PDFs e
 planilhas de cada líder, da lista e de cada conteúdo (o cabeçalho diz só "Portal do Líder") e o filtro de grupo do
 ranking da Loja do painel; a "mediana da empresa" do Ritmo virou "mediana dos líderes". O endereço guarda `?secao=`,
-`?lider=` e `?conteudo=`. Na lista de todos, um e-mail aparece uma vez só, com o diagnóstico concluído mais recente
-(`ParticipacaoService.deTodos`), e a equipe do painel fica de fora; o id do líder é o do convite e, nos sem empresa,
-o número do diagnóstico negativo (`idNaListaDeTodos`). Os endereços antigos (`/administrador/empresas/{id}/desenvolvimento`
+`?lider=` e `?conteudo=`. **Quem entra na lista** (`ParticipacaoService.lideresDoPortal`): quem respondeu o diagnóstico
+individual; desde 30/12/2026, quem criou a conta direto, no site ou no app; e, das empresas, só quem já tinha conta antes da
+separação de 20/12/2026. Um e-mail aparece uma vez só, e a equipe do painel fica de fora. O id é o do convite; nos sem
+empresa, o número do diagnóstico negativo (`idNaListaDeTodos`); e, em quem criou a conta direto, o número da conta somado a
+1 bilhão, negativo (`idDaConta`). Os endereços antigos (`/administrador/empresas/{id}/desenvolvimento`
 e `/administrador/geral/desenvolvimento`) abrem esta tela, sem a empresa (o `?empresa=` sai do endereço). No menu do painel, o celular mostra Empresas e
-Desenvolvimento (Diagnóstico Geral, Conteúdos, Loja e Comunidade ficam no menu da conta até caberem).
+Desenvolvimento (Conteúdos, Loja e Comunidade ficam no menu da conta até caberem).
 As chaves de ranking e de Loja de cada empresa saíram: o ranking é um só para todos e a Loja segue a chave geral.
 Na aba Avaliações de cada líder,
 o painel recebe também as respostas, pergunta a pergunta (ver **As avaliações dos módulos**).
@@ -1273,19 +1308,19 @@ Na barra das seções, a barra prende logo embaixo do cabeçalho do painel, no c
 
 No painel de cada líder, a primeira aba é a **Ficha do painel** (`admin/desenvolvimento/ficha-lider.ts`),
 com dados de verdade, para acompanhar o líder e para a SDR ligar oferecendo o portal quando a empresa não
-compra: WhatsApp, ligar e e-mail; o diagnóstico individual (faixa, pontuação, dimensões, a mais fraca e o
-link para o diagnóstico completo); e o Portal do Líder (conta desde, último acesso, cada conteúdo com a parte
+compra: WhatsApp, ligar e e-mail; com o diagnóstico individual ligado, o resultado dele (faixa, pontuação, dimensões, a
+mais fraca e o link para o diagnóstico completo); e o Portal do Líder (conta desde, último acesso, cada conteúdo com a parte
 feita e onde parou, desafio, Minha lista e do que gostou; as notas ficam na aba Avaliações). O gestor nunca vê.
 
-- `GET /api/admin/todos/desenvolvimento` (`admin/FichasDosLideres`) junta os líderes que responderam
-  (`ParticipacaoService.responderam`, o mesmo id do líder na aba), a conta ativa do portal pelo e-mail do
-  diagnóstico com o estado guardado (`portal/AtividadeNoPortal`) e os nomes dos conteúdos e aulas
+- `GET /api/admin/todos/desenvolvimento` (`admin/FichasDosLideres`) junta os líderes da lista
+  (`ParticipacaoService.lideresDoPortal`, o mesmo id do líder na aba), a conta ativa do portal pelo e-mail,
+  com o estado guardado (`portal/AtividadeNoPortal`), e os nomes dos conteúdos e aulas
   (`CatalogoService.mapa()`). A parte feita conta as aulas já vistas mais o pedaço visto da atual; 100%
   só com o conteúdo concluído, que continua 100% quando o líder revê. A data é a da conclusão
   (`concluidoEm`; nos registros de antes, o `quando`) e, se ele voltou depois, vem também a "Última
   atividade".
-- **LGPD:** a ficha avisa que o líder só autorizou o uso dos dados para gerar e enviar o diagnóstico. Antes
-  da SDR ligar oferecendo, é preciso um consentimento para ofertas.
+- **LGPD:** a ficha avisa que o líder só autorizou o uso dos dados para o portal funcionar (com o diagnóstico individual
+  ligado, para gerar e enviar o diagnóstico). Antes da SDR ligar oferecendo, é preciso um consentimento para ofertas.
 
 ### Apresentação para a diretoria (painel)
 
@@ -1418,16 +1453,17 @@ digita nome, e-mail ou WhatsApp, e o palco não cria líderes, contatos nem even
 
 ### Portal do Líder
 
-**O portal vem só do diagnóstico individual (desde 20/12/2026, V47).** Quem responde pelo link ou pelo convite de uma
-empresa faz só o diagnóstico: o resultado e o e-mail não convidam para o portal (`PortalService.convite` dá 404 para o
-diagnóstico da empresa) e o código de cadastro só sai para quem concluiu o Diagnóstico do Líder individual, pelo link
-geral (`DiagnosticoRepository.concluiuIndividualComEmail`; até 21/12/2026, também para os gestores). As telas de entrar e de criar acesso
-explicam e levam ao diagnóstico ("Faça o seu diagnóstico para entrar"); a resposta é a mesma para todos, sem revelar
-quem fez o quê. As contas que já existiam continuam entrando, com pontos, pedidos e posts. A faixa, a curva e as
-recomendações do portal vêm só do diagnóstico individual: quem só tem o da empresa vê "Você ainda não tem um
-diagnóstico", com o caminho para fazer o seu. No painel, o Desenvolvimento lista os que vieram sem empresa e, das
-empresas, só quem já tinha conta (`LideresSemEmpresa.comConta`), sem a empresa ao lado; a aba Líderes de cada empresa ficou sem a coluna e o
-filtro do Portal do Líder.
+**Qualquer líder cria a conta (desde 30/12/2026).** No site, como já era no app, basta o código que vai para o e-mail: ninguém
+responde nada antes (`PortalService`). O diagnóstico de uma empresa continua à parte (desde 20/12/2026, V47): o resultado e o
+e-mail dele não convidam para o portal (`PortalService.convite` dá 404), a faixa dele não aparece aqui, e quem o respondeu
+cria a conta como todo mundo. No painel, o Desenvolvimento lista quem criou a conta direto, quem respondeu o diagnóstico
+individual e, das empresas, só quem já tinha conta (`LideresSemEmpresa`), sem a empresa ao lado; a aba Líderes de cada empresa
+ficou sem a coluna e o filtro do Portal do Líder.
+
+**Com o diagnóstico individual ligado** (ver **O diagnóstico individual está desligado**, no começo), o site só manda o código de
+cadastro a quem o concluiu (`DiagnosticoRepository.concluiuIndividualComEmail`), as telas de entrar e de criar a conta explicam e
+levam a ele ("Faça o seu diagnóstico para entrar"), com a mesma resposta para todos, e a faixa, a curva e as recomendações do
+portal vêm dele.
 
 **Um portal só para todos os líderes (desde 19/12/2026).** A comunidade, o ranking e a Loja são um só para todos os
 líderes (migração V46). Desde a V47 ninguém aparece com a empresa ao lado do nome (a V47 apagou
@@ -1457,15 +1493,14 @@ líderes de várias empresas lendo). O ranking é um só (`PontoPortalRepository
 uma vez o aviso "Seu nome agora aparece no ranking" (chave `ranking-com-nome` no estado da conta, desde 20/12/2026;
 antes era "Agora o portal junta os líderes de todas as empresas", chave `portal-unico`).
 
-A plataforma de desenvolvimento para quem fez o diagnóstico, com as trilhas e palestras do Alê Prates e
+A plataforma de desenvolvimento dos líderes, com as trilhas e palestras do Alê Prates e
 de mentores, no formato de streaming, em `/portal-lider`. Os conteúdos vêm do painel (ver **Conteúdos do
 portal**, logo abaixo): o portal lê os publicados e os "em breve" em `GET /api/portal/catalogo`, todos
 liberados. O catálogo de exemplo (`portal/catalogo-exemplo.ts`, mentores fictícios menos o Alê Prates)
 só serve para entrar no painel como rascunho. O desktop veio primeiro; o celular é a próxima etapa (as
 telas de entrada, o player e a avaliação já nasceram para o celular).
 
-- **Quem tem acesso:** o e-mail de quem concluiu o diagnóstico individual (desde a V47; o da empresa não abre o
-  portal, mas as contas que já existiam continuam) e da equipe do painel. Os papéis da conta são só `LIDER` e
+- **Quem tem acesso:** quem cria a conta, com o código do e-mail, e a equipe do painel. Os papéis da conta são só `LIDER` e
   `EQUIPE`: desde 21/12/2026 o gestor não abre conta só por ser gestor.
 - **A equipe do painel** (os usuários ativos de Usuários) entra com o e-mail e a senha do painel, sem
   criar acesso: a conta do portal nasce no primeiro acesso, com o nome do painel e uma senha aleatória
@@ -1502,7 +1537,7 @@ telas de entrada, o player e a avaliação já nasceram para o celular).
   parou e lembretes acompanham a pessoa no celular e no computador. Cada aparelho manda só o que mudou
   nele e recebe o estado já junto (`MudancasDoEstado`, com o registro travado), então dois aparelhos
   abertos na mesma conta não apagam o que o outro fez. Ao voltar para a aba ou para o app, ele lê de novo.
-- **Personalizado pelo diagnóstico:** a faixa e a dimensão mais fraca do diagnóstico mais recente montam
+- **Personalizado pelo diagnóstico** (com o individual ligado): a faixa e a dimensão mais fraca do mais recente montam
   o destaque e as fileiras ("Indicados para quem está no platô", "Porque o seu diagnóstico mostrou:
   Direção") e o "Indicado para você" dos títulos. A fileira da dimensão junta os conteúdos dos temas que o
   painel ligou a ela (aba Temas), pelo código da dimensão (`dimensaoFracaCodigo`), que não muda quando o
@@ -1520,8 +1555,8 @@ telas de entrada, o player e a avaliação já nasceram para o celular).
   (guardado na conta), e a mesma frase fica no menu do perfil.
 - **Convites:** o fim do resultado (`/resultado/{id}`) tem a chamada "Continue no Portal do Líder"
   (`/portal-lider/criar-acesso?diagnostico={id}`, com o nome e o e-mail já preenchidos; quem já tem conta
-  vê "Entrar no portal"), e o e-mail do diagnóstico traz o mesmo convite. Só no diagnóstico individual: o da empresa
-  termina sem convite.
+  vê "Entrar no portal"), e o e-mail do diagnóstico traz o mesmo convite. Só no diagnóstico individual (hoje, nos
+  resultados de antes): o da empresa termina sem convite.
 - **Páginas:** Início, uma por categoria (`/portal-lider/{slug}`: Trilhas, Palestras…, com seletor de temas), Em alta, Minha jornada
   (ver **Minha jornada**, logo abaixo), Navegar por
   tema (filtros na URL: `?tema=`, `?categoria=`, `?ordem=`), Mentores (`/mentores` e
@@ -1759,8 +1794,9 @@ de detalhe; no computador, os cartões lado a lado. Os chips filtram só as cole
 - **Agendar meu horário** (`agendar-dialogo.ts`, `agenda.ts`): os dias, a hora e a duração viram um evento
   semanal com aviso 10 minutos antes, no arquivo `.ics` (iPhone, Outlook e as outras) ou no link do Google
   Agenda. Só o horário vai para a conta.
-- **Sua curva** (`/minha-jornada/curva`): a fase e o índice do diagnóstico mais recente, as dimensões com o
-  foco de agora, os conteúdos desse foco, a evolução entre os diagnósticos e como o resultado é calculado.
+- **Sua curva** (`/minha-jornada/curva`), só com o diagnóstico individual ligado (desligado, o endereço leva à Minha
+  jornada): a fase e o índice do diagnóstico mais recente, as dimensões com o foco de agora, os conteúdos desse foco, a
+  evolução entre os diagnósticos e como o resultado é calculado.
 - **Suas avaliações** (`/minha-jornada/avaliacoes`): as notas módulo a módulo (da 1ª tentativa à melhor), o
   que vale rever (abaixo de 7,0) e o que falta fazer. Só a nota: o gabarito fica no servidor.
 - **Seus conteúdos** (`seus-conteudos.ts`): as coleções num lugar só, pelos filtros (Em andamento, Indicados,
@@ -1860,7 +1896,7 @@ certificado). Um produtor com problema não derruba os outros nem dá os avisos 
 | `REVISAO`     | revisão sugerida: 2 dias depois da última tentativa de um módulo com nota abaixo de 8,0 | Revisões | uma tentativa nova no módulo |
 | `SEMANA`      | segunda às 7h: a semana que acabou, como no e-mail (as semanas no ritmo contam até o domingo) | Seu ritmo | a da semana seguinte toma o lugar |
 | `MARCO`       | 4, 12, 26, 52 e 104 semanas no ritmo (com a contagem à mostra) | Seu ritmo | 30 dias |
-| `MEDIR`       | 3 meses depois do diagnóstico: medir a curva de novo | Seu ritmo | 90 dias |
+| `MEDIR`       | 3 meses depois do diagnóstico individual, com ele ligado: medir a curva de novo | Seu ritmo | 90 dias |
 | `NOVIDADE`    | os 5 conteúdos mais novos (30 dias) que a pessoa não começou nem guardou; o texto diz "Indicado para o seu diagnóstico" quando combina com a faixa dela | Novidades | começou, guardou ou saiu dos 5 |
 | `NOVO_MODULO` | módulo novo num conteúdo que a pessoa começou ou guardou | Novidades | o selo "Novo módulo" saiu |
 | `EM_BREVE`    | o que estreia em breve, com "Lembrar-me da estreia" | Novidades | estreou |
@@ -1934,15 +1970,16 @@ builds: `app/README.md`.
 - **Sessão:** o app manda `Authorization: Bearer` (180 dias) e guarda o acesso renovado que volta no cabeçalho
   `X-Acesso-Portal`; o site segue com o cookie. O que é só do app fica em `/api/app/v1`: `config`, `codigo`,
   `cadastro`, `entrar`, `senha`, `sair` e `excluir-conta`.
-- **Cadastro direto:** no app a conta nasce sem o diagnóstico (V52). No site, continua valendo o diagnóstico individual. Nos dois, com o
-  aceite dos Termos de uso.
+- **Cadastro direto:** a conta nasce com o código do e-mail e o aceite dos Termos de uso, no app (V52) e, desde 30/12/2026, também no site.
+- **O diagnóstico não existe no app:** o das empresas é feito pelo link de cada uma, no navegador, e o individual está desligado
+  (`DIAGNOSTICO_NO_APP`; ver **O diagnóstico individual está desligado**).
 - **O app só mostra o que já funciona:** nada de "em breve", e a Loja fica fora enquanto `LOJA_NO_APP` for `false`
   (`app/src/dominio/loja.ts` e `portal/AssuntoDoPush.java`, conferidos por um teste). Com ela saem as telas, o atalho, os avisos e as frases
   que falam dela. No site, a Loja continua.
 - **Excluir a conta** (V53): no app e em `/excluir-conta` no site, com o código do e-mail
   (`POST /api/app/v1/excluir-conta` e `POST /api/portal/excluir-conta`). A conta sai com tudo o que depende dela, a
   foto sai da S3, os números dos posts dos colegas são recontados, os avisos que citam as conversas dela saem do sino dos
-  colegas, e um e-mail confirma. O diagnóstico respondido no site fica. A equipe do painel não sai por aqui.
+  colegas, e um e-mail confirma. O que a pessoa respondeu no site, fora da conta, fica. A equipe do painel não sai por aqui.
 - **Bloquear um líder** (V53): `PUT /api/portal/comunidade/lideres/{codigo}/bloqueio` e
   `GET /api/portal/comunidade/bloqueios`, no site e no app. Vale nos dois sentidos e é filtrado no servidor: conversas, respostas (e o
   número delas), perfil, busca e avisos.
@@ -2328,6 +2365,10 @@ preços e o que é exclusivo são dados, que a equipe muda em `/administrador/pl
 - **Quem pagou e não voltou ao site não paga de novo.** Antes de abrir outro pagamento, e quando alguém sem o plano abre a tela dele, o servidor
   pergunta ao provedor pelas páginas que ficaram abertas (`conferirAQueEspera`).
 - **Quem paga duas vezes** (dois aparelhos, o site e o app) fica com uma só, e a outra é desfeita e devolvida.
+- **Um pagamento em análise só pede que a pessoa espere.** O provedor às vezes segura um pagamento para conferir antes de aprovar (`EM_ANALISE`). As
+  telas dizem isso, a página não vence nesse meio-tempo, e trocar o cartão fica para depois da resposta. Aprovado, tudo abre sozinho. Recusado
+  (`NAO_APROVOU`), a pessoa sabe na tela, no sino e por e-mail, e tenta com outro cartão numa página nova. Vale também para quem estava trocando o
+  cartão, que não perde nada, e para quem acertava um atraso, com o dia até quando dá.
 - **Trocar o cartão** é em Meu plano, numa página de quem cobra. No Asaas, o cartão novo já paga o mês que vem, e o dia da cobrança não muda: a tela
   diz isso antes (`trocaPagando`). Enquanto essa cobrança não abriu, no lugar do botão aparece a partir de quando dá (`trocaDesde`). A tela sabe
   que a troca valeu por `marcaDoPagamento`, que muda mesmo quando o cartão novo termina nos mesmos quatro números.
@@ -2340,6 +2381,10 @@ preços e o que é exclusivo são dados, que a equipe muda em `/administrador/pl
 - **Todo pagamento abre o mês que pagou ou volta inteiro, sozinho.** O que cai depois do fim (a conta saiu, a pessoa desistiu ou cancelou, a
   equipe encerrou) volta, sejam quantos forem. Quem estava com o acesso fechado e paga uma cobrança em aberto volta a assistir. A rotina da
   madrugada olha as encerradas por mais 60 dias, para o caso de o aviso do provedor não chegar.
+- **O que só a equipe resolve chega por e-mail** (`AvisosAEquipe`), na caixa de quem envia os nossos (`EMAIL_REMETENTE`), das 7h40 às 21h40, no máximo
+  um por hora: uma cobrança contestada no banco, com o prazo para responder; um cancelamento ou uma devolução que o provedor recusou 5 vezes (quase 3
+  horas); uma devolução que não terminou em 5 dias; e um aviso do provedor que não deu certo aqui. Cada caso vai uma vez só, sem o nome da pessoa,
+  com o caminho para a ficha dela. Na Visão geral dos planos, ele fica até se resolver.
 - **Conta suspensa não paga:** a assinatura para de renovar na hora, e o que já foi pago continua valendo se a suspensão for desfeita. Voltar
   a cobrar, só se a pessoa quiser.
 - **No Suporte,** o assunto "Plano e pagamento" já vem com três respostas, e quem atende vê, ao lado da conversa, o plano da pessoa e a
@@ -2394,6 +2439,9 @@ Nada fora de `backend/.../pagamentos/` sabe quem cobra, e nenhuma tabela é de u
   daquele mês.
 - **O retrato traz todas as cobranças que contam.** A que a pessoa devia e deixou de vir (alguém a apagou no painel do provedor) vira cancelada
   aqui, e ninguém mais a deve.
+- **Um pagamento em análise** vem como `EM_ANALISE` e ainda não vale. Se a análise recusar, a cobrança pode voltar a esperar um cartão, sumir ou aparecer
+  devolvida: qualquer um dos três serve.
+- **Uma cobrança contestada no banco** vem como `CONTESTADA`, com `responderAte` enquanto a empresa ainda pode responder. O plano fecha na hora.
 - **Trocar a forma de pagamento** (`paginaDaAssinatura`) devolve o endereço de uma página da mesma assinatura. Se ali o cartão novo paga já a
   próxima cobrança, `trocaPagandoAProxima()` diz quantos dias antes do vencimento ela existe: a tela explica o que vai acontecer e, antes desse
   dia, a partir de quando dá para trocar.
@@ -2429,8 +2477,14 @@ Decisão do dono de 28/12/2026. É a classe `pagamentos/asaas/Asaas`, e por enqu
   seguintes: ele o guarda sozinho, e, se um dia não guardar, a leitura pede (`manterOCartao`). A próxima cobrança nasce de madrugada, 40 dias
   antes de vencer. Quem assina hoje consegue trocar a partir de amanhã.
 - **Cancelar** deixa a de lá inativa e apaga a cobrança que já tinha nascido: assim, dá para voltar atrás. Quem nunca pagou, ou está em atraso,
-  tem a de lá apagada.
+  tem a de lá apagada. Quem volta atrás no próprio dia da cobrança (o mês pago vale até a hora em que começou) é cobrado no seguinte, porque ele só
+  reativa de amanhã em diante, e os meses de depois continuam no dia da pessoa (`desfazerCancelamento`).
 - **Quem assinou no dia 31** paga em 28 de fevereiro e volta ao dia 31 em março (`manterODia`).
+- **A análise de risco** (`AWAITING_RISK_ANALYSIS`) é deles, e a documentação não diz quanto demora nem como a cobrança fica depois de recusada. O ambiente de
+  testes também não a simula. Por isso, a notícia à pessoa não depende de um jeito só, e foi ensaiada com o provedor de mentira.
+- **A contestação no banco** se responde no painel dele (Cobranças, chargeback), com documentos, até as 17h do último dia (no teste, 8 dias depois). O que
+  ajuda está na ficha da pessoa: o que ela aceitou ao assinar, com a data. Se a empresa ganha, o dinheiro fica; se perde, ou não responde, volta
+  para a pessoa. O plano, que já fechou, não reabre sozinho: ela pode assinar de novo.
 - **O que ele recusa:** a devolução nos primeiros segundos depois do pagamento ("tente novamente em alguns instantes": o pedido se repete, e uma
   recusa não segura a devolução de outra cobrança); um e-mail com acento, com apóstrofo ou sem ponto no domínio (o cadastro nasce sem ele); e uma
   cobrança para um cadastro apagado, que ainda responde "ok" a quem o atualiza sem mudar nada (nasce outro).
@@ -2488,6 +2542,7 @@ antes de abrir qualquer coisa. Uma compra é presa à conta pelo código aberto 
    volta); e o e-mail `contato@liderancaadulta.com.br`, porque a página do pagamento mostra a razão social, o CNPJ, o e-mail e o endereço de lá.
 6. **As vendas:** no Railway, `ASAAS_CHAVE` com a chave de produção e `PAGAMENTOS_PROVEDOR=asaas`; uma assinatura de verdade do começo ao fim,
    com a devolução; e então "Vendas".
+   Antes, veja se um e-mail da plataforma chega à caixa `contato@liderancaadulta.com.br`: é para lá que vai o que espera a equipe.
 7. **O app:** `EXPO_PUBLIC_PLANOS` em `production`, no `app/eas.json`, antes de gerar a versão que vai para a revisão: `sim` na loja que vende
    e `site` no Android enquanto ele não vende. Com o `sim`, `PLANO_NOS_APPS` vira `true`, com uma versão nova dos Termos e da política.
 
@@ -2556,7 +2611,8 @@ na regra no meio do caminho.
   - cada tema tem o nome (até 40 caracteres, sem repetir, nem com outras maiúsculas), a dimensão do
     diagnóstico que ele trabalha (ou nenhuma) e, se quiser, o título da fileira dele na home;
   - a tela agrupa os temas por dimensão, na ordem do questionário, com os sem dimensão no fim, e avisa
-    quando uma dimensão fica sem tema (quem foi pior nela fica sem a fileira do diagnóstico);
+    quando uma dimensão fica sem tema (quem foi pior nela fica sem a fileira do diagnóstico). Com o diagnóstico
+    individual desligado, eles ficam num grupo só, sem a dimensão, que continua guardada;
   - renomear troca o nome nos conteúdos e na fileira da home; apagar tira o tema dos conteúdos e a fileira da
     home, depois de confirmar;
   - os conteúdos, o catálogo de exemplo e a home só guardam temas que existem, escritos como no painel. A
@@ -2701,7 +2757,7 @@ No Resend: Webhooks → Add endpoint com a URL de produção e os eventos `email
 
 ### Prévia do link no WhatsApp
 
-Quando alguém manda o link (`/c/{codigo}` ou `/diagnostico`), o WhatsApp, o LinkedIn, o Telegram e o iMessage
+Quando alguém manda o link (`/c/{codigo}` ou, com o individual ligado, `/diagnostico`), o WhatsApp, o LinkedIn, o Telegram e o iMessage
 mostram uma prévia com imagem: a curva da carreira com "Você está aqui?", a pergunta do
 diagnóstico e, no link de uma empresa, a logo (ou o monograma) e as cores dela.
 

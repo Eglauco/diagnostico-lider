@@ -120,7 +120,7 @@ public class DemonstracaoDoPortal {
 			conta.nasceuComoMentor();
 		}
 		else {
-			conta.nasceuNoApp();
+			conta.nasceuDireto();
 		}
 		if (nova.termos()) {
 			conta.aceitarOsTermos(TermosDeUso.VERSAO, nova.desde());

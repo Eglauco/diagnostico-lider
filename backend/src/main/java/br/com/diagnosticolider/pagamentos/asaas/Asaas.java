@@ -72,9 +72,10 @@ class Asaas implements ProvedorDePagamentos {
 
 	/** Os avisos que pedimos. A assinatura que nasceu não é notícia: quem a cria somos nós. */
 	static final List<String> AVISOS = List.of("PAYMENT_CONFIRMED", "PAYMENT_RECEIVED", "PAYMENT_OVERDUE", "PAYMENT_UPDATED", "PAYMENT_DELETED",
-			"PAYMENT_RESTORED", "PAYMENT_CREDIT_CARD_CAPTURE_REFUSED", "PAYMENT_APPROVED_BY_RISK_ANALYSIS", "PAYMENT_REPROVED_BY_RISK_ANALYSIS",
-			"PAYMENT_REFUNDED", "PAYMENT_PARTIALLY_REFUNDED", "PAYMENT_REFUND_IN_PROGRESS", "PAYMENT_REFUND_DENIED", "PAYMENT_CHARGEBACK_REQUESTED",
-			"PAYMENT_CHARGEBACK_DISPUTE", "PAYMENT_AWAITING_CHARGEBACK_REVERSAL", "SUBSCRIPTION_UPDATED", "SUBSCRIPTION_INACTIVATED", "SUBSCRIPTION_DELETED");
+			"PAYMENT_RESTORED", "PAYMENT_CREDIT_CARD_CAPTURE_REFUSED", "PAYMENT_AWAITING_RISK_ANALYSIS", "PAYMENT_APPROVED_BY_RISK_ANALYSIS",
+			"PAYMENT_REPROVED_BY_RISK_ANALYSIS", "PAYMENT_REFUNDED", "PAYMENT_PARTIALLY_REFUNDED", "PAYMENT_REFUND_IN_PROGRESS", "PAYMENT_REFUND_DENIED",
+			"PAYMENT_CHARGEBACK_REQUESTED", "PAYMENT_CHARGEBACK_DISPUTE", "PAYMENT_AWAITING_CHARGEBACK_REVERSAL", "SUBSCRIPTION_UPDATED",
+			"SUBSCRIPTION_INACTIVATED", "SUBSCRIPTION_DELETED");
 
 	private static final Map<String, String> BANDEIRAS = Map.ofEntries(Map.entry("VISA", "Visa"), Map.entry("MASTERCARD", "Mastercard"), Map.entry("ELO", "Elo"),
 			Map.entry("DINERS", "Diners"), Map.entry("DISCOVER", "Discover"), Map.entry("AMEX", "Amex"), Map.entry("CABAL", "Cabal"),
@@ -83,6 +84,9 @@ class Asaas implements ProvedorDePagamentos {
 
 	/** Ele vira as cobranças de madrugada. A notícia de que uma não passou espera esta hora: ninguém recebe um e-mail desses às 3h. */
 	private static final int HORA_DA_NOTICIA = 8;
+
+	/** Ele recebe a resposta a uma contestação até esta hora do último dia. */
+	private static final int FIM_DA_RESPOSTA = 17;
 
 	/** A primeira cobrança nasce com a assinatura. Se ela não vier na primeira pergunta: quantas fazer, e de quanto em quanto tempo (ms). */
 	private static final int PERGUNTAS = 4;
@@ -319,14 +323,30 @@ class Asaas implements ProvedorDePagamentos {
 		}
 	}
 
+	/**
+	 * A cobrança volta a sair no dia em que cairia. O mês pago vale até a hora em que começou, e dá para voltar atrás no próprio dia da cobrança: aí
+	 * ela sai no seguinte, porque o Asaas só reativa de amanhã em diante, e as de depois continuam no dia da pessoa.
+	 */
 	@Override
 	public void desfazerCancelamento(Referencias r) {
 		JsonNode a = achar(r).filter(x -> !acabou(x)).orElseThrow(() -> FalhaNoProvedor.definitiva("O Asaas já apagou esta assinatura."));
-		if (!ativa(a)) {
-			LocalDate hoje = hoje();
-			LocalDate proxima = proxima(cobrancas(a), anual(a));
-			api.mandar(HttpMethod.PUT, caminho(a),
-					Map.of("status", "ACTIVE", "nextDueDate", (proxima == null || proxima.isBefore(hoje) ? hoje : proxima).toString()));
+		if (ativa(a)) {
+			return;
+		}
+		List<JsonNode> cobrancas = cobrancas(a);
+		LocalDate proxima = proxima(cobrancas, anual(a));
+		LocalDate amanha = hoje().plusDays(1);
+		boolean noDia = proxima != null && !proxima.isBefore(amanha);
+		api.mandar(HttpMethod.PUT, caminho(a), Map.of("status", "ACTIVE", "nextDueDate", (noDia ? proxima : amanha).toString()));
+		if (!noDia && proxima != null) {
+			LocalDate aDeDepois = noDiaDela(comecou(cobrancas), amanha.plus(1, anual(a) ? ChronoUnit.YEARS : ChronoUnit.MONTHS), anual(a));
+			try {
+				api.mandar(HttpMethod.PUT, caminho(a), Map.of("nextDueDate", aDeDepois.toString()));
+			}
+			catch (FalhaNoProvedor e) {
+				// Ela já voltou. Sem isto, só é cobrada um dia depois do que lê.
+				log.warn("A assinatura {} voltou no Asaas, e a cobrança depois de {} não foi para {}: {}", texto(a, "id"), amanha, aDeDepois, e.getMessage());
+			}
 		}
 	}
 
@@ -473,10 +493,10 @@ class Asaas implements ProvedorDePagamentos {
 		return texto(o.path("creditCard"), "creditCardToken");
 	}
 
-	/** O cartão que paga a próxima cobrança. Se ela ainda não nasceu, o do último pagamento. */
+	/** O cartão que paga a próxima cobrança. Se ela ainda não nasceu, o do último pagamento que ficou: o de um em análise, ou recusado nela, não vale. */
 	private String cartao(List<JsonNode> cobrancas) {
-		Stream<JsonNode> proxima = cobrancas.stream().filter(c -> emAberto(c) && c.path("creditCard").hasNonNull("creditCardNumber"));
-		Stream<JsonNode> pagas = cobrancas.reversed().stream().filter(this::foiPaga);
+		Stream<JsonNode> proxima = cobrancas.stream().filter(c -> esperaPagamento(c) && c.path("creditCard").hasNonNull("creditCardNumber"));
+		Stream<JsonNode> pagas = cobrancas.reversed().stream().filter(c -> estado(c) == CobrancaNoProvedor.Situacao.PAGA);
 		return Stream.concat(proxima, pagas).map(Asaas::pagamento).filter(Objects::nonNull).findFirst().orElse(null);
 	}
 
@@ -550,10 +570,17 @@ class Asaas implements ProvedorDePagamentos {
 			case PAGA, DEVOLVIDA, CONTESTADA -> Objects.requireNonNullElse(texto(c, "transactionReceiptUrl"), Objects.requireNonNullElse(pagina, ""));
 			case FALHOU -> pagina;
 			// A que está em análise não pede nada à pessoa.
-			case ABERTA, CANCELADA -> null;
+			case EM_ANALISE, ABERTA, CANCELADA -> null;
 		};
 		return new CobrancaNoProvedor(texto(c, "id"), centavos(c), estado, pagamento(c), comeco(dia(c, "dueDate")), comeco(paga),
-				estado == CobrancaNoProvedor.Situacao.DEVOLVIDA ? devolvidaEm(c) : null, recibo == null || recibo.isEmpty() ? null : recibo);
+				estado == CobrancaNoProvedor.Situacao.DEVOLVIDA ? devolvidaEm(c) : null, recibo == null || recibo.isEmpty() ? null : recibo,
+				estado == CobrancaNoProvedor.Situacao.CONTESTADA ? responderAte(c.path("chargeback")) : null);
+	}
+
+	/** Até quando a empresa responde à contestação (nulo: já respondeu, ou ele não diz o dia). */
+	private static Instant responderAte(JsonNode contestacao) {
+		LocalDate dia = dia(contestacao, "deadlineToSendDisputeDocuments");
+		return dia == null || !"REQUESTED".equals(texto(contestacao, "status")) ? null : dia.atTime(FIM_DA_RESPOSTA, 0).atZone(Datas.FUSO).toInstant();
 	}
 
 	/** Como esta cobrança entra no retrato (nulo: ainda não venceu, ou foi apagada, e não entra). */
@@ -567,7 +594,7 @@ class Asaas implements ProvedorDePagamentos {
 				devolvido(c, true) >= centavos(c) ? CobrancaNoProvedor.Situacao.DEVOLVIDA : CobrancaNoProvedor.Situacao.PAGA;
 			case "REFUNDED" -> CobrancaNoProvedor.Situacao.DEVOLVIDA;
 			case "CHARGEBACK_REQUESTED", "CHARGEBACK_DISPUTE", "AWAITING_CHARGEBACK_REVERSAL" -> CobrancaNoProvedor.Situacao.CONTESTADA;
-			case "AWAITING_RISK_ANALYSIS" -> CobrancaNoProvedor.Situacao.ABERTA;
+			case "AWAITING_RISK_ANALYSIS" -> CobrancaNoProvedor.Situacao.EM_ANALISE;
 			default -> passouDoDia(c) ? CobrancaNoProvedor.Situacao.FALHOU : null;
 		};
 	}

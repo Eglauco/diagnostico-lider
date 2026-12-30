@@ -4,6 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { catchError, firstValueFrom, of, timeout } from 'rxjs';
 
 import { MarcaDaLideranca } from '../../compartilhado/marca-da-lideranca';
+import { DIAGNOSTICO_INDIVIDUAL } from '../../compartilhado/nomes';
 import { armazenamento, vibrar } from '../../compartilhado/util';
 import { Icone } from '../icone';
 import type { PaginaDosPlanos } from '../planos/planos-do-portal';
@@ -20,11 +21,11 @@ const COMECO = destinoSeguro(null);
 const ESPERA = 1_500;
 
 /**
- * A entrada do Portal do Líder, em três modos (o da rota): entrar com e-mail e senha; criar o acesso
+ * A entrada do Portal do Líder, em três modos (o da rota): entrar com e-mail e senha; criar a conta
  * (nome, e-mail e senha, e o código de 6 números que chega no e-mail); e trocar a senha (o código e
- * a senha nova). O acesso é liberado para o e-mail de quem concluiu o diagnóstico individual; a equipe do
- * painel entra com o e-mail e a senha do painel, sem criar nada. Pelo convite do resultado (?diagnostico=), o
- * nome e o e-mail já chegam preenchidos.
+ * a senha nova). Qualquer pessoa cria a sua, como no app. Com o diagnóstico individual no ar (DIAGNOSTICO_INDIVIDUAL),
+ * só o e-mail de quem o concluiu. A equipe do painel entra com o e-mail e a senha do painel, sem criar nada. Pelo
+ * convite do resultado (?diagnostico=, que os e-mails de antes levam), o nome e o e-mail já chegam preenchidos.
  */
 @Component({
   selector: 'app-acesso-pagina',
@@ -57,10 +58,11 @@ export class AcessoPagina {
       armazenamento.gravar(ULTIMO_EMAIL, email);
       vibrar();
       const para = destinoSeguro(this.volta());
-      this.conta.seguir(para === COMECO ? ((await this.oQueQueria()) ?? para) : para);
+      await this.conta.seguir(para === COMECO ? ((await this.oQueQueria()) ?? para) : para);
     },
   });
 
+  protected readonly comDiagnostico = DIAGNOSTICO_INDIVIDUAL;
   protected readonly casas = [0, 1, 2, 3, 4, 5];
   protected readonly senhaMinima = SENHA_MINIMA;
 
@@ -69,8 +71,10 @@ export class AcessoPagina {
   protected readonly aviso = signal<string | null>(
     (this.router.currentNavigation()?.extras.state?.['aviso'] as string | undefined) ?? null,
   );
-  /** O e-mail veio do convite do diagnóstico e não mudou: o código vai mesmo para ele. */
+  /** Ao criar a conta, o código vai mesmo para o e-mail digitado: todos podem, ou ele veio do convite do diagnóstico e não mudou. */
   protected readonly liberado = computed(() => {
+    if (this.modo() !== 'criar') return false;
+    if (!DIAGNOSTICO_INDIVIDUAL) return true;
     const c = this.convite();
     return !!c && c.email === this.f.email().trim().toLowerCase();
   });
@@ -124,7 +128,7 @@ export class AcessoPagina {
         void this.router.navigate(['/portal-lider/entrar'], {
           queryParams: { email: convite.email, volta: this.volta() ?? null },
           replaceUrl: true,
-          state: { aviso: 'Você já tem acesso ao portal com este e-mail. Entre com a sua senha.' },
+          state: { aviso: 'Você já tem uma conta com este e-mail. Entre com a sua senha.' },
         });
       }
     } catch {

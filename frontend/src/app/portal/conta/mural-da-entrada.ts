@@ -26,7 +26,7 @@ function montarMural(capas: readonly string[]): { fotos: string[]; segundos: num
 }
 
 /**
- * O fundo das telas de entrada (entrar, criar o acesso, trocar a senha e o convite do mentor): as capas do portal
+ * O fundo das telas de entrada (entrar, criar a conta, trocar a senha e o convite do mentor): as capas do portal
  * passando devagar, inclinadas, sob um véu escuro (no celular, uma faixa no alto). As duas primeiras capas das fileiras
  * do alto são as que aparecem primeiro: essas carregam antes.
  */

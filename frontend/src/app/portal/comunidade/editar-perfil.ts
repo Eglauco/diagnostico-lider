@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { form, FormField, maxLength } from '@angular/forms/signals';
 
+import { DIAGNOSTICO_INDIVIDUAL } from '../../compartilhado/nomes';
 import { Icone } from '../icone';
 import { ComunidadeDoPortal } from './comunidade-do-portal';
 import { Cargo } from './dados-da-comunidade';
@@ -48,6 +49,7 @@ export class EditarPerfil {
 
   protected readonly estado = inject(ComunidadeDoPortal);
   protected readonly soOsTemas = !!this.estado.voce()?.mentor;
+  protected readonly comDiagnostico = DIAGNOSTICO_INDIVIDUAL;
   protected readonly limites = LIMITES;
   protected readonly maximoDeTemas = MAXIMO_DE_TEMAS;
   protected readonly maximoDeCargos = MAXIMO_DE_CARGOS;

@@ -408,7 +408,7 @@ export class SecaoStore {
     (this.loja()?.trocas ?? []).slice(0, this.trocasVisiveis()),
   );
 
-  /** Os líderes que a aba conhece (quem respondeu o diagnóstico): só eles abrem o painel. */
+  /** Os líderes da lista da aba: só eles abrem o painel. */
   private readonly naAba = computed(() => new Set(this.dados.todos().map((l) => l.e.lider.id)));
 
   constructor() {

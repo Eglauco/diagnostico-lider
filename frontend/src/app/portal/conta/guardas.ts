@@ -54,7 +54,7 @@ export const soConteudoAberto: CanActivateFn = async (rota) => {
   return router.createUrlTree([planos.tela()], { queryParams: { conteudo: t.id } });
 };
 
-/** Quem já está conectado não vê Entrar nem Criar acesso: vai direto para o portal. */
+/** Quem já está conectado não vê Entrar nem Criar a conta: vai direto para o portal. */
 export const semConta: CanActivateFn = async (rota) => {
   const conta = inject(ContaPortal);
   const router = inject(Router);

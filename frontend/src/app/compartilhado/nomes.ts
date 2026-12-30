@@ -17,6 +17,17 @@ export const PORTAL = {
 export const DIAGNOSTICO = '/diagnostico';
 
 /**
+ * O diagnóstico individual, o do link geral, está no ar? Desde 30/12/2026, não (decisão do dono, "por enquanto"): o link geral leva ao portal,
+ * o cadastro lá é direto, como no app, e nenhuma tela fala dele. O das empresas, feito pelo link de cada uma, não muda em nada. Muda na mesma
+ * entrega que app.diagnostico-individual, no servidor (DiagnosticoIndividual.java), e DIAGNOSTICO_NO_APP, no app (app/src/dominio/diagnostico.ts):
+ * o TextosIguaisTest compara os três.
+ */
+export const DIAGNOSTICO_INDIVIDUAL: boolean = false;
+
+/** Onde alguém cria a conta do portal: é para lá que o site convida. */
+export const CRIAR_CONTA = '/portal-lider/criar-acesso';
+
+/**
  * Os dois endereços da marca: o do site (a página inicial, a política, os Termos e o suporte, na hospedagem) e o do sistema (o
  * portal, o diagnóstico e o painel, no Railway). Para montar um link, use SITE e SISTEMA, de enderecos.ts.
  */

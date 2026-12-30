@@ -488,6 +488,27 @@ class AssinaturaTest {
 			.containsExactly(Passo.CONTESTOU);
 	}
 
+	/**
+	 * O único pagamento já tinha voltado quando este servidor soube dele: o provedor o segurou para análise e recusou, ou a equipe o devolveu no painel de lá. O
+	 * provedor ainda mostra a assinatura em dia, e nada ficou pago: ela não começa.
+	 */
+	@Test
+	void oPagamentoQueJaVoltouNaoComecaOPlano() {
+		Assinatura devolvida = nova();
+		assertThat(passos(devolvida.acompanhar(semData(com("c1", CobrancaNoProvedor.Situacao.DEVOLVIDA)), DIA_10))).containsExactly(Passo.DEVOLVEU);
+		assertThat(devolvida.estado).isEqualTo(Estado.ENCERRADA);
+		assertThat(devolvida.desfeita).isTrue();
+		assertThat(devolvida.abre(DIA_10, TOLERANCIA)).isFalse();
+
+		Assinatura contestada = nova();
+		assertThat(passos(contestada.acompanhar(semData(com("c1", CobrancaNoProvedor.Situacao.CONTESTADA)), DIA_10))).containsExactly(Passo.CONTESTOU);
+		assertThat(contestada.estado).isEqualTo(Estado.ENCERRADA);
+
+		// Voltou o primeiro, e ela pagou de novo: vale o que ficou.
+		Assinatura pagouDeNovo = nova();
+		assertThat(passos(pagouDeNovo.acompanhar(semData(com("c1", CobrancaNoProvedor.Situacao.DEVOLVIDA), cobranca("c2", DIA_10)), DIA_10))).containsExactly(Passo.COMECOU);
+	}
+
 	@Test
 	void aDevolucaoDeUmMesAntigoNaoTiraOAcessoDeAgora() {
 		Assinatura a = emDia();

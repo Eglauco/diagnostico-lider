@@ -108,7 +108,7 @@ export class SecaoRanking {
       : `Ranking de ${r.nomeDoMes}: ${r.pontuaram === 1 ? '1 líder pontuou' : r.pontuaram + ' líderes pontuaram'}.`;
   });
 
-  /** Os líderes que a aba conhece (quem respondeu o diagnóstico): só eles abrem o painel. */
+  /** Os líderes da lista da aba: só eles abrem o painel. */
   private readonly naAba = computed(() => new Set(this.dados.todos().map((l) => l.e.lider.id)));
   protected readonly podeAbrir = (l: LiderNoRanking): boolean =>
     l.lider !== null && this.naAba().has(l.lider);

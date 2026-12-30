@@ -56,7 +56,7 @@ export function apresentarAMarca(): void {
 }
 
 /**
- * O diagnóstico mora em outro servidor, mais longe. Quando a pessoa chega perto de um botão que leva para lá, o navegador que sabe
+ * O sistema mora em outro servidor, mais longe. Quando a pessoa chega perto de um botão que leva para lá, o navegador que sabe
  * (Chrome, Edge) já busca a página, e o toque abre na hora. Os outros ignoram isto.
  */
 export function adiantarOSistema(): void {

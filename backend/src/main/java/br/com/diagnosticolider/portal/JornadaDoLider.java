@@ -18,6 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import br.com.diagnosticolider.compartilhado.Datas;
 import br.com.diagnosticolider.diagnostico.Diagnostico;
+import br.com.diagnosticolider.diagnostico.DiagnosticoIndividual;
 import br.com.diagnosticolider.diagnostico.DiagnosticoRepository;
 import br.com.diagnosticolider.portal.UsoNoPortal.UsoDaConta;
 
@@ -27,7 +28,8 @@ import br.com.diagnosticolider.portal.UsoNoPortal.UsoDaConta;
  * histórico do painel de cada líder), as notas das avaliações dos módulos (só as notas, nunca as
  * respostas), os diagnósticos individuais concluídos (o mais recente com as dimensões, para a curva, e os de
  * antes para a evolução; o da empresa não entra no portal desde 20/12/2026) e as indicações com a data. Só da conta
- * conectada: a rota não recebe id de ninguém.
+ * conectada: a rota não recebe id de ninguém. Com o diagnóstico individual desligado (DiagnosticoIndividual), a jornada vai sem ele, e o
+ * site e o app escondem a curva sozinhos.
  */
 @Service
 public class JornadaDoLider {
@@ -44,7 +46,7 @@ public class JornadaDoLider {
 	 * hora em Brasília, segundos assistidos, 1 no celular ou 0 no computador, índice do conteúdo].
 	 * visitas: [dias atrás, hora em que começou, duração em segundos, segundos assistidos nela, 1 no
 	 * celular ou 0 no computador]. notas: as tentativas das avaliações, da mais antiga para a mais nova.
-	 * diagnostico: o individual mais recente (nulo: ainda não fez). medidas: os diagnósticos individuais, do mais
+	 * diagnostico: o individual mais recente (nulo: não fez, ou ele está desligado). medidas: os diagnósticos individuais, do mais
 	 * antigo para o mais novo.
 	 */
 	record Jornada(LocalDate hoje, Instant desde, List<String> conteudos, List<int[]> horas, List<int[]> visitas,
@@ -83,14 +85,17 @@ public class JornadaDoLider {
 
 	private final DiagnosticoRepository diagnosticos;
 
+	private final DiagnosticoIndividual individual;
+
 	private final Clock clock;
 
 	JornadaDoLider(UsoNoPortal uso, TentativasNoPortal tentativas, IndicacoesDoPortal indicacoes,
-			DiagnosticoRepository diagnosticos, Clock clock) {
+			DiagnosticoRepository diagnosticos, DiagnosticoIndividual individual, Clock clock) {
 		this.uso = uso;
 		this.tentativas = tentativas;
 		this.indicacoes = indicacoes;
 		this.diagnosticos = diagnosticos;
+		this.individual = individual;
 		this.clock = clock;
 	}
 
@@ -118,7 +123,8 @@ public class JornadaDoLider {
 					(int) Math.clamp(Duration.between(t.iniciadaEm(), t.terminadaEm()).toSeconds(), 0, MAXIMO_DA_TENTATIVA)))
 			.toList();
 
-		List<Diagnostico> feitos = diagnosticos.concluidosDoEmail(email).stream().filter(d -> d.getEmpresa() == null).toList();
+		List<Diagnostico> feitos = !individual.ligado() ? List.of()
+				: diagnosticos.concluidosDoEmail(email).stream().filter(d -> d.getEmpresa() == null).toList();
 		List<Diagnostico> valem = feitos.stream().filter(d -> d.getSubstituidoPor() == null).toList();
 		Diagnostico ultimo = valem.isEmpty() ? (feitos.isEmpty() ? null : feitos.getFirst()) : valem.getFirst();
 		List<Medida> medidas = valem.stream()

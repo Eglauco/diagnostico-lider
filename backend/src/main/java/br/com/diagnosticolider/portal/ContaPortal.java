@@ -70,9 +70,12 @@ class ContaPortal {
 	@Column(name = "pontos_conferidos_em")
 	private Instant pontosConferidosEm;
 
-	/** A conta nasceu no app Liderança Adulta, sem o diagnóstico (V52): vale como líder mesmo assim. */
+	/**
+	 * A conta nasceu do cadastro direto, sem o diagnóstico: vale como líder mesmo assim. Até 30/12/2026 só o app fazia isso (V52), e a coluna
+	 * guarda o nome daquela época.
+	 */
 	@Column(name = "cadastro_pelo_app", nullable = false)
-	private boolean cadastroPeloApp;
+	private boolean cadastroDireto;
 
 	/** A conta nasceu do acesso de mentor (V56): sem o papel de mentor, e sem outro, ela não entra mais. */
 	@Column(name = "cadastro_de_mentor", nullable = false)
@@ -110,9 +113,9 @@ class ContaPortal {
 		this.ultimoAcesso = acesso;
 	}
 
-	/** O cadastro direto no app, sem o diagnóstico individual. */
-	void nasceuNoApp() {
-		this.cadastroPeloApp = true;
+	/** O cadastro direto, no app ou no site, sem o diagnóstico individual. */
+	void nasceuDireto() {
+		this.cadastroDireto = true;
 	}
 
 	/** A conta do mentor, criada sem o diagnóstico. */
@@ -221,8 +224,8 @@ class ContaPortal {
 		return nomeNoRanking;
 	}
 
-	boolean isCadastroPeloApp() {
-		return cadastroPeloApp;
+	boolean isCadastroDireto() {
+		return cadastroDireto;
 	}
 
 	boolean isCadastroDeMentor() {

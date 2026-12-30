@@ -1,6 +1,7 @@
 import { DecimalPipe } from '@angular/common';
 import { Component, computed, DestroyRef, DOCUMENT, inject, output } from '@angular/core';
 
+import { DIAGNOSTICO_INDIVIDUAL } from '../../compartilhado/nomes';
 import { DadosDaAba } from './dados-da-aba';
 import { baixar, nomeDoArquivo, planilhaDoTime } from './exportar';
 import { GraficoSemanas } from './grafico-semanas';
@@ -13,7 +14,7 @@ import { haQuanto, horas, iniciais, porcentagem, SITUACOES } from './situacoes';
 import { impressoDoTime } from './time-impresso';
 
 /**
- * Líderes: cada líder numa linha (a situação no portal, as 12 semanas, o tempo no período e o plano),
+ * Líderes: cada líder numa linha (a situação no portal, as 12 semanas, o tempo no período e, com o diagnóstico individual no ar, o plano),
  * com um sinal só quando há o que fazer (pode parar). Filtra, busca, ordena e exporta: a planilha e o PDF da lista na tela (imprimir, abrir e
  * baixar, como os relatórios de cada líder). A linha abre o painel do líder.
  */
@@ -31,6 +32,7 @@ export class SecaoLideres {
   private readonly documento = inject(DOCUMENT);
   private readonly impressao = inject(ImpressaoDoRelatorio);
 
+  protected readonly comDiagnostico = DIAGNOSTICO_INDIVIDUAL;
   protected readonly horas = horas;
   protected readonly haQuanto = haQuanto;
   protected readonly porcentagem = porcentagem;

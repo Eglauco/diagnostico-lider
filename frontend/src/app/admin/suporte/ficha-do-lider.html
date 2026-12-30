@@ -101,7 +101,7 @@
         <h3>
           Plano
           @if (p.assinatura; as a) {
-            <span [class]="tons[a.estado]">{{ estados[a.estado].texto }}</span>
+            <span [class]="tons[a.estado]">{{ rotuloDaAssinatura(a).texto }}</span>
           }
         </h3>
         <p>

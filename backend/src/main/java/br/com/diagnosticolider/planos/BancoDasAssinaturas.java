@@ -166,8 +166,18 @@ class BancoDasAssinaturas {
 
 	/** Paga quando a pessoa já tinha outra valendo. Está no registro: continua sabido depois de o dinheiro voltar. */
 	boolean emDobro(long id) {
-		return banco.sql("select exists (select 1 from assinatura_evento where assinatura_id = :id and tipo = 'EM_DOBRO')")
+		return passouPor(id, Assinatura.Passo.EM_DOBRO);
+	}
+
+	/** O provedor recusou o pagamento dela numa análise: a página em que ela foi paga pode não aceitar outro cartão. */
+	boolean naoAprovada(long id) {
+		return passouPor(id, Assinatura.Passo.NAO_APROVOU);
+	}
+
+	private boolean passouPor(long id, Assinatura.Passo passo) {
+		return banco.sql("select exists (select 1 from assinatura_evento where assinatura_id = :id and tipo = :passo)")
 			.param("id", id)
+			.param("passo", passo.name())
 			.query(Boolean.class)
 			.single();
 	}
@@ -252,10 +262,12 @@ class BancoDasAssinaturas {
 			.optional()
 			.map(CobrancaNoProvedor.Situacao::valueOf);
 		banco.sql("""
-				insert into assinatura_cobranca (assinatura_id, provedor, cobranca_ref, centavos, estado, pagamento, vence_em, paga_em, devolvida_em, recibo, criada_em)
-				values (:assinatura, :provedor, :ref, :centavos, :estado, :pagamento, :vence, :paga, :devolvida, :recibo, :agora)
+				insert into assinatura_cobranca (assinatura_id, provedor, cobranca_ref, centavos, estado, pagamento, vence_em, paga_em, devolvida_em, recibo,
+				       responder_ate, criada_em)
+				values (:assinatura, :provedor, :ref, :centavos, :estado, :pagamento, :vence, :paga, :devolvida, :recibo, :responder, :agora)
 				on conflict (provedor, cobranca_ref) do update set centavos = excluded.centavos, estado = excluded.estado, pagamento = excluded.pagamento,
-				       vence_em = excluded.vence_em, paga_em = excluded.paga_em, devolvida_em = excluded.devolvida_em, recibo = excluded.recibo
+				       vence_em = excluded.vence_em, paga_em = excluded.paga_em, devolvida_em = excluded.devolvida_em, recibo = excluded.recibo,
+				       responder_ate = excluded.responder_ate
 				""")
 			.param("assinatura", a.id)
 			.param("provedor", a.provedor)
@@ -267,19 +279,20 @@ class BancoDasAssinaturas {
 			.param("paga", data(c.pagaEm()), Types.TIMESTAMP_WITH_TIMEZONE)
 			.param("devolvida", data(c.devolvidaEm()), Types.TIMESTAMP_WITH_TIMEZONE)
 			.param("recibo", c.recibo())
+			.param("responder", data(c.responderAte()), Types.TIMESTAMP_WITH_TIMEZONE)
 			.param("agora", data(agora))
 			.update();
 		return antes;
 	}
 
-	/** As que a pessoa devia e que o provedor não mostra mais: foram canceladas lá, e não há o que pagar. */
+	/** As que a pessoa devia, ou que estavam em análise, e que o provedor não mostra mais: não há o que pagar. */
 	void cancelarAsQueSumiram(Assinatura a, List<CobrancaNoProvedor> vieram) {
 		List<String> continuam = new ArrayList<>(vieram.stream().map(CobrancaNoProvedor::referencia).toList());
 		// Uma lista vazia não é um SQL válido.
 		continuam.add("");
 		banco.sql("""
 				update assinatura_cobranca set estado = 'CANCELADA', recibo = null
-				 where assinatura_id = :id and estado in ('ABERTA', 'FALHOU') and cobranca_ref not in (:continuam)
+				 where assinatura_id = :id and estado in ('ABERTA', 'EM_ANALISE', 'FALHOU') and cobranca_ref not in (:continuam)
 				""").param("id", a.id).param("continuam", continuam).update();
 	}
 
@@ -291,6 +304,14 @@ class BancoDasAssinaturas {
 					CobrancaNoProvedor.Situacao.valueOf(rs.getString("estado")), rs.getString("pagamento"), quando(rs, "vence_em"), quando(rs, "paga_em"),
 					quando(rs, "devolvida_em"), rs.getString("recibo"), quando(rs, "criada_em")))
 			.list();
+	}
+
+	/** Um pagamento desta pessoa está com o provedor, em análise: ela só tem de esperar. */
+	boolean temEmAnalise(long conta) {
+		return banco.sql("""
+				select exists (select 1 from assinatura a join assinatura_cobranca c on c.assinatura_id = a.id
+				                where a.conta_id = :conta and a.estado <> 'ENCERRADA' and c.estado = 'EM_ANALISE')
+				""").param("conta", conta).query(Boolean.class).single();
 	}
 
 	// ------------------------------------------------------------------ o histórico

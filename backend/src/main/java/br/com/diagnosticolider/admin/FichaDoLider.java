@@ -5,9 +5,8 @@ import java.util.List;
 import java.util.UUID;
 
 /**
- * A ficha de um líder no painel do administrador (aba Desenvolvimento da empresa), tudo de verdade:
- * o resultado individual do diagnóstico e o que ele já fez no Portal do Líder. O gestor nunca vê
- * (o resultado é do líder). O id é o mesmo do líder na participação ao vivo.
+ * A ficha de um líder no Desenvolvimento do painel, tudo de verdade: o que ele já fez no Portal do Líder e o resultado do diagnóstico (nulo:
+ * não fez, ou o individual está desligado). O id é o mesmo do líder na participação ao vivo.
  */
 public record FichaDoLider(Long id, Resultado resultado, NoPortal portal) {
 

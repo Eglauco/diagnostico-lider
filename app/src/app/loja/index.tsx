@@ -91,7 +91,7 @@ export default function PaginaDaLoja() {
             />
           }
         >
-          <Texto>Use seus créditos em encontros ao vivo, aulas e livros. Eles vêm do seu estudo.</Texto>
+          <Texto>Use seus créditos em encontros ao vivo, mentorias e livros. Eles vêm do seu estudo.</Texto>
           {l.proximoEncontro ? <ProximoEncontro pedido={l.proximoEncontro} loja={l} /> : null}
           <View style={ladoALado ? estilos.ladoALado : estilos.umEmbaixoDoOutro}>
             <View style={ladoALado && { flex: 3 }}>
@@ -318,6 +318,8 @@ function Catalogo({ loja: l }: { loja: Loja }) {
 function ComoFunciona({ loja: l, aberta, aoFechar }: { loja: Loja; aberta: boolean; aoFechar: () => void }) {
   const { height } = useWindowDimensions();
   const fechada = lojaFechada(l);
+  // Sem nenhum item que abre na hora, as perguntas não falam deles. A mesma regra no site (portal/loja/loja-pagina.ts).
+  const temDigital = l.itens.some((i) => i.entrega === 'na-hora');
   const perguntas: [string, string][] = [
     ...(fechada
       ? [['Por que eu não consigo fazer um pedido?', `${fechada.titulo}. ${fechada.texto}`] as [string, string]]
@@ -333,11 +335,11 @@ function ComoFunciona({ loja: l, aberta, aoFechar }: { loja: Loja; aberta: boole
     ],
     [
       'Quanto tempo demora para chegar?',
-      'O prazo aparece no item antes de você pedir: os digitais abrem na hora, os encontros têm data marcada e os itens pelo correio chegam em até 10 dias úteis depois do envio.',
+      `O prazo aparece no item antes de você pedir: ${temDigital ? 'os digitais abrem na hora, ' : ''}os encontros têm data marcada e os itens pelo correio chegam em até 10 dias úteis depois do envio.`,
     ],
     [
       'Posso cancelar um pedido?',
-      'Pode, até o pedido entrar em separação ou até 2 dias antes de um encontro, e os créditos voltam na hora. Se a equipe mudar a data do encontro, dá para cancelar até a hora dele. Os itens que abrem na hora não têm cancelamento.',
+      `Pode, até o pedido entrar em separação ou até 2 dias antes de um encontro, e os créditos voltam na hora. Se a equipe mudar a data do encontro, dá para cancelar até a hora dele.${temDigital ? ' Os itens que abrem na hora não têm cancelamento.' : ''}`,
     ],
     [
       'Por que alguns itens têm limite?',

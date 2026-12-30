@@ -1,4 +1,5 @@
 import { numero } from '../../compartilhado/formatos';
+import { DIAGNOSTICO_INDIVIDUAL } from '../../compartilhado/nomes';
 import { Titulo } from '../../portal/catalogo';
 import { EvolucaoDoLider, ResumoDoTime } from './dados-exemplo';
 import { Risco } from './dados-lider';
@@ -55,12 +56,15 @@ export interface AcaoDoCopiloto {
   faz: FazDoCopiloto;
 }
 
-/** Os números da aba de que o copiloto precisa: só os que medem de verdade (o uso do portal e o diagnóstico). */
+/**
+ * Os números da aba de que o copiloto precisa: só os que medem de verdade, o uso do portal e, quando ele está no ar, o
+ * diagnóstico individual (sem ele, não há dimensão mais frágil).
+ */
 export interface ContextoDoCopiloto {
   linhas: LiderCompleto[];
   resumo: ResumoDoTime;
   podemParar: { e: EvolucaoDoLider; risco: Risco }[];
-  dimensaoFraca: string;
+  dimensaoFraca: string | null;
   parteDaFraca: number;
   /** Como os textos chamam os líderes: "grupo" (os líderes do portal não são um time). */
   time: string;
@@ -111,11 +115,12 @@ function motivoDoGrupo(grupo: { risco: Risco }[]): string {
 
 /**
  * O que o copiloto sugere, da mais urgente para a menos: cada sugestão já com a ação (quem age é o painel do
- * administrador). É escrito por regras a partir dos números de verdade da aba: o uso do portal e o diagnóstico.
+ * administrador). É escrito por regras a partir dos números de verdade da aba.
  */
 export function acoesDoCopiloto(c: ContextoDoCopiloto): AcaoDoCopiloto[] {
   const acoes: AcaoDoCopiloto[] = [];
   const pararam = c.linhas.filter((l) => l.e.situacao === 'PAROU').map((l) => l.e);
+  const naoComecaram = c.linhas.filter((l) => l.e.situacao === 'NAO_COMECOU').map((l) => l.e);
   const alto = c.podemParar.filter((p) => p.risco.nivel === 'alto');
 
   if (alto.length) {
@@ -141,7 +146,7 @@ export function acoesDoCopiloto(c: ContextoDoCopiloto): AcaoDoCopiloto[] {
         pararam.length === 1
           ? `${nomes(pararam)} parou`
           : `${numero(pararam.length)} líderes pararam`,
-      porque: `${nomes(pararam)} não ${pararam.length === 1 ? 'entra' : 'entram'} no portal há mais de 2 semanas. Uma mensagem sua, com o conteúdo em que pararam, costuma trazer de volta.`,
+      porque: `${nomes(pararam)} não ${pararam.length === 1 ? 'assiste' : 'assistem'} a uma aula há 3 semanas ou mais. Uma mensagem sua, com o conteúdo em que ${pararam.length === 1 ? 'parou' : 'pararam'}, costuma trazer de volta.`,
       botao: pararam.length === 1 ? 'Lembrar' : `Lembrar os ${pararam.length}`,
       faz: { tipo: 'mensagem', mensagem: 'lembrar', lideres: pararam },
     });
@@ -160,33 +165,57 @@ export function acoesDoCopiloto(c: ContextoDoCopiloto): AcaoDoCopiloto[] {
       faz: { tipo: 'mensagem', mensagem: 'reconhecer', lideres: c.resumo.conquistas },
     });
   }
-  if (c.resumo.semConta.length) {
+  if (naoComecaram.length) {
+    const um = naoComecaram.length === 1;
+    acoes.push({
+      id: 'comecar',
+      prioridade: 60,
+      icone: 'indicar',
+      titulo: um
+        ? `${nomes(naoComecaram)} ainda não começou`
+        : `${numero(naoComecaram.length)} líderes ainda não começaram`,
+      porque: `${nomes(naoComecaram)} ${um ? 'criou a conta, mas ainda não assistiu' : 'criaram a conta, mas ainda não assistiram'} a nenhuma aula. Um conteúdo indicado por vocês ajuda a dar o primeiro passo.`,
+      botao: 'Indicar um conteúdo',
+      faz: { tipo: 'indicar', lideres: naoComecaram },
+    });
+  }
+  const semConta = c.resumo.semConta;
+  if (semConta.length) {
+    const um = semConta.length === 1;
     acoes.push({
       id: 'convite',
       prioridade: 55,
       icone: 'convite',
-      titulo:
-        c.resumo.semConta.length === 1
-          ? '1 líder ainda não criou o acesso'
-          : `${numero(c.resumo.semConta.length)} líderes ainda não criaram o acesso`,
-      porque: `${nomes(c.resumo.semConta)} ${c.resumo.semConta.length === 1 ? 'respondeu' : 'responderam'} o diagnóstico, mas não ${c.resumo.semConta.length === 1 ? 'entrou' : 'entraram'} no portal.`,
+      titulo: um
+        ? '1 líder ainda não criou a conta'
+        : `${numero(semConta.length)} líderes ainda não criaram a conta`,
+      porque: DIAGNOSTICO_INDIVIDUAL
+        ? `${nomes(semConta)} ${um ? 'respondeu' : 'responderam'} o diagnóstico, mas não ${um ? 'entrou' : 'entraram'} no portal.`
+        : `${nomes(semConta)} ${um ? 'deixou' : 'deixaram'} o contato, mas ainda não ${um ? 'entrou' : 'entraram'} no portal.`,
       botao: 'Mandar o convite',
-      faz: { tipo: 'mensagem', mensagem: 'convidar', lideres: c.resumo.semConta },
+      faz: { tipo: 'mensagem', mensagem: 'convidar', lideres: semConta },
     });
   }
-  acoes.push({
-    id: 'dimensao',
-    prioridade: 40,
-    icone: 'indicar',
-    titulo: `O ponto mais frágil do grupo é ${c.dimensaoFraca}`,
-    porque: `${porcentagem(c.parteDaFraca)} do que o ${c.time} assistiu trabalha essa dimensão. Indique um conteúdo para todos de uma vez.`,
-    botao: 'Indicar um conteúdo',
-    faz: { tipo: 'indicar', lideres: c.linhas.map((l) => l.e) },
-  });
+  // Com gente que ainda não começou, a indicação já está sugerida acima: duas iguais só confundem.
+  if (c.dimensaoFraca || !naoComecaram.length) {
+    acoes.push({
+      id: 'indicar',
+      prioridade: 40,
+      icone: 'indicar',
+      titulo: c.dimensaoFraca
+        ? `O ponto mais frágil do grupo é ${c.dimensaoFraca}`
+        : `Indique um conteúdo ao ${c.time}`,
+      porque: c.dimensaoFraca
+        ? `${porcentagem(c.parteDaFraca)} do que o ${c.time} assistiu trabalha essa dimensão. Indique um conteúdo para todos de uma vez.`
+        : 'Vai para todos de uma vez, e cada um vê a indicação no portal.',
+      botao: 'Indicar um conteúdo',
+      faz: { tipo: 'indicar', lideres: c.linhas.map((l) => l.e) },
+    });
+  }
   return acoes.sort((a, b) => b.prioridade - a.prioridade);
 }
 
-/** O resumo dos últimos 30 dias, em três frases curtas. */
+/** O resumo dos últimos 30 dias, em poucas frases curtas. */
 export function resumoDoCopiloto(c: ContextoDoCopiloto): string[] {
   const r = c.resumo;
   const frases: string[] = [];
@@ -209,7 +238,11 @@ export function resumoDoCopiloto(c: ContextoDoCopiloto): string[] {
       `${alto.length === 1 ? `${nomes(alto.map((p) => p.e))} pode parar` : `${numero(alto.length)} líderes podem parar`}: ${motivoDoGrupo(alto)}.`,
     );
   }
-  frases.push(`O ponto mais frágil do grupo no diagnóstico é ${c.dimensaoFraca}.`);
+  const top = r.maisAssistidos[0];
+  if (c.dimensaoFraca)
+    frases.push(`O ponto mais frágil do grupo no diagnóstico é ${c.dimensaoFraca}.`);
+  else if (top)
+    frases.push(`O conteúdo mais assistido é ${top.titulo.nome}, com ${lideresDe(top.lideres)}.`);
   return frases;
 }
 
@@ -245,7 +278,11 @@ export function perguntasDoCopiloto(c: ContextoDoCopiloto): PerguntaDoCopiloto[]
     {
       pergunta: `O que o ${c.time} mais estudou?`,
       resposta: top
-        ? `${top.titulo.nome} lidera, com ${lideresDe(top.lideres)}. Por dimensão, ${dim?.nome ?? 'Direção'} ficou com ${porcentagem(dim?.parte ?? 0)} do tempo; ${c.dimensaoFraca}, o ponto mais frágil, com ${porcentagem(c.parteDaFraca)}.`
+        ? `${top.titulo.nome} lidera, com ${lideresDe(top.lideres)}.${
+            c.dimensaoFraca
+              ? ` Por dimensão, ${dim?.nome ?? 'Direção'} ficou com ${porcentagem(dim?.parte ?? 0)} do tempo; ${c.dimensaoFraca}, o ponto mais frágil, com ${porcentagem(c.parteDaFraca)}.`
+              : ''
+          }`
         : `O ${c.time} ainda não assistiu nada no portal.`,
       secao: 'conteudos',
       botao: 'Ver os conteúdos',

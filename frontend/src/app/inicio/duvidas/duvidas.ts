@@ -1,5 +1,18 @@
 import { Component } from '@angular/core';
+
+import { DIAGNOSTICO_INDIVIDUAL } from '../../compartilhado/nomes';
 import { PLANOS_NO_AR } from '../../compartilhado/planos';
+
+/** O que não custa nada, com o plano pago no ar e sem ele. */
+const GRATUITOS = DIAGNOSTICO_INDIVIDUAL
+  ? {
+      comPlano: 'O diagnóstico, a conta e uma parte dos conteúdos são gratuitos',
+      tudo: 'O diagnóstico e o portal são gratuitos',
+    }
+  : {
+      comPlano: 'A conta e uma parte dos conteúdos são gratuitas',
+      tudo: 'O portal é gratuito',
+    };
 
 /** As dúvidas de quem desconfia. A resposta vem na primeira palavra, em letras enormes; o resto explica. */
 @Component({
@@ -53,13 +66,12 @@ export class Duvidas {
       ? {
           pergunta: 'Preciso pagar alguma coisa?',
           curta: 'Para começar, não.',
-          resto:
-            'O diagnóstico, a conta e uma parte dos conteúdos são gratuitos, sem cartão. Quem quiser todos assina o plano pago, por mês, e cancela quando quiser.',
+          resto: `${GRATUITOS.comPlano}, sem cartão. Quem quiser todos assina o plano pago, por mês, e cancela quando quiser.`,
         }
       : {
           pergunta: 'Preciso pagar alguma coisa?',
           curta: 'Hoje, não.',
-          resto: 'O diagnóstico e o portal são gratuitos, e a gente não pede cartão.',
+          resto: `${GRATUITOS.tudo}, e a gente não pede cartão.`,
         },
     {
       pergunta: 'A minha empresa vê o que eu faço no portal?',

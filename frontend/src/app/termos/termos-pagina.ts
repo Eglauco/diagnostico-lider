@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 import { EmailDeContato } from '../compartilhado/email-de-contato';
 import { SISTEMA } from '../compartilhado/enderecos';
 import { linkParaOSistema } from '../compartilhado/no-app';
-import { EMAIL_DE_CONTATO, PORTAL } from '../compartilhado/nomes';
+import { DIAGNOSTICO_INDIVIDUAL, EMAIL_DE_CONTATO, PORTAL } from '../compartilhado/nomes';
 import { CartaoDeContato } from '../compartilhado/pagina-de-texto/cartao-de-contato';
 import { IndiceDaPagina } from '../compartilhado/pagina-de-texto/indice-da-pagina';
 import { ResumoDaPagina } from '../compartilhado/pagina-de-texto/resumo-da-pagina';
@@ -54,6 +54,7 @@ export class TermosPagina {
   protected readonly responsavel = RESPONSAVEL;
   protected readonly portal = PORTAL;
   protected readonly email = EMAIL_DE_CONTATO;
+  protected readonly comDiagnostico = DIAGNOSTICO_INDIVIDUAL;
   protected readonly data = DATA_DOS_TERMOS;
   protected readonly versoes = VERSOES;
   protected readonly classificacao = CLASSIFICACAO;

@@ -30,7 +30,16 @@
         <p class="valor">
           <b>{{ a.preco }}</b>
         </p>
-        @switch (a.estado) {
+        @switch (esperaAAnalise() ? 'EM_ANALISE' : a.estado) {
+          @case ('EM_ANALISE') {
+            <p class="diz">
+              Seu pagamento está em análise. Não precisa pagar de novo: se ele não for aprovado,
+              avisamos você.
+              @if (a.estado === 'SUSPENSA') {
+                Assim que for aprovado, os conteúdos do {{ p.pago.nome }} voltam a abrir.
+              }
+            </p>
+          }
           @case ('ATIVA') {
             <p class="diz">
               Próxima cobrança em <b>{{ dia(a.valeAte) }}</b>{{
@@ -65,7 +74,7 @@
           <p class="erro" role="alert">{{ falha() }}</p>
         }
         <div class="acoes">
-          @if (atencao() && a.trocaPagamento) {
+          @if (atencao() && a.trocaPagamento && !m.emAnalise) {
             <button
               type="button"
               class="m-botao m-claro"
@@ -140,12 +149,20 @@
               @if (p.situacao === 'DESLIGADO') {
                 Por enquanto, todos os conteúdos estão abertos para todos. Não há nada a pagar.
               } @else {
-                Você assiste a {{ numero(p.conteudos.abertos) }} conteúdos inteiros e usa tudo do
-                portal. O {{ p.pago.nome }} abre os outros {{ numero(p.conteudos.exclusivos) }}.
+                Você assiste a {{ numero(p.conteudos.abertos) }}
+                {{ p.conteudos.abertos === 1 ? 'conteúdo inteiro' : 'conteúdos inteiros' }} e usa
+                tudo do portal. O {{ p.pago.nome }} abre os outros
+                {{ numero(p.conteudos.exclusivos) }}.
               }
             }
           }
         </p>
+        @if (m.emAnalise) {
+          <p class="diz protocolo" role="status">
+            <b>Seu pagamento está em análise.</b> Não precisa pagar de novo: a resposta chega por
+            e-mail e no sino.
+          </p>
+        }
         <ng-container [ngTemplateOutlet]="registrado" />
         @if (falha()) {
           <p class="erro" role="alert">{{ falha() }}</p>
@@ -192,7 +209,7 @@
         <h2 id="pagamento-titulo" class="menor">Pagamento</h2>
         <div class="forma">
           <span>{{ a.pagamento ?? 'Escolhida na página do pagamento' }}</span>
-          @if (a.trocaPagamento && !a.trocaDesde && !atencao() && a.renova) {
+          @if (a.trocaPagamento && !a.trocaDesde && !atencao() && a.renova && !m.emAnalise) {
             <button
               type="button"
               aria-describedby="como-se-troca"
@@ -207,7 +224,12 @@
             >
           }
         </div>
-        @if (a.trocaPagamento && !atencao() && a.renova) {
+        @if (m.emAnalise && !atencao()) {
+          <p class="como-se-troca">
+            Seu pagamento está em análise. Não precisa pagar de novo: se ele não for aprovado,
+            avisamos você.
+          </p>
+        } @else if (a.trocaPagamento && !atencao() && a.renova) {
           <p id="como-se-troca" class="como-se-troca">
             @if (a.trocaDesde) {
               Dá para trocar o cartão a partir de <b>{{ a.trocaDesde }}</b>.

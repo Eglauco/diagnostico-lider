@@ -10,7 +10,8 @@ import {
 } from '@angular/core';
 
 import { geometriaCurva } from '../../compartilhado/curva-carreira';
-import { SISTEMA } from '../../compartilhado/enderecos';
+import { DIAGNOSTICO_INDIVIDUAL } from '../../compartilhado/nomes';
+import { CONVITE } from '../convite';
 import { lerAparelho, reto, suave } from '../motor/aparelho';
 import { ApareceEm } from '../motor/aparece-em';
 import { Ciclo } from '../motor/ciclo';
@@ -25,19 +26,19 @@ interface Fala {
 }
 
 /**
- * O convite do diagnóstico: a carreira é uma brasa que desenha a própria curva. Ela sobe, chega ao platô e, na queda, esfria.
- * A câmera se afasta, a próxima subida acende, e as duas curvas são a marca da Liderança Adulta.
+ * O convite a quem lê: a carreira é uma brasa que desenha a própria curva. Ela sobe, chega ao platô e, na queda, esfria. A câmera
+ * se afasta, a próxima subida acende, e é ali que aparece o botão.
  */
 @Component({
   selector: 'app-comece-por-voce',
   imports: [ApareceEm],
   styleUrls: ['../pagina.css', './comece-por-voce.css'],
   template: `
-    <section class="cena escura anda" #cena data-escuro aria-labelledby="titulo-do-diagnostico">
+    <section class="cena escura anda" #cena data-escuro aria-labelledby="titulo-do-comece">
       <div class="preso">
         <canvas #tela [class.pronta]="pronta()" aria-hidden="true"></canvas>
         <div class="abre">
-          <h2 class="titulo" id="titulo-do-diagnostico">Comece por você.</h2>
+          <h2 class="titulo" id="titulo-do-comece">Comece por você.</h2>
           <p>Adulto não espera a empresa cuidar da carreira dele.</p>
         </div>
         @for (f of falas; track $index) {
@@ -52,10 +53,10 @@ interface Fala {
           <path class="proxima" [attr.d]="g.proximaCurva" />
         </svg>
         <div class="fim">
-          <p class="titulo">Descubra em que ponto está a sua.</p>
+          <p class="titulo">{{ fim }}</p>
           <div class="convite" [appApareceEm]="0.96">
-            <a class="botao-primario claro" [href]="diagnostico">
-              Fazer meu diagnóstico <span class="seta" aria-hidden="true">→</span>
+            <a class="botao-primario claro" [href]="convite.para">
+              {{ convite.botao }} <span class="seta" aria-hidden="true">→</span>
             </a>
           </div>
         </div>
@@ -68,7 +69,10 @@ export class ComecePorVoce {
   private readonly tela = viewChild.required<ElementRef<HTMLCanvasElement>>('tela');
   private readonly textos = viewChildren<ElementRef<HTMLElement>>('fala');
 
-  protected readonly diagnostico = SISTEMA + '/diagnostico';
+  protected readonly convite = CONVITE;
+  protected readonly fim = DIAGNOSTICO_INDIVIDUAL
+    ? 'Descubra em que ponto está a sua.'
+    : 'A próxima subida começa antes da\u00a0queda.';
   protected readonly pronta = signal(false);
   protected readonly g = geometriaCurva(360, 210);
   protected readonly falas: Fala[] = [

@@ -1,7 +1,9 @@
 import { Routes } from '@angular/router';
 
+import { DIAGNOSTICO_INDIVIDUAL } from './compartilhado/nomes';
+
 export const routes: Routes = [
-  // A página inicial: a Liderança Adulta, o portal e a porta de entrada, que é o diagnóstico.
+  // A página inicial: a Liderança Adulta, o portal e o convite para criar a conta.
   {
     path: '',
     pathMatch: 'full',
@@ -26,12 +28,17 @@ export const routes: Routes = [
     title: 'Suporte · Liderança Adulta',
     loadComponent: () => import('./suporte/pagina-de-suporte').then((m) => m.PaginaDeSuporte),
   },
-  // Link geral do diagnóstico (vários clientes, sem empresa). Até 24/12/2026 ele ficava em "/".
+  // Link geral do diagnóstico (vários clientes, sem empresa). Até 24/12/2026 ele ficava em "/". Com o diagnóstico individual desligado
+  // (compartilhado/nomes.ts), quem ainda tem esse link vai para o portal.
   {
     path: 'diagnostico',
-    title: 'Diagnóstico de carreira do líder',
-    loadComponent: () =>
-      import('./diagnostico/diagnostico-pagina').then((m) => m.DiagnosticoPagina),
+    ...(DIAGNOSTICO_INDIVIDUAL
+      ? {
+          title: 'Diagnóstico de carreira do líder',
+          loadComponent: () =>
+            import('./diagnostico/diagnostico-pagina').then((m) => m.DiagnosticoPagina),
+        }
+      : { pathMatch: 'full' as const, redirectTo: 'portal-lider' }),
   },
   // Link de uma campanha específica, por exemplo vinculada a uma empresa: /c/demo
   {

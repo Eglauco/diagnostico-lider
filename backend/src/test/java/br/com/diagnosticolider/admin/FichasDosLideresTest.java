@@ -1,6 +1,10 @@
 package br.com.diagnosticolider.admin;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 import java.time.Instant;
 import java.util.List;
@@ -8,8 +12,14 @@ import java.util.Map;
 
 import org.junit.jupiter.api.Test;
 
+import br.com.diagnosticolider.conteudos.CatalogoService;
 import br.com.diagnosticolider.conteudos.CatalogoService.AulaNoMapa;
 import br.com.diagnosticolider.conteudos.CatalogoService.ConteudoNoMapa;
+import br.com.diagnosticolider.convite.ParticipacaoService;
+import br.com.diagnosticolider.convite.ParticipacaoService.LiderDoPortal;
+import br.com.diagnosticolider.diagnostico.Diagnostico;
+import br.com.diagnosticolider.diagnostico.DiagnosticoIndividual;
+import br.com.diagnosticolider.portal.AtividadeNoPortal;
 import br.com.diagnosticolider.portal.AtividadeNoPortal.Atividade;
 import br.com.diagnosticolider.portal.AtividadeNoPortal.Estado;
 import br.com.diagnosticolider.portal.AtividadeNoPortal.Progresso;
@@ -28,6 +38,26 @@ class FichasDosLideresTest {
 
 	private static final ConteudoNoMapa SO_COM_PROVA = new ConteudoNoMapa("Feedback que muda", "Trilha",
 			List.of(new AulaNoMapa("a5", "Abertura")));
+
+	/** Quem criou a conta direto não tem resultado, e com o diagnóstico individual desligado o de quem fez não aparece. */
+	@Test
+	void oResultadoSoApareceComODiagnosticoIndividualLigado() {
+		Diagnostico feito = mock(Diagnostico.class, RETURNS_DEEP_STUBS);
+		when(feito.getPontuacao()).thenReturn(55);
+		var participacao = mock(ParticipacaoService.class);
+		when(participacao.lideresDoPortal()).thenReturn(List.of(new LiderDoPortal(-12L, "ana@exemplo.com", "Ana", null, Instant.EPOCH, feito),
+				new LiderDoPortal(-1_000_000_007L, "bia@exemplo.com", "Bia", null, Instant.EPOCH, null)));
+		var portal = mock(AtividadeNoPortal.class);
+		when(portal.dosEmails(any())).thenReturn(Map.of());
+
+		var ligado = new FichasDosLideres(participacao, portal, mock(CatalogoService.class), new DiagnosticoIndividual(true)).deTodos();
+		var desligado = new FichasDosLideres(participacao, portal, mock(CatalogoService.class), new DiagnosticoIndividual(false)).deTodos();
+
+		assertThat(ligado.getFirst().resultado().pontuacao()).isEqualTo(55);
+		assertThat(ligado.getLast().resultado()).isNull();
+		assertThat(desligado).extracting(FichaDoLider::id).containsExactly(-12L, -1_000_000_007L);
+		assertThat(desligado).extracting(FichaDoLider::resultado).containsOnlyNulls();
+	}
 
 	@Test
 	void aulasAnterioresContamComoVistasEAAtualPelaParteAssistida() {

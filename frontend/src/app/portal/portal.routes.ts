@@ -2,6 +2,7 @@ import { IMAGE_LOADER } from '@angular/common';
 import { inject, Injector } from '@angular/core';
 import { CanActivateFn, ResolveFn, Routes } from '@angular/router';
 
+import { DIAGNOSTICO_INDIVIDUAL } from '../compartilhado/nomes';
 import { CatalogoDoPortal } from './catalogo-do-portal';
 import { comCatalogo, exigeConta, exigeTermos, semConta, soConteudoAberto } from './conta/guardas';
 import { carregarImagem } from './imagens';
@@ -73,8 +74,8 @@ const tituloDaCategoria: ResolveFn<string> = (rota) => {
 };
 
 /**
- * Portal do Líder: /portal-lider, só para quem tem conta (quem concluiu o diagnóstico individual, os mentores
- * convidados e a equipe do painel). Entrar, criar o acesso e trocar a senha ficam de
+ * Portal do Líder: /portal-lider, só para quem tem conta: a que a própria pessoa cria, como no app, a do cadastro de
+ * mentor e a da equipe do painel. Entrar, criar a conta e trocar a senha ficam de
  * fora do layout; o player (tela cheia) e a avaliação dos módulos também, sem o cabeçalho, e o link
  * de parar o resumo semanal (sem conta). A equipe do painel entra direto, como os líderes (o portal é um só). As
  * outras páginas dividem o cabeçalho, o rodapé e a janela de detalhes (?t=). Todas com conta leem o
@@ -95,7 +96,7 @@ export const ROTAS_PORTAL: Routes = [
       },
       {
         path: 'criar-acesso',
-        title: 'Criar acesso · Portal do Líder',
+        title: 'Criar a conta · Portal do Líder',
         data: { modo: 'criar' },
         canActivate: [semConta],
         loadComponent: acesso,
@@ -164,9 +165,14 @@ export const ROTAS_PORTAL: Routes = [
               import('./jornada/avaliacoes-pagina').then((m) => m.AvaliacoesPagina),
           },
           {
+            // A curva é a do diagnóstico individual: com ele desligado, um link guardado leva à Minha jornada.
             path: 'minha-jornada/curva',
-            title: 'Sua curva · Minha jornada · Portal do Líder',
-            loadComponent: () => import('./jornada/curva-pagina').then((m) => m.CurvaPagina),
+            ...(DIAGNOSTICO_INDIVIDUAL
+              ? {
+                  title: 'Sua curva · Minha jornada · Portal do Líder',
+                  loadComponent: () => import('./jornada/curva-pagina').then((m) => m.CurvaPagina),
+                }
+              : { redirectTo: '/portal-lider/minha-jornada' }),
           },
           {
             path: 'minha-jornada/certificados',

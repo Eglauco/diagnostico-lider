@@ -8,6 +8,7 @@ import {
   signal,
 } from '@angular/core';
 
+import { DIAGNOSTICO_INDIVIDUAL } from '../compartilhado/nomes';
 import {
   adiantarOSistema,
   apresentarAMarca,
@@ -34,8 +35,9 @@ import { Som } from './som/som';
 /**
  * A página inicial da Liderança Adulta: um filme numa sala só, de uma noite até a manhã seguinte, que anda com a rolagem. Às
  * 22h47, há um urso de pelúcia na cadeira do presidente. A pessoa passa pelos cuidados que não cuidam, tira as nove crianças
- * da sala, e amanhece: a mesma mesa, do jeito adulto. Depois vêm o portal, a curva da carreira, os três passos, o Alê, as
- * empresas e as dúvidas. No fim, quem está na cadeira é quem lê, e as portas se abrem.
+ * da sala, e amanhece: a mesma mesa, do jeito adulto. Depois vêm o portal, a curva da carreira, o Alê, as empresas e as
+ * dúvidas. No fim, quem está na cadeira é quem lê, e as portas se abrem. Os três passos do diagnóstico individual só aparecem
+ * com ele ligado (compartilhado/nomes.ts).
  */
 @Component({
   selector: 'app-inicio-pagina',
@@ -74,7 +76,7 @@ import { Som } from './som/som';
       --altura: calc(829svh - 27vw + 758px);
     }
     app-quantas-criancas {
-      --altura: calc(100svh - 9vw + 721px);
+      --altura: calc(100svh - 9vw + 562px);
     }
     app-amanhecer {
       --altura: 280svh;
@@ -111,7 +113,7 @@ import { Som } from './som/som';
         --altura: calc(825svh + 1vw + 868px);
       }
       app-quantas-criancas {
-        --altura: calc(100svh + 595px);
+        --altura: calc(100svh + 460px);
       }
       app-mesa-da-manha {
         --altura: calc(336svh - 26vw + 719px);
@@ -134,7 +136,7 @@ import { Som } from './som/som';
         --altura: calc(830svh + 36vw + 285px);
       }
       app-quantas-criancas {
-        --altura: calc(100svh + 244px);
+        --altura: calc(100svh + 109px);
       }
       app-mesa-da-manha {
         --altura: calc(343svh + 11vw + 241px);
@@ -157,7 +159,7 @@ import { Som } from './som/som';
         --altura: calc(966svh - 39vw + 295px);
       }
       app-quantas-criancas {
-        --altura: 764px;
+        --altura: 629px;
       }
       app-mesa-da-manha {
         --altura: calc(337svh - 17vw + 444px);
@@ -191,7 +193,9 @@ import { Som } from './som/som';
       <app-mesa-da-manha class="depois" />
       <app-portal-na-pagina class="depois" />
       <app-comece-por-voce class="depois" />
-      <app-passos-do-diagnostico class="depois" />
+      @if (comDiagnostico) {
+        <app-passos-do-diagnostico class="depois" />
+      }
       <app-quem-e-o-ale class="depois" />
       <app-para-empresas class="depois" />
       <app-duvidas class="depois" />
@@ -201,6 +205,7 @@ import { Som } from './som/som';
   `,
 })
 export class InicioPagina {
+  protected readonly comDiagnostico = DIAGNOSTICO_INDIVIDUAL;
   protected readonly botaoFora = signal(false);
 
   constructor() {

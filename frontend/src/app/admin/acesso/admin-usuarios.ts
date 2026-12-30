@@ -266,7 +266,7 @@ export class AdminUsuarios {
     const e = this.entregue();
     if (!e) return;
     const texto =
-      `Acesso ao painel do Diagnóstico do Líder\n${location.origin}/administrador\n\n` +
+      `Acesso ao painel da Liderança Adulta\n${location.origin}/administrador\n\n` +
       `E-mail: ${e.email}\nSenha: ${e.senha}\n\nDepois de entrar, troque a senha em “Trocar minha senha”.`;
     try {
       await navigator.clipboard.writeText(texto);

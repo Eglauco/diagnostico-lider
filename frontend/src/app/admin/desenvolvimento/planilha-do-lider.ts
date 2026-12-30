@@ -31,6 +31,7 @@ export const CHIP_DA_SITUACAO: Record<SituacaoNoPortal, EstiloDaCelula> = {
   EM_RITMO: 'cinza',
   DESACELEROU: 'ambar',
   PAROU: 'vermelho',
+  NAO_COMECOU: 'cinza',
   SEM_CONTA: 'cinza',
 };
 const CHIP_DO_RISCO: Record<NivelDeRisco, EstiloDaCelula> = {

@@ -26,6 +26,7 @@ import br.com.diagnosticolider.acesso.ProtecaoLogin;
 import br.com.diagnosticolider.acesso.UsuarioRepository;
 import br.com.diagnosticolider.compartilhado.RegraNegocioException;
 import br.com.diagnosticolider.config.AppProperties;
+import br.com.diagnosticolider.diagnostico.DiagnosticoIndividual;
 import br.com.diagnosticolider.diagnostico.DiagnosticoRepository;
 import br.com.diagnosticolider.notificacao.Correio;
 
@@ -71,7 +72,8 @@ class ContasSuspensasEDosRevisoresTest {
 	void montar() {
 		UsuarioRepository usuarios = mock(UsuarioRepository.class);
 		when(usuarios.findByEmailIgnoreCase(anyString())).thenReturn(Optional.empty());
-		portal = new PortalService(contas, codigos, acessos, mock(EstadoPortalRepository.class), mock(DiagnosticoRepository.class), usuarios,
+		portal = new PortalService(contas, codigos, acessos, mock(EstadoPortalRepository.class), mock(DiagnosticoRepository.class),
+				new DiagnosticoIndividual(false), usuarios,
 				new ProtecaoPortal(relogio), new ProtecaoLogin(relogio), mock(MentoresDoPortal.class), revisores, mock(AceitesDosTermos.class),
 				senhas, mock(Correio.class), mock(ITemplateEngine.class), relogio,
 				new AppProperties("https://exemplo.com", null, null, null, null));

@@ -8,6 +8,7 @@ import { aceitarRegras, denunciaDe, reagirAoPost, seguirPost, useDenunciados } f
 import { useCatalogo, useInicioDaComunidade, useMural } from '@/api/consultas';
 import type { InicioDaComunidade, PostResumo } from '@/api/tipos';
 import { FILTROS_DO_MURAL, type FiltroDoMural, primeiroNomeDe } from '@/dominio/comunidade';
+import { DIAGNOSTICO_NO_APP } from '@/dominio/diagnostico';
 import { numero } from '@/dominio/formatos';
 import { useSubirAoTocarNaAba } from '@/ui/abas';
 import { BotaoDeIcone, Botao, Chip, Falha, Texto, tocar, Toque, Vazio } from '@/ui/base';
@@ -150,7 +151,8 @@ function BoasVindas({ inicio }: { inicio: InicioDaComunidade }) {
           </Texto>
           <Texto>{c.quemLe}</Texto>
           <Texto>
-            Nunca aparecem: a sua faixa no diagnóstico, a sua posição no ranking, o seu e-mail e o seu WhatsApp.
+            Nunca aparecem: {DIAGNOSTICO_NO_APP ? 'a sua faixa no diagnóstico, ' : ''}a sua posição no ranking, o seu
+            e-mail e o seu WhatsApp.
           </Texto>
         </View>
         <BlocosDasRegras comunidade={c} />

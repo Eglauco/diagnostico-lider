@@ -39,13 +39,13 @@
       <div class="convite" [appApareceEm]="0">
         <a
           class="botao-primario claro"
-          [href]="diagnostico"
+          [href]="convite.para"
           appAoSair
           (saiu)="botaoFora.emit($event)"
         >
-          Fazer meu diagnóstico <span class="seta" aria-hidden="true">→</span>
+          {{ convite.botao }} <span class="seta" aria-hidden="true">→</span>
         </a>
-        <p>3 perguntas sobre a sua carreira. É&nbsp;grátis.</p>
+        <p>{{ convite.embaixo }}</p>
       </div>
     </div>
 

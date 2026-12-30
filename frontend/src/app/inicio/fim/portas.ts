@@ -7,7 +7,7 @@ import {
   viewChild,
 } from '@angular/core';
 
-import { SISTEMA } from '../../compartilhado/enderecos';
+import { CONVITE } from '../convite';
 import abertasEmPe from '../imagens/portas-abertas-em-pe.avif' with { loader: 'file' };
 import abertasLargo from '../imagens/portas-abertas-largo.avif' with { loader: 'file' };
 import fechadasEmPe from '../imagens/portas-em-pe.avif' with { loader: 'file' };
@@ -60,10 +60,10 @@ import { Rolagem } from '../motor/rolagem';
           }
         </h2>
         <div class="convite" [appApareceEm]="0.92">
-          <a class="botao-primario claro" [href]="diagnostico">
-            Fazer meu diagnóstico <span class="seta" aria-hidden="true">→</span>
+          <a class="botao-primario claro" [href]="convite.para">
+            {{ convite.botao }} <span class="seta" aria-hidden="true">→</span>
           </a>
-          <p>3 perguntas sobre a sua carreira. É&nbsp;grátis.</p>
+          <p>{{ convite.embaixo }}</p>
         </div>
       </div>
     </section>
@@ -73,7 +73,7 @@ export class Portas {
   private readonly cena = viewChild.required<ElementRef<HTMLElement>>('cena');
   private readonly tela = viewChild.required<ElementRef<HTMLCanvasElement>>('tela');
 
-  protected readonly diagnostico = SISTEMA + '/diagnostico';
+  protected readonly convite = CONVITE;
   protected readonly frase = 'Alguém precisa ser o adulto da sala.'.split(' ');
   protected readonly fechadas = { largo: daRaiz(fechadasLargo), emPe: daRaiz(fechadasEmPe) };
   protected readonly abertas = { largo: daRaiz(abertasLargo), emPe: daRaiz(abertasEmPe) };

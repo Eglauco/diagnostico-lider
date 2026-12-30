@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { contagemNoApp } from '@/dominio/avisos';
 import { disponivel, emAlta, temTop10, type Titulo } from '@/dominio/catalogo';
 import type { FiltroDoMural } from '@/dominio/comunidade';
+import { jornadaDoApp } from '@/dominio/diagnostico';
 import { useEstado } from '@/dominio/estado';
 import { registrarImagens } from '@/dominio/imagens';
 import { LOJA_NO_APP } from '@/dominio/loja';
@@ -183,4 +184,8 @@ export const usePerfil = () => useQuery({ queryKey: ['perfil'], queryFn: () => a
 
 /** A Minha jornada (lê de novo ao voltar à aba: o que a pessoa assistiu entra na conta). */
 export const useJornada = () =>
-  useQuery({ queryKey: ['jornada'], queryFn: () => api<JornadaDoServidor>('/api/portal/jornada'), staleTime: 15_000 });
+  useQuery({
+    queryKey: ['jornada'],
+    queryFn: async () => jornadaDoApp(await api<JornadaDoServidor>('/api/portal/jornada')),
+    staleTime: 15_000,
+  });

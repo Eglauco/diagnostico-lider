@@ -74,7 +74,9 @@ final class Assinatura {
 	/** O que aconteceu, para o histórico e para os avisos à pessoa. */
 	enum Passo {
 		PEDIU, COMECOU, RENOVOU, FALHOU, SUSPENDEU, VOLTOU, CANCELOU, DESFEZ_CANCELAMENTO, ENCERROU, DESISTIU, DEVOLVEU, CONTESTOU, EM_DOBRO,
-		PAGOU_DEPOIS, TROCOU_PAGAMENTO
+		PAGOU_DEPOIS, TROCOU_PAGAMENTO,
+		/** O provedor segurou o pagamento para análise e recusou. */
+		NAO_APROVOU
 	}
 
 	/** @param centavos quanto volta para a pessoa, numa devolução (nulo: não é uma) */
@@ -223,7 +225,7 @@ final class Assinatura {
 			}
 			pagamento = r.pagamento();
 		}
-		if (r.situacao() != Retrato.Situacao.AGUARDANDO && comecouEm != null && dinheiroVoltou(r.cobrancas(), agora, mudou)) {
+		if (r.situacao() != Retrato.Situacao.AGUARDANDO && (comecouEm != null || nadaFicouPago(r)) && dinheiroVoltou(r.cobrancas(), agora, mudou)) {
 			return mudou;
 		}
 		switch (r.situacao()) {
@@ -384,6 +386,11 @@ final class Assinatura {
 		desfazer(Quem.PROVEDOR, contestada ? "O pagamento foi contestado no banco." : "O pagamento foi devolvido.", agora);
 		mudou.add(contestada ? new Mudanca(Passo.CONTESTOU, Quem.PROVEDOR, null) : new Mudanca(Passo.DEVOLVEU, Quem.PROVEDOR, null, ultima.centavos()));
 		return true;
+	}
+
+	/** Ele a mostra em dia, e o que ela pagou já voltou antes de este servidor saber: a análise recusou, ou alguém devolveu no painel dele. Ela não começa. */
+	private static boolean nadaFicouPago(Retrato r) {
+		return r.situacao() == Retrato.Situacao.EM_DIA && r.cobrancas().stream().noneMatch(c -> c.situacao() == CobrancaNoProvedor.Situacao.PAGA);
 	}
 
 	/** Como está o pagamento do período mais novo (nulo: nenhum). */

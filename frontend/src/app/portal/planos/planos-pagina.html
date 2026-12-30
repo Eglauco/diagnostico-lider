@@ -8,7 +8,12 @@
     <div class="chamada">
       @if (planos.pausada()) {
         <h1 id="planos-titulo">O seu {{ p.pago.nome }} está em pausa</h1>
-        <p>Acerte o pagamento e tudo volta a abrir, do ponto em que você parou.</p>
+        <p>
+          {{
+            p.meu.emAnalise ? 'Assim que o pagamento for aprovado,' : 'Acerte o pagamento e'
+          }}
+          tudo volta a abrir, do ponto em que você parou.
+        </p>
       } @else if (p.meu.completo && !p.meu.podeAssinar) {
         <h1 id="planos-titulo">O portal inteiro é seu</h1>
         <p>Está tudo aberto para você, do primeiro ao último conteúdo.</p>
@@ -74,18 +79,32 @@
             {{ escolhido.periodo === 'MENSAL' ? 'por mês' : 'por ano' }}
           </p>
         }
-        <p class="renova">
-          Renova {{ escolhido.periodo === 'MENSAL' ? 'todo mês' : 'todo ano' }}. Cancele quando
-          quiser.
-        </p>
-        <div class="acoes" (appNaTela)="botaoNaTela.set($event)">
-          <button type="button" class="m-botao m-ouro brilha" (click)="revisando.set(true)">
-            Assinar por {{ escolhido.texto }}
-          </button>
-          <button type="button" class="m-botao m-cinza" (click)="ficar()">
-            {{ p.meu.completo ? 'Agora não' : 'Continuar no ' + p.gratuito.nome.toLowerCase() }}
-          </button>
-        </div>
+        @if (p.meu.emAnalise) {
+          <!-- Ela já pagou: o caminho é esperar a resposta. Outro cartão fica à mão, sem chamar. -->
+          <p class="renova" role="status">
+            <b>Seu pagamento está em análise.</b> Não precisa pagar de novo: a resposta chega por
+            e-mail e no sino.
+          </p>
+          <div class="acoes" (appNaTela)="botaoNaTela.set($event)">
+            <a class="m-botao m-claro" routerLink="/portal-lider">Escolher o que assistir</a>
+            <button type="button" class="m-botao m-cinza" (click)="revisando.set(true)">
+              Pagar com outro cartão
+            </button>
+          </div>
+        } @else {
+          <p class="renova">
+            Renova {{ escolhido.periodo === 'MENSAL' ? 'todo mês' : 'todo ano' }}. Cancele quando
+            quiser.
+          </p>
+          <div class="acoes" (appNaTela)="botaoNaTela.set($event)">
+            <button type="button" class="m-botao m-ouro brilha" (click)="revisando.set(true)">
+              Assinar por {{ escolhido.texto }}
+            </button>
+            <button type="button" class="m-botao m-cinza" (click)="ficar()">
+              {{ p.meu.completo ? 'Agora não' : 'Continuar no ' + p.gratuito.nome.toLowerCase() }}
+            </button>
+          </div>
+        }
         <ul class="garantias" role="list">
           <li>
             <app-icone nome="ok" [tamanho]="18" />7 dias para desistir, com o dinheiro de volta
@@ -112,8 +131,13 @@
       } @else if (p.meu.assinatura) {
         <!-- O pagamento não passou: o caminho é acertar o que falta, e não assinar outra vez. -->
         <p class="renova">
-          Você já tem uma assinatura, e o último pagamento não foi aprovado. Acerte em Meu plano e
-          tudo volta a abrir.
+          @if (p.meu.emAnalise) {
+            Seu pagamento está em análise. Não precisa pagar de novo: assim que ele for aprovado,
+            tudo volta a abrir.
+          } @else {
+            Você já tem uma assinatura, e o último pagamento não foi aprovado. Acerte em Meu plano e
+            tudo volta a abrir.
+          }
         </p>
         <div class="acoes">
           <a class="m-botao m-ouro" routerLink="/portal-lider/meu-plano">Ver Meu plano</a>

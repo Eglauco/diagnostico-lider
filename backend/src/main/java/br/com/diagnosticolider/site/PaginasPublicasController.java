@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.util.UriComponentsBuilder;
 
+import br.com.diagnosticolider.diagnostico.DiagnosticoIndividual;
 import jakarta.servlet.http.HttpServletRequest;
 
 /**
@@ -28,7 +29,8 @@ import jakarta.servlet.http.HttpServletRequest;
  * site. Em desenvolvimento e enquanto o endereço do site apontar para este servidor, elas saem daqui, prontas do build do Angular
  * (EnderecosPublicos).
  *
- * <p>Também saem daqui o robots.txt e o sitemap.xml do sistema. O que os buscadores não podem guardar está em SpaWebConfig.
+ * <p>Também saem daqui o robots.txt e o sitemap.xml do sistema. O que os buscadores não podem guardar está em SpaWebConfig. A única página
+ * do sistema que eles conhecem é a do diagnóstico individual: com ele desligado, não há mapa para dar.
  */
 @Controller
 class PaginasPublicasController {
@@ -41,10 +43,14 @@ class PaginasPublicasController {
 
 	private static final String SUPORTE = "/suporte";
 
+	private static final String PORTAL = "/portal-lider";
+
 	/** As páginas do sistema que o Google deve conhecer. As do site estão no sitemap dele (scripts/site/montar.mjs). */
 	private static final List<String> DO_SISTEMA = List.of("/diagnostico");
 
 	private final EnderecosPublicos enderecos;
+
+	private final DiagnosticoIndividual individual;
 
 	/** Os arquivos do jar não mudam enquanto o servidor roda: cada página é lida uma vez. */
 	private final Map<String, Pagina> prontas = new ConcurrentHashMap<>();
@@ -52,17 +58,19 @@ class PaginasPublicasController {
 	private record Pagina(String html, String etag) {
 	}
 
-	PaginasPublicasController(EnderecosPublicos enderecos) {
+	PaginasPublicasController(EnderecosPublicos enderecos, DiagnosticoIndividual individual) {
 		this.enderecos = enderecos;
+		this.individual = individual;
 	}
 
 	@GetMapping(INICIO)
 	ResponseEntity<String> inicio(@RequestParam(required = false) String passo, HttpServletRequest pedido) {
 		if (passo != null) {
 			// Até 24/12/2026 o diagnóstico ficava aqui: quem voltar por um endereço antigo continua de onde parou.
-			return irPara(UriComponentsBuilder.fromPath("/diagnostico").queryParam("passo", "{passo}").encode().build(passo));
+			return irPara(individual.ligado()
+					? UriComponentsBuilder.fromPath("/diagnostico").queryParam("passo", "{passo}").encode().build(passo) : URI.create(PORTAL));
 		}
-		return enderecos.entregaOSite(pedido.getServerName()) ? pagina("static/index.html") : irPara(URI.create("/portal-lider"));
+		return enderecos.entregaOSite(pedido.getServerName()) ? pagina("static/index.html") : irPara(URI.create(PORTAL));
 	}
 
 	@GetMapping(PRIVACIDADE)
@@ -90,11 +98,14 @@ class PaginasPublicasController {
 	ResponseEntity<String> robots() {
 		return ResponseEntity.ok()
 			.contentType(new MediaType(MediaType.TEXT_PLAIN, StandardCharsets.UTF_8))
-			.body(robots(enderecos.doSistema()));
+			.body(robots(enderecos.doSistema(), individual.ligado()));
 	}
 
 	@GetMapping("/sitemap.xml")
 	ResponseEntity<String> sitemap() {
+		if (!individual.ligado()) {
+			return ResponseEntity.notFound().build();
+		}
 		return ResponseEntity.ok().contentType(MediaType.APPLICATION_XML).body(sitemap(enderecos.doSistema()));
 	}
 
@@ -129,8 +140,8 @@ class PaginasPublicasController {
 	}
 
 	/** Tudo aberto: o que não pode aparecer na busca leva "noindex", e o buscador só vê isso se puder abrir o endereço. */
-	static String robots(String endereco) {
-		return "User-agent: *\nAllow: /\n\nSitemap: " + endereco + "/sitemap.xml\n";
+	static String robots(String endereco, boolean comMapa) {
+		return "User-agent: *\nAllow: /\n" + (comMapa ? "\nSitemap: " + endereco + "/sitemap.xml\n" : "");
 	}
 
 	static String sitemap(String endereco) {

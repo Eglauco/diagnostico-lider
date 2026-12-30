@@ -121,6 +121,7 @@ export function extrasDoLider(empresaId: number, e: EvolucaoDoLider): ExtrasDoLi
     EM_RITMO: 8,
     DESACELEROU: 7.3,
     PAROU: 6.8,
+    NAO_COMECOU: 7,
     SEM_CONTA: 7,
   });
   const avaliacoes = e.conteudos
@@ -152,9 +153,9 @@ export function extrasDoLider(empresaId: number, e: EvolucaoDoLider): ExtrasDoLi
     }));
   const pontos = e.minutosTotal + soma(eventos.map((x) => x.pontos));
 
-  // Risco de parar: só de quem tem acesso e ainda não parou. Os sinais somam.
+  // Risco de parar: só de quem já começou e ainda não parou. Os sinais somam.
   let risco: Risco | null = null;
-  if (comConta && s !== 'PAROU') {
+  if (comConta && s !== 'PAROU' && s !== 'NAO_COMECOU') {
     const sinais: { peso: number; texto: string }[] = [];
     const u = e.ultimoAcessoHa ?? 0;
     if (u >= 7) sinais.push({ peso: u >= 10 ? 35 : 25, texto: `Não entra há ${u} dias` });

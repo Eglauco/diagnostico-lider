@@ -6,6 +6,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -31,16 +32,18 @@ import br.com.diagnosticolider.acesso.ProtecaoLogin;
 import br.com.diagnosticolider.acesso.UsuarioRepository;
 import br.com.diagnosticolider.compartilhado.RegraNegocioException;
 import br.com.diagnosticolider.config.AppProperties;
+import br.com.diagnosticolider.diagnostico.Diagnostico;
+import br.com.diagnosticolider.diagnostico.DiagnosticoIndividual;
 import br.com.diagnosticolider.diagnostico.DiagnosticoRepository;
 import br.com.diagnosticolider.notificacao.Correio;
 import jakarta.servlet.http.Cookie;
 
 /**
- * O app Liderança Adulta (21/12/2026): o cadastro é direto no app, sem o diagnóstico individual, e a conta que nasce
- * lá vale como líder. No site nada muda: sem o diagnóstico, o código de cadastro não sai. O app manda o token no
- * cabeçalho Authorization, e aí o cookie não vale.
+ * O cadastro direto, sem o diagnóstico: no app Liderança Adulta desde 21/12/2026 e no site desde 30/12/2026, enquanto o diagnóstico
+ * individual estiver desligado (DiagnosticoIndividual). A conta que nasce assim vale como líder. Com ele ligado, o site volta a pedir o
+ * diagnóstico, e sem ele o código de cadastro não sai. O app manda o token no cabeçalho Authorization, e aí o cookie não vale.
  */
-class CadastroPeloAppTest {
+class CadastroDiretoTest {
 
 	private static final String EMAIL = "carla@exemplo.com";
 
@@ -60,6 +63,11 @@ class CadastroPeloAppTest {
 
 	private final AceitesDosTermos aceites = mock(AceitesDosTermos.class);
 
+	private final PasswordEncoder senhas = mock(PasswordEncoder.class);
+
+	private final ITemplateEngine templates = mock(ITemplateEngine.class);
+
+	/** Como está no ar: o diagnóstico individual desligado. */
 	private PortalService portal;
 
 	@BeforeEach
@@ -69,13 +77,15 @@ class CadastroPeloAppTest {
 		when(diagnosticos.concluiuIndividualComEmail(EMAIL)).thenReturn(false);
 		when(diagnosticos.concluidosDoEmail(EMAIL)).thenReturn(List.of());
 		when(contas.save(any())).thenAnswer(i -> i.getArgument(0));
-		ITemplateEngine templates = mock(ITemplateEngine.class);
 		when(templates.process(anyString(), any())).thenReturn("<p>e-mail</p>");
-		PasswordEncoder senhas = mock(PasswordEncoder.class);
 		when(senhas.encode(anyString())).thenReturn("{bcrypt}x");
-		portal = new PortalService(contas, codigos, acessos, mock(EstadoPortalRepository.class), diagnosticos, usuarios,
-				new ProtecaoPortal(relogio), new ProtecaoLogin(relogio), mock(MentoresDoPortal.class),
-				mock(AcessosDosRevisores.class), aceites, senhas, correio, templates, relogio,
+		portal = portal(false);
+	}
+
+	private PortalService portal(boolean individual) {
+		return new PortalService(contas, codigos, acessos, mock(EstadoPortalRepository.class), diagnosticos,
+				new DiagnosticoIndividual(individual), usuarios, new ProtecaoPortal(relogio), new ProtecaoLogin(relogio),
+				mock(MentoresDoPortal.class), mock(AcessosDosRevisores.class), aceites, senhas, correio, templates, relogio,
 				new AppProperties("https://exemplo.com", null, null, null, null));
 	}
 
@@ -154,8 +164,51 @@ class CadastroPeloAppTest {
 	}
 
 	@Test
-	void noSiteSemODiagnosticoOCodigoNaoSai() {
+	void noSiteQualquerEmailTambemRecebeOCodigoDeCadastro() {
 		portal.pedirCodigo(EMAIL, FinalidadeCodigo.CADASTRO, "10.0.0.1");
+
+		verify(codigos).save(any());
+		verify(correio).enviar(any(), any());
+	}
+
+	/** Vale como líder (ranking, Loja e comunidade), mas o aparelho é o de um navegador: 30 dias, e não 180. */
+	@Test
+	void aContaCriadaNoSiteTambemValeComoLider() {
+		codigoDeCadastro();
+
+		PortalService.Entrada entrada = portal.criarConta(EMAIL, "123456", "senha-forte-1", "Carla Dias", "10.0.0.1", "Chrome · Windows");
+
+		var conta = ArgumentCaptor.forClass(ContaPortal.class);
+		verify(contas).save(conta.capture());
+		assertThat(conta.getValue().isCadastroDireto()).isTrue();
+		var acesso = ArgumentCaptor.forClass(AcessoPortal.class);
+		verify(acessos).save(acesso.capture());
+		assertThat(acesso.getValue().isPeloApp()).isFalse();
+		assertThat(entrada.pessoa().lider()).isTrue();
+	}
+
+	/** Quem fez o diagnóstico antes continua líder, e o resultado dele não vai para o portal nem para o app. */
+	@Test
+	void oResultadoDeAntesNaoVaiParaASessao() {
+		Diagnostico feito = mock(Diagnostico.class, RETURNS_DEEP_STUBS);
+		when(feito.getEmpresa()).thenReturn(null);
+		when(feito.getSubstituidoPor()).thenReturn(null);
+		when(feito.getFaixa().getCodigo()).thenReturn("PLATO");
+		when(feito.dimensoesOrdenadas()).thenReturn(List.of());
+		when(diagnosticos.concluidosDoEmail(EMAIL)).thenReturn(List.of(feito));
+		var conta = new ContaPortal(EMAIL, "Carla Dias", "{bcrypt}x", relogio.instant());
+
+		PortalService.Pessoa pessoa = portal.pessoaDaConta(conta);
+
+		assertThat(pessoa.lider()).isTrue();
+		assertThat(pessoa.faixa()).isNull();
+		assertThat(pessoa.dimensaoFraca()).isNull();
+		assertThat(portal(true).pessoaDaConta(conta).faixa()).isEqualTo("PLATO");
+	}
+
+	@Test
+	void comODiagnosticoLigadoOSiteSoMandaOCodigoAQuemOFez() {
+		portal(true).pedirCodigo(EMAIL, FinalidadeCodigo.CADASTRO, "10.0.0.1");
 
 		verify(codigos, never()).save(any());
 		verify(correio, never()).enviar(any(), any());
@@ -173,7 +226,7 @@ class CadastroPeloAppTest {
 
 		var conta = ArgumentCaptor.forClass(ContaPortal.class);
 		verify(contas).save(conta.capture());
-		assertThat(conta.getValue().isCadastroPeloApp()).isTrue();
+		assertThat(conta.getValue().isCadastroDireto()).isTrue();
 		var acesso = ArgumentCaptor.forClass(AcessoPortal.class);
 		verify(acessos).save(acesso.capture());
 		assertThat(acesso.getValue().isPeloApp()).isTrue();
@@ -183,13 +236,13 @@ class CadastroPeloAppTest {
 	}
 
 	@Test
-	void noSiteSemODiagnosticoAContaNaoNasce() {
+	void comODiagnosticoLigadoAContaDoSiteNaoNasceSemEle() {
 		Instant agora = relogio.instant();
 		when(codigos.findFirstByEmailAndFinalidadeOrderByCriadoEmDescIdDesc(EMAIL, FinalidadeCodigo.CADASTRO))
 			.thenReturn(Optional.of(new CodigoPortal(EMAIL, FinalidadeCodigo.CADASTRO, PortalService.hash("123456"), agora,
 					agora.plus(PortalService.VALIDADE_CODIGO))));
 
-		assertThatThrownBy(() -> portal.criarConta(EMAIL, "123456", "senha-forte-1", "Carla Dias", "10.0.0.1", "Chrome"))
+		assertThatThrownBy(() -> portal(true).criarConta(EMAIL, "123456", "senha-forte-1", "Carla Dias", "10.0.0.1", "Chrome"))
 			.isInstanceOf(RegraNegocioException.class);
 		verify(contas, never()).save(any());
 	}

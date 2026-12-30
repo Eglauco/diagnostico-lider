@@ -10,7 +10,7 @@ import {
 
 import { geometriaCurva, posicaoNaCurva } from '../../compartilhado/curva-carreira';
 import { SISTEMA } from '../../compartilhado/enderecos';
-import { PORTAL } from '../../compartilhado/nomes';
+import { DIAGNOSTICO, PORTAL } from '../../compartilhado/nomes';
 import cadeira from '../imagens/cadeira-em-pe.avif' with { loader: 'file' };
 import sala from '../imagens/portas-largo.avif' with { loader: 'file' };
 import mesa from '../imagens/mesa-em-pe.avif' with { loader: 'file' };
@@ -23,7 +23,8 @@ import { Telefone } from '../telefone/telefone';
 
 /**
  * Os três passos até o portal, no telefone: a pergunta (a primeira do diagnóstico), o resultado de exemplo, com o PDF saindo
- * de trás do aparelho, e a entrada no portal, quando a câmera passa para dentro da tela.
+ * de trás do aparelho, e a entrada no portal, quando a câmera passa para dentro da tela. Só existe com o diagnóstico individual
+ * ligado (compartilhado/nomes.ts).
  */
 @Component({
   selector: 'app-passos-do-diagnostico',
@@ -35,7 +36,7 @@ export class PassosDoDiagnostico {
   private readonly cena = viewChild.required<ElementRef<HTMLElement>>('cena');
   private readonly giro = viewChild.required<ElementRef<HTMLElement>>('giro');
 
-  protected readonly diagnostico = SISTEMA + '/diagnostico';
+  protected readonly diagnostico = SISTEMA + DIAGNOSTICO;
   protected readonly agora = signal(0);
   protected readonly fotos = {
     cadeira: daRaiz(cadeira),

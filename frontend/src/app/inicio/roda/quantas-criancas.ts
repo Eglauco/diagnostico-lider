@@ -11,7 +11,8 @@ import {
   viewChild,
 } from '@angular/core';
 
-import { SISTEMA } from '../../compartilhado/enderecos';
+import { DIAGNOSTICO_INDIVIDUAL } from '../../compartilhado/nomes';
+import { CONVITE } from '../convite';
 import { Atitude, ATITUDES, CRIANCAS, GRUPOS, IdDaCrianca, NENHUMA } from './criancas';
 import desfocada from '../imagens/limpa-desfocada.avif' with { loader: 'file' };
 import nitida from '../imagens/limpa-larga.avif' with { loader: 'file' };
@@ -62,7 +63,12 @@ export class QuantasCriancas {
 
   protected readonly sala = { nitida: daRaiz(nitida), desfocada: daRaiz(desfocada) };
   protected readonly criancas = CRIANCAS;
-  protected readonly diagnostico = SISTEMA + '/diagnostico';
+  protected readonly convite = CONVITE;
+  protected readonly comDiagnostico = DIAGNOSTICO_INDIVIDUAL;
+  /** O botão de quem acabou de tirar as crianças da sala. */
+  protected readonly agora = DIAGNOSTICO_INDIVIDUAL
+    ? 'Agora, o meu diagnóstico'
+    : 'Agora, criar minha conta';
   protected readonly objetos = OBJETOS;
   /** A roda em 3D está ligada. */
   protected readonly gira = signal(false);

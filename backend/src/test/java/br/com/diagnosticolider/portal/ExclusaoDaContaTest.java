@@ -29,6 +29,7 @@ import br.com.diagnosticolider.acesso.Usuario;
 import br.com.diagnosticolider.acesso.UsuarioRepository;
 import br.com.diagnosticolider.compartilhado.RegraNegocioException;
 import br.com.diagnosticolider.config.AppProperties;
+import br.com.diagnosticolider.diagnostico.DiagnosticoIndividual;
 import br.com.diagnosticolider.diagnostico.DiagnosticoRepository;
 import br.com.diagnosticolider.notificacao.Correio;
 import br.com.diagnosticolider.notificacao.EmailSender;
@@ -74,7 +75,7 @@ class ExclusaoDaContaTest {
 		PasswordEncoder senhas = mock(PasswordEncoder.class);
 		DiagnosticoRepository diagnosticos = mock(DiagnosticoRepository.class);
 		portal = new PortalService(contas, codigos, mock(AcessoPortalRepository.class), mock(EstadoPortalRepository.class),
-				diagnosticos, usuarios, new ProtecaoPortal(relogio), new ProtecaoLogin(relogio), mock(MentoresDoPortal.class),
+				diagnosticos, new DiagnosticoIndividual(false), usuarios, new ProtecaoPortal(relogio), new ProtecaoLogin(relogio), mock(MentoresDoPortal.class),
 				revisores, mock(AceitesDosTermos.class), senhas, correio, templates, relogio, new AppProperties("https://exemplo.com", null, null, null, null));
 		exclusao = new ExclusaoDaConta(portal, perfil, List.of(acerto), correio, templates);
 		when(acerto.preparar(42L)).thenReturn(depois);

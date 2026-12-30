@@ -49,6 +49,7 @@ import br.com.diagnosticolider.planos.PainelDtos.CobrancaNoPainel;
 import br.com.diagnosticolider.planos.PainelDtos.Configuracao;
 import br.com.diagnosticolider.planos.PainelDtos.Configurar;
 import br.com.diagnosticolider.planos.PainelDtos.ContaAchada;
+import br.com.diagnosticolider.planos.PainelDtos.Contestada;
 import br.com.diagnosticolider.planos.PainelDtos.CortesiaNoPainel;
 import br.com.diagnosticolider.planos.PainelDtos.DadosDoPlano;
 import br.com.diagnosticolider.planos.PainelDtos.DarCortesia;
@@ -141,8 +142,8 @@ class PlanosDoPainel {
 		return new Painel(venda.emAlgumLugar(), new Configuracao(c.exclusivosValem(), c.vendasAbertas(), c.diasDeTolerancia(), c.alteradaEm(), c.alteradaPor()),
 				provedor.map(ProvedorDePagamentos::nome).orElse(null), provedor.map(ProvedorDePagamentos::deMentira).orElse(false), lojas(),
 				planos.planos().stream().map(this::noPainel).toList(), numeros(),
-				new Pendencias(pendencias("a.a_devolver_desde is not null"), pendencias("d.tentativas >= " + SEM_RESPOSTA), avisos.comErro()), procurados(),
-				levaram());
+				new Pendencias(contestadas(), pendencias("a.a_devolver_desde is not null"), pendencias("d.tentativas >= " + SEM_RESPOSTA), avisos.comErro()),
+				procurados(), levaram());
 	}
 
 	private List<LojaNoPainel> lojas() {
@@ -186,6 +187,21 @@ class PlanosDoPainel {
 					rs.getInt("nao_pagaram"), rs.getInt("cortesias"), rs.getInt("interessados"), FrasesDosPlanos.reais(rs.getInt("receita")),
 					rs.getInt("comecaram"), rs.getInt("cancelaram"), rs.getInt("abertos"), rs.getInt("exclusivos")))
 			.single();
+	}
+
+	/** Saem daqui quando a empresa responde ou quando o prazo passa: não há mais o que fazer. */
+	private List<Contestada> contestadas() {
+		Instant agora = clock.instant();
+		return banco.sql("""
+				select a.id, a.conta_id, p.nome, a.teste, c.centavos, c.responder_ate, a.provedor, c.cobranca_ref
+				  from assinatura_cobranca c join assinatura a on a.id = c.assinatura_id left join portal_conta p on p.id = a.conta_id
+				 where c.estado = 'CONTESTADA' and c.responder_ate > :agora order by c.responder_ate, c.id limit 50
+				""")
+			.param("agora", data(agora))
+			.query((rs, n) -> new Contestada(rs.getLong("id"), rs.getObject("conta_id", Long.class), rs.getString("nome"), rs.getBoolean("teste"),
+					FrasesDosPlanos.reais(rs.getInt("centavos")), Datas.porExtenso(BancoDasAssinaturas.quando(rs, "responder_ate"), agora),
+					nomeDo(rs.getString("provedor")), rs.getString("cobranca_ref")))
+			.list();
 	}
 
 	private List<Pendencia> pendencias(String quais) {
@@ -422,7 +438,9 @@ class PlanosDoPainel {
 		boolean devolve = haOQueDevolver(a, cobrancas) && !acompanhamento.soAPessoaDesfaz(a);
 		return new AssinaturaNoPainel(a.id, a.codigo, a.estado, FrasesDosPlanos.preco(a.centavos, a.periodo), a.pagamento, nomeDo(a.provedor),
 				a.assinaturaRef == null ? a.checkoutRef : a.assinaturaRef, nomeDoConteudo(a.veioDe), a.criadaEm, a.comecouEm, a.valeAte, a.canceladaEm,
-				a.canceladaPor, a.motivo, a.encerradaEm, a.aDevolverDesde, a.conferidaEm, a.aceite.frase(), a.aceite.termos(),
+				a.canceladaPor, a.motivo, a.encerradaEm, a.aDevolverDesde,
+				cobrancas.stream().anyMatch(c -> c.estado() == CobrancaNoProvedor.Situacao.EM_ANALISE), a.comecouEm == null && assinaturas.naoAprovada(a.id),
+				a.conferidaEm, a.aceite.frase(), a.aceite.termos(),
 				a.aindaCobra() && recursos.contains(Recurso.CANCELAR),
 				devolve ? FrasesDosPlanos.reais(AcompanhamentoDasAssinaturas.quantoVolta(a, cobrancas, clock.instant())) : null,
 				acompanhamento.soAPessoaDesfaz(a) ? nomeDo(a.provedor) : null,

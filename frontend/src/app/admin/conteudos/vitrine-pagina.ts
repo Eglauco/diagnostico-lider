@@ -1,6 +1,7 @@
 import { afterNextRender, Component, computed, ElementRef, inject, Injector, linkedSignal, resource, signal, viewChild } from '@angular/core';
 
 import { problemaDe } from '../../api/diagnostico-api';
+import { DIAGNOSTICO_INDIVIDUAL } from '../../compartilhado/nomes';
 import { ColecaoFundo } from './colecao-fundo';
 import { ConteudosAbas } from './conteudos-abas';
 import {
@@ -30,7 +31,9 @@ const CATEGORIA = 'CATEGORIA:';
 /** As fileiras automáticas da home do portal, com o que cada uma mostra. */
 const FILEIRAS_AUTOMATICAS: Record<string, { nome: string; descricao: string }> = {
   CONTINUAR: { nome: 'Continue assistindo', descricao: 'Para cada líder, onde ele parou.' },
-  INDICADOS: { nome: 'Porque o seu diagnóstico mostrou', descricao: 'Pela faixa e pela dimensão mais fraca de cada líder.' },
+  INDICADOS: DIAGNOSTICO_INDIVIDUAL
+    ? { nome: 'Porque o seu diagnóstico mostrou', descricao: 'Pela faixa e pela dimensão mais fraca de cada líder.' }
+    : { nome: 'Para quem lidera líderes', descricao: 'Os conteúdos marcados com “Lidera líderes” e os do tema Gestão de pessoas.' },
   TOP10: { nome: 'Top 10', descricao: 'Os mais assistidos (por enquanto, pela força no Top 10 de cada conteúdo).' },
   AULAS: {
     nome: 'As aulas de cada conteúdo',

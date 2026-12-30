@@ -38,13 +38,19 @@ export const VERSOES = [
   ...(PLANOS_NO_AR
     ? [
         {
-          numero: '1.4',
+          numero: '1.5',
           data: DATA_DOS_TERMOS,
           oQueMudou:
             'O plano pago: o que guardamos da assinatura e de cada cobrança, quem cobra e o que fica depois que a conta sai.',
         },
       ]
     : []),
+  {
+    numero: '1.4',
+    data: '30 de dezembro de 2026',
+    oQueMudou:
+      'O diagnóstico de carreira passou a ser feito só pelo link de uma empresa. Ninguém mais precisa dele, nem do WhatsApp, para criar a conta.',
+  },
   {
     numero: '1.3',
     data: '30 de dezembro de 2026',

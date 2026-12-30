@@ -32,9 +32,8 @@ class AsaasConfig {
 	@Conditional(TemChave.class)
 	ProvedorDePagamentos asaas(AsaasProperties propriedades, AppProperties app, JsonMapper json, Clock clock) {
 		propriedades.conferir();
-		// "Liderança Adulta <contato@…>": é para lá que ele escreve se os avisos pararem de chegar.
-		String contato = app.email().remetente().replaceAll("^.*<|>.*$", "").strip();
-		return new Asaas(propriedades, new ApiDoAsaas(propriedades, Rede.nova(), json), contato, json, clock);
+		// É para a caixa de contato que ele escreve se os avisos pararem de chegar.
+		return new Asaas(propriedades, new ApiDoAsaas(propriedades, Rede.nova(), json), app.email().contato(), json, clock);
 	}
 
 }

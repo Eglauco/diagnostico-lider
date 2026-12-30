@@ -10,8 +10,8 @@ import {
   viewChildren,
 } from '@angular/core';
 
-import { SISTEMA } from '../../compartilhado/enderecos';
 import { AoSair } from '../ao-sair';
+import { CONVITE } from '../convite';
 import funduraEmPe from '../imagens/fundura-em-pe.webp' with { loader: 'file' };
 import funduraLarga from '../imagens/fundura-larga.webp' with { loader: 'file' };
 import emPe1080 from '../imagens/noite-em-pe-1080.avif' with { loader: 'file' };
@@ -51,7 +51,7 @@ export class Noite {
   /** O botão saiu da tela (true) ou voltou (false): o cabeçalho leva um igual. */
   readonly botaoFora = output<boolean>();
 
-  protected readonly diagnostico = SISTEMA + '/diagnostico';
+  protected readonly convite = CONVITE;
   protected readonly pronta = signal(false);
   protected readonly fotos = {
     larga: `${daRaiz(larga1280)} 1280w, ${daRaiz(larga1920)} 1920w, ${daRaiz(larga2560)} 2560w`,

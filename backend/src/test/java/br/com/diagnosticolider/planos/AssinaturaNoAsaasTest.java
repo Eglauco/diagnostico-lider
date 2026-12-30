@@ -55,6 +55,16 @@ class AssinaturaNoAsaasTest {
 
 	/** Abre a página do pagamento neste instante e paga depois de um tempo. */
 	private void assinar(String quando, Duration depois) {
+		String pagina = abrir(quando);
+		asaas.passar(depois);
+		asaas.pagarNaPagina(pagina, VISA);
+		conferir();
+		assertThat(passos).containsExactly(Passo.COMECOU);
+		passos.clear();
+	}
+
+	/** Só abre a página do pagamento. */
+	private String abrir(String quando) {
 		asaas = new AsaasNaRede(Instant.parse(quando));
 		provedor = asaas.provedor();
 		a = AssinaturaTest.nova();
@@ -66,12 +76,7 @@ class AssinaturaNoAsaasTest {
 		a.clienteRef = pagina.cliente();
 		conferir();
 		assertThat(a.estado).isEqualTo(Estado.PENDENTE);
-
-		asaas.passar(depois);
-		asaas.pagarNaPagina(pagina.endereco(), VISA);
-		conferir();
-		assertThat(passos).containsExactly(Passo.COMECOU);
-		passos.clear();
+		return pagina.endereco();
 	}
 
 	private Instant agora() {
@@ -126,6 +131,58 @@ class AssinaturaNoAsaasTest {
 
 		assertThat(asaas.diasPagos()).isEqualTo(lidas);
 		assertThat(passos).hasSize(11).containsOnly(Passo.RENOVOU);
+		assertThat(fechada).isEmpty();
+	}
+
+	/** Ele segurou o primeiro pagamento por dois dias: o mês começa quando o plano abre, e é nesse dia que o cartão é cobrado daí em diante. */
+	@Test
+	void oMesComecaQuandoAAnaliseAprova() {
+		String pagina = abrir("2027-01-11T15:00:00Z");
+		String paga = asaas.pagarEAnalisar(pagina, VISA);
+		asaas.passarAte(dia(1, 13));
+		conferir();
+		assertThat(a.estado).isEqualTo(Estado.PENDENTE);
+		assertThat(passos).isEmpty();
+
+		asaas.aprovarNaAnalise(paga);
+		conferir();
+		assertThat(passos).containsExactly(Passo.COMECOU);
+		assertThat(valeAte()).isEqualTo(dia(2, 13));
+		passos.clear();
+
+		ate(4, 14);
+		assertThat(asaas.pagouEm()).containsExactly(dia(1, 13), dia(2, 13), dia(3, 13), dia(4, 13));
+		assertThat(passos).hasSize(3).containsOnly(Passo.RENOVOU);
+		assertThat(fechada).isEmpty();
+	}
+
+	/** Ele recusou, e o dinheiro voltou antes de este servidor saber: para ele a assinatura está em dia, e aqui ela não começa. */
+	@Test
+	void aRecusadaNaAnaliseNaoComeca() {
+		String pagina = abrir("2027-01-11T15:00:00Z");
+		asaas.recusarNaAnalise(asaas.pagarEAnalisar(pagina, VISA), true);
+		conferir();
+
+		assertThat(passos).containsExactly(Passo.DEVOLVEU);
+		assertThat(a.estado).isEqualTo(Estado.ENCERRADA);
+		assertThat(a.desfeita).isTrue();
+		assertThat(a.abre(agora(), TOLERANCIA)).isFalse();
+	}
+
+	/** O cartão novo foi recusado na análise, com o dinheiro de volta: o plano segue com o de antes, sem um dia fechado e sem pagar duas vezes. */
+	@Test
+	void aTrocaRecusadaNaAnaliseNaoMudaNada() {
+		assinar("2027-01-10T15:00:00Z", Duration.ZERO);
+		ate(1, 12);
+		String troca = asaas.pagarEAnalisar(provedor.paginaDaAssinatura(a.referencias(), MEU_PLANO).orElseThrow(), OUTRO);
+		conferir();
+		asaas.recusarNaAnalise(troca, false);
+		conferir();
+		assertThat(passos).isEmpty();
+		assertThat(a.pagamento).endsWith("final 4829");
+
+		ate(3, 11);
+		assertThat(asaas.pagouEm()).containsExactly(dia(1, 10), dia(2, 10), dia(3, 10));
 		assertThat(fechada).isEmpty();
 	}
 
@@ -222,6 +279,28 @@ class AssinaturaNoAsaasTest {
 		ate(4, 30);
 		assertThat(passos).containsExactly(Passo.CANCELOU, Passo.DESFEZ_CANCELAMENTO, Passo.RENOVOU, Passo.RENOVOU, Passo.RENOVOU);
 		assertThat(asaas.diasPagos()).containsExactly(dia(1, 31), dia(2, 28), dia(3, 31), dia(4, 30));
+		assertThat(fechada).isEmpty();
+	}
+
+	/** Voltou atrás no último dia, antes da hora em que o mês pago acaba. A cobrança sai no dia seguinte, o acesso não fecha, e março é no dia 31. */
+	@Test
+	void voltouAtrasNoUltimoDia() {
+		ate(2, 10);
+		anotar(List.of(a.cancelar(Quem.LIDER, null, agora())));
+		provedor.cancelar(a.referencias());
+		ate(2, 27);
+		asaas.passar(Duration.ofHours(22));
+		conferir();
+		assertThat(a.estado).isEqualTo(Estado.CANCELADA);
+		assertThat(asaas.relogio.hoje()).isEqualTo(valeAte()).isEqualTo(dia(2, 28));
+
+		provedor.desfazerCancelamento(a.referencias());
+		anotar(List.of(a.desfazerCancelamento(Quem.LIDER)));
+		conferir();
+		ate(4, 30);
+
+		assertThat(passos).containsExactly(Passo.CANCELOU, Passo.DESFEZ_CANCELAMENTO, Passo.RENOVOU, Passo.RENOVOU, Passo.RENOVOU);
+		assertThat(asaas.diasPagos()).containsExactly(dia(1, 31), dia(3, 1), dia(3, 31), dia(4, 30));
 		assertThat(fechada).isEmpty();
 	}
 

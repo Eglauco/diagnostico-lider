@@ -804,6 +804,8 @@ export interface MeuPlano {
   motivo: MotivoDoPlano;
   ate: string | null;
   podeAssinar: boolean;
+  /** Ela já pagou, e quem recebe segura o pagamento para conferir: não precisa pagar de novo. */
+  emAnalise?: boolean;
   assinatura: MinhaAssinatura | null;
 }
 

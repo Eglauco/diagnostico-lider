@@ -19,7 +19,7 @@ import br.com.diagnosticolider.portal.TermosDeUso;
 
 /**
  * O que está escrito em mais de um lugar e precisa dizer o mesmo: as regras da comunidade (nos Termos de uso e no portal), os motivos de
- * uma denúncia e a versão dos Termos (no site e no app).
+ * uma denúncia, a versão dos Termos (no site e no app) e a chave do diagnóstico individual.
  */
 class TextosIguaisTest {
 
@@ -96,6 +96,18 @@ class TextosIguaisTest {
 		if (nosApps) {
 			assertThat(ligada("PLANOS_NO_AR")).as("o plano pago é público (PLANOS_NO_AR)").isTrue();
 		}
+	}
+
+	/** O diagnóstico individual liga e desliga na mesma entrega: o servidor fecha o link geral, e o site deixa de falar dele. */
+	@Test
+	void oDiagnosticoIndividualEstaIgualNoServidorNoSiteENoApp() throws IOException {
+		String configuracao = Files.readString(Path.of("src/main/resources/application.yml"));
+		boolean noServidor = configuracao.contains("\n  diagnostico-individual: true");
+		assertThat(noServidor || configuracao.contains("\n  diagnostico-individual: false")).isTrue();
+
+		assertThat(ler(SITE.resolve("compartilhado/nomes.ts"))).contains("DIAGNOSTICO_INDIVIDUAL: boolean = " + noServidor + ";");
+		// No app já publicado, só muda com uma versão nova: a chave dele esquece o que o servidor mandar do diagnóstico.
+		assertThat(ler(APP.resolve("dominio/diagnostico.ts"))).contains("DIAGNOSTICO_NO_APP: boolean = " + noServidor + ";");
 	}
 
 	/** Uma chave do que as páginas públicas dizem do plano, em compartilhado/planos.ts. */

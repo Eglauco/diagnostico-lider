@@ -47,18 +47,22 @@ export interface EstiloSituacao {
   texto: string;
 }
 
-/** As mesmas famílias de cor da Participação: verde vai bem, âmbar esfriando, vermelho parado, cinza sem acesso. */
+/** As mesmas famílias de cor da Participação: verde vai bem, âmbar esfriando, vermelho parado, cinza sem acesso ou sem começar. */
 export const SITUACOES: Record<SituacaoNoPortal, EstiloSituacao> = {
   ACELERANDO: { rotulo: 'Acelerando', cor: 'var(--color-ascensao)', fundo: '#E2F2EA', texto: '#17714A' },
   EM_RITMO: { rotulo: 'Em ritmo', cor: 'var(--color-abeto-2)', fundo: 'var(--color-nevoa-2)', texto: 'var(--color-abeto)' },
   DESACELEROU: { rotulo: 'Diminuiu o ritmo', cor: 'var(--color-plato)', fundo: '#FBF0DC', texto: '#855300' },
   PAROU: { rotulo: 'Parou', cor: 'var(--color-travada)', fundo: '#FDEDEF', texto: '#A52B40' },
+  NAO_COMECOU: { rotulo: 'Não começou', cor: 'var(--color-abeto-3)', fundo: 'var(--color-nevoa)', texto: 'var(--color-abeto)' },
   SEM_CONTA: { rotulo: 'Sem acesso ainda', cor: 'var(--color-abeto-3)', fundo: 'var(--color-nevoa)', texto: 'var(--color-abeto-2)' },
 };
 
 /** Onde o líder está e o que isso quer dizer, numa frase. */
 export function fraseDaSituacao(e: EvolucaoDoLider): string {
   const nome = primeiroNome(e.lider.nome);
+  // Quem abriu o portal há pouco, sem assistir, não "deixou de entrar".
+  const sumiu = (e.ultimoAcessoHa ?? 0) >= 7;
+  const presenca = `${nome} ${sumiu ? 'não entra no portal' : 'esteve no portal'} ${haQuanto(e.ultimoAcessoHa)}`;
   switch (e.situacao) {
     case 'ACELERANDO':
       return `${nome} esteve no portal ${haQuanto(e.ultimoAcessoHa)} e está assistindo mais a cada semana.`;
@@ -69,11 +73,13 @@ export function fraseDaSituacao(e: EvolucaoDoLider): string {
       }
       return `${nome} esteve no portal ${haQuanto(e.ultimoAcessoHa)} e mantém o ritmo das últimas semanas.`;
     case 'DESACELEROU':
-      return `${nome} não entra no portal ${haQuanto(e.ultimoAcessoHa)} e o ritmo caiu nas últimas semanas. Um lembrete agora costuma bastar.`;
+      return `${presenca}${sumiu ? ' e' : ', mas'} o ritmo caiu nas últimas semanas. Um lembrete agora costuma bastar.`;
     case 'PAROU':
-      return `${nome} não entra no portal ${haQuanto(e.ultimoAcessoHa)}. Vale um lembrete com o conteúdo em que parou.`;
+      return `${presenca}${sumiu ? '' : ', mas não assiste a uma aula há 3 semanas ou mais'}. Vale um lembrete com o conteúdo em que parou.`;
+    case 'NAO_COMECOU':
+      return `${nome} criou a conta ${haQuanto(e.contaHa)} e ainda não assistiu a nenhuma aula. Uma indicação ajuda a começar.`;
     case 'SEM_CONTA':
-      return `${nome} respondeu o diagnóstico, mas ainda não criou o acesso ao Portal do Líder.`;
+      return `${nome} ainda não criou a conta no Portal do Líder.`;
   }
 }
 

@@ -35,7 +35,7 @@ import br.com.diagnosticolider.admin.RhDtos.PainelRh;
  * O Desenvolvimento do painel (desde 20/12/2026): uma tela só com todos os líderes do Portal do Líder, sem empresa (o
  * líder do portal não tem vínculo com empresa). Antes eram uma aba em cada empresa e outra no Diagnóstico Geral; agora o
  * painel acompanha e age por todos num lugar só (lembra, parabeniza, convida e indica). O id de cada líder é o de
- * ParticipacaoService.idNaListaDeTodos (o do convite nos que vieram de uma empresa antes da separação).
+ * ParticipacaoService.lideresDoPortal (o do convite nos que vieram de uma empresa antes da separação).
  * O ranking, a Loja e a comunidade ficam em RankingEStoreController e ComunidadeNoDesenvolvimentoController. Exige
  * usuário logado, como todo /api/admin.
  */
@@ -81,7 +81,7 @@ class AdminTodosController {
 		return participacao.dimensoesDeTodos();
 	}
 
-	/** As fichas: o resultado individual e o que cada um fez no Portal do Líder. */
+	/** As fichas: o que cada um fez no Portal do Líder e o resultado de quem fez o diagnóstico. */
 	@GetMapping("/desenvolvimento")
 	List<FichaDoLider> fichas() {
 		return fichas.deTodos();

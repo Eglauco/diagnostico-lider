@@ -43,11 +43,16 @@ const NO_MURAL = 18;
 const FALTA_CONFIRMAR = new Set(['PENDENTE', 'ATRASADA', 'SUSPENSA']);
 /** As telas de quem já pode assistir a tudo: a parede de trás está acesa. */
 const TUDO_ABERTO = new Set(['ativa', 'em-dia', 'em-dobro']);
+/** Na troca, as telas em que já se sabe qual é o cartão: o novo ou, se ele não foi aprovado, o de antes. */
+const MOSTRA_O_CARTAO: ReadonlySet<string> = new Set(['trocou', 'em-dia', 'nao-aprovado']);
 
 /**
  * A volta da página do pagamento. Enquanto ele não se confirma, a tela espera junto e diz que dá para sair. Confirmado, o cadeado se abre,
  * as capas do plano se acendem uma a uma, e o botão leva a pessoa direto ao conteúdo que a trouxe. Se não passou, mostra o caminho para tentar
  * de novo. Quem já assinava e foi só acertar o pagamento vê como ficou, sem comemoração; quem foi trocar o cartão, o cartão novo.
+ *
+ * Às vezes, o provedor segura o pagamento para analisar antes de aprovar, e ninguém sabe dizer quanto demora: a tela conta isso, diz que não
+ * precisa pagar de novo e muda sozinha quando a resposta chega.
  *
  * Atrás do texto há sempre uma imagem: a do conteúdo que a trouxe ou a parede do catálogo, no escuro até tudo se abrir. Só a troca do
  * cartão não tem cenário: a tela fica do tamanho do texto, com o cartão novo desenhado ao lado.
@@ -60,9 +65,7 @@ const TUDO_ABERTO = new Set(['ativa', 'em-dia', 'em-dobro']);
       @if (troca()) {
         <app-cartao-novo
           class="cartao-novo"
-          [pagamento]="
-            tela() === 'trocou' || tela() === 'em-dia' ? volta()?.meu?.assinatura?.pagamento : null
-          "
+          [pagamento]="mostraOCartao.has(tela()) ? volta()?.meu?.assinatura?.pagamento : null"
           [trocado]="tela() === 'trocou'"
         />
       } @else if (conteudo() && !acesa()) {
@@ -157,6 +160,37 @@ const TUDO_ABERTO = new Set(['ativa', 'em-dia', 'em-dobro']);
               sozinha, e a gente avisa. Se não, atualize a forma de pagamento em Meu plano.
             </p>
           }
+          @case ('em-analise') {
+            <h1 id="volta-titulo">Seu pagamento está em análise</h1>
+            <p>
+              Alguns pagamentos passam por uma conferência de segurança antes de serem aprovados.
+              @if (jaAssinava()) {
+                Até a resposta chegar, o seu plano continua como está. Se este não passar, a gente
+                avisa por e-mail e no sino.
+              } @else {
+                Quando a resposta chegar, os conteúdos se abrem sozinhos, e a gente avisa por e-mail
+                e no sino.
+              }
+            </p>
+            <p class="agora">Não precisa pagar de novo, e você pode sair desta tela.</p>
+          }
+          @case ('nao-aprovado') {
+            <h1 id="volta-titulo">
+              {{ troca() ? 'O cartão novo não foi aprovado' : 'O pagamento não foi aprovado' }}
+            </h1>
+            <p>
+              @if (troca()) {
+                O seu plano continua como estava, com o cartão de antes. Se quiser, tente com outro
+                em Meu plano.
+              } @else if (jaAssinava()) {
+                Ele passou por uma análise de segurança e não foi aprovado. Tente com outro cartão
+                em Meu plano.
+              } @else {
+                Ele passou por uma análise de segurança e não foi aprovado. Se o valor chegou a sair
+                do seu cartão, ele volta inteiro. Tente de novo com outro cartão.
+              }
+            </p>
+          }
           @case ('em-dobro') {
             <h1 id="volta-titulo">Você já tinha uma assinatura</h1>
             <p>
@@ -208,6 +242,23 @@ const TUDO_ABERTO = new Set(['ativa', 'em-dia', 'em-dobro']);
               >
               <a class="m-botao m-cinza" routerLink="/portal-lider">Ir para o início</a>
             }
+            @case ('nao-aprovado') {
+              @if (jaAssinava()) {
+                <a class="m-botao m-claro" routerLink="/portal-lider/meu-plano">Ver Meu plano</a>
+              } @else {
+                <a
+                  class="m-botao m-claro"
+                  routerLink="/portal-lider/planos"
+                  [queryParams]="conteudo() ? { conteudo: conteudo()!.id } : {}"
+                  >Tentar de novo</a
+                >
+              }
+              <a class="m-botao m-cinza" routerLink="/portal-lider">Ir para o início</a>
+            }
+            @case ('em-analise') {
+              <a class="m-botao m-claro" routerLink="/portal-lider">Ir para o início</a>
+              <a class="m-botao m-cinza" routerLink="/portal-lider/meu-plano">Ver Meu plano</a>
+            }
             @case ('falhou') {
               <button type="button" class="m-botao m-claro" (click)="recomecar()">
                 Tentar de novo
@@ -255,32 +306,44 @@ export class VoltaDoPagamento {
   protected readonly numero = numero;
   protected readonly dia = diaDoPlano;
   protected readonly porPeriodo = / por (mês|ano)$/;
+  protected readonly mostraOCartao = MOSTRA_O_CARTAO;
 
   protected readonly volta = signal<Volta | null>(null);
   private readonly parou = signal<'demorou' | 'falhou' | null>(null);
   /** Ela foi trocar o cartão (nulo: não foi): esperando o novo, já trocado, ou o mesmo de antes. */
   protected readonly troca = signal<'esperando' | 'feita' | 'igual' | null>(null);
   private antes: string | undefined;
+  /** De quem já assinava: a análise acabou com esta tela aberta, e o pagamento não passou. */
+  private readonly recusado = signal(false);
 
   protected readonly tela = computed(() => {
     const v = this.volta();
     if (v?.emDobro) return 'em-dobro';
+    const emAnalise = !!v?.meu.emAnalise;
     switch (v?.estado) {
       case 'ATIVA':
       case 'CANCELADA':
-        if (this.troca() === 'esperando') return 'trocando';
+        if (this.recusado()) return 'nao-aprovado';
+        if (this.troca() === 'esperando') return emAnalise ? 'em-analise' : 'trocando';
         if (this.troca() === 'feita') return 'trocou';
         return this.nova() && !this.troca() ? 'ativa' : 'em-dia';
       case 'ATRASADA':
       case 'SUSPENSA':
-        return 'em-atraso';
+        return emAnalise ? 'em-analise' : this.recusado() ? 'nao-aprovado' : 'em-atraso';
       case 'ENCERRADA':
-        return v.meu.completo ? 'em-dia' : 'nao-passou';
+        return v.meu.completo ? 'em-dia' : v.naoAprovado ? 'nao-aprovado' : 'nao-passou';
       default:
+        if (emAnalise) return 'em-analise';
+        if (v?.naoAprovado) return 'nao-aprovado';
         return this.parou() ?? (this.troca() ? 'trocando' : 'esperando');
     }
   });
   protected readonly acesa = computed(() => TUDO_ABERTO.has(this.tela()));
+  /** O pagamento era de uma assinatura que já existia: a troca do cartão, ou o que estava em atraso. */
+  protected readonly jaAssinava = computed(() => {
+    const estado = this.volta()?.estado;
+    return !!estado && estado !== 'PENDENTE' && estado !== 'ENCERRADA';
+  });
   /** O dia da cobrança que o cartão novo pagou antes de vencer (nulo: trocar não pagou nada). */
   protected readonly adiantada = computed(
     () =>
@@ -320,6 +383,8 @@ export class VoltaDoPagamento {
   });
 
   private espera: ReturnType<typeof setTimeout> | undefined;
+  /** Ela cansou de perguntar: daqui em diante, só confere quando o servidor avisar. */
+  private parada = false;
   private desde = Date.now();
   private viva = true;
 
@@ -339,7 +404,7 @@ export class VoltaDoPagamento {
       if (agora === avisos) return;
       avisos = agora;
       untracked(() => {
-        if (!this.espera) return;
+        if (!this.espera && !this.parada) return;
         clearTimeout(this.espera);
         void this.conferir(0);
       });
@@ -354,15 +419,19 @@ export class VoltaDoPagamento {
     clearTimeout(this.espera);
     this.desde = Date.now();
     this.parou.set(null);
+    this.recusado.set(false);
     this.volta.set(null);
     void this.conferir(0);
   }
 
   private async conferir(falhas: number): Promise<void> {
     this.espera = undefined;
+    this.parada = false;
     try {
       const v = await this.planos.conferir(this.codigo());
       if (!this.viva) return;
+      if (this.parou() === 'falhou') this.parou.set(null);
+      this.verARecusa(v);
       if (this.antes !== undefined && v.estado === 'ATIVA') this.verOCartao(v, this.antes);
       this.volta.set(v);
       if (!v.emDobro && (FALTA_CONFIRMAR.has(v.estado) || this.troca() === 'esperando'))
@@ -370,20 +439,39 @@ export class VoltaDoPagamento {
     } catch {
       if (!this.viva) return;
       // Uma oscilação da rede não vira erro na tela: só depois de três seguidas.
-      if (falhas >= 2) this.parou.set('falhou');
-      else this.marcar(falhas + 1);
+      if (falhas >= 2) {
+        this.parou.set('falhou');
+        this.parada = true;
+      } else this.marcar(falhas + 1);
     }
+  }
+
+  /** Estava em análise e não está mais: ou o pagamento passou, ou o cartão (ou o que faltava pagar) continua como antes. */
+  private verARecusa(v: Volta): void {
+    if (v.meu.emAnalise) this.recusado.set(false);
+    else if (this.volta()?.meu.emAnalise)
+      this.recusado.set(
+        v.estado === 'ATIVA'
+          ? v.meu.assinatura?.marcaDoPagamento === this.antes
+          : v.estado === 'ATRASADA' || v.estado === 'SUSPENSA',
+      );
   }
 
   private verOCartao(v: Volta, antes: string): void {
     if (v.meu.assinatura?.marcaDoPagamento !== antes) this.troca.set('feita');
-    else this.troca.set(Date.now() - this.desde < CARTAO_ATE ? 'esperando' : 'igual');
+    else
+      this.troca.set(
+        v.meu.emAnalise || Date.now() - this.desde < CARTAO_ATE ? 'esperando' : 'igual',
+      );
   }
 
   private marcar(falhas: number): void {
     const passou = Date.now() - this.desde;
     if (passou > PRESSA_ATE) this.parou.set('demorou');
-    if (passou > DESISTE_EM) return;
+    if (passou > DESISTE_EM) {
+      this.parada = true;
+      return;
+    }
     this.espera = setTimeout(
       () => void this.conferir(falhas),
       passou > PRESSA_ATE ? COM_CALMA : ENTRE,

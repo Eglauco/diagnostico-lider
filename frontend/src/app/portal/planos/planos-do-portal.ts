@@ -60,6 +60,8 @@ export interface MeuPlano {
   motivo: MotivoDoPlano;
   ate: string | null;
   podeAssinar: boolean;
+  /** Ela já pagou, e o provedor segura o pagamento para conferir: não precisa pagar de novo. */
+  emAnalise: boolean;
   assinatura: MinhaAssinatura | null;
 }
 
@@ -119,6 +121,8 @@ export interface Volta {
   estado: EstadoDaAssinatura;
   /** Já tinha uma assinatura: o dinheiro desta volta. */
   emDobro: boolean;
+  /** A análise do provedor recusou este pagamento: dá para tentar com outro cartão. */
+  naoAprovado: boolean;
   /** O conteúdo que levou a pessoa a assinar. */
   conteudo: string | null;
   meu: MeuPlano;

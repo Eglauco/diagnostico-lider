@@ -47,7 +47,9 @@
     <section id="o-que-e" class="parte" aria-labelledby="t-o-que-e">
       <h2 id="t-o-que-e" class="display">{{ titulo('o-que-e') }}</h2>
       <ul class="lista">
-        <li>O diagnóstico de carreira, que você responde no site.</li>
+        @if (comDiagnostico) {
+          <li>O diagnóstico de carreira, que você responde no site.</li>
+        }
         <li>Aulas em vídeo para quem lidera pessoas, com avaliações e certificados.</li>
         <li>Perguntas aos mentores, dentro das aulas.</li>
         <li>Uma comunidade de líderes, com mensagens entre duas pessoas.</li>
@@ -58,9 +60,9 @@
         <strong>{{ quantoCusta.comeco }}</strong> {{ quantoCusta.texto }}
       </p>
       <p>
-        O diagnóstico, as aulas e as respostas ajudam você a se desenvolver, mas não prometemos
-        promoção, salário nem outro resultado. Eles também não substituem a orientação de um
-        advogado, de um médico ou de um psicólogo.
+        {{ comDiagnostico ? 'O diagnóstico, as aulas' : 'As aulas' }} e as respostas ajudam você a
+        se desenvolver, mas não prometemos promoção, salário nem outro resultado. Também não
+        substituem a orientação de um advogado, de um médico ou de um psicólogo.
       </p>
     </section>
 

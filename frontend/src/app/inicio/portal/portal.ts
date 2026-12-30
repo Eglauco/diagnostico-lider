@@ -9,7 +9,8 @@ import {
 } from '@angular/core';
 
 import { SISTEMA } from '../../compartilhado/enderecos';
-import { PORTAL } from '../../compartilhado/nomes';
+import { DIAGNOSTICO_INDIVIDUAL, PORTAL } from '../../compartilhado/nomes';
+import { CONVITE } from '../convite';
 import aula from '../imagens/manha-larga.avif' with { loader: 'file' };
 import { daRaiz, lerAparelho, reto, suave } from '../motor/aparelho';
 import { escritor } from '../motor/escritor';
@@ -36,7 +37,10 @@ export class PortalNaPagina {
 
   protected readonly portal = PORTAL;
   protected readonly entrar = SISTEMA + '/portal-lider';
-  protected readonly diagnostico = SISTEMA + '/diagnostico';
+  protected readonly convite = CONVITE;
+  protected readonly embaixo = DIAGNOSTICO_INDIVIDUAL
+    ? `É por ele que você entra ${PORTAL.no}. É\u00a0grátis.`
+    : CONVITE.embaixo;
   protected readonly aula = daRaiz(aula);
   protected readonly hoje = signal(0);
   protected readonly dias = [

@@ -1,6 +1,14 @@
 import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { falhaDe } from '@/api/perguntas';
@@ -29,6 +37,7 @@ const ESTADOS: Record<EstadoDaAssinatura, string> = {
 };
 const COBRANCAS: Record<EstadoDaCobranca, string> = {
   ABERTA: 'A pagar',
+  EM_ANALISE: 'Em análise',
   PAGA: 'Paga',
   FALHOU: 'Não aprovada',
   DEVOLVIDA: 'Devolvida',
@@ -40,6 +49,8 @@ const COBRANCAS: Record<EstadoDaCobranca, string> = {
 function situacao(p: PaginaDosPlanos, a: MinhaAssinatura | null): ReactNode {
   const { meu } = p;
   const loja = a?.loja;
+  if (meu.emAnalise && (a?.estado === 'ATRASADA' || a?.estado === 'SUSPENSA'))
+    return `Seu pagamento está em análise. Não precisa pagar de novo: se ele não for aprovado, avisamos você.${a.estado === 'SUSPENSA' ? ` Assim que for aprovado, os conteúdos do ${p.pago.nome} voltam a abrir.` : ''}`;
   switch (a?.estado) {
     case 'ATIVA':
       return (
@@ -91,6 +102,7 @@ const Dia = ({ children }: { children: string | null }) => <Text style={estilos.
  * quem assinou no site se acerta por lá, e o caminho está no e-mail da pessoa: o app não leva a pagar fora dele.
  */
 export default function MeuPlano() {
+  const { fontScale } = useWindowDimensions();
   const consulta = useMeuPlano({ aoAbrir: true });
   const { voltar } = useAcoesDoPlano();
   const margens = useSafeAreaInsets();
@@ -167,7 +179,7 @@ export default function MeuPlano() {
               </Texto>
               {a ? (
                 <Etiqueta tom={atencao ? 'atencao' : a.estado === 'CANCELADA' ? 'neutra' : 'boa'}>
-                  {ESTADOS[a.estado]}
+                  {atencao && p.meu.emAnalise ? 'Pagamento em análise' : ESTADOS[a.estado]}
                 </Etiqueta>
               ) : p.meu.motivo === 'CORTESIA' ? (
                 <Etiqueta tom="boa">Cortesia</Etiqueta>
@@ -175,6 +187,12 @@ export default function MeuPlano() {
             </View>
             {a ? <Text style={estilos.preco}>{a.preco}</Text> : null}
             <Texto style={estilos.diz}>{situacao(p, a)}</Texto>
+            {p.meu.emAnalise && !atencao ? (
+              <Texto style={estilos.diz}>
+                <Text style={estilos.dia}>Seu pagamento está em análise.</Text> Não precisa pagar de novo:{' '}
+                {a ? 'se ele não for aprovado, avisamos você.' : 'a resposta chega por e-mail e no sino.'}
+              </Texto>
+            ) : null}
 
             {feito ? (
               <View style={estilos.feito} accessibilityLiveRegion="polite">
@@ -255,7 +273,7 @@ export default function MeuPlano() {
                   <Texto variante="corpoForte">Cobranças</Texto>
                   {a.cobrancas.map((c, i) => (
                     <View key={i} style={[estilos.cobranca, i > 0 && estilos.entre]} accessible>
-                      <Text style={estilos.quando}>
+                      <Text style={[estilos.quando, { minWidth: 110 * fontScale }]}>
                         {diaDoPlano(c.em)}
                         {c.venceria ? `\ncobrança de ${diaDoPlano(c.venceria)}` : ''}
                       </Text>
@@ -363,9 +381,18 @@ const estilos = StyleSheet.create({
     paddingVertical: esp.sm,
   },
   entre: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: cor.linhaForte },
-  quando: { flexGrow: 1, fontFamily: fonte.texto, fontSize: 15, lineHeight: 20, color: cor.texto2 },
+  // A data quebra na coluna dela, que cresce com a letra do aparelho. Quando não cabe, a situação desce e continua à direita.
+  quando: { flex: 1, fontFamily: fonte.texto, fontSize: 15, lineHeight: 20, color: cor.texto2 },
   valor: { fontFamily: fonte.textoForte, fontSize: 15, lineHeight: 20, color: cor.texto },
-  como: { minWidth: 92, fontFamily: fonte.texto, fontSize: 14, lineHeight: 20, color: cor.texto2, textAlign: 'right' },
+  como: {
+    minWidth: 92,
+    marginLeft: 'auto',
+    fontFamily: fonte.texto,
+    fontSize: 14,
+    lineHeight: 20,
+    color: cor.texto2,
+    textAlign: 'right',
+  },
   beneficio: { flexDirection: 'row', alignItems: 'flex-start', gap: esp.sm },
   ajuda: { alignItems: 'center', paddingTop: esp.xs },
 });

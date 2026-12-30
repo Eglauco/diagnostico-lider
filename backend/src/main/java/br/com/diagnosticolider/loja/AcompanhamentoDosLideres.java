@@ -310,8 +310,8 @@ class AcompanhamentoDosLideres {
 
 	/** Todos os líderes do portal (os do Desenvolvimento do painel), um por e-mail, com a conta do portal (se já entrou). */
 	private List<Pessoa> lideres() {
-		Map<String, ParticipacaoService.Respondeu> porEmail = new LinkedHashMap<>();
-		for (ParticipacaoService.Respondeu r : participacao.responderam()) {
+		Map<String, ParticipacaoService.LiderDoPortal> porEmail = new LinkedHashMap<>();
+		for (ParticipacaoService.LiderDoPortal r : participacao.lideresDoPortal()) {
 			if (r.email() != null) {
 				porEmail.putIfAbsent(r.email().toLowerCase(Locale.ROOT), r);
 			}
@@ -322,7 +322,7 @@ class AcompanhamentoDosLideres {
 		porEmail.forEach((email, r) -> {
 			Long conta = contasPorEmail.get(email);
 			ContasDaLoja.Conta c = conta == null ? null : dados.get(conta);
-			String nome = c != null && c.nome() != null && !c.nome().isBlank() ? c.nome() : r.diagnostico().getRespondente().getNome();
+			String nome = c != null && c.nome() != null && !c.nome().isBlank() ? c.nome() : r.nome();
 			lista.add(new Pessoa(r.id(), conta, nome, email, MundoDoPainel.teste()));
 		});
 		return lista;

@@ -63,9 +63,13 @@
           e-mail e uma senha.
         </li>
         <li class="so-no-site">
-          <strong>{{ portal.No }},</strong> comece pelo
-          <a [href]="diagnostico">diagnóstico de carreira</a>. No fim dele, você cria o acesso com o
-          mesmo e-mail.
+          <strong>{{ portal.No }},</strong>
+          @if (comDiagnostico) {
+            comece pelo <a [href]="diagnostico">diagnóstico de carreira</a>. No fim dele, você cria
+            a conta com o mesmo e-mail.
+          } @else {
+            <a [href]="criarConta">crie a conta</a> com o seu nome, o e-mail e uma senha.
+          }
         </li>
       </ul>
       <p>

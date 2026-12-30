@@ -13,6 +13,7 @@ import {
 import { Router, RouterLink } from '@angular/router';
 
 import { numero } from '../../compartilhado/formatos';
+import { DIAGNOSTICO_INDIVIDUAL } from '../../compartilhado/nomes';
 import { MANTER_ROLAGEM } from '../../compartilhado/rolagem';
 import { duracao, nomeDaCategoria, primeiroNome, Titulo } from '../catalogo';
 import { CatalogoDoPortal } from '../catalogo-do-portal';
@@ -105,6 +106,7 @@ export class PerfilPagina {
   private readonly location = inject(Location);
   private readonly caminho = inject(CaminhoDoPerfil);
   protected readonly mensagens = inject(MensagensDoPortal);
+  protected readonly comDiagnostico = DIAGNOSTICO_INDIVIDUAL;
   private readonly documento = inject(DOCUMENT);
 
   protected readonly fmt = numero;

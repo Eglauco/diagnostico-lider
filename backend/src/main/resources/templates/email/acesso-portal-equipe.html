@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light">
 <title>Você entra com a senha do painel</title>
 </head>
-<!-- Alguém da equipe do painel pediu um código do Portal do Líder (para criar o acesso ou trocar a
+<!-- Alguém da equipe do painel pediu um código do Portal do Líder (para criar a conta ou trocar a
      senha). Não precisa: entra com o e-mail e a senha do painel, e troca a senha por lá. A mesma
      marca do e-mail do código; estilos inline e tabelas, que todo cliente de e-mail entende. -->
 <body style="margin:0;padding:0;background:#EDF2EF;font-family:-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0F2B26;">
@@ -23,7 +23,7 @@
             <h1 style="margin:0;font-size:26px;line-height:1.2;font-weight:700;letter-spacing:-0.02em;">Você entra com a senha do painel</h1>
             <p style="margin:14px 0 0;font-size:15px;line-height:1.55;color:#4A635C;">
               <span th:text="${a.nome} != null ? |Olá, ${a.nome}.| : 'Olá.'">Olá, Ana.</span>
-              <span th:if="${a.cadastro}">Você pediu um código para criar o acesso ao Portal do Líder, mas não precisa dele: como você é da equipe do painel, já entra no portal com o mesmo e-mail e a mesma senha de lá.</span>
+              <span th:if="${a.cadastro}">Você pediu um código para criar a conta do Portal do Líder, mas não precisa dele: como você é da equipe do painel, já entra no portal com o mesmo e-mail e a mesma senha de lá.</span>
               <span th:unless="${a.cadastro}">Você pediu para trocar a senha do Portal do Líder. Como você é da equipe do painel, a senha do portal é a mesma do painel: é lá que você troca, e a nova vale nos dois.</span>
             </p>
 

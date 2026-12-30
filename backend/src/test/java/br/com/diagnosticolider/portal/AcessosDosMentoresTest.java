@@ -37,6 +37,7 @@ import br.com.diagnosticolider.conteudos.AcessoNoCadastro.Pedido;
 import br.com.diagnosticolider.conteudos.MentoresDoCatalogo;
 import br.com.diagnosticolider.conteudos.MentoresDoCatalogo.MentorPublico;
 import br.com.diagnosticolider.diagnostico.Diagnostico;
+import br.com.diagnosticolider.diagnostico.DiagnosticoIndividual;
 import br.com.diagnosticolider.diagnostico.DiagnosticoRepository;
 import br.com.diagnosticolider.notificacao.Correio;
 
@@ -143,7 +144,7 @@ class AcessosDosMentoresTest {
 		when(catalogo.porId(JULIANA)).thenReturn(Optional.of(new MentorPublico(JULIANA, "Juliana Ferraz", "Conversas difíceis", null, null)));
 
 		portal = new PortalService(contas, mock(CodigoPortalRepository.class), aparelhos, mock(EstadoPortalRepository.class), diagnosticos,
-				usuarios, new ProtecaoPortal(relogio), new ProtecaoLogin(relogio), mentores, mock(AcessosDosRevisores.class),
+				new DiagnosticoIndividual(false), usuarios, new ProtecaoPortal(relogio), new ProtecaoLogin(relogio), mentores, mock(AcessosDosRevisores.class),
 				mock(AceitesDosTermos.class), senhas, mock(Correio.class), mock(ITemplateEngine.class), relogio, new AppProperties("https://exemplo.com/", null, null, null, null));
 		servico = new AcessosDosMentores(acessos, catalogo, portal, mock(JdbcClient.class, RETURNS_DEEP_STUBS), relogio);
 	}

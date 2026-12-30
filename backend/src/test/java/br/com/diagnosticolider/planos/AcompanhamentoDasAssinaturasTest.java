@@ -8,6 +8,9 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.atLeast;
+import static org.mockito.Mockito.atLeastOnce;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -24,6 +27,7 @@ import java.util.Set;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -760,6 +764,155 @@ class AcompanhamentoDasAssinaturasTest {
 
 		assertThat(a.estado).isEqualTo(Estado.ENCERRADA);
 		assertThat(a.desfeita).isFalse();
+	}
+
+	// ------------------------------------------------------------------ o pagamento que o provedor segura para análise
+
+	/** O que este servidor já sabia: um pagamento em análise, de uma cobrança que vence neste dia. */
+	private void emAnalise(Assinatura a, String ref, Instant vence) {
+		when(banco.cobrancas(a.id)).thenReturn(List.of(new BancoDasAssinaturas.Cobranca(1, a.id, ref, 4990, CobrancaNoProvedor.Situacao.EM_ANALISE,
+				"Mastercard final 5510", vence, null, null, null, AGORA)));
+	}
+
+	private static CobrancaNoProvedor la(String ref, CobrancaNoProvedor.Situacao situacao, Instant vence) {
+		return new CobrancaNoProvedor(ref, 4990, situacao, null, vence, null, null, null);
+	}
+
+	/** O que o provedor mostra agora, e o que a pessoa ficou sabendo. */
+	private List<Assinatura.Mudanca> leu(Assinatura a, Retrato.Situacao situacao, CobrancaNoProvedor... cobrancas) {
+		when(provedor.consultar(any())).thenReturn(Optional.of(new Retrato(situacao, "sub_1", "cli_1", true, null, null, "Visa final 4242", List.of(cobrancas))));
+		acompanhamento.conferir(a.id);
+		var contadas = ArgumentCaptor.forClass(Assinatura.Mudanca.class);
+		verify(notificacoes, atLeast(0)).aconteceu(eq(a), contadas.capture(), anyLong(), any());
+		return contadas.getAllValues();
+	}
+
+	private Assinatura novaComId(long id) {
+		Assinatura a = AssinaturaTest.nova();
+		a.id = id;
+		a.checkoutUrl = "https://provedor.exemplo.test/pagar/" + id;
+		return guardada(a);
+	}
+
+	private static Assinatura.Mudanca naoAprovou(Integer volta) {
+		return new Assinatura.Mudanca(Passo.NAO_APROVOU, Quem.PROVEDOR, null, volta);
+	}
+
+	/** Ela pagou, e a análise recusou. A página continua aberta, porque ela pode estar digitando outro cartão ali mesmo. */
+	@Test
+	void aPrimeiraCompraRecusadaNaAnaliseChegaAPessoa() {
+		Assinatura sumiu = novaComId(1);
+		emAnalise(sumiu, "c1", AGORA);
+		assertThat(leu(sumiu, Retrato.Situacao.AGUARDANDO)).containsExactly(naoAprovou(null));
+		assertThat(sumiu.estado).isEqualTo(Estado.PENDENTE);
+
+		Assinatura espera = novaComId(2);
+		emAnalise(espera, "c1", AGORA);
+		assertThat(leu(espera, Retrato.Situacao.AGUARDANDO, la("c1", CobrancaNoProvedor.Situacao.ABERTA, AGORA))).containsExactly(naoAprovou(null));
+		assertThat(espera.estado).isEqualTo(Estado.PENDENTE);
+
+		verify(banco, never()).desfazerNoProvedor(any(), anyBoolean(), any());
+		// O que se sabia antes é lido antes de gravar o que ele diz agora: depois, já seria a mesma coisa.
+		var ordem = inOrder(banco);
+		ordem.verify(banco, atLeastOnce()).cobrancas(2);
+		ordem.verify(banco).guardar(eq(espera), any(), any());
+	}
+
+	/** O dinheiro chegou a sair e voltou: é uma notícia só, com o valor, e a assinatura também acaba lá. */
+	@Test
+	void aRecusadaQueJaFoiDevolvidaAcabaEDizQuantoVolta() {
+		Assinatura a = novaComId(1);
+		emAnalise(a, "c1", AGORA);
+
+		assertThat(leu(a, Retrato.Situacao.EM_DIA, new CobrancaNoProvedor("c1", 4990, CobrancaNoProvedor.Situacao.DEVOLVIDA, null, AGORA, AGORA, AGORA, null)))
+			.containsExactly(naoAprovou(4990));
+		assertThat(a.estado).isEqualTo(Estado.ENCERRADA);
+		verify(banco).desfazerNoProvedor(a, false, AGORA);
+	}
+
+	@Test
+	void enquantoAAnaliseNaoAcabaNadaMudaEAprovadaElaComeca() {
+		Assinatura a = novaComId(1);
+		emAnalise(a, "c1", AGORA);
+		assertThat(leu(a, Retrato.Situacao.AGUARDANDO, la("c1", CobrancaNoProvedor.Situacao.EM_ANALISE, AGORA))).isEmpty();
+		assertThat(a.estado).isEqualTo(Estado.PENDENTE);
+
+		assertThat(leu(a, Retrato.Situacao.EM_DIA, paga("c1", AGORA))).extracting(Assinatura.Mudanca::passo).containsExactly(Passo.COMECOU);
+		assertThat(a.estado).isEqualTo(Estado.ATIVA);
+	}
+
+	/** O cartão novo não passou na análise: ela sabe, e o plano continua com o de antes. */
+	@Test
+	void aTrocaRecusadaNaAnaliseChegaAPessoaEOPlanoContinua() {
+		Assinatura voltaAEsperar = guardada(AssinaturaTest.emDia());
+		emAnalise(voltaAEsperar, "c2", DIA_10_DE_FEVEREIRO);
+		assertThat(leu(voltaAEsperar, Retrato.Situacao.EM_DIA, paga("c1", HA_UM_MES), la("c2", CobrancaNoProvedor.Situacao.ABERTA, DIA_10_DE_FEVEREIRO)))
+			.containsExactly(naoAprovou(null));
+		assertThat(voltaAEsperar.estado).isEqualTo(Estado.ATIVA);
+
+		Assinatura devolvida = AssinaturaTest.emDia();
+		devolvida.id = 2;
+		guardada(devolvida);
+		emAnalise(devolvida, "c2", DIA_10_DE_FEVEREIRO);
+		assertThat(leu(devolvida, Retrato.Situacao.EM_DIA, paga("c1", AGORA),
+				new CobrancaNoProvedor("c2", 4990, CobrancaNoProvedor.Situacao.DEVOLVIDA, null, DIA_10_DE_FEVEREIRO, AGORA, AGORA, null))).containsExactly(naoAprovou(4990));
+		assertThat(devolvida.estado).isEqualTo(Estado.ATIVA);
+		verify(banco, never()).desfazerNoProvedor(any(), anyBoolean(), any());
+	}
+
+	/** Quem devia pagou, e a análise recusou: ela ainda precisa pagar. */
+	@Test
+	void oAtrasadoRecusadoNaAnaliseChegaAPessoa() {
+		Assinatura a = noDiaDeRenovar();
+		a.valeAte = AGORA.minus(Duration.ofDays(2));
+		a.estado = Estado.ATRASADA;
+		a.atrasadaDesde = AGORA.minus(Duration.ofDays(1));
+		emAnalise(a, "c2", a.valeAte);
+
+		assertThat(leu(a, Retrato.Situacao.ATRASADA, paga("c1", HA_UM_MES), la("c2", CobrancaNoProvedor.Situacao.FALHOU, a.valeAte))).containsExactly(naoAprovou(null));
+		assertThat(a.estado).isEqualTo(Estado.ATRASADA);
+	}
+
+	/** A renovação sai sozinha, e ninguém estava pagando: a notícia é a de sempre, a de que o pagamento não passou. */
+	@Test
+	void aRenovacaoRecusadaNaAnaliseTemUmaNoticiaSo() {
+		Assinatura a = noDiaDeRenovar();
+		emAnalise(a, "c2", AGORA);
+		assertThat(leu(a, Retrato.Situacao.ATRASADA, paga("c1", HA_UM_MES), la("c2", CobrancaNoProvedor.Situacao.FALHOU, AGORA))).extracting(Assinatura.Mudanca::passo)
+			.containsExactly(Passo.FALHOU);
+
+		// No próprio dia, a cobrança ainda pode sair de novo.
+		Assinatura b = AssinaturaTest.emDia();
+		b.id = 2;
+		b.comecouEm = HA_UM_MES;
+		b.valeAte = AGORA;
+		guardada(b);
+		emAnalise(b, "c2", AGORA);
+		assertThat(leu(b, Retrato.Situacao.EM_DIA, paga("c1", HA_UM_MES), la("c2", CobrancaNoProvedor.Situacao.ABERTA, AGORA))).isEmpty();
+	}
+
+	/** Ela não esperou a resposta e abriu outra página: a de antes já foi fechada, e a recusa não diz mais nada a ela. */
+	@Test
+	void aRecusaDeUmaPaginaJaFechadaNaoViraAviso() {
+		Assinatura a = novaComId(1);
+		a.desfazer(Quem.SISTEMA, "Abriu outra página de pagamento.", AGORA.minusSeconds(60));
+		emAnalise(a, "c1", AGORA);
+		assertThat(leu(a, Retrato.Situacao.ENCERRADA)).isEmpty();
+	}
+
+	/** Ela já fez a parte dela: a página não se fecha por falta de pagamento enquanto o provedor confere. */
+	@Test
+	void aQueEstaEmAnaliseNaoVenceSemAResposta() {
+		Assinatura a = novaComId(1);
+		a.criadaEm = AGORA.minus(Duration.ofDays(6));
+		when(banco.vivas()).thenReturn(List.of(1L));
+		emAnalise(a, "c1", AGORA);
+		acompanhamento.passarOTempo(7);
+		assertThat(a.estado).isEqualTo(Estado.PENDENTE);
+
+		when(banco.cobrancas(1)).thenReturn(List.of());
+		acompanhamento.passarOTempo(7);
+		assertThat(a.estado).isEqualTo(Estado.ENCERRADA);
 	}
 
 	private static Assinatura.Mudanca passo(Passo passo) {

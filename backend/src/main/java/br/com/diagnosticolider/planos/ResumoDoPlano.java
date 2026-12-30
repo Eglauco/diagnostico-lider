@@ -6,6 +6,7 @@ import java.util.Optional;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import br.com.diagnosticolider.pagamentos.CobrancaNoProvedor;
 import br.com.diagnosticolider.pagamentos.ProvedorDePagamentos;
 import br.com.diagnosticolider.pagamentos.Provedores;
 import br.com.diagnosticolider.planos.AcessoAosExclusivos.Motivo;
@@ -29,7 +30,7 @@ public class ResumoDoPlano {
 
 	/** Os mesmos campos, com os mesmos nomes, de uma assinatura na ficha em Planos. */
 	public record DaAssinatura(String estado, String preco, String provedor, Instant criadaEm, Instant comecouEm, Instant valeAte, Instant encerradaEm,
-			String motivo, Instant aDevolverDesde) {
+			String motivo, Instant aDevolverDesde, boolean emAnalise, boolean naoAprovada) {
 	}
 
 	private final PortalService portal;
@@ -64,7 +65,8 @@ public class ResumoDoPlano {
 	private DaAssinatura resumir(Assinatura a) {
 		return new DaAssinatura(a.estado.name(), FrasesDosPlanos.preco(a.centavos, a.periodo),
 				provedores.doCodigo(a.provedor).map(ProvedorDePagamentos::nome).orElse(a.provedor), a.criadaEm, a.comecouEm, a.valeAte, a.encerradaEm, a.motivo,
-				a.aDevolverDesde);
+				a.aDevolverDesde, assinaturas.cobrancas(a.id).stream().anyMatch(c -> c.estado() == CobrancaNoProvedor.Situacao.EM_ANALISE),
+				a.comecouEm == null && assinaturas.naoAprovada(a.id));
 	}
 
 }

@@ -22,7 +22,7 @@ class ArquivosDoDiagnosticoTest {
 		arquivo("index.csr.html", "<body><app-root></app-root><script src=\"main-AAAAAAAA.js\" type=\"module\"></script></body>");
 		arquivo("main-AAAAAAAA.js", """
 				[{path:`privacidade`,title:`Política`,loadComponent:()=>import(`./chunk-privacid.js`).then(e=>e.P)},\
-				{path:`diagnostico`,title:`Diagnóstico de carreira do líder`,loadComponent:()=>import(`./chunk-tela0001.js`).then(e=>e.D)},\
+				{path:`diagnostico`,pathMatch:`full`,redirectTo:`portal-lider`},\
 				{path:`c/:codigo`,title:`Diagnóstico`,loadComponent:()=>import(`./chunk-tela0001.js`).then(e=>e.D)}]""");
 		arquivo("chunk-tela0001.js", "import{a as b}from\"./chunk-curva_-1.js\";import\"./chunk-telefone.js\";const r=()=>import(\"./chunk-resultad.js\");");
 		arquivo("chunk-curva_-1.js", "import{n}from\"./chunk-telefone.js\";import{c}from\"./chunk-cores001.js\";export{n as a};");
@@ -45,7 +45,7 @@ class ArquivosDoDiagnosticoTest {
 	void umBuildDeOutroJeitoNaoDerrubaAPagina() throws IOException {
 		Files.delete(build.resolve("chunk-cores001.js"));
 		assertThat(avisos()).isEmpty();
-		arquivo("main-AAAAAAAA.js", "const rotas=carrega(`diagnostico`);");
+		arquivo("main-AAAAAAAA.js", "const rotas=carrega(`c/:codigo`);");
 		assertThat(avisos()).isEmpty();
 		arquivo("index.csr.html", "<body>sem o arquivo principal</body>");
 		assertThat(avisos()).isEmpty();

@@ -155,11 +155,12 @@ class AssinaturasDoLider {
 		NaSessao hoje = acesso.naSessao(p).orElse(null);
 		Assinatura a = assinaturas.valendo(p.contaId()).orElse(null);
 		MinhaAssinatura minha = a == null ? null : dto(a, agora);
+		boolean emAnalise = assinaturas.temEmAnalise(p.contaId());
 		if (hoje == null) {
-			return new MeuPlano(planos.pago().nome(), true, a == null ? Motivo.GRATUITO : Motivo.ASSINATURA, null, false, minha);
+			return new MeuPlano(planos.pago().nome(), true, a == null ? Motivo.GRATUITO : Motivo.ASSINATURA, null, false, emAnalise, minha);
 		}
 		return new MeuPlano(hoje.nome(), hoje.completo(), hoje.motivo(), hoje.ate(),
-				a == null && venda.situacao(loja) == VendaDosPlanos.Situacao.VENDENDO && semOPlano(hoje, agora), minha);
+				a == null && venda.situacao(loja) == VendaDosPlanos.Situacao.VENDENDO && semOPlano(hoje, agora), emAnalise, minha);
 	}
 
 	/** Falta o plano, ou vai faltar logo. */
@@ -233,7 +234,10 @@ class AssinaturasDoLider {
 		}
 	}
 
-	/** Numa transação: a assinatura que ainda vai ser paga. Quem abriu uma igual hoje e não pagou continua nela: não nasce outra cobrança. */
+	/**
+	 * Numa transação: a assinatura que ainda vai ser paga. Quem abriu uma igual hoje e não pagou continua nela: não nasce outra cobrança. Já quem teve o
+	 * pagamento recusado numa análise ganha uma página nova.
+	 */
 	Assinatura abrir(PortalService.Pessoa p, Plano plano, Preco preco, ProvedorDePagamentos provedor, String aceite, String veioDe, String ip,
 			String navegador) {
 		Instant agora = clock.instant();
@@ -247,7 +251,7 @@ class AssinaturasDoLider {
 		Optional<Assinatura> deAntes = dela.stream()
 			.filter(a -> a.estado == Estado.PENDENTE && a.precoId == preco.id() && a.provedor.equals(provedor.codigo())
 					&& a.aceite.frase().equals(aceite) && dia(a.criadaEm).equals(dia(agora)))
-			.filter(a -> naLoja ? a.assinaturaRef == null : a.checkoutUrl != null)
+			.filter(a -> naLoja ? a.assinaturaRef == null : a.checkoutUrl != null && !assinaturas.naoAprovada(a.id))
 			.findFirst();
 		if (deAntes.isPresent()) {
 			return deAntes.get();
@@ -366,7 +370,8 @@ class AssinaturasDoLider {
 			}
 		}
 		boolean emDobro = a.desfeita && assinaturas.emDobro(a.id) && assinaturas.valendo(p.contaId()).isPresent();
-		return new Volta(a.estado, emDobro, a.veioDe, meu(p));
+		boolean naoAprovado = a.comecouEm == null && assinaturas.naoAprovada(a.id);
+		return new Volta(a.estado, emDobro, naoAprovado, a.veioDe, meu(p));
 	}
 
 	// ------------------------------------------------------------------ cancelar, voltar, desistir
@@ -448,7 +453,7 @@ class AssinaturasDoLider {
 		}
 		catch (FalhaNoProvedor e) {
 			log.warn("O provedor {} não desfez o cancelamento da assinatura {}: {}", a.provedor, a.id, e.getMessage());
-			throw foraDoAr();
+			throw RegraNegocioException.comStatus(HttpStatus.SERVICE_UNAVAILABLE, "Não deu para reativar agora. Tente de novo em alguns minutos.");
 		}
 		transacao.executeWithoutResult(t -> {
 			Assinatura agora = travarADela(p);
@@ -477,6 +482,9 @@ class AssinaturasDoLider {
 	/** A página do provedor em que ela troca o cartão ou, onde não há uma, a da cobrança que falta pagar. */
 	Ida trocarPagamento(PortalService.Pessoa p) {
 		Assinatura a = assinaturas.valendo(p.contaId()).orElseThrow(() -> new NaoEncontradoException("Você não tem uma assinatura agora."));
+		if (assinaturas.temEmAnalise(p.contaId())) {
+			throw RegraNegocioException.conflito("O seu pagamento está em análise. Não precisa pagar de novo: se ele não for aprovado, avisamos você.");
+		}
 		try {
 			return acompanhamento.provedorDe(a)
 				.paginaDaAssinatura(a.referencias(), urlPublica + "/portal-lider/meu-plano?assinatura=" + a.codigo)

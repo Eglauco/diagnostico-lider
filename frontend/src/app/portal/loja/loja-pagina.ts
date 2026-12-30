@@ -38,6 +38,8 @@ export class LojaPagina {
   protected readonly creditos = creditos;
   protected readonly ordens = ORDENS;
   protected readonly total = computed(() => this.loja.itens().length);
+  /** Sem nenhum item que abre na hora, as perguntas não falam deles. A mesma regra no app (app/src/app/loja/index.tsx). */
+  protected readonly temDigital = computed(() => this.loja.itens().some((i) => i.entrega === 'na-hora'));
 
   protected readonly filtro = signal<Filtro>('todos');
   protected readonly ordem = signal<Ordem>('menor');

@@ -23,7 +23,7 @@ import br.com.diagnosticolider.compartilhado.Datas;
 import br.com.diagnosticolider.compartilhado.NaoEncontradoException;
 import br.com.diagnosticolider.compartilhado.RegraNegocioException;
 import br.com.diagnosticolider.convite.ParticipacaoService;
-import br.com.diagnosticolider.convite.ParticipacaoService.Respondeu;
+import br.com.diagnosticolider.convite.ParticipacaoService.LiderDoPortal;
 import br.com.diagnosticolider.conteudos.CatalogoService;
 import br.com.diagnosticolider.conteudos.ConteudoDtos.TituloDoPortal;
 import br.com.diagnosticolider.conteudos.TemaAdminService;
@@ -56,8 +56,8 @@ import br.com.diagnosticolider.admin.DesenvolvimentoDtos.UsoDaEmpresa;
 import br.com.diagnosticolider.admin.DesenvolvimentoDtos.UsoDoLider;
 
 /**
- * O uso de verdade do Portal do Líder para a aba Desenvolvimento do painel: cada líder que respondeu o
- * diagnóstico, com a conta do portal (a do e-mail de quem respondeu), as horas assistidas
+ * O uso de verdade do Portal do Líder para a aba Desenvolvimento do painel: cada líder da
+ * lista (ParticipacaoService.lideresDoPortal), com a conta do portal, as horas assistidas
  * e as visitas dos últimos {@value #DIAS} dias, onde parou em cada conteúdo e as indicações do painel.
  * As contas da aba (período, situação,
  * horários) ficam no front, que já tem o filtro de período e de cargo. O histórico mais longo (até 3
@@ -106,9 +106,9 @@ class UsoDosLideres {
 	UsoDaEmpresa deTodos() {
 		LocalDate hoje = hoje();
 		Instant desde = inicioDoDia(hoje, DIAS);
-		List<Respondeu> lideres = participacao.responderam();
-		Map<String, UsoDaConta> usos = uso.dosEmails(lideres.stream().map(Respondeu::email).toList(), desde);
-		Map<String, Set<String>> ganhos = certificados.ganhosDosEmails(lideres.stream().map(Respondeu::email).toList());
+		List<LiderDoPortal> lideres = participacao.lideresDoPortal();
+		Map<String, UsoDaConta> usos = uso.dosEmails(lideres.stream().map(LiderDoPortal::email).toList(), desde);
+		Map<String, Set<String>> ganhos = certificados.ganhosDosEmails(lideres.stream().map(LiderDoPortal::email).toList());
 		Map<String, List<Indicacao>> indicadas = indicacoes.deTodos().stream()
 			.sorted(Comparator.comparing(Indicada::em).reversed())
 			.collect(Collectors.groupingBy(Indicada::email, LinkedHashMap::new,
@@ -116,7 +116,7 @@ class UsoDosLideres {
 
 		Map<String, Integer> indices = new LinkedHashMap<>();
 		List<UsoDoLider> lista = new ArrayList<>();
-		for (Respondeu l : lideres) {
+		for (LiderDoPortal l : lideres) {
 			String chave = AtividadeNoPortal.chave(l.email());
 			List<Indicacao> doLider = indicadas.getOrDefault(chave, List.of());
 			UsoDaConta u = usos.get(chave);
@@ -143,7 +143,7 @@ class UsoDosLideres {
 	/**
 	 * O histórico de um líder (o id na lista de todos), para o uso por mês, semestre e ano: as
 	 * horas e as visitas desde que criou o acesso ao portal, até {@value #DIAS_DO_HISTORICO} dias atrás.
-	 * Só de quem respondeu o diagnóstico; quem não criou o acesso vem sem uso.
+	 * Quem não criou o acesso vem sem uso.
 	 */
 	@Transactional(readOnly = true)
 	HistoricoDoLider historico(Long liderId) {
@@ -173,7 +173,7 @@ class UsoDosLideres {
 	}
 
 	/**
-	 * Um conteúdo entre os líderes, para o painel do conteúdo da aba: de cada líder que respondeu o diagnóstico e
+	 * Um conteúdo entre os líderes, para o painel do conteúdo da aba: de cada líder que
 	 * assistiu ao conteúdo ou fez uma avaliação dele, quando começou, a última vez, o tempo no
 	 * total e em cada aula (desde sempre), as tentativas das avaliações dos módulos, as respostas da primeira
 	 * tentativa de cada módulo e as perguntas como os líderes viram por último, na ordem de hoje do conteúdo. Só o
@@ -181,8 +181,8 @@ class UsoDosLideres {
 	 */
 	@Transactional(readOnly = true)
 	ConteudoNaEquipe doConteudo(String conteudo) {
-		List<Respondeu> lideres = participacao.responderam();
-		List<String> emails = lideres.stream().map(Respondeu::email).toList();
+		List<LiderDoPortal> lideres = participacao.lideresDoPortal();
+		List<String> emails = lideres.stream().map(LiderDoPortal::email).toList();
 		Map<String, UsoNoConteudo> usos = uso.noConteudo(emails, conteudo);
 		Map<String, List<Tentativa>> notas = tentativas.noConteudo(emails, conteudo);
 		Map<String, List<TentativaComRespostas>> primeiras = tentativas.primeirasNoConteudo(emails, conteudo);
@@ -190,7 +190,7 @@ class UsoDosLideres {
 		Map<String, Instant> vistaEm = new HashMap<>();
 		Map<String, PerguntaDoConteudo> perguntas = new LinkedHashMap<>();
 		List<LiderNoConteudo> lista = new ArrayList<>();
-		for (Respondeu l : lideres) {
+		for (LiderDoPortal l : lideres) {
 			String chave = AtividadeNoPortal.chave(l.email());
 			UsoNoConteudo u = usos.get(chave);
 			List<Tentativa> feitas = notas.getOrDefault(chave, List.of());
@@ -272,7 +272,7 @@ class UsoDosLideres {
 				certa, r.alternativa() != null, r.certa(), r.segundos(), explicacao);
 	}
 
-	/** O e-mail de um líder (o id na lista de todos); só de quem respondeu o diagnóstico. */
+	/** O e-mail de um líder (o id na lista de todos). */
 	private String emailDoLider(Long liderId) {
 		String email = emailsDosLideres().get(liderId);
 		if (email == null) {
@@ -319,7 +319,7 @@ class UsoDosLideres {
 	}
 
 	/**
-	 * Indica o conteúdo aos líderes escolhidos (só a quem respondeu o diagnóstico; o conteúdo precisa estar no portal).
+	 * Indica o conteúdo aos líderes escolhidos (só a quem está na lista; o conteúdo precisa estar no portal).
 	 * Indicar de novo traz a indicação para a frente.
 	 */
 	@Transactional
@@ -328,13 +328,13 @@ class UsoDosLideres {
 		if (!noPortal.contains(conteudo)) {
 			throw new NaoEncontradoException("Este conteúdo não está no portal.");
 		}
-		Map<Long, Respondeu> lideres = new LinkedHashMap<>();
-		participacao.responderam().forEach(l -> lideres.put(l.id(), l));
-		List<Respondeu> escolhidos = ids.stream().distinct().map(lideres::get).toList();
+		Map<Long, LiderDoPortal> lideres = new LinkedHashMap<>();
+		participacao.lideresDoPortal().forEach(l -> lideres.put(l.id(), l));
+		List<LiderDoPortal> escolhidos = ids.stream().distinct().map(lideres::get).toList();
 		if (escolhidos.contains(null)) {
-			throw RegraNegocioException.conflito("Só dá para indicar a quem já respondeu o diagnóstico.");
+			throw RegraNegocioException.conflito("Um dos líderes escolhidos saiu da lista. Atualize a página e indique de novo.");
 		}
-		indicacoes.indicar(escolhidos.stream().map(Respondeu::email).toList(), conteudo, por);
+		indicacoes.indicar(escolhidos.stream().map(LiderDoPortal::email).toList(), conteudo, por);
 	}
 
 	/** Tira a indicação. */
@@ -345,7 +345,7 @@ class UsoDosLideres {
 
 	private Map<Long, String> emailsDosLideres() {
 		Map<Long, String> emails = new LinkedHashMap<>();
-		participacao.responderam().forEach(l -> emails.put(l.id(), l.email()));
+		participacao.lideresDoPortal().forEach(l -> emails.put(l.id(), l.email()));
 		return emails;
 	}
 

@@ -9,6 +9,7 @@ import { useCatalogo, useInicioDaComunidade, usePerfilDoLider } from '@/api/cons
 import { useSituacaoCom } from '@/api/mensagens';
 import type { InicioDaComunidade, PerfilDoLider } from '@/api/tipos';
 import { contar, fotoGrande, inicialDe, mesEAno, MOMENTOS, primeiroNomeDe, quando } from '@/dominio/comunidade';
+import { DIAGNOSTICO_NO_APP } from '@/dominio/diagnostico';
 import { rotaDoPerfil } from '@/dominio/mentores';
 import { Avatar } from '@/ui/avatar';
 import { BotaoDeIcone, Botao, Chip, Falha, Texto, Toque, Vazio } from '@/ui/base';
@@ -273,7 +274,8 @@ function Perfil({
             <View style={estilos.fato}>
               <Icone nome="trancado" tamanho={16} cor={cor.texto3} />
               <Texto variante="legenda" style={{ flex: 1 }}>
-                Nunca aparecem: a sua faixa no diagnóstico, a sua posição no ranking, o seu e-mail e o seu WhatsApp.
+                Nunca aparecem: {DIAGNOSTICO_NO_APP ? 'a sua faixa no diagnóstico, ' : ''}a sua posição no ranking, o
+                seu e-mail e o seu WhatsApp.
               </Texto>
             </View>
           ) : null}

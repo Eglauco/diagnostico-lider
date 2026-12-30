@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 
 import { SITE } from '../../compartilhado/enderecos';
 import { MarcaDaLideranca } from '../../compartilhado/marca-da-lideranca';
+import { DIAGNOSTICO, DIAGNOSTICO_INDIVIDUAL } from '../../compartilhado/nomes';
 import { CatalogoDoPortal } from '../catalogo-do-portal';
 
 /** Os atalhos depois das categorias (que vêm do painel, logo depois do Início). */
@@ -12,7 +13,7 @@ const LINKS_FIXOS = [
   { rotulo: 'Temas', link: '/portal-lider/temas' },
   { rotulo: 'Mentores', link: '/portal-lider/mentores' },
   { rotulo: 'Suporte', link: '/portal-lider/suporte' },
-  { rotulo: 'Diagnóstico do Líder', link: '/diagnostico' },
+  ...(DIAGNOSTICO_INDIVIDUAL ? [{ rotulo: 'Diagnóstico do Líder', link: DIAGNOSTICO }] : []),
 ];
 
 /** O rodapé: os atalhos do portal, o código do serviço (para o suporte) e a assinatura da marca. */

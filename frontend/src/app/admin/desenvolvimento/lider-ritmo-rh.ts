@@ -49,7 +49,7 @@ const DIAS = DIAS_DA_SEMANA.map((d) => d.slice(0, 3));
     @let e = evolucao();
     @if (e.contaHa === null) {
       <p class="mt-5 rounded-[20px] bg-white px-4 py-4 text-[15px] leading-snug text-abeto-2 ring-1 ring-linha/70">
-        Quando {{ primeiro() }} criar o acesso, aparecem aqui o tempo de estudo por semana, mês, semestre e ano, o dia a dia e os horários.
+        Quando {{ primeiro() }} criar a conta, aparecem aqui o tempo de estudo por semana, mês, semestre e ano, o dia a dia e os horários.
       </p>
     } @else {
       <!-- O relatório: o PDF do período na tela (imprimir, abrir, baixar) e a planilha com o histórico inteiro. -->
@@ -409,7 +409,7 @@ export class LiderRitmoRh {
     const p = r.periodo;
     const partes = [intervalo(p)];
     if (p.atual) partes.push('até hoje');
-    if (!p.inteiro) partes.push('desde que criou o acesso');
+    if (!p.inteiro) partes.push('desde que criou a conta');
     return partes.join(' · ');
   });
 

@@ -20,7 +20,7 @@
   <header class="cabeca">
     <p class="j-sobre">Portal do Líder</p>
     <h1>Loja</h1>
-    <p>Use seus créditos em encontros ao vivo, aulas e livros. Eles vêm do seu estudo.</p>
+    <p>Use seus créditos em encontros ao vivo, mentorias e livros. Eles vêm do seu estudo.</p>
   </header>
 
   @if (loja.proximoEncontro(); as p) {
@@ -306,16 +306,22 @@
       <details>
         <summary>Quanto tempo demora para chegar?</summary>
         <p>
-          O prazo aparece no item antes de você pedir: os digitais abrem na hora, os encontros têm
-          data marcada e os itens pelo correio chegam em até 10 dias úteis depois do envio.
+          O prazo aparece no item antes de você pedir:
+          @if (temDigital()) {
+            os digitais abrem na hora,
+          }
+          os encontros têm data marcada e os itens pelo correio chegam em até 10 dias úteis depois do
+          envio.
         </p>
       </details>
       <details>
         <summary>Posso cancelar um pedido?</summary>
         <p>
           Pode, até o pedido entrar em separação ou até 2 dias antes de um encontro, e os créditos
-          voltam na hora. Se a equipe mudar a data do encontro, dá para cancelar até a hora dele. Os
-          itens que abrem na hora não têm cancelamento.
+          voltam na hora. Se a equipe mudar a data do encontro, dá para cancelar até a hora dele.
+          @if (temDigital()) {
+            Os itens que abrem na hora não têm cancelamento.
+          }
         </p>
       </details>
       <details>

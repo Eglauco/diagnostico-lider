@@ -1,3 +1,4 @@
+import { DIAGNOSTICO_INDIVIDUAL } from '../../compartilhado/nomes';
 import { primeiroNome } from '../dados-rh';
 import { EvolucaoDoLider } from './dados-exemplo';
 import { nivelDosPontos } from './dados-lider';
@@ -13,9 +14,10 @@ function celula(valor: string | number | null): string {
 
 /**
  * A planilha do grupo: uma linha por líder. CSV com ponto e vírgula e BOM, que o Excel
- * em português abre direto, com os acentos certos.
+ * em português abre direto, com os acentos certos. As colunas do plano e do novo diagnóstico só com o diagnóstico individual no ar.
  */
 export function planilhaDoTime(lista: LiderCompleto[]): string {
+  const soComDiagnostico = <T>(valor: T): T[] => (DIAGNOSTICO_INDIVIDUAL ? [valor] : []);
   const cabecalho = [
     'Líder',
     'Cargo',
@@ -25,10 +27,10 @@ export function planilhaDoTime(lista: LiderCompleto[]): string {
     'Dias no portal (últimos 30)',
     'Horas no mês',
     'Semanas seguidas',
-    'Plano indicado feito (%) (exemplo)',
+    ...soComDiagnostico('Plano indicado feito (%) (exemplo)'),
     'Conteúdos em andamento',
     'Conteúdos concluídos',
-    'Refez o diagnóstico (exemplo)',
+    ...soComDiagnostico('Refez o diagnóstico (exemplo)'),
     'Risco de parar',
     'Pontos (exemplo)',
     'Nível (exemplo)',
@@ -43,10 +45,12 @@ export function planilhaDoTime(lista: LiderCompleto[]): string {
     e.diasAtivos,
     horas(e.minutosMes),
     e.sequencia,
-    e.contaHa === null ? '' : Math.round((e.plano.feitos / e.plano.total) * 100),
+    ...soComDiagnostico(
+      e.contaHa === null ? '' : Math.round((e.plano.feitos / e.plano.total) * 100),
+    ),
     e.conteudos.filter((t) => t.concluidoHa === null).length,
     e.conteudos.filter((t) => t.concluidoHa !== null).length,
-    e.refezHa === null ? 'Não' : 'Sim',
+    ...soComDiagnostico(e.refezHa === null ? 'Não' : 'Sim'),
     x.risco ? { alto: 'Alto', medio: 'Médio', baixo: 'Baixo' }[x.risco.nivel] : '',
     e.contaHa === null ? '' : x.pontos,
     e.contaHa === null ? '' : nivelDosPontos(x.pontos).atual.nome,

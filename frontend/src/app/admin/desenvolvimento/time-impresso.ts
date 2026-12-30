@@ -1,6 +1,7 @@
 import { Component, computed, input } from '@angular/core';
 
 import { numero } from '../../compartilhado/formatos';
+import { DIAGNOSTICO_INDIVIDUAL } from '../../compartilhado/nomes';
 import { NivelDeRisco } from './dados-lider';
 import { dataCurta } from './historico-do-lider';
 import { Impresso } from './impressao-do-relatorio';
@@ -40,7 +41,7 @@ function alturas(semanas: number[]): number[] {
 /**
  * A lista de "Cada líder" em A4, como estava na tela (o período, o cargo, o filtro, a busca e a ordem nos
  * selos): os números de quem está na lista e cada líder numa linha, com a situação, o último acesso, as
- * últimas 12 semanas, o tempo no período, o plano (exemplo) e o risco de parar com o motivo principal.
+ * últimas 12 semanas, o tempo no período, o plano (exemplo, só com o diagnóstico individual no ar) e o risco de parar com o motivo principal.
  * Só existe na impressão (ver ImpressaoDoRelatorio).
  */
 @Component({
@@ -56,7 +57,7 @@ function alturas(semanas: number[]): number[] {
 
     <section class="quem">
       <h1 class="nome">Desenvolvimento dos líderes</h1>
-      <p class="cargo">Cada líder no portal: a situação, o último acesso, o tempo assistido, o plano e o risco de parar.</p>
+      <p class="cargo">Cada líder no portal: a situação, o último acesso, o tempo assistido{{ comDiagnostico ? ', o plano' : '' }} e o risco de parar.</p>
       <ul class="selos">
         <li class="selo selo-neutro">Últimos {{ r.periodo }} dias</li>
         <li class="selo selo-neutro">{{ r.cargo ?? 'Todos os cargos' }}</li>
@@ -90,7 +91,9 @@ function alturas(semanas: number[]): number[] {
               <th class="c-situacao">Situação</th>
               <th class="c-semanas">12 semanas</th>
               <th class="c-tempo num">Em {{ r.periodo }} dias</th>
-              <th class="c-plano num">Plano<span class="exemplo">exemplo</span></th>
+              @if (comDiagnostico) {
+                <th class="c-plano num">Plano<span class="exemplo">exemplo</span></th>
+              }
               <th class="c-risco">Risco de parar</th>
             </tr>
           </thead>
@@ -118,7 +121,9 @@ function alturas(semanas: number[]): number[] {
                   </span>
                 </td>
                 <td class="num">{{ l.minutos ? horas(l.minutos) : '—' }}</td>
-                <td class="num">{{ l.plano === null ? '—' : porcentagem(l.plano) }}</td>
+                @if (comDiagnostico) {
+                  <td class="num">{{ l.plano === null ? '—' : porcentagem(l.plano) }}</td>
+                }
                 <td>
                   @if (l.risco; as k) {
                     <span class="risco" [attr.data-nivel]="k.nivel">{{ niveis[k.nivel] }}</span>
@@ -153,7 +158,7 @@ function alturas(semanas: number[]): number[] {
       </p>
       <p>
         Risco de parar: pelos sinais do uso (dias sem entrar, queda no tempo, sequência quebrada e conteúdo parado), com o principal embaixo. Quem já parou ou
-        ainda não tem acesso fica sem risco. O plano indicado pelo diagnóstico ainda é de exemplo.
+        ainda não tem acesso fica sem risco.{{ comDiagnostico ? ' O plano indicado pelo diagnóstico ainda é de exemplo.' : '' }}
       </p>
     </section>
   `,
@@ -163,6 +168,7 @@ export class TimeImpresso {
   /** "2026-12-08T16:09", no horário de Brasília. */
   readonly geradoEm = input.required<string>();
 
+  protected readonly comDiagnostico = DIAGNOSTICO_INDIVIDUAL;
   protected readonly situacoes = SITUACOES;
   protected readonly niveis = NIVEIS;
   protected readonly numero = numero;
@@ -185,10 +191,10 @@ export class TimeImpresso {
         rotulo: 'Na lista',
         valor: numero(naLista),
         detalhe: !r.liberados
-          ? 'ninguém com o portal liberado ainda'
+          ? 'nenhum líder ainda'
           : naLista === r.liberados
-            ? 'todos com o portal liberado'
-            : `de ${numero(r.liberados)} com o portal liberado`,
+            ? 'todos os líderes'
+            : `de ${numero(r.liberados)} líderes`,
       },
       { rotulo: `Entraram em ${r.periodo} dias`, valor: numero(n.ativos), detalhe: `de ${numero(n.comAcesso)} com acesso ao portal` },
       {

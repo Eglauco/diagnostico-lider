@@ -242,12 +242,13 @@ class AvisosDePagamento {
 
 	// ------------------------------------------------------------------ o painel e a limpeza
 
-	/** Os que pararam de tentar, do mais novo para o mais antigo. */
+	/** Os que não dão certo há horas, e os que já pararam de tentar, do mais novo para o mais antigo. */
 	List<ComErro> comErro() {
 		return banco.sql("""
 				select id, provedor, tipo, recebido_em, tentativas, erro from pagamento_aviso
-				 where processado_em is null and tentar_em is null order by id desc limit 50
+				 where processado_em is null and (tentar_em is null or tentativas >= :parado) order by id desc limit 50
 				""")
+			.param("parado", AcompanhamentoDasAssinaturas.PARADO)
 			.query((rs, n) -> new ComErro(rs.getLong("id"), rs.getString("provedor"), rs.getString("tipo"), quando(rs, "recebido_em"), rs.getInt("tentativas"),
 					rs.getString("erro")))
 			.list();

@@ -1,13 +1,15 @@
 import { Component, computed, ElementRef, inject, output, signal, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
+import { DIAGNOSTICO_INDIVIDUAL } from '../../compartilhado/nomes';
 import { CentralDoSuporte } from '../suporte/central-do-suporte';
 import { ContasDeTeste } from './contas-de-teste';
 import { iniciais, ROTA_ENTRAR, SessaoPainel } from './sessao';
 
 /**
  * Avatar no cabeçalho: quem está logado, sua marca, usuários do painel, trocar senha, ver as contas de
- * teste, abrir o diagnóstico e o Portal do Líder (a equipe entra lá com a mesma senha) e sair.
+ * teste, abrir o Portal do Líder (a equipe entra lá com a mesma senha) e sair. Com o diagnóstico individual desligado, as
+ * respostas de antes dele ficam aqui, no lugar de abrir o link geral.
  */
 @Component({
   selector: 'app-menu-conta',
@@ -50,12 +52,14 @@ import { iniciais, ROTA_ENTRAR, SessaoPainel } from './sessao';
           </div>
         </div>
         <ul class="border-t border-linha py-1.5">
-          <li class="sm:hidden">
-            <a routerLink="/administrador/geral" class="flex min-h-12 items-center gap-3 px-4 text-[15px] font-medium hover:bg-nevoa-2" (click)="fechar()">
-              <svg class="text-abeto-2" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19V5" stroke-linecap="round" /><path d="M4 19h16" stroke-linecap="round" /><path d="M7 15c3 0 4-7 7-7s3.5 2 5 2" stroke-linecap="round" stroke-linejoin="round" /></svg>
-              Diagnóstico Geral
-            </a>
-          </li>
+          @if (comDiagnostico) {
+            <li class="sm:hidden">
+              <a routerLink="/administrador/geral" class="flex min-h-12 items-center gap-3 px-4 text-[15px] font-medium hover:bg-nevoa-2" (click)="fechar()">
+                <svg class="text-abeto-2" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 19V5" stroke-linecap="round" /><path d="M4 19h16" stroke-linecap="round" /><path d="M7 15c3 0 4-7 7-7s3.5 2 5 2" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                Diagnóstico Geral
+              </a>
+            </li>
+          }
           <li class="sm:hidden">
             <a routerLink="/administrador/conteudos" class="flex min-h-12 items-center gap-3 px-4 text-[15px] font-medium hover:bg-nevoa-2" (click)="fechar()">
               <svg class="text-abeto-2" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3.5" y="5" width="17" height="12" rx="2" /><path d="M10.5 8.8v4.4l3.8-2.2z" fill="currentColor" stroke="none" /><path d="M8 20h8" stroke-linecap="round" /></svg>
@@ -119,10 +123,17 @@ import { iniciais, ROTA_ENTRAR, SessaoPainel } from './sessao';
             </button>
           </li>
           <li>
-            <a href="/diagnostico" target="_blank" rel="noopener" class="flex min-h-12 items-center gap-3 px-4 text-[15px] font-medium hover:bg-nevoa-2" (click)="fechar()">
-              <svg class="text-abeto-2" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8" stroke-linecap="round" stroke-linejoin="round" /></svg>
-              Abrir o diagnóstico<span class="sr-only"> (abre em nova aba)</span>
-            </a>
+            @if (comDiagnostico) {
+              <a href="/diagnostico" target="_blank" rel="noopener" class="flex min-h-12 items-center gap-3 px-4 text-[15px] font-medium hover:bg-nevoa-2" (click)="fechar()">
+                <svg class="text-abeto-2" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M7 17L17 7M9 7h8v8" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                Abrir o diagnóstico<span class="sr-only"> (abre em nova aba)</span>
+              </a>
+            } @else {
+              <a routerLink="/administrador/geral" class="flex min-h-12 items-center gap-3 px-4 text-[15px] font-medium hover:bg-nevoa-2" (click)="fechar()">
+                <svg class="text-abeto-2" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 1 0 2.3-5.4M4.5 4.5v4h4" stroke-linecap="round" stroke-linejoin="round" /><path d="M12 8v4.3l2.8 1.7" stroke-linecap="round" stroke-linejoin="round" /></svg>
+                Respostas do Diagnóstico Geral
+              </a>
+            }
           </li>
           <li>
             <!-- A equipe entra no portal com o e-mail e a senha do painel. -->
@@ -152,6 +163,7 @@ export class MenuConta {
   private readonly router = inject(Router);
   private readonly suporte = inject(CentralDoSuporte);
   protected readonly contas = inject(ContasDeTeste);
+  protected readonly comDiagnostico = DIAGNOSTICO_INDIVIDUAL;
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly botao = viewChild.required<ElementRef<HTMLButtonElement>>('botao');
 

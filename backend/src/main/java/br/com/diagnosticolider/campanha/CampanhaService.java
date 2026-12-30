@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import br.com.diagnosticolider.compartilhado.Datas;
 import br.com.diagnosticolider.compartilhado.NaoEncontradoException;
 import br.com.diagnosticolider.compartilhado.RegraNegocioException;
+import br.com.diagnosticolider.diagnostico.DiagnosticoIndividual;
 import br.com.diagnosticolider.diagnostico.TempoCargo;
 import br.com.diagnosticolider.empresa.Cargo;
 import br.com.diagnosticolider.empresa.CargoService;
@@ -31,19 +32,24 @@ public class CampanhaService {
 
 	private final CargoService cargos;
 
+	private final DiagnosticoIndividual individual;
+
 	private final Clock clock;
 
 	CampanhaService(CampanhaRepository campanhas, QuestionarioVersaoRepository versoes, LogomarcaService logomarcas,
-			CargoService cargos, Clock clock) {
+			CargoService cargos, DiagnosticoIndividual individual, Clock clock) {
 		this.campanhas = campanhas;
 		this.versoes = versoes;
 		this.logomarcas = logomarcas;
 		this.cargos = cargos;
+		this.individual = individual;
 		this.clock = clock;
 	}
 
+	/** O link que alguém abriu para começar. O geral só vale com o diagnóstico individual ligado; quem já tinha começado por ele termina. */
 	public Campanha campanhaAtiva(String codigo) {
 		return campanhas.findByCodigoAndAtivaTrue(codigo)
+			.filter(c -> c.vinculadaAEmpresa() || individual.ligado())
 			.orElseThrow(() -> new NaoEncontradoException("Este link de diagnóstico não existe ou foi encerrado."));
 	}
 

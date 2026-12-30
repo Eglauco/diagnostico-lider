@@ -14,12 +14,11 @@ import {
 import { problemaDe } from '../../api/diagnostico-api';
 import { Icone } from '../../portal/icone';
 import { CortesiaDialogo } from './cortesia-dialogo';
-import { porqueAssiste, quandoVale } from './frases-do-plano';
+import { porqueAssiste, quandoVale, rotuloDaAssinatura } from './frases-do-plano';
 import {
   AssinaturaNoPainel,
   dia,
   diaEHora,
-  ESTADOS_DA_ASSINATURA,
   ESTADOS_DA_COBRANCA,
   FichaDoPlano,
   LIMITES_DOS_PLANOS,
@@ -117,7 +116,7 @@ interface Pedido {
           </section>
 
           @for (a of f.assinaturas; track a.id; let primeira = $first) {
-            @let e = estados[a.estado];
+            @let e = rotulo(a);
             <section class="bloco" [attr.aria-labelledby]="'assinatura-' + a.id">
               <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                 <h2 [id]="'assinatura-' + a.id" class="bloco-titulo">{{ a.preco }}</h2>
@@ -407,7 +406,7 @@ export class FichaDoPlanoPainel {
 
   protected readonly dia = dia;
   protected readonly diaEHora = diaEHora;
-  protected readonly estados = ESTADOS_DA_ASSINATURA;
+  protected readonly rotulo = rotuloDaAssinatura;
   protected readonly cobranca = ESTADOS_DA_COBRANCA;
   protected readonly passos = PASSOS;
   protected readonly limites = LIMITES_DOS_PLANOS;

@@ -4,7 +4,8 @@ import { Meta } from '@angular/platform-browser';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 
-import { Marca } from '../compartilhado/marca';
+import { MarcaDaLideranca } from '../compartilhado/marca-da-lideranca';
+import { DIAGNOSTICO_INDIVIDUAL } from '../compartilhado/nomes';
 import { ContasDeTeste } from './acesso/contas-de-teste';
 import { DialogoMinhaSenha } from './acesso/dialogo-minha-senha';
 import { FaixaDeTeste } from './acesso/faixa-de-teste';
@@ -28,7 +29,15 @@ type Secao =
 
 @Component({
   selector: 'app-admin-layout',
-  imports: [DialogoMinhaSenha, FaixaDeTeste, Marca, MenuConta, RecadoDoSuporte, RouterLink, RouterOutlet],
+  imports: [
+    DialogoMinhaSenha,
+    FaixaDeTeste,
+    MarcaDaLideranca,
+    MenuConta,
+    RecadoDoSuporte,
+    RouterLink,
+    RouterOutlet,
+  ],
   host: { class: 'block min-h-dvh', '[class.vendo-teste]': 'contas.ligada()' },
   styles: `
     /* Só com as contas de teste na tela: a faixa do alto rola com a página, e o cabeçalho, preso, continua marcado (na mesma altura). */
@@ -87,8 +96,8 @@ type Secao =
     <header class="sticky top-0 z-30 border-b border-linha/80 bg-nevoa/85 backdrop-blur-md">
       <!-- No computador, três colunas: o menu fica no centro da página, não só entre a marca e a conta. -->
       <div class="mx-auto flex h-16 max-w-pagina items-center justify-between gap-2 px-4 sm:px-6 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:px-8">
-        <a routerLink="/administrador/empresas" class="flex shrink-0 items-center gap-3 rounded-xl lg:justify-self-start" aria-label="Painel do administrador, início (empresas)">
-          <app-marca [compacta]="true" />
+        <a routerLink="/administrador/empresas" class="-ml-3 flex h-12 shrink-0 items-center gap-3 rounded-xl pr-2 pl-3 text-abeto lg:justify-self-start" aria-label="Painel do administrador, início (empresas)">
+          <app-marca-da-lideranca nome="max-md:hidden" />
           <span class="hidden rounded-full bg-abeto px-2.5 py-1 text-[11px] font-semibold tracking-[0.08em] text-white uppercase lg:inline">Admin</span>
         </a>
 
@@ -98,13 +107,16 @@ type Secao =
           Usuários a partir de 1.280 px e Sua marca a partir de 1.536 px (até lá, ficam no menu da conta, onde Sua marca e
           Usuários estão sempre); o
           nome da marca entra a partir de 768 px, o selo Admin no computador e o "Diagnóstico Geral" por extenso a partir
-          de 1.440 px. Se ainda faltar espaço (letra maior, por exemplo), o menu rola de lado em vez de empurrar a página.
+          de 1.440 px. Com o diagnóstico individual desligado, Geral sai daqui: as respostas de antes ficam no menu da conta.
+          Se ainda faltar espaço (letra maior, por exemplo), o menu rola de lado em vez de empurrar a página.
         -->
         <nav class="flex min-w-0 items-center gap-0.5 overflow-x-auto rounded-full bg-white/70 p-1.5 ring-1 ring-linha [scrollbar-width:none]" aria-label="Seções do painel">
           <a routerLink="/administrador/empresas" class="aba inline-flex" [attr.aria-current]="secao() === 'empresas' ? 'page' : null">Empresas</a>
-          <a routerLink="/administrador/geral" class="aba hidden sm:inline-flex" aria-label="Diagnóstico Geral" [attr.aria-current]="secao() === 'geral' ? 'page' : null">
-            <span class="min-[90rem]:hidden">Geral</span><span class="hidden min-[90rem]:inline">Diagnóstico Geral</span>
-          </a>
+          @if (comDiagnostico) {
+            <a routerLink="/administrador/geral" class="aba hidden sm:inline-flex" aria-label="Diagnóstico Geral" [attr.aria-current]="secao() === 'geral' ? 'page' : null">
+              <span class="min-[90rem]:hidden">Geral</span><span class="hidden min-[90rem]:inline">Diagnóstico Geral</span>
+            </a>
+          }
           <a routerLink="/administrador/desenvolvimento" class="aba inline-flex" [attr.aria-current]="secao() === 'desenvolvimento' ? 'page' : null">Desenvolvimento</a>
           <a routerLink="/administrador/conteudos" class="aba hidden sm:inline-flex" [attr.aria-current]="secao() === 'conteudos' ? 'page' : null">Conteúdos</a>
           <a routerLink="/administrador/planos" class="aba hidden xl:inline-flex" [attr.aria-current]="secao() === 'planos' ? 'page' : null">Planos</a>
@@ -133,6 +145,7 @@ export class AdminLayout {
   private readonly sessao = inject(SessaoPainel);
   private readonly suporte = inject(CentralDoSuporte);
   protected readonly contas = inject(ContasDeTeste);
+  protected readonly comDiagnostico = DIAGNOSTICO_INDIVIDUAL;
   protected readonly dialogoSenha = viewChild.required(DialogoMinhaSenha);
   protected readonly esperando = this.suporte.numero;
 

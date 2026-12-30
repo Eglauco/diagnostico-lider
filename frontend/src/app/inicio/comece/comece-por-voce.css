@@ -156,6 +156,8 @@ path {
   }
   .anda .fim .titulo {
     max-width: 9em;
+    /* A última linha é a mais curta: a curva passa logo à direita dela. */
+    text-wrap: wrap;
     font-size: clamp(40px, min(5.6vw, 11.5svh), calc(104 * var(--u)));
   }
   .fim .botao-primario {

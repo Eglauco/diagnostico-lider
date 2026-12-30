@@ -59,6 +59,8 @@ class NotificacoesDosPlanos {
 
 	private static final String DE_QUEM_PEDIU = "Você recebe este e-mail porque pediu este aviso no Portal do Líder.";
 
+	private static final String DE_QUEM_TENTOU = "Você recebe este e-mail porque foi assinar um plano no Portal do Líder.";
+
 	/** O e-mail pronto, publicado na transação e enviado depois do commit. */
 	record EmailPronto(String para, String assunto, EmailDoPlano modelo) {
 	}
@@ -146,7 +148,7 @@ class NotificacoesDosPlanos {
 			case DESISTIU -> email(a, "Recebemos a sua desistência do plano " + plano, "Assinatura cancelada, com o dinheiro de volta",
 					"Você desistiu dentro dos 7 dias. O valor que você pagou volta inteiro, pela mesma forma de pagamento.", "Seu pedido",
 					List.of("Protocolo: " + protocolo(evento, agora), "Valor: " + reais(volta(a, m)),
-							"No cartão, a devolução pode levar até duas faturas para aparecer. No Pix, ela cai na conta de onde saiu."),
+							"No cartão, a devolução pode levar até duas faturas para aparecer."),
 					"Ver o meu plano", MEU_PLANO);
 			case DEVOLVEU -> {
 				String texto = "O valor de " + reais(volta(a, m)) + " volta pela mesma forma de pagamento. No cartão, pode levar até duas faturas para aparecer.";
@@ -166,6 +168,7 @@ class NotificacoesDosPlanos {
 				sino(a, evento, titulo, texto, MEU_PLANO);
 				email(a, titulo, "Um pagamento a mais", texto, null, List.of(), "Ver o meu plano", MEU_PLANO);
 			}
+			case NAO_APROVOU -> naoAprovou(a, m, plano, evento, agora);
 			case PEDIU, RENOVOU, TROCOU_PAGAMENTO, PAGOU_DEPOIS -> {
 				// O recibo de cada renovação sai do provedor, e fica também no Meu plano. Do pagamento que caiu depois do fim, ela sabe quando volta.
 			}
@@ -174,6 +177,38 @@ class NotificacoesDosPlanos {
 
 	private static int volta(Assinatura a, Mudanca m) {
 		return m.centavos() == null ? a.centavos : m.centavos();
+	}
+
+	/**
+	 * O provedor segurou o pagamento para análise e recusou. Quem assinava pela primeira vez continua sem o plano; quem só trocava o cartão não perde nada;
+	 * quem devia ainda precisa pagar.
+	 */
+	private void naoAprovou(Assinatura a, Mudanca m, String plano, long evento, Instant agora) {
+		String analise = " passou por uma análise de segurança" + provedores.doCodigo(a.provedor).map(p -> " do " + p.nome()).orElse("") + " e não foi aprovado."
+				+ (m.centavos() == null ? "" : " O valor de " + reais(m.centavos()) + " volta inteiro, pela mesma forma de pagamento.");
+		if (a.comecouEm == null) {
+			String texto = "O seu pagamento" + analise + " O plano " + plano + " não abriu. Tente de novo com outro cartão. Se não der certo, fale com o Suporte.";
+			sino(a, evento, "O pagamento não foi aprovado", texto, PLANOS);
+			email(a.contaId, "O pagamento do plano " + plano + " não foi aprovado", "O pagamento não foi aprovado", texto, null, List.of(), "Tentar de novo", PLANOS,
+					DE_QUEM_TENTOU);
+			return;
+		}
+		if (a.estado == Estado.ATIVA) {
+			String texto = "O pagamento com o cartão novo" + analise + " O seu plano continua como estava, com tudo aberto. Se quiser, tente com outro cartão em Meu plano.";
+			List<String> linhas = new ArrayList<>(resumo(a, plano));
+			if (a.valeAte != null) {
+				linhas.add("Próxima cobrança: " + dia(a.valeAte, agora));
+			}
+			sino(a, evento, "O cartão novo não foi aprovado", texto, MEU_PLANO);
+			email(a, "O cartão novo não foi aprovado", "O cartão novo não foi aprovado", texto, "Sua assinatura", linhas, "Ver o meu plano", MEU_PLANO);
+			return;
+		}
+		Instant ate = a.abreAte(planos.chaves().diasDeTolerancia());
+		String texto = "O seu pagamento" + analise + " Tente com outro cartão"
+				+ (ate == null ? ", e tudo volta a abrir." : " até " + dia(ate, agora) + " para continuar assistindo a tudo.");
+		sino(a, evento, "O pagamento não foi aprovado", texto, MEU_PLANO);
+		email(a, "O pagamento do seu plano não foi aprovado", "O pagamento não foi aprovado", texto, "Sua assinatura", resumo(a, plano), "Atualizar o pagamento",
+				MEU_PLANO);
 	}
 
 	private void cancelou(Assinatura a, String plano, boolean pelaPessoa, long evento, Instant agora) {

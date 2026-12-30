@@ -1,4 +1,4 @@
-import { PORTAL } from '../compartilhado/nomes';
+import { DIAGNOSTICO_INDIVIDUAL, PORTAL } from '../compartilhado/nomes';
 import { PLANO_NOS_APPS, PLANOS_NO_AR } from '../compartilhado/planos';
 import { QUEM_COBRA_NO_SITE } from './responsavel';
 
@@ -42,16 +42,6 @@ const PLANO_PAGO: FichaDeDados[] = PLANOS_NO_AR
  * aqui também (README, "Política de privacidade", diz onde está cada um).
  */
 export const FICHAS: FichaDeDados[] = [
-  {
-    nome: 'Diagnóstico de carreira',
-    oQue: 'Nome, e-mail, as suas respostas e o resultado. No diagnóstico aberto a todos, também o WhatsApp. No da empresa, o cargo e há quanto tempo você está nele.',
-    paraQue:
-      'Calcular o resultado, mostrar na tela e mandar o PDF para o seu e-mail. Pelo WhatsApp, a nossa equipe pode falar com você sobre o resultado e sobre os nossos programas.',
-    base: `${PEDIDO} Para o contato da equipe, interesse legítimo: é só pedir para parar.`,
-    quanto: 'Até você pedir para apagar.',
-    quem: 'A nossa equipe. Se uma empresa convidou você, veja também a parte sobre ela, mais abaixo.',
-    nota: 'O resultado abre por um link, sem senha. Só mande para quem você quer que veja.',
-  },
   {
     nome: 'Conta e perfil',
     oQue: 'Nome, e-mail, senha e os aparelhos conectados. A versão dos Termos de uso que você aceitou, quando e onde (no site ou no aplicativo). A foto, o WhatsApp e o que você conta no perfil são escolha sua.',
@@ -121,6 +111,18 @@ export const FICHAS: FichaDeDados[] = [
     nota: 'Não mande senhas, dados de cartão nem informações de saúde.',
   },
   {
+    nome: 'Diagnóstico de carreira',
+    oQue: DIAGNOSTICO_INDIVIDUAL
+      ? 'Nome, e-mail, as suas respostas e o resultado. No diagnóstico aberto a todos, também o WhatsApp. No da empresa, o cargo e há quanto tempo você está nele.'
+      : 'Só de quem responde pelo link de uma empresa: nome, e-mail, o cargo, há quanto tempo você está nele, as suas respostas e o resultado. Até 30 de dezembro de 2026, ele também ficava aberto a todos no site, e pedia o WhatsApp.',
+    paraQue:
+      'Calcular o resultado, mostrar na tela e mandar o PDF para o seu e-mail. Com quem deixou o WhatsApp, a nossa equipe pode falar sobre o resultado e sobre os nossos programas.',
+    base: `${PEDIDO} Para o contato da equipe, interesse legítimo: é só pedir para parar.`,
+    quanto: 'Até você pedir para apagar.',
+    quem: 'A nossa equipe. Se uma empresa convidou você, veja também a parte sobre ela, mais abaixo.',
+    nota: 'O resultado abre por um link, sem senha. Só mande para quem você quer que veja.',
+  },
+  {
     nome: 'Avisos e e-mails',
     oQue: 'Dos avisos no celular, o código do aparelho, o sistema, a versão e o fuso horário. Dos e-mails, o endereço, o assunto e se chegou.',
     paraQue:
@@ -144,8 +146,7 @@ export const FICHAS: FichaDeDados[] = [
 export const RESUMO = [
   {
     para: 'dados',
-    texto:
-      'Usamos os seus dados para a plataforma funcionar: o diagnóstico, a conta, as aulas, a comunidade e o atendimento.',
+    texto: `Usamos os seus dados para a plataforma funcionar: ${DIAGNOSTICO_INDIVIDUAL ? 'o diagnóstico, ' : ''}a conta, as aulas, a comunidade e o atendimento.`,
   },
   { para: 'nao-fazemos', texto: 'Não vendemos os seus dados e não mostramos anúncios.' },
   {
@@ -197,7 +198,7 @@ export const QUEM_VE = [
   },
   {
     quem: 'A nossa equipe',
-    oQue: `O cadastro, o progresso, as notas, o resultado do diagnóstico, os pedidos${PLANOS_NO_AR ? ', a assinatura' : ''} e as conversas com o Suporte. Das mensagens entre líderes, só o que foi marcado numa denúncia. Dos bloqueios, quem foi bloqueado e quantas vezes, sem ver quem bloqueou.`,
+    oQue: `O cadastro, o progresso, as notas, os pedidos${PLANOS_NO_AR ? ', a assinatura' : ''} e as conversas com o Suporte. De quem respondeu a um diagnóstico, o resultado. Das mensagens entre líderes, só o que foi marcado numa denúncia. Dos bloqueios, quem foi bloqueado e quantas vezes, sem ver quem bloqueou.`,
   },
   { quem: 'Quem tem o link do seu resultado', oQue: 'O seu diagnóstico. O link não pede senha.' },
   { quem: 'Quem tem o código do seu certificado', oQue: 'O seu nome, o conteúdo e as datas.' },
@@ -218,7 +219,7 @@ export const NAO_FAZEMOS = [
 export const FORNECEDORES = [
   {
     nome: 'Railway',
-    faz: 'Hospeda o diagnóstico, o portal, o servidor do aplicativo, o banco de dados e os arquivos.',
+    faz: 'Hospeda o portal, o servidor do aplicativo, o diagnóstico, o banco de dados e os arquivos.',
     recebe: 'tudo o que está nas fichas desta página.',
     onde: 'nos Estados Unidos',
   },
@@ -348,7 +349,7 @@ export const FICA_DEPOIS_DA_CONTA = [
       ]
     : []),
   {
-    oQue: 'O diagnóstico e o registro dos e-mails',
+    oQue: 'O diagnóstico de carreira, se você respondeu um, e o registro dos e-mails',
     porQue: 'porque não fazem parte da conta. Escreva para nós e eles também saem.',
   },
 ];

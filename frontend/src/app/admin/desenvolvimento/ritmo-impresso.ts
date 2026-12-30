@@ -320,7 +320,7 @@ export class RitmoImpresso {
 
   protected readonly subtitulo = computed(() => {
     const p = this.ritmo().periodo;
-    return [intervalo(p), p.atual ? 'até hoje' : '', !p.inteiro ? 'desde que criou o acesso' : ''].filter(Boolean).join(' · ');
+    return [intervalo(p), p.atual ? 'até hoje' : '', !p.inteiro ? 'desde que criou a conta' : ''].filter(Boolean).join(' · ');
   });
 
   protected readonly comparacao = computed<{ texto: string; tom: string }>(() => {

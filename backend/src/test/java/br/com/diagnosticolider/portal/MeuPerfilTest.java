@@ -31,6 +31,7 @@ import br.com.diagnosticolider.arquivos.Armazenamento;
 import br.com.diagnosticolider.compartilhado.RegraNegocioException;
 import br.com.diagnosticolider.config.AppProperties;
 import br.com.diagnosticolider.diagnostico.Diagnostico;
+import br.com.diagnosticolider.diagnostico.DiagnosticoIndividual;
 import br.com.diagnosticolider.diagnostico.DiagnosticoRepository;
 import br.com.diagnosticolider.diagnostico.Respondente;
 import br.com.diagnosticolider.notificacao.Correio;
@@ -126,7 +127,7 @@ class MeuPerfilTest {
 		var templates = mock(ITemplateEngine.class);
 		when(templates.process(anyString(), any())).thenReturn("<p>e-mail</p>");
 		portal = new PortalService(contas, mock(CodigoPortalRepository.class), acessos, mock(EstadoPortalRepository.class),
-				diagnosticos, usuarios, new ProtecaoPortal(relogio),
+				diagnosticos, new DiagnosticoIndividual(false), usuarios, new ProtecaoPortal(relogio),
 				new ProtecaoLogin(relogio), mock(MentoresDoPortal.class), mock(AcessosDosRevisores.class),
 				mock(AceitesDosTermos.class), senhas, mock(Correio.class), templates, relogio,
 				new AppProperties("https://exemplo.com", null, null, null, null));

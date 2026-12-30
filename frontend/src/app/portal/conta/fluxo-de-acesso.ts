@@ -27,7 +27,7 @@ const ESPERA_REENVIO = 30;
 /** O texto do botão principal em cada modo e etapa: parado e enviando. */
 const BOTAO: Record<ModoDeAcesso, Record<EtapaDeAcesso, readonly [string, string]>> = {
   entrar: { dados: ['Entrar', 'Entrando…'], codigo: ['Entrar', 'Entrando…'] },
-  criar: { dados: ['Continuar', 'Mandando o código…'], codigo: ['Criar o meu acesso', 'Criando o seu acesso…'] },
+  criar: { dados: ['Continuar', 'Mandando o código…'], codigo: ['Criar a minha conta', 'Criando a sua conta…'] },
   senha: { dados: ['Receber o código', 'Mandando o código…'], codigo: ['Salvar e entrar', 'Salvando…'] },
 };
 
@@ -49,7 +49,7 @@ export interface ConfiguracaoDoAcesso {
 }
 
 /**
- * Entrar, criar o acesso e trocar a senha da conta do Portal do Líder: os campos, o que cada um pede, o código de 6 números do e-mail (com o reenvio) e o que
+ * Entrar, criar a conta e trocar a senha da conta do Portal do Líder: os campos, o que cada um pede, o código de 6 números do e-mail (com o reenvio) e o que
  * fazer com cada resposta do servidor. A tela só desenha; crie no construtor (usa inject).
  */
 export class FluxoDeAcesso {
@@ -65,13 +65,13 @@ export class FluxoDeAcesso {
   readonly senha = signal('');
   readonly codigo = signal('');
   readonly mostrarSenha = signal(false);
-  /** Criar o acesso: a pessoa marcou a caixa dos Termos de uso (nasce desmarcada). */
+  /** Criar a conta: a pessoa marcou a caixa dos Termos de uso (nasce desmarcada). */
   readonly aceitouTermos = signal(false);
 
   readonly enviando = signal(false);
   /** O problema do formulário todo (o que o servidor respondeu). */
   readonly erro = signal<string | null>(null);
-  /** O e-mail já tem conta (no criar acesso): a tela oferece entrar com ele. */
+  /** O e-mail já tem conta (ao criar uma): a tela oferece entrar com ele. */
   readonly jaTemConta = signal(false);
   readonly errosDosCampos = signal<Partial<Record<CampoDeAcesso, string>>>({});
   readonly erroNoCodigo = signal(false);
@@ -82,7 +82,7 @@ export class FluxoDeAcesso {
 
   readonly casaAtual = computed(() => Math.min(this.codigo().length, 5));
   readonly botao = computed(() => BOTAO[this.modo()][this.etapa()]);
-  /** Entrar pede a senha; criar o acesso, no formulário; trocar a senha, junto com o código. */
+  /** Entrar pede a senha; criar a conta, no formulário; trocar a senha, junto com o código. */
   readonly pedeSenha = computed(() => {
     const modo = this.modo();
     const etapa = this.etapa();
@@ -95,7 +95,7 @@ export class FluxoDeAcesso {
     this.email = linkedSignal(config.emailInicial);
     this.nome = linkedSignal(config.nomeInicial ?? (() => ''));
     inject(DestroyRef).onDestroy(() => clearInterval(this.relogio));
-    // Trocou de modo (Entrar ↔ Criar acesso): começa limpo.
+    // Trocou de modo (Entrar ↔ Criar a conta): começa limpo.
     effect(() => {
       this.modo();
       untracked(() => this.limparErros());
@@ -130,7 +130,7 @@ export class FluxoDeAcesso {
     this.erro.set(null);
     this.erroNoCodigo.set(false);
     if (digitos.length < 6) return;
-    // Criar o acesso: o sexto número já envia. Trocar a senha: segue para a senha nova.
+    // Criar a conta: o sexto número já envia. Trocar a senha: segue para a senha nova.
     if (this.modo() === 'criar') void this.enviar();
     else if (!this.senha()) this.campo('senha')?.focus();
   }

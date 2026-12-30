@@ -2,6 +2,7 @@ import { DecimalPipe } from '@angular/common';
 import { Component, computed, DestroyRef, DOCUMENT, inject, signal } from '@angular/core';
 
 import { numero } from '../../compartilhado/formatos';
+import { DIAGNOSTICO_INDIVIDUAL } from '../../compartilhado/nomes';
 import { DadosDaAba } from './dados-da-aba';
 import { IconeDev } from './icone-dev';
 import { horas, porcentagem, SITUACOES, variacao } from './situacoes';
@@ -22,6 +23,7 @@ export class SecaoVisaoGeral {
   protected readonly dados = inject(DadosDaAba);
   private readonly documento = inject(DOCUMENT);
 
+  protected readonly comDiagnostico = DIAGNOSTICO_INDIVIDUAL;
   protected readonly horas = horas;
   protected readonly porcentagem = porcentagem;
   protected readonly situacoes = SITUACOES;
@@ -48,11 +50,16 @@ export class SecaoVisaoGeral {
   protected readonly funil = computed(() => {
     const r = this.dados.resumo();
     return [
-      { rotulo: 'Responderam o diagnóstico', valor: r.responderam },
-      { rotulo: 'Criaram o acesso ao portal', valor: r.comConta },
+      {
+        rotulo: DIAGNOSTICO_INDIVIDUAL ? 'Responderam o diagnóstico' : 'Líderes na lista',
+        valor: r.responderam,
+      },
+      { rotulo: 'Criaram a conta no portal', valor: r.comConta },
       { rotulo: 'Assistiram a alguma aula', valor: r.assistiram },
       { rotulo: 'Concluíram ao menos um conteúdo', valor: r.concluiramConteudo },
-      { rotulo: 'Refizeram o diagnóstico (exemplo)', valor: r.refizeram },
+      ...(DIAGNOSTICO_INDIVIDUAL
+        ? [{ rotulo: 'Refizeram o diagnóstico (exemplo)', valor: r.refizeram }]
+        : []),
     ];
   });
 

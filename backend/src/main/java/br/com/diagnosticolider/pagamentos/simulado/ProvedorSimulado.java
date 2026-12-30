@@ -206,9 +206,61 @@ public class ProvedorSimulado implements ProvedorDePagamentos {
 
 	/** O próximo período, já pago. */
 	void renovar(String ref) {
+		renovar(ref, achar(ref).orElseThrow().pagamento());
+	}
+
+	private void renovar(String ref, String forma) {
 		Instant agora = agora();
 		mudar(ref, g -> g.com(Retrato.Situacao.EM_DIA, g.renova(), g.comecouEm(), depois(g.valeAte() == null || g.valeAte().isBefore(agora) ? agora : g.valeAte(), g.periodo()),
-				g.pagamento(), com(g, cobranca(g, CobrancaNoProvedor.Situacao.PAGA, g.pagamento(), agora))), "cobranca.paga");
+				forma, com(g, cobranca(g, CobrancaNoProvedor.Situacao.PAGA, forma, agora))), "cobranca.paga");
+	}
+
+	/** A pessoa pagou, e o provedor segura para conferir: a primeira vez, o que estava em atraso ou, com um cartão novo, o mês que vem. */
+	void segurar(String ref, String forma) {
+		mudar(ref, g -> g.com(g.situacao(), g.renova(), g.comecouEm(), g.valeAte(), g.pagamento(),
+				com(g, cobranca(g, CobrancaNoProvedor.Situacao.EM_ANALISE, forma, g.situacao() == Retrato.Situacao.EM_DIA ? g.valeAte() : agora()))),
+				"cobranca.em_analise");
+	}
+
+	/** A análise terminou bem: vale como qualquer pagamento. */
+	void aprovar(String ref) {
+		CobrancaNoProvedor segura = emAnalise(ref);
+		if (achar(ref).orElseThrow().comecouEm() == null) {
+			pagar(ref, segura.pagamento());
+		}
+		else {
+			renovar(ref, segura.pagamento());
+		}
+	}
+
+	/** A análise recusou: a cobrança volta a esperar um cartão, ou continua em atraso. */
+	void reprovar(String ref) {
+		CobrancaNoProvedor c = emAnalise(ref);
+		mudar(ref, g -> g.com(g.situacao(), g.renova(), g.comecouEm(), g.valeAte(), g.pagamento(),
+				com(g, new CobrancaNoProvedor(c.referencia(), c.centavos(),
+						g.situacao() == Retrato.Situacao.ATRASADA ? CobrancaNoProvedor.Situacao.FALHOU : CobrancaNoProvedor.Situacao.ABERTA, null, c.venceEm(), null,
+						null, null))),
+				"cobranca.reprovada");
+	}
+
+	private CobrancaNoProvedor emAnalise(String ref) {
+		return achar(ref).orElseThrow()
+			.cobrancas()
+			.stream()
+			.filter(c -> c.situacao() == CobrancaNoProvedor.Situacao.EM_ANALISE)
+			.findFirst()
+			.orElseThrow(() -> FalhaNoProvedor.definitiva("Nenhum pagamento está em análise."));
+	}
+
+	/** A pessoa contesta o último pagamento no banco dela. A empresa tem 8 dias para responder, até as 17h. */
+	void contestar(String ref) {
+		Instant ate = agora().atZone(Datas.FUSO).plusDays(8).truncatedTo(ChronoUnit.DAYS).withHour(17).toInstant();
+		mudar(ref, g -> {
+			CobrancaNoProvedor c = g.cobrancas().getLast();
+			return g.com(g.situacao(), g.renova(), g.comecouEm(), g.valeAte(), g.pagamento(),
+					com(g, new CobrancaNoProvedor(c.referencia(), c.centavos(), CobrancaNoProvedor.Situacao.CONTESTADA, c.pagamento(), c.venceEm(), c.pagaEm(), null,
+							c.recibo(), ate)));
+		}, "cobranca.contestada");
 	}
 
 	/** O período acabou, e o cartão foi recusado. */
@@ -300,17 +352,15 @@ public class ProvedorSimulado implements ProvedorDePagamentos {
 
 	private static List<CobrancaNoProvedor> com(Guardada g, CobrancaNoProvedor nova) {
 		List<CobrancaNoProvedor> lista = new ArrayList<>(g.cobrancas());
-		// Pagar o que estava em atraso acerta a mesma cobrança.
-		if (nova.situacao() == CobrancaNoProvedor.Situacao.PAGA) {
-			lista.removeIf(c -> c.situacao() == CobrancaNoProvedor.Situacao.FALHOU);
-		}
+		lista.removeIf(c -> c.referencia().equals(nova.referencia()));
 		lista.add(nova);
 		return lista;
 	}
 
+	/** Pagar o que estava em atraso, ou em análise, acerta a mesma cobrança. */
 	private static CobrancaNoProvedor cobranca(Guardada g, CobrancaNoProvedor.Situacao situacao, String forma, Instant agora) {
 		CobrancaNoProvedor ultima = g.cobrancas().isEmpty() ? null : g.cobrancas().getLast();
-		boolean acerta = ultima != null && ultima.situacao() == CobrancaNoProvedor.Situacao.FALHOU;
+		boolean acerta = ultima != null && !ultima.situacao().foiPaga();
 		return new CobrancaNoProvedor(acerta ? ultima.referencia() : "cob_" + UUID.randomUUID().toString().substring(0, 13), g.centavos(), situacao, forma, agora,
 				situacao == CobrancaNoProvedor.Situacao.PAGA ? agora : null, null, null);
 	}

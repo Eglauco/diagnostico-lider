@@ -12,12 +12,13 @@ import { RouterLink } from '@angular/router';
 
 import { SISTEMA } from '../../compartilhado/enderecos';
 import { MarcaDaLideranca } from '../../compartilhado/marca-da-lideranca';
+import { CONVITE } from '../convite';
 import { podeTocar, Som } from '../som/som';
 
 /**
  * O cabeçalho da página inicial, por cima das cenas: letras claras no escuro e escuras no claro. Ele sai quando a pessoa
- * desce e volta quando ela sobe, para o celular ter a tela inteira. Depois que o botão da abertura sai da tela, leva o
- * diagnóstico junto. As partes escuras da página têm data-escuro. O botão do som é o primeiro da direita: ele só existe no
+ * desce e volta quando ela sobe, para o celular ter a tela inteira. Depois que o botão da abertura sai da tela, leva o mesmo
+ * convite junto. As partes escuras da página têm data-escuro. O botão do som é o primeiro da direita: ele só existe no
  * navegador, e assim não empurra os outros ao chegar.
  */
 @Component({
@@ -70,8 +71,11 @@ import { podeTocar, Som } from '../som/som';
         >Entrar</a
       >
       @if (comBotao()) {
-        <a class="botao-primario" [href]="diagnostico"
-          ><span>Fazer <i>meu </i>diagnóstico</span></a
+        <!-- No celular, a palavra do meio sai: "Criar conta". -->
+        <a class="botao-primario" [href]="convite.para"
+          ><span
+            >{{ palavras[0] }} <i>{{ palavras[1] }} </i>{{ palavras[2] }}</span
+          ></a
         >
       }
     </header>
@@ -82,7 +86,8 @@ export class CabecalhoDoInicio {
   readonly comBotao = input(false);
 
   protected readonly portal = SISTEMA + '/portal-lider';
-  protected readonly diagnostico = SISTEMA + '/diagnostico';
+  protected readonly convite = CONVITE;
+  protected readonly palavras = CONVITE.botao.split(' ');
   protected readonly som = inject(Som);
   protected readonly comSom = signal(false);
   protected readonly escondido = signal(false);

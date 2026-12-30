@@ -37,6 +37,7 @@ import br.com.diagnosticolider.compartilhado.RegraNegocioException;
 import br.com.diagnosticolider.config.AppProperties;
 import br.com.diagnosticolider.diagnostico.Diagnostico;
 import br.com.diagnosticolider.diagnostico.DiagnosticoDimensao;
+import br.com.diagnosticolider.diagnostico.DiagnosticoIndividual;
 import br.com.diagnosticolider.diagnostico.DiagnosticoRepository;
 import br.com.diagnosticolider.diagnostico.StatusDiagnostico;
 import br.com.diagnosticolider.notificacao.Correio;
@@ -44,11 +45,10 @@ import br.com.diagnosticolider.notificacao.EmailEnviado;
 import br.com.diagnosticolider.notificacao.EmailSender;
 
 /**
- * O Portal do Líder: uma conta por e-mail, com senha. Cria o acesso quem concluiu o diagnóstico individual (o link
- * geral) com aquele e-mail e a equipe do painel (desde 21/12/2026 o gestor não abre conta: só recebe os e-mails da
- * avaliação, sem o Portal do Gestor). O diagnóstico pela empresa não libera o portal (desde 20/12/2026: é só um diagnóstico, da empresa); quem já tinha conta continua
- * entrando. O primeiro
- * acesso e o "esqueci a senha" pedem um código de 6 dígitos no e-mail, então só quem recebe e-mail
+ * O Portal do Líder: uma conta por e-mail, com senha. O cadastro é direto, no app (desde 21/12/2026) e no site (desde 30/12/2026): qualquer
+ * pessoa cria a conta dela. Com o diagnóstico individual ligado (DiagnosticoIndividual), o site só aceita quem o concluiu com aquele e-mail.
+ * O diagnóstico de uma empresa nunca teve a ver com a conta: é só um diagnóstico, dela, e o gestor só recebe os e-mails da avaliação. O
+ * primeiro acesso e o "esqueci a senha" pedem um código de 6 dígitos no e-mail, então só quem recebe e-mail
  * naquele endereço cria ou retoma a conta. A equipe do painel não cria acesso nem troca a senha
  * aqui: entra com o e-mail e a senha do painel (a conta do portal nasce no primeiro acesso), e
  * trocar a senha no painel (ou desativar a pessoa) tira os aparelhos dela do portal também.
@@ -95,7 +95,7 @@ public class PortalService {
 	private static final SecureRandom ALEATORIO = new SecureRandom();
 
 	/**
-	 * Quem está no portal neste aparelho. faixa e dimensaoFraca: do diagnóstico individual mais recente (o da empresa
+	 * Quem está no portal neste aparelho. faixa e dimensaoFraca: do diagnóstico individual mais recente (nulas com ele desligado; o da empresa
 	 * não entra no portal); dimensaoFraca é o nome da dimensão em que a pessoa foi pior e dimensaoFracaCodigo, o código
 	 * dela (liga aos temas). foto: a chave da foto de perfil (nula: sem foto). A equipe do painel entra direto: o portal é
 	 * um só para todos (desde a V46), então não há empresa para escolher ver. comoMentor: o papel de mentor (nulo: não é).
@@ -159,6 +159,8 @@ public class PortalService {
 
 	private final DiagnosticoRepository diagnosticos;
 
+	private final DiagnosticoIndividual individual;
+
 	private final UsuarioRepository usuarios;
 
 	private final ProtecaoPortal protecao;
@@ -186,7 +188,7 @@ public class PortalService {
 	private final String hashDeMentira;
 
 	PortalService(ContaPortalRepository contas, CodigoPortalRepository codigos, AcessoPortalRepository acessos,
-			EstadoPortalRepository estados, DiagnosticoRepository diagnosticos,
+			EstadoPortalRepository estados, DiagnosticoRepository diagnosticos, DiagnosticoIndividual individual,
 			UsuarioRepository usuarios, ProtecaoPortal protecao, ProtecaoLogin protecaoDoPainel,
 			MentoresDoPortal mentores, AcessosDosRevisores revisores, AceitesDosTermos aceites, PasswordEncoder senhas, Correio correio,
 			ITemplateEngine templates, Clock clock, AppProperties propriedades) {
@@ -195,6 +197,7 @@ public class PortalService {
 		this.acessos = acessos;
 		this.estados = estados;
 		this.diagnosticos = diagnosticos;
+		this.individual = individual;
 		this.usuarios = usuarios;
 		this.protecao = protecao;
 		this.protecaoDoPainel = protecaoDoPainel;
@@ -212,8 +215,8 @@ public class PortalService {
 	// ------------------------------------------------------------------ código por e-mail
 
 	/**
-	 * Manda o código de 6 dígitos. No cadastro, só se o e-mail tem acesso (diagnóstico individual concluído); para quem
-	 * não tem, responde igual e não manda nada. Quem já tem conta é avisado (para
+	 * Manda o código de 6 dígitos. No cadastro, para qualquer e-mail; com o diagnóstico individual ligado, o site só manda para quem o
+	 * concluiu, e para os outros responde igual. Quem já tem conta é avisado (para
 	 * entrar com a senha). No "esqueci a senha", só se a conta existe, sem revelar. A equipe do painel
 	 * não precisa de código: recebe um e-mail que explica que entra com a senha do painel e a troca
 	 * por lá. A tela responde igual, então não revela quem é da equipe.
@@ -224,8 +227,8 @@ public class PortalService {
 	}
 
 	/**
-	 * peloApp: o pedido veio do app Liderança Adulta, onde o cadastro é direto, sem o diagnóstico (decisão do dono em
-	 * 21/12/2026): qualquer e-mail recebe o código de criar o acesso.
+	 * peloApp: o pedido veio do app Liderança Adulta, onde o cadastro sempre foi direto, sem o diagnóstico (decisão do dono em
+	 * 21/12/2026).
 	 */
 	@Transactional
 	public void pedirCodigo(String bruto, FinalidadeCodigo finalidade, String ip, boolean peloApp) {
@@ -259,7 +262,7 @@ public class PortalService {
 			log.info("Código do portal ({}) pedido para a conta dos revisores das lojas: o endereço dela não recebe.", finalidade);
 			return;
 		}
-		boolean pode = finalidade == FinalidadeCodigo.CADASTRO ? peloApp || temAcesso(email) : temConta;
+		boolean pode = finalidade == FinalidadeCodigo.CADASTRO ? peloApp || !individual.ligado() || temAcesso(email) : temConta;
 		if (!pode) {
 			log.info("Código do portal ({}) pedido para um e-mail sem acesso.", finalidade);
 			return;
@@ -301,7 +304,7 @@ public class PortalService {
 	}
 
 	/**
-	 * peloApp: o cadastro direto do app, sem o diagnóstico; a conta vale como líder mesmo assim. termos: a versão dos Termos de uso que a
+	 * peloApp: o pedido veio do app, e o aparelho fica conectado por mais tempo. termos: a versão dos Termos de uso que a
 	 * tela mostrou e a pessoa aceitou (nula: um app de antes deles).
 	 */
 	@Transactional(noRollbackFor = RegraNegocioException.class)
@@ -329,19 +332,19 @@ public class PortalService {
 		}
 		boolean doDiagnostico = diagnosticos.concluiuIndividualComEmail(email);
 		boolean mentor = mentores.doEmail(email).isPresent();
-		if (!doDiagnostico && !mentor && !peloApp) {
+		if (individual.ligado() && !doDiagnostico && !mentor && !peloApp) {
 			throw RegraNegocioException.comStatus(HttpStatus.FORBIDDEN, "Este e-mail não tem acesso ao Portal do Líder.");
 		}
 		Instant agora = clock.instant();
 		c.usar(agora);
 		var nova = new ContaPortal(email, nome, senhas.encode(senha), agora);
 		if (!doDiagnostico) {
-			// O mentor não vira líder por criar a conta no app: fica fora do ranking e da Loja.
+			// O mentor não vira líder por criar a própria conta: fica fora do ranking e da Loja.
 			if (mentor) {
 				nova.nasceuComoMentor();
 			}
 			else {
-				nova.nasceuNoApp();
+				nova.nasceuDireto();
 			}
 		}
 		ContaPortal conta = contas.save(nova);
@@ -814,12 +817,12 @@ public class PortalService {
 	/**
 	 * Os papéis e o que vem do diagnóstico individual mais recente (o que não foi trocado por outra resposta). O da
 	 * empresa só faz da pessoa um líder (as contas de antes de 20/12/2026 continuam entrando): a faixa, a dimensão e a
-	 * empresa dele não entram no portal.
+	 * empresa dele não entram no portal. Com o individual desligado, o resultado dele também não.
 	 */
 	private Pessoa pessoaDe(ContaPortal conta, boolean equipe, boolean renovado) {
 		String email = conta.getEmail();
 		List<Diagnostico> feitos = diagnosticos.concluidosDoEmail(email);
-		List<Diagnostico> individuais = feitos.stream().filter(d -> d.getEmpresa() == null).toList();
+		List<Diagnostico> individuais = individual.ligado() ? feitos.stream().filter(d -> d.getEmpresa() == null).toList() : List.of();
 		Diagnostico ultimo = individuais.stream()
 			.filter(d -> d.getSubstituidoPor() == null)
 			.findFirst()
@@ -840,8 +843,8 @@ public class PortalService {
 				dimensaoFracaCodigo = fraca.getDimensao().getCodigo();
 			}
 		}
-		// Líder: fez um diagnóstico com este e-mail ou criou a conta no app (o cadastro de lá não pede o diagnóstico).
-		return new Pessoa(conta.getId(), email, conta.getNome(), !feitos.isEmpty() || conta.isCadastroPeloApp(), equipe, faixa,
+		// Líder: criou a conta direto, no app ou no site, ou fez um diagnóstico com este e-mail (as contas de quando ele abria o portal).
+		return new Pessoa(conta.getId(), email, conta.getNome(), !feitos.isEmpty() || conta.isCadastroDireto(), equipe, faixa,
 				faixaTitulo, dimensaoFraca, dimensaoFracaCodigo, renovado, conta.getFoto(), mentores.doEmail(email).orElse(null),
 				conta.isTeste(), !equipe && !TermosDeUso.vale(conta.getTermosVersao()));
 	}

@@ -12,7 +12,7 @@ export type Finalidade = 'CADASTRO' | 'SENHA';
 
 /**
  * Quem está conectado ao portal. faixa e dimensaoFraca (o nome e o código, que liga aos temas) vêm do
- * diagnóstico individual mais recente (null para quem não fez; o da empresa não entra no portal). indicados: os conteúdos indicados à pessoa (os
+ * diagnóstico individual mais recente (null para quem não fez, e para todos enquanto ele está desligado; o da empresa não entra no portal). indicados: os conteúdos indicados à pessoa (os
  * endereços, o mais recente primeiro). foto: o endereço da foto de perfil pequena (null sem foto; só a
  * própria pessoa consegue abrir). A equipe do painel entra direto: o portal é um só para todos os líderes. O mentor
  * entra com o e-mail e a senha que a equipe definiu e responde as perguntas das aulas dele (/portal-lider/mentor).
@@ -40,7 +40,7 @@ export interface Pessoa {
   plano?: PlanoDaPessoa | null;
 }
 
-/** O convite do fim do diagnóstico: o e-mail e o nome já preenchidos, e se a conta já existe. */
+/** O convite do fim do diagnóstico individual, que os e-mails de antes ainda levam: o e-mail e o nome já preenchidos, e se a conta já existe. */
 export interface ConviteDoPortal {
   email: string;
   nome: string;
@@ -67,7 +67,7 @@ const ESPERA_AO_SAIR = 1_500;
 const DEMORA_AO_SAIR = 10_000;
 
 /**
- * A conta do Portal do Líder: quem está conectado, entrar, criar o acesso (com o código do e-mail),
+ * A conta do Portal do Líder: quem está conectado, entrar, criar a conta (com o código do e-mail),
  * trocar a senha e sair. O servidor guarda a sessão num cookie HttpOnly (30 dias desde o último uso);
  * perguntar quem está conectado também entrega o cookie do token CSRF, então as telas de entrada
  * chamam carregar() antes de mandar qualquer coisa. Quando a conta muda, a página recomeça: assim, nada do
@@ -97,6 +97,8 @@ export class ContaPortal {
   readonly lider = computed(() => this.pessoa()?.papeis.includes('LIDER') ?? false);
   /** O mentor desta conta (nulo para quem não é). */
   readonly mentor = computed(() => this.pessoa()?.mentor ?? null);
+  /** A conta nasceu agora, nesta página: o cadastro já disse que o nome aparece no ranking (aviso-do-uso.ts). */
+  readonly criouAgora = signal(false);
   /** Falta aceitar os Termos: o portal mostra a tela do aceite no lugar das páginas (portal-layout.ts). */
   readonly faltaAceitar = computed(() => this.pessoa()?.aceitarTermos === true);
   /** Para onde a pessoa ia quando a tela do aceite apareceu, se era fora do layout: uma aula ou uma avaliação (guardas.ts). */
@@ -143,6 +145,7 @@ export class ContaPortal {
   /** Cria a conta. Quem chega aqui marcou a caixa dos Termos (fluxo-de-acesso.ts): a versão aceita vai junto. */
   async criar(dados: { email: string; codigo: string; senha: string; nome: string }): Promise<Pessoa | null> {
     const s = await firstValueFrom(this.http.post<Sessao>(`${API}/cadastro`, { ...dados, termos: VERSAO_DOS_TERMOS }));
+    this.criouAgora.set(true);
     return this.reconhecer(s.pessoa);
   }
 
@@ -166,10 +169,16 @@ export class ContaPortal {
     return pessoa;
   }
 
-  /** Entrou: segue para dentro do portal. Se é outra conta, numa página nova. */
-  seguir(url: string): void {
-    if (this.entrouOutra) this.janela.location.replace(paraOutraConta(url));
-    else void this.router.navigateByUrl(url, { replaceUrl: true });
+  /**
+   * Entrou: segue para dentro do portal, e só termina quando a tela de lá abriu (até lá, o botão de entrar continua ocupado: um
+   * segundo toque mandaria de novo o código já usado). Se é outra conta, numa página nova; se a tela não veio, também.
+   */
+  async seguir(url: string): Promise<void> {
+    if (this.entrouOutra) {
+      this.janela.location.replace(paraOutraConta(url));
+      return new Promise(() => {});
+    }
+    await this.router.navigateByUrl(url, { replaceUrl: true }).catch(() => this.janela.location.replace(url));
   }
 
   /** Cada parte do portal diz o que faz quando a pessoa sai. */

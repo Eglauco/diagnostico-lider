@@ -1,10 +1,11 @@
 import { Component, computed, ElementRef, inject, resource, signal, viewChild } from '@angular/core';
 
 import { problemaDe } from '../../api/diagnostico-api';
+import { DIAGNOSTICO_INDIVIDUAL } from '../../compartilhado/nomes';
 import { ConteudosAbas } from './conteudos-abas';
 import { ConteudosApi, DimensaoDoTema, TemaResumo } from './conteudos-api';
 
-/** Um grupo da lista: os temas de uma dimensão do diagnóstico, ou os sem dimensão (no fim). */
+/** Um grupo da lista: os temas de uma dimensão do diagnóstico, ou os sem dimensão (no fim). Com ele desligado, um grupo só. */
 interface Grupo {
   chave: string;
   dimensao: DimensaoDoTema | null;
@@ -14,7 +15,8 @@ interface Grupo {
 /**
  * Os temas do portal: o nome, a dimensão do diagnóstico que o tema trabalha (os conteúdos dele vão para
  * a fileira "Porque o seu diagnóstico mostrou" de quem foi pior nela) e o título da fileira do tema
- * na home. Renomear troca o nome nos conteúdos e na home; apagar tira o tema dos conteúdos e da home.
+ * na home. Renomear troca o nome nos conteúdos e na home; apagar tira o tema dos conteúdos e da home. Com o diagnóstico
+ * individual desligado, a dimensão some da tela, e a de cada tema continua guardada.
  */
 @Component({
   selector: 'app-temas-pagina',
@@ -28,7 +30,11 @@ interface Grupo {
           <p class="rotulo text-brasa-escura">Portal do Líder</p>
           <h1 class="display mt-2 text-[40px] leading-none font-bold sm:text-[52px]">Temas</h1>
           <p class="mt-3 text-[16px] leading-snug text-abeto-2">
-            Os assuntos dos conteúdos. O líder navega por eles no portal, e a dimensão do diagnóstico leva os conteúdos de cada tema a quem mais precisa.
+            {{
+              comDiagnostico
+                ? 'Os assuntos dos conteúdos. O líder navega por eles no portal, e a dimensão do diagnóstico leva os conteúdos de cada tema a quem mais precisa.'
+                : 'Os assuntos dos conteúdos. O líder navega por eles em “Temas”, no menu do portal.'
+            }}
           </p>
         </div>
         <button type="button" class="botao-primario w-full sm:w-auto" (click)="abrir(null)">
@@ -44,14 +50,18 @@ interface Grupo {
         }
         @for (g of grupos(); track g.chave) {
           <section class="mt-10" [attr.aria-labelledby]="'grupo-' + g.chave">
-            <h2 [id]="'grupo-' + g.chave" class="display text-[26px] leading-tight font-bold">{{ g.dimensao?.nome ?? 'Sem dimensão' }}</h2>
-            <p class="mt-1 max-w-2xl text-[14.5px] leading-snug text-abeto-2">
-              @if (g.dimensao; as d) {
-                Na home, quem foi pior em {{ d.nome }} no diagnóstico recebe os conteúdos destes temas.
-              } @else {
-                Fora da indicação do diagnóstico. O líder encontra estes temas em “Temas”, no menu do portal.
-              }
-            </p>
+            <h2 [id]="'grupo-' + g.chave" class="display text-[26px] leading-tight font-bold">
+              {{ g.dimensao?.nome ?? (comDiagnostico ? 'Sem dimensão' : 'Todos os temas') }}
+            </h2>
+            @if (comDiagnostico) {
+              <p class="mt-1 max-w-2xl text-[14.5px] leading-snug text-abeto-2">
+                @if (g.dimensao; as d) {
+                  Na home, quem foi pior em {{ d.nome }} no diagnóstico recebe os conteúdos destes temas.
+                } @else {
+                  Fora da indicação do diagnóstico. O líder encontra estes temas em “Temas”, no menu do portal.
+                }
+              </p>
+            }
             @if (g.temas.length) {
               <ul class="mt-4 grid grid-cols-[minmax(0,1fr)] gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 @for (t of g.temas; track t.id) {
@@ -110,28 +120,30 @@ interface Grupo {
           <p id="nome-tema-ajuda" class="ajuda mt-1.5">{{ textoDoRenomear() }}</p>
         }
 
-        <fieldset class="mt-5">
-          <legend class="campo-rotulo">Dimensão do diagnóstico</legend>
-          <div class="flex flex-wrap gap-2">
-            @for (d of dimensoes(); track d.codigo) {
+        @if (comDiagnostico) {
+          <fieldset class="mt-5">
+            <legend class="campo-rotulo">Dimensão do diagnóstico</legend>
+            <div class="flex flex-wrap gap-2">
+              @for (d of dimensoes(); track d.codigo) {
+                <label class="pilula">
+                  <input type="radio" name="dimensao-do-tema" class="sr-only" [checked]="dimensao() === d.codigo" (change)="dimensao.set(d.codigo)" />
+                  {{ d.nome }}
+                </label>
+              }
               <label class="pilula">
-                <input type="radio" name="dimensao-do-tema" class="sr-only" [checked]="dimensao() === d.codigo" (change)="dimensao.set(d.codigo)" />
-                {{ d.nome }}
+                <input type="radio" name="dimensao-do-tema" class="sr-only" [checked]="dimensao() === null" (change)="dimensao.set(null)" />
+                Nenhuma
               </label>
-            }
-            <label class="pilula">
-              <input type="radio" name="dimensao-do-tema" class="sr-only" [checked]="dimensao() === null" (change)="dimensao.set(null)" />
-              Nenhuma
-            </label>
-          </div>
-          <p class="ajuda mt-2 text-[13.5px]">
-            @if (dimensaoEscolhida(); as d) {
-              Os conteúdos deste tema vão para quem foi pior em {{ d.nome }} no diagnóstico, na fileira “Porque o seu diagnóstico mostrou”.
-            } @else {
-              O tema fica fora da indicação do diagnóstico. O líder ainda o encontra em “Temas”, no menu do portal.
-            }
-          </p>
-        </fieldset>
+            </div>
+            <p class="ajuda mt-2 text-[13.5px]">
+              @if (dimensaoEscolhida(); as d) {
+                Os conteúdos deste tema vão para quem foi pior em {{ d.nome }} no diagnóstico, na fileira “Porque o seu diagnóstico mostrou”.
+              } @else {
+                O tema fica fora da indicação do diagnóstico. O líder ainda o encontra em “Temas”, no menu do portal.
+              }
+            </p>
+          </fieldset>
+        }
 
         <label for="home-tema" class="campo-rotulo mt-5">Título da fileira na home <span class="font-normal text-abeto-2">(opcional)</span></label>
         <input
@@ -174,12 +186,17 @@ export class TemasPagina {
   private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogo');
   private readonly campoNome = viewChild.required<ElementRef<HTMLInputElement>>('campoNome');
 
+  protected readonly comDiagnostico = DIAGNOSTICO_INDIVIDUAL;
   protected readonly dados = resource({ loader: () => this.api.temas() });
   protected readonly dimensoes = computed(() => (this.dados.hasValue() ? this.dados.value().dimensoes : []));
   /** Uma seção por dimensão, na ordem do diagnóstico (mesmo vazia: o aviso diz o que falta), e os sem dimensão no fim. */
   protected readonly grupos = computed<Grupo[]>(() => {
     if (!this.dados.hasValue()) return [];
     const { temas, dimensoes } = this.dados.value();
+    if (!DIAGNOSTICO_INDIVIDUAL) {
+      const todos = [...temas].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+      return todos.length ? [{ chave: 'todos', dimensao: null, temas: todos }] : [];
+    }
     const codigos = new Set(dimensoes.map((d) => d.codigo));
     const grupos: Grupo[] = dimensoes.map((d) => ({ chave: d.codigo, dimensao: d, temas: temas.filter((t) => t.dimensao === d.codigo) }));
     const semDimensao = temas.filter((t) => !t.dimensao || !codigos.has(t.dimensao));

@@ -267,27 +267,32 @@
                 </div>
               </fieldset>
 
-              <fieldset>
-                <legend class="campo-rotulo">Indicado pelo diagnóstico para quem está</legend>
-                <div class="flex flex-wrap gap-2">
-                  @for (f of faixasDoConteudo; track f.valor) {
-                    <button
-                      type="button"
-                      class="pilula"
-                      [attr.aria-pressed]="faixaMarcada(f.valor)"
-                      (click)="alternar('faixas', f.valor, 3)"
-                    >
-                      {{ f.rotulo }}
-                    </button>
-                  }
-                </div>
-              </fieldset>
+              <!-- Só com o diagnóstico individual no ar: é a faixa dele que indica. O que já estava marcado continua guardado. -->
+              @if (comDiagnostico) {
+                <fieldset>
+                  <legend class="campo-rotulo">Indicado pelo diagnóstico para quem está</legend>
+                  <div class="flex flex-wrap gap-2">
+                    @for (f of faixasDoConteudo; track f.valor) {
+                      <button
+                        type="button"
+                        class="pilula"
+                        [attr.aria-pressed]="faixaMarcada(f.valor)"
+                        (click)="alternar('faixas', f.valor, 3)"
+                      >
+                        {{ f.rotulo }}
+                      </button>
+                    }
+                  </div>
+                </fieldset>
+              }
 
               <fieldset>
                 <legend class="campo-rotulo">
                   Temas
                   <span class="font-normal text-abeto-2"
-                    >(até 6: ligam o conteúdo às dimensões do diagnóstico)</span
+                    >(até 6{{
+                      comDiagnostico ? ': ligam o conteúdo às dimensões do diagnóstico' : ''
+                    }})</span
                   >
                 </legend>
                 @if (temasDoCatalogo().length) {

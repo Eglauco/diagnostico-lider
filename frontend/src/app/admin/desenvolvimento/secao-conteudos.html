@@ -153,42 +153,44 @@
       </ol>
     </article>
 
-    <article class="cartao p-5 lg:p-6" aria-labelledby="titulo-dimensao">
-      <p class="sobretitulo">
-        O que o {{ dados.time() }} assistiu, por dimensão · {{ dados.periodo() }} dias
-      </p>
-      <h3 id="titulo-dimensao" class="titulo-cartao mt-1">
-        {{ dados.dimensaoFraca() }} é o ponto mais frágil
-      </h3>
-      <ul class="mt-4 space-y-3">
-        @for (d of r.porDimensao; track d.nome) {
-          <li>
-            <div class="flex items-baseline justify-between gap-3 text-[14px]">
-              <span class="font-semibold">
-                {{ d.nome }}
-                @if (d.nome === dados.dimensaoFraca()) {
-                  <span class="ml-1 text-[12.5px] font-semibold text-[#A52B40]"
-                    >a mais frágil do grupo</span
-                  >
-                }
-              </span>
-              <strong class="tabular-nums">{{ porcentagem(d.parte) }}</strong>
-            </div>
-            <div class="trilho mt-1.5" aria-hidden="true">
-              <span
-                [style.width.%]="d.parte * 100"
-                [style.background]="
-                  d.nome === dados.dimensaoFraca() ? 'var(--color-acao)' : 'var(--color-abeto-3)'
-                "
-              ></span>
-            </div>
-          </li>
-        }
-      </ul>
-      <button type="button" class="botao-leve mt-5" (click)="dados.indicar(dados.evolucoes())">
-        Indicar um conteúdo de {{ dados.dimensaoFraca() }}
-      </button>
-    </article>
+    @if (dados.dimensaoFraca()) {
+      <article class="cartao p-5 lg:p-6" aria-labelledby="titulo-dimensao">
+        <p class="sobretitulo">
+          O que o {{ dados.time() }} assistiu, por dimensão · {{ dados.periodo() }} dias
+        </p>
+        <h3 id="titulo-dimensao" class="titulo-cartao mt-1">
+          {{ dados.dimensaoFraca() }} é o ponto mais frágil
+        </h3>
+        <ul class="mt-4 space-y-3">
+          @for (d of r.porDimensao; track d.nome) {
+            <li>
+              <div class="flex items-baseline justify-between gap-3 text-[14px]">
+                <span class="font-semibold">
+                  {{ d.nome }}
+                  @if (d.nome === dados.dimensaoFraca()) {
+                    <span class="ml-1 text-[12.5px] font-semibold text-[#A52B40]"
+                      >a mais frágil do grupo</span
+                    >
+                  }
+                </span>
+                <strong class="tabular-nums">{{ porcentagem(d.parte) }}</strong>
+              </div>
+              <div class="trilho mt-1.5" aria-hidden="true">
+                <span
+                  [style.width.%]="d.parte * 100"
+                  [style.background]="
+                    d.nome === dados.dimensaoFraca() ? 'var(--color-acao)' : 'var(--color-abeto-3)'
+                  "
+                ></span>
+              </div>
+            </li>
+          }
+        </ul>
+        <button type="button" class="botao-leve mt-5" (click)="dados.indicar(dados.evolucoes())">
+          Indicar um conteúdo de {{ dados.dimensaoFraca() }}
+        </button>
+      </article>
+    }
   </div>
 </div>
 

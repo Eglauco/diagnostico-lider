@@ -368,6 +368,35 @@ class AsaasTest extends ContratoDoProvedor {
 		assertThat(a.asaas.diasPagos()).containsExactly(DIA_31, dia(2, 28), dia(3, 31), dia(4, 30), dia(5, 31));
 	}
 
+	/** Voltou atrás no próprio dia da cobrança: o Asaas só aceita de amanhã em diante. Ela sai um dia depois, e as seguintes, no dia 31. */
+	@Test
+	void quemVoltaAtrasNoDiaDaCobrancaPagaNoSeguinte() {
+		NoDia31 a = new NoDia31();
+		a.provedor.cancelar(a.r);
+		a.asaas.passarAte(dia(2, 28));
+		a.provedor.desfazerCancelamento(a.r);
+		assertThat(a.agora().renova()).isTrue();
+		a.ate(dia(5, 31));
+
+		assertThat(a.asaas.diasPagos()).containsExactly(DIA_31, dia(3, 1), dia(3, 31), dia(4, 30), dia(5, 31));
+	}
+
+	/** O segundo pedido, o que devolve os meses seguintes ao dia dela, não chegou: ela já voltou, e a pessoa não vê erro. */
+	@Test
+	void aVoltaValeMesmoSemAcertarODia() {
+		NoDia31 a = new NoDia31();
+		a.provedor.cancelar(a.r);
+		a.asaas.passarAte(dia(2, 28));
+		a.asaas.cai = "PUT /subscriptions/" + a.r.assinatura();
+		a.asaas.passam = 1;
+		a.provedor.desfazerCancelamento(a.r);
+		a.asaas.cai = null;
+		a.asaas.passarAte(dia(3, 1));
+
+		assertThat(a.agora().renova()).isTrue();
+		assertThat(a.asaas.diasPagos()).containsExactly(DIA_31, dia(3, 1));
+	}
+
 	/** Não há mês pago a esperar: ela sai de vez, com a cobrança que estava em aberto. */
 	@Test
 	void cancelarAAtrasadaApagaTudoLa() {
@@ -573,6 +602,101 @@ class AsaasTest extends ContratoDoProvedor {
 		assertThat(a.cobrancas()).containsExactly(CobrancaNoProvedor.Situacao.CONTESTADA);
 	}
 
+	/** A empresa responde no painel dele, até as 17h do último dia. Depois da resposta, não há mais o que fazer: o prazo continua escrito lá, e aqui não. */
+	@Test
+	void aContestacaoDizAteQuandoAEmpresaResponde() {
+		NoDia31 a = new NoDia31();
+		String paga = a.agora().cobrancas().getFirst().referencia();
+		assertThat(a.agora().cobrancas().getFirst().responderAte()).isNull();
+
+		a.asaas.contestar(paga, "2027-02-08");
+		assertThat(a.agora().cobrancas()).singleElement().satisfies(c -> {
+			assertThat(c.situacao()).isEqualTo(CobrancaNoProvedor.Situacao.CONTESTADA);
+			assertThat(c.responderAte()).isEqualTo("2027-02-08T20:00:00Z");
+		});
+
+		a.asaas.responderAContestacao(paga);
+		assertThat(a.agora().cobrancas()).singleElement().satisfies(c -> {
+			assertThat(c.situacao()).isEqualTo(CobrancaNoProvedor.Situacao.CONTESTADA);
+			assertThat(c.responderAte()).isNull();
+		});
+	}
+
+	// ------------------------------------------------------------------ o pagamento que ele segura para análise
+
+	/** Ela já pagou, e o plano só abre quando ele aprovar: a cobrança aparece, para ninguém achar que nada aconteceu. */
+	@Test
+	void oPagamentoEmAnaliseAindaNaoVale() {
+		Checkout c = provedor.iniciar(pedido(UUID.randomUUID(), Periodo.MENSAL, null));
+		Referencias r = new Referencias(null, c.referencia(), null, c.cliente());
+		String paga = asaas.pagarEAnalisar(c.endereco(), VISA);
+
+		Retrato emAnalise = provedor.consultar(r).orElseThrow();
+		assertThat(emAnalise.situacao()).isEqualTo(Retrato.Situacao.AGUARDANDO);
+		assertThat(emAnalise.pagamento()).isNull();
+		assertThat(emAnalise.cobrancas()).singleElement().satisfies(x -> {
+			assertThat(x.situacao()).isEqualTo(CobrancaNoProvedor.Situacao.EM_ANALISE);
+			assertThat(x.pagaEm()).isNull();
+			assertThat(x.recibo()).isNull();
+		});
+
+		asaas.aprovarNaAnalise(paga);
+		Retrato aprovado = provedor.consultar(r).orElseThrow();
+		assertThat(aprovado.situacao()).isEqualTo(Retrato.Situacao.EM_DIA);
+		assertThat(aprovado.pagamento()).endsWith("final 4829");
+	}
+
+	/** A documentação dele não diz como a cobrança fica depois da recusa. Dos dois jeitos, a página não serve de prova de pagamento. */
+	@Test
+	void oPagamentoRecusadoNaAnaliseVoltaAEsperarOuEDevolvido() {
+		Checkout espera = provedor.iniciar(pedido(UUID.randomUUID(), Periodo.MENSAL, null));
+		asaas.recusarNaAnalise(asaas.pagarEAnalisar(espera.endereco(), VISA), false);
+		Retrato voltou = provedor.consultar(new Referencias(null, espera.referencia(), null, espera.cliente())).orElseThrow();
+		assertThat(voltou.situacao()).isEqualTo(Retrato.Situacao.AGUARDANDO);
+		assertThat(voltou.cobrancas()).isEmpty();
+
+		Checkout devolve = provedor.iniciar(pedido(UUID.randomUUID(), Periodo.MENSAL, null));
+		asaas.recusarNaAnalise(asaas.pagarEAnalisar(devolve.endereco(), VISA), true);
+		Retrato devolvido = provedor.consultar(new Referencias(null, devolve.referencia(), null, devolve.cliente())).orElseThrow();
+		assertThat(devolvido.cobrancas()).extracting(CobrancaNoProvedor::situacao).containsExactly(CobrancaNoProvedor.Situacao.DEVOLVIDA);
+	}
+
+	/** Ela trocou o cartão, e o pagamento do mês que vem ficou em análise: até a resposta, e se for recusado, quem paga o plano é o de antes. */
+	@Test
+	void oCartaoEmAnaliseAindaNaoEODoPlano() {
+		NoDia31 a = new NoDia31();
+		a.ate(LocalDate.of(2027, 2, 1));
+		String troca = a.asaas.pagarEAnalisar(a.paginaDaTroca(), OUTRO);
+		assertThat(a.cobrancas()).containsExactly(CobrancaNoProvedor.Situacao.PAGA, CobrancaNoProvedor.Situacao.EM_ANALISE);
+		assertThat(a.agora().situacao()).isEqualTo(Retrato.Situacao.EM_DIA);
+		assertThat(a.agora().pagamento()).endsWith("final 4829");
+		assertThat(a.provedor.paginaDaAssinatura(a.r, VOLTA)).as("não há outra página para pagar").isEmpty();
+
+		a.asaas.recusarNaAnalise(troca, true);
+		assertThat(a.cobrancas()).containsExactly(CobrancaNoProvedor.Situacao.PAGA, CobrancaNoProvedor.Situacao.DEVOLVIDA);
+		assertThat(a.agora().pagamento()).endsWith("final 4829");
+
+		NoDia31 b = new NoDia31();
+		b.ate(LocalDate.of(2027, 2, 1));
+		b.asaas.aprovarNaAnalise(b.asaas.pagarEAnalisar(b.paginaDaTroca(), OUTRO));
+		assertThat(b.agora().pagamento()).endsWith("final 5510");
+	}
+
+	/** Ele não deixa apagar uma cobrança em análise: o pedido de parar continua na lista e vale quando a resposta sai. */
+	@Test
+	void quemCancelaComUmPagamentoEmAnaliseEsperaAResposta() {
+		NoDia31 a = new NoDia31();
+		a.ate(LocalDate.of(2027, 2, 1));
+		String troca = a.asaas.pagarEAnalisar(a.paginaDaTroca(), OUTRO);
+		assertThatThrownBy(() -> a.provedor.cancelar(a.r)).isInstanceOf(FalhaNoProvedor.class);
+
+		a.asaas.recusarNaAnalise(troca, false);
+		a.provedor.cancelar(a.r);
+		assertThat(a.agora().renova()).isFalse();
+		assertThat(a.cobrancas()).containsExactly(CobrancaNoProvedor.Situacao.PAGA);
+		assertThat(a.provedor.paginaDaAssinatura(a.r, VOLTA)).isEmpty();
+	}
+
 	// ------------------------------------------------------------------ os avisos
 
 	/** A mesma conta do Asaas pode cobrar outras coisas da empresa. */
@@ -608,7 +732,7 @@ class AsaasTest extends ContratoDoProvedor {
 
 		assertThat(asaas.webhooks.values()).singleElement().satisfies(w -> {
 			assertThat(w).containsEntry("url", endereco).containsEntry("enabled", true).containsEntry("interrupted", false).containsEntry("email", "contato@exemplo.test");
-			assertThat(w.get("events").toString()).contains("PAYMENT_CONFIRMED", "SUBSCRIPTION_DELETED");
+			assertThat(w.get("events").toString()).contains("PAYMENT_CONFIRMED", "PAYMENT_AWAITING_RISK_ANALYSIS", "PAYMENT_CHARGEBACK_REQUESTED", "SUBSCRIPTION_DELETED");
 			assertThat(w.get("authToken").toString()).hasSizeBetween(32, 255).doesNotContain(AsaasNaRede.CHAVE);
 		});
 	}

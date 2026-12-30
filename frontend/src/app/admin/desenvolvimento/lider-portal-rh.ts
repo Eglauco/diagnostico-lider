@@ -16,6 +16,7 @@ import {
 } from '@angular/core';
 
 import { numero } from '../../compartilhado/formatos';
+import { DIAGNOSTICO_INDIVIDUAL } from '../../compartilhado/nomes';
 import { telaDeComputador } from '../../compartilhado/util';
 import { carregarImagem } from '../../portal/imagens';
 import { primeiroNome } from '../dados-rh';
@@ -341,8 +342,8 @@ const ICONE_DA_ACAO: Record<TipoDeMensagem, string> = {
                       <p
                         class="mt-5 rounded-[20px] bg-white px-4 py-4 text-[15px] leading-snug text-abeto-2 ring-1 ring-linha/70"
                       >
-                        Quando {{ primeiro() }} criar o acesso, aparecem aqui os conteúdos, as horas
-                        no portal e o andamento do plano indicado pelo diagnóstico.
+                        Quando {{ primeiro() }} criar a conta, aparecem aqui os conteúdos e as horas
+                        no portal.
                       </p>
                     } @else {
                       <!-- O relatório para decidir sobre o líder: o PDF num menu (imprimir, abrir, baixar) e a planilha baixa direto. -->
@@ -538,7 +539,7 @@ const ICONE_DA_ACAO: Record<TipoDeMensagem, string> = {
                     }
 
                     <!-- O plano personalizado: só a conta (os títulos entregariam o resultado). -->
-                    @if (x.contaHa !== null) {
+                    @if (comDiagnostico && x.contaHa !== null) {
                       <section class="mt-6" aria-labelledby="portal-plano">
                         <h3 id="portal-plano" class="secao-titulo">
                           Plano indicado pelo diagnóstico
@@ -584,33 +585,35 @@ const ICONE_DA_ACAO: Record<TipoDeMensagem, string> = {
                     }
 
                     <!-- O novo diagnóstico: só o fato. A evolução do grupo fica na seção Impacto. -->
-                    <section class="mt-6" aria-labelledby="portal-rediagnostico">
-                      <h3 id="portal-rediagnostico" class="secao-titulo">
-                        Novo diagnóstico
-                        <span
-                          class="ml-1 rounded-full bg-[#FBF0DC] px-2 py-0.5 align-middle text-[11px] font-bold tracking-[0.06em] text-[#855300]"
-                          >exemplo</span
+                    @if (comDiagnostico) {
+                      <section class="mt-6" aria-labelledby="portal-rediagnostico">
+                        <h3 id="portal-rediagnostico" class="secao-titulo">
+                          Novo diagnóstico
+                          <span
+                            class="ml-1 rounded-full bg-[#FBF0DC] px-2 py-0.5 align-middle text-[11px] font-bold tracking-[0.06em] text-[#855300]"
+                            >exemplo</span
+                          >
+                        </h3>
+                        <p
+                          class="mt-3 flex items-start gap-3 rounded-[20px] bg-white px-4 py-3.5 text-[14px] leading-snug text-abeto-2 ring-1 ring-linha/70 lg:px-5"
                         >
-                      </h3>
-                      <p
-                        class="mt-3 flex items-start gap-3 rounded-[20px] bg-white px-4 py-3.5 text-[14px] leading-snug text-abeto-2 ring-1 ring-linha/70 lg:px-5"
-                      >
-                        <app-icone-dev class="mt-0.5" nome="cadeado" [tamanho]="17" />
-                        @if (x.refezHa !== null) {
-                          <span
-                            >{{ primeiro() }} refez o diagnóstico {{ haQuanto(x.refezHa) }}. O
-                            resultado fica com o líder; a evolução do grupo está na seção
-                            Impacto.</span
-                          >
-                        } @else {
-                          <span
-                            >{{ primeiro() }} ainda não refez o diagnóstico. O convite para refazer
-                            sai alguns meses depois do primeiro, para medir a evolução do
-                            grupo.</span
-                          >
-                        }
-                      </p>
-                    </section>
+                          <app-icone-dev class="mt-0.5" nome="cadeado" [tamanho]="17" />
+                          @if (x.refezHa !== null) {
+                            <span
+                              >{{ primeiro() }} refez o diagnóstico {{ haQuanto(x.refezHa) }}. O
+                              resultado fica com o líder; a evolução do grupo está na seção
+                              Impacto.</span
+                            >
+                          } @else {
+                            <span
+                              >{{ primeiro() }} ainda não refez o diagnóstico. O convite para
+                              refazer sai alguns meses depois do primeiro, para medir a evolução do
+                              grupo.</span
+                            >
+                          }
+                        </p>
+                      </section>
+                    }
                   }
                 }
               </div>
@@ -786,6 +789,7 @@ export class LiderPortalRh {
   private readonly folha = viewChild.required<ElementRef<HTMLDialogElement>>('folha');
   private readonly antesDasAbas = viewChild<ElementRef<HTMLElement>>('antesDasAbas');
 
+  protected readonly comDiagnostico = DIAGNOSTICO_INDIVIDUAL;
   protected readonly Math = Math;
   protected readonly horas = horas;
   protected readonly haQuanto = haQuanto;

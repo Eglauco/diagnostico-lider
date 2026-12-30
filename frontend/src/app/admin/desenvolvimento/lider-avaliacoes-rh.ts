@@ -77,7 +77,7 @@ const xDaTentativa = (i: number, n: number) => (n <= 1 ? 44 : 4 + (i * 80) / (n 
       <p
         class="mt-5 rounded-[20px] bg-white px-4 py-4 text-[15px] leading-snug text-abeto-2 ring-1 ring-linha/70"
       >
-        Quando {{ primeiro() }} criar o acesso, aparecem aqui as notas das avaliações dos módulos,
+        Quando {{ primeiro() }} criar a conta, aparecem aqui as notas das avaliações dos módulos,
         tentativa a tentativa.
       </p>
     } @else {

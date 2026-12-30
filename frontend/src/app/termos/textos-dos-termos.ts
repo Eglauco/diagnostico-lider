@@ -168,7 +168,10 @@ export const DO_PLANO: Paragrafo[] = PLANOS_NO_AR
  */
 export const CLASSIFICACAO = { faixa: '', motivos: '' };
 
-/** Versão nova, com a data em que passa a valer, no alto da lista (e em compartilhado/termos.ts). As antigas continuam na página. */
+/**
+ * Versão nova, com a data em que passa a valer, no alto da lista (e em compartilhado/termos.ts). As antigas continuam na página. Uma
+ * mudança que não mexe com os direitos da pessoa entra só aqui, e ninguém precisa aceitar de novo.
+ */
 export const VERSOES = [
   ...(PLANOS_NO_AR
     ? [
@@ -179,5 +182,10 @@ export const VERSOES = [
         },
       ]
     : []),
+  {
+    data: '30 de dezembro de 2026',
+    oQueMudou:
+      'O diagnóstico de carreira saiu da lista do que você encontra aqui. Os seus direitos não mudaram, e não é preciso aceitar de novo.',
+  },
   { data: '27 de dezembro de 2026', oQueMudou: 'Primeira versão.' },
 ];

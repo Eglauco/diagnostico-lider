@@ -296,7 +296,7 @@ function DadosDoPerfil({ perfil }: { perfil: Perfil }) {
   };
   const ajudaDoWhatsapp =
     perfil.whatsappSugerido && formatarTelefone(perfil.whatsapp ?? '') === whatsapp
-      ? 'O número que você informou no diagnóstico. Confira e salve.'
+      ? 'O número que você já informou. Confira e salve.'
       : 'Com DDD, como (11) 98765-4321.';
 
   function editou(campo: CampoDosDados) {

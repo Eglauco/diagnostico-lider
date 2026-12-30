@@ -96,7 +96,7 @@ const O_QUE_SAI = [
               lei manda.
             </li>
             <li>
-              O diagnóstico de carreira respondido no site e o registro dos e-mails, porque não
+              O diagnóstico de carreira, se você respondeu um, e o registro dos e-mails, porque não
               fazem parte da conta. Escreva para
               <a class="link" [href]="'mailto:' + contato"><app-email-de-contato /></a> e eles
               também saem.

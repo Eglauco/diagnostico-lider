@@ -6,8 +6,9 @@ export type SituacaoDaVenda = 'DESLIGADO' | 'SEM_VENDA' | 'VENDENDO';
 export type Periodo = 'MENSAL' | 'ANUAL';
 export type EstadoDaAssinatura =
   'PENDENTE' | 'ATIVA' | 'ATRASADA' | 'SUSPENSA' | 'CANCELADA' | 'ENCERRADA';
+/** EM_ANALISE: a pessoa pagou, e o provedor segura o pagamento para conferir antes de aprovar. */
 export type EstadoDaCobranca =
-  'ABERTA' | 'PAGA' | 'FALHOU' | 'DEVOLVIDA' | 'CONTESTADA' | 'CANCELADA';
+  'ABERTA' | 'EM_ANALISE' | 'PAGA' | 'FALHOU' | 'DEVOLVIDA' | 'CONTESTADA' | 'CANCELADA';
 /** Por que a pessoa tem o que tem: da equipe, mentora, assinante, com cortesia ou no plano gratuito. */
 export type MotivoDoPlano = 'EQUIPE' | 'MENTOR' | 'ASSINATURA' | 'CORTESIA' | 'GRATUITO';
 

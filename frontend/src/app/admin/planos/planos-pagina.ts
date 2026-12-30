@@ -8,8 +8,9 @@ import { PlanosAbas } from './planos-abas';
 import { dia, ondeSeAssina, PainelDosPlanos, PlanosApi, Procurado, SITUACOES } from './planos-api';
 
 /**
- * Planos › Visão geral: o que vale agora para os líderes, o que falta para vender, os números, o que espera a equipe (o dinheiro por
- * devolver, o que o provedor não respondeu) e os exclusivos que mais chamam.
+ * Planos › Visão geral: o que vale agora para os líderes, o que falta para vender, os números, o que espera a equipe (as contestações para
+ * responder, o dinheiro por devolver, o que o provedor não respondeu) e os exclusivos que mais chamam. O que só a equipe resolve também
+ * chega por e-mail (AvisosAEquipe.java).
  */
 @Component({
   selector: 'app-planos-pagina',
@@ -176,8 +177,11 @@ import { dia, ondeSeAssina, PainelDosPlanos, PlanosApi, Procurado, SITUACOES } f
               <div class="min-w-0">
                 <h2 id="titulo-espera" class="bloco-titulo">Espera a equipe</h2>
                 <p class="ajuda mt-1">
-                  Cancelar e devolver valem aqui na hora. O pedido ao provedor se repete sozinho até
-                  ele confirmar.
+                  @if (p.pendencias.semResposta.length || p.pendencias.devolucoes.length) {
+                    Cancelar e devolver valem aqui na hora. O pedido ao provedor se repete sozinho
+                    até ele confirmar.
+                  }
+                  O que não se resolve sozinho também chega por e-mail, na caixa de contato.
                 </p>
               </div>
               @if (p.pendencias.semResposta.length || p.pendencias.devolucoes.length) {
@@ -195,6 +199,29 @@ import { dia, ondeSeAssina, PainelDosPlanos, PlanosApi, Procurado, SITUACOES } f
               <p class="erro-campo" role="alert">{{ e }}</p>
             }
             <ul class="mt-3 divide-y divide-linha">
+              @for (c of p.pendencias.contestadas; track c.referencia) {
+                <li class="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:gap-4">
+                  <div class="min-w-0 flex-1">
+                    <p class="text-[15.5px] font-semibold break-words">
+                      Responder à contestação de {{ c.valor }} de
+                      {{ c.nome ?? 'quem excluiu a conta' }}{{ c.teste ? ' (teste)' : '' }}
+                    </p>
+                    <p class="text-[14px] text-abeto-2 break-words">
+                      <span class="font-semibold text-[#7A4D00]">Até {{ c.ate }}</span
+                      >, no painel do provedor ({{ c.provedor }}), nas cobranças contestadas
+                      (chargeback) · {{ c.referencia }}
+                    </p>
+                  </div>
+                  @if (c.conta) {
+                    <a
+                      class="botao-pequeno"
+                      routerLink="/administrador/planos/assinantes"
+                      [queryParams]="{ conta: c.conta }"
+                      >Abrir</a
+                    >
+                  }
+                </li>
+              }
               @for (d of p.pendencias.devolucoes; track d.assinatura) {
                 <li class="flex flex-col gap-1 py-3 sm:flex-row sm:items-center sm:gap-4">
                   <div class="min-w-0 flex-1">
@@ -435,7 +462,7 @@ export class PlanosPagina {
 
   protected readonly esperando = computed(() => {
     const e = this.painel()!.pendencias;
-    return e.devolucoes.length + e.semResposta.length + e.avisos.length > 0;
+    return [e.contestadas, e.devolucoes, e.semResposta, e.avisos].some((lista) => lista?.length);
   });
 
   protected readonly listas = computed<{ titulo: string; texto: string; itens: Procurado[] }[]>(

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.RETURNS_DEEP_STUBS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -89,9 +90,13 @@ class EmailsDoPlanoTest {
 	}
 
 	private String email(Passo passo, Quem quem, Assinatura a) throws IOException {
+		return email(passo.name(), a, new Mudanca(passo, quem, null));
+	}
+
+	private String email(String nome, Assinatura a, Mudanca m) throws IOException {
 		publicados.clear();
-		notificacoes.aconteceu(a, new Mudanca(passo, quem, null), 1043, AGORA);
-		return corpo(passo.name());
+		notificacoes.aconteceu(a, m, 1043, AGORA);
+		return corpo(nome);
 	}
 
 	/** O e-mail que sairia. Fica em target/emails-do-plano, para ver no navegador. */
@@ -148,6 +153,35 @@ class EmailsDoPlanoTest {
 		a.estado = Assinatura.Estado.ATRASADA;
 		a.atrasadaDesde = AGORA;
 		assertThat(email(Passo.FALHOU, Quem.PROVEDOR, a)).contains("até 17 de janeiro", "Atualizar o pagamento");
+	}
+
+	/** O provedor recusou numa análise. Na primeira compra, o plano não abriu; na troca do cartão, nada mudou; em atraso, ela ainda precisa pagar. */
+	@Test
+	void oPagamentoRecusadoNaAnaliseDizOQueMudou() throws IOException {
+		assertThat(email("nao-aprovou-a-primeira", AssinaturaTest.nova(), new Mudanca(Passo.NAO_APROVOU, Quem.PROVEDOR, null)))
+			.contains("não foi aprovado", "O plano Premium não abriu.", "Tentar de novo</a>", "https://app.exemplo.test/portal-lider/planos", "porque foi assinar um plano")
+			.doesNotContain("volta inteiro", "sua assinatura");
+		verify(sino).doPlano(eq(7L), eq("plano:assinatura:1:1043"), eq("O pagamento não foi aprovado"), anyString(), eq("/portal-lider/planos"));
+		assertThat(email("nao-aprovou-a-primeira-e-devolveu", AssinaturaTest.nova(), new Mudanca(Passo.NAO_APROVOU, Quem.PROVEDOR, null, 4990)))
+			.contains("O valor de R$ 49,90 volta inteiro, pela mesma forma de pagamento.");
+
+		assertThat(email("nao-aprovou-a-troca", AssinaturaTest.emDia(), new Mudanca(Passo.NAO_APROVOU, Quem.PROVEDOR, null)))
+			.contains("O cartão novo não foi aprovado", "continua como estava", "Pagamento: Visa final 4242", "Próxima cobrança: 10 de fevereiro", "Ver o meu plano</a>");
+
+		Assinatura atrasada = AssinaturaTest.emDia();
+		atrasada.estado = Assinatura.Estado.ATRASADA;
+		atrasada.atrasadaDesde = AGORA;
+		assertThat(email("nao-aprovou-em-atraso", atrasada, new Mudanca(Passo.NAO_APROVOU, Quem.PROVEDOR, null)))
+			.contains("Tente com outro cartão até 17 de janeiro para continuar assistindo a tudo.", "Atualizar o pagamento</a>");
+		atrasada.estado = Assinatura.Estado.SUSPENSA;
+		assertThat(email("nao-aprovou-parada", atrasada, new Mudanca(Passo.NAO_APROVOU, Quem.PROVEDOR, null)))
+			.contains("Tente com outro cartão, e tudo volta a abrir.");
+	}
+
+	/** Só cartão, por enquanto: nenhum e-mail fala de uma forma de pagamento que a pessoa não viu. */
+	@Test
+	void aDesistenciaFalaSoDoCartao() throws IOException {
+		assertThat(email(Passo.DESISTIU, Quem.LIDER, AssinaturaTest.emDia())).contains("até duas faturas").doesNotContain("Pix");
 	}
 
 	/** Quem teve a conta suspensa não entra: o convite para ver os planos não sai, e o aviso do dinheiro de volta, sim, sem um botão que não abre. */

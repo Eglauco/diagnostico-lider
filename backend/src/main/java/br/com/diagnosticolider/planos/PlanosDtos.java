@@ -47,8 +47,9 @@ final class PlanosDtos {
 	/**
 	 * @param ate até quando o acesso vale, quando tem fim marcado
 	 * @param podeAssinar o botão aparece
+	 * @param emAnalise ela já pagou, e o provedor segura o pagamento para conferir: não precisa pagar de novo
 	 */
-	record MeuPlano(String nome, boolean completo, Motivo motivo, Instant ate, boolean podeAssinar, MinhaAssinatura assinatura) {
+	record MeuPlano(String nome, boolean completo, Motivo motivo, Instant ate, boolean podeAssinar, boolean emAnalise, MinhaAssinatura assinatura) {
 	}
 
 	/**
@@ -88,8 +89,11 @@ final class PlanosDtos {
 	record Ida(String endereco, UUID codigo) {
 	}
 
-	/** A volta do pagamento: como ficou. conteudo: para onde ela ia. emDobro: já tinha uma, e o dinheiro volta. */
-	record Volta(Estado estado, boolean emDobro, String conteudo, MeuPlano meu) {
+	/**
+	 * A volta do pagamento: como ficou. conteudo: para onde ela ia. emDobro: já tinha uma, e o dinheiro volta. naoAprovado: a análise do provedor
+	 * recusou este pagamento, e ela pode tentar com outro cartão.
+	 */
+	record Volta(Estado estado, boolean emDobro, boolean naoAprovado, String conteudo, MeuPlano meu) {
 	}
 
 	/** No app, ao tocar em assinar. aceite: a frase que estava ao lado do botão, com o preço da loja */

@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { computed, DOCUMENT, inject, Injectable, signal, Signal, TemplateRef } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
+import { DIAGNOSTICO_INDIVIDUAL } from '../../compartilhado/nomes';
 import { disponivel, Titulo } from '../../portal/catalogo';
 import { registrarExemplos, registrarImagens } from '../../portal/imagens';
 import { LiderRh, PainelRh, ResultadoRh } from '../dados-rh';
@@ -51,7 +52,8 @@ export type AbaDoLider = 'ficha' | 'conteudos' | 'avaliacoes' | 'ritmo' | 'conqu
 /** As abas do painel de um conteúdo. A de avaliações só aparece no conteúdo que tem avaliação nos módulos. */
 export type AbaDoConteudo = 'visao' | 'aulas' | 'lideres' | 'avaliacoes';
 
-export type Filtro = 'todos' | 'atencao' | 'risco' | 'semConta' | 'ritmo' | 'acelerando';
+export type Filtro =
+  'todos' | 'atencao' | 'risco' | 'naoComecou' | 'semConta' | 'ritmo' | 'acelerando';
 export type Ordem = 'atencao' | 'horas' | 'pontos' | 'plano' | 'nome';
 
 /** O nome de cada filtro da lista de líderes: os botões da tela e o PDF. */
@@ -59,6 +61,7 @@ export const NOMES_DOS_FILTROS: Record<Filtro, string> = {
   todos: 'Todos',
   atencao: 'Precisam de atenção',
   risco: 'Podem parar',
+  naoComecou: 'Não começaram',
   semConta: 'Sem acesso',
   ritmo: 'Em ritmo',
   acelerando: 'Acelerando',
@@ -78,6 +81,7 @@ const NO_FILTRO: Record<Filtro, (l: LiderCompleto) => boolean> = {
   atencao: (l) => l.e.situacao === 'PAROU' || l.e.situacao === 'DESACELEROU',
   // "Podem parar" é o risco alto, como o selo "Pode parar" da linha e o copiloto (o médio fica na ficha).
   risco: (l) => l.x.risco?.nivel === 'alto',
+  naoComecou: (l) => l.e.situacao === 'NAO_COMECOU',
   semConta: (l) => l.e.situacao === 'SEM_CONTA',
   ritmo: (l) => l.e.situacao === 'EM_RITMO',
   acelerando: (l) => l.e.situacao === 'ACELERANDO',
@@ -358,7 +362,8 @@ export class DadosDaAba {
   );
 
   /**
-   * Quem respondeu o diagnóstico (o portal libera para eles): o uso de verdade (e) e o que ainda não
+   * Os líderes do portal: quem criou a conta e quem respondeu o diagnóstico individual, de quando ele abria o portal (o
+   * servidor manda todos como RESPONDEU). Cada um com o uso de verdade (e) e o que ainda não
    * mede (x: os pontos e as notas de exemplo, que só a ordem "Mais pontos" e a planilha usam), com o
    * horário e o risco de parar já pelo uso de verdade.
    */
@@ -422,8 +427,12 @@ export class DadosDaAba {
   readonly resumo = computed(() =>
     resumoDoTime(this.evolucoes(), this.semDiagnostico(), this.conteudosDoTime()),
   );
-  /** O ponto mais frágil: da média de todos os líderes em cada dimensão (ou, se houver, da foto do resultado). */
-  readonly dimensaoFraca = computed(() => {
+  /**
+   * O ponto mais frágil: da média de todos os líderes em cada dimensão (ou, se houver, da foto do resultado). Nulo com o
+   * diagnóstico individual desligado: é dele que as dimensões vêm.
+   */
+  readonly dimensaoFraca = computed<string | null>(() => {
+    if (!DIAGNOSTICO_INDIVIDUAL) return null;
     const doGrupo = this.fontes()?.dimensoes?.() ?? [];
     return doGrupo.length
       ? [...doGrupo].sort((a, b) => a.media - b.media)[0].nome
@@ -480,7 +489,7 @@ export class DadosDaAba {
     parteDaFraca: this.parteDaFraca(),
     time: this.time(),
   }));
-  /** O copiloto fala só do que mede de verdade: o uso do portal e o diagnóstico. */
+  /** O copiloto fala só do que mede de verdade. */
   readonly acoesDoCopiloto = computed(() => acoesDoCopiloto(this.contexto()));
   readonly resumoDoCopiloto = computed(() => resumoDoCopiloto(this.contexto()));
   readonly perguntas = computed(() => perguntasDoCopiloto(this.contexto()));
@@ -492,7 +501,15 @@ export class DadosDaAba {
   readonly filtros = computed(() => {
     const todos = this.linhas();
     const conta = (f: Filtro) => todos.filter(NO_FILTRO[f]).length;
-    const valores: Filtro[] = ['todos', 'atencao', 'risco', 'semConta', 'ritmo', 'acelerando'];
+    const valores: Filtro[] = [
+      'todos',
+      'atencao',
+      'risco',
+      'naoComecou',
+      'semConta',
+      'ritmo',
+      'acelerando',
+    ];
     return valores
       .map((valor) => ({
         valor,

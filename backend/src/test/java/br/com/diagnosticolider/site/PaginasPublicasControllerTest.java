@@ -9,6 +9,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.mock.web.MockHttpServletRequest;
 
 import br.com.diagnosticolider.config.AppProperties;
+import br.com.diagnosticolider.diagnostico.DiagnosticoIndividual;
 
 class PaginasPublicasControllerTest {
 
@@ -16,9 +17,11 @@ class PaginasPublicasControllerTest {
 
 	private static final String SITE = "https://exemplo.com";
 
-	private final PaginasPublicasController separados = controller(SISTEMA, SITE);
+	private final PaginasPublicasController separados = controller(SISTEMA, SITE, false);
 
-	private final PaginasPublicasController juntos = controller(SISTEMA, "");
+	private final PaginasPublicasController juntos = controller(SISTEMA, "", false);
+
+	private final PaginasPublicasController comDiagnostico = controller(SISTEMA, SITE, true);
 
 	@ParameterizedTest
 	@ValueSource(strings = { "app.exemplo.com", "antigo.up.railway.app", "www.exemplo.com" })
@@ -53,28 +56,42 @@ class PaginasPublicasControllerTest {
 
 	@Test
 	void oDiagnosticoQueFicavaNoInicioContinuaDeOndeParou() {
-		assertThat(desvio(separados.inicio("3", pedido("app.exemplo.com")))).isEqualTo("/diagnostico?passo=3");
-		assertThat(desvio(separados.inicio("3", pedido("exemplo.com")))).isEqualTo("/diagnostico?passo=3");
-		assertThat(desvio(juntos.inicio("a b&c", pedido("localhost")))).isEqualTo("/diagnostico?passo=a%20b%26c");
+		assertThat(desvio(comDiagnostico.inicio("3", pedido("app.exemplo.com")))).isEqualTo("/diagnostico?passo=3");
+		assertThat(desvio(comDiagnostico.inicio("3", pedido("exemplo.com")))).isEqualTo("/diagnostico?passo=3");
+		assertThat(desvio(comDiagnostico.inicio("a b&c", pedido("localhost")))).isEqualTo("/diagnostico?passo=a%20b%26c");
+	}
+
+	@Test
+	void comODiagnosticoDesligadoOEnderecoAntigoLevaAoPortal() {
+		assertThat(desvio(separados.inicio("3", pedido("app.exemplo.com")))).isEqualTo("/portal-lider");
+		assertThat(desvio(separados.inicio("3", pedido("exemplo.com")))).isEqualTo("/portal-lider");
 	}
 
 	@Test
 	void aBarraNoFimDosEnderecosNaoDobra() {
-		var comBarra = controller(SISTEMA + "/", SITE + "/");
+		var comBarra = controller(SISTEMA + "/", SITE + "/", true);
 
-		assertThat(comBarra.sitemap().getBody()).isEqualTo(separados.sitemap().getBody());
-		assertThat(comBarra.robots().getBody()).isEqualTo(separados.robots().getBody());
+		assertThat(comBarra.sitemap().getBody()).isEqualTo(comDiagnostico.sitemap().getBody());
+		assertThat(comBarra.robots().getBody()).isEqualTo(comDiagnostico.robots().getBody());
 		assertThat(desvio(comBarra.privacidade(pedido("app.exemplo.com")))).isEqualTo("https://exemplo.com/privacidade");
 	}
 
 	@Test
 	void osBuscadoresRecebemOMapaDoSistema() {
-		assertThat(separados.robots().getBody()).contains("Allow: /").contains("Sitemap: https://app.exemplo.com/sitemap.xml");
-		assertThat(separados.sitemap().getBody()).contains("<loc>https://app.exemplo.com/diagnostico</loc>").doesNotContain("privacidade");
+		assertThat(comDiagnostico.robots().getBody()).contains("Allow: /").contains("Sitemap: https://app.exemplo.com/sitemap.xml");
+		assertThat(comDiagnostico.sitemap().getBody()).contains("<loc>https://app.exemplo.com/diagnostico</loc>").doesNotContain("privacidade");
 	}
 
-	private static PaginasPublicasController controller(String sistema, String site) {
-		return new PaginasPublicasController(new EnderecosPublicos(new AppProperties(sistema, null, null, null, null), site));
+	/** A única página do sistema para os buscadores é a do diagnóstico individual: sem ela, um mapa vazio seria um erro para eles. */
+	@Test
+	void comODiagnosticoDesligadoNaoHaMapa() {
+		assertThat(separados.robots().getBody()).isEqualTo("User-agent: *\nAllow: /\n");
+		assertThat(separados.sitemap().getStatusCode().value()).isEqualTo(404);
+	}
+
+	private static PaginasPublicasController controller(String sistema, String site, boolean individual) {
+		return new PaginasPublicasController(new EnderecosPublicos(new AppProperties(sistema, null, null, null, null), site),
+				new DiagnosticoIndividual(individual));
 	}
 
 	private static MockHttpServletRequest pedido(String servidor) {

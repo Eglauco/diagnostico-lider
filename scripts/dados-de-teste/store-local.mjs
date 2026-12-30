@@ -4,8 +4,8 @@
 // a caminho com rastreio, turmas e horários reservados, perguntas esperando a live), concluídos desde outubro,
 // cancelados (pelo líder e pela equipe) e recusados.
 //
-//   node scripts/dados-de-teste/store-local.mjs criar   -> 68 pedidos dos líderes fictícios (e-mails @exemplo.com), com a
-//        linha do tempo de cada um, os créditos usados e devolvidos, o estoque e os exemplares das edições, e um
+//   node scripts/dados-de-teste/store-local.mjs criar   -> até 68 pedidos dos líderes fictícios (e-mails @exemplo.com), só dos itens
+//        que estão na Loja, com a linha do tempo de cada um, os créditos usados e devolvidos, o estoque e os exemplares das edições, e um
 //        ajuste da equipe ("Créditos de exemplo") por líder, para o saldo cobrir os pedidos. Vai direto no banco:
 //        nada de e-mail nem de sino.
 //   node scripts/dados-de-teste/store-local.mjs criar --producao  -> o mesmo em produção, com os líderes fictícios de lá
@@ -304,11 +304,11 @@ function criar() {
   }
 
   // Os pedidos na ordem em que foram feitos, cada um com o seu líder.
-  const pedidos = PEDIDOS.map((p) => {
-    const item = itens.get(p.item);
-    if (!item) throw new Error(`O item ${p.item} não está publicado no banco.`);
-    return { ...p, item, feito: diasAtras(p.dias) };
-  }).sort((a, b) => a.feito - b.feito);
+  const pedidos = PEDIDOS.filter((p) => itens.has(p.item))
+    .map((p) => ({ ...p, item: itens.get(p.item), feito: diasAtras(p.dias) }))
+    .sort((a, b) => a.feito - b.feito);
+  if (!pedidos.length) throw new Error('Nenhum item dos pedidos de exemplo está publicado no banco.');
+  const fora = [...new Set(PEDIDOS.map((p) => p.item))].filter((slug) => !itens.has(slug));
 
   const grupo = embaralhar(lideres);
   for (const p of pedidos) {
@@ -379,6 +379,7 @@ function criar() {
     'cancelado-lider': 'cancelados pelo líder', 'cancelado-equipe': 'cancelados pela equipe', recusado: 'recusados' };
   console.log(`${criados.pedido?.length ?? 0} pedidos de ${lideres.filter((x) => x.pedidos.length).length} líderes:`);
   for (const [estado, n] of Object.entries(resumo)) console.log(`  ${n} ${nomes[estado]}`);
+  if (fora.length) console.log(`Sem pedidos, porque saíram da Loja: ${fora.join(', ')}.`);
 }
 
 /** O SQL de um pedido: a linha do pedido, o débito no extrato, a linha do tempo e, se voltou, a devolução. */

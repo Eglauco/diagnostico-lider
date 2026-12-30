@@ -18,7 +18,7 @@ import br.com.diagnosticolider.notificacao.EmailSender;
  * pública /excluir-conta, sem o app. O código do e-mail confirma ({@link PortalService#excluirConta}); depois que o
  * banco confirma, a foto sai da S3 e a pessoa recebe a confirmação por e-mail (a Apple pede que ela saiba que terminou).
  * <p>
- * O diagnóstico respondido no site não faz parte da conta e fica: é de outro serviço (o diagnóstico de carreira), e a
+ * O diagnóstico respondido no site (hoje, só pelo link de uma empresa) não faz parte da conta e fica: é de outro serviço (o diagnóstico de carreira), e a
  * tela de exclusão diz isso.
  */
 @Service

@@ -34,7 +34,7 @@ interface ItemDoMenu {
 }
 
 /**
- * O menu do alto, nesta ordem. Comunidade, Ranking e Loja são dos líderes (quem fez o diagnóstico) e da equipe do
+ * O menu do alto, nesta ordem. Comunidade, Ranking e Loja são dos líderes e da equipe do
  * painel, que vê o mesmo que os líderes. O mentor vê as perguntas das aulas dele e a Comunidade (o ranking e a Loja são
  * dos líderes). As categorias (Trilhas, Palestras…) ficam no rodapé e nas fileiras do Início.
  */

@@ -373,7 +373,7 @@ export function ondeEstaNoConteudo(l: LiderNoPainel, umVideo: boolean): string {
         ? `Não começou · indicado ${haQuanto(l.indicadoHa)}`
         : 'Ainda não começou';
     case 'semAcesso':
-      return 'Ainda não criou o acesso ao portal';
+      return 'Ainda não criou a conta no portal';
   }
 }
 
@@ -833,7 +833,7 @@ export function textoDasCurtidas(c: { amei: number; gostei: number; nao: number 
 function fraseDoConteudo(p: PainelDoConteudo): string {
   const { contagem: c } = p;
   if (!p.comecaram) {
-    if (!p.comAcesso) return 'Ninguém aqui criou o acesso ao portal ainda.';
+    if (!p.comAcesso) return 'Ninguém aqui criou a conta no portal ainda.';
     const indicados = p.indicacoes.total
       ? ` Foi indicado para ${p.indicacoes.total === 1 ? '1 líder' : `${numero(p.indicacoes.total)} líderes`}.`
       : '';

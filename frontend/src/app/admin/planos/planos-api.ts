@@ -15,7 +15,7 @@ export type Periodo = 'MENSAL' | 'ANUAL';
 export type EstadoDaAssinatura =
   'PENDENTE' | 'ATIVA' | 'ATRASADA' | 'SUSPENSA' | 'CANCELADA' | 'ENCERRADA';
 export type EstadoDaCobranca =
-  'ABERTA' | 'PAGA' | 'FALHOU' | 'DEVOLVIDA' | 'CONTESTADA' | 'CANCELADA';
+  'ABERTA' | 'EM_ANALISE' | 'PAGA' | 'FALHOU' | 'DEVOLVIDA' | 'CONTESTADA' | 'CANCELADA';
 /** Por que a pessoa tem o plano que tem. */
 export type Motivo = 'EQUIPE' | 'MENTOR' | 'ASSINATURA' | 'CORTESIA' | 'GRATUITO';
 export type Quem = 'LIDER' | 'EQUIPE' | 'PROVEDOR' | 'SISTEMA';
@@ -104,9 +104,25 @@ export interface NumerosDosPlanos {
 }
 
 export interface PendenciasDosPlanos {
+  contestadas: Contestada[];
   devolucoes: Pendencia[];
   semResposta: Pendencia[];
   avisos: AvisoComErro[];
+}
+
+/** Uma cobrança contestada no banco que a empresa ainda pode responder, no painel do provedor. */
+export interface Contestada {
+  assinatura: number;
+  /** Nula: a pessoa excluiu a conta. */
+  conta: number | null;
+  nome: string | null;
+  teste: boolean;
+  valor: string;
+  /** "7 de janeiro, às 17h". */
+  ate: string;
+  provedor: string;
+  /** O código da cobrança lá. */
+  referencia: string;
 }
 
 /** Uma assinatura com algo por fazer no provedor. */
@@ -218,6 +234,10 @@ export interface AssinaturaNoPainel {
   encerradaEm: string | null;
   /** O dinheiro ainda não voltou para ela. */
   aDevolverDesde: string | null;
+  /** A pessoa pagou, e o provedor segura o pagamento para conferir. */
+  emAnalise: boolean;
+  /** Essa análise recusou o primeiro pagamento, e ela ainda não pagou de outro jeito. */
+  naoAprovada: boolean;
   conferidaEm: string | null;
   /** A frase que ela marcou antes de pagar, e com que versão dos Termos de uso. */
   aceite: string;
@@ -296,6 +316,7 @@ export const ESTADOS_DA_ASSINATURA: Record<EstadoDaAssinatura, Rotulo> = {
 
 export const ESTADOS_DA_COBRANCA: Record<EstadoDaCobranca, Rotulo> = {
   ABERTA: { texto: 'A pagar', classe: NEUTRO },
+  EM_ANALISE: { texto: 'Em análise', classe: ATENCAO },
   PAGA: { texto: 'Paga', classe: BOM },
   FALHOU: { texto: 'Recusada', classe: RUIM },
   DEVOLVIDA: { texto: 'Devolvida', classe: ATENCAO },
@@ -309,6 +330,7 @@ export const PASSOS: Record<string, string> = {
   COMECOU: 'Pagou, e a assinatura começou',
   RENOVOU: 'Renovou',
   FALHOU: 'O pagamento da renovação não passou',
+  NAO_APROVOU: 'O pagamento não foi aprovado na análise do provedor',
   SUSPENDEU: 'O acesso fechou por falta de pagamento',
   VOLTOU: 'Pagou, e o acesso voltou',
   CANCELOU: 'Cancelou a renovação',

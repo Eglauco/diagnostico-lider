@@ -20,7 +20,7 @@ import br.com.diagnosticolider.compartilhado.CascaDoSite;
 /**
  * Os arquivos que a tela do diagnóstico usa, já avisados no HTML dela. Sem o aviso, o navegador descobre um de cada vez (o principal,
  * depois o da tela, depois os que ela usa), e cada descoberta é uma ida e volta ao servidor: na primeira visita, mais de meio segundo de
- * espera para quem vem da página inicial, que mora em outro servidor, ou do link de uma empresa.
+ * espera para quem abre o link de uma empresa.
  *
  * <p>Os nomes mudam a cada build, por isso saem dos próprios arquivos. Se o build mudar de forma e a tela não for achada, a página sai
  * sem o aviso e abre do mesmo jeito, só mais devagar.
@@ -32,9 +32,9 @@ class ArquivosDoDiagnostico {
 
 	private static final Pattern PRINCIPAL = Pattern.compile("<script src=\"(main-[\\w-]{8}\\.js)\"");
 
-	/** No principal: {path:`diagnostico`,title:`…`,loadComponent:()=>import(`./chunk-BdFUChHv.js`)…}. */
+	/** No principal: {path:`c/:codigo`,title:`…`,loadComponent:()=>import(`./chunk-BdFUChHv.js`)…}. */
 	private static final Pattern DA_TELA = Pattern
-		.compile("path:[\"'`]diagnostico[\"'`][^{}]*?import\\([\"'`]\\./(chunk-[\\w-]{8}\\.js)[\"'`]\\)");
+		.compile("path:[\"'`]c/:codigo[\"'`][^{}]*?import\\([\"'`]\\./(chunk-[\\w-]{8}\\.js)[\"'`]\\)");
 
 	/** Em cada arquivo: import{a as b}from"./chunk-dAT66HOu.js". O import(…) fica de fora: ele só é pedido depois. */
 	private static final Pattern USADO = Pattern.compile("(?:from|import)\\s*[\"'`]\\./(chunk-[\\w-]{8}\\.js)[\"'`]");

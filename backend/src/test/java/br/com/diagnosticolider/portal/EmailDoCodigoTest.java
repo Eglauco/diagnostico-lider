@@ -49,7 +49,7 @@ class EmailDoCodigoTest {
 				"https://exemplo.com/administrador"));
 		String cadastro = templates.process("email/acesso-portal-equipe", contexto);
 
-		assertThat(texto(cadastro)).contains("Olá, Ana.", "criar o acesso", "Trocar minha senha")
+		assertThat(texto(cadastro)).contains("Olá, Ana.", "criar a conta", "Trocar minha senha")
 			.doesNotContain("trocar a senha do Portal do Líder");
 		assertThat(cadastro).contains("href=\"https://exemplo.com/portal-lider\"",
 				"href=\"https://exemplo.com/administrador\"");
@@ -58,7 +58,7 @@ class EmailDoCodigoTest {
 				"https://exemplo.com/administrador"));
 		String senha = texto(templates.process("email/acesso-portal-equipe", contexto));
 
-		assertThat(senha).contains("Olá.", "trocar a senha do Portal do Líder").doesNotContain("criar o acesso");
+		assertThat(senha).contains("Olá.", "trocar a senha do Portal do Líder").doesNotContain("criar a conta");
 	}
 
 	private static String texto(String html) {

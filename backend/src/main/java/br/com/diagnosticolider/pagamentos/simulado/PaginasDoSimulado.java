@@ -19,6 +19,7 @@ import org.springframework.web.util.HtmlUtils;
 
 import br.com.diagnosticolider.compartilhado.Datas;
 import br.com.diagnosticolider.compartilhado.NaoEncontradoException;
+import br.com.diagnosticolider.pagamentos.CobrancaNoProvedor;
 import br.com.diagnosticolider.pagamentos.Periodo;
 import br.com.diagnosticolider.pagamentos.Referencias;
 import br.com.diagnosticolider.pagamentos.simulado.ProvedorSimulado.Guardada;
@@ -47,10 +48,11 @@ class PaginasDoSimulado {
 		return pagina("Pagamento", """
 				<p class="valor">%s <small>por %s</small></p>
 				<p>%s, para %s.</p>
-				%s%s%s%s
+				%s%s%s%s%s
 				""".formatted(reais(g.centavos()), g.periodo() == Periodo.ANUAL ? "ano" : "mês", texto(g.plano()), texto(g.email()),
 				botao(ref, "pagar", "Pagar com o cartão final 4242", true), botao(ref, "pix", "Pagar com Pix Automático", false),
-				botao(ref, "recusar", "Usar um cartão recusado", false), botao(ref, "desistir", "Desistir", false)));
+				botao(ref, "analisar", "Pagar, e o pagamento vai para análise", false), botao(ref, "recusar", "Usar um cartão recusado", false),
+				botao(ref, "desistir", "Desistir", false)));
 	}
 
 	@GetMapping(value = "/assinatura/{ref}", produces = MediaType.TEXT_HTML_VALUE)
@@ -60,13 +62,16 @@ class PaginasDoSimulado {
 		return pagina("Assinatura", """
 				<p>%s, de %s. Situação aqui: <strong>%s</strong>%s. Vale até %s. Pagamento: %s.</p>
 				<h2>O que a pessoa faz</h2>
-				%s%s%s
+				%s%s%s%s%s
 				<h2>Para fazer o tempo passar</h2>
-				%s%s%s
+				%s%s%s%s
 				<p><a href="%s">Voltar ao portal</a></p>
 				""".formatted(texto(g.plano()), texto(g.email()), g.situacao(), g.renova() ? "" : " (não renova)", ate, texto(g.pagamento()),
 				botao(ref, "trocar", "Trocar para o Mastercard final 5454", true), botao(ref, "acertar", "Pagar o que está em atraso", false),
-				g.loja() == null ? "" : naLoja(g),
+				botao(ref, "segurar", "Pagar com o Mastercard final 5454, e o pagamento vai para análise", false),
+				botao(ref, "contestar", "Contestar o último pagamento no banco", false), g.loja() == null ? "" : naLoja(g),
+				g.cobrancas().stream().noneMatch(c -> c.situacao() == CobrancaNoProvedor.Situacao.EM_ANALISE) ? ""
+						: botao(ref, "aprovar", "A análise aprovou o pagamento", false) + botao(ref, "reprovar", "A análise recusou o pagamento", false),
 				botao(ref, "renovar", "Renovar: mais um período pago", false), botao(ref, "falhar", "A renovação foi recusada", false),
 				botao(ref, "acabar", "O período pago acaba agora", false),
 				texto(volta == null ? g.aoPagar() : volta)));
@@ -90,12 +95,20 @@ class PaginasDoSimulado {
 				provedor.pagar(ref, "Pix Automático");
 				yield g.aoPagar();
 			}
+			case "analisar" -> {
+				provedor.segurar(ref, CARTAO);
+				yield g.aoPagar();
+			}
 			case "recusar" -> CAMINHO + "/" + ref;
 			case "desistir" -> g.aoDesistir();
 			default -> {
 				switch (acao) {
 					case "trocar" -> provedor.trocarOPagamento(ref, "Mastercard final 5454");
 					case "acertar", "renovar" -> provedor.renovar(ref);
+					case "segurar" -> provedor.segurar(ref, "Mastercard final 5454");
+					case "aprovar" -> provedor.aprovar(ref);
+					case "reprovar" -> provedor.reprovar(ref);
+					case "contestar" -> provedor.contestar(ref);
 					case "falhar" -> provedor.recusarARenovacao(ref);
 					case "acabar" -> provedor.acabarOPeriodo(ref);
 					case "cancelar" -> provedor.cancelar(referencias(g));

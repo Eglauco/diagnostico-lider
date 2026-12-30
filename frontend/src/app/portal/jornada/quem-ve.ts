@@ -1,5 +1,6 @@
 import { Component } from '@angular/core';
 
+import { DIAGNOSTICO_INDIVIDUAL } from '../../compartilhado/nomes';
 import { Icone } from '../icone';
 
 /**
@@ -39,7 +40,9 @@ import { Icone } from '../icone';
           <h3><app-icone nome="globo" [tamanho]="20" />Você e a equipe da plataforma</h3>
           <ul>
             <li>O seu uso do portal: conteúdos, tempo, dias e horários</li>
-            <li>O resultado do seu diagnóstico</li>
+            @if (comDiagnostico) {
+              <li>O resultado do seu diagnóstico</li>
+            }
             <li>As notas e as respostas das avaliações</li>
             <li>Suas conversas com o Suporte</li>
           </ul>
@@ -105,4 +108,6 @@ import { Icone } from '../icone';
     }
   `,
 })
-export class QuemVe {}
+export class QuemVe {
+  protected readonly comDiagnostico = DIAGNOSTICO_INDIVIDUAL;
+}

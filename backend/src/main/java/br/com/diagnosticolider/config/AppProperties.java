@@ -38,6 +38,12 @@ public record AppProperties(String urlPublica, Pdf pdf, Email email, AcessoInici
 	/** desviarPara: só em desenvolvimento, todo e-mail vai para este endereço (vazio: para quem é). */
 	public record Email(ProvedorEmail provedor, String remetente, String responderPara, String resendApiKey,
 			String resendWebhookSecret, String desviarPara) {
+
+		/** Só o endereço do remetente, sem o nome: a caixa que a equipe lê. */
+		public String contato() {
+			return remetente.replaceAll("^.*<|>.*$", "").strip();
+		}
+
 	}
 
 	public enum MotorPdf {

@@ -3,6 +3,7 @@ import { inject, Service, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 import { numero } from '../../compartilhado/formatos';
+import { DIAGNOSTICO_INDIVIDUAL } from '../../compartilhado/nomes';
 import { Titulo } from '../../portal/catalogo';
 import { primeiroNome } from '../dados-rh';
 import { conquistaRecente, EvolucaoDoLider } from './dados-exemplo';
@@ -94,6 +95,16 @@ export function mensagemDoPortal(
       };
     }
     case 'convidar':
+      if (!DIAGNOSTICO_INDIVIDUAL) {
+        const temNele =
+          'aulas em vídeo do Alê Prates, uma comunidade de líderes e um certificado para cada conteúdo concluído';
+        return {
+          assunto: 'Um convite para o Portal do Líder',
+          corpo: e
+            ? `${ola} O Portal do Líder está aberto para você: ${temNele}. Crie a sua conta em um minuto:\n\n${portal}/criar-acesso?email=${encodeURIComponent(e.lider.email)}`
+            : `${ola} O Portal do Líder está aberto para vocês: ${temNele}. Cada um cria a própria conta em um minuto:\n\n${portal}/criar-acesso`,
+        };
+      }
       return {
         assunto: 'Seu acesso ao Portal do Líder está liberado',
         corpo: e

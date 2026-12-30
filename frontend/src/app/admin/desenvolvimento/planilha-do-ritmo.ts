@@ -88,7 +88,7 @@ const listaDo = (t: HistoricoInteiro, g: Granularidade): PeriodoDoHistorico[] =>
 const PRIMEIRA_LINHA = 4;
 
 function observacao(p: PeriodoDoHistorico, g: Granularidade): string {
-  const partes = [p.atual ? (g === 'semana' ? 'Os últimos 7 dias' : 'Até hoje') : '', p.inteiro ? '' : 'desde que criou o acesso'].filter(Boolean);
+  const partes = [p.atual ? (g === 'semana' ? 'Os últimos 7 dias' : 'Até hoje') : '', p.inteiro ? '' : 'desde que criou a conta'].filter(Boolean);
   return maiuscula(partes.join(', '));
 }
 
@@ -282,7 +282,7 @@ function resumo(r: RitmoDoLider, t: HistoricoInteiro, agora: Date): AbaDaPlanilh
   alturas[linha(texto(`Ritmo de estudo de ${r.lider.nome}`, 'titulo'))] = 28;
   linha(
     texto(
-      `O tempo de vídeo no Portal do Líder desde que ${r.lider.primeiroNome} criou o acesso: semana a semana, mês a mês, por semestre e por ano, dia a dia, por horário e por conteúdo.`,
+      `O tempo de vídeo no Portal do Líder desde que ${r.lider.primeiroNome} criou a conta: semana a semana, mês a mês, por semestre e por ano, dia a dia, por horário e por conteúdo.`,
       'subtitulo',
     ),
   );
@@ -388,7 +388,7 @@ export function planilhaDoRitmo(r: RitmoDoLider, t: HistoricoInteiro, agora = ne
     tabela(
       'Dia a dia',
       `Dia a dia de ${nome}`,
-      'Cada dia desde que criou o acesso (até 3 anos), do mais recente para o mais antigo. A faixa é a mesma do calendário da aba.',
+      'Cada dia desde que criou a conta (até 3 anos), do mais recente para o mais antigo. A faixa é a mesma do calendário da aba.',
       [
         ['Data', 13],
         ['Dia da semana', 14],

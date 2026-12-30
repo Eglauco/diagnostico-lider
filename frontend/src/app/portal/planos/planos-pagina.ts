@@ -114,8 +114,9 @@ export class PlanosPagina {
   protected readonly botaoNaTela = signal(true);
   /** O que o botão do pé da tela faz (nulo: não há o que fazer aqui). */
   protected readonly naBarra = computed(() => {
-    if (this.vendendo()) return 'assinar';
     const p = this.pagina();
+    if (p?.meu.emAnalise) return null;
+    if (this.vendendo()) return 'assinar';
     const espera = p?.situacao !== 'DESLIGADO' && !p?.meu.completo && !p?.meu.assinatura;
     return p && espera && !p.querSaber ? 'avisar' : null;
   });

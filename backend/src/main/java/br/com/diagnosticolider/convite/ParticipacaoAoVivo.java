@@ -21,6 +21,7 @@ public record ParticipacaoAoVivo(int total, int responderam, int comecaram, int 
 
 	/**
 	 * whatsapp: só nos líderes sem empresa (o diagnóstico da empresa não pede WhatsApp).
+	 * respondeuEm: em quem criou a conta do portal direto, o dia em que criou.
 	 * respondidas e perguntas: só de quem começou e não terminou. link: o link pessoal, só de quem
 	 * falta. alerta: o e-mail voltou ou foi para o spam (o RH manda o link por outro canal).
 	 * origem: PLANILHA, MANUAL ou LINK (começou sozinho pelo link aberto da empresa).
@@ -32,13 +33,6 @@ public record ParticipacaoAoVivo(int total, int responderam, int comecaram, int 
 			Instant enviadoEm, int envios, Instant primeiroAcessoEm, Instant ultimoAcessoEm, int acessos,
 			Instant respondeuEm, Integer respondidas, Integer perguntas, String link, String alerta, String origem,
 			boolean respondendoDeNovo) {
-
-		/** O mesmo líder na lista de todos, com o id dela. */
-		Lider naListaDeTodos(Long novoId) {
-			return new Lider(novoId, nome, cargo, email, whatsapp, situacao, enviadoEm, envios, primeiroAcessoEm, ultimoAcessoEm, acessos,
-					respondeuEm, respondidas, perguntas, link, alerta, origem, respondendoDeNovo);
-		}
-
 	}
 
 }

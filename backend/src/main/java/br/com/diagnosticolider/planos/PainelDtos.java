@@ -57,8 +57,18 @@ final class PainelDtos {
 			int comecaramNoMes, int cancelaramNoMes, int abertos, int exclusivos) {
 	}
 
-	/** O que espera a equipe, dos dois lados. */
-	record Pendencias(List<Pendencia> devolucoes, List<Pendencia> semResposta, List<AvisosDePagamento.ComErro> avisos) {
+	/** O que espera a equipe, dos dois lados. Uma parte também sai por e-mail ({@link AvisosAEquipe}). */
+	record Pendencias(List<Contestada> contestadas, List<Pendencia> devolucoes, List<Pendencia> semResposta, List<AvisosDePagamento.ComErro> avisos) {
+	}
+
+	/**
+	 * Uma cobrança contestada no banco que ainda dá para responder, no painel do provedor.
+	 *
+	 * @param conta nula: a pessoa excluiu a conta
+	 * @param ate "7 de janeiro, às 17h"
+	 * @param referencia o código da cobrança lá
+	 */
+	record Contestada(long assinatura, Long conta, String nome, boolean teste, String valor, String ate, String provedor, String referencia) {
 	}
 
 	/**
@@ -124,7 +134,8 @@ final class PainelDtos {
 	 */
 	record AssinaturaNoPainel(long id, UUID codigo, Estado estado, String preco, String pagamento, String provedor, String referencia, String veioDe,
 			Instant criadaEm, Instant comecouEm, Instant valeAte, Instant canceladaEm, Quem canceladaPor, String motivo, Instant encerradaEm,
-			Instant aDevolverDesde, Instant conferidaEm, String aceite, String termos, boolean podeCancelar, String devolucao, String soNaLoja,
+			Instant aDevolverDesde, boolean emAnalise, boolean naoAprovada, Instant conferidaEm, String aceite, String termos, boolean podeCancelar,
+			String devolucao, String soNaLoja,
 			List<CobrancaNoPainel> cobrancas, List<Passagem> historico) {
 	}
 

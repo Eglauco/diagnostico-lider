@@ -131,6 +131,54 @@ class AssinaturasDoLiderTest {
 		verify(assinaturas, never()).abrir(any());
 	}
 
+	/** A análise do provedor recusou o pagamento de hoje de manhã: a página dele pode não aceitar outro cartão, e ela ganha uma nova. */
+	@Test
+	void quemNaoFoiAprovadoGanhaUmaPaginaNova() {
+		Assinatura deManha = aberta(80, AGORA.minus(Duration.ofHours(6)));
+		when(assinaturas.daConta(7)).thenReturn(List.of(deManha));
+		when(assinaturas.naoAprovada(80)).thenReturn(true);
+
+		assertThat(assinar()).isEqualTo("https://asaas.exemplo.test/i/nova");
+		assertThat(deManha.estado).isEqualTo(Estado.ENCERRADA);
+	}
+
+	/** O que ela já pagou está com o provedor: outra página seria pagar duas vezes. */
+	@Test
+	void comUmPagamentoEmAnaliseNaoHaOQueTrocar() {
+		when(assinaturas.valendo(7)).thenReturn(Optional.of(AssinaturaTest.emDia()));
+		when(assinaturas.temEmAnalise(7)).thenReturn(true);
+
+		assertThatThrownBy(() -> doLider.trocarPagamento(ANA)).isInstanceOfSatisfying(RegraNegocioException.class, e -> {
+			assertThat(estado(e)).isEqualTo(HttpStatus.CONFLICT);
+			assertThat(e.getBody().getDetail()).contains("em análise", "Não precisa pagar de novo");
+		});
+		verify(provedor, never()).paginaDaAssinatura(any(), anyString());
+	}
+
+	/** A tela diz que o pagamento está em análise, com ou sem uma assinatura valendo. */
+	@Test
+	void meuPlanoSabeDoPagamentoEmAnalise() {
+		assertThat(doLider.meu(ANA, null).emAnalise()).isFalse();
+		when(assinaturas.temEmAnalise(7)).thenReturn(true);
+		assertThat(doLider.meu(ANA, null).emAnalise()).isTrue();
+	}
+
+	/** A volta da página do pagamento diz que ele foi recusado na análise: a tela não fica esperando o que não vem. */
+	@Test
+	void aVoltaDizQueOPagamentoNaoFoiAprovado() {
+		Assinatura a = aberta(80, AGORA.minus(Duration.ofMinutes(20)));
+		when(assinaturas.doCodigo(a.codigo)).thenReturn(Optional.of(a));
+		when(acompanhamento.conferir(80)).thenReturn(a);
+		assertThat(doLider.conferir(ANA, a.codigo).naoAprovado()).isFalse();
+
+		when(assinaturas.naoAprovada(80)).thenReturn(true);
+		assertThat(doLider.conferir(ANA, a.codigo).naoAprovado()).isTrue();
+
+		// Pagou com outro cartão na mesma página, e o plano começou: a recusa de antes já não diz nada.
+		a.comecouEm = AGORA;
+		assertThat(doLider.conferir(ANA, a.codigo).naoAprovado()).isFalse();
+	}
+
 	/** A de ontem já venceu, e a de outro preço não é a que ela aceitou agora: nasce outra página, e a de antes não dá mais para pagar. */
 	@Test
 	void aNovaPaginaFechaADeAntes() {

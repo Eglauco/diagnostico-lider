@@ -1,7 +1,8 @@
 # Diagnóstico do Líder
 
-App de diagnóstico de carreira para líderes (questionário → resultado na tela + PDF por e-mail).
-O site abre com a página da marca, a Liderança Adulta; o diagnóstico geral fica em `/diagnostico`.
+O Portal do Líder (as aulas, a comunidade, as conversas e o Suporte), no site e em app, e o diagnóstico de carreira que cada
+empresa manda por link aos líderes dela (questionário → resultado na tela + PDF por e-mail).
+O site abre com a página da marca, a Liderança Adulta.
 Visão geral, estrutura, API e deploy: ver `README.md`. Regras do Angular: `frontend/CLAUDE.md`.
 
 ## Regras do projeto
@@ -15,6 +16,13 @@ Visão geral, estrutura, API e deploy: ver `README.md`. Regras do Angular: `fron
 - A loja de créditos se chama **Loja** (nunca "Store") e o que o líder faz nela é um **pedido**: "Usar 600 créditos",
   "Confirmar pedido", "créditos usados". Nunca "troca" (parece devolução) nem "compra" (os créditos não são
   dinheiro). Decisões do dono de 18/12/2026; no código, o pacote e os nomes internos seguem `loja` e `troca`.
+- **O diagnóstico individual está desligado** (decisão do dono, 30/12/2026, "por enquanto"): quem não responde por uma empresa
+  cria a conta direto, `/diagnostico` leva ao portal, e o site, o portal, o app e as lojas não falam dele. O das empresas não muda
+  em nada: é feito pelo link de cada uma, no navegador, fora do app. A chave está em três lugares, que mudam juntos (o
+  `TextosIguaisTest` compara): `app.diagnostico-individual`, no `application.yml`; `DIAGNOSTICO_INDIVIDUAL`, em
+  `frontend/src/app/compartilhado/nomes.ts`; e `DIAGNOSTICO_NO_APP`, em `app/src/dominio/diagnostico.ts`. Um texto novo que fale dele
+  fica atrás dela, e uma tela nova se confere com uma conta que nunca o respondeu. Nada foi apagado do banco. Como ligar de novo:
+  "O diagnóstico individual está desligado" no `README.md`.
 - Contagens de líderes, diagnósticos, respostas e pessoas com ponto de milhar ("10.000"): na tela,
   o pipe `number` ou `numero()` de `frontend/src/app/compartilhado/formatos.ts`; no backend,
   `Numeros.milhar()` e, nos templates, `#numbers.formatInteger(n, 1, 'POINT')`.
@@ -398,7 +406,7 @@ funciona: "Suporte (atendimento ao vivo)" no `README.md`.
 ## App Liderança Adulta (`app/`)
 
 - O Portal do Líder também é o app Liderança Adulta (Expo, React Native, Android e iOS), com o uso parecido com o da
-  Netflix e marca própria. A conta é a mesma do portal; no app, o cadastro é direto, sem o diagnóstico (V52).
+  Netflix e marca própria. A conta é a mesma do portal, e o cadastro é direto nos dois.
   Visão geral, rotas e como gerar os builds: `app/README.md`.
 - As regras de tela que o app repete (catálogo, estado, fileiras, quando, ranking e Loja) ficam em `app/src/dominio/`,
   copiadas do site: quem muda uma regra do portal confere a cópia do app (o arquivo diz de onde ela veio).
@@ -409,7 +417,8 @@ funciona: "Suporte (atendimento ao vivo)" no `README.md`.
   escrito em quatro lugares: a política, `/excluir-conta`, o app (`excluir-conta.tsx`) e o e-mail `conta-excluida.html`.
 - **A ficha das lojas** (26/12/2026): os dados que o app coleta estão na política, na ficha do Google Play, na da App Store e em
   `privacyManifests` do `app.json`, e os quatro dizem o mesmo (o "Histórico de compras" entra sozinho no app que vende: `app.config.js`;
-  "Diagnóstico", por causa do player da Panda Video, entra nos dois formulários com a 1.4.0).
+  o tipo que as lojas chamam de "Diagnóstico" são os dados técnicos do player da Panda Video, nada a ver com o do líder, e entra nos dois
+  formulários no próximo envio).
   As imagens, os textos e o gerador ficam em `marca/lojas/` (fora do Git).
 - Avisos no celular (push): os assuntos (COMUNIDADE, LOJA, ESTUDOS, MENSAGENS, SUPORTE e MENTOR, este só dos mentores) e os canais do
   Android são os mesmos em `backend/.../portal/AssuntoDoPush.java` e `app/src/dominio/push.ts`. O sino é a fonte: um aviso novo só toca o

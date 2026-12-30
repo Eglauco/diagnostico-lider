@@ -225,6 +225,8 @@ export interface PlanoDoLider extends Pick<FichaDoPlano, 'plano' | 'motivo' | 'a
     | 'encerradaEm'
     | 'motivo'
     | 'aDevolverDesde'
+    | 'emAnalise'
+    | 'naoAprovada'
   > | null;
 }
 

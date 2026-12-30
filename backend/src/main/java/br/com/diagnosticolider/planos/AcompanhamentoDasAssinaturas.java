@@ -178,7 +178,9 @@ class AcompanhamentoDasAssinaturas {
 			}
 			soltar(a, agora);
 		}
+		List<BancoDasAssinaturas.Cobranca> emAnalise = desfeita ? List.of() : emAnalise(id);
 		List<CobrancaNoProvedor> novas = guardarAsCobrancas(a, r, agora);
+		verSeNaoAprovou(a, r, emAnalise, mudou, agora);
 		boolean pagouAgora = passou(mudou, Passo.COMECOU) || novas.stream().anyMatch(c -> Assinatura.pagaDesde(c.pagaEm(), parou));
 		// Quem cancelou já ouviu que não haveria outra cobrança. O provedor ainda não sabia, e cobrou.
 		boolean cobrouSemPoder = mandouParar && comecara && !novas.isEmpty() && (passou(mudou, Passo.RENOVOU) || passou(mudou, Passo.VOLTOU));
@@ -220,6 +222,47 @@ class AcompanhamentoDasAssinaturas {
 		}
 		banco.cancelarAsQueSumiram(a, r.cobrancas());
 		return novas;
+	}
+
+	/** Os pagamentos que o provedor segurava para análise na última leitura. */
+	private List<BancoDasAssinaturas.Cobranca> emAnalise(long id) {
+		return banco.cobrancas(id).stream().filter(c -> c.estado() == CobrancaNoProvedor.Situacao.EM_ANALISE).toList();
+	}
+
+	/**
+	 * A análise terminou, e o pagamento não passou. O provedor pode mostrar isso de mais de um jeito: a cobrança volta a esperar um cartão, some ou aparece
+	 * devolvida. Fica sabendo quem estava pagando: na primeira vez, ao trocar o cartão ou ao acertar o que estava em atraso. Da renovação que sai sozinha, no
+	 * dia dela, a notícia é outra, a de que o pagamento não veio.
+	 */
+	private static void verSeNaoAprovou(Assinatura a, Retrato r, List<BancoDasAssinaturas.Cobranca> emAnalise, List<Mudanca> mudou, Instant agora) {
+		List<BancoDasAssinaturas.Cobranca> recusadas = emAnalise.stream().filter(antes -> naoAprovou(r, antes.referencia())).toList();
+		if (recusadas.isEmpty()) {
+			return;
+		}
+		int voltou = r.cobrancas()
+			.stream()
+			.filter(c -> c.situacao() == CobrancaNoProvedor.Situacao.DEVOLVIDA && recusadas.stream().anyMatch(antes -> antes.referencia().equals(c.referencia())))
+			.mapToInt(CobrancaNoProvedor::centavos)
+			.sum();
+		var noticia = new Mudanca(Passo.NAO_APROVOU, Quem.PROVEDOR, null, voltou == 0 ? null : voltou);
+		if (a.comecouEm == null) {
+			// Uma notícia só: se o dinheiro chegou a sair, ela mesma diz que ele volta.
+			mudou.clear();
+			mudou.add(noticia);
+			return;
+		}
+		boolean acertava = a.estado == Estado.ATRASADA || a.estado == Estado.SUSPENSA;
+		boolean trocava = a.estado == Estado.ATIVA && recusadas.stream().anyMatch(c -> c.venceEm() != null && c.venceEm().isAfter(agora));
+		if ((acertava || trocava) && !passou(mudou, Passo.FALHOU)) {
+			mudou.add(noticia);
+		}
+	}
+
+	private static boolean naoAprovou(Retrato r, String referencia) {
+		return r.cobrancas().stream().filter(c -> c.referencia().equals(referencia)).noneMatch(c -> switch (c.situacao()) {
+			case EM_ANALISE, PAGA, CONTESTADA -> true;
+			case ABERTA, FALHOU, DEVOLVIDA, CANCELADA -> false;
+		});
 	}
 
 	/** Ninguém mais entra por esta conta: foi excluída ou está suspensa. A da App Store de quem foi suspenso fica: só a pessoa a desfaz. */
@@ -456,6 +499,10 @@ class AcompanhamentoDasAssinaturas {
 					return;
 				}
 				Estado antes = a.estado;
+				if (antes == Estado.PENDENTE && !emAnalise(id).isEmpty()) {
+					// Ela já pagou, e quem demora é o provedor: a página não se fecha antes da resposta dele.
+					return;
+				}
 				Instant agora = clock.instant();
 				Mudanca m = a.passarOTempo(agora, diasDeTolerancia);
 				if (a.estado == antes) {
@@ -476,6 +523,9 @@ class AcompanhamentoDasAssinaturas {
 			});
 		}
 	}
+
+	/** Um pedido, ou um aviso, que falhou tantas vezes está parado há quase 3 horas: a equipe recebe um e-mail ({@link AvisosAEquipe}). */
+	static final int PARADO = 5;
 
 	/** 1 minuto, 5, 30, 2 horas, 6 e, daí em diante, uma vez por dia. */
 	static Duration espera(int tentativas) {

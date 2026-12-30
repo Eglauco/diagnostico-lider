@@ -2,7 +2,8 @@
 
 O Portal do Líder como app para Android e iOS: Expo SDK 58, React Native 0.88, expo-router (rotas tipadas) e React
 Compiler. O uso é parecido com o da Netflix (abas embaixo, fileiras, capa grande), com a marca própria. A conta é a
-mesma do Portal do Líder; no app, o cadastro é direto, sem o diagnóstico.
+mesma do Portal do Líder, e o cadastro é direto. O diagnóstico de carreira não existe no app (`DIAGNOSTICO_NO_APP`, em
+`src/dominio/diagnostico.ts`): o das empresas é feito pelo link de cada uma, no navegador.
 
 ## Rodando nesta máquina
 
@@ -277,8 +278,9 @@ O que o plano abre, quem tranca e como ligar as duas lojas: "Planos e assinatura
      quebrado;
   2. alguém marcado para atender no Suporte e alguém no plantão das denúncias: o revisor escreve, denuncia e espera a resposta;
   3. os formulários de privacidade (App Privacy e Data safety), a política e `privacyManifests` dizendo o mesmo, e as notas da revisão só com o
-     que já é verdade. Na 1.4.0 entra "Diagnóstico" nos dois (na Apple, "Outros dados de diagnóstico", sem ligação com a pessoa): o player da
-     Panda Video manda a qualidade, a velocidade da rede e os erros do vídeo;
+     que já é verdade. No próximo envio entra nos dois o tipo que as lojas chamam de "Diagnóstico" (na Apple, "Outros dados de diagnóstico",
+     sem ligação com a pessoa). São dados técnicos: o player da Panda Video manda a qualidade, a velocidade da rede e os erros do vídeo. Não tem
+     nada a ver com o diagnóstico do líder, que o app não tem;
   4. nada desligado pela metade: o que o servidor ainda não oferece sai do app;
   5. com o plano pago: as vendas ligadas em produção, a assinatura `premium_mensal` criada nas duas lojas e enviada junto com a versão, a
      ficha dizendo que uma parte dos conteúdos é da assinatura, "Histórico de compras" nos formulários de privacidade (o
@@ -295,7 +297,8 @@ O que o plano abre, quem tranca e como ligar as duas lojas: "Planos e assinatura
   quem aparece nas lojas é a dona do app em cada uma.
 - **Google Play, conta pessoal:** a criada depois de 13/11/2023 precisa de um teste fechado com pelo menos 12 pessoas por 14
   dias seguidos antes de pedir a produção
-  ([regra do Google](https://support.google.com/googleplay/android-developer/answer/14151465)).
+  ([regra do Google](https://support.google.com/googleplay/android-developer/answer/14151465)). A dona deste app é de empresa desde
+  30/12/2026: o Play Console deixou de pedir o teste, e a página de Produção já deixa criar uma versão.
 - **Conta que passa de pessoa para empresa:** na Apple, nenhum build sobe, nem para o TestFlight, enquanto a mudança está em
   andamento, e ela não avisa o dia em que começa: suba antes. No Google, espere 72 horas depois da troca para enviar um app
   ([regra do Google](https://support.google.com/googleplay/android-developer/answer/16260648)).
@@ -380,6 +383,8 @@ npx.cmd eas-cli@latest submit --profile production --platform android --latest
 ```
 
   O envio deixa um rascunho em Testar e lançar, Teste interno; falta só conferir e lançar. O código da versão sobe sozinho.
+  **Ele também manda para a análise do Google o que já estiver salvo no Play Console** (a ficha, as declarações, os dados de acesso): foi
+  assim em 26 e em 30/12/2026. Antes, olhe "Visão geral da publicação". O que está só como rascunho na página do app não vai.
 - **O número da versão** (`version`, em `app.json`) sobe à mão quando muda o que a pessoa vê. É por ele que o servidor sabe qual app está
   falando, e a página da versão na App Store Connect precisa dizer o mesmo.
 - **Aposentar uma versão.** O app lê, ao abrir e de hora em hora, o que o servidor diz das versões (`src/ui/versao-do-app.tsx`). Abaixo de

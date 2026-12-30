@@ -33,6 +33,7 @@ import br.com.diagnosticolider.acesso.Usuario;
 import br.com.diagnosticolider.acesso.UsuarioRepository;
 import br.com.diagnosticolider.compartilhado.RegraNegocioException;
 import br.com.diagnosticolider.config.AppProperties;
+import br.com.diagnosticolider.diagnostico.DiagnosticoIndividual;
 import br.com.diagnosticolider.diagnostico.DiagnosticoRepository;
 import br.com.diagnosticolider.notificacao.Correio;
 import br.com.diagnosticolider.notificacao.EmailSender;
@@ -112,7 +113,7 @@ class PortalDaEquipeTest {
 		when(correio.ativo()).thenReturn(true);
 		when(templates.process(anyString(), any())).thenReturn("<p>e-mail</p>");
 		portal = new PortalService(contas, codigos, acessos, mock(EstadoPortalRepository.class),
-				mock(DiagnosticoRepository.class), usuarios,
+				mock(DiagnosticoRepository.class), new DiagnosticoIndividual(false), usuarios,
 				new ProtecaoPortal(relogio), protecaoDoPainel, mock(MentoresDoPortal.class),
 				mock(AcessosDosRevisores.class), mock(AceitesDosTermos.class), senhas, correio, templates, relogio,
 				new AppProperties("https://exemplo.com", null, null, null, null));

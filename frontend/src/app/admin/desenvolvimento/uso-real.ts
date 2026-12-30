@@ -177,8 +177,8 @@ function parteFeita(
 
 /**
  * A situação no portal, pelas regras do painel:
- * sem acesso: não criou a conta; parou: 21 dias ou mais sem assistir (ou criou a conta e nunca
- * assistiu); desacelerou: as 2 últimas semanas abaixo da metade do ritmo das 6 anteriores;
+ * sem acesso: não criou a conta; não começou: criou a conta e ainda não assistiu (quem chegou hoje
+ * não "parou"); parou: 21 dias ou mais sem assistir; desacelerou: as 2 últimas semanas abaixo da metade do ritmo das 6 anteriores;
  * acelerando: as 2 últimas semanas 30% acima desse ritmo, com pelo menos 1 hora; em ritmo: o resto.
  */
 export function situacaoPeloUso(
@@ -187,8 +187,9 @@ export function situacaoPeloUso(
   dias: number[],
 ): SituacaoNoPortal {
   if (!temConta) return 'SEM_CONTA';
+  if (minutosTotal < 1) return 'NAO_COMECOU';
   const ultimo = dias.findIndex((m) => m > 0);
-  if (minutosTotal < 1 || ultimo < 0 || ultimo >= 21) return 'PAROU';
+  if (ultimo < 0 || ultimo >= 21) return 'PAROU';
   const ultimas = soma(dias.slice(0, 14));
   const ritmoRecente = ultimas / 2;
   const ritmoAntes = soma(dias.slice(14, 56)) / 6;
@@ -333,11 +334,11 @@ export function horarioDe(
 }
 
 /**
- * O risco de parar de quem tem acesso e ainda não parou, só pelos sinais do uso (o PDI e as
+ * O risco de parar de quem já começou e ainda não parou, só pelos sinais do uso (o PDI e as
  * obrigatórias ainda são de exemplo e não entram).
  */
 export function riscoPeloUso(e: EvolucaoDoLider): Risco | null {
-  if (e.contaHa === null || e.situacao === 'PAROU') return null;
+  if (e.contaHa === null || e.situacao === 'PAROU' || e.situacao === 'NAO_COMECOU') return null;
   const sinais: { peso: number; texto: string }[] = [];
   const u = e.ultimoAcessoHa ?? 0;
   if (u >= 7) sinais.push({ peso: u >= 10 ? 35 : 25, texto: `Não entra há ${u} dias` });

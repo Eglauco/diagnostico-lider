@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -20,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import br.com.diagnosticolider.compartilhado.Datas;
 import br.com.diagnosticolider.diagnostico.Diagnostico;
 import br.com.diagnosticolider.diagnostico.DiagnosticoDimensao;
+import br.com.diagnosticolider.diagnostico.DiagnosticoIndividual;
 import br.com.diagnosticolider.diagnostico.DiagnosticoRepository;
 import br.com.diagnosticolider.empresa.Empresa;
 import br.com.diagnosticolider.portal.JornadaDoLider.Jornada;
@@ -47,8 +49,12 @@ class JornadaDoLiderTest {
 
 	private final DiagnosticoRepository diagnosticos = mock(DiagnosticoRepository.class);
 
-	private final JornadaDoLider jornada = new JornadaDoLider(uso, tentativas, indicacoes, diagnosticos,
-			Clock.fixed(AGORA, ZoneOffset.UTC));
+	private final JornadaDoLider jornada = jornada(true);
+
+	private JornadaDoLider jornada(boolean individual) {
+		return new JornadaDoLider(uso, tentativas, indicacoes, diagnosticos, new DiagnosticoIndividual(individual),
+				Clock.fixed(AGORA, ZoneOffset.UTC));
+	}
 
 	@Test
 	void montaOUsoAsNotasODiagnosticoEAsIndicacoesDaPropriaPessoa() {
@@ -116,6 +122,20 @@ class JornadaDoLiderTest {
 		assertThat(j.notas()).isEmpty();
 		assertThat(j.diagnostico()).isNull();
 		assertThat(j.medidas()).isEmpty();
+	}
+
+	/** O site e o app escondem a curva e as sugestões dela sozinhos quando o servidor não manda nada. */
+	@Test
+	void comODiagnosticoIndividualDesligadoAJornadaVaiSemEle() {
+		when(uso.dosEmails(eq(List.of(EMAIL)), any())).thenReturn(Map.of());
+		when(tentativas.dosEmails(List.of(EMAIL))).thenReturn(Map.of());
+		when(indicacoes.doEmail(EMAIL)).thenReturn(List.of());
+
+		Jornada j = jornada(false).daPessoa(pessoa());
+
+		assertThat(j.diagnostico()).isNull();
+		assertThat(j.medidas()).isEmpty();
+		verify(diagnosticos, never()).concluidosDoEmail(any());
 	}
 
 	private static PortalService.Pessoa pessoa() {

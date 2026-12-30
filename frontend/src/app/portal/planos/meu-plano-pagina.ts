@@ -22,6 +22,7 @@ const ESTADOS: Record<EstadoDaAssinatura, string> = {
 };
 const COBRANCAS: Record<EstadoDaCobranca, string> = {
   ABERTA: 'A pagar',
+  EM_ANALISE: 'Em análise',
   PAGA: 'Paga',
   FALHOU: 'Não aprovada',
   DEVOLVIDA: 'Devolvida',
@@ -65,11 +66,14 @@ export class MeuPlanoPagina {
   });
   protected readonly estado = computed(() => {
     const a = this.minha();
-    return a ? ESTADOS[a.estado] : null;
+    if (!a) return null;
+    return this.esperaAAnalise() ? 'Pagamento em análise' : ESTADOS[a.estado];
   });
   protected readonly atencao = computed(() =>
     ['ATRASADA', 'SUSPENSA'].includes(this.minha()?.estado ?? ''),
   );
+  /** O que faltava já foi pago, e o provedor ainda não respondeu. */
+  protected readonly esperaAAnalise = computed(() => this.atencao() && !!this.meu()?.emAnalise);
   protected readonly beneficios = computed(() => {
     const p = this.pagina();
     return p ? (p.meu.completo ? p.pago.beneficios : p.gratuito.beneficios) : [];

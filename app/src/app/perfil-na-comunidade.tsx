@@ -8,6 +8,7 @@ import { relerPerfis } from '@/api/comunidade';
 import { useInicioDaComunidade } from '@/api/consultas';
 import type { Cargo, InicioDaComunidade, MeuPerfilNaComunidade, Momento } from '@/api/tipos';
 import { MOMENTOS, normalizarTema } from '@/dominio/comunidade';
+import { DIAGNOSTICO_NO_APP } from '@/dominio/diagnostico';
 import { BotaoDeIcone, Botao, Chip, Texto, tocar } from '@/ui/base';
 import { Cabecalho, voltar } from '@/ui/cabecalho';
 import { Campo } from '@/ui/campo';
@@ -160,7 +161,9 @@ function Editor({ perfil, soOsTemas }: { perfil: MeuPerfilNaComunidade; soOsTema
                   />
                 ))}
               </View>
-              <Texto variante="legenda">Opcional. É você quem diz, nunca o resultado do diagnóstico.</Texto>
+              <Texto variante="legenda">
+                Opcional. É você quem diz{DIAGNOSTICO_NO_APP ? ', nunca o resultado do diagnóstico' : ''}.
+              </Texto>
               {erros.momento ? <Text style={estilos.erro}>{erros.momento}</Text> : null}
             </View>
           </>

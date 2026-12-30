@@ -14,8 +14,8 @@ import { RouterLink } from '@angular/router';
 import { numero, quando, whatsappLegivel } from '../../compartilhado/formatos';
 import { Icone } from '../../portal/icone';
 import { falhaDe } from '../../portal/comunidade/falhas-da-comunidade';
-import { porqueAssiste, quandoVale } from '../planos/frases-do-plano';
-import { dia, type EstadoDaAssinatura, ESTADOS_DA_ASSINATURA } from '../planos/planos-api';
+import { porqueAssiste, quandoVale, rotuloDaAssinatura } from '../planos/frases-do-plano';
+import { dia, type EstadoDaAssinatura } from '../planos/planos-api';
 import { CentralDoSuporte } from './central-do-suporte';
 import { deOnde, desde, quantoTempo, tempoDoVideo } from './contas-do-suporte';
 import type { ConversaAberta } from './conversa-aberta';
@@ -71,7 +71,7 @@ export class FichaDoLider {
   protected readonly porque = porqueAssiste;
   protected readonly quandoVale = quandoVale;
   protected readonly diaDaCobranca = dia;
-  protected readonly estados = ESTADOS_DA_ASSINATURA;
+  protected readonly rotuloDaAssinatura = rotuloDaAssinatura;
   protected readonly tons = TONS;
 
   protected readonly aberto = computed(() => {

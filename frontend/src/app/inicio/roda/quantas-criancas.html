@@ -138,17 +138,17 @@
           </li>
         }
       </ul>
-      <a class="botao-primario claro" [href]="diagnostico">
-        Agora, o meu diagnóstico <span class="seta" aria-hidden="true">→</span>
+      <a class="botao-primario claro" [href]="convite.para">
+        {{ agora }} <span class="seta" aria-hidden="true">→</span>
       </a>
     </div>
   }
   <div class="espelho">
     <p>É um espelho, não um teste. Nada do que você marca sai desta página.</p>
-    @if (fase() !== 'adulta') {
+    @if (comDiagnostico && fase() !== 'adulta') {
       <p class="outro">O diagnóstico é outra coisa: 3&nbsp;perguntas sobre a sua carreira.</p>
-      <a class="contorno" [href]="diagnostico">
-        Fazer meu diagnóstico <span class="seta" aria-hidden="true">→</span>
+      <a class="contorno" [href]="convite.para">
+        {{ convite.botao }} <span class="seta" aria-hidden="true">→</span>
       </a>
     }
   </div>

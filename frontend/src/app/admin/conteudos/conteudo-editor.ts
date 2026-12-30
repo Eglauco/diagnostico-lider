@@ -13,6 +13,7 @@ import { Router, RouterLink } from '@angular/router';
 
 import { problemaDe } from '../../api/diagnostico-api';
 import { numero } from '../../compartilhado/formatos';
+import { DIAGNOSTICO_INDIVIDUAL } from '../../compartilhado/nomes';
 import { ConteudoCapa } from './conteudo-capa';
 import { ConteudoClipes } from './conteudo-clipes';
 import { ConteudoEstrutura } from './conteudo-estrutura';
@@ -83,6 +84,7 @@ export class ConteudoEditor {
   private readonly router = inject(Router);
 
   protected readonly estados = ESTADOS;
+  protected readonly comDiagnostico = DIAGNOSTICO_INDIVIDUAL;
   protected readonly faixasDoConteudo = FAIXAS_DO_CONTEUDO;
   protected readonly climas = CLIMAS;
   protected readonly numero = numero;

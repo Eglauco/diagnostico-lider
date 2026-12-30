@@ -13,8 +13,9 @@ import { RouterLink } from '@angular/router';
 
 import { EmailDeContato } from '../../compartilhado/email-de-contato';
 import { SISTEMA } from '../../compartilhado/enderecos';
-import { EMAIL_DE_CONTATO, MARCA } from '../../compartilhado/nomes';
+import { DIAGNOSTICO_INDIVIDUAL, EMAIL_DE_CONTATO, MARCA } from '../../compartilhado/nomes';
 import { RESPONSAVEL } from '../../privacidade/responsavel';
+import { CONVITE } from '../convite';
 import giro from '../imagens/giro-urso.filme' with { loader: 'file' };
 import urso from '../imagens/objeto-urso.webp' with { loader: 'file' };
 import { daRaiz, lerAparelho, suave } from '../motor/aparelho';
@@ -105,7 +106,11 @@ export class RodapeDoInicio {
   /** aqui: a página é deste mesmo pacote. As outras são do sistema, em outro endereço (compartilhado/enderecos.ts). */
   protected readonly links = [
     { nome: 'Entrar no portal', para: SISTEMA + '/portal-lider', aqui: false },
-    { nome: 'Fazer o diagnóstico', para: SISTEMA + '/diagnostico', aqui: false },
+    {
+      nome: DIAGNOSTICO_INDIVIDUAL ? 'Fazer o diagnóstico' : 'Criar a conta',
+      para: CONVITE.para,
+      aqui: false,
+    },
     { nome: 'Conferir certificado', para: SISTEMA + '/certificado', aqui: false },
     { nome: 'Suporte', para: '/suporte', aqui: true },
     { nome: 'Termos de uso', para: '/termos', aqui: true },

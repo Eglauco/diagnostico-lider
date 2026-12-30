@@ -169,6 +169,10 @@ app-convite-do-plano {
   font-size: 15px;
   font-variant-numeric: tabular-nums;
 }
+/* Sem o link embaixo, uma data em duas linhas não encosta na linha de baixo. */
+.cobrancas li:not(:has(a)) {
+  padding-bottom: 10px;
+}
 .cobrancas small {
   display: block;
   color: var(--pl-texto-2);

@@ -289,7 +289,7 @@ function passosSugeridos(
       {
         tom: 'atencao',
         titulo: `Convide ${nome} para o portal`,
-        detalhe: `${nome} respondeu o diagnóstico, mas ainda não criou o acesso ao Portal do Líder.`,
+        detalhe: `${nome} ainda não criou a conta no Portal do Líder.`,
       },
     ];
   }
@@ -298,11 +298,14 @@ function passosSugeridos(
   const andamento = r.conteudos.find((t) => t.estado === 'Em andamento');
   const motivosUsados: string[] = [];
 
-  if (s === 'PAROU') {
-    const parado =
-      r.uso.minutosTotal < 1
-        ? `Criou o acesso ${haQuanto(dias.contaHa)}, mas ainda não assistiu a nenhuma aula.`
-        : `Não assiste a nenhuma aula ${dias.ultimoVideoHa === null ? 'há mais de 3 meses' : haQuanto(dias.ultimoVideoHa)}.`;
+  if (s === 'NAO_COMECOU') {
+    passos.push({
+      tom: 'atencao',
+      titulo: `Ajude ${nome} a começar`,
+      detalhe: `Criou a conta ${haQuanto(dias.contaHa)}, mas ainda não assistiu a nenhuma aula. Combine um horário e indique um conteúdo para o primeiro passo.`,
+    });
+  } else if (s === 'PAROU') {
+    const parado = `Não assiste a nenhuma aula ${dias.ultimoVideoHa === null ? 'há mais de 3 meses' : haQuanto(dias.ultimoVideoHa)}.`;
     const volta = andamento
       ? ` Combine a volta por ${andamento.nome}, que ficou em ${porcentagem(andamento.progresso)}.`
       : ' Combine um horário e indique um conteúdo para começar.';
