@@ -198,7 +198,8 @@ export function ProvedorDaSessao({ children }: { children: ReactNode }) {
       },
       async atualizar() {
         const { pessoa: quem } = await api<{ pessoa: Pessoa | null }>('/api/portal/sessao');
-        if (quem) setPessoa(quem);
+        // Nada mudou: fica o mesmo objeto, e as telas não se redesenham.
+        if (quem) setPessoa((antes) => (JSON.stringify(antes) === JSON.stringify(quem) ? antes : quem));
         else await limpar();
       },
     }),

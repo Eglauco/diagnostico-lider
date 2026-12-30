@@ -2,21 +2,24 @@ import { HttpClient } from '@angular/common/http';
 import { computed, DOCUMENT, effect, inject, Service, signal, untracked } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
-import { aulasDe, Titulo } from './catalogo';
+import { aoAssistir, viuAAula } from './aulas-vistas';
+import { Titulo } from './catalogo';
 import { CatalogoDoPortal } from './catalogo-do-portal';
 import { ContaPortal } from './conta/conta-portal';
 import { aplicarMudancas, mudancasEntre } from './mudancas-do-estado';
 
 export type Avaliacao = 'nao' | 'gostei' | 'amei';
 
-/** Onde a pessoa parou num título: a aula e o tempo dentro dela. */
+/** Onde a pessoa parou num título (a aula e o tempo dentro dela) e o que ela já viu dele. */
 export interface Progresso {
   aula: string | null;
   segundos: number;
   duracao: number;
   /** A última vez que assistiu (rever também conta). */
   quando: number;
-  /** Terminou o título uma vez: continua concluído mesmo se a pessoa rever. */
+  /** As aulas já vistas (aulas-vistas.ts). Os registros de antes de 29/12/2026 não têm: neles valem as anteriores à do ponto. */
+  vistas?: string[];
+  /** Viu todas as aulas uma vez: continua concluído mesmo se a pessoa rever. */
   concluido?: boolean;
   /** Quando terminou pela primeira vez. Os registros de antes não têm: neles vale o quando. */
   concluidoEm?: number;
@@ -29,7 +32,13 @@ export interface Progresso {
  * de onde parou), e o título continua concluído, com a data da primeira vez.
  */
 export function revendo(p: Progresso): boolean {
-  return !!p.concluido && !(p.duracao > 0 && p.segundos >= p.duracao - 1);
+  return !!p.concluido && !viuAAula(p.segundos, p.duracao);
+}
+
+/** De 0 a 1, a parte vista da aula atual (na revisão, a da aula que está revendo); nula sem progresso. */
+export function fracaoDe(p: Progresso | null | undefined): number | null {
+  if (!p || (p.concluido && !revendo(p))) return null;
+  return p.duracao > 0 ? Math.min(1, p.segundos / p.duracao) : 0.02;
 }
 
 const NOTA = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -208,36 +217,27 @@ export class PortalEstado {
   }
 
   /**
-   * Guarda onde a pessoa parou. Ao terminar uma aula, o ponto de retomada passa para a próxima; ao
-   * terminar a última (no conteúdo de um vídeo só, a única), o título vai para os Concluídos.
-   * Rever um concluído guarda o ponto da revisão sem tirar a conclusão nem mudar a data dela.
+   * Guarda onde a pessoa parou e as aulas que já viu (aulas-vistas.ts). Ao terminar uma aula, o ponto de
+   * retomada passa para a próxima que falta; com todas vistas (no conteúdo de um vídeo só, a única), o
+   * título vai para os Concluídos. Rever um concluído guarda o ponto da revisão sem tirar a conclusão nem
+   * mudar a data dela. revisao: a aula já tinha sido vista quando abriu.
    */
-  salvarProgresso(id: string, aula: string | null, segundos: number, duracao: number): void {
+  salvarProgresso(
+    id: string,
+    aula: string | null,
+    segundos: number,
+    duracao: number,
+    revisao: boolean,
+  ): void {
     const t = this.catalogo.titulo(id);
     if (!t || !Number.isFinite(duracao) || duracao <= 0) return;
-    const agora = Date.now();
-    const antes = this.progressoDe(id);
-    // Os concluídos de antes não guardavam a data: era o quando, que só mudava até concluir.
-    const concluidoEm = antes?.concluido ? (antes.concluidoEm ?? antes.quando) : undefined;
-    let registro: Progresso = { aula, segundos, duracao, quando: agora };
-    if (segundos >= duracao - 1) {
-      const aulas = aulasDe(t);
-      const indice = aulas.findIndex((a) => a.id === aula);
-      const proxima = indice >= 0 ? aulas[indice + 1] : undefined;
-      registro = proxima
-        ? { aula: proxima.id, segundos: 0, duracao: 0, quando: agora }
-        : { ...registro, segundos: duracao, concluido: true };
-    }
-    if (registro.concluido || concluidoEm !== undefined)
-      registro = { ...registro, concluido: true, concluidoEm: concluidoEm ?? agora };
+    const ponto = { aula, segundos, duracao };
+    const registro = aoAssistir(t, this.progressoDe(id), ponto, Date.now(), revisao);
     this.mudar((d) => ({ ...d, progresso: { ...d.progresso, [id]: registro } }));
   }
 
-  /** De 0 a 1, a parte vista da aula atual (na revisão, a da aula que está revendo). */
   fracao(id: string): number | null {
-    const p = this.progressoDe(id);
-    if (!p || (p.concluido && !revendo(p))) return null;
-    return p.duracao > 0 ? Math.min(1, p.segundos / p.duracao) : 0.02;
+    return fracaoDe(this.progressoDe(id));
   }
 
   temLembrete(id: string): boolean {

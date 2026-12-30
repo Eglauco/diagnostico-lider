@@ -127,6 +127,10 @@ let proxima = 0;
           <li>{{ primeiroNome() }} sai de todos os aparelhos e não entra mais.</li>
           <li>O que publicou na comunidade some para todos.</li>
           <li>
+            Se assina o plano pago, a cobrança para. Na App Store, só a própria pessoa cancela, e o
+            e-mail ensina.
+          </li>
+          <li>
             {{
               teste()
                 ? 'Nenhum e-mail sai: para uma conta de teste, a explicação fica só no painel.'

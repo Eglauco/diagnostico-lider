@@ -124,6 +124,10 @@ class ItemDaLoja {
 	@Column(name = "link_de_entrega", length = 500)
 	private String linkDeEntrega;
 
+	/** Quanto dura o encontro, em minutos (nulo: não é um encontro, ou a equipe não informou). */
+	@Column(name = "duracao_min")
+	private Integer duracaoMin;
+
 	@Column(name = "criado_em", nullable = false)
 	private Instant criadoEm;
 
@@ -173,6 +177,7 @@ class ItemDaLoja {
 		this.abreEm = c.abreEm();
 		this.novoAte = c.novoAte();
 		this.linkDeEntrega = c.linkDeEntrega();
+		this.duracaoMin = c.duracaoMin();
 		this.atualizadoEm = agora;
 	}
 
@@ -180,7 +185,7 @@ class ItemDaLoja {
 	record Cadastro(String nome, String resumo, int preco, String icone, Entrega entrega,
 			List<String> recebe, String quando, String quem, Periodo limitePeriodo, String limiteTexto, String cancelamento,
 			List<String> etapas, int cancelaAte, boolean aprovacao, Escolha escolha, Integer edicaoTotal,
-			PeriodoDaEdicao edicaoPeriodo, LocalDate abreEm, LocalDate novoAte, String linkDeEntrega) {
+			PeriodoDaEdicao edicaoPeriodo, LocalDate abreEm, LocalDate novoAte, String linkDeEntrega, Integer duracaoMin) {
 	}
 
 	void mudarSituacao(Situacao nova, Instant agora) {
@@ -209,6 +214,11 @@ class ItemDaLoja {
 
 	boolean isFisico() {
 		return entrega == Entrega.FISICO;
+	}
+
+	/** Um encontro ao vivo: a pessoa escolhe a turma ou o horário. */
+	boolean isEncontro() {
+		return escolha == Escolha.TURMA;
 	}
 
 	boolean isVisivelNoPortal() {
@@ -313,6 +323,10 @@ class ItemDaLoja {
 
 	String getLinkDeEntrega() {
 		return linkDeEntrega;
+	}
+
+	Integer getDuracaoMin() {
+		return duracaoMin;
 	}
 
 	Instant getAtualizadoEm() {

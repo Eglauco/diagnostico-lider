@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 
 import { MANTER_ROLAGEM } from '../../compartilhado/rolagem';
 import { PortalCapa } from '../capa/portal-capa';
-import { duracao, umVideoSo } from '../catalogo';
+import { duracao, nomeEmPartes, umVideoSo } from '../catalogo';
 import { CatalogoDoPortal } from '../catalogo-do-portal';
 import { Icone } from '../icone';
 import { diasAtras, faltaTempo, ProximoPasso, textoDaNota } from './contas-da-jornada';
@@ -94,7 +94,7 @@ interface PassoNaTela {
                   </span>
                   <span class="mini-texto">
                     <span class="tipo">{{ d.sobre }}</span>
-                    <span class="mini-nome">{{ d.botao }}: {{ d.nome }}</span>
+                    <span class="mini-nome">{{ d.botao }}: {{ nomeEmPartes(d.nome)[0] }}</span>
                   </span>
                   <app-icone nome="seta-direita" [tamanho]="20" />
                 </a>
@@ -122,6 +122,7 @@ export class ProximoPassoCartao {
 
   private readonly catalogo = inject(CatalogoDoPortal);
   protected readonly manter = MANTER_ROLAGEM;
+  protected readonly nomeEmPartes = nomeEmPartes;
 
   private readonly naTela = computed(() => this.passos().map((p) => this.montar(p)));
   protected readonly principal = computed(() => this.naTela()[0] ?? null);

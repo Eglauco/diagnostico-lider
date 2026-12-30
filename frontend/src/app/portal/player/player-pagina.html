@@ -1,5 +1,5 @@
 @if (titulo(); as t) {
-  <!-- O player do Vimeo entra aqui. O iframe não recebe o clique: quem recebe é esta camada. -->
+  <!-- O vídeo entra aqui. O iframe não recebe o clique: quem recebe é esta camada. -->
   <div
     #tela
     class="pl-tela"
@@ -14,7 +14,7 @@
     }
   }
 
-  @if (carregando() && !falhou() && !emBreve()) {
+  @if (carregando() && !falhou() && !emBreve() && !semAcesso()) {
     <div class="pl-carregando" aria-hidden="true"></div>
     <p class="sr-only" role="status">Carregando o vídeo…</p>
   }
@@ -44,7 +44,7 @@
         >
           <app-icone [nome]="mudo() ? 'mudo' : 'som'" [tamanho]="30" />
         </button>
-        @if (aulaAtual() && !emBreve()) {
+        @if (aulaAtual() && !emBreve() && !semAcesso()) {
           <button
             type="button"
             class="pl-botao-player pl-compartilhar"
@@ -186,17 +186,30 @@
         <div class="pl-grupo pl-grupo-opcoes">
           @if (proximaAula(); as p) {
             <div class="pl-proxima">
-              <a
-                class="pl-botao-player"
-                [routerLink]="['/portal-lider/assistir', t.id]"
-                [queryParams]="{ aula: p.id }"
-                [replaceUrl]="true"
-                [attr.aria-label]="'Próxima aula: ' + p.nome"
-              >
-                <app-icone nome="proxima" [tamanho]="38" />
-              </a>
+              @if (t.bloqueado) {
+                <a
+                  class="pl-botao-player"
+                  [routerLink]="planos.tela()"
+                  [queryParams]="{ conteudo: t.id }"
+                  [attr.aria-label]="'Próxima aula, do ' + planos.plano()?.pago + ': ' + p.nome"
+                >
+                  <app-icone nome="proxima" [tamanho]="38" />
+                </a>
+              } @else {
+                <a
+                  class="pl-botao-player"
+                  [routerLink]="['/portal-lider/assistir', t.id]"
+                  [queryParams]="{ aula: p.id }"
+                  [replaceUrl]="true"
+                  [attr.aria-label]="'Próxima aula: ' + p.nome"
+                >
+                  <app-icone nome="proxima" [tamanho]="38" />
+                </a>
+              }
               <div class="pl-proxima-cartao" aria-hidden="true">
-                <small>Próxima aula</small>
+                <small>{{
+                  t.bloqueado ? 'Próxima aula, do ' + planos.plano()?.pago : 'Próxima aula'
+                }}</small>
                 <b>{{ p.numero }}. {{ p.nome }}</b>
                 @if (p.resumo) {
                   <span>{{ p.resumo }}</span>
@@ -291,20 +304,40 @@
             <ul>
               @for (a of m.aulas; track a.id) {
                 <li>
-                  <a
-                    [class.atual]="a.id === aulaAtual()?.id"
-                    [attr.aria-current]="a.id === aulaAtual()?.id ? 'true' : null"
-                    [routerLink]="['/portal-lider/assistir', t.id]"
-                    [queryParams]="{ aula: a.id }"
-                    [replaceUrl]="true"
-                    (click)="painel.set(null)"
-                  >
-                    <span class="pl-painel-num">{{ a.numero }}</span>
-                    <span class="pl-painel-nome">{{ a.nome }}</span>
-                    @if (a.minutos > 0) {
-                      <small>{{ a.minutos }} min</small>
-                    }
-                  </a>
+                  @if (t.bloqueado && a.id !== aulaAtual()?.id) {
+                    <a [routerLink]="planos.tela()" [queryParams]="{ conteudo: t.id }">
+                      <span class="pl-painel-num"
+                        ><app-icone nome="cadeado-cheio" [tamanho]="16" [espessura]="2.4"
+                      /></span>
+                      <span class="pl-painel-nome">{{ a.nome }}</span>
+                      <span class="sr-only">Faz parte do {{ planos.plano()?.pago }}. </span>
+                      @if (a.minutos > 0) {
+                        <small>{{ a.minutos }} min</small>
+                      }
+                    </a>
+                  } @else {
+                    <a
+                      [class.atual]="a.id === aulaAtual()?.id"
+                      [attr.aria-current]="a.id === aulaAtual()?.id ? 'true' : null"
+                      [routerLink]="['/portal-lider/assistir', t.id]"
+                      [queryParams]="{ aula: a.id }"
+                      [replaceUrl]="true"
+                      (click)="painel.set(null)"
+                    >
+                      <span class="pl-painel-num" [class.vista]="vistas().has(a.id)">
+                        @if (vistas().has(a.id)) {
+                          <app-icone nome="ok" [tamanho]="18" />
+                          <span class="sr-only">Aula {{ a.numero }}, já vista: </span>
+                        } @else {
+                          {{ a.numero }}
+                        }
+                      </span>
+                      <span class="pl-painel-nome">{{ a.nome }}</span>
+                      @if (a.minutos > 0) {
+                        <small>{{ a.minutos }} min</small>
+                      }
+                    </a>
+                  }
                 </li>
               }
               @if (m.perguntas?.length) {
@@ -321,6 +354,19 @@
                     } @else {
                       <small>{{ perguntas(m) }}</small>
                     }
+                  </a>
+                </li>
+              } @else if (m.perguntasFechadas) {
+                <li>
+                  <a [routerLink]="planos.tela()" [queryParams]="{ conteudo: t.id }">
+                    <span class="pl-painel-num"
+                      ><app-icone nome="cadeado-cheio" [tamanho]="16" [espessura]="2.4"
+                    /></span>
+                    <span class="pl-painel-nome">Avaliação do módulo</span>
+                    <span class="sr-only">Faz parte do {{ planos.plano()?.pago }}. </span>
+                    <small>{{
+                      m.perguntasFechadas === 1 ? '1 pergunta' : m.perguntasFechadas + ' perguntas'
+                    }}</small>
                   </a>
                 </li>
               }
@@ -384,7 +430,7 @@
             <app-icone nome="ok" [tamanho]="18" />
             Desligadas
           </button>
-          @for (f of legendas(); track f.language + f.kind) {
+          @for (f of legendas(); track f.idioma) {
             <button
               type="button"
               [class.escolhido]="legendaAtiva() === f"
@@ -392,7 +438,7 @@
               (click)="escolherLegenda(f)"
             >
               <app-icone nome="ok" [tamanho]="18" />
-              {{ f.label }}
+              {{ f.nome }}
             </button>
           }
         </div>
@@ -431,6 +477,25 @@
         >
       </div>
     </div>
+  } @else if (semAcesso()) {
+    <div class="pl-aviso">
+      <app-icone nome="cadeado-cheio" [tamanho]="30" />
+      <p>
+        <b>{{ aulaAtual()?.nome }}</b> faz parte do {{ planos.plano()?.pago }}. O trailer e a lista
+        de aulas estão abertos para você.
+      </p>
+      <div class="pl-fim-botoes">
+        <a
+          class="pl-fim-principal ouro"
+          [routerLink]="planos.tela()"
+          [queryParams]="{ conteudo: t.id }"
+          >{{ planos.convite() }}</a
+        >
+        <a class="pl-fim-secundario" routerLink="/portal-lider" [queryParams]="{ t: t.id }"
+          >Ver os detalhes</a
+        >
+      </div>
+    </div>
   } @else if (falhou(); as erro) {
     <div class="pl-aviso" role="alert">
       <app-icone nome="alerta" [tamanho]="34" />
@@ -451,51 +516,101 @@
 
   @switch (fim()) {
     @case ('proxima') {
-      @if (proximaAula(); as p) {
-        <div class="pl-fim">
-          <div class="pl-fim-cartao">
-            <small>Próxima aula</small>
-            <b>{{ p.numero }}. {{ p.nome }}</b>
-            @if (p.resumo) {
-              <span class="pl-fim-resumo">{{ p.resumo }}</span>
-            }
-            <div class="pl-fim-botoes">
-              <!-- A contagem fica fora do nome do botão: o leitor de tela ouve o aviso uma vez só. -->
-              <button
-                #acaoDoFim
-                type="button"
-                class="pl-fim-principal"
-                [attr.aria-describedby]="contagem() > 0 ? 'pl-fim-aviso' : null"
-                (click)="irParaProxima()"
-              >
-                <app-icone nome="play" [tamanho]="20" />
-                <span
-                  >Próxima aula
-                  @if (contagem() > 0) {
-                    <span aria-hidden="true"> em {{ contagem() }}</span>
-                  }
-                </span>
+      @if (depois()?.proxima; as p) {
+        @let volta = depois()!.volta;
+        @if (t.bloqueado) {
+          <!-- A assinatura acabou no meio desta aula: ela terminou, e a próxima já é do plano. Sem contagem e sem pressa. -->
+          <div class="pl-fim">
+            <div class="pl-fim-cartao pl-fim-plano">
+              <small>A seguir, com o {{ planos.plano()?.pago }}</small>
+              <b>{{ p.numero }}. {{ p.nome }}</b>
+              @if (planos.pausada()) {
+                <span class="pl-fim-resumo"
+                  >O pagamento da sua assinatura não foi aprovado. Atualize a forma de pagamento
+                  para continuar.</span
+                >
+              } @else if (p.resumo) {
+                <span class="pl-fim-resumo pl-fim-da-aula">{{ p.resumo }}</span>
+              }
+              <div class="pl-fim-botoes">
+                @if (planos.pausada()) {
+                  <a #acaoDoFim class="pl-fim-principal ouro" routerLink="/portal-lider/meu-plano"
+                    >Atualizar pagamento</a
+                  >
+                } @else {
+                  <a
+                    #acaoDoFim
+                    class="pl-fim-principal ouro"
+                    [routerLink]="planos.tela()"
+                    [queryParams]="{ conteudo: t.id }"
+                    >{{ planos.convite() }}</a
+                  >
+                }
+                <a
+                  class="pl-fim-secundario"
+                  routerLink="/portal-lider/temas"
+                  [queryParams]="{ plano: 'gratis' }"
+                  >Ver os gratuitos</a
+                >
+              </div>
+              <button type="button" class="pl-fim-compartilhar" (click)="compartilhar()">
+                <app-icone nome="compartilhar" [tamanho]="20" /> Compartilhar esta aula
+              </button>
+            </div>
+          </div>
+        } @else {
+          <div class="pl-fim">
+            <div class="pl-fim-cartao">
+              @if (volta) {
+                <!-- Chegou ao fim tendo pulado aulas: quais faltam, sem contagem. -->
+                <small>{{ quantasFaltam(depois()!.faltam) }}</small>
+                <b>{{ p.nome }}</b>
+                <span class="pl-fim-resumo">{{ lugarDaAula(t, p) }}</span>
+              } @else {
+                <small>Próxima aula</small>
+                <b>{{ p.numero }}. {{ p.nome }}</b>
+              }
+              @if (p.resumo) {
+                <span class="pl-fim-resumo pl-fim-da-aula">{{ p.resumo }}</span>
+              }
+              <div class="pl-fim-botoes">
+                <!-- A contagem fica fora do nome do botão: o leitor de tela ouve o aviso uma vez só. -->
+                <button
+                  #acaoDoFim
+                  type="button"
+                  class="pl-fim-principal"
+                  [attr.aria-describedby]="contagem() > 0 ? 'pl-fim-aviso' : null"
+                  (click)="irParaProxima()"
+                >
+                  <app-icone nome="play" [tamanho]="20" />
+                  <span
+                    >{{ volta ? 'Assistir agora' : 'Próxima aula' }}
+                    @if (contagem() > 0) {
+                      <span aria-hidden="true"> em {{ contagem() }}</span>
+                    }
+                  </span>
+                </button>
+                @if (contagem() > 0) {
+                  <button type="button" class="pl-fim-secundario" (click)="ficar()">
+                    Ficar aqui
+                  </button>
+                }
+              </div>
+              <button type="button" class="pl-fim-compartilhar" (click)="compartilhar()">
+                <app-icone nome="compartilhar" [tamanho]="20" /> Compartilhar esta aula
               </button>
               @if (contagem() > 0) {
-                <button type="button" class="pl-fim-secundario" (click)="ficar()">
-                  Ficar aqui
-                </button>
+                <p id="pl-fim-aviso" class="sr-only">
+                  Começa sozinha em 8 segundos. Para continuar nesta aula, escolha Ficar aqui.
+                </p>
               }
             </div>
-            <button type="button" class="pl-fim-compartilhar" (click)="compartilhar()">
-              <app-icone nome="compartilhar" [tamanho]="20" /> Compartilhar esta aula
-            </button>
-            @if (contagem() > 0) {
-              <p id="pl-fim-aviso" class="sr-only">
-                Começa sozinha em 8 segundos. Para continuar nesta aula, escolha Ficar aqui.
-              </p>
-            }
           </div>
-        </div>
+        }
       }
     }
     @case ('avaliacao') {
-      @if (moduloComProva(); as m) {
+      @if (depois()?.modulo; as m) {
         <div class="pl-fim-fundo">
           <section
             class="pl-fim-dialogo"
@@ -525,7 +640,9 @@
                 Fazer a avaliação
               </a>
               <button type="button" class="pl-fim-secundario" (click)="agoraNao()">
-                {{ proximaAula() ? 'Pular para a próxima aula' : 'Agora não' }}
+                {{
+                  depois()?.proxima && !depois()?.volta ? 'Pular para a próxima aula' : 'Agora não'
+                }}
               </button>
             </div>
             <button type="button" class="pl-fim-compartilhar" (click)="compartilhar()">

@@ -20,6 +20,7 @@ import {
   disponivel,
   fotoDaAula,
   formatarMinutos,
+  nomeEmPartes,
   qualAula,
   type Titulo,
   umVideoSo,
@@ -377,7 +378,7 @@ export class EscolherAula implements OnInit {
             foto: fotoDaAula(titulo, aula),
             deOnde: umVideoSo(titulo)
               ? titulo.nome
-              : `${titulo.nome}\u00a0· ${qualAula(titulo, aula)}`,
+              : `${nomeEmPartes(titulo.nome)[0]}\u00a0· ${qualAula(titulo, aula)}`,
           },
         ];
       })

@@ -38,9 +38,12 @@ enum AssuntoDoPush {
 	 */
 	static final boolean LOJA_NO_APP = false;
 
-	/** Os avisos que o app não mostra: igual a FORA_DO_APP de {@code app/src/dominio/avisos.ts}. */
-	private static final Set<TipoDeAviso> FORA_DO_APP = LOJA_NO_APP ? Set.of(TipoDeAviso.EM_BREVE)
-			: Set.of(TipoDeAviso.EM_BREVE, TipoDeAviso.LOJA);
+	/**
+	 * Os avisos que nunca tocam o celular: os que o app não mostra (FORA_DO_APP de {@code app/src/dominio/avisos.ts}) e os do plano, que
+	 * ficam no sino e no e-mail. As lojas não deixam usar o push para vender, e o app de quem não atualizou não tem a tela deles.
+	 */
+	private static final Set<TipoDeAviso> FORA_DO_APP = LOJA_NO_APP ? Set.of(TipoDeAviso.EM_BREVE, TipoDeAviso.PLANO)
+			: Set.of(TipoDeAviso.EM_BREVE, TipoDeAviso.PLANO, TipoDeAviso.LOJA);
 
 	/** Os tipos de aviso que tocam o celular sem a pessoa ter adiado. */
 	static final Set<TipoDeAviso> TIPOS = Set.of(TipoDeAviso.COMUNIDADE, TipoDeAviso.LOJA, TipoDeAviso.CERTIFICADO,
@@ -73,7 +76,7 @@ enum AssuntoDoPush {
 		};
 	}
 
-	/** Este aviso está no sino do app (os outros, só no do site). */
+	/** Este aviso pode tocar o celular (os outros ficam no sino). */
 	static boolean apareceNoApp(TipoDeAviso tipo) {
 		return !FORA_DO_APP.contains(tipo);
 	}

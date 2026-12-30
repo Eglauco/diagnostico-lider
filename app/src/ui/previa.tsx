@@ -3,16 +3,18 @@ import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, useReducedMotion } from 'react-native-reanimated';
 
-import { SITE } from '@/api/cliente';
+import { usePlano } from '@/api/planos';
 import type { Titulo } from '@/dominio/catalogo';
 import { fonteDaImagem, focoDa } from '@/dominio/imagens';
+import { paginaDoPlayer, qualVideo } from '@/dominio/video';
 
 import { useAVista } from './a-vista';
 import { BarraDeProgresso, BotaoDeIcone, Toque } from './base';
 import { useCompartilhando } from './compartilhar';
 import { Icone } from './icones';
+import { useFolhaDoPlano } from './planos/abrir';
+import { PlayerDoVideo, type ControleDoVideo, type EventoDoPlayer } from './player-do-video';
 import { cor } from './tema';
-import { VideoDoVimeo, type ControleDoVideo, type EventoDoPlayer } from './video-do-vimeo';
 
 /** A capa fica um instante parada antes de a prévia começar. */
 const ESPERA = 1200;
@@ -27,15 +29,19 @@ export function Previa({
   largura,
   aoAssistir,
   rotuloDoPlay,
+  fechado,
 }: {
   titulo: Titulo;
   largura: number;
   /** Assistir ao conteúdo. */
   aoAssistir: () => void;
   rotuloDoPlay: string;
+  /** O conteúdo não abre para esta pessoa: o cadeado fica no lugar do play. */
+  fechado?: boolean;
 }) {
   // Abrir o player ou outra página para o vídeo.
   const aVista = useAVista();
+  const doPlano = !!usePlano() && !!fechado;
   const menosMovimento = useReducedMotion();
   const [comecou, setComecou] = useState(false);
   const [acabou, setAcabou] = useState(false);
@@ -43,7 +49,7 @@ export function Previa({
   const [comSom, setComSom] = useState(false);
   const [fracao, setFracao] = useState(0);
   const video = useRef<ControleDoVideo>(null);
-  const trailer = t.video?.vimeo ? t.video : null;
+  const trailer = t.video;
   const pode = !!trailer && !menosMovimento && !acabou && aVista;
 
   useEffect(() => {
@@ -57,8 +63,10 @@ export function Previa({
     };
   }, [pode]);
 
-  // A folha de compartilhar por cima: o trailer espera e continua de onde estava.
-  const comFolha = useCompartilhando((e) => e.aberta);
+  // Uma folha por cima (a de compartilhar, a do plano): o trailer espera e continua de onde estava.
+  const compartilhando = useCompartilhando((e) => e.aberta);
+  const comPlano = useFolhaDoPlano((e) => e.aberta);
+  const comFolha = compartilhando || comPlano;
   useEffect(() => {
     video.current?.enviar({ tipo: comFolha ? 'pause' : 'play' });
   }, [comFolha]);
@@ -81,13 +89,9 @@ export function Previa({
   return (
     <View style={[estilos.area, { width: largura }]}>
       {pode && comecou ? (
-        <VideoDoVimeo
+        <PlayerDoVideo
           ref={video}
-          endereco={`${SITE}/player-do-app.html#${new URLSearchParams({
-            v: trailer.vimeo!,
-            ...(trailer.hash ? { h: trailer.hash } : {}),
-            mudo: '1',
-          })}`}
+          endereco={paginaDoPlayer({ ...qualVideo(trailer), mudo: true })}
           aoEvento={aoEvento}
         />
       ) : null}
@@ -107,8 +111,8 @@ export function Previa({
       )}
       <Toque accessibilityRole="button" accessibilityLabel={rotuloDoPlay} onPress={aoAssistir} style={estilos.centro}>
         {passando ? null : (
-          <View style={estilos.play}>
-            <Icone nome="play" tamanho={28} cheio />
+          <View style={[estilos.play, fechado && { paddingLeft: 0 }, doPlano && { borderColor: cor.plano }]}>
+            <Icone nome={fechado ? 'trancado' : 'play'} tamanho={28} cor={doPlano ? cor.plano : cor.texto} cheio />
           </View>
         )}
       </Toque>

@@ -8,6 +8,7 @@ import {
   inject,
   Injector,
   signal,
+  untracked,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
@@ -19,7 +20,10 @@ import { CatalogoDoPortal } from './catalogo-do-portal';
 import { AceiteDosTermos } from './conta/aceite-dos-termos';
 import { ContaPortal } from './conta/conta-portal';
 import { JanelaDetalhes } from './detalhes/janela-detalhes';
+import { MensagensDoPortal } from './mensagens/mensagens-do-portal';
 import { RecadoDasMensagens } from './mensagens/recado-das-mensagens';
+import { FaixaDoPlano } from './planos/faixa-do-plano';
+import { PlanosDoPortal } from './planos/planos-do-portal';
 import { PortalPrevia } from './previa/portal-previa';
 import { PortalRodape } from './rodape/portal-rodape';
 import { Sobreposicoes } from './sobreposicoes';
@@ -49,6 +53,7 @@ import { UsoDoPortal } from './uso-do-portal';
     PortalRodape,
     PortalPrevia,
     JanelaDetalhes,
+    FaixaDoPlano,
     AvisoDoUso,
     RecadoDasMensagens,
     BarraDoSuporte,
@@ -58,22 +63,28 @@ import { UsoDoPortal } from './uso-do-portal';
       <app-aceite-dos-termos />
     } @else {
       <a class="pl-pular" href="#pl-conteudo">Pular para o conteúdo</a>
-      <app-portal-cabecalho />
+      <app-portal-cabecalho class="so-no-site" />
       <main id="pl-conteudo" tabindex="-1">
         @if (catalogo.erro() && !semCatalogo()) {
           <div class="pl-sem-catalogo" role="alert">
             <p>Não deu para carregar os conteúdos. Confira a sua conexão e tente de novo.</p>
-            <button type="button" class="pl-botao pl-botao-claro" (click)="catalogo.ler()">Tentar de novo</button>
+            <button type="button" class="pl-botao pl-botao-claro" (click)="catalogo.ler()">
+              Tentar de novo
+            </button>
           </div>
         } @else {
           <router-outlet />
         }
       </main>
-      <app-portal-rodape />
+      <app-portal-rodape class="so-no-site" />
       <app-portal-previa />
       <app-janela-detalhes />
-      @if (!cheia() && !suporte.barra()) {
-        <app-aviso-do-uso />
+      @if (!cheia() && !semAvisos() && !suporte.barra()) {
+        @if (planos.pagamentoPendente()) {
+          <app-faixa-do-plano class="so-no-site" />
+        } @else {
+          <app-aviso-do-uso class="so-no-site" />
+        }
       }
     }
     <app-barra-do-suporte [soQuandoChama]="soQuandoChama()" />
@@ -97,7 +108,9 @@ export class PortalLayout {
   protected readonly catalogo = inject(CatalogoDoPortal);
   protected readonly sobreposicoes = inject(Sobreposicoes);
   protected readonly suporte = inject(SuporteDoPortal);
+  protected readonly planos = inject(PlanosDoPortal);
   private readonly conta = inject(ContaPortal);
+  private readonly mensagens = inject(MensagensDoPortal);
   private readonly router = inject(Router);
   protected readonly cheia = signal(false);
   protected readonly semCabecalho = signal(false);
@@ -105,6 +118,8 @@ export class PortalLayout {
   private readonly semAceite = signal(false);
   /** Falta aceitar os Termos de uso, e a página da vez não abre sem isso. */
   protected readonly parado = computed(() => this.conta.faltaAceitar() && !this.semAceite());
+  /** Ali a pessoa está decidindo ou pagando: nenhum aviso de uso por cima (data.semAvisos). */
+  protected readonly semAvisos = signal(false);
   /** Quando a página tem algo preso embaixo (data.presoEmbaixo): sempre, ou só numa coluna, sem o lado da direita. */
   private readonly presoEmbaixo = signal<'sempre' | 'numa-coluna' | null>(null);
   /** Ali, a barra do Suporte sai do caminho: aparece no alto, e só quando é a vez da pessoa. */
@@ -144,6 +159,8 @@ export class PortalLayout {
         uso.presente();
         this.lerARota();
       });
+    inject(DestroyRef).onDestroy(this.planos.acompanhar());
+    this.contarQueAbriu();
     // Aceitou: a página da vez entra no lugar da tela do aceite, desde o começo, e o foco vai para ela.
     const injector = inject(Injector);
     let estavaParado = false;
@@ -162,6 +179,26 @@ export class PortalLayout {
     });
   }
 
+  /**
+   * Pagou em outro aparelho, ou a equipe abriu tudo: os cadeados saem de onde a pessoa estiver, e ela sabe por quê. O recado espera os
+   * conteúdos abertos: nunca aparece ao lado de um cadeado. Nas telas do plano, quem conta é a própria tela.
+   */
+  private contarQueAbriu(): void {
+    let fechado = false;
+    effect(() => {
+      const plano = this.planos.plano();
+      if (!plano?.completo) {
+        fechado = !!plano;
+        return;
+      }
+      if (!fechado || this.catalogo.titulos().some((t) => t.bloqueado)) return;
+      fechado = false;
+      untracked(() => {
+        if (!this.semAvisos()) this.mensagens.dizer(`O ${plano.pago} abriu tudo para você.`);
+      });
+    });
+  }
+
   /** O que a rota de dentro pede do layout. */
   private lerARota(): void {
     let rota = this.router.routerState.snapshot.root;
@@ -170,6 +207,7 @@ export class PortalLayout {
     this.semCabecalho.set(rota.data['semCabecalho'] === true);
     this.semCatalogo.set(rota.data['semCatalogo'] === true);
     this.semAceite.set(rota.data['semAceite'] === true);
+    this.semAvisos.set(rota.data['semAvisos'] === true);
     this.presoEmbaixo.set(rota.data['presoEmbaixo'] ?? null);
   }
 }

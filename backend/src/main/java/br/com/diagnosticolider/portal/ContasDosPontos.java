@@ -71,8 +71,8 @@ public final class ContasDosPontos {
 	record AulaDoCatalogo(String id, String nome, int segundos) {
 	}
 
-	/** Um conteúdo do catálogo, com as aulas em ordem. */
-	record ConteudoDoCatalogo(String id, String nome, List<AulaDoCatalogo> aulas) {
+	/** Um conteúdo do catálogo, com as aulas em ordem. noAr: está publicado (o que saiu do ar continua valendo pontos, mas não é sugerido). */
+	record ConteudoDoCatalogo(String id, String nome, boolean noAr, List<AulaDoCatalogo> aulas) {
 
 		int segundos() {
 			return aulas.stream().mapToInt(AulaDoCatalogo::segundos).sum();

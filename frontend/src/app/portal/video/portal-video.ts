@@ -1,19 +1,27 @@
-import type Player from '@vimeo/player';
-import { Component, effect, ElementRef, input, output, signal, untracked, viewChild, ViewEncapsulation } from '@angular/core';
+import {
+  Component,
+  effect,
+  ElementRef,
+  input,
+  output,
+  signal,
+  untracked,
+  viewChild,
+  ViewEncapsulation,
+} from '@angular/core';
 
 import { Video } from '../catalogo';
-import { carregarSdkDoVimeo, iframeDoVimeo } from './vimeo';
-
-const nada = () => undefined;
+import { montarTocador } from './montar-tocador';
+import type { Tocador } from './tocador';
 
 /**
  * O vídeo sem controles dos trailers (destaque, prévia e detalhes): cobre a área como uma foto e só
- * aparece quando começa a tocar, então a capa fica por baixo até lá. Toca no player do Vimeo, sem a
- * barra. Começa sem som (o navegador só deixa assim) e é decorativo: fica fora do leitor de tela e do Tab.
+ * aparece quando começa a tocar, então a capa fica por baixo até lá. Começa sem som (o navegador só
+ * deixa assim) e é decorativo: fica fora do leitor de tela e do Tab.
  */
 @Component({
   selector: 'app-portal-video',
-  template: `<div #vimeo class="pv-vimeo"></div>`,
+  template: `<div #tela class="pv-tela"></div>`,
   styles: `
     app-portal-video {
       position: absolute;
@@ -27,20 +35,14 @@ const nada = () => undefined;
     app-portal-video.tocando {
       opacity: 1;
     }
-    /* O iframe do Vimeo não tem object-fit: o 16:9 cresce até cobrir a área e o que sobra fica de fora. */
-    .pv-vimeo {
+    /* O iframe de um player não tem object-fit: o 16:9 cresce até cobrir a área e o que sobra fica de fora. */
+    .pv-tela {
       position: absolute;
       top: 50%;
       left: 50%;
       width: max(100cqw, 177.78cqh);
       height: max(100cqh, 56.25cqw);
       transform: translate(-50%, -50%);
-    }
-    .pv-vimeo iframe {
-      display: block;
-      width: 100%;
-      height: 100%;
-      border: 0;
     }
   `,
   encapsulation: ViewEncapsulation.None,
@@ -53,59 +55,52 @@ export class PortalVideo {
   readonly pausado = input(false);
   /** Começou a tocar (a capa por baixo já pode sumir). */
   readonly comecou = output();
+  /** O som foi pedido e o navegador não deixou: o vídeo segue sem ele, e o botão precisa contar isso. */
+  readonly emudeceu = output();
   readonly acabou = output();
 
-  private readonly alvo = viewChild<ElementRef<HTMLDivElement>>('vimeo');
-  private readonly player = signal<Player | null>(null);
+  private readonly alvo = viewChild.required<ElementRef<HTMLDivElement>>('tela');
+  private readonly tocador = signal<Tocador | null>(null);
   protected readonly tocando = signal(false);
 
   constructor() {
-    // O do Vimeo: monta o iframe e liga o SDK; trocar de vídeo desmonta o anterior.
+    // Trocar de vídeo desmonta o anterior.
     effect((aoLimpar) => {
       const video = this.video();
-      const alvo = this.alvo()?.nativeElement;
-      if (!alvo || !video.vimeo) return;
-      const iframe = iframeDoVimeo(
-        video,
-        { autoplay: 1, muted: 1, controls: 0, keyboard: 0, loop: untracked(this.repetir) ? 1 : 0 },
-        'Trailer',
+      const alvo = this.alvo().nativeElement;
+      const tocador = untracked(() =>
+        montarTocador(
+          video,
+          alvo,
+          {
+            titulo: 'Trailer',
+            tocar: !this.pausado(),
+            mudo: !this.som(),
+            repetir: this.repetir(),
+          },
+          (aviso) => {
+            if (aviso.tipo === 'andou') this.tocou();
+            else if (aviso.tipo === 'mudo') this.emudeceu.emit();
+            else if (aviso.tipo === 'acabou') this.acabou.emit();
+          },
+        ),
       );
-      if (!iframe) return;
-      iframe.tabIndex = -1;
-      alvo.replaceChildren(iframe);
-      let ativo = true;
-      let criado: Player | null = null;
-      carregarSdkDoVimeo()
-        .then((Sdk) => {
-          if (!ativo) return;
-          criado = new Sdk(iframe);
-          criado.on('playing', () => this.tocou());
-          criado.on('ended', () => this.acabou.emit());
-          this.player.set(criado);
-        })
-        .catch(nada);
+      this.tocador.set(tocador);
       aoLimpar(() => {
-        ativo = false;
-        this.player.set(null);
+        this.tocador.set(null);
         this.tocando.set(false);
-        void criado?.destroy().catch(nada);
-        alvo.replaceChildren();
+        tocador?.desmontar();
       });
     });
+    effect(() => this.tocador()?.som(!this.som()));
     effect(() => {
-      const player = this.player();
-      const som = this.som();
-      if (player) void player.setMuted(!som).then(() => (som ? player.setVolume(1) : 0)).catch(nada);
-    });
-    effect(() => {
-      const pausado = this.pausado();
-      const player = this.player();
-      if (pausado) void player?.pause().catch(nada);
-      else void player?.play().catch(nada);
+      const tocador = this.tocador();
+      if (this.pausado()) tocador?.pausar();
+      else tocador?.tocar();
     });
   }
 
-  protected tocou(): void {
+  private tocou(): void {
     if (this.tocando()) return;
     this.tocando.set(true);
     this.comecou.emit();

@@ -21,6 +21,34 @@
         "EXPO_PUBLIC_SITE_URL": "http://localhost:4200"
       }
     },
+    "prova": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk",
+        "withoutCredentials": true
+      },
+      "ios": {
+        "simulator": true
+      },
+      "env": {
+        "APP_DE_PROVA": "sim",
+        "EXPO_PUBLIC_API_URL": "http://localhost:8080",
+        "EXPO_PUBLIC_SITE_URL": "http://localhost:4200",
+        "EXPO_PUBLIC_PLANOS": "sim"
+      }
+    },
+    "prova-sem-venda": {
+      "extends": "prova",
+      "env": {
+        "EXPO_PUBLIC_PLANOS": "site"
+      }
+    },
+    "prova-das-lojas": {
+      "extends": "prova",
+      "env": {
+        "EXPO_PUBLIC_PLANOS": "nada"
+      }
+    },
     "preview": {
       "distribution": "internal",
       "android": {

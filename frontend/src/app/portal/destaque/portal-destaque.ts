@@ -4,11 +4,13 @@ import { RouterLink } from '@angular/router';
 
 import { MANTER_ROLAGEM } from '../../compartilhado/rolagem';
 import { semMovimento } from '../../compartilhado/util';
-import { duracao, indicadoPara, NOME_DA_FAIXA, Titulo } from '../catalogo';
+import { duracao, indicadoPara, NOME_DA_FAIXA, nomeEmPartes, Titulo } from '../catalogo';
 import { CatalogoDoPortal } from '../catalogo-do-portal';
 import { ContaPortal } from '../conta/conta-portal';
 import { Icone } from '../icone';
 import { FocoDaFoto } from '../imagens';
+import { PlanosDoPortal } from '../planos/planos-do-portal';
+import { PortalEstado } from '../portal-estado';
 import { SeloOriginal } from '../selo-original';
 import { Sobreposicoes } from '../sobreposicoes';
 import { PortalVideo } from '../video/portal-video';
@@ -35,6 +37,7 @@ export class PortalDestaque {
   protected readonly sobreposicoes = inject(Sobreposicoes);
   private readonly conta = inject(ContaPortal);
   private readonly catalogo = inject(CatalogoDoPortal);
+  protected readonly planos = inject(PlanosDoPortal);
   protected readonly manter = MANTER_ROLAGEM;
 
   /** O trailer está montado (depois da espera)… */
@@ -44,6 +47,7 @@ export class PortalDestaque {
   protected readonly terminou = signal(false);
   protected readonly comSom = signal(false);
 
+  protected readonly nome = computed(() => nomeEmPartes(this.titulo().nome));
   protected readonly duracao = computed(() => duracao(this.titulo()));
   /** O nome de um conteúdo da categoria ("Trilha"). */
   protected readonly categoria = computed(() => this.catalogo.nomeDaCategoria(this.titulo()));

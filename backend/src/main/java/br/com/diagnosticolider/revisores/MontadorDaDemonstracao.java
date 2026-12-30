@@ -2,6 +2,7 @@ package br.com.diagnosticolider.revisores;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -78,12 +79,20 @@ class MontadorDaDemonstracao {
 		Map<String, Pessoa> pessoas = colegas(agora);
 		Map<String, Long> colegas = pessoas.entrySet().stream().collect(Collectors.toMap(Map.Entry::getKey, e -> e.getValue().conta()));
 		pessoas.put(Demonstracao.REVISOR, revisor);
-		List<ComAulas> conteudos = portal.conteudos();
+		List<ComAulas> conteudos = naOrdemDosTextos(portal.conteudos());
 		comunidade.conversar(textos.conversas(), new Elenco(pessoas), conteudos, agora);
 		comunidade.perguntar(textos.perguntas(), new Elenco(pessoas), conteudos, agora);
 		mensagens.tirarAsQueSobraram(Demonstracao.DOS_COLEGAS);
 		mensagens.conversar(conta, textos.mensagens(), colegas, conteudos, agora);
 		return conta;
+	}
+
+	/** Primeiro os conteúdos de que os textos falam (uma dúvida de feedback fica na aula de feedback), e depois os outros que estão no ar. */
+	private List<ComAulas> naOrdemDosTextos(List<ComAulas> noAr) {
+		List<String> dosTextos = textos.conteudos();
+		return noAr.stream()
+			.sorted(Comparator.comparingInt((ComAulas c) -> dosTextos.contains(c.slug()) ? dosTextos.indexOf(c.slug()) : dosTextos.size()))
+			.toList();
 	}
 
 	/** Os colegas, pela chave de cada um. Ninguém entra com essas contas: a senha é um sorteio que não fica em lugar nenhum. */

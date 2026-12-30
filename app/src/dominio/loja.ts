@@ -37,7 +37,8 @@ export function prazo(faltam: number, porSemana: number | null): string {
 export const restamPoucos = (e: { total: number; restam: number }) =>
   e.restam > 0 && e.restam <= Math.max(5, Math.round(e.total * 0.2));
 
-const maiuscula = (s: string) => s.charAt(0).toLocaleUpperCase('pt-BR') + s.slice(1);
+/** A primeira letra maiúscula, para começar uma frase. */
+export const maiuscula = (s: string) => s.charAt(0).toLocaleUpperCase('pt-BR') + s.slice(1);
 
 /** A meta: "Você já juntou 180 de 600" até a metade; depois, "Faltam 120 créditos". */
 export function contaDaMeta(item: ItemDaLoja, saldo: number, porSemana: number | null) {
@@ -68,6 +69,7 @@ export function textoDaEscada(itens: ItemDaLoja[], saldo: number): string {
   return `Seu saldo alcança ${n} dos ${total} itens. O próximo é ${p.nome}, a ${creditos(p.preco)}.`;
 }
 
+/** Um degrau por preço: itens com o mesmo preço dividem o degrau. */
 export interface Degrau {
   id: string;
   /** De 0,2 a 1: a altura do degrau. */
@@ -79,7 +81,7 @@ export interface Degrau {
 }
 
 export function degraus(itens: ItemDaLoja[], saldo: number): Degrau[] {
-  const lista = escada(itens);
+  const lista = escada([...new Map(itens.map((i) => [i.preco, i])).values()]);
   const n = lista.length;
   let proximo = lista.findIndex((i) => i.preco > saldo);
   if (proximo < 0) proximo = n - 1;
@@ -97,6 +99,16 @@ export function degraus(itens: ItemDaLoja[], saldo: number): Degrau[] {
       rotulo: mostrar.has(i) ? numero(item.preco) : null,
     };
   });
+}
+
+/**
+ * O "Avise-me" é para o líder, quando o item não dá para pedir agora: falta data, vaga ou unidade, ou a Loja está fechada. O aviso só
+ * sai quando der mesmo para pedir.
+ */
+export function podePedirAviso(item: ItemDaLoja, loja: Pick<Loja, 'trocas'>): boolean {
+  if (loja.trocas.motivo === 'equipe' || loja.trocas.motivo === 'mentor') return false;
+  const s = item.bloqueio?.situacao;
+  return s === 'esgotado' || s === 'em-breve' || s === 'consulta';
 }
 
 /** Por que os pedidos estão fechados para você. */
@@ -150,11 +162,13 @@ export function fotoGrandeDaLoja(foto: FotoDaLoja): string {
   return grande ?? foto.src;
 }
 
+/** Vale também para o que você quer levar a um encontro. */
 export const LIMITE_DA_PERGUNTA = 280;
 export const LIMITE_DA_DEDICATORIA = 40;
 
 export const TITULO_DA_FALHA: Record<string, string> = {
   acabou: 'Este item acabou enquanto você confirmava',
+  'sem-vaga': 'As vagas acabaram enquanto você confirmava',
   'sem-saldo': 'Seu saldo não basta para este item',
   limite: 'Você chegou ao limite deste item',
   consulta: 'Os pedidos fecharam',
@@ -198,18 +212,23 @@ export function passosDoPedido(it: ItemDaLoja, comDedicatoria: boolean): string[
         return [
           it.aprovacao
             ? 'A vaga fica reservada na hora, e a equipe confirma em até 2 dias úteis. Até lá, os créditos ficam reservados.'
-            : 'A vaga fica reservada na hora.',
-          'Um dia antes, o link da sala aparece em Meus pedidos e chega por e-mail.',
+            : 'A vaga é sua assim que você confirmar.',
+          'O convite da agenda vai por e-mail.',
+          'Um dia antes, o link do Zoom aparece em Meus pedidos e chega por e-mail.',
         ];
       return [...confirma, `${it.quando}.`];
   }
 }
+
+export const tituloDoFeito = (p: PedidoDaLoja) => (p.encontro && !p.reservado ? 'Vaga garantida' : 'Pedido feito');
 
 /** Para o pedido feito: o que acontece agora, numa frase. */
 export function textoDoFeito(it: ItemDaLoja, p: PedidoDaLoja): string {
   if (p.reservado)
     return `O número é ${p.numero}. A equipe confirma em até 2 dias úteis e avisa você aqui no sino e por e-mail.`;
   if (p.link) return 'Pronto: o acesso já está em Meus pedidos, e o link foi para o seu e-mail.';
+  if (p.encontro)
+    return `${maiuscula(p.encontro.quando)}. O link da sala chega um dia antes, por e-mail e em Meus pedidos.`;
   if (it.entrega === 'fisico') return `O número é ${p.numero}. Avisamos você aqui no sino e por e-mail a cada etapa.`;
   return `O número é ${p.numero}. ${p.detalhe ?? ''}`.trim();
 }
@@ -267,6 +286,7 @@ export function situacaoDoPedido(p: PedidoDaLoja): string {
   if (p.situacao === 'concluido' || p.etapa >= ultima)
     return `${p.etapas[ultima]} em ${diaEMes(p.datas[ultima] ?? p.feitoEm)}`;
   const atual = p.etapas[p.etapa];
+  if (p.encontro && !p.reservado) return 'Vaga garantida';
   if (!p.previsto) return atual;
   const quando = diaEMes(p.previsto);
   if (p.reservado) return `${atual} · a equipe confirma até ${quando}`;

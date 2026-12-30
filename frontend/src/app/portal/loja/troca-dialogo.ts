@@ -6,9 +6,13 @@ import { problemaEmail } from '../../compartilhado/email';
 import { ContaPortal } from '../conta/conta-portal';
 import { Icone } from '../icone';
 import { creditos, Endereco, fmt, ItemDaLoja, Pedido, prazo, UFS } from './dados-da-loja';
+import { diaPorExtenso, duracao, faixa, maiuscula, noSeuRelogio, vagasQueRestam } from './encontros';
+import { EscolherData } from './escolher-data';
+import { FolhaDaData } from './folha-da-data';
 import { PreviaDaDedicatoria } from './previa-da-dedicatoria';
 import { EscolhaDaTroca, LojaDoPortal } from './loja-do-portal';
 import { MiniaturaDoItem } from './miniatura-do-item';
+import { PorNaAgenda } from './por-na-agenda';
 
 type Fase = 'confirmar' | 'enviando' | 'feito' | 'falha';
 
@@ -17,6 +21,8 @@ type BuscaDoCep = 'parado' | 'buscando' | 'achou' | 'nao-achou' | 'falhou';
 
 interface Modelo {
   opcao: string;
+  /** O que você quer levar a um encontro (opcional). */
+  levar: string;
   pergunta: string;
   semNome: boolean;
   destino: 'voce' | 'mais-um';
@@ -35,12 +41,13 @@ interface Modelo {
   guardar: boolean;
 }
 
-type Campo = 'opcao' | 'pergunta' | 'dedicatoria' | 'email' | 'nome' | 'cep' | 'rua' | 'numero' | 'complemento' | 'bairro' | 'cidade' | 'uf';
+type Campo = 'opcao' | 'levar' | 'pergunta' | 'dedicatoria' | 'email' | 'nome' | 'cep' | 'rua' | 'numero' | 'complemento' | 'bairro' | 'cidade' | 'uf';
 
 const CAMPOS_DO_ENDERECO: Campo[] = ['nome', 'cep', 'rua', 'numero', 'complemento', 'bairro', 'cidade', 'uf'];
 
 const VAZIO: Modelo = {
   opcao: '',
+  levar: '',
   pergunta: '',
   semNome: false,
   destino: 'voce',
@@ -58,7 +65,7 @@ const VAZIO: Modelo = {
   guardar: false,
 };
 
-/** Os mesmos limites do servidor (LojaDoLider). */
+/** Os mesmos limites do servidor (LojaDoLider). O da pergunta vale também para o que você quer levar a um encontro. */
 const LIMITE_DA_PERGUNTA = 280;
 const LIMITE_DA_DEDICATORIA = 40;
 
@@ -74,6 +81,7 @@ interface RespostaDoCep {
 /** Os títulos da falha, pelo código do servidor. */
 const TITULO_DA_FALHA: Record<string, string> = {
   acabou: 'Este item acabou enquanto você confirmava',
+  'sem-vaga': 'As vagas acabaram enquanto você confirmava',
   'sem-saldo': 'Seu saldo não basta para este item',
   limite: 'Você chegou ao limite deste item',
   consulta: 'Os pedidos fecharam',
@@ -81,7 +89,7 @@ const TITULO_DA_FALHA: Record<string, string> = {
 };
 
 /**
- * A confirmação do pedido, sem carrinho: o preço, o saldo antes e depois, a escolha do item (a turma, a
+ * A confirmação do pedido, sem carrinho: o preço, o saldo antes e depois, a escolha do item (a data do encontro, a
  * pergunta, para quem vai a carta, a dedicatória), o endereço no item físico (a rua, o bairro e a
  * cidade vêm do CEP, e dá para corrigir), o que acontece agora e a saída que não gasta nada. Depois, o
  * sucesso com as próximas metas, ou a falha sem crédito usado. No celular sobe de baixo; no computador fica
@@ -89,7 +97,7 @@ const TITULO_DA_FALHA: Record<string, string> = {
  */
 @Component({
   selector: 'app-troca-dialogo',
-  imports: [Icone, PreviaDaDedicatoria, MiniaturaDoItem, RouterLink, FormField],
+  imports: [Icone, EscolherData, FolhaDaData, PorNaAgenda, PreviaDaDedicatoria, MiniaturaDoItem, RouterLink, FormField],
   templateUrl: './troca-dialogo.html',
   styleUrls: [
     '../jornada/jornada-base.css',
@@ -109,6 +117,12 @@ export class TrocaDialogo {
 
   protected readonly fmt = fmt;
   protected readonly creditos = creditos;
+  protected readonly duracao = duracao;
+  protected readonly faixa = faixa;
+  protected readonly diaPorExtenso = diaPorExtenso;
+  protected readonly maiuscula = maiuscula;
+  protected readonly noSeuRelogio = noSeuRelogio;
+  protected readonly vagasQueRestam = vagasQueRestam;
   protected readonly ufs = UFS;
   protected readonly limiteDaPergunta = LIMITE_DA_PERGUNTA;
   protected readonly limiteDaDedicatoria = LIMITE_DA_DEDICATORIA;
@@ -127,6 +141,8 @@ export class TrocaDialogo {
   /** O saldo no momento em que a janela abriu (o "antes" da conta). */
   protected readonly saldoAntes = signal(0);
   protected readonly tentou = signal(false);
+  /** A lista de datas aberta: quando nenhuma veio escolhida da página, ou depois de "Mudar". */
+  protected readonly escolhendoData = signal(false);
   protected readonly editandoEndereco = signal(false);
   protected readonly comComplemento = signal(false);
   protected readonly busca = signal<BuscaDoCep>('parado');
@@ -137,6 +153,11 @@ export class TrocaDialogo {
       if (this.item()?.escolha === 'turma' && !value()) return { kind: 'opcao', message: 'Escolha uma data.' };
       return null;
     });
+    validate(c.levar, ({ value }) =>
+      this.item()?.escolha === 'turma' && value().trim().length > LIMITE_DA_PERGUNTA
+        ? { kind: 'levar', message: `O texto passou de ${LIMITE_DA_PERGUNTA} letras. Encurte um pouco.` }
+        : null,
+    );
     validate(c.pergunta, ({ value }) => {
       if (this.item()?.escolha !== 'pergunta') return null;
       const t = value().trim();
@@ -195,6 +216,9 @@ export class TrocaDialogo {
     return b === 'achou' || b === 'nao-achou' || b === 'falhou' || !!this.modelo().rua;
   });
   protected readonly tamanhoDaPergunta = computed(() => this.modelo().pergunta.trim().length);
+  protected readonly tamanhoDoLevar = computed(() => this.modelo().levar.trim().length);
+  /** A data escolhida (nula: nenhuma ainda, ou ela saiu da lista). */
+  protected readonly data = computed(() => this.item()?.opcoes.find((o) => o.id === this.modelo().opcao) ?? null);
   protected readonly tamanhoDaDedicatoria = computed(() => this.modelo().dedicatoria.trim().length);
   /** As turmas de um encontro individual são "horários". */
   protected readonly horario = computed(() => !!this.item()?.etapas[0]?.startsWith('Horário'));
@@ -244,12 +268,18 @@ export class TrocaDialogo {
           return [
             it.aprovacao
               ? 'A vaga fica reservada na hora, e a equipe confirma em até 2 dias úteis. Até lá, os créditos ficam reservados.'
-              : 'A vaga fica reservada na hora.',
-            'Um dia antes, o link da sala aparece em Meus pedidos e chega por e-mail.',
+              : 'A vaga é sua assim que você confirmar.',
+            'O convite da agenda vai por e-mail.',
+            'Um dia antes, o link do Zoom aparece em Meus pedidos e chega por e-mail.',
           ];
         }
         return [...confirma, `${it.quando}.`];
     }
+  });
+
+  protected readonly tituloDoFeito = computed(() => {
+    const p = this.pedido();
+    return p?.encontro && !p.reservado ? 'Vaga garantida' : 'Pedido feito';
   });
 
   /** Para o sucesso: o que o líder ganhou, numa frase. */
@@ -259,6 +289,7 @@ export class TrocaDialogo {
     if (!it || !p) return '';
     if (p.reservado) return `O número é ${p.numero}. A equipe confirma em até 2 dias úteis e avisa você aqui no sino e por e-mail.`;
     if (p.link) return 'Pronto: o acesso já está em Meus pedidos, e o link foi para o seu e-mail.';
+    if (p.encontro) return `${maiuscula(p.encontro.quando)}. O link da sala chega um dia antes, por e-mail e em Meus pedidos.`;
     if (it.entrega === 'fisico') return `O número é ${p.numero}. Avisamos você aqui no sino e por e-mail a cada etapa.`;
     return `O número é ${p.numero}. ${p.detalhe ?? ''}`.trim();
   });
@@ -270,8 +301,8 @@ export class TrocaDialogo {
     return `Faltam ${fmt(faltam)}, ${prazo(faltam, this.loja.porSemana())}`;
   }
 
-  /** Abre a confirmação para `item`; `origem` recebe o foco de volta ao fechar. */
-  abrir(item: ItemDaLoja, origem?: EventTarget | null): void {
+  /** Abre a confirmação para `item`; `origem` recebe o foco de volta ao fechar. `opcao`: a data já escolhida na página. */
+  abrir(item: ItemDaLoja, origem?: EventTarget | null, opcao = ''): void {
     this.origem = origem instanceof HTMLElement ? origem : null;
     const salvo = this.loja.endereco();
     this.aberto.set(item);
@@ -280,13 +311,15 @@ export class TrocaDialogo {
     this.falha.set(null);
     this.erroDoServidor.set(null);
     this.tentou.set(false);
+    const data = opcao || (item.opcoes.length === 1 ? item.opcoes[0].id : '');
+    this.escolhendoData.set(!data);
     this.editandoEndereco.set(false);
     this.comComplemento.set(!!salvo?.complemento);
     this.busca.set('parado');
     this.saldoAntes.set(this.loja.saldo());
     this.modelo.set({
       ...VAZIO,
-      opcao: item.opcoes.length === 1 ? item.opcoes[0].id : '',
+      opcao: data,
       // A dedicatória já vem com o seu primeiro nome; dá para mudar ou pedir só o autógrafo.
       dedicatoria: (this.conta.pessoa()?.nome ?? '').split(' ')[0],
       nome: salvo?.nome ?? this.conta.pessoa()?.nome ?? '',
@@ -323,6 +356,12 @@ export class TrocaDialogo {
 
   protected escolher<K extends keyof Modelo>(campo: K, valor: Modelo[K]): void {
     this.modelo.update((m) => ({ ...m, [campo]: valor }));
+  }
+
+  /** "Mudar": a lista de datas aparece no lugar da escolhida, com o foco nela. */
+  protected mudarData(): void {
+    this.escolhendoData.set(true);
+    setTimeout(() => (document.querySelector('#troca-form input[name="troca-opcao"]:checked') as HTMLElement | null)?.focus());
   }
 
   /** O CEP com a máscara 00000-000 enquanto você digita; com os 8 números, a busca do endereço. */
@@ -405,7 +444,7 @@ export class TrocaDialogo {
     const e: EscolhaDaTroca = { endereco: this.enderecoDaTroca(), guardarEndereco: this.pedeEndereco() && m.guardar };
     switch (it.escolha) {
       case 'turma':
-        return { ...e, opcao: m.opcao };
+        return { ...e, opcao: m.opcao, texto: m.levar.trim() || undefined };
       case 'pergunta':
         return { ...e, texto: m.pergunta.trim(), semNome: m.semNome };
       case 'dedicatoria':
@@ -417,9 +456,11 @@ export class TrocaDialogo {
     }
   }
 
-  /** O campo da tela para o campo que o servidor apontou ("texto" é a pergunta, a dedicatória ou o e-mail). */
+  /** O campo da tela para o campo que o servidor apontou ("texto" muda conforme o item). */
   private campoDaTela(campo: string | null, it: ItemDaLoja): Campo | null {
-    if (campo === 'texto') return it.escolha === 'pergunta' ? 'pergunta' : it.escolha === 'dedicatoria' ? 'dedicatoria' : 'email';
+    if (campo === 'texto') {
+      return it.escolha === 'turma' ? 'levar' : it.escolha === 'pergunta' || it.escolha === 'dedicatoria' ? it.escolha : 'email';
+    }
     if (campo === 'opcao') return 'opcao';
     return CAMPOS_DO_ENDERECO.includes(campo as Campo) ? (campo as Campo) : null;
   }
@@ -431,6 +472,7 @@ export class TrocaDialogo {
       if (campo === 'complemento') this.comComplemento.set(true);
       if (this.busca() === 'parado' && campo !== 'nome' && campo !== 'cep' && campo !== 'numero') this.busca.set('nao-achou');
     }
+    if (campo === 'opcao') this.escolhendoData.set(true);
     this.erroDoServidor.set({ campo, texto, valor: String(this.modelo()[campo]) });
     this.tentou.set(true);
     this.fase.set('confirmar');
@@ -461,12 +503,19 @@ export class TrocaDialogo {
     } else {
       const campo = this.campoDaTela(resultado.campo, it);
       if (campo) return this.apontar(campo, resultado.texto);
-      // A data que fechou ou lotou: volta para a escolha, com as turmas de agora.
       if (resultado.codigo === 'acabou' && it.escolha === 'turma') {
-        this.escolher('opcao', '');
-        return this.apontar('opcao', resultado.texto);
+        // A data que fechou ou lotou: volta para a escolha, com as turmas de agora.
+        if (this.loja.item(it.id)?.opcoes.length) {
+          this.escolher('opcao', '');
+          return this.apontar('opcao', resultado.texto);
+        }
+        this.falha.set({
+          codigo: 'sem-vaga',
+          texto: 'Não há outra data aberta agora. Toque em Avise-me, e você fica sabendo quando abrir uma vaga.',
+        });
+      } else {
+        this.falha.set({ codigo: resultado.codigo, texto: resultado.texto });
       }
-      this.falha.set({ codigo: resultado.codigo, texto: resultado.texto });
       this.fase.set('falha');
     }
     setTimeout(() => this.tituloDoFim()?.nativeElement.focus());

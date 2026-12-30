@@ -45,7 +45,7 @@ import { ProcuraDoCertificado } from './procura-do-certificado';
   ],
   template: `
     @if (certificado()?.seu) {
-      <nav class="barra" aria-label="Portal do Líder">
+      <nav class="barra so-no-site" aria-label="Portal do Líder">
         <a class="voltar" routerLink="/portal-lider/minha-jornada/certificados"
           ><app-icone nome="seta-esquerda" [tamanho]="20" />Seus certificados</a
         >
@@ -113,7 +113,7 @@ import { ProcuraDoCertificado } from './procura-do-certificado';
                   >
                 </div>
                 <p class="aviso" role="status">{{ aviso() }}</p>
-                <p class="dica">
+                <p class="dica so-no-site">
                   O nome saiu diferente do que você usa?
                   <a routerLink="/portal-lider/minha-jornada/certificados">Corrija em Seus certificados</a>.
                 </p>

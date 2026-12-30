@@ -22,6 +22,7 @@
           <app-portal-video
             [video]="video"
             [som]="comSom()"
+            (emudeceu)="comSom.set(false)"
             [repetir]="true"
             [pausado]="compartilhando()"
             (comecou)="rodando.set(true)"
@@ -37,7 +38,13 @@
           @if (t.original) {
             <app-selo-original class="pl-heroi-marca" [altura]="24" />
           }
-          <h2 id="pl-janela-nome" class="pl-nome pl-heroi-nome">{{ t.nome }}</h2>
+          @let nome = nomeEmPartes(t.nome);
+          <h2 id="pl-janela-nome" class="pl-nome pl-heroi-nome">
+            {{ nome[0] }}
+            @if (nome[1]) {
+              <span class="pl-complemento"><span class="sr-only">: </span>{{ nome[1] }}</span>
+            }
+          </h2>
           @if (andamento(); as a) {
             <div class="pl-heroi-progresso">
               <span class="pl-barra"><span [style.width.%]="a.fracao * 100"></span></span>
@@ -55,7 +62,7 @@
                 <app-icone [nome]="estado.temLembrete(t.id) ? 'ok' : 'sino'" [tamanho]="22" />
                 {{ estado.temLembrete(t.id) ? 'Lembrete ativado' : 'Lembrar-me' }}
               </button>
-            } @else {
+            } @else if (!t.bloqueado) {
               <a
                 class="pl-botao pl-botao-claro pl-botao-reto"
                 [routerLink]="['/portal-lider/assistir', t.id]"
@@ -63,6 +70,19 @@
               >
                 <app-icone nome="play" [tamanho]="24" />
                 {{ rotuloDoPlay() }}
+              </a>
+            } @else if (planos.pausada()) {
+              <a class="pl-botao pl-botao-ouro pl-botao-reto" routerLink="/portal-lider/meu-plano"
+                >Atualizar pagamento</a
+              >
+            } @else {
+              <a
+                class="pl-botao pl-botao-ouro pl-botao-reto"
+                [routerLink]="planos.tela()"
+                [queryParams]="{ conteudo: t.id }"
+              >
+                <app-icone nome="cadeado-cheio" [tamanho]="20" />
+                {{ planos.convite() }}
               </a>
             }
             <button
@@ -76,7 +96,9 @@
             >
               <app-icone [nome]="estado.naLista(t.id) ? 'ok' : 'mais'" [tamanho]="20" />
             </button>
-            <app-portal-avaliacao [tituloId]="t.id" />
+            @if (!t.bloqueado) {
+              <app-portal-avaliacao [tituloId]="t.id" />
+            }
             <button
               type="button"
               class="pl-circulo"
@@ -92,24 +114,43 @@
           <button
             type="button"
             class="pl-circulo pl-heroi-som"
-            (click)="comSom.set(!comSom())"
-            [attr.aria-label]="comSom() ? 'Desativar som' : 'Ativar som'"
+            (click)="alternarSom()"
+            [attr.aria-label]="
+              parado() ? 'Ver o trailer' : comSom() ? 'Desativar som' : 'Ativar som'
+            "
           >
-            <app-icone [nome]="comSom() ? 'som' : 'mudo'" [tamanho]="18" />
+            <app-icone [nome]="parado() ? 'play' : comSom() ? 'som' : 'mudo'" [tamanho]="18" />
           </button>
         }
       </div>
 
+      @if (t.bloqueado && t.selo !== 'Em breve') {
+        <a class="pl-do-plano" [routerLink]="planos.tela()" [queryParams]="{ conteudo: t.id }">
+          <app-cadeado-de-luz [tamanho]="44" />
+          <span class="pl-do-plano-texto">
+            <b>{{ sobreOPlano().chamada }}</b>
+            <span>{{ sobreOPlano().texto }}</span>
+          </span>
+          <app-icone nome="seta-direita" [tamanho]="22" />
+        </a>
+      }
+
       <div class="pl-info">
         <div class="pl-info-principal">
           <p class="pl-info-meta">
+            @if (t.bloqueado) {
+              <span class="pl-etiqueta pl-etiqueta-plano"
+                ><app-icone nome="cadeado-cheio" [tamanho]="10" [espessura]="2.8" />{{
+                  palavraDoPlano()
+                }}</span
+              >
+            }
             @if (faixaIndicada()) {
               <span class="pl-verde">Indicado para você</span>
             }
             <span>{{ t.ano }}</span>
             <span>{{ duracao(t) }}</span>
             <span class="pl-etiqueta">Certificado</span>
-            <span class="pl-etiqueta">Legendas</span>
           </p>
           <p class="pl-info-nivel">
             <span class="pl-nivel">N{{ t.nivel }}</span>
@@ -208,13 +249,8 @@
             </p>
             <ol class="pl-lista-aulas">
               @for (aula of m.aulas; track aula.id) {
-                <li>
-                  <a
-                    class="pl-aula"
-                    [class.atual]="aula.id === andamento()?.aulaId"
-                    [routerLink]="['/portal-lider/assistir', t.id]"
-                    [queryParams]="{ aula: aula.id }"
-                  >
+                <li [id]="'pl-aula-' + aula.id">
+                  <ng-template #linha>
                     <span class="pl-aula-numero">{{ aula.numero }}</span>
                     <span class="pl-aula-capa">
                       <img
@@ -224,7 +260,11 @@
                         sizes="(min-width: 900px) 10vw, 30vw"
                         alt=""
                       />
-                      <span class="pl-aula-play"><app-icone nome="play" [tamanho]="22" /></span>
+                      <span class="pl-aula-play"
+                        ><app-icone
+                          [nome]="t.bloqueado ? 'cadeado-cheio' : 'play'"
+                          [tamanho]="t.bloqueado ? 16 : 22"
+                      /></span>
                       @if (fracaoDaAula(t, aula); as fracao) {
                         <span class="pl-barra pl-aula-barra"
                           ><span [style.width.%]="fracao * 100"></span
@@ -238,8 +278,11 @@
                           <span>{{ aula.minutos }}min</span>
                         }
                       </span>
+                      @if (t.bloqueado) {
+                        <span class="sr-only">Faz parte do {{ planos.plano()?.pago }}. </span>
+                      }
                       <span class="pl-aula-resumo">{{ aula.resumo }}</span>
-                      @if (aula.materiais?.length; as quantos) {
+                      @if (quantosMateriais(aula); as quantos) {
                         <span class="pl-aula-anexos"
                           ><app-icone nome="clipe" [tamanho]="15" />
                           {{
@@ -248,7 +291,26 @@
                         >
                       }
                     </span>
-                  </a>
+                  </ng-template>
+                  <!-- No que é do plano pago, a linha é igual às outras, e o toque leva à tela dele. -->
+                  @if (t.bloqueado) {
+                    <a
+                      class="pl-aula fechada"
+                      [routerLink]="planos.tela()"
+                      [queryParams]="{ conteudo: t.id }"
+                    >
+                      <ng-container [ngTemplateOutlet]="linha" />
+                    </a>
+                  } @else {
+                    <a
+                      class="pl-aula"
+                      [class.atual]="aula.id === andamento()?.aulaId"
+                      [routerLink]="['/portal-lider/assistir', t.id]"
+                      [queryParams]="{ aula: aula.id }"
+                    >
+                      <ng-container [ngTemplateOutlet]="linha" />
+                    </a>
+                  }
                 </li>
               }
             </ol>
@@ -272,6 +334,25 @@
                 >
                   {{ estado.provaDe(t.id, m.numero) ? 'Refazer' : 'Fazer a avaliação' }}
                 </a>
+              </div>
+            } @else if (m.perguntasFechadas; as perguntas) {
+              <div class="pl-prova">
+                <span class="pl-prova-icone fechada"
+                  ><app-icone nome="cadeado-cheio" [tamanho]="20"
+                /></span>
+                <span class="pl-prova-texto">
+                  <b>Avaliação do módulo {{ m.numero }}</b>
+                  <small
+                    >{{ perguntas === 1 ? '1 pergunta' : perguntas + ' perguntas' }}, com a sua nota
+                    na hora.</small
+                  >
+                </span>
+                <a
+                  class="pl-botao pl-botao-cinza pl-prova-botao"
+                  [routerLink]="planos.tela()"
+                  [queryParams]="{ conteudo: t.id }"
+                  >Desbloquear</a
+                >
               </div>
             }
           }
@@ -304,6 +385,29 @@
         </section>
       }
 
+      @if (umVideoSo(t) && t.modulos?.[0]?.perguntasFechadas; as perguntas) {
+        <section class="pl-secao" aria-label="Avaliação">
+          <div class="pl-prova">
+            <span class="pl-prova-icone fechada"
+              ><app-icone nome="cadeado-cheio" [tamanho]="20"
+            /></span>
+            <span class="pl-prova-texto">
+              <b>Avaliação</b>
+              <small
+                >{{ perguntas === 1 ? '1 pergunta' : perguntas + ' perguntas' }}, com a sua nota na
+                hora.</small
+              >
+            </span>
+            <a
+              class="pl-botao pl-botao-cinza pl-prova-botao"
+              [routerLink]="planos.tela()"
+              [queryParams]="{ conteudo: t.id }"
+              >Desbloquear</a
+            >
+          </div>
+        </section>
+      }
+
       <!-- As conversas da sua comunidade sobre este conteúdo (carregam quando a seção aparece na rolagem). -->
       @if (t.selo !== 'Em breve') {
         <section class="pl-secao" aria-labelledby="pl-janela-conversas">
@@ -316,7 +420,7 @@
         </section>
       }
 
-      @if (materiais().length) {
+      @if (materiais().length || materiaisFechados().length) {
         <section class="pl-secao" aria-labelledby="pl-janela-materiais">
           <h3 id="pl-janela-materiais">Materiais de apoio</h3>
           <ul class="pl-materiais">
@@ -351,6 +455,34 @@
                     >
                   </span>
                   <app-icone nome="baixar" [tamanho]="20" />
+                </a>
+              </li>
+            }
+            <!-- Os do plano pago: o nome e o formato à mostra, e o toque leva à tela dele. -->
+            @for (item of materiaisFechados(); track $index) {
+              <li>
+                <a
+                  class="pl-material fechado"
+                  [routerLink]="planos.tela()"
+                  [queryParams]="{ conteudo: t.id }"
+                >
+                  <span
+                    class="pl-material-formato"
+                    [attr.data-formato]="formatoDo(item.material)"
+                    aria-hidden="true"
+                    >{{ sigla(item.material) }}</span
+                  >
+                  <span class="pl-material-texto">
+                    <b>{{ item.material.nome }}</b>
+                    <small
+                      >{{ item.aula ? item.aula + ' · ' : ''
+                      }}{{ tamanhoDoArquivo(item.material.bytes) }}</small
+                    >
+                    <span class="sr-only">Faz parte do {{ planos.plano()?.pago }}</span>
+                  </span>
+                  <span class="pl-material-cadeado"
+                    ><app-icone nome="cadeado-cheio" [tamanho]="15"
+                  /></span>
                 </a>
               </li>
             }
@@ -418,12 +550,19 @@
                     [state]="manter"
                     [attr.aria-label]="'Ver detalhes de ' + s.nome"
                   >
-                    <app-portal-capa [titulo]="s" tamanhos="(min-width: 900px) 18vw, 50vw" />
+                    <app-portal-capa
+                      [titulo]="s"
+                      semSinal
+                      tamanhos="(min-width: 900px) 18vw, 50vw"
+                    />
                     <span class="pl-semelhante-duracao">{{ duracao(s) }}</span>
-                    <span class="pl-semelhante-play"><app-icone nome="play" [tamanho]="26" /></span>
+                    <span class="pl-semelhante-play"
+                      ><app-icone [nome]="s.bloqueado ? 'cadeado-cheio' : 'play'" [tamanho]="26"
+                    /></span>
                   </a>
                   <div class="pl-semelhante-meta">
                     <span class="pl-nivel">N{{ s.nivel }}</span>
+                    <app-sinal-do-plano [titulo]="s" />
                     <span class="pl-etiqueta">Certificado</span>
                     <span>{{ s.ano }}</span>
                     <button

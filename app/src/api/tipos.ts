@@ -3,6 +3,14 @@
  * opcional aqui, e um valor de enum desconhecido não pode quebrar a tela.
  */
 import type { Categoria, Colecao, FileiraPersonalizada, Mentor, TemaDoPortal, Titulo } from '@/dominio/catalogo';
+import type {
+  EstadoDaAssinatura,
+  EstadoDaCobranca,
+  MotivoDoPlano,
+  Periodo,
+  PlanoDaPessoa,
+  SituacaoDaVenda,
+} from '@/dominio/planos';
 import type { AssuntoDoPush } from '@/dominio/push';
 
 export type Papel = 'LIDER' | 'EQUIPE' | 'MENTOR';
@@ -26,6 +34,8 @@ export interface Pessoa {
   aceitarTermos?: boolean;
   /** Uma conta de demonstração: as pessoas e as conversas que ela vê são fictícias, e as telas dizem isso. */
   demonstracao?: boolean;
+  /** O plano dela (nulo: ainda não há conteúdos do plano pago). */
+  plano?: PlanoDaPessoa | null;
 }
 
 /** O que /api/app/v1/entrar, /cadastro e /senha devolvem. */
@@ -599,12 +609,18 @@ export interface FotoDaLoja {
   srcset: string;
 }
 
-/** Uma data (turma ou horário): restam só vem com 5 vagas ou menos. */
+/** Uma data de um encontro ao vivo, com as vagas. */
 export interface OpcaoDaLoja {
   id: string;
+  /** "quinta, 14 de janeiro, às 19h", no horário de Brasília. */
   rotulo: string;
   detalhe: string | null;
+  /** Vagas que restam (só vem quando é escassez de verdade: 5 ou menos). */
   restam: number | null;
+  inicio: string;
+  fim: string;
+  /** Faltam menos de 2 dias: quem pedir esta data agora já não consegue cancelar. */
+  semCancelar: boolean;
 }
 
 export interface ItemDaLoja {
@@ -625,7 +641,14 @@ export interface ItemDaLoja {
   cancelaAte: number;
   aprovacao: boolean;
   escolha: EscolhaDaLoja | null;
+  /** As datas com vaga, da mais perto para a mais longe (só nos encontros ao vivo). */
   opcoes: OpcaoDaLoja[];
+  /** As próximas datas que já encheram. */
+  esgotadas: OpcaoDaLoja[];
+  /** Os minutos de um encontro (nulo: o item não é um encontro). */
+  duracao: number | null;
+  /** Quando é o encontro em que você já tem vaga. */
+  minhaVaga: string | null;
   novo: boolean;
   fotos: FotoDaLoja[];
   edicao: { total: number; restam: number; periodo: string } | null;
@@ -675,9 +698,33 @@ export interface Loja {
   limiteDoMes: number;
   /** Do mais barato ao mais caro. */
   itens: ItemDaLoja[];
+  /** O pedido do seu encontro mais perto. */
+  proximoEncontro: PedidoDaLoja | null;
 }
 
 export type SituacaoDoPedido = 'aberto' | 'concluido' | 'cancelado' | 'recusado';
+
+/** O encontro ao vivo de um pedido em andamento. */
+export interface EncontroDaLoja {
+  inicio: string;
+  fim: string;
+  /** "quinta, 14 de janeiro, às 19h", no horário de Brasília. */
+  quando: string;
+  /** A data de antes, se a equipe mudou. */
+  antes: string | null;
+  /** O link da sala (de um dia antes até uma hora depois do fim). */
+  sala: string | null;
+  /** A sala já deveria estar no ar, e a equipe ainda não pôs o link. */
+  semLink: boolean;
+  /** Até quando dá para cancelar a vaga. */
+  cancelaAte: string;
+  /** O arquivo de agenda (Apple, Outlook e outras), que abre sem senha. */
+  agenda: string;
+  /** O Google Agenda com tudo preenchido. */
+  google: string;
+  /** O que você escreveu que quer levar. */
+  levar: string | null;
+}
 
 export interface PedidoDaLoja {
   numero: string;
@@ -700,6 +747,8 @@ export interface PedidoDaLoja {
   motivo: string | null;
   exemplar: number | null;
   sala: string | null;
+  /** O encontro ao vivo, enquanto o pedido está em andamento. */
+  encontro: EncontroDaLoja | null;
 }
 
 /** POST /api/portal/loja/trocas e o cancelar: o pedido e o saldo depois dele. */
@@ -708,7 +757,10 @@ export interface PedidoFeito {
   saldo: number;
 }
 
-/** O corpo do POST /api/portal/loja/trocas (texto: a pergunta, o nome da dedicatória ou o e-mail de quem recebe). */
+/**
+ * O corpo do POST /api/portal/loja/trocas (texto: a pergunta, o que você quer levar ao encontro, o nome da dedicatória ou o e-mail de
+ * quem recebe).
+ */
 export interface NovoPedido {
   item: string;
   opcao: number | null;
@@ -722,4 +774,106 @@ export interface NovoPedido {
 export interface ExtratoDaLoja {
   saldo: number;
   movimentos: MovimentoDosCreditos[];
+}
+
+// ------------------------------------------------------------------ o plano
+
+export interface PlanoDoPortal {
+  codigo: string;
+  nome: string;
+  frase: string;
+  beneficios: string[];
+}
+
+/** Um jeito de pagar. O preço que a tela mostra é o da loja do celular (api/compras.ts): este é o cadastrado no painel. */
+export interface PrecoDoPlano {
+  id: number;
+  periodo: Periodo;
+  centavos: number;
+  /** "R$ 49,90 por mês". */
+  texto: string;
+  /** "Renova todo mês, até você cancelar na App Store.": vai ao lado do botão. */
+  autorizacao: string;
+  /** O nome do produto na loja. */
+  produto: string | null;
+}
+
+export interface MeuPlano {
+  nome: string;
+  completo: boolean;
+  motivo: MotivoDoPlano;
+  ate: string | null;
+  podeAssinar: boolean;
+  assinatura: MinhaAssinatura | null;
+}
+
+export interface MinhaAssinatura {
+  codigo: string;
+  estado: EstadoDaAssinatura;
+  periodo: Periodo;
+  /** O que ela paga ("R$ 49,90 por mês"). */
+  preco: string;
+  /** "Visa, final 1234" (nulo: quem recebe o pagamento não disse). */
+  pagamento: string | null;
+  comecouEm: string | null;
+  valeAte: string | null;
+  /** Até quando os conteúdos ficam abertos numa assinatura em atraso ou cancelada. */
+  abreAte: string | null;
+  renova: boolean;
+  /** O último instante para desistir com o dinheiro de volta (nulo: passou). */
+  desisteAte: string | null;
+  /** Quanto volta se ela desistir agora, "R$ 49,90" (nulo: passou). */
+  devolucao?: string | null;
+  podeCancelar: boolean;
+  podeVoltar: boolean;
+  cobrancas: CobrancaDoPlano[];
+  /** Assinou pelo app: quem cobra é a loja do celular (nulo: assinou no site). */
+  loja: AssinaturaNaLoja | null;
+}
+
+export interface AssinaturaNaLoja {
+  codigo: 'apple' | 'google';
+  nome: string;
+  /** "na App Store", "no Google Play". */
+  onde: string;
+  /** A página em que a pessoa troca a forma de pagamento, cancela e volta a renovar. */
+  gerenciar: string;
+  /** Onde ela pede o dinheiro de volta (nulo: por aqui mesmo, em até 7 dias). */
+  pedirDeVolta: string | null;
+  produto: string;
+}
+
+export interface CobrancaDoPlano {
+  em: string;
+  /** O dia em que ela venceria, quando foi paga antes dele, como na troca do cartão (nulo: paga no dia). */
+  venceria?: string | null;
+  valor: string;
+  estado: EstadoDaCobranca;
+}
+
+/** GET /api/portal/planos?loja=: os planos e a venda pela loja deste celular. O servidor também manda o que é do site, e o app não usa. */
+export interface PaginaDosPlanos {
+  situacao: SituacaoDaVenda;
+  gratuito: PlanoDoPortal;
+  pago: PlanoDoPortal;
+  /** Vazia: ainda não dá para assinar por esta loja. */
+  precos: PrecoDoPlano[];
+  conteudos: { abertos: number; exclusivos: number };
+  meu: MeuPlano;
+  /** Pediu para saber quando der para assinar. */
+  querSaber: boolean;
+}
+
+/** O que a loja confirmou de uma compra (POST …/comprovante). */
+export interface Comprovado {
+  situacao: 'VALENDO' | 'ESPERANDO' | 'DE_OUTRA_CONTA' | 'ACABOU' | 'DESCONHECIDA';
+  /** O conteúdo que levou a pessoa a assinar. */
+  conteudo: string | null;
+  meu: MeuPlano;
+}
+
+/** O pedido foi feito. protocolo: o número que comprova. */
+export interface FeitoNoPlano {
+  protocolo: string;
+  meu: MeuPlano;
 }

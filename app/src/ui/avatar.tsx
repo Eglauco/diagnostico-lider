@@ -49,6 +49,7 @@ export function Avatar({
             estilos.inicial,
             { fontSize: tamanho * (letras.length > 1 ? 0.36 : 0.42), color: fundo ? '#fff' : cor.sobreDestaque },
           ]}
+          allowFontScaling={false}
         >
           {letras.toLocaleUpperCase('pt-BR')}
         </Text>

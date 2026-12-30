@@ -5,8 +5,11 @@ import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.spy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -22,21 +25,27 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import br.com.diagnosticolider.acesso.QuemEsta;
 import br.com.diagnosticolider.compartilhado.RegraNegocioException;
-import br.com.diagnosticolider.conteudos.VimeoService.Video;
-import br.com.diagnosticolider.conteudos.VimeoService.VideoDoClipe;
+import br.com.diagnosticolider.conteudos.videos.Ficha;
+import br.com.diagnosticolider.conteudos.videos.Panda;
+import br.com.diagnosticolider.conteudos.videos.Provedor;
+import br.com.diagnosticolider.conteudos.videos.Video;
 
 /** Os clipes de um conteúdo: só vídeo em pé e curto, a ordem, a frase e a imagem que sai da S3 com o clipe. */
 class ClipesDosConteudosTest {
 
-	private static final Video VIDEO = new Video("1218539975", null);
+	private static final String BIBLIOTECA = "vz-0a1b2c3d-e4f";
+
+	private static final Video VIDEO = video(1);
 
 	private final ConteudoAdminService conteudos = mock(ConteudoAdminService.class);
 
-	private final VimeoService vimeo = mock(VimeoService.class);
+	private final Panda panda = mock(Panda.class);
 
 	private final ArquivosDoCatalogo arquivos = mock(ArquivosDoCatalogo.class);
 
-	private final ClipesAdminService servico = new ClipesAdminService(conteudos, mock(ConteudoRepository.class), vimeo, arquivos,
+	private final VideosDoCatalogo videos = spy(new VideosDoCatalogo(panda, arquivos));
+
+	private final ClipesAdminService servico = new ClipesAdminService(conteudos, mock(ConteudoRepository.class), videos, arquivos,
 			mock(QuemEsta.class), new TransactionTemplate(mock(PlatformTransactionManager.class)));
 
 	private Conteudo conteudo;
@@ -45,60 +54,61 @@ class ClipesDosConteudosTest {
 	void umConteudo() {
 		conteudo = new Conteudo(new Categoria("trilhas", 1, Instant.EPOCH), "Feedback", "feedback", 2026, Instant.EPOCH, "Teste");
 		when(conteudos.buscar(1L)).thenReturn(conteudo);
-		when(vimeo.clipe(any())).thenAnswer(i -> new VideoDoClipe(i.getArgument(0), 31, 240, 426, "https://i.vimeocdn.com/video/1-d_200x150"));
-		when(vimeo.miniaturaDoClipe(any(VideoDoClipe.class))).thenReturn("0123456789abcdef");
+		when(panda.perguntar(any())).thenAnswer(i -> ficha(Video.de(i.getArgument(0)), 31, 1080, 1920));
+		doReturn("0123456789abcdef").when(videos).imagemDoClipe(any(Ficha.class));
 	}
 
 	@Test
 	void oVideoEmPeEntraComADuracaoAFraseEAImagem() {
-		servico.adicionar(1L, "https://vimeo.com/1218539975", "  O erro que trava\n a sua promoção  ");
-		servico.adicionar(1L, "https://vimeo.com/1001227737/abc123def4", null);
+		servico.adicionar(1L, link(1), "  O erro que trava\n a sua promoção  ");
+		servico.adicionar(1L, link(2) + "&autoplay=true", null);
 
-		assertThat(conteudo.getClipes()).extracting(Clipe::getOrdem, Clipe::getVimeoId, Clipe::getVimeoHash, Clipe::getSegundos, Clipe::getFrase,
-				Clipe::getMiniatura)
-			.containsExactly(tuple(1, "1218539975", null, 31, "O erro que trava a sua promoção", "0123456789abcdef"),
-					tuple(2, "1001227737", "abc123def4", 31, "", "0123456789abcdef"));
+		assertThat(conteudo.getClipes()).extracting(Clipe::getOrdem, Clipe::getVideo, Clipe::getSegundos, Clipe::getFrase, Clipe::getMiniatura)
+			.containsExactly(tuple(1, video(1), 31, "O erro que trava a sua promoção", "0123456789abcdef"),
+					tuple(2, video(2), 31, "", "0123456789abcdef"));
 	}
 
 	@Test
 	void soEntraVideoEmPeECurto() {
 		// 9:16, a tela inteira de um celular comprido (9:19,5) e o 10:16.
 		for (int[] medida : new int[][] { { 240, 426 }, { 1080, 2340 }, { 1000, 1600 } }) {
-			assertThatCode(() -> ClipesAdminService.conferir(new VideoDoClipe(VIDEO, 60, medida[0], medida[1], null))).doesNotThrowAnyException();
+			assertThatCode(() -> ClipesAdminService.conferir(ficha(VIDEO, 60, medida[0], medida[1]))).doesNotThrowAnyException();
 		}
-		recusa(new VideoDoClipe(VIDEO, 60, 426, 240, null), "está deitado");
-		recusa(new VideoDoClipe(VIDEO, 60, 240, 240, null), "está deitado");
-		recusa(new VideoDoClipe(VIDEO, 60, 240, 300, null), "não está no formato 9:16");
-		recusa(new VideoDoClipe(VIDEO, 60, 0, 0, null), "não está no formato 9:16");
-		recusa(new VideoDoClipe(VIDEO, 0, 240, 426, null), "ainda está preparando");
-		recusa(new VideoDoClipe(VIDEO, 181, 240, 426, null), "passa de 3 minutos");
-		assertThatCode(() -> ClipesAdminService.conferir(new VideoDoClipe(VIDEO, 180, 240, 426, null))).doesNotThrowAnyException();
+		recusa(ficha(VIDEO, 60, 426, 240), "está deitado");
+		recusa(ficha(VIDEO, 60, 240, 240), "está deitado");
+		recusa(ficha(VIDEO, 60, 240, 300), "não está no formato 9:16");
+		recusa(ficha(VIDEO, 60, 0, 0), "não está no formato 9:16");
+		recusa(ficha(VIDEO, 181, 240, 426), "passa de 3 minutos");
+		assertThatCode(() -> ClipesAdminService.conferir(ficha(VIDEO, 180, 240, 426))).doesNotThrowAnyException();
 	}
 
 	@Test
 	void oVideoRecusadoNaoCopiaImagemNemEntra() {
-		when(vimeo.clipe(any())).thenReturn(new VideoDoClipe(VIDEO, 60, 426, 240, "https://i.vimeocdn.com/video/1-d_295x166"));
-		assertThatThrownBy(() -> servico.adicionar(1L, "https://vimeo.com/1218539975", null)).satisfies(noCampo("vimeo"));
-		verify(vimeo, never()).miniaturaDoClipe(any(VideoDoClipe.class));
+		doReturn(ficha(VIDEO, 60, 1920, 1080)).when(panda).perguntar(any());
+		assertThatThrownBy(() -> servico.adicionar(1L, link(1), null)).satisfies(noCampo("video"));
+		verify(videos, never()).imagemDoClipe(any(Ficha.class));
 		assertThat(conteudo.getClipes()).isEmpty();
 	}
 
 	@Test
 	void oMesmoVideoNaoEntraDuasVezesEOLimiteEhDez() {
-		servico.adicionar(1L, "https://vimeo.com/1218539975", null);
-		assertThatThrownBy(() -> servico.adicionar(1L, "https://player.vimeo.com/video/1218539975", null))
-			.hasMessageContaining("já é um clipe deste conteúdo").satisfies(noCampo("vimeo"));
+		servico.adicionar(1L, link(1), null);
+		assertThatThrownBy(() -> servico.adicionar(1L, "https://b-vz-0a1b2c3d-e4f.tv.pandavideo.com.br/" + video(1).ref() + "/playlist.m3u8", null))
+			.hasMessageContaining("já é um clipe deste conteúdo").satisfies(noCampo("video"));
 
 		for (int i = 1; i < ClipesAdminService.MAXIMO_POR_CONTEUDO; i++) {
-			servico.adicionar(1L, "https://vimeo.com/100000000" + i, null);
+			servico.adicionar(1L, link(10 + i), null);
 		}
-		assertThatThrownBy(() -> servico.adicionar(1L, "https://vimeo.com/2000000000", null)).hasMessageContaining("Use até 10 clipes");
+		assertThatThrownBy(() -> servico.adicionar(1L, link(99), null)).hasMessageContaining("Use até 10 clipes");
 	}
 
 	@Test
 	void oLinkErradoApontaOCampo() {
-		assertThatThrownBy(() -> servico.adicionar(1L, "https://youtube.com/shorts/abc", null)).satisfies(noCampo("vimeo"));
-		assertThatThrownBy(() -> servico.adicionar(1L, "  ", null)).satisfies(noCampo("vimeo"));
+		for (String link : new String[] { "https://youtube.com/shorts/abc", "  ", "https://vimeo.com/1218539975" }) {
+			assertThatThrownBy(() -> servico.adicionar(1L, link, null)).satisfies(noCampo("video"));
+		}
+		doThrow(new RegraNegocioException("Não achamos esse vídeo na Panda Video.")).when(panda).perguntar(any());
+		assertThatThrownBy(() -> servico.adicionar(1L, link(1), null)).satisfies(noCampo("video"));
 	}
 
 	@Test
@@ -110,9 +120,9 @@ class ClipesDosConteudosTest {
 
 	@Test
 	void mudaAOrdemETirarRenumeraEApagaAImagem() {
-		clipe(11L, 1, "1000000001", "aaaaaaaaaaaaaaaa");
-		clipe(12L, 2, "1000000002", "bbbbbbbbbbbbbbbb");
-		clipe(13L, 3, "1000000003", null);
+		clipe(11L, 1, 1, "aaaaaaaaaaaaaaaa");
+		clipe(12L, 2, 2, "bbbbbbbbbbbbbbbb");
+		clipe(13L, 3, 3, null);
 
 		servico.ordenar(1L, List.of(13L, 11L, 12L));
 		assertThat(conteudo.getClipes()).extracting(Clipe::getId, Clipe::getOrdem).containsExactly(tuple(13L, 1), tuple(11L, 2), tuple(12L, 3));
@@ -124,21 +134,33 @@ class ClipesDosConteudosTest {
 
 	@Test
 	void aOrdemComClipesQueMudaramPedeParaRecarregar() {
-		clipe(11L, 1, "1000000001", null);
-		clipe(12L, 2, "1000000002", null);
+		clipe(11L, 1, 1, null);
+		clipe(12L, 2, 2, null);
 		for (List<Long> ids : List.of(List.of(11L), List.of(11L, 11L), List.of(11L, 99L))) {
 			assertThatThrownBy(() -> servico.ordenar(1L, ids)).isInstanceOf(RegraNegocioException.class).hasMessageContaining("Recarregue");
 		}
 	}
 
-	private void clipe(long id, int ordem, String vimeo, String miniatura) {
-		Clipe c = new Clipe(conteudo, ordem, new Video(vimeo, null), 30, "", miniatura, Instant.EPOCH);
+	private void clipe(long id, int ordem, int numero, String miniatura) {
+		Clipe c = new Clipe(conteudo, ordem, video(numero), 30, "", miniatura, Instant.EPOCH);
 		ReflectionTestUtils.setField(c, "id", id);
 		conteudo.getClipes().add(c);
 	}
 
-	private static void recusa(VideoDoClipe video, String mensagem) {
-		assertThatThrownBy(() -> ClipesAdminService.conferir(video)).hasMessageContaining(mensagem).satisfies(noCampo("vimeo"));
+	private static Video video(int numero) {
+		return new Video(Provedor.PANDA, "3b101f05-84aa-4de0-9b64-%012d".formatted(numero), BIBLIOTECA);
+	}
+
+	private static String link(int numero) {
+		return video(numero).link();
+	}
+
+	private static Ficha ficha(Video video, int segundos, int largura, int altura) {
+		return new Ficha(video, "Clipe", segundos, largura, altura, null);
+	}
+
+	private static void recusa(Ficha video, String mensagem) {
+		assertThatThrownBy(() -> ClipesAdminService.conferir(video)).hasMessageContaining(mensagem).satisfies(noCampo("video"));
 	}
 
 	private static Consumer<Throwable> noCampo(String campo) {

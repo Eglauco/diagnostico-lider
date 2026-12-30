@@ -44,6 +44,7 @@ import br.com.diagnosticolider.comunidade.PerguntasDtos.PerguntaAoMentor;
 import br.com.diagnosticolider.comunidade.PerguntasDtos.PerguntaNaFila;
 import br.com.diagnosticolider.conteudos.CatalogoService;
 import br.com.diagnosticolider.conteudos.MentoresDoCatalogo;
+import br.com.diagnosticolider.planos.AcessoAosExclusivos;
 import br.com.diagnosticolider.portal.AvisosDoPortal;
 import br.com.diagnosticolider.portal.MentoresDoPortal;
 import br.com.diagnosticolider.portal.PortalService;
@@ -82,8 +83,10 @@ class PerguntasAoMentorTest {
 
 	private final QuemResponde quemResponde = new QuemResponde(acessos, mentores);
 
+	private final AcessoAosExclusivos acesso = mock(AcessoAosExclusivos.class);
+
 	private final PerguntasAoMentor servico = new PerguntasAoMentor(entrada, perguntas, respostas, euTambem, consultas, catalogo, avisos,
-			quemResponde);
+			quemResponde, acesso);
 
 	private final FilaDasPerguntas fila = new FilaDasPerguntas(entrada, perguntas, respostas, euTambem, consultas, catalogo, avisos,
 			new NomesDasComunidades(), equipe, quemResponde);

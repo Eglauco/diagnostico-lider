@@ -32,7 +32,7 @@ import { Rolagem } from '../motor/rolagem';
   template: `
     <footer class="escura" [class.simples]="simples()" data-escuro>
       <p class="frase">Exigir com respeito: verdade, cobrança e confiança.</p>
-      <nav aria-label="Rodapé">
+      <nav class="so-no-site" aria-label="Rodapé">
         @for (l of links; track l.nome) {
           @if (l.aqui) {
             <a [routerLink]="l.para">{{ l.nome }}</a>
@@ -61,7 +61,11 @@ import { Rolagem } from '../motor/rolagem';
         </span>
       </p>
       <p class="direitos">
-        <span>© 2026 {{ marca }}</span> <span>CNPJ {{ cnpj }}</span>
+        <span>© 2026 {{ marca }}</span>
+        @if (razaoSocial) {
+          <span class="empresa">{{ razaoSocial }}</span>
+        }
+        <span>CNPJ {{ cnpj }}</span>
       </p>
       @if (!simples()) {
         <div class="letreiro" #letreiro aria-hidden="true">
@@ -95,6 +99,7 @@ export class RodapeDoInicio {
   protected readonly girando = signal(false);
   protected readonly urso = daRaiz(urso);
   protected readonly marca = MARCA;
+  protected readonly razaoSocial = RESPONSAVEL.razaoSocial;
   protected readonly cnpj = RESPONSAVEL.cnpj;
   protected readonly email = EMAIL_DE_CONTATO;
   /** aqui: a página é deste mesmo pacote. As outras são do sistema, em outro endereço (compartilhado/enderecos.ts). */

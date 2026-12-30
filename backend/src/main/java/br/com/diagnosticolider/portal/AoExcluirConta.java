@@ -13,4 +13,9 @@ public interface AoExcluirConta {
 	 */
 	Runnable preparar(long contaId);
 
+	/** O que a confirmação por e-mail precisa contar disto (nulo: nada). Chamado antes de a conta sair, na mesma transação. */
+	default String avisar(long contaId) {
+		return null;
+	}
+
 }

@@ -127,7 +127,7 @@ public class PontosDoLider {
 	public Map<String, ConteudoDoCatalogo> catalogo() {
 		Map<String, ConteudoDoCatalogo> mapa = new LinkedHashMap<>();
 		for (CatalogoService.ConteudoDosPontos c : catalogo.paraPontos()) {
-			mapa.put(c.id(), new ConteudoDoCatalogo(c.id(), c.nome(),
+			mapa.put(c.id(), new ConteudoDoCatalogo(c.id(), c.nome(), c.noAr(),
 					c.aulas().stream().map(a -> new AulaDoCatalogo(a.id(), a.nome(), a.segundos())).toList()));
 		}
 		return mapa;

@@ -18,6 +18,7 @@ import { FolhaDeDenuncia, type AlvoParaDenunciar } from '@/ui/denunciar';
 import { depoisDeFechar, Folha, type ItemDaFolha } from '@/ui/folha';
 import { Icone } from '@/ui/icones';
 import { useAbrirPerfil } from '@/ui/abrir-perfil';
+import { TituloDaAba } from '@/ui/cabecalho';
 import { mandarParaQuemEscreveu } from '@/ui/mensagens/entradas';
 import { BotaoDasMensagens, useMensagensNoAr } from '@/ui/mensagens/icone';
 import { CartaoDoPost, RecadoDeDenuncia } from '@/ui/post';
@@ -66,9 +67,7 @@ function Barra({ inicio }: { inicio?: InicioDaComunidade }) {
   const [regras, setRegras] = useState(false);
   return (
     <View style={estilos.barra}>
-      <Text style={estilos.tituloDaBarra} accessibilityRole="header">
-        Comunidade
-      </Text>
+      <TituloDaAba>Comunidade</TituloDaAba>
       {inicio ? (
         <>
           <BotaoDeIcone
@@ -368,7 +367,6 @@ function MuralDaComunidade({ inicio }: { inicio: InicioDaComunidade }) {
 const estilos = StyleSheet.create({
   tela: { flex: 1, backgroundColor: cor.fundo },
   barra: { flexDirection: 'row', alignItems: 'center', paddingLeft: MARGEM, paddingRight: esp.xxs, minHeight: 56 },
-  tituloDaBarra: { flex: 1, fontFamily: fonte.titulo, fontSize: 22, color: cor.texto },
   filtros: { gap: esp.xs, paddingHorizontal: MARGEM },
   boasVindas: {
     gap: esp.md,

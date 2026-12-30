@@ -58,6 +58,13 @@
   left: 10px;
   box-shadow: 0 2px 8px rgb(0 0 0 / 0.18);
 }
+/* Só de quem assina (Planos): do outro lado do estado. */
+.capa-conteudo .estado.exclusivo {
+  right: 10px;
+  left: auto;
+  background: var(--color-abeto);
+  color: #fff;
+}
 .aviso-falta {
   display: inline-flex;
   align-items: center;

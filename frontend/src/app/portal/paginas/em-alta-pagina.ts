@@ -1,6 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
 
-import { ehNovidade, emAlta, maisNovos, noMeioDaFrase } from '../catalogo';
+import { ehNovidade, emAlta, maisNovos, nomeDoTop } from '../catalogo';
 import { CatalogoDoPortal } from '../catalogo-do-portal';
 import { PortalFileira } from '../fileira/portal-fileira';
 import { Icone } from '../icone';
@@ -33,7 +33,10 @@ export class EmAltaPagina {
     const fileiras: Fileira[] = [
       { nome: 'Novidades no portal', itens: disponiveis.filter((t) => ehNovidade(t)).sort(maisNovos) },
       ...this.catalogo.categoriasComConteudo().map(
-        (c): Fileira => ({ nome: `Top 10 ${noMeioDaFrase(c.plural)} da semana`, itens: emAlta(disponiveis.filter((t) => t.categoria === c.id)), variante: 'top10' }),
+        (c): Fileira => {
+          const dela = disponiveis.filter((t) => t.categoria === c.id);
+          return { nome: nomeDoTop(c, dela), itens: emAlta(dela), variante: 'top10' };
+        },
       ),
       { nome: 'Em breve', itens: this.catalogo.emBreve() },
     ];

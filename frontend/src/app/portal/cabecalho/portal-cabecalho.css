@@ -110,6 +110,49 @@
   margin-left: auto;
 }
 
+/* O caminho para o plano pago, de quem está no gratuito: no celular, ele fica no alto do menu do perfil. */
+.pl-premium,
+.pl-painel .pl-desbloquear {
+  background: linear-gradient(100deg, var(--pl-ouro-claro), var(--pl-ouro) 48%, var(--pl-ouro-2));
+  color: var(--pl-sobre-ouro);
+  text-decoration: none;
+}
+.pl-premium {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 38px;
+  padding: 0 15px 0 12px;
+  border-radius: 999px;
+  font: 700 14.5px/1 var(--pl-fonte);
+  white-space: nowrap;
+}
+/* Na própria página dos planos, ele não leva a lugar nenhum. */
+.pl-premium.aqui {
+  display: none;
+}
+.pl-premium::after {
+  position: absolute;
+  inset: -5px 0;
+  content: '';
+}
+.pl-desbloquear {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 48px;
+  margin: 2px 10px 6px;
+  padding: 0 14px;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.pl-premium:hover,
+.pl-painel .pl-desbloquear:hover {
+  background: linear-gradient(100deg, #ffe6c6, #f8b873 48%, var(--pl-ouro));
+}
+
 .pl-icone-botao {
   position: relative;
   display: grid;
@@ -314,8 +357,20 @@
   background: #111214;
 }
 
+/* Cresce até o nome e o e-mail caberem, cada um numa linha. */
 .pl-painel-perfil {
-  width: 240px;
+  width: max-content;
+  min-width: 240px;
+  max-width: 340px;
+}
+/* O nome do plano, ao lado de "Meu plano". */
+.pl-meu-plano {
+  margin-left: 6px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.13);
+  font-size: 12.5px;
+  font-weight: 600;
 }
 .pl-perfil-nome {
   display: flex;
@@ -326,6 +381,7 @@
   font-weight: 600;
 }
 .pl-avatar-pequeno {
+  flex: none;
   width: 28px;
   height: 28px;
   font-size: 14px;
@@ -346,7 +402,7 @@
   color: var(--pl-texto-3);
   font-size: 12px;
   font-weight: 400;
-  word-break: break-all;
+  overflow-wrap: anywhere;
 }
 .pl-sair {
   display: block;
@@ -361,7 +417,10 @@
   text-align: left;
   cursor: pointer;
 }
+/* A frase não alarga o menu quando aparece: ocupa a largura que ele já tem. */
 .pl-nao-saiu {
+  width: 0;
+  min-width: 100%;
   margin: 0;
   padding: 4px 16px 10px;
   color: #ffb4b4;
@@ -389,6 +448,22 @@ button:focus-visible {
   }
   .pl-navegar {
     display: block;
+  }
+}
+/* Sem lugar para a palavra, só o cadeado; no celular, o caminho fica no menu do perfil. */
+@media (min-width: 1240px) and (max-width: 1289px) {
+  .pl-premium {
+    justify-content: center;
+    width: 38px;
+    padding: 0;
+  }
+  .pl-premium span {
+    display: none;
+  }
+}
+@media (max-width: 679px) {
+  .pl-premium {
+    display: none;
   }
 }
 @media (max-width: 599px) {

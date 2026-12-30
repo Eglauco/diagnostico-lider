@@ -101,6 +101,21 @@ section .contato {
   margin-top: 1px;
   color: var(--color-abeto-2);
 }
+.do-plano .etiqueta {
+  flex: none;
+}
+.do-plano .quieto {
+  margin-top: 3px;
+}
+.do-plano .falta {
+  margin-top: 4px;
+  color: var(--tom-atencao);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.do-plano .todos {
+  margin-bottom: -10px;
+}
 .estudo {
   margin-top: 8px;
 }

@@ -22,7 +22,7 @@ const ALTURA = 52;
  * (chegou a vez, uma resposta) aparece, no alto.
  */
 const SO_QUANDO_CHAMA =
-  /^\/(aceitar-termos|assistir|avaliacao|clipes|post|escrever|perguntar|perguntas|excluir-conta|meu-perfil|perfil-na-comunidade|mentor\/responder|mensagens\/)/;
+  /^\/(aceitar-termos|assistir|avaliacao|clipes|post|escrever|perguntar|perguntas|excluir-conta|meu-perfil|perfil-na-comunidade|mentor\/responder|mensagens\/|planos|tudo-aberto)/;
 /** Um vídeo na tela toda não desce para dar lugar a ela. */
 const POR_CIMA_DO_VIDEO = /^\/(assistir|clipes)/;
 

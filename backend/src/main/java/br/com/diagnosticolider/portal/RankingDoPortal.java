@@ -306,7 +306,7 @@ public class RankingDoPortal {
 
 	/**
 	 * O conteúdo começado e ainda não concluído com menos aulas para acabar (no empate, o visto por último):
-	 * as aulas que faltam e o conteúdo.
+	 * as aulas que faltam e o conteúdo. Só um que está no ar: o que saiu do portal ninguém consegue terminar.
 	 */
 	private static Optional<Oportunidade> conteudoMaisPerto(PontosDoLider.Conferencia c) {
 		record Perto(ConteudoDoCatalogo conteudo, int feitas, int faltam, long quando) {
@@ -314,7 +314,7 @@ public class RankingDoPortal {
 		List<Perto> candidatos = new ArrayList<>();
 		c.progresso().forEach((slug, p) -> {
 			ConteudoDoCatalogo conteudo = c.catalogo().get(slug);
-			if (conteudo == null || conteudo.aulas().isEmpty() || p.dataDaConclusao() != null) {
+			if (conteudo == null || !conteudo.noAr() || conteudo.aulas().isEmpty() || p.dataDaConclusao() != null) {
 				return;
 			}
 			Set<String> feitas = new HashSet<>();

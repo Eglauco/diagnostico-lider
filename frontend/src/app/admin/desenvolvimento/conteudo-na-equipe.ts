@@ -1,7 +1,15 @@
 import { numero } from '../../compartilhado/formatos';
+import { modulosVistos } from '../../portal/aulas-vistas';
 import { Aula, aulasDe, Categoria, Titulo, umVideoSo } from '../../portal/catalogo';
 import { letraDa, NOTA_DE_APROVACAO, notaDe } from './avaliacoes-do-lider';
-import { categoriaDoConteudo, CategoriaDoConteudo, EvolucaoDoLider, soma } from './dados-exemplo';
+import {
+  categoriaDoConteudo,
+  CategoriaDoConteudo,
+  chegouNaAula,
+  ConteudoDoLider,
+  EvolucaoDoLider,
+  soma,
+} from './dados-exemplo';
 import type { ConteudoNoTime, LiderCompleto } from './dados-time';
 import { EstiloSituacao, haQuanto, porcentagem } from './situacoes';
 import { blocoDaHora, diaDaSemana, diasAtras, usoDe, UsoDoLider } from './uso-real';
@@ -325,7 +333,7 @@ export function comoLerOConteudo(
     ...(umVideo
       ? []
       : [
-          'Chegaram a uma aula: os que começaram e já estão nela ou depois dela. A queda é quantos a menos que na aula anterior.',
+          'Chegaram a uma aula: os que já a viram ou estão nela. A queda é quantos a menos que na aula anterior.',
         ]),
     umVideo
       ? 'Reviu: o tempo no vídeo passou da duração dele (assistiu de novo uma parte).'
@@ -386,12 +394,20 @@ function mediana(valores: number[]): number | null {
 /** A semana (0 a 11; 11 é a atual) de tantos dias atrás, como as semanas da aba (null: antes delas). */
 const semanaDe = (dias: number) => (dias >= 0 && dias < 84 ? 11 - Math.floor(dias / 7) : null);
 
+/** O líder no painel, com o andamento dele no conteúdo (nulo: não começou), de onde saem as contas de cada aula. */
+type LiderNaConta = LiderNoPainel & { c: ConteudoDoLider | null; indice: number | null };
+
+/** O líder já viu todas as aulas do módulo (ou concluiu o conteúdo): a avaliação é o passo dele. */
+const viuOModulo = (c: ConteudoDoLider, modulo: number) =>
+  modulosVistos(c.titulo, { vistas: [...c.vistas], concluido: c.concluidoHa !== null }).some(
+    (m) => m.numero === modulo,
+  );
+
 export function painelDoConteudo(f: FontesDoConteudo): PainelDoConteudo {
   const t = f.titulo;
   const umVideo = umVideoSo(t);
   const variosModulos = (t.modulos?.length ?? 0) > 1;
   const doCatalogo = aulasDe(t);
-  const n = Math.max(1, doCatalogo.length);
   const indicePorId = new Map(doCatalogo.map((a, i) => [a.id, i]));
   const doServidor = new Map((f.servidor?.lideres ?? []).map((x) => [x.lider, x]));
   const moduloDaAula = new Map(
@@ -399,7 +415,7 @@ export function painelDoConteudo(f: FontesDoConteudo): PainelDoConteudo {
   );
 
   // ---------------------------------------------------------------- cada líder
-  const lideres = f.linhas.map(({ e }): LiderNoPainel & { indice: number | null } => {
+  const lideres = f.linhas.map(({ e }): LiderNaConta => {
     const uso = usoDe(e);
     const p = f.usos.get(e.lider.id)?.progresso?.[t.id] ?? null;
     const c = e.conteudos.find((x) => x.titulo.id === t.id) ?? null;
@@ -414,8 +430,7 @@ export function painelDoConteudo(f: FontesDoConteudo): PainelDoConteudo {
             : c.ultimaHa >= PAROU_HA
               ? 'parou'
               : 'andamento';
-    const indice =
-      c && c.concluidoHa === null ? Math.min(n - 1, Math.floor(c.progresso * n)) : null;
+    const indice = c && c.concluidoHa === null ? c.indice : null;
     const noVideo =
       indice !== null && p?.aula === doCatalogo[indice]?.id && p.duracao && p.duracao > 0
         ? { segundos: p.segundos ?? 0, duracao: p.duracao }
@@ -440,6 +455,7 @@ export function painelDoConteudo(f: FontesDoConteudo): PainelDoConteudo {
     const indicadoEm = f.indicadoEm(e.lider.id);
     return {
       e,
+      c,
       estado,
       indice,
       progresso: estado === 'concluiu' ? 1 : (c?.progresso ?? 0),
@@ -469,7 +485,6 @@ export function painelDoConteudo(f: FontesDoConteudo): PainelDoConteudo {
   const comecados = lideres.filter(
     (l) => l.estado === 'parou' || l.estado === 'andamento' || l.estado === 'concluiu',
   );
-  const alcance = comecados.map((l) => (l.estado === 'concluiu' ? n : (l.indice ?? 0) + 1));
 
   // ---------------------------------------------------------------- o tempo em cada aula
   const ids = new Set(f.linhas.map((l) => l.e.lider.id));
@@ -493,7 +508,7 @@ export function painelDoConteudo(f: FontesDoConteudo): PainelDoConteudo {
 
   // ---------------------------------------------------------------- aula a aula
   const aulas: AulaNoPainel[] = doCatalogo.map((a, i) => {
-    const chegaram = alcance.filter((x) => x >= i + 1).length;
+    const chegaram = comecados.filter((l) => l.c && chegouNaAula(l.c, i)).length;
     const tempo = porAula.get(a.id);
     const modulo = moduloDaAula.get(a.id) ?? 1;
     return {
@@ -543,8 +558,6 @@ export function painelDoConteudo(f: FontesDoConteudo): PainelDoConteudo {
   );
 
   // ---------------------------------------------------------------- as avaliações dos módulos
-  const fimDoModulo = new Map<number, number>();
-  aulas.forEach((a) => fimDoModulo.set(a.modulo, a.indice + 1));
   const perguntasDoServidor = f.servidor?.perguntas ?? null;
   const avaliacoes: AvaliacaoNaEquipe[] = (t.modulos ?? [])
     .filter(
@@ -562,9 +575,7 @@ export function painelDoConteudo(f: FontesDoConteudo): PainelDoConteudo {
         m.numero,
         m.nome,
         perguntas,
-        fimDoModulo.get(m.numero) ?? n,
         lideres,
-        alcance,
         comecados,
         doServidor,
         perguntasDoServidor,
@@ -638,7 +649,7 @@ export function painelDoConteudo(f: FontesDoConteudo): PainelDoConteudo {
     duracao: soma(doCatalogo.map(duracaoDa)),
     aulas,
     modulos,
-    lideres: ordenar(lideres).map(({ indice: _, ...l }) => l),
+    lideres: ordenar(lideres).map(({ c: _, indice: __, ...l }) => l),
     contagem,
     comAcesso,
     comecaram: comecados.length,
@@ -699,18 +710,13 @@ function avaliacaoDoModulo(
   numero: number,
   nome: string,
   perguntas: number,
-  fim: number,
-  lideres: (LiderNoPainel & { indice: number | null })[],
-  alcance: number[],
-  comecados: LiderNoPainel[],
+  lideres: LiderNaConta[],
+  comecados: LiderNaConta[],
   doServidor: ReadonlyMap<number, LiderNoConteudoDoServidor>,
   perguntasDoServidor: PerguntaDoServidor[] | null,
 ): AvaliacaoNaEquipe {
-  // Terminou as aulas do módulo: já está numa aula depois dele ou concluiu o conteúdo.
   const viram = new Set(
-    comecados
-      .filter((l, i) => l.estado === 'concluiu' || alcance[i] > fim)
-      .map((l) => l.e.lider.id),
+    comecados.filter((l) => l.c && viuOModulo(l.c, numero)).map((l) => l.e.lider.id),
   );
   const primeiras: number[] = [];
   const melhores: number[] = [];

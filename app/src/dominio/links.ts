@@ -3,6 +3,7 @@ import type { Href } from 'expo-router';
 import { idDaRotaDoMentor } from './catalogo';
 import { LOJA_NO_APP } from './loja';
 import { rotaDaPaginaDoMentor, type ParteDoMentor } from './mentores';
+import { PLANOS_NO_APP } from './planos';
 
 /** As partes da página do mentor que um link pode pedir (#comunidade), as mesmas do site. */
 const PARTES = new Set<string>(['conteudos', 'duvidas', 'comunidade', 'sobre']);
@@ -110,7 +111,11 @@ export function rotaDoLink(link: string | null | undefined, conteudo?: string | 
     }
     case 'loja':
       if (!LOJA_NO_APP) return '/';
-      if (id === 'pedidos') return '/loja/pedidos';
+      if (id === 'pedidos') {
+        // O sino e os e-mails apontam o pedido: "#pedido-123".
+        const pedido = /^pedido-(\w+)$/.exec(ancora)?.[1];
+        return pedido ? { pathname: '/loja/pedidos', params: { pedido } } : '/loja/pedidos';
+      }
       return id ? { pathname: '/loja/[id]', params: { id } } : '/loja';
     case 'minha-jornada':
     case 'jornada':
@@ -129,6 +134,11 @@ export function rotaDoLink(link: string | null | undefined, conteudo?: string | 
       return '/meu-perfil';
     case 'minha-lista':
       return '/minha-lista';
+    case 'planos':
+      if (!PLANOS_NO_APP) return '/';
+      return q.get('conteudo') ? { pathname: '/planos', params: { conteudo: q.get('conteudo')! } } : '/planos';
+    case 'meu-plano':
+      return PLANOS_NO_APP ? '/meu-plano' : '/';
     default:
       return null;
   }

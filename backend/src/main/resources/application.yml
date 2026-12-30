@@ -143,6 +143,27 @@ app:
   # LOJA_EMAILS=false desliga só esses e-mails (o sino continua avisando): para testar pedidos sem enviar.
   loja:
     emails: ${LOJA_EMAILS:true}
+  # Quem recebe o dinheiro das assinaturas (pacote pagamentos). Vazio: não dá para assinar, e o painel diz isso. simulado: o
+  # provedor de mentira, só em localhost, para testar tudo sem dinheiro. Para ligar um de verdade: "Como plugar um provedor de
+  # pagamentos" no README.md. As chaves dele ficam só nas variáveis do Railway.
+  pagamentos:
+    provedor: ${PAGAMENTOS_PROVEDOR:}
+    # Só em desenvolvimento: deixa o provedor de mentira ao lado de quem vende no site, para as assinaturas de teste e a compra de teste do app.
+    simulado: ${PAGAMENTOS_SIMULADO:false}
+    # O Asaas, que cobra no site. Só a chave: a que começa com $aact_prod_ é a de verdade, e a do ambiente de testes dele, com
+    # $aact_hmlg_. Com ela aqui, o servidor cuida das assinaturas feitas lá; quem vende as novas é PAGAMENTOS_PROVEDOR=asaas.
+    asaas:
+      chave: ${ASAAS_CHAVE:}
+    # A venda dentro do app, pela App Store e pelo Google Play: cada loja liga quando as chaves dela estão aqui ("A venda dentro do
+    # app" no README.md). chave-dos-avisos: qualquer texto longo e sorteado, que vai no fim do endereço dado às duas (?chave=...).
+    lojas:
+      chave-dos-avisos: ${LOJAS_CHAVE_DOS_AVISOS:}
+      apple:
+        emissor: ${APPLE_COMPRAS_EMISSOR:}
+        chave-id: ${APPLE_COMPRAS_CHAVE_ID:}
+        chave: ${APPLE_COMPRAS_CHAVE:}
+      google:
+        conta: ${GOOGLE_COMPRAS_CONTA:}
   # Primeiro usuário do painel: criado na subida só se a tabela de usuários estiver vazia.
   acesso-inicial:
     nome: ${ADMIN_NOME:Administrador}

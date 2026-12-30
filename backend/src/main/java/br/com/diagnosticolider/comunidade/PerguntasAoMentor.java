@@ -28,6 +28,7 @@ import br.com.diagnosticolider.comunidade.PerguntasDtos.PerguntasDaAula;
 import br.com.diagnosticolider.comunidade.PerguntasDtos.ResolveuFeito;
 import br.com.diagnosticolider.comunidade.PerguntasDtos.RespostaNaAula;
 import br.com.diagnosticolider.conteudos.CatalogoService;
+import br.com.diagnosticolider.planos.AcessoAosExclusivos;
 import br.com.diagnosticolider.portal.MentoresDoPortal.ComAcesso;
 import br.com.diagnosticolider.portal.PortalService;
 
@@ -66,9 +67,11 @@ class PerguntasAoMentor {
 
 	private final QuemResponde quemResponde;
 
+	private final AcessoAosExclusivos acesso;
+
 	PerguntasAoMentor(EntradaNaComunidade entrada, PerguntaDaAulaRepository perguntas, RespostaDoMentorRepository respostas,
 			ConsultasDasPerguntas consultas, ConsultasDaComunidade comunidade, CatalogoService catalogo, AvisosDaComunidade avisos,
-			QuemResponde quemResponde) {
+			QuemResponde quemResponde, AcessoAosExclusivos acesso) {
 		this.entrada = entrada;
 		this.perguntas = perguntas;
 		this.respostas = respostas;
@@ -77,6 +80,7 @@ class PerguntasAoMentor {
 		this.catalogo = catalogo;
 		this.avisos = avisos;
 		this.quemResponde = quemResponde;
+		this.acesso = acesso;
 	}
 
 	// ------------------------------------------------------------------ ler
@@ -134,12 +138,13 @@ class PerguntasAoMentor {
 	// ------------------------------------------------------------------ perguntar
 
 	/**
-	 * Pergunta ao mentor da aula (o líder e o mentor, mesmo antes de aceitar as regras da comunidade; a equipe só lê). Os
-	 * mentores do conteúdo recebem o aviso.
+	 * Pergunta ao mentor da aula (o líder e o mentor, mesmo antes de aceitar as regras da comunidade; a equipe só lê). A pergunta é
+	 * sobre a aula: só quem pode assistir pergunta. Os mentores do conteúdo recebem o aviso.
 	 */
 	@Transactional
 	public PerguntaAoMentor perguntar(PortalService.Pessoa pessoa, NovaPergunta pedido) {
 		Contexto c = entrada.paraPerguntar(pessoa);
+		acesso.exigir(pessoa, pedido.conteudo());
 		QuemVeONome quemVe = opcao(QuemVeONome.class, pedido.quemVeONome(), QuemVeONome.NINGUEM, "Escolha quem vê o seu nome.",
 				"quemVeONome");
 		CatalogoService.AulaCitavel aula = aulaCitavel(pedido);
@@ -151,7 +156,7 @@ class PerguntasAoMentor {
 				noVideo(pedido.noVideo()), TermosDaBusca.normalizar(texto), entrada.agora());
 		nova.mostrarNome(quemVe);
 		PerguntaDaAula p = perguntas.save(nova);
-		avisos.perguntaNova(p, aula.conteudoNome() + ", " + aula.nome(), quemResponde.mentoresDe(aula.conteudo(), c.comunidade()));
+		avisos.perguntaNova(p, aula.conteudoNome(), aula.nome(), quemResponde.mentoresDe(aula.conteudo(), c.comunidade()));
 		return vista(List.of(p), pessoa).conversa(List.of(p));
 	}
 
@@ -163,6 +168,7 @@ class PerguntasAoMentor {
 	public PerguntaAoMentor deNovo(PortalService.Pessoa pessoa, String id, DeNovo pedido) {
 		Contexto c = entrada.paraPerguntar(pessoa);
 		PerguntaDaAula p = sua(c, id, "Só quem perguntou pode continuar esta conversa.");
+		acesso.exigir(pessoa, p.getConteudo());
 		String texto = textoDaPergunta(pedido.texto());
 		// Dois toques no botão ao mesmo tempo não abrem duas perguntas.
 		perguntas.travar(p.raiz());
@@ -183,7 +189,7 @@ class PerguntasAoMentor {
 		conversa.add(perguntas.save(nova));
 		if (nova.getDestino() == DestinoDaPergunta.MENTOR) {
 			AulaDaFila aula = FilaDasPerguntas.aulaDoMapa(catalogo.mapa(), nova.getConteudo(), nova.getAula());
-			avisos.perguntaNova(nova, aula.conteudoNome() + ", " + aula.nome(), quemResponde.mentoresDe(nova.getConteudo(), nova.getComunidade()));
+			avisos.perguntaNova(nova, aula.conteudoNome(), aula.nome(), quemResponde.mentoresDe(nova.getConteudo(), nova.getComunidade()));
 		}
 		return vista(conversa, pessoa).conversa(conversa);
 	}

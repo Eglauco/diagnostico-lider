@@ -32,7 +32,7 @@
         </li>
         <li><strong>No aplicativo,</strong> na aba Minha jornada.</li>
       </ul>
-      <p class="mt-5!">
+      <p class="so-no-site mt-5!">
         <a class="botao-primario w-full no-underline! sm:w-auto" [href]="suporteDoPortal"
           >Abrir o Suporte no portal</a
         >
@@ -54,7 +54,7 @@
       <h2 id="t-entrar" class="display">Como entrar?</h2>
       <p>
         A conta é a mesma no aplicativo e {{ portal.no }}: use o mesmo e-mail e a mesma senha.
-        <a [href]="entrar">Entrar no portal</a>.
+        <span class="so-no-site"><a [href]="entrar">Entrar no portal</a>.</span>
       </p>
       <h3>Ainda não tem conta?</h3>
       <ul class="lista">
@@ -62,7 +62,7 @@
           <strong>No aplicativo,</strong> toque em “Criar a minha conta” e preencha o seu nome, o
           e-mail e uma senha.
         </li>
-        <li>
+        <li class="so-no-site">
           <strong>{{ portal.No }},</strong> comece pelo
           <a [href]="diagnostico">diagnóstico de carreira</a>. No fim dele, você cria o acesso com o
           mesmo e-mail.
@@ -77,8 +77,8 @@
       <h2 id="t-senha" class="display">Esqueci a senha</h2>
       <ol class="lista">
         <li>
-          Abra <a [href]="senha">Esqueci a senha</a>. No aplicativo, o caminho fica na tela de
-          entrar.
+          <span class="so-no-site">Abra <a [href]="senha">Esqueci a senha</a>. </span>No aplicativo,
+          o caminho fica na tela de entrar.
         </li>
         <li>Digite o e-mail da conta. Um código de 6 números chega nele e vale por 10 minutos.</li>
         <li>Digite o código e escolha uma senha nova, com pelo menos 8 caracteres.</li>
@@ -89,6 +89,19 @@
       </p>
     </section>
 
+    @if (daAssinatura.length) {
+      <section id="assinatura" class="parte" aria-labelledby="t-assinatura">
+        <h2 id="t-assinatura" class="display">{{ nomeDaParte }}</h2>
+        <ul class="lista">
+          @for (a of daAssinatura; track a.comeco) {
+            <li>
+              <strong>{{ a.comeco }}</strong> {{ a.texto }}
+            </li>
+          }
+        </ul>
+      </section>
+    }
+
     <section id="excluir-conta" class="parte" aria-labelledby="t-excluir-conta">
       <h2 id="t-excluir-conta" class="display">Como excluir a conta?</h2>
       <p>
@@ -96,7 +109,7 @@
         Um código no seu e-mail confirma que é você, e a conta sai na hora.
       </p>
       <p class="mt-5!">
-        <a class="botao-primario w-full no-underline! sm:w-auto" [href]="excluirConta"
+        <a class="botao-primario w-full no-underline! sm:w-auto" [href]="excluirConta()"
           >Excluir a minha conta</a
         >
       </p>

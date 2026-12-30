@@ -6,18 +6,21 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import br.com.diagnosticolider.convite.ParticipacaoService;
 import br.com.diagnosticolider.conteudos.CatalogoService;
+import br.com.diagnosticolider.conteudos.CatalogoService.AulaNoMapa;
 import br.com.diagnosticolider.conteudos.CatalogoService.ConteudoNoMapa;
 import br.com.diagnosticolider.diagnostico.Diagnostico;
 import br.com.diagnosticolider.portal.AtividadeNoPortal;
 import br.com.diagnosticolider.portal.AtividadeNoPortal.Atividade;
 import br.com.diagnosticolider.portal.AtividadeNoPortal.Estado;
 import br.com.diagnosticolider.portal.AtividadeNoPortal.Progresso;
+import br.com.diagnosticolider.portal.AulasVistas;
 import br.com.diagnosticolider.admin.FichaDoLider.ConteudoFeito;
 
 /**
@@ -83,8 +86,8 @@ public class FichasDosLideres {
 	}
 
 	/**
-	 * Onde parou e quanto já fez: as aulas antes da atual contam como vistas (o portal segue em ordem)
-	 * e a atual entra pela parte assistida. Terminado é 100, mesmo revendo; antes disso, no máximo 99.
+	 * Onde parou e quanto já fez: cada aula vista conta inteira ({@link AulasVistas}) e a atual, se ainda não foi vista, entra pela parte
+	 * assistida. Terminado é 100, mesmo revendo; antes disso, no máximo 99.
 	 */
 	public static ConteudoFeito conteudoFeito(ConteudoNoMapa conteudo, Progresso p) {
 		int total = conteudo.aulas().size();
@@ -92,18 +95,15 @@ public class FichasDosLideres {
 		if (total == 0) {
 			return new ConteudoFeito(conteudo.nome(), conteudo.categoria(), null, 0, total, 0, false, null, quando);
 		}
-		int indice = 0;
-		for (int i = 0; i < total; i++) {
-			if (conteudo.aulas().get(i).id().equals(p.aula())) {
-				indice = i;
-				break;
-			}
-		}
+		List<String> aulas = conteudo.aulas().stream().map(AulaNoMapa::id).toList();
+		int atual = aulas.indexOf(p.aula());
+		int indice = Math.max(0, atual);
 		boolean concluido = Boolean.TRUE.equals(p.concluido());
 		double duracao = p.duracao() == null ? 0 : p.duracao();
 		double segundos = p.segundos() == null ? 0 : p.segundos();
-		double fracao = duracao > 0 ? Math.clamp(segundos / duracao, 0, 1) : 0;
-		int parte = concluido ? 100 : (int) Math.min(99, Math.round(100 * (indice + fracao) / total));
+		Set<String> vistas = AulasVistas.de(p, aulas);
+		double fracao = atual >= 0 && duracao > 0 && !vistas.contains(p.aula()) ? Math.clamp(segundos / duracao, 0, 1) : 0;
+		int parte = concluido ? 100 : (int) Math.min(99, Math.round(100 * (vistas.size() + fracao) / total));
 		return new ConteudoFeito(conteudo.nome(), conteudo.categoria(), conteudo.aulas().get(indice).nome(), indice + 1, total, parte,
 				concluido, instante(p.dataDaConclusao()), quando);
 	}

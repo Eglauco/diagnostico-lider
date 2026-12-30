@@ -1,5 +1,10 @@
 import { aulasDe, Titulo } from '../../portal/catalogo';
-import { aulaEm, CategoriaDoConteudo, EvolucaoDoLider } from './dados-exemplo';
+import {
+  CategoriaDoConteudo,
+  chegouNaAula,
+  ConteudoDoLider,
+  EvolucaoDoLider,
+} from './dados-exemplo';
 import { ExtrasDoLider, pontosNoPeriodo } from './dados-lider';
 import { usoDe } from './uso-real';
 
@@ -95,7 +100,7 @@ export function ondeParam(linhas: LiderCompleto[]): ConteudoNoTime[] {
     {
       titulo: Titulo;
       categoria: CategoriaDoConteudo;
-      progressos: { p: number; ultimaHa: number; concluida: boolean }[];
+      progressos: ConteudoDoLider[];
     }
   >();
   for (const l of linhas) {
@@ -105,11 +110,7 @@ export function ondeParam(linhas: LiderCompleto[]): ConteudoNoTime[] {
         categoria: t.categoria,
         progressos: [],
       };
-      atual.progressos.push({
-        p: t.progresso,
-        ultimaHa: t.ultimaHa,
-        concluida: t.concluidoHa !== null,
-      });
+      atual.progressos.push(t);
       porTitulo.set(t.titulo.id, atual);
     }
   }
@@ -117,10 +118,10 @@ export function ondeParam(linhas: LiderCompleto[]): ConteudoNoTime[] {
     .map(({ titulo, categoria, progressos }) => {
       const aulas = aulasDe(titulo);
       const n = Math.max(1, aulas.length);
-      const alcance = progressos.map((x) =>
-        x.concluida ? n : Math.min(n, Math.floor(x.p * n) + 1),
+      const porAula = Array.from(
+        { length: n },
+        (_, i) => progressos.filter((c) => chegouNaAula(c, i)).length,
       );
-      const porAula = Array.from({ length: n }, (_, i) => alcance.filter((a) => a >= i + 1).length);
       let maiorQueda: number | null = null;
       for (let i = 1; i < n; i++)
         if (
@@ -129,20 +130,12 @@ export function ondeParam(linhas: LiderCompleto[]): ConteudoNoTime[] {
             porAula[i - 1] - porAula[i] > porAula[maiorQueda - 1] - porAula[maiorQueda])
         )
           maiorQueda = i;
-      const parados = progressos.filter((x) => !x.concluida && x.ultimaHa >= 14);
-      const contagem = new Map<string, number>();
-      for (const x of parados) {
-        const rotulo = aulaEm(titulo, x.p) ?? '';
-        contagem.set(rotulo, (contagem.get(rotulo) ?? 0) + 1);
-      }
-      const [rotulo, quantos] = [...contagem.entries()].sort((a, b) => b[1] - a[1])[0] ?? ['', 0];
-      const indice = parados.length
-        ? Math.min(
-            n - 1,
-            Math.floor((parados.find((x) => aulaEm(titulo, x.p) === rotulo)?.p ?? 0) * n),
-          )
-        : 0;
-      const concluiram = progressos.filter((x) => x.concluida).length;
+      const parados = progressos.filter((c) => c.concluidoHa === null && c.ultimaHa >= 14);
+      const contagem = new Map<number, number>();
+      for (const c of parados) contagem.set(c.indice, (contagem.get(c.indice) ?? 0) + 1);
+      const [indice, quantos] = [...contagem.entries()].sort((a, b) => b[1] - a[1])[0] ?? [0, 0];
+      const rotulo = parados.find((c) => c.indice === indice)?.aula ?? '';
+      const concluiram = progressos.filter((c) => c.concluidoHa !== null).length;
       const notas = linhas
         .map((l) => usoDe(l.e)?.avaliacoes[titulo.id])
         .filter((a): a is string => !!a);

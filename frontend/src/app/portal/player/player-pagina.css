@@ -27,11 +27,16 @@
   cursor: none;
 }
 
-/* Onde o player do Vimeo entra (o iframe ocupa tudo e o próprio Vimeo encaixa o vídeo). */
+/* Onde o vídeo entra (o iframe ocupa tudo, e o player de lá encaixa o vídeo). */
 .pl-tela {
   position: absolute;
   inset: 0;
   background: #000;
+  /* A legenda fica acima dos controles à vista e desce quando eles somem. */
+  --pe-da-legenda: calc(var(--pl-borda-baixo) + 118px);
+}
+:host(.calmo) .pl-tela {
+  --pe-da-legenda: max(5cqh, var(--pl-borda-baixo));
 }
 
 /* O ícone que pisca no meio ao pausar, voltar ou avançar. */
@@ -127,7 +132,8 @@
 
 .pl-base {
   position: relative;
-  padding: 0 calc(var(--pl-borda-direita) - 6px) var(--pl-borda-baixo) calc(var(--pl-borda-esquerda) - 6px);
+  padding: 0 calc(var(--pl-borda-direita) - 6px) var(--pl-borda-baixo)
+    calc(var(--pl-borda-esquerda) - 6px);
   background: linear-gradient(to top, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0));
 }
 

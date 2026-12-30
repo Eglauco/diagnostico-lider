@@ -1,4 +1,4 @@
-import { Component, inject, input, signal } from '@angular/core';
+import { Component, computed, inject, input, signal } from '@angular/core';
 
 import { numero } from '../../compartilhado/formatos';
 import { Icone } from '../../portal/icone';
@@ -35,8 +35,8 @@ const MAXIMO = 12;
       display: flex;
       flex: none;
     }
-    .etiqueta {
-      margin-left: 6px;
+    .sobre strong {
+      margin-right: 6px;
     }
     @media (width < 40rem) {
       .itens > li {
@@ -75,8 +75,13 @@ const MAXIMO = 12;
               <strong>{{ s.nome }}</strong>
               @if (!s.ativo) {
                 <span class="etiqueta">Fora do ar</span>
+              } @else if (s.esperaOPlano) {
+                <span class="etiqueta">Ainda não aparece</span>
               }
               <small>{{ resumo(s) }}</small>
+              @if (s.ativo && s.esperaOPlano) {
+                <small>O líder vê quando os conteúdos exclusivos forem ligados, em Planos.</small>
+              }
             </div>
             <div class="ordem">
               <button
@@ -114,7 +119,7 @@ const MAXIMO = 12;
       @if (a.gravado() === 'assunto' || a.gravado() === 'ordem') {
         <p class="gravado" role="status">
           <app-icone nome="ok" [tamanho]="17" />{{
-            a.gravado() === 'ordem' ? mudouDeLugar() : 'Salvo. Os líderes já veem assim.'
+            a.gravado() === 'ordem' ? mudouDeLugar() : salvo()
           }}
         </p>
       }
@@ -135,6 +140,12 @@ export class AjusteDosAssuntos {
   protected readonly maximo = MAXIMO;
   protected readonly janela = signal<{ assunto: Assunto | null } | null>(null);
   protected readonly mudouDeLugar = signal('');
+  private readonly mexido = signal<number | null>(null);
+  protected readonly salvo = computed(() =>
+    this.t().assuntos.find((s) => s.id === this.mexido())?.esperaOPlano
+      ? 'Salvo. É assim que o líder vai ver quando os exclusivos forem ligados.'
+      : 'Salvo. Os líderes já veem assim.',
+  );
 
   protected resumo(s: Assunto): string {
     const dicas = s.dicas.length === 1 ? '1 dica' : `${s.dicas.length || 'Sem'} dicas`;
@@ -144,6 +155,7 @@ export class AjusteDosAssuntos {
 
   protected abrir(assunto: Assunto | null): void {
     this.a.semFalha();
+    this.mexido.set(assunto?.id ?? null);
     this.janela.set({ assunto });
   }
 

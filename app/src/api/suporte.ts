@@ -3,6 +3,7 @@ import { Platform } from 'react-native';
 import { create } from 'zustand';
 
 import { LOJA_NO_APP } from '@/dominio/loja';
+import { PLANOS_NO_APP } from '@/dominio/planos';
 import {
   ateOnde,
   atendimentoNovo,
@@ -74,6 +75,8 @@ const PASTA = 'suporte';
 /** O aviso do Suporte que a pessoa fechou, neste aparelho. */
 const DISPENSADO = 'suporte.dispensado';
 const naWeb = Platform.OS === 'web';
+/** Os assuntos do que pode ficar de fora deste app: a Loja e os planos. */
+const FORA_DO_APP = new Set<string>([...(LOJA_NO_APP ? [] : ['loja']), ...(PLANOS_NO_APP ? [] : ['plano'])]);
 
 export type Falha = string | null;
 
@@ -635,8 +638,8 @@ async function lerInicioDeVez(): Promise<void> {
   inicioEm = saiu;
   try {
     const lido = await pedir<Inicio>('');
-    // Sem a Loja no app, o assunto dela também não aparece.
-    const inicio = LOJA_NO_APP ? lido : { ...lido, assuntos: lido.assuntos.filter((a) => a.icone !== 'loja') };
+    // O assunto de algo que este app não mostra também não aparece.
+    const inicio = { ...lido, assuntos: lido.assuntos.filter((a) => !FORA_DO_APP.has(a.icone)) };
     porAtual(inicio.atual, saiu);
     mudar({ inicio: inicioDaqui(inicio), erroDoInicio: null, emDia: true });
   } catch (e) {

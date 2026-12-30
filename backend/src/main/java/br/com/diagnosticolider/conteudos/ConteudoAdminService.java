@@ -15,6 +15,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,10 +40,13 @@ import br.com.diagnosticolider.conteudos.ConteudoDtos.NovoConteudo;
 import br.com.diagnosticolider.conteudos.ConteudoDtos.PerguntaDto;
 import br.com.diagnosticolider.conteudos.ConteudoDtos.PerguntaPedido;
 import br.com.diagnosticolider.conteudos.ConteudoDtos.PublicacaoPedido;
+import br.com.diagnosticolider.conteudos.ConteudoDtos.VideoDoPortal;
+import br.com.diagnosticolider.conteudos.videos.Provedor;
+import br.com.diagnosticolider.conteudos.videos.Video;
 
 /**
  * O cadastro dos conteúdos no painel: criar, editar os dados (com a categoria), montar módulos e aulas
- * (com o vídeo do Vimeo e as perguntas do fim de cada módulo), a capa, os materiais e a publicação.
+ * (com o vídeo e as perguntas do fim de cada módulo), a capa, os materiais e a publicação.
  * Todo conteúdo tem a mesma estrutura, seja qual for a categoria; o de um vídeo só é um módulo com uma aula.
  */
 @Service
@@ -115,7 +119,8 @@ public class ConteudoAdminService {
 		List<Aula> aulas = c.aulas();
 		return new ConteudoResumo(c.getId(), c.getSlug(), CategoriaDoConteudo.de(c.getCategoria()), c.getNome(), c.getEstado(), c.getEstreia(), arquivos.capa(c),
 				c.getModulos().size(), aulas.size(), (int) aulas.stream().filter(a -> !a.temVideo()).count(),
-				c.getMentores().stream().map(Mentor::getNome).toList(), c.getAtualizadoEm(), c.getAtualizadoPor());
+				c.getMentores().stream().map(Mentor::getNome).toList(), c.getAtualizadoEm(), c.getAtualizadoPor(), c.isExclusivo(),
+				c.getTrailer() != null);
 	}
 
 	private ConteudoDetalhe detalhe(Conteudo c) {
@@ -129,20 +134,20 @@ public class ConteudoAdminService {
 		return new ConteudoDetalhe(c.getId(), c.getSlug(), CategoriaDoConteudo.de(c.getCategoria()), c.getNome(), c.getResumo(), c.getEstado(), c.getEstreia(),
 				c.getPublicadoEm(), c.getAno(), c.getNivel(), c.getTemas(), c.getClima(), c.getFaixas(), c.getPremios(), c.getSelo(),
 				c.isOriginal(), c.getPopularidade(), arquivos.capa(c),
-				c.getTrailerVimeo() == null ? null : new VimeoService.Video(c.getTrailerVimeo(), c.getTrailerHash()).link(),
+				c.getTrailer() == null ? null : c.getTrailer().link(),
 				c.getPerguntaParaComecar(), c.getMentores().stream().map(m -> ConteudoDtos.MentorResumo.de(m, arquivos, 0, null)).toList(),
 				modulos, c.getClipes().stream().map(this::clipe).toList(), pendencias(c, Conteudo.Estado.PUBLICADO), c.getAtualizadoEm(),
-				c.getAtualizadoPor());
+				c.getAtualizadoPor(), c.isExclusivo());
 	}
 
 	private ClipeDto clipe(Clipe k) {
-		return new ClipeDto(k.getId(), k.video().link(), k.getSegundos(), k.getFrase(),
+		return new ClipeDto(k.getId(), k.getVideo().link(), VideoDoPortal.de(k.getVideo()), k.getSegundos(), k.getFrase(),
 				k.getMiniatura() == null ? null : arquivos.url(ArquivosDoCatalogo.caminhoDoClipe(k.getMiniatura(), 480)));
 	}
 
 	private AulaDto aula(Aula a) {
 		return new AulaDto(a.getId(), a.getNome(), a.getResumo(),
-				a.temVideo() ? new VimeoService.Video(a.getVimeoId(), a.getVimeoHash()).link() : null, a.getSegundos(), a.getMiniatura(),
+				a.temVideo() ? a.getVideo().link() : null, a.getSegundos(), a.getMiniatura(),
 				a.getMiniatura() == null ? null : arquivos.url(ArquivosDoCatalogo.caminhoDaMiniatura(a.getMiniatura(), 640)),
 				a.getMateriais().stream().map(m -> new MaterialDto(m.getId(), m.getNome(), m.getTipo(), m.getBytes(), arquivos.url(m.getArquivo())))
 					.toList());
@@ -163,6 +168,7 @@ public class ConteudoAdminService {
 		return detalhe(conteudos.save(conteudo));
 	}
 
+	/** O link do trailer já chega como fica guardado ({@link VideosDoCatalogo#enderecoDoTrailer}). */
 	@Transactional
 	public ConteudoDetalhe atualizar(Long id, DadosDoConteudo d) {
 		Conteudo c = buscar(id);
@@ -180,8 +186,7 @@ public class ConteudoAdminService {
 		List<String> temasDoConteudo = TemaAdminService.soOsQueExistem(d.temas(), temas.findAll(), 6);
 		c.dados(d.nome().strip(), slug, texto(d.resumo()), d.ano(), d.nivel(), temasDoConteudo, limpar(d.clima()), faixas, limpar(d.premios()),
 				d.selo(), d.original(), d.popularidade());
-		VimeoService.Video trailer = VimeoService.ler(d.trailer());
-		c.trailer(trailer == null ? null : trailer.id(), trailer == null ? null : trailer.hash());
+		c.trailer(VideosDoCatalogo.noCampo("trailer", () -> video(d.trailer(), videosDe(c))));
 		c.perguntaParaComecar(pergunta);
 		List<Long> ids = d.mentores() == null ? List.of() : d.mentores().stream().distinct().toList();
 		Map<Long, Mentor> porId = mentores.findAllById(ids).stream().collect(Collectors.toMap(Mentor::getId, Function.identity()));
@@ -195,6 +200,26 @@ public class ConteudoAdminService {
 		}
 		c.tocar(Instant.now(), quem.nome());
 		return detalhe(c);
+	}
+
+	/**
+	 * O vídeo de um link (nulo: vazio). O que está no Vimeo só fica se já era deste conteúdo: o painel devolve todos os links a cada vez que
+	 * salva, e os vídeos novos entram pela Panda Video.
+	 */
+	static Video video(String link, Set<Video> osDeAntes) {
+		if (link == null || link.isBlank()) {
+			return null;
+		}
+		Video video = Video.de(link);
+		if (video.provedor() == Provedor.VIMEO && !osDeAntes.contains(video)) {
+			throw new RegraNegocioException(VideosDoCatalogo.AGORA_NA_PANDA);
+		}
+		return video;
+	}
+
+	/** Os vídeos que o conteúdo já tem: os das aulas e o do trailer. */
+	private static Set<Video> videosDe(Conteudo c) {
+		return Stream.concat(Stream.ofNullable(c.getTrailer()), c.aulas().stream().map(Aula::getVideo).filter(Objects::nonNull)).collect(Collectors.toSet());
 	}
 
 	/**
@@ -214,7 +239,8 @@ public class ConteudoAdminService {
 
 	/**
 	 * Os módulos, as aulas e as perguntas como o painel mostra (a lista inteira, na ordem). O que tem
-	 * id continua o mesmo (com os materiais); o que sumiu sai; uma aula pode mudar de módulo.
+	 * id continua o mesmo (com os materiais); o que sumiu sai; uma aula pode mudar de módulo. Os links dos
+	 * vídeos já chegam como ficam guardados ({@link VideosDoCatalogo#enderecos}).
 	 */
 	@Transactional
 	public ConteudoDetalhe salvarEstrutura(Long id, EstruturaPedido pedido) {
@@ -237,6 +263,7 @@ public class ConteudoAdminService {
 		}
 		Set<String> miniaturasAntes = aulasAtuais.values().stream().map(Aula::getMiniatura).filter(Objects::nonNull)
 			.collect(Collectors.toSet());
+		Set<Video> videosAntes = videosDe(c);
 		Set<Long> aulasMantidas = new HashSet<>();
 		List<Modulo> ordenados = new ArrayList<>();
 		List<String> materiaisQueSaem = new ArrayList<>();
@@ -267,9 +294,9 @@ public class ConteudoAdminService {
 					aula.getModulo().getAulas().remove(aula);
 					aula.mudarDeModulo(modulo);
 				}
-				VimeoService.Video video = VimeoService.ler(ap.vimeo());
-				aula.dados(++ordemAula, ap.nome().strip(), texto(ap.resumo()), video == null ? null : video.id(), video == null ? null : video.hash(),
-						ap.segundos(), video == null ? null : chaveDaMiniatura(ap.miniatura()));
+				Video video = VideosDoCatalogo.naAula(ap.nome(), () -> video(ap.video(), videosAntes));
+				aula.dados(++ordemAula, ap.nome().strip(), texto(ap.resumo()), video, ap.segundos(),
+						video == null ? null : chaveDaMiniatura(ap.miniatura()));
 				aulasDoModulo.add(aula);
 			}
 			modulo.getAulas().clear();
@@ -358,6 +385,29 @@ public class ConteudoAdminService {
 		c.publicacao(pedido.estado(), pedido.estreia(), Instant.now());
 		c.tocar(Instant.now(), quem.nome());
 		return detalhe(c);
+	}
+
+	/** Quem pode assistir: todos, ou só quem tem o plano pago. */
+	@Transactional
+	public ConteudoDetalhe acesso(Long id, boolean exclusivo) {
+		Conteudo c = buscar(id);
+		mudarAcesso(c, exclusivo);
+		return detalhe(c);
+	}
+
+	/** O mesmo para vários de uma vez. Devolve a lista inteira, como a tela dos planos mostra. */
+	@Transactional
+	public List<ConteudoResumo> acesso(List<Long> ids, boolean exclusivo) {
+		conteudos.findAllById(ids).forEach(c -> mudarAcesso(c, exclusivo));
+		conteudos.flush();
+		return lista();
+	}
+
+	private void mudarAcesso(Conteudo c, boolean exclusivo) {
+		if (c.isExclusivo() != exclusivo) {
+			c.exclusivo(exclusivo, Instant.now());
+			c.tocar(Instant.now(), quem.nome());
+		}
 	}
 
 	/** O que falta para o conteúdo ficar no estado pedido (vazio: pode). */
@@ -493,7 +543,7 @@ public class ConteudoAdminService {
 		arquivos.apagarDepoisDoCommit(caminhos);
 	}
 
-	/** A chave da miniatura que o painel manda (a que o Vimeo deu ao colar o link); qualquer outra coisa vira nula. */
+	/** A chave da miniatura que o painel manda (a que veio ao colar o link); qualquer outra coisa vira nula. */
 	static String chaveDaMiniatura(String valor) {
 		return valor != null && valor.matches("[0-9a-f]{16}") ? valor : null;
 	}

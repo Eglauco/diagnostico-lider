@@ -26,6 +26,7 @@ import br.com.diagnosticolider.acesso.UsuarioLogado;
 import br.com.diagnosticolider.compartilhado.Datas;
 import br.com.diagnosticolider.compartilhado.MundoDoPainel;
 import br.com.diagnosticolider.compartilhado.NaoEncontradoException;
+import br.com.diagnosticolider.compartilhado.Numeros;
 import br.com.diagnosticolider.compartilhado.RegraNegocioException;
 import br.com.diagnosticolider.portal.ContasDosPontos;
 
@@ -67,6 +68,10 @@ class LojaDoPainel {
 
 	private final NotificacoesDaLoja notificacoes;
 
+	private final EncontrosDaLoja encontros;
+
+	private final AviseMe aviseMe;
+
 	private final LojaDoLider loja;
 
 	private final QuemEsta quem;
@@ -76,7 +81,7 @@ class LojaDoPainel {
 	LojaDoPainel(ItemDaLojaRepository itens, FotoDoItemRepository fotos, OpcaoDoItemRepository opcoes, PedidoDaLojaRepository pedidos,
 			EventoDoPedidoRepository eventos, MovimentoDeCreditosRepository movimentos, ConfiguracaoDaLojaRepository configuracao,
 			ContasDaLoja contas, CreditosDaLoja creditos, PedidosDaLoja operacoes, ArquivosDaLoja arquivos,
-			NotificacoesDaLoja notificacoes, LojaDoLider loja, QuemEsta quem, Clock clock) {
+			NotificacoesDaLoja notificacoes, EncontrosDaLoja encontros, AviseMe aviseMe, LojaDoLider loja, QuemEsta quem, Clock clock) {
 		this.itens = itens;
 		this.fotos = fotos;
 		this.opcoes = opcoes;
@@ -89,6 +94,8 @@ class LojaDoPainel {
 		this.operacoes = operacoes;
 		this.arquivos = arquivos;
 		this.notificacoes = notificacoes;
+		this.encontros = encontros;
+		this.aviseMe = aviseMe;
 		this.loja = loja;
 		this.quem = quem;
 		this.clock = clock;
@@ -122,9 +129,15 @@ class LojaDoPainel {
 				passivo, trocadosNoMes, publicados, esgotados);
 	}
 
+	/** A chave geral. Abrir os pedidos avisa quem pediu "Avise-me" enquanto a Loja estava fechada. */
 	@Transactional
 	public LojaDtos.Resumo ligarTrocas(boolean ligadas) {
-		configuracao.findById(ConfiguracaoDaLoja.UNICA).orElseThrow().ligarTrocas(ligadas, clock.instant(), quem.nome());
+		ConfiguracaoDaLoja c = configuracao.findById(ConfiguracaoDaLoja.UNICA).orElseThrow();
+		boolean abriram = ligadas && !c.isTrocasLigadas();
+		c.ligarTrocas(ligadas, clock.instant(), quem.nome());
+		if (abriram) {
+			aviseMe.conferirTodos();
+		}
 		return resumo();
 	}
 
@@ -237,8 +250,14 @@ class LojaDoPainel {
 		else {
 			p.prever(LojaDoLider.previsao(item, opcao, false, agora));
 		}
-		notificacoes.sino(p, "aprovado", "Pedido confirmado: " + p.getItemNome(), LojaDoLider.proximoPasso(item, p));
-		loja.confirmacao(contas.conta(p.getContaId()).orElse(null), p, item);
+		boolean encontro = opcao != null && opcao.isTurma();
+		// Confirmado de véspera: o link vai agora, e o lembrete de um dia antes não precisa repetir.
+		if (encontro && !opcao.getInicio().minus(EncontrosDaLoja.VESPERA).isAfter(agora)) {
+			p.lembrar(agora);
+		}
+		notificacoes.sino(p, "aprovado", (encontro ? "Vaga garantida: " : "Pedido confirmado: ") + p.getItemNome(),
+				LojaDoLider.proximoPasso(item, p, opcao, agora));
+		loja.confirmacao(contas.conta(p.getContaId()).orElse(null), p, item, opcao, agora);
 		return noPainel(p);
 	}
 
@@ -253,6 +272,7 @@ class LojaDoPainel {
 		p.recusar(agora, m);
 		operacoes.evento(p, EventoDoPedido.Tipo.RECUSADO, p.getEtapa(), m, agora, autor());
 		operacoes.devolver(p, "Pedido " + p.getNumero() + " recusado", agora, autor());
+		vagaLivre(p);
 		notificacoes.sino(p, "recusado", "Pedido recusado: " + p.getItemNome(), "Seus créditos voltaram. " + m);
 		notificacoes.email(contas.conta(p.getContaId()).orElse(null), p, "Pedido recusado: " + p.getItemNome(), "Pedido recusado",
 				"A equipe não pôde confirmar este pedido, e os seus " + FormatosDaLoja.creditos(p.getPreco()) + " já voltaram para o seu saldo.",
@@ -355,11 +375,22 @@ class LojaDoPainel {
 		p.cancelar(agora, m);
 		operacoes.evento(p, EventoDoPedido.Tipo.CANCELADO, p.getEtapa(), m, agora, autor());
 		operacoes.devolver(p, "Pedido " + p.getNumero() + " cancelado pela equipe", agora, autor());
+		vagaLivre(p);
 		notificacoes.sino(p, "cancelado", "Pedido cancelado: " + p.getItemNome(), "Seus créditos voltaram. " + m);
 		notificacoes.email(contas.conta(p.getContaId()).orElse(null), p, "Pedido cancelado: " + p.getItemNome(), "Pedido cancelado",
 				"A equipe cancelou este pedido, e os seus " + FormatosDaLoja.creditos(p.getPreco()) + " já voltaram para o seu saldo.",
 				List.of("Motivo: " + m), "Ver a Loja", "/portal-lider/loja");
 		return noPainel(p);
+	}
+
+	/** O pedido de um encontro foi desfeito: a vaga abre para quem pediu "Avise-me". */
+	private void vagaLivre(PedidoDaLoja p) {
+		if (p.getOpcaoId() == null) {
+			return;
+		}
+		pedidos.flush();
+		boolean teste = contas.conta(p.getContaId()).map(ContasDaLoja.Conta::teste).orElse(false);
+		encontros.vagaLivre(itens.findById(p.getItemId()).orElse(null), opcoes.findById(p.getOpcaoId()).orElse(null), teste);
 	}
 
 	private PedidoDaLoja travar(Long id) {
@@ -393,7 +424,10 @@ class LojaDoPainel {
 			fotos.findByItemIdInAndChaveIsNotNullOrderByOrdemAscIdAsc(lista.stream().map(ItemDaLoja::getId).toList())
 				.forEach(f -> primeiras.putIfAbsent(f.getItemId(), f));
 		}
-		LocalDate hoje = RegrasDaLoja.dia(clock.instant());
+		Instant agora = clock.instant();
+		LocalDate hoje = RegrasDaLoja.dia(agora);
+		Map<Long, Instant> proximas = new HashMap<>();
+		opcoes.comInicioDesde(agora).stream().filter(OpcaoDoItem::isAtiva).forEach(o -> proximas.putIfAbsent(o.getItemId(), o.getInicio()));
 		return lista.stream().map(i -> {
 			Integer restam = null;
 			if (i.getEdicaoTotal() != null) {
@@ -406,7 +440,7 @@ class LojaDoPainel {
 					i.getEstoque(), i.getEdicaoTotal(), restam,
 					i.getEdicaoPeriodo() == null ? null : RegrasDaLoja.periodoDaEdicao(i.getEdicaoPeriodo()), trocas.getOrDefault(i.getId(), 0),
 					abertos.getOrDefault(i.getId(), 0), avisos.getOrDefault(i.getId(), 0),
-					f == null ? null : arquivos.url(i.getId(), f.getChave(), ArquivosDaLoja.LARGURAS.getFirst()));
+					f == null ? null : arquivos.url(i.getId(), f.getChave(), ArquivosDaLoja.LARGURAS.getFirst()), i.isEncontro(), proximas.get(i.getId()));
 		}).toList();
 	}
 
@@ -431,14 +465,14 @@ class LojaDoPainel {
 		List<LojaDtos.OpcaoNoPainel> lista = doItem.stream()
 			.map(o -> new LojaDtos.OpcaoNoPainel(o.getId(), o.getOrdem(), o.getRotulo(), o.getDetalhe(), o.getInicio(), o.getVagas(),
 					o.getLinkDaSala(), o.isAtiva(), ocupadas.getOrDefault(o.getId(), 0),
-					o.isTurma() ? FormatosDaLoja.diaComHora(o.getInicio()) : o.getRotulo()))
+					o.isTurma() ? FormatosDaLoja.diaComHora(o.getInicio()) : o.getRotulo(), o.getCanceladaEm(), o.getMotivo()))
 			.toList();
 		return new LojaDtos.ItemNoPainel(i.getId(), i.getSlug(), i.getNome(), i.getResumo(), i.getPreco(), i.getIcone(), i.getEntrega().name().toLowerCase().replace('_', '-'), i.getRecebe(), i.getQuando(), i.getQuem(),
 				i.getLimitePeriodo() == null ? null : i.getLimitePeriodo().name().toLowerCase(), i.getLimiteTexto(), i.getCancelamento(),
 				i.getEtapas(), i.getCancelaAte(), i.isAprovacao(), i.getEscolha() == null ? null : i.getEscolha().name().toLowerCase(),
 				i.getEstoque(), i.getEdicaoTotal(), i.getEdicaoPeriodo() == null ? null : i.getEdicaoPeriodo().name().toLowerCase(),
 				i.getSituacao().name().toLowerCase().replace('_', '-'), i.getAbreEm(), i.getNovoAte(), i.getLinkDeEntrega(), imagens, lista,
-				trocas, contas.avisosPorItem(teste).getOrDefault(i.getId(), 0), i.getAtualizadoEm());
+				trocas, contas.avisosPorItem(teste).getOrDefault(i.getId(), 0), i.getAtualizadoEm(), i.getDuracaoMin());
 	}
 
 	/** Um item novo nasce como rascunho: só o painel vê até publicar. */
@@ -475,7 +509,7 @@ class LojaDoPainel {
 		ItemDaLoja.Situacao antes = item.getSituacao();
 		item.mudarSituacao(nova, clock.instant());
 		if (nova == ItemDaLoja.Situacao.PUBLICADO && antes != ItemDaLoja.Situacao.PUBLICADO) {
-			avisarQuemPediu(item, "publicado:" + RegrasDaLoja.dia(clock.instant()));
+			aviseMe.conferir(item);
 		}
 		return noPainel(item);
 	}
@@ -489,16 +523,10 @@ class LojaDoPainel {
 		ItemDaLoja item = itens.travar(id).orElseThrow(() -> new NaoEncontradoException("Item não encontrado."));
 		boolean estavaEsgotado = item.getEstoque() != null && item.getEstoque() <= 0;
 		item.mudarEstoque(estoque, clock.instant());
-		if (estavaEsgotado && (estoque == null || estoque > 0) && item.getSituacao() == ItemDaLoja.Situacao.PUBLICADO) {
-			avisarQuemPediu(item, "estoque:" + clock.instant().toEpochMilli());
+		if (estavaEsgotado && (estoque == null || estoque > 0)) {
+			aviseMe.conferir(item);
 		}
 		return noPainel(item);
-	}
-
-	private void avisarQuemPediu(ItemDaLoja item, String quando) {
-		for (Long conta : contas.esvaziarAvisos(item.getId())) {
-			notificacoes.itemAbriu(conta, item, quando);
-		}
 	}
 
 	private void conferirParaPublicar(ItemDaLoja item) {
@@ -546,6 +574,10 @@ class LojaDoPainel {
 		}
 		ItemDaLoja.Escolha escolha = c.escolha() == null || c.escolha().isBlank() ? null
 				: enumDe(ItemDaLoja.Escolha.class, c.escolha(), "escolha", "Escolha o que a pessoa escolhe no pedido.");
+		Integer duracao = escolha == ItemDaLoja.Escolha.TURMA ? c.duracao() : null;
+		if (escolha == ItemDaLoja.Escolha.TURMA && (duracao == null || duracao < 15 || duracao > 480)) {
+			throw new RegraNegocioException("Diga quanto dura o encontro, em minutos (de 15 a 480).").noCampo("duracao");
+		}
 		Integer edicao = c.edicaoTotal();
 		ItemDaLoja.PeriodoDaEdicao periodoDaEdicao = null;
 		if (edicao != null) {
@@ -560,7 +592,7 @@ class LojaDoPainel {
 		}
 		return new ItemDaLoja.Cadastro(nome, resumo, c.preco(), icone, entrega, recebe, quando, quem, periodo, limiteTexto,
 				cancelamento, etapas, cancelaAte, Boolean.TRUE.equals(c.aprovacao()), escolha, edicao, periodoDaEdicao, c.abreEm(), c.novoAte(),
-				link);
+				link, duracao);
 	}
 
 	// ------------------------------------------------------------------ as fotos
@@ -619,30 +651,70 @@ class LojaDoPainel {
 
 	@Transactional
 	public LojaDtos.ItemNoPainel criarOpcao(Long id, LojaDtos.CadastroDaOpcao c) {
-		ItemDaLoja item = itens.findById(id).orElseThrow(() -> new NaoEncontradoException("Item não encontrado."));
+		ItemDaLoja item = itens.travar(id).orElseThrow(() -> new NaoEncontradoException("Item não encontrado."));
 		int ordem = opcoes.findByItemIdOrderByOrdemAscInicioAscIdAsc(id).stream().mapToInt(OpcaoDoItem::getOrdem).max().orElse(-1) + 1;
 		OpcaoDoItem o = new OpcaoDoItem(id, ordem);
 		preencher(o, item, c);
 		opcoes.save(o);
-		if (o.isTurma() && o.isAtiva() && item.getSituacao() == ItemDaLoja.Situacao.PUBLICADO) {
-			avisarQuemPediu(item, "turma:" + o.getId());
+		aviseMe.conferir(item);
+		return noPainel(item);
+	}
+
+	/**
+	 * Muda a turma. Quem já tem vaga fica sabendo da data nova e do link novo da sala na mesma hora ({@link EncontrosDaLoja}). Mais vagas numa
+	 * turma cheia, ou uma turma de volta ao ar, avisam quem pediu "Avise-me".
+	 */
+	@Transactional
+	public LojaDtos.ItemNoPainel atualizarOpcao(Long id, Long opcaoId, LojaDtos.CadastroDaOpcao c) {
+		ItemDaLoja item = itens.travar(id).orElseThrow(() -> new NaoEncontradoException("Item não encontrado."));
+		OpcaoDoItem o = opcao(id, opcaoId);
+		if (o.getCanceladaEm() != null) {
+			throw RegraNegocioException.conflito("Esta data foi cancelada, e todos já foram avisados. Para fazer o encontro, abra outra data.");
+		}
+		Instant inicio = o.getInicio();
+		String link = o.getLinkDaSala();
+		boolean haviaVaga = aviseMe.turmaComVaga(item).isPresent();
+		preencher(o, item, c);
+		pedidos.flush();
+		if (inicio != null && !inicio.equals(o.getInicio())) {
+			encontros.remarcar(item, o, autor());
+		}
+		if (!Objects.equals(link, o.getLinkDaSala())) {
+			encontros.salaMudou(o, link == null);
+		}
+		if (!haviaVaga) {
+			aviseMe.conferir(item);
 		}
 		return noPainel(item);
 	}
 
+	/** Cancela a turma: os créditos voltam para todos, e cada um recebe o motivo. */
 	@Transactional
-	public LojaDtos.ItemNoPainel atualizarOpcao(Long id, Long opcaoId, LojaDtos.CadastroDaOpcao c) {
-		ItemDaLoja item = itens.findById(id).orElseThrow(() -> new NaoEncontradoException("Item não encontrado."));
-		OpcaoDoItem o = opcao(id, opcaoId);
-		preencher(o, item, c);
-		return noPainel(item);
+	public LojaDtos.QuemVai cancelarEncontro(Long opcaoId, String motivo) {
+		String m = motivo(motivo);
+		OpcaoDoItem o = opcoes.findById(opcaoId).filter(OpcaoDoItem::isTurma).orElseThrow(() -> new NaoEncontradoException("Encontro não encontrado."));
+		ItemDaLoja item = itens.travar(o.getItemId()).orElseThrow();
+		if (o.getCanceladaEm() != null) {
+			throw RegraNegocioException.conflito("Este encontro já foi cancelado.");
+		}
+		if (!RegrasDaLoja.fim(o.getInicio(), item.getDuracaoMin()).isAfter(clock.instant())) {
+			throw RegraNegocioException.conflito("Este encontro já aconteceu.");
+		}
+		encontros.cancelar(item, o, m, autor());
+		pedidos.flush();
+		return encontros.quemVai(opcaoId);
 	}
 
-	/** Sem pedidos, a opção sai; com pedidos, fica inativa (os pedidos continuam mostrando a turma). */
+	/** Sem pedidos, a opção sai; com pedidos de encontros que já passaram, fica inativa. Com gente inscrita, só cancelando. */
 	@Transactional
 	public LojaDtos.ItemNoPainel removerOpcao(Long id, Long opcaoId) {
-		ItemDaLoja item = itens.findById(id).orElseThrow(() -> new NaoEncontradoException("Item não encontrado."));
+		ItemDaLoja item = itens.travar(id).orElseThrow(() -> new NaoEncontradoException("Item não encontrado."));
 		OpcaoDoItem o = opcao(id, opcaoId);
+		int inscritos = pedidos.abertosDaOpcao(opcaoId).size();
+		if (inscritos > 0) {
+			throw RegraNegocioException.conflito((inscritos == 1 ? "Uma pessoa tem vaga" : Numeros.milhar(inscritos) + " pessoas têm vaga")
+					+ " nesta data. Use “Cancelar o encontro”: os créditos voltam, e todos recebem o motivo.");
+		}
 		boolean temPedidos = pedidos.existsByOpcaoId(opcaoId);
 		if (temPedidos) {
 			o.atualizar(o.getRotulo(), o.getDetalhe(), o.getInicio(), o.getVagas(), o.getLinkDaSala(), false);
@@ -666,8 +738,17 @@ class LojaDoPainel {
 		if (c.inicio() == null) {
 			throw new RegraNegocioException("Escolha o dia e a hora.").noCampo("inicio");
 		}
+		if (!c.inicio().equals(o.getInicio()) && !c.inicio().isAfter(clock.instant())) {
+			throw new RegraNegocioException("Este dia e esta hora já passaram. Escolha uma data à frente.").noCampo("inicio");
+		}
 		if (c.vagas() != null && (c.vagas() < 1 || c.vagas() > 10_000)) {
 			throw new RegraNegocioException("As vagas vão de 1 a 10.000 (vazio: sem limite).").noCampo("vagas");
+		}
+		int inscritos = c.vagas() == null || o.getId() == null ? 0
+				: pedidos.ocupadas(List.of(o.getId()), false).stream().mapToInt(r -> ((Number) r[1]).intValue()).sum();
+		if (c.vagas() != null && c.vagas() < inscritos) {
+			throw new RegraNegocioException("Já são " + Numeros.milhar(inscritos) + " pessoas nesta data: as vagas não podem ser menos que isso.")
+				.noCampo("vagas");
 		}
 		String link = limpo(c.linkDaSala());
 		if (link != null && (link.length() > 500 || !link.startsWith("https://"))) {

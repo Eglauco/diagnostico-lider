@@ -22,6 +22,9 @@ import br.com.diagnosticolider.suporte.SuporteDtos.Dica;
 @Component
 class AssuntosDoSuporte {
 
+	/** O desenho do assunto do plano pago: ele só aparece para quem vê as outras telas falarem de plano. No app, para esconder: api/suporte.ts. */
+	static final String DO_PLANO = "plano";
+
 	private static final Duration VALE = Duration.ofSeconds(30);
 
 	private record Lidos(List<Assunto> assuntos, Instant quando) {
@@ -38,8 +41,13 @@ class AssuntosDoSuporte {
 		this.clock = clock;
 	}
 
-	/** Os que aparecem para o líder, em ordem. */
-	List<Assunto> noAr() {
+	/** Os que aparecem para o líder, em ordem. comOPlano: as telas dele falam de plano. */
+	List<Assunto> doLider(boolean comOPlano) {
+		return comOPlano ? noAr() : noAr().stream().filter(a -> !DO_PLANO.equals(a.icone())).toList();
+	}
+
+	/** Todos os que estão no ar, em ordem. */
+	private List<Assunto> noAr() {
 		Instant agora = clock.instant();
 		Lidos l = lidos;
 		if (l == null || l.quando().plus(VALE).isBefore(agora)) {
@@ -54,7 +62,7 @@ class AssuntosDoSuporte {
 		return id == null ? Optional.empty() : noAr().stream().filter(a -> a.id() == id).findFirst();
 	}
 
-	/** Todos, com os que saíram do ar, e quantos atendimentos cada um já teve. */
+	/** Todos, com os que saíram do ar, quantos atendimentos cada um já teve e se ele ainda espera o plano pago para aparecer. */
 	List<AssuntoNoPainel> todos() {
 		Map<Long, List<Dica>> dicas = new HashMap<>();
 		banco.sql("select assunto_id, pergunta, resposta, link, link_texto from suporte_dica order by assunto_id, ordem, id").query((rs, n) -> {
@@ -63,11 +71,13 @@ class AssuntosDoSuporte {
 			return n;
 		}).list();
 		return banco.sql("""
-				select s.id, s.nome, s.icone, s.ativo, (select count(*) from suporte_atendimento a where a.assunto_id = s.id) as usos
-				  from suporte_assunto s order by s.ordem, s.id
+				select s.id, s.nome, s.icone, s.ativo, (select count(*) from suporte_atendimento a where a.assunto_id = s.id) as usos,
+				       s.icone = :doPlano and not g.exclusivos_valem as espera
+				  from suporte_assunto s join plano_configuracao g on g.id = 1 order by s.ordem, s.id
 				""")
+			.param("doPlano", DO_PLANO)
 			.query((rs, n) -> new AssuntoNoPainel(rs.getLong("id"), rs.getString("nome"), rs.getString("icone"), rs.getBoolean("ativo"), rs.getInt("usos"),
-					dicas.getOrDefault(rs.getLong("id"), List.of())))
+					dicas.getOrDefault(rs.getLong("id"), List.of()), rs.getBoolean("espera")))
 			.list();
 	}
 

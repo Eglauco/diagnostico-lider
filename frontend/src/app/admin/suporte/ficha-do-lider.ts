@@ -14,6 +14,8 @@ import { RouterLink } from '@angular/router';
 import { numero, quando, whatsappLegivel } from '../../compartilhado/formatos';
 import { Icone } from '../../portal/icone';
 import { falhaDe } from '../../portal/comunidade/falhas-da-comunidade';
+import { porqueAssiste, quandoVale } from '../planos/frases-do-plano';
+import { dia, type EstadoDaAssinatura, ESTADOS_DA_ASSINATURA } from '../planos/planos-api';
 import { CentralDoSuporte } from './central-do-suporte';
 import { deOnde, desde, quantoTempo, tempoDoVideo } from './contas-do-suporte';
 import type { ConversaAberta } from './conversa-aberta';
@@ -24,9 +26,19 @@ import { SuporteApi } from './suporte-api';
 
 const DIA = new Intl.DateTimeFormat('pt-BR', { day: 'numeric', month: 'long', year: 'numeric' });
 
+/** O tom da etiqueta da assinatura. "Não pagou" pede atenção: é o que se procura em "paguei e não abriu". */
+const TONS: Record<EstadoDaAssinatura, string> = {
+  PENDENTE: 'etiqueta atencao',
+  ATIVA: 'etiqueta bom',
+  ATRASADA: 'etiqueta atencao',
+  SUSPENSA: 'etiqueta urgente',
+  CANCELADA: 'etiqueta atencao',
+  ENCERRADA: 'etiqueta',
+};
+
 /**
- * Quem pediu ajuda, ao lado da conversa: como falar com a pessoa, de onde ela escreve, o que está estudando, os pedidos da Loja, as
- * notas da equipe e os atendimentos de antes. Tudo só para ler, menos as notas.
+ * Quem pediu ajuda, ao lado da conversa: como falar com a pessoa, de onde ela escreve, o plano, o que está estudando, os pedidos da
+ * Loja, as notas da equipe e os atendimentos de antes. Tudo só para ler, menos as notas.
  */
 @Component({
   selector: 'app-ficha-do-lider',
@@ -56,6 +68,11 @@ export class FichaDoLider {
   protected readonly telefone = whatsappLegivel;
   protected readonly tempoDoVideo = tempoDoVideo;
   protected readonly deOnde = deOnde;
+  protected readonly porque = porqueAssiste;
+  protected readonly quandoVale = quandoVale;
+  protected readonly diaDaCobranca = dia;
+  protected readonly estados = ESTADOS_DA_ASSINATURA;
+  protected readonly tons = TONS;
 
   protected readonly aberto = computed(() => {
     const d = this.dados();

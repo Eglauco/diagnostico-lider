@@ -25,6 +25,7 @@ import { EtiquetaDeDemonstracao } from '../conta/demonstracao';
 import { Icone } from '../icone';
 import { MensagensDoPortal } from '../mensagens/mensagens-do-portal';
 import { MentorDoPortal } from '../mentor/mentor-do-portal';
+import { PlanosDoPortal } from '../planos/planos-do-portal';
 
 interface ItemDoMenu {
   rotulo: string;
@@ -84,6 +85,12 @@ export class PortalCabecalho {
   private readonly campo = viewChild.required<ElementRef<HTMLInputElement>>('campo');
 
   protected readonly conta = inject(ContaPortal);
+  protected readonly planos = inject(PlanosDoPortal);
+  /** O e-mail no menu do perfil: quando não cabe na linha, quebra depois do @, e não no meio de uma palavra. */
+  protected readonly email = computed(() => {
+    const [caixa = '', dominio = ''] = (this.conta.pessoa()?.email ?? '').split('@');
+    return { caixa, dominio };
+  });
   private readonly dosLideres = computed(
     () => this.conta.pessoa()?.papeis.some((p) => p === 'LIDER' || p === 'EQUIPE') ?? false,
   );

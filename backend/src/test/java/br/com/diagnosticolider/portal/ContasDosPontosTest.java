@@ -29,15 +29,15 @@ class ContasDosPontosTest {
 
 	private static final LocalDate HOJE = LocalDate.of(2026, 12, 12);
 
-	private static final ConteudoDoCatalogo FEEDBACK = new ConteudoDoCatalogo("feedback", "Feedback que desenvolve",
+	private static final ConteudoDoCatalogo FEEDBACK = new ConteudoDoCatalogo("feedback", "Feedback que desenvolve", true,
 			List.of(new AulaDoCatalogo("a1", "Por que feedback", 600), new AulaDoCatalogo("a2", "O roteiro", 600),
 					new AulaDoCatalogo("a3", "Na prática", 300)));
 
-	private static final ConteudoDoCatalogo CONVERSAS = new ConteudoDoCatalogo("conversas", "Conversas difíceis",
+	private static final ConteudoDoCatalogo CONVERSAS = new ConteudoDoCatalogo("conversas", "Conversas difíceis", true,
 			IntStream.rangeClosed(1, 12).mapToObj(i -> new AulaDoCatalogo("a" + (100 + i), "Aula " + i, 60)).toList());
 
 	private static final Map<String, ConteudoDoCatalogo> CATALOGO = Map.of("feedback", FEEDBACK, "conversas", CONVERSAS,
-			"delegar", new ConteudoDoCatalogo("delegar", "Delegar sem largar", List.of(new AulaDoCatalogo("a50", "Única", 1_000))));
+			"delegar", new ConteudoDoCatalogo("delegar", "Delegar sem largar", true, List.of(new AulaDoCatalogo("a50", "Única", 1_000))));
 
 	@Test
 	void aAulaContaQuandoOTempoDelaPassaDe90PorCentoEReverNaoContaDeNovo() {

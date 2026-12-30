@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 
 import { EmailDeContato } from '../compartilhado/email-de-contato';
 import { SISTEMA } from '../compartilhado/enderecos';
+import { linkParaOSistema } from '../compartilhado/no-app';
 import { EMAIL_DE_CONTATO, PORTAL } from '../compartilhado/nomes';
 import { CartaoDeContato } from '../compartilhado/pagina-de-texto/cartao-de-contato';
 import { IndiceDaPagina } from '../compartilhado/pagina-de-texto/indice-da-pagina';
@@ -18,7 +19,15 @@ import { DATA_DOS_TERMOS } from '../compartilhado/termos';
 import { RodapeDoInicio } from '../inicio/rodape/rodape';
 import { QuemResponde } from '../privacidade/quem-responde';
 import { RESPONSAVEL } from '../privacidade/responsavel';
-import { CLASSIFICACAO, Parte, PARTES, RESUMO, VERSOES } from './textos-dos-termos';
+import {
+  CLASSIFICACAO,
+  DO_PLANO,
+  Parte,
+  PARTES,
+  QUANTO_CUSTA,
+  RESUMO,
+  VERSOES,
+} from './textos-dos-termos';
 
 /**
  * Os Termos de uso do site, do portal e do app (que abre este endereço), aceitos no cadastro. Quem publica é o mesmo da política
@@ -49,11 +58,13 @@ export class TermosPagina {
   protected readonly versoes = VERSOES;
   protected readonly classificacao = CLASSIFICACAO;
   protected readonly resumo = RESUMO;
+  protected readonly quantoCusta = QUANTO_CUSTA;
+  protected readonly doPlano = DO_PLANO;
   protected readonly regras = REGRAS_DA_COMUNIDADE;
   protected readonly titulos = TITULOS_DAS_REGRAS;
   protected readonly ajuda = PRECISA_DE_AJUDA;
-  protected readonly excluirConta = SISTEMA + '/excluir-conta';
-  protected readonly certificado = SISTEMA + '/certificado';
+  protected readonly excluirConta = linkParaOSistema(SISTEMA + '/excluir-conta');
+  protected readonly certificado = linkParaOSistema(SISTEMA + '/certificado');
 
   /** O índice, com o número na frente de cada nome. */
   protected readonly partes = PARTES.map((p) => ({ id: p.id, nome: this.titulo(p.id) }));

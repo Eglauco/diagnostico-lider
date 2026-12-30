@@ -18,6 +18,7 @@ import { ErroDaApi } from '@/api/cliente';
 import { ProvedorDaSessao, useSessao } from '@/api/sessao';
 import { useEstado } from '@/dominio/estado';
 import { LOJA_NO_APP } from '@/dominio/loja';
+import { PLANOS_NO_APP, VENDE_NO_APP } from '@/dominio/planos';
 import { presente } from '@/dominio/uso';
 import { BarraDeAbas } from '@/ui/barra-de-abas';
 import { FolhaDeCompartilhar } from '@/ui/folha-de-compartilhar';
@@ -25,10 +26,15 @@ import { liberarGiro } from '@/ui/giro';
 import { useOAltoOcupado } from '@/ui/medidas';
 import { OuvinteDasMensagens } from '@/ui/mensagens/ouvinte';
 import { OuvinteAoVivo } from '@/ui/ouvinte-ao-vivo';
+import { AcompanhaOPlano } from '@/ui/planos/acompanhar';
+import { AssinouNoSite } from '@/ui/planos/assinou-no-site';
+import { ComprasDaConta } from '@/ui/planos/compras-da-conta';
+import { FolhaDoPlano } from '@/ui/planos/folha-do-plano';
 import { ConviteDoPush, OuvinteDoPush } from '@/ui/push';
 import { RecadoDoApp } from '@/ui/recado-do-app';
 import { BarraDoSuporte } from '@/ui/suporte/barra';
 import { cor } from '@/ui/tema';
+import { AtualizeOApp, RecadosDaVersao, useVersaoAposentada } from '@/ui/versao-do-app';
 
 void SplashScreen.preventAutoHideAsync();
 void SystemUI.setBackgroundColorAsync(cor.fundo);
@@ -53,6 +59,9 @@ if (Platform.OS !== 'web') {
 
 /** As páginas do catálogo sobem do meio da tela com a de trás escurecendo, como nos apps de vídeo. */
 const ABRIR_DE_BAIXO = { animation: 'fade_from_bottom' } as const;
+
+/** Quem acompanha o plano, conforme o que este app faz com ele (dominio/planos.ts). */
+const DoPlano = VENDE_NO_APP ? ComprasDaConta : PLANOS_NO_APP ? AssinouNoSite : FolhaDoPlano;
 
 /** Enquanto falta aceitar os Termos, qualquer outra tela leva ao aceite. Fora disso, o roteador vai para entrar ou para o Início. */
 const AO_ACEITE = { name: 'aceitar-termos' } as const;
@@ -107,6 +116,7 @@ function Navegacao() {
   const carregar = useEstado((e) => e.carregar);
   const limpar = useEstado((e) => e.limpar);
   const noAlto = useOAltoOcupado();
+  const aposentada = useVersaoAposentada();
 
   useEffect(() => {
     if (situacao === 'abrindo') return;
@@ -132,6 +142,7 @@ function Navegacao() {
   useEffect(liberarGiro, []);
 
   if (situacao === 'abrindo') return null;
+  if (aposentada) return <AtualizeOApp />;
   const dentro = situacao === 'dentro';
   const falta = dentro && !!pessoa?.aceitarTermos;
   const livre = dentro && !falta;
@@ -163,6 +174,7 @@ function Navegacao() {
             <Stack.Screen name="minha-lista" options={ABRIR_DE_BAIXO} />
             <Stack.Screen name="categoria/[id]" options={ABRIR_DE_BAIXO} />
             <Stack.Screen name="novidades" options={ABRIR_DE_BAIXO} />
+            <Stack.Screen name="gratuitos" options={ABRIR_DE_BAIXO} />
             <Stack.Screen name="post/[id]" />
             <Stack.Screen name="lider/[codigo]" />
             <Stack.Screen name="mentores/[id]" />
@@ -187,12 +199,23 @@ function Navegacao() {
             <Stack.Screen name="excluir-conta" />
             <Stack.Screen name="suporte" />
           </Stack.Protected>
+          <Stack.Protected guard={livre && PLANOS_NO_APP} redirectTo={AO_ACEITE}>
+            <Stack.Screen name="planos" options={ABRIR_DE_BAIXO} />
+            <Stack.Screen name="tudo-aberto" options={{ animation: 'fade' }} />
+          </Stack.Protected>
+          {/* Quem ainda não aceitou os Termos também cancela a assinatura. */}
+          <Stack.Protected guard={dentro && PLANOS_NO_APP}>
+            <Stack.Screen name="meu-plano" />
+          </Stack.Protected>
         </Stack>
       </View>
       {livre ? <BarraDeAbas /> : null}
       {dentro ? <BarraDoSuporte /> : null}
       {dentro ? <RecadoDoApp /> : null}
+      {livre ? <RecadosDaVersao /> : null}
       {livre ? <FolhaDeCompartilhar /> : null}
+      {livre ? <AcompanhaOPlano /> : null}
+      {livre ? <DoPlano /> : null}
       <OuvinteDoPush />
       <OuvinteDasMensagens />
       <OuvinteAoVivo />

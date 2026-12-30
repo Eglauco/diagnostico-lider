@@ -1,3 +1,4 @@
+import { vistasDe } from '../../portal/aulas-vistas';
 import { aulasDe, Categoria, TemaDoPortal, Titulo, umVideoSo } from '../../portal/catalogo';
 import type { ImagemDoCatalogo } from '../../portal/imagens';
 import { LiderRh } from '../dados-rh';
@@ -42,6 +43,8 @@ export interface ProgressoNoPortal {
   duracao: number | null;
   /** A última vez que assistiu, em milissegundos (rever um concluído também conta). */
   quando: number | null;
+  /** As aulas já vistas. Os registros de antes não têm: valem as anteriores à em que está. */
+  vistas?: string[] | null;
   /** Rever um concluído não tira a conclusão. */
   concluido: boolean | null;
   /** Quando concluiu pela primeira vez, em milissegundos. Os registros de antes não têm: vale o quando. */
@@ -152,18 +155,24 @@ function rotuloDaAula(t: Titulo, indice: number): string | null {
     : `Aula ${aula.numero}`;
 }
 
-/** As aulas anteriores contam como vistas e a atual pela parte assistida (como a ficha do painel). */
-function parteFeita(t: Titulo, p: ProgressoNoPortal): { parte: number; indice: number } {
+/** As aulas vistas contam inteiras e a atual pela parte assistida (como a ficha do painel). */
+function parteFeita(
+  t: Titulo,
+  p: ProgressoNoPortal,
+): { parte: number; indice: number; vistas: ReadonlySet<string> } {
   const aulas = aulasDe(t);
   const n = Math.max(1, aulas.length);
-  if (p.concluido) return { parte: 1, indice: n - 1 };
+  const vistas = vistasDe(t, p);
+  if (p.concluido) return { parte: 1, indice: n - 1, vistas };
   const indice = Math.max(
     0,
     aulas.findIndex((a) => a.id === p.aula),
   );
   const naAula =
-    p.duracao && p.duracao > 0 ? Math.min(1, Math.max(0, (p.segundos ?? 0) / p.duracao)) : 0;
-  return { parte: Math.min(0.99, (indice + naAula) / n), indice };
+    p.duracao && p.duracao > 0 && !vistas.has(p.aula ?? '')
+      ? Math.min(1, Math.max(0, (p.segundos ?? 0) / p.duracao))
+      : 0;
+  return { parte: Math.min(0.99, (vistas.size + naAula) / n), indice, vistas };
 }
 
 /**
@@ -247,13 +256,15 @@ export function evolucaoReal(
     const t = titulo(id);
     if (!t || !p) continue;
     const ha = p.quando ? diasAtras(p.quando, hoje) : (contaHa ?? 0);
-    const { parte, indice } = parteFeita(t, p);
+    const { parte, indice, vistas } = parteFeita(t, p);
     comecados[t.id] = { parte, concluido: !!p.concluido };
     conteudos.push({
       titulo: t,
       categoria: categoriaDoConteudo(t, categorias),
       progresso: parte,
       aula: p.concluido ? null : rotuloDaAula(t, indice),
+      indice,
+      vistas,
       // Revendo um concluído: a última atividade é a da revisão, e a conclusão fica na data da primeira vez.
       ultimaHa: ha,
       concluidoHa: !p.concluido ? null : p.concluidoEm ? diasAtras(p.concluidoEm, hoje) : ha,

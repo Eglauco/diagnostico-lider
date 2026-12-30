@@ -4,7 +4,12 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
+
+import br.com.diagnosticolider.conteudos.videos.Provedor;
+import br.com.diagnosticolider.conteudos.videos.Video;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -33,8 +38,10 @@ public final class ConteudoDtos {
 		}
 	}
 
+	/** exclusivo: só quem tem o plano pago assiste. trailer: tem um, e é ele que mostra o conteúdo a quem ainda não assina. */
 	public record ConteudoResumo(Long id, String slug, CategoriaDoConteudo categoria, String nome, Conteudo.Estado estado, LocalDate estreia, Imagem capa,
-			int modulos, int aulas, int aulasSemVideo, List<String> mentores, Instant atualizadoEm, String atualizadoPor) {
+			int modulos, int aulas, int aulasSemVideo, List<String> mentores, Instant atualizadoEm, String atualizadoPor, boolean exclusivo,
+			boolean trailer) {
 	}
 
 	public record ConteudoCurto(Long id, String nome, CategoriaDoConteudo categoria, Conteudo.Estado estado, Imagem capa) {
@@ -86,16 +93,16 @@ public final class ConteudoDtos {
 	public record MaterialDto(Long id, String nome, String tipo, int bytes, String url) {
 	}
 
-	/** vimeo: o link do vídeo (com o hash, no vídeo não listado). miniatura: a chave da imagem na S3; miniaturaUrl, o endereço. */
-	public record AulaDto(Long id, String nome, String resumo, String vimeo, int segundos, String miniatura, String miniaturaUrl,
+	/** video: o link dele na Panda Video (ou no Vimeo, o que já estava lá). miniatura: a chave da imagem na S3; miniaturaUrl, o endereço. */
+	public record AulaDto(Long id, String nome, String resumo, String video, int segundos, String miniatura, String miniaturaUrl,
 			List<MaterialDto> materiais) {
 	}
 
 	public record ModuloDto(Long id, String nome, List<AulaDto> aulas, List<PerguntaDto> perguntas) {
 	}
 
-	/** Um clipe (o vídeo curto em pé da tela Clipes do app): o link no Vimeo, a duração, a frase e a imagem na S3. */
-	public record ClipeDto(Long id, String vimeo, int segundos, String frase, String miniaturaUrl) {
+	/** Um clipe (o vídeo curto em pé da tela Clipes do app): o link, o que o player precisa para a prévia, a duração, a frase e a imagem na S3. */
+	public record ClipeDto(Long id, String video, VideoDoPortal player, int segundos, String frase, String miniaturaUrl) {
 	}
 
 	/**
@@ -106,19 +113,14 @@ public final class ConteudoDtos {
 			Instant publicadoEm, int ano, int nivel, List<String> temas, List<String> clima, List<String> faixas, List<String> premios,
 			Conteudo.Selo selo, boolean original, int popularidade, Imagem capa, String trailer,
 			String perguntaParaComecar, List<MentorResumo> mentores, List<ModuloDto> modulos, List<ClipeDto> clipes, List<String> pendencias,
-			Instant atualizadoEm, String atualizadoPor) {
+			Instant atualizadoEm, String atualizadoPor, boolean exclusivo) {
 	}
 
 	/**
-	 * O que o Vimeo diz de um vídeo (pelo oEmbed): o título e a duração. miniatura: a chave da imagem do vídeo, já
-	 * copiada para a S3 (nula se o Vimeo não deu); miniaturaUrl: o endereço dela, para a prévia no painel.
+	 * O que a Panda Video diz do vídeo de um link colado: o link como ele fica guardado, o título e a duração. miniatura: a chave da imagem
+	 * dele, já copiada para a S3 (nula se não deu); miniaturaUrl: o endereço dela, para a prévia no painel.
 	 */
-	public record InfoDoVimeo(String id, String hash, String link, String titulo, int segundos, String miniatura, String miniaturaUrl) {
-
-		InfoDoVimeo comMiniatura(String chave, String url) {
-			return new InfoDoVimeo(id, hash, link, titulo, segundos, chave, url);
-		}
-
+	public record InfoDoVideo(String link, String titulo, int segundos, String miniatura, String miniaturaUrl) {
 	}
 
 	/** fundo: a imagem da faixa na home (nulo: a faixa usa o fundo desenhado da marca). */
@@ -160,6 +162,12 @@ public final class ConteudoDtos {
 			@Size(max = 2, message = "Use até 2 prêmios.") List<@Size(max = 40) String> premios, Conteudo.Selo selo, boolean original,
 			@Min(0) @Max(100) int popularidade,
 			@Size(max = 4, message = "Escolha até 4 mentores.") List<Long> mentores, String trailer, String perguntaParaComecar) {
+
+		DadosDoConteudo comTrailer(String link) {
+			return new DadosDoConteudo(nome, categoria, slug, resumo, ano, nivel, temas, clima, faixas, premios, selo, original, popularidade, mentores,
+					link, perguntaParaComecar);
+		}
+
 	}
 
 	public record AlternativaPedido(Long id,
@@ -175,8 +183,13 @@ public final class ConteudoDtos {
 
 	public record AulaPedido(Long id,
 			@NotBlank(message = "Dê um nome à aula.") @Size(max = 120, message = "Use até 120 caracteres no nome da aula.") String nome,
-			@Size(max = 400, message = "Use até 400 caracteres no resumo da aula.") String resumo, String vimeo,
+			@Size(max = 400, message = "Use até 400 caracteres no resumo da aula.") String resumo, @JsonAlias("vimeo") String video,
 			@Min(value = 0, message = "Confira a duração.") int segundos, @Size(max = 16) String miniatura) {
+
+		AulaPedido comVideo(String link) {
+			return new AulaPedido(id, nome, resumo, link, segundos, miniatura);
+		}
+
 	}
 
 	public record ModuloPedido(Long id,
@@ -185,6 +198,23 @@ public final class ConteudoDtos {
 	}
 
 	public record EstruturaPedido(@NotNull List<@Valid ModuloPedido> modulos) {
+
+		/** A mesma estrutura, com o link de cada aula que esta conta der. */
+		EstruturaPedido comVideos(Function<AulaPedido, String> link) {
+			return new EstruturaPedido(modulos.stream()
+				.map(m -> new ModuloPedido(m.id(), m.nome(), m.aulas().stream().map(a -> a.comVideo(link.apply(a))).toList(), m.perguntas()))
+				.toList());
+		}
+
+	}
+
+	/** Quem pode assistir: todos, ou só quem tem o plano pago. */
+	public record AcessoPedido(@NotNull(message = "Escolha quem pode assistir.") Boolean exclusivo) {
+	}
+
+	/** O mesmo para vários de uma vez (o painel dos planos). */
+	public record AcessoDeVarios(@NotNull(message = "Escolha os conteúdos.") List<Long> ids,
+			@NotNull(message = "Escolha quem pode assistir.") Boolean exclusivo) {
 	}
 
 	public record PublicacaoPedido(@NotNull(message = "Escolha como o conteúdo fica.") Conteudo.Estado estado, LocalDate estreia) {
@@ -193,8 +223,8 @@ public final class ConteudoDtos {
 	public record FocoPedido(@Min(0) @Max(100) int x, @Min(0) @Max(100) int y) {
 	}
 
-	/** Um clipe novo: o link do Vimeo e a frase (opcional). */
-	public record NovoClipe(@NotBlank(message = "Cole o link do vídeo no Vimeo (vimeo.com/…).") String vimeo, String frase) {
+	/** Um clipe novo: o link do vídeo e a frase (opcional). */
+	public record NovoClipe(@NotBlank(message = "Cole o link do vídeo na Panda Video.") String video, String frase) {
 	}
 
 	public record FraseDoClipe(String frase) {
@@ -270,7 +300,7 @@ public final class ConteudoDtos {
 	public record ExemploModulo(String nome, List<ExemploAula> aulas) {
 	}
 
-	public record ExemploConteudo(String id, String categoria, String nome, String resumo, String video, int ano, int nivel,
+	public record ExemploConteudo(String id, String categoria, String nome, String resumo, int ano, int nivel,
 			List<String> temas, List<String> clima, List<String> mentores, List<String> faixas, int popularidade, Integer minutos,
 			List<ExemploModulo> modulos, String selo, Boolean original, List<String> premios) {
 	}
@@ -283,8 +313,17 @@ public final class ConteudoDtos {
 
 	// ------------------------------------------------------------------ portal (o formato do front)
 
-	/** O vídeo no Vimeo: o id e, nos não listados, o hash do link. */
-	public record VideoDoPortal(String vimeo, String hash) {
+	/**
+	 * Um vídeo para o player do portal e do app: quem o toca ("panda" ou "vimeo"), o código dele lá e a chave que o player pede junto (na Panda
+	 * Video, a biblioteca). vimeo e hash só vêm nos vídeos que ainda estão no Vimeo: são os nomes que o app até a 1.3.0 lê.
+	 */
+	public record VideoDoPortal(String provedor, String id, String chave, String vimeo, String hash) {
+
+		static VideoDoPortal de(Video v) {
+			boolean vimeo = v.provedor() == Provedor.VIMEO;
+			return new VideoDoPortal(v.provedor().codigo(), v.ref(), v.chave(), vimeo ? v.ref() : null, vimeo ? v.chave() : null);
+		}
+
 	}
 
 	public record MaterialDoPortal(String nome, String tipo, int bytes, String url) {
@@ -298,11 +337,17 @@ public final class ConteudoDtos {
 	public record PerguntaDoPortal(String id, String enunciado, List<AlternativaDoPortal> alternativas) {
 	}
 
-	public record AulaDoPortal(String id, int numero, String nome, String resumo, int minutos, int segundos, VideoDoPortal video,
-			String miniatura, List<MaterialDoPortal> materiais) {
+	/** Um material que existe, mas que esta pessoa não pode baixar: sem o endereço. */
+	public record MaterialFechado(String nome, String tipo, int bytes) {
 	}
 
-	public record ModuloDoPortal(int numero, String nome, List<AulaDoPortal> aulas, List<PerguntaDoPortal> perguntas) {
+	/** materiaisFechados: o nome dos materiais, para quem ainda não assiste ao conteúdo (os materiais e o vídeo não vêm). */
+	public record AulaDoPortal(String id, int numero, String nome, String resumo, int minutos, int segundos, VideoDoPortal video,
+			String miniatura, List<MaterialDoPortal> materiais, List<MaterialFechado> materiaisFechados) {
+	}
+
+	/** perguntasFechadas: quantas a avaliação tem, para quem não pode fazer (as perguntas não vêm). */
+	public record ModuloDoPortal(int numero, String nome, List<AulaDoPortal> aulas, List<PerguntaDoPortal> perguntas, int perguntasFechadas) {
 	}
 
 	/**
@@ -316,12 +361,13 @@ public final class ConteudoDtos {
 	 * categoria: o slug da categoria (o id dela no portal). foto: a chave da capa na S3 ("arquivo:…", nos
 	 * endereços de imagens). minutos: a duração do conteúdo inteiro
 	 * (nula enquanto não há vídeo). publicadoEm: quando entrou no portal (nulo nos "em breve"), para as
-	 * novidades e os avisos.
+	 * novidades e os avisos. exclusivo: faz parte do plano pago (falso com a chave dos exclusivos desligada). bloqueado: esta pessoa não o
+	 * assiste, e só então a tela mostra a marca do plano.
 	 */
 	public record TituloDoPortal(String id, String categoria, String nome, String resumo, String foto, VideoDoPortal video, int ano, int nivel,
 			List<String> temas, List<String> clima, List<String> mentores, List<String> faixas, int popularidade, Integer minutos,
 			List<ModuloDoPortal> modulos, String selo, boolean original, List<String> premios, String estreia,
-			Instant publicadoEm, List<ClipeDoPortal> clipes) {
+			Instant publicadoEm, List<ClipeDoPortal> clipes, boolean exclusivo, boolean bloqueado) {
 	}
 
 	/** fundo: a chave da imagem da faixa ("arquivo:…", nos endereços de imagens) ou nulo (o fundo desenhado). */

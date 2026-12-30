@@ -96,6 +96,7 @@
       "estudo": { "concluidos": 0, "recentes": 0, "andamento": [0.3], "hora": "19:05", "ultimaHa": 26 }
     }
   ],
+  "conteudos": ["gestao-alem-dos-numeros", "lideranca-de-alto-desempenho"],
   "conversas": [
     {
       "de": "murilo", "ha": 14, "hora": "12:32", "ajudou": ["bianca", "denise", "REVISOR"],
@@ -180,30 +181,30 @@
   ],
   "perguntas": [
     {
-      "de": "REVISOR", "ha": 9, "hora": "07:40", "conteudo": 1, "aula": 1, "nome": "NINGUEM", "euTambem": ["yara"],
+      "de": "REVISOR", "ha": 9, "hora": "07:40", "conteudo": 1, "aula": 5, "nome": "NINGUEM", "euTambem": ["yara"],
       "texto": "Com que frequência vale repetir este exercício com a equipe?",
       "resposta": { "de": "EQUIPE", "depois": 1500, "texto": "Não há uma regra. Uma vez por mês costuma dar tempo de ver o que mudou. Anote a data e compare com a vez anterior." }
     },
     {
-      "de": "bianca", "ha": 7, "hora": "07:05", "conteudo": 0, "aula": 1, "nome": "TODOS", "euTambem": ["murilo", "samira"],
+      "de": "bianca", "ha": 7, "hora": "07:05", "conteudo": 0, "aula": 4, "nome": "TODOS", "euTambem": ["murilo", "samira"],
       "texto": "Como saber se a equipe entendeu a meta sem parecer que estou testando as pessoas?",
       "resposta": { "de": "cris", "depois": 1380, "resolveu": ["bianca", "samira"], "texto": "Peça para alguém explicar a meta, com as próprias palavras, para quem chegou por último. Se cada pessoa explicar de um jeito, o problema está em como a meta foi contada, e a conversa é sobre isso." }
     },
     {
-      "de": "REVISOR", "ha": 4, "hora": "07:35", "conteudo": 0, "aula": 2, "nome": "TODOS", "euTambem": ["heitor", "denise"],
+      "de": "REVISOR", "ha": 4, "hora": "07:35", "conteudo": 0, "aula": 7, "nome": "TODOS", "euTambem": ["heitor", "denise"],
       "texto": "Se a pessoa erra de novo numa tarefa que eu passei para ela, pego de volta ou explico outra vez?",
       "resposta": { "de": "cris", "depois": 1220, "resolveu": ["heitor"], "texto": "De início, nenhum dos dois. Pergunte o que ela entendeu do combinado e ouça até o fim. Quase sempre faltou clareza sobre o resultado esperado. Refaça o combinado numa frase, marque quando vocês olham juntos e deixe a tarefa com ela." }
     },
     {
-      "de": "yara", "ha": 2, "hora": "19:20", "conteudo": 1, "aula": 1, "nome": "TODOS", "euTambem": ["heitor"],
+      "de": "yara", "ha": 2, "hora": "19:20", "conteudo": 1, "aula": 17, "nome": "TODOS", "euTambem": ["heitor"],
       "texto": "Este roteiro funciona com quem tem mais experiência do que eu?"
     },
     {
-      "de": "heitor", "ha": 1, "hora": "21:35", "conteudo": 0, "aula": 2, "nome": "MENTOR", "euTambem": ["yara", "bianca"],
+      "de": "heitor", "ha": 1, "hora": "21:35", "conteudo": 0, "aula": 8, "nome": "MENTOR", "euTambem": ["yara", "bianca"],
       "texto": "E quando a pessoa pede a tarefa, mas ainda não está pronta para ela? Digo que não ou divido em partes?"
     },
     {
-      "de": "caetano", "ha": 0, "hora": "05:15", "conteudo": 0, "aula": 3, "nome": "NINGUEM", "euTambem": [],
+      "de": "caetano", "ha": 0, "hora": "05:15", "conteudo": 0, "aula": 5, "nome": "NINGUEM", "euTambem": [],
       "texto": "Como faço isso com uma equipe que trabalha de madrugada e quase não me vê?"
     }
   ],
@@ -214,7 +215,7 @@
         { "de": "eu", "ha": 4, "hora": "12:10", "texto": "Oi, Bianca! Vi no mural que você termina a reunião de segunda com uma pergunta. Quanto tempo ela leva?" },
         { "de": "ela", "ha": 4, "hora": "12:31", "texto": "Oi, Alex! Vinte minutos. Se passar disso, a loja abre sem mim." },
         { "de": "ela", "ha": 4, "hora": "12:32", "texto": "O segredo é não responder nada na hora. Só anotar.", "reacao": "👏" },
-        { "de": "eu", "ha": 4, "hora": "12:45", "conteudo": 0, "aula": 2, "texto": "Esta aula me fez pensar nisso. Acho que respondo rápido demais." },
+        { "de": "eu", "ha": 4, "hora": "12:45", "conteudo": 0, "aula": 6, "texto": "Esta aula me fez pensar nisso. Acho que respondo rápido demais." },
         { "de": "ela", "ha": 3, "hora": "07:12", "texto": "Assisti no ônibus. Vou ver de novo com calma.", "reacao": "❤️" },
         { "de": "eu", "ha": 3, "hora": "07:30", "combinado": "MONDAY", "texto": "Terminar a reunião de segunda com uma pergunta e só anotar" },
         { "de": "ela", "ha": 0, "hora": "07:48", "texto": "E aí, já escolheu a pergunta? Me conta depois como foi." }

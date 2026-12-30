@@ -2,6 +2,7 @@ import { Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { numero } from '../../compartilhado/formatos';
+import { diaPorExtenso } from '../../portal/loja/encontros';
 import { Icone } from '../../portal/icone';
 import { MiniaturaDoItem, ParaMiniatura } from '../../portal/loja/miniatura-do-item';
 import { entregaPorExtenso, ItemNaLista } from './itens-api';
@@ -16,7 +17,7 @@ export interface ItemDaLista {
 
 /**
  * Um item na lista do painel: a imagem como o líder vê, a entrega, o nome, o preço, a situação
- * (com "Esgotado" à parte) e o movimento (pedidos, os em andamento, "Avise-me", estoque ou edição). O cartão
+ * (com "Esgotado" à parte) e o movimento (pedidos, a próxima data de um encontro, "Avise-me", estoque ou edição). O cartão
  * inteiro abre o editor.
  */
 @Component({
@@ -124,7 +125,10 @@ export interface ItemDaLista {
 export class ItemCartao {
   readonly dados = input.required<ItemDaLista>();
   protected readonly numero = numero;
-  protected readonly entrega = computed(() => entregaPorExtenso(this.dados().item.entrega));
+  protected readonly entrega = computed(() => {
+    const i = this.dados().item;
+    return i.encontro ? 'Encontro ao vivo' : entregaPorExtenso(i.entrega);
+  });
 
   /** O movimento do item, só o que tem algo a dizer (os pedidos sempre). */
   protected readonly fatos = computed(() => {
@@ -140,6 +144,13 @@ export class ItemCartao {
         destaque: false,
       },
     ];
+    if (i.encontro)
+      fatos.push({
+        texto: i.proximaData
+          ? `Próxima data: ${diaPorExtenso(new Date(i.proximaData))}`
+          : 'Sem data marcada',
+        destaque: !i.proximaData,
+      });
     if (i.abertos > 0)
       fatos.push({
         texto:

@@ -1,10 +1,10 @@
 import { router } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useEffectEvent, useRef, useState, type ComponentRef } from 'react';
-import { ActivityIndicator, Keyboard, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Keyboard, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { APARELHO, SITE, VERSAO } from '@/api/cliente';
+import { APARELHO, enderecoDaPagina, VERSAO } from '@/api/cliente';
 import { useCatalogo } from '@/api/consultas';
 import { useSessao } from '@/api/sessao';
 import {
@@ -57,6 +57,7 @@ export function InicioDoSuporte({
   const duas = useDuasColunas();
   const largura = useLarguraDaConversa();
   const coluna = useLarguraDaColuna();
+  const { fontScale } = useWindowDimensions();
   const { titulos } = useCatalogo();
   const { primeiroNome } = useSessao();
   const inicio = useSuporte((s) => s.inicio);
@@ -82,7 +83,8 @@ export function InicioDoSuporte({
   const pe = noPeDaTela(margens.bottom, duas ? 18 : esp.xs);
   const margem = duas ? 32 : largura >= LARGURA_DO_TABLET ? 24 : esp.md;
   const util = Math.min(largura, coluna) - margem * 2;
-  const colunas = util >= 560 ? 3 : 2;
+  // Um embaixo do outro quando a letra do aparelho não deixa caber "Certificados" em meia tela.
+  const colunas = util >= 560 ? 3 : util / fontScale < 240 ? 1 : 2;
   const doAssunto = Math.floor((util - ENTRE * (colunas - 1)) / colunas);
 
   const onde = aula ? null : nomeDaTela(vimDe, titulos);
@@ -359,7 +361,7 @@ function seguir(link: string) {
   tocar();
   const rota = rotaDoLink(link);
   if (rota) router.push(rota);
-  else void WebBrowser.openBrowserAsync(SITE + link).catch(() => undefined);
+  else void WebBrowser.openBrowserAsync(enderecoDaPagina(link)).catch(() => undefined);
 }
 
 const estilos = StyleSheet.create({

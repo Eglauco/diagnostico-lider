@@ -3,12 +3,14 @@
   padding: 12px var(--pl-margem) 0;
 }
 
+/* A altura deixa a primeira fileira aparecer embaixo dele. O nome e os textos seguem essa altura, para caberem numa janela baixa. */
 .pl-destaque {
   position: relative;
   isolation: isolate;
   display: flex;
   align-items: flex-end;
-  height: clamp(460px, calc(100dvh - 96px), 920px);
+  container: destaque / size;
+  height: clamp(400px, calc(100dvh - 250px), 920px);
   overflow: hidden;
   border-radius: 22px;
   background: #000;
@@ -57,7 +59,10 @@
 .pl-destaque-nome {
   max-width: 10ch;
   margin-bottom: 22px;
-  font-size: clamp(54px, 7.4vw, 128px);
+  font-size: clamp(54px, min(7.4vw, 18cqh), 128px);
+}
+.pl-destaque-nome:has(.pl-complemento) {
+  font-size: clamp(48px, min(7.4vw, 14cqh), 128px);
 }
 /* A frase do painel ("O conteúdo mais visto pelos líderes no platô"), com a curva da marca. */
 .pl-frase {
@@ -88,6 +93,15 @@
   font-size: 17px;
   font-weight: 600;
 }
+/* O nome do plano pago, na linha dos dados. */
+.pl-plano {
+  color: var(--pl-ouro-claro);
+}
+.pl-plano app-icone {
+  display: inline-flex;
+  margin-right: 6px;
+  vertical-align: -1px;
+}
 .pl-meta > *::before {
   content: '•';
   display: inline-block;
@@ -112,6 +126,46 @@
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
+}
+
+@container destaque (height < 640px) and (width >= 700px) {
+  .pl-texto {
+    padding-bottom: 32px;
+  }
+  .pl-destaque-nome {
+    margin-bottom: 16px;
+  }
+  .pl-frase {
+    margin-bottom: 8px;
+    font-size: 17px;
+  }
+  .pl-meta {
+    margin-bottom: 10px;
+    font-size: 16px;
+  }
+  .pl-resumo {
+    margin-bottom: 20px;
+    font-size: 17px;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+}
+/* Numa janela bem baixa, o resumo não cabe com o nome: ele está em "Mais informações". */
+@container destaque (height < 470px) and (width >= 700px) {
+  .pl-resumo {
+    display: none;
+  }
+  .pl-meta {
+    margin-bottom: 18px;
+  }
+}
+@container destaque (height < 500px) and (width >= 700px) {
+  .pl-destaque-nome:has(.pl-complemento) ~ .pl-resumo {
+    display: none;
+  }
+  .pl-destaque-nome:has(.pl-complemento) ~ .pl-meta {
+    margin-bottom: 18px;
+  }
 }
 
 .pl-selos {
@@ -153,12 +207,33 @@
   /* Na tela em pé, o lado escuro da foto é estreito: o selo do conteúdo original pede o dele, no alto. */
   .pl-veu {
     background:
-      linear-gradient(to bottom, rgba(0, 0, 0, 0.45) 0, rgba(0, 0, 0, 0.4) 56px, rgba(0, 0, 0, 0) 132px),
+      linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0.45) 0,
+        rgba(0, 0, 0, 0.4) 56px,
+        rgba(0, 0, 0, 0) 132px
+      ),
       linear-gradient(77deg, rgba(0, 0, 0, 0.74) 0%, rgba(0, 0, 0, 0.36) 36%, rgba(0, 0, 0, 0) 62%),
       linear-gradient(to top, rgba(0, 0, 0, 0.62) 0%, rgba(0, 0, 0, 0) 36%);
   }
   .pl-texto {
+    isolation: isolate;
     padding: 0 18px 24px;
+  }
+  /* Em pé, o texto passa por cima da pessoa da foto: o escuro acompanha o bloco inteiro, e se lê até sobre uma camisa branca. */
+  .pl-texto::before {
+    content: '';
+    position: absolute;
+    inset: -48px auto 0 0;
+    z-index: -1;
+    width: 100cqw;
+    background: linear-gradient(
+      to bottom,
+      rgba(0, 0, 0, 0) 0%,
+      rgba(0, 0, 0, 0.3) 24%,
+      rgba(0, 0, 0, 0.58) 46%,
+      rgba(0, 0, 0, 0.74) 100%
+    );
   }
   .pl-meta,
   .pl-resumo {

@@ -2,6 +2,7 @@ import { Component, computed, ElementRef, inject, input, signal } from '@angular
 import { RouterLink } from '@angular/router';
 
 import { MANTER_ROLAGEM } from '../../compartilhado/rolagem';
+import { NomeDaCapa } from '../capa/nome-da-capa';
 import { duracao } from '../catalogo';
 import { Icone } from '../icone';
 import { ABRIR_ESCREVER } from './abrir-escrever';
@@ -18,7 +19,7 @@ import { contar, ConteudoLigado, PERGUNTA_PARA_COMECAR } from './dados-da-comuni
  */
 @Component({
   selector: 'app-sugestao-de-conteudo',
-  imports: [RouterLink, Icone, AvatarDaComunidade, CapaDoConteudo],
+  imports: [RouterLink, Icone, AvatarDaComunidade, CapaDoConteudo, NomeDaCapa],
   template: `
     @let c = conteudo();
     @if (dispensada()) {
@@ -43,7 +44,7 @@ import { contar, ConteudoLigado, PERGUNTA_PARA_COMECAR } from './dados-da-comuni
           <app-capa-do-conteudo [titulo]="c.titulo" tamanhos="(min-width: 1024px) 50vw, 100vw" />
           <span class="capa-rotulo">Sugestão para você</span>
           <span class="capa-texto">
-            <span class="capa-nome">{{ c.titulo.nome }}</span>
+            <span class="capa-nome">{{ c.titulo.nome | nomeDaCapa }}</span>
             <span class="capa-meta">
               <span class="capa-numeros">
                 {{ duracao(c.titulo) }}

@@ -5,7 +5,7 @@ import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { denunciaDe, useDenunciados } from '@/api/comunidade';
 import type { DuvidaRespondida, PerfilDoLider, PostResumo } from '@/api/tipos';
-import { iniciais, primeiroNome, type Mentor } from '@/dominio/catalogo';
+import { iniciais, nomeEmPartes, primeiroNome, type Mentor } from '@/dominio/catalogo';
 import { contar, inicialDe, quando } from '@/dominio/comunidade';
 import { numero } from '@/dominio/formatos';
 import { linksDoMentor, paragrafosDoSobre, rotaDaPaginaDoMentor, type ConteudoDoMentor } from '@/dominio/mentores';
@@ -149,7 +149,7 @@ export function DuvidasDoMentor({
                 style={[estilos.cartao, { flexGrow: 1 }]}
               >
                 <Text style={[estilos.onde, comMenu && { marginRight: 40 }]} numberOfLines={1}>
-                  {d.conteudoNome}
+                  {nomeEmPartes(d.conteudoNome)[0]}
                 </Text>
                 <Text style={estilos.pergunta} numberOfLines={4}>
                   {d.pergunta}

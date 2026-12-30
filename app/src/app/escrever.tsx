@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { router, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Platform, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -9,6 +9,7 @@ import { publicar } from '@/api/comunidade';
 import { useCatalogo, useInicioDaComunidade } from '@/api/consultas';
 import { convidarParaOPush } from '@/api/push';
 import type { RodaDoConteudo } from '@/api/tipos';
+import { nomeEmPartes } from '@/dominio/catalogo';
 import { citaveis, LIMITE_DO_POST, MINIMO_DO_POST, PERGUNTA_PARA_COMECAR } from '@/dominio/comunidade';
 import { numero } from '@/dominio/formatos';
 import { BotaoDeIcone, Botao, Texto, tocar, Toque } from '@/ui/base';
@@ -20,6 +21,7 @@ import { useColuna } from '@/ui/medidas';
 import { textoParaOMural } from '@/ui/mensagens/passar';
 import { RolagemDeCampos } from '@/ui/rolagem';
 import { cor, esp, fonte, MARGEM, raio } from '@/ui/tema';
+import { useVoltarDoAndroid } from '@/ui/voltar-do-android';
 
 /**
  * Escrever uma conversa no mural: o texto (até 3.000 caracteres) e, se quiser, o conteúdo de que ela fala (a conversa
@@ -50,9 +52,11 @@ export default function Escrever() {
   });
   const limpo = texto.trim();
   const pronto = limpo.length >= MINIMO_DO_POST && !publicando;
+  // Com algo escrito, sair pergunta antes: no X, no "voltar" do Android e no iPhone, onde a tela deixa de descer com o dedo.
+  useVoltarDoAndroid(!!limpo, () => setDescartar(true));
 
   function fechar() {
-    if (texto.trim()) setDescartar(true);
+    if (limpo) setDescartar(true);
     else voltar();
   }
 
@@ -110,6 +114,7 @@ export default function Escrever() {
   const restam = LIMITE_DO_POST - texto.length;
   return (
     <View style={[estilos.tela, { paddingTop: Platform.OS === 'ios' ? esp.xs : margens.top }]}>
+      <Stack.Screen options={{ gestureEnabled: !limpo }} />
       <View style={estilos.barra}>
         <BotaoDeIcone icone="fechar" rotulo="Fechar" aoTocar={fechar} />
         <Text style={estilos.titulo} accessibilityRole="header">
@@ -158,7 +163,7 @@ export default function Escrever() {
           >
             <Icone nome="aulas" tamanho={20} cor={cor.texto2} />
             <Text style={estilos.textoDaEscolha} numberOfLines={1}>
-              {escolhido?.nome ?? 'Escolher um conteúdo'}
+              {escolhido ? nomeEmPartes(escolhido.nome)[0] : 'Escolher um conteúdo'}
             </Text>
             <Icone nome="baixo" tamanho={18} cor={cor.texto3} />
           </Toque>

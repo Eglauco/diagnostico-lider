@@ -18,9 +18,10 @@ import br.com.diagnosticolider.portal.DemonstracaoDoPortal.Estudo;
 /**
  * O que a demonstração tem, em resources/revisores/demonstracao.json: a conta dos revisores, os colegas (pessoas inventadas, com um e-mail
  * do domínio reservado ".example"), as conversas, as perguntas e as mensagens. As datas são sempre "há tantos dias", para os dados
- * parecerem de agora em qualquer dia.
+ * parecerem de agora em qualquer dia. conteudos: de quais conteúdos os textos falam, na ordem ("conteudo": 0 é o primeiro). Um que não está
+ * no ar dá o lugar ao seguinte.
  */
-record Demonstracao(Conta conta, List<Colega> colegas, List<DemonstracaoDaComunidade.Conversa> conversas,
+record Demonstracao(Conta conta, List<Colega> colegas, List<String> conteudos, List<DemonstracaoDaComunidade.Conversa> conversas,
 		List<DemonstracaoDaComunidade.Pergunta> perguntas, List<DemonstracaoDasMensagens.Conversa> mensagens) {
 
 	private static final String ARQUIVO = "revisores/demonstracao.json";

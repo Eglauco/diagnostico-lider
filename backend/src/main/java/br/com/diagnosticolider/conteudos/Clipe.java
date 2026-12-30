@@ -2,7 +2,10 @@ package br.com.diagnosticolider.conteudos;
 
 import java.time.Instant;
 
+import br.com.diagnosticolider.conteudos.videos.Video;
+import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
@@ -13,7 +16,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
 /**
- * Um clipe de um conteúdo: um vídeo curto em pé (9:16) do Vimeo, que passa na tela Clipes do app. A frase é opcional
+ * Um clipe de um conteúdo: um vídeo curto em pé (9:16), que passa na tela Clipes do app. A frase é opcional
  * (vazia: o app mostra o resumo do conteúdo).
  */
 @Entity
@@ -31,11 +34,11 @@ public class Clipe {
 	@Column(nullable = false)
 	private int ordem;
 
-	@Column(name = "vimeo_id", nullable = false)
-	private String vimeoId;
-
-	@Column(name = "vimeo_hash")
-	private String vimeoHash;
+	@Embedded
+	@AttributeOverride(name = "provedor", column = @Column(name = "video_provedor", length = 10, nullable = false))
+	@AttributeOverride(name = "ref", column = @Column(name = "video_ref", length = 40, nullable = false))
+	@AttributeOverride(name = "chave", column = @Column(name = "video_chave", length = 60))
+	private Video video;
 
 	@Column(nullable = false)
 	private int segundos;
@@ -43,7 +46,7 @@ public class Clipe {
 	@Column(nullable = false, length = 200)
 	private String frase = "";
 
-	/** A chave da imagem do vídeo, copiada do Vimeo para a S3 (ArquivosDoCatalogo.caminhoDoClipe). */
+	/** A chave da imagem do vídeo, copiada para a S3 (ArquivosDoCatalogo.caminhoDoClipe). */
 	@Column(length = 16)
 	private String miniatura;
 
@@ -53,11 +56,10 @@ public class Clipe {
 	protected Clipe() {
 	}
 
-	Clipe(Conteudo conteudo, int ordem, VimeoService.Video video, int segundos, String frase, String miniatura, Instant agora) {
+	Clipe(Conteudo conteudo, int ordem, Video video, int segundos, String frase, String miniatura, Instant agora) {
 		this.conteudo = conteudo;
 		this.ordem = ordem;
-		this.vimeoId = video.id();
-		this.vimeoHash = video.hash();
+		this.video = video;
 		this.segundos = segundos;
 		this.frase = frase;
 		this.miniatura = miniatura;
@@ -72,10 +74,6 @@ public class Clipe {
 		this.frase = frase;
 	}
 
-	VimeoService.Video video() {
-		return new VimeoService.Video(vimeoId, vimeoHash);
-	}
-
 	public Long getId() {
 		return id;
 	}
@@ -88,12 +86,8 @@ public class Clipe {
 		return ordem;
 	}
 
-	public String getVimeoId() {
-		return vimeoId;
-	}
-
-	public String getVimeoHash() {
-		return vimeoHash;
+	public Video getVideo() {
+		return video;
 	}
 
 	public int getSegundos() {

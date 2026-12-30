@@ -3,6 +3,9 @@ package br.com.diagnosticolider.comunidade;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -10,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import br.com.diagnosticolider.comunidade.ConsultasDaComunidade.Cartao;
 import br.com.diagnosticolider.comunidade.ModeracaoDtos.ContaSuspensa;
 import br.com.diagnosticolider.comunidade.ModeracaoDtos.Suspender;
+import br.com.diagnosticolider.portal.AoSuspenderConta;
 import br.com.diagnosticolider.portal.ContasSuspensas;
 import br.com.diagnosticolider.portal.ContasSuspensas.Suspensa;
 import br.com.diagnosticolider.temporeal.TempoReal;
@@ -37,8 +41,11 @@ class SuspensoesDaComunidade {
 
 	private final EntradaNaComunidade entrada;
 
+	private final List<AoSuspenderConta> quemAcerta;
+
 	SuspensoesDaComunidade(MembroDaComunidadeRepository membros, ConsultasDaComunidade consultas, PublicacoesDaComunidade publicacoes,
-			ContasSuspensas contas, EmailsDaSuspensao emails, TempoReal tempoReal, QuemDaEquipe equipe, EntradaNaComunidade entrada) {
+			ContasSuspensas contas, EmailsDaSuspensao emails, TempoReal tempoReal, QuemDaEquipe equipe, EntradaNaComunidade entrada,
+			List<AoSuspenderConta> quemAcerta) {
 		this.membros = membros;
 		this.consultas = consultas;
 		this.publicacoes = publicacoes;
@@ -47,6 +54,7 @@ class SuspensoesDaComunidade {
 		this.tempoReal = tempoReal;
 		this.equipe = equipe;
 		this.entrada = entrada;
+		this.quemAcerta = quemAcerta;
 	}
 
 	/** codigo: o do perfil na comunidade. */
@@ -69,14 +77,21 @@ class SuspensoesDaComunidade {
 		Suspensa s = contas.suspender(conta, motivo.id(), explicacao, autor.id(), autor.nome(), agora);
 		publicacoes.tirarAsDe(conta, agora);
 		tempoReal.fechar(conta);
-		emails.suspensa(s, motivo);
+		emails.suspensa(s, motivo, tudo(quemAcerta.stream().map(q -> q.aoSuspender(conta, agora))));
 	}
 
 	@Transactional
 	public void desfazer(String id) {
-		Suspensa s = contas.desfazer(PerguntasAoMentor.numero(id, "Não achamos esta suspensão."), equipe.agora().nome(), entrada.agora());
+		Instant agora = entrada.agora();
+		Suspensa s = contas.desfazer(PerguntasAoMentor.numero(id, "Não achamos esta suspensão."), equipe.agora().nome(), agora);
 		publicacoes.devolverAsDe(s.contaId());
-		emails.desfeita(s);
+		emails.desfeita(s, tudo(quemAcerta.stream().map(q -> q.aoVoltar(s.contaId(), agora))));
+	}
+
+	/** O que cada um tem a contar, num parágrafo só (nulo: ninguém tem nada). */
+	private static String tudo(Stream<String> frases) {
+		String texto = frases.filter(Objects::nonNull).collect(Collectors.joining(" "));
+		return texto.isEmpty() ? null : texto;
 	}
 
 	/** As contas suspensas hoje, a mais recente primeiro. codigo: nulo se a pessoa nunca abriu a comunidade. */

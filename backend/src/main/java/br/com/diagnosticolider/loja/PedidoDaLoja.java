@@ -2,6 +2,7 @@ package br.com.diagnosticolider.loja;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -101,6 +102,21 @@ class PedidoDaLoja {
 	@Column(name = "lembrete_em")
 	private Instant lembreteEm;
 
+	/** Quando saiu o lembrete da hora. */
+	@Column(name = "lembrete_da_hora_em")
+	private Instant lembreteDaHoraEm;
+
+	/** O código do arquivo de agenda, que abre sem senha. */
+	@Column(nullable = false)
+	private UUID agenda;
+
+	/** A data de antes, quando a equipe mudou a turma (nulo: não mudou). */
+	@Column(name = "opcao_antes", length = 200)
+	private String opcaoAntes;
+
+	@Column(nullable = false)
+	private int remarcacoes;
+
 	@Column(name = "feito_em", nullable = false)
 	private Instant feitoEm;
 
@@ -126,6 +142,7 @@ class PedidoDaLoja {
 		this.situacao = Situacao.ABERTO;
 		this.aguardaAprovacao = aguardaAprovacao;
 		this.feitoEm = agora;
+		this.agenda = UUID.randomUUID();
 	}
 
 	void escolher(Long opcaoId, String opcaoTexto, String escolhaTexto, Integer exemplar) {
@@ -234,6 +251,25 @@ class PedidoDaLoja {
 		this.lembreteEm = agora;
 	}
 
+	void lembrarDaHora(Instant agora) {
+		this.lembreteDaHoraEm = agora;
+	}
+
+	/** A equipe mudou a data da turma: o pedido guarda a de antes, e os lembretes valem para a nova. */
+	void remarcar(String opcaoTexto) {
+		this.opcaoAntes = this.opcaoTexto;
+		this.opcaoTexto = opcaoTexto;
+		this.remarcacoes++;
+		this.lembreteEm = null;
+		this.lembreteDaHoraEm = null;
+	}
+
+	/** O encontro aconteceu: o pedido vai direto para a última etapa. */
+	void realizar(Instant agora) {
+		concluirNaHora(agora);
+		this.previstoEm = null;
+	}
+
 	Long getId() {
 		return id;
 	}
@@ -284,6 +320,26 @@ class PedidoDaLoja {
 
 	Integer getExemplar() {
 		return exemplar;
+	}
+
+	Instant getLembreteEm() {
+		return lembreteEm;
+	}
+
+	UUID getAgenda() {
+		return agenda;
+	}
+
+	String getOpcaoAntes() {
+		return opcaoAntes;
+	}
+
+	int getRemarcacoes() {
+		return remarcacoes;
+	}
+
+	boolean isRemarcado() {
+		return remarcacoes > 0;
 	}
 
 	String getEnderecoCidade() {

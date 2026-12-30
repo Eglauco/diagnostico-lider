@@ -139,10 +139,11 @@
             <span class="font-semibold break-all text-abeto">/portal-lider?t={{ c.slug }}</span>
           </p>
         </section>
+        <app-quem-pode-assistir class="mt-5 block" [conteudo]="c" (mudou)="mudou($event)" />
       </aside>
 
       <div class="space-y-5 lg:order-1">
-        <app-conteudo-capa [conteudo]="c" (mudou)="mudou($event)" />
+        <app-conteudo-capa class="block" [conteudo]="c" (mudou)="mudou($event)" />
 
         @if (d) {
           <!-- Os dados: o que o portal mostra e o que ele usa para indicar o conteúdo a cada líder. -->
@@ -359,25 +360,43 @@
 
               <div>
                 <label for="trailer" class="campo-rotulo"
-                  >Trailer no Vimeo <span class="font-normal text-abeto-2">(opcional)</span></label
+                  >Trailer na Panda Video
+                  <span class="font-normal text-abeto-2">(opcional)</span></label
                 >
                 <input
                   #campoTrailer
                   id="trailer"
-                  type="url"
+                  type="text"
                   inputmode="url"
                   class="campo"
-                  placeholder="https://vimeo.com/…"
+                  placeholder="Link ou código do vídeo"
                   autocomplete="off"
                   spellcheck="false"
                   [value]="d.trailer ?? ''"
-                  (input)="alterar({ trailer: campoTrailer.value })"
+                  (input)="mudarTrailer(campoTrailer.value)"
+                  (change)="lerTrailer()"
+                  (focus)="campoTrailer.select()"
                   [attr.aria-invalid]="!!errosDosDados()['trailer']"
-                  aria-describedby="trailer-ajuda"
+                  aria-describedby="trailer-ajuda trailer-situacao"
                 />
                 <p id="trailer-ajuda" class="ajuda mt-1.5">
                   Uns 30 segundos, que tocam sem som no destaque do topo e quando o líder para o
                   mouse no cartão.
+                </p>
+                <p id="trailer-situacao" class="mt-1.5 text-[14px] font-semibold" aria-live="polite">
+                  @if (errosDosDados()['trailer']; as m) {
+                    <span class="erro-campo">{{ m }}</span>
+                  } @else if (lendoTrailer()) {
+                    <span class="text-abeto-2">Buscando o vídeo…</span>
+                  } @else if (trailerLido(); as t) {
+                    <span class="text-[#17714a]"
+                      >{{ duracaoDoVideo(t.segundos) }}{{ t.titulo ? ' · ' + t.titulo : '' }}</span
+                    >
+                  } @else if (aindaNoVimeo(d.trailer)) {
+                    <span class="text-abeto-2"
+                      >Ainda no Vimeo. Continua tocando até você trocar o link.</span
+                    >
+                  }
                 </p>
               </div>
 

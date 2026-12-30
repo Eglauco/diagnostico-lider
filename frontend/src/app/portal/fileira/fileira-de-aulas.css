@@ -1,0 +1,142 @@
+/* O selo do plano vai no nome do conteúdo (na tela estreita, embaixo dele), e não em cada aula: ele vale para todas. No fundo da página,
+   que já é escuro, o "Grátis" é claro. */
+.pl-fileira {
+  --pl-gratis-fundo: #fff;
+  --pl-gratis-texto: #0b0b0c;
+}
+/* O toque do nome tem 44 px, e a frase continua colada nele, como nas outras fileiras: o respiro do toque passa por cima dela, e o contorno
+   do foco fica rente ao nome. */
+.pl-fileira-nome:has(+ .pl-fileira-frase) {
+  margin-top: 3px;
+  margin-bottom: 5px;
+  line-height: 1.25;
+}
+.pl-fileira-link {
+  display: flex;
+  gap: 10px;
+  width: fit-content;
+  min-height: 0;
+  margin: -9px -8px;
+  padding: 9px 8px;
+}
+.pl-fileira-link:focus-visible {
+  outline-offset: -4px;
+}
+.pl-fileira-frase {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pl-fileira-frase.andou {
+  color: var(--pl-destaque);
+  font-weight: 600;
+}
+
+.aula {
+  display: block;
+  border-radius: 8px;
+  color: #fff;
+  text-decoration: none;
+}
+.aula:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 1px;
+}
+
+.quadro {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #26282c;
+}
+.quadro img {
+  object-fit: cover;
+  transition: transform 420ms var(--pl-curva);
+}
+/* O escuro em que se lê o tempo. */
+.quadro::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 46%;
+  background: linear-gradient(to top, rgb(0 0 0 / 0.62), rgb(0 0 0 / 0));
+}
+.tempo {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 18px;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 0.6);
+}
+.tempo.fechada {
+  gap: 6px;
+}
+.tempo.fechada app-icone {
+  color: var(--pl-ouro);
+}
+.vista {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgb(8 9 10 / 0.72);
+  color: var(--pl-destaque);
+}
+.barra {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 1;
+  height: 4px;
+  border-radius: 0;
+}
+.quadro:has(.barra) .tempo {
+  bottom: 11px;
+}
+
+.lugar {
+  display: block;
+  margin: 10px 1px 0;
+  color: #a9adb3;
+  font-size: 13px;
+  line-height: 18px;
+}
+/* Até quatro linhas: num cartão estreito, menos que isso cortaria o "(Parte II)" de um nome comprido. */
+.nome {
+  display: -webkit-box;
+  margin: 2px 1px 0;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+}
+
+@media (hover: hover) {
+  .aula:hover img {
+    transform: scale(1.04);
+  }
+  .aula:hover .nome {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+}

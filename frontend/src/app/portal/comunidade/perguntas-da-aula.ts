@@ -97,6 +97,7 @@ export function perguntasNaOrdem(perguntas: readonly PerguntaAoMentor[]): Pergun
                 <li [id]="'pda-pergunta-' + p.id" tabindex="-1" [class.pedida]="p.id === pedida()">
                   <app-pergunta-ao-mentor
                     [pergunta]="p"
+                    [conteudo]="titulo().id"
                     [mentorResponde]="mentorResponde()"
                     [suaAula]="suaAula()"
                     (irPara)="irPara.emit($event)"

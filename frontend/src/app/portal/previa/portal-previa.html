@@ -16,10 +16,10 @@
       <div class="pl-previa-midia">
         <img [ngSrc]="aberta.titulo.foto + '?ar=16:9'" [focoDe]="aberta.titulo.foto" fill sizes="(min-width: 1400px) 30vw, 50vw" alt="" />
         @if (aberta.titulo.video && comMovimento) {
-          <app-portal-video [video]="aberta.titulo.video" [som]="comSom()" [repetir]="true" />
+          <app-portal-video [video]="aberta.titulo.video" [som]="comSom()" [repetir]="true" (emudeceu)="comSom.set(false)" />
         }
         <span class="pl-previa-veu"></span>
-        <span class="pl-nome pl-previa-nome">{{ aberta.titulo.nome }}</span>
+        <span class="pl-nome pl-previa-nome">{{ aberta.titulo.nome | nomeDaCapa }}</span>
         @if (aberta.titulo.video && comMovimento) {
           <button
             type="button"
@@ -44,9 +44,13 @@
             >
               <app-icone [nome]="estado.temLembrete(aberta.titulo.id) ? 'ok' : 'sino'" [tamanho]="20" />
             </button>
-          } @else {
+          } @else if (!aberta.titulo.bloqueado) {
             <a class="pl-circulo pl-circulo-cheio" [routerLink]="['/portal-lider/assistir', aberta.titulo.id]" aria-label="Assistir">
               <app-icone nome="play" [tamanho]="20" />
+            </a>
+          } @else {
+            <a class="pl-circulo pl-circulo-ouro" [routerLink]="planos.tela()" [queryParams]="{ conteudo: aberta.titulo.id }" [attr.aria-label]="'Desbloquear com o ' + planos.plano()?.pago">
+              <app-icone nome="cadeado-cheio" [tamanho]="18" />
             </a>
           }
           <button
@@ -58,7 +62,9 @@
           >
             <app-icone [nome]="estado.naLista(aberta.titulo.id) ? 'ok' : 'mais'" [tamanho]="20" />
           </button>
-          <app-portal-avaliacao [tituloId]="aberta.titulo.id" />
+          @if (!aberta.titulo.bloqueado) {
+            <app-portal-avaliacao [tituloId]="aberta.titulo.id" />
+          }
           <a
             class="pl-circulo pl-previa-abrir"
             [routerLink]="[]"
@@ -81,6 +87,7 @@
           </div>
         } @else {
           <p class="pl-previa-meta">
+            <app-sinal-do-plano [titulo]="aberta.titulo" comPalavra />
             @if (indicado(aberta.titulo)) {
               <span class="pl-verde">Indicado para você</span>
             }

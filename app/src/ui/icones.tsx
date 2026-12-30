@@ -23,6 +23,7 @@ const ChartLineUpIcon: Icon = require('phosphor-react-native/src/icons/ChartLine
 const ChatCircleIcon: Icon = require('phosphor-react-native/src/icons/ChatCircle').ChatCircleIcon;
 const CheckIcon: Icon = require('phosphor-react-native/src/icons/Check').CheckIcon;
 const ClockIcon: Icon = require('phosphor-react-native/src/icons/Clock').ClockIcon;
+const CreditCardIcon: Icon = require('phosphor-react-native/src/icons/CreditCard').CreditCardIcon;
 const EyeIcon: Icon = require('phosphor-react-native/src/icons/Eye').EyeIcon;
 const EyeSlashIcon: Icon = require('phosphor-react-native/src/icons/EyeSlash').EyeSlashIcon;
 const FileTextIcon: Icon = require('phosphor-react-native/src/icons/FileText').FileTextIcon;
@@ -104,6 +105,7 @@ const EnvelopeSimpleIcon: Icon = require('phosphor-react-native/src/icons/Envelo
 const WifiSlashIcon: Icon = require('phosphor-react-native/src/icons/WifiSlash').WifiSlashIcon;
 const ArrowSquareOutIcon: Icon = require('phosphor-react-native/src/icons/ArrowSquareOut').ArrowSquareOutIcon;
 const HeadsetIcon: Icon = require('phosphor-react-native/src/icons/Headset').HeadsetIcon;
+const VideoCameraIcon: Icon = require('phosphor-react-native/src/icons/VideoCamera').VideoCameraIcon;
 /* eslint-enable @typescript-eslint/no-require-imports */
 
 const ICONES = {
@@ -147,6 +149,7 @@ const ICONES = {
   sino: BellIcon,
   tentarDeNovo: ArrowClockwiseIcon,
   trancado: LockIcon,
+  cartao: CreditCardIcon,
   voltar: ArrowLeftIcon,
   alerta: WarningCircleIcon,
   compartilhar: ShareNetworkIcon,
@@ -201,6 +204,7 @@ const ICONES = {
   semRede: WifiSlashIcon,
   abrirFora: ArrowSquareOutIcon,
   suporte: HeadsetIcon,
+  videochamada: VideoCameraIcon,
 } as const;
 
 export type NomeDoIcone = keyof typeof ICONES;

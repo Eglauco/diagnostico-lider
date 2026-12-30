@@ -1,6 +1,8 @@
 import { computed, Service, signal } from '@angular/core';
 
-/** A largura da janela e o que depende dela: a margem lateral e quantos cartões cabem por fileira. */
+import { telaQueCombina } from '../compartilhado/util';
+
+/** A largura da janela e o que depende dela (a margem lateral e quantos cartões cabem por fileira), e se a pessoa usa o dedo ou o mouse. */
 @Service()
 export class TelaDoPortal {
   readonly largura = signal(window.innerWidth);
@@ -16,6 +18,12 @@ export class TelaDoPortal {
     const l = this.largura();
     return l >= 1400 ? 60 : l >= 800 ? 40 : 16;
   });
+
+  /** A janela é estreita, como a de um celular em pé: o que ficaria ao lado vai para a linha de baixo. */
+  readonly estreita = computed(() => this.largura() < 600);
+
+  /** Uma tela sem mouse, a do celular e a do tablet: as fileiras rolam com o dedo, e as setas saem. */
+  readonly comDedo = telaQueCombina('(hover: none)');
 
   constructor() {
     let quadro = 0;

@@ -79,12 +79,14 @@ class LojaDoLider {
 
 	private final NotificacoesDaLoja notificacoes;
 
+	private final EncontrosDaLoja encontros;
+
 	private final Clock clock;
 
 	LojaDoLider(ItemDaLojaRepository itens, FotoDoItemRepository fotos, OpcaoDoItemRepository opcoes, PedidoDaLojaRepository pedidos,
 			EventoDoPedidoRepository eventos, MovimentoDeCreditosRepository movimentos, ConfiguracaoDaLojaRepository configuracao,
 			EnderecoGuardadoRepository enderecos, ContasDaLoja contas, CreditosDaLoja creditos,
-			PedidosDaLoja operacoes, ArquivosDaLoja arquivos, NotificacoesDaLoja notificacoes, Clock clock) {
+			PedidosDaLoja operacoes, ArquivosDaLoja arquivos, NotificacoesDaLoja notificacoes, EncontrosDaLoja encontros, Clock clock) {
 		this.itens = itens;
 		this.fotos = fotos;
 		this.opcoes = opcoes;
@@ -98,6 +100,7 @@ class LojaDoLider {
 		this.operacoes = operacoes;
 		this.arquivos = arquivos;
 		this.notificacoes = notificacoes;
+		this.encontros = encontros;
 		this.clock = clock;
 	}
 
@@ -126,7 +129,16 @@ class LojaDoLider {
 		return new LojaDtos.Vitrine(c.trocas(), resumo.saldo(), reservado, resumo.noMes(), FormatosDaLoja.mes(YearMonth.from(c.hoje())),
 				resumo.porSemana(), meta == null || !porId.containsKey(meta) ? null : porId.get(meta).getSlug(), emAndamento, boasVindas,
 				endereco, avisos.stream().filter(porId::containsKey).map(id -> porId.get(id).getSlug()).toList(), c.trocasNoMes(),
-				RegrasDaLoja.TROCAS_POR_MES, lista);
+				RegrasDaLoja.TROCAS_POR_MES, lista, proximoEncontro(c));
+	}
+
+	/** O encontro mais perto em que a pessoa tem vaga, até acabar (nulo: nenhum). */
+	private LojaDtos.Pedido proximoEncontro(Contexto c) {
+		List<PedidoDaLoja> comTurma = c.valendo().stream().filter(p -> p.isAberto() && p.getOpcaoId() != null).toList();
+		return comoOLiderVe(comTurma).stream()
+			.filter(p -> p.encontro() != null && p.encontro().fim().plus(RegrasDaLoja.SALA_FECHA_DEPOIS).isAfter(c.agora()))
+			.min(Comparator.comparing(p -> p.encontro().inicio()))
+			.orElse(null);
 	}
 
 	@Transactional(readOnly = true)
@@ -204,8 +216,12 @@ class LojaDoLider {
 			if (opcao.getVagas() != null && ocupadas(List.of(opcao.getId()), pessoa.teste()).getOrDefault(opcao.getId(), 0) >= opcao.getVagas()) {
 				throw conflito("acabou", "As vagas desta data acabaram enquanto você confirmava. Escolha outra.");
 			}
-			opcaoTexto = (opcao.getVagas() != null && opcao.getVagas() == 1 ? "Horário de " : "Turma de ")
-					+ FormatosDaLoja.diaComHora(opcao.getInicio());
+			opcaoTexto = EncontrosDaLoja.escolhida(opcao);
+			String levar = limpo(pedido.texto());
+			if (levar != null && levar.length() > LIMITE_DA_PERGUNTA) {
+				throw new RegraNegocioException("Use até " + LIMITE_DA_PERGUNTA + " letras.").noCampo("texto");
+			}
+			escolhaTexto = levar == null ? null : EncontrosDaLoja.paraOEncontro(levar);
 		}
 		else if (escolha == ItemDaLoja.Escolha.PERGUNTA) {
 			String texto = limpo(pedido.texto());
@@ -271,6 +287,10 @@ class LojaDoLider {
 		}
 		else {
 			p.prever(previsao(item, opcao, aprovacao, agora));
+			// Quem pede de véspera já recebe o link agora: o lembrete de um dia antes diria a mesma coisa.
+			if (!aprovacao && opcao != null && !opcao.getInicio().minus(EncontrosDaLoja.VESPERA).isAfter(agora)) {
+				p.lembrar(agora);
+			}
 		}
 		p = pedidos.save(p);
 		if (!pessoa.teste()) {
@@ -299,8 +319,8 @@ class LojaDoLider {
 					"Seus créditos ficam reservados até a equipe confirmar, até " + FormatosDaLoja.diaEMes(p.getPrevistoEm()) + ".");
 		}
 		else {
-			notificacoes.sino(p, "criado", "Pedido feito: " + item.getNome(), proximoPasso(item, p));
-			confirmacao(conta, p, item);
+			notificacoes.sino(p, "criado", (opcao == null ? "Pedido feito: " : "Vaga garantida: ") + item.getNome(), proximoPasso(item, p, opcao, agora));
+			confirmacao(conta, p, item, opcao, agora);
 		}
 		Map<Long, OpcaoDoItem> porOpcao = opcao == null ? Map.of() : Map.of(opcao.getId(), opcao);
 		LojaDtos.Pedido feito = operacoes.doLider(p, Map.of(item.getId(), item), porOpcao,
@@ -309,7 +329,18 @@ class LojaDoLider {
 	}
 
 	/** O e-mail do pedido confirmado (na hora ou quando a equipe aprova). */
-	void confirmacao(ContasDaLoja.Conta conta, PedidoDaLoja p, ItemDaLoja item) {
+	void confirmacao(ContasDaLoja.Conta conta, PedidoDaLoja p, ItemDaLoja item, OpcaoDoItem opcao, Instant agora) {
+		if (opcao != null && opcao.isTurma()) {
+			String sala = RegrasDaLoja.salaNoAr(opcao.getInicio(), item.getDuracaoMin(), agora) ? opcao.getLinkDaSala() : null;
+			List<String> doEncontro = new ArrayList<>();
+			doEncontro.add(NotificacoesDaLoja.maiuscula(FormatosDaLoja.diaComHora(opcao.getInicio())));
+			doEncontro.add(FormatosDaLoja.creditos(p.getPreco()));
+			doEncontro.add(p.getEscolhaTexto());
+			notificacoes.email(conta, p, "Vaga garantida: " + item.getNome(), "Sua vaga está garantida",
+					"Você tem lugar neste encontro. " + EncontrosDaLoja.daSala(opcao, agora), doEncontro, sala == null ? null : "Entrar na sala", sala,
+					encontros.convite(p, item, opcao, agora));
+			return;
+		}
 		boolean comLink = p.getSituacao() == PedidoDaLoja.Situacao.CONCLUIDO && item.getEntrega() == ItemDaLoja.Entrega.NA_HORA
 				&& item.getLinkDeEntrega() != null;
 		List<String> linhas = new ArrayList<>();
@@ -317,18 +348,19 @@ class LojaDoLider {
 		linhas.add(PedidosDaLoja.detalhe(p));
 		linhas.add(item.getQuando());
 		notificacoes.email(conta, p, "Pedido confirmado: " + item.getNome(), "Pedido confirmado",
-				comLink ? "Seu pedido foi feito e o item já está liberado para você." : "Seu pedido está confirmado. " + proximoPasso(item, p),
+				comLink ? "Seu pedido foi feito e o item já está liberado para você." : "Seu pedido está confirmado. " + proximoPasso(item, p, opcao, agora),
 				linhas, comLink ? "Abrir " + item.getNome() : null, comLink ? item.getLinkDeEntrega() : null);
 	}
 
 	/** A frase do que vem agora, para o sino e o e-mail. */
-	static String proximoPasso(ItemDaLoja item, PedidoDaLoja p) {
+	static String proximoPasso(ItemDaLoja item, PedidoDaLoja p, OpcaoDoItem opcao, Instant agora) {
 		if (p.getSituacao() == PedidoDaLoja.Situacao.CONCLUIDO) {
 			return "Já está liberado em Meus pedidos.";
 		}
 		return switch (item.getEntrega()) {
 			case FISICO -> "Avisamos quando sair para entrega. " + item.getQuando() + ".";
-			case AGENDADO -> p.getOpcaoTexto() != null ? p.getOpcaoTexto() + ". O link da sala chega por e-mail um dia antes."
+			case AGENDADO -> opcao != null && opcao.isTurma()
+					? NotificacoesDaLoja.maiuscula(EncontrosDaLoja.semRotulo(p.getOpcaoTexto())) + ". " + EncontrosDaLoja.daSala(opcao, agora)
 					: item.getQuando() + ".";
 			case NA_HORA -> "A equipe libera em até 2 dias úteis.";
 		};
@@ -337,7 +369,13 @@ class LojaDoLider {
 	/** A previsão da próxima etapa: a confirmação da equipe, a data da turma, a liberação do digital. */
 	static Instant previsao(ItemDaLoja item, OpcaoDoItem opcao, boolean aprovacao, Instant agora) {
 		if (aprovacao) {
-			return FormatosDaLoja.diasUteis(agora, 2);
+			Instant doisDias = FormatosDaLoja.diasUteis(agora, 2);
+			if (opcao == null || opcao.getInicio() == null) {
+				return doisDias;
+			}
+			// A vaga precisa estar confirmada antes da véspera do encontro, quando sai o link da sala.
+			Instant vespera = opcao.getInicio().minus(EncontrosDaLoja.VESPERA);
+			return vespera.isBefore(doisDias) ? (vespera.isBefore(agora) ? agora : vespera) : doisDias;
 		}
 		if (opcao != null && opcao.getInicio() != null) {
 			return opcao.getInicio();
@@ -359,12 +397,16 @@ class LojaDoLider {
 		OpcaoDoItem opcao = p.getOpcaoId() == null ? null : opcoes.findById(p.getOpcaoId()).orElse(null);
 		Instant agora = clock.instant();
 		if (!PedidosDaLoja.podeCancelar(p, item, opcao, agora)) {
-			throw RegraNegocioException.conflito("Este pedido não dá mais para cancelar.");
+			throw RegraNegocioException.conflito(p.isAberto() && opcao != null && opcao.isTurma() && opcao.getInicio().isAfter(agora)
+					? "Faltam menos de 2 dias para o encontro, e a vaga não dá mais para cancelar. Aconteceu alguma coisa? Fale com o Suporte."
+					: "Este pedido não dá mais para cancelar.");
 		}
 		p.cancelar(agora, null);
 		operacoes.evento(p, EventoDoPedido.Tipo.CANCELADO, p.getEtapa(), "Cancelado por você; créditos devolvidos", agora,
 				PedidosDaLoja.Autor.SISTEMA);
 		operacoes.devolver(p, "Pedido " + p.getNumero() + " cancelado", agora, PedidosDaLoja.Autor.SISTEMA);
+		pedidos.flush();
+		encontros.vagaLivre(item, opcao, pessoa.teste());
 		Map<Long, ItemDaLoja> porItem = item == null ? Map.of() : Map.of(item.getId(), item);
 		Map<Long, OpcaoDoItem> porOpcao = opcao == null ? Map.of() : Map.of(opcao.getId(), opcao);
 		return new LojaDtos.TrocaFeita(operacoes.doLider(p, porItem, porOpcao, eventos.findByPedidoIdOrderByEmAscIdAsc(p.getId()), agora),
@@ -454,19 +496,22 @@ class LojaDoLider {
 
 		List<LojaDtos.Item> saida = new ArrayList<>();
 		for (ItemDaLoja item : lista) {
-			// As opções que ainda valem: as turmas ativas, abertas e com vaga.
+			// As opções que ainda valem: as turmas ativas, abertas e com vaga. As que encheram aparecem à parte.
 			List<LojaDtos.Opcao> abertas = new ArrayList<>();
+			List<LojaDtos.Opcao> esgotadas = new ArrayList<>();
 			for (OpcaoDoItem o : opcoesPorItem.getOrDefault(item.getId(), List.of())) {
 				if (!o.isAtiva() || !o.isTurma() || !RegrasDaLoja.turmaAberta(o, c.agora())) {
 					continue;
 				}
 				Integer restam = o.getVagas() == null ? null : o.getVagas() - ocupadas.getOrDefault(o.getId(), 0);
-				if (restam != null && restam <= 0) {
-					continue;
-				}
-				abertas.add(new LojaDtos.Opcao(String.valueOf(o.getId()), FormatosDaLoja.diaComHora(o.getInicio()),
-						RegrasDaLoja.vagas(restam), restam != null && restam <= 5 ? restam : null));
+				boolean cheia = restam != null && restam <= 0;
+				(cheia ? esgotadas : abertas).add(new LojaDtos.Opcao(String.valueOf(o.getId()), FormatosDaLoja.diaComHora(o.getInicio()),
+						cheia ? "Vagas esgotadas" : RegrasDaLoja.vagas(restam), cheia ? Integer.valueOf(0) : restam != null && restam <= 5 ? restam : null, o.getInicio(),
+						RegrasDaLoja.fim(o.getInicio(), item.getDuracaoMin()), !RegrasDaLoja.cancelaAVaga(o.getInicio(), false, c.agora())));
 			}
+			// As turmas entram na ordem em que a equipe cadastrou; a pessoa lê da mais perto para a mais longe.
+			abertas.sort(Comparator.comparing(LojaDtos.Opcao::inicio));
+			esgotadas.sort(Comparator.comparing(LojaDtos.Opcao::inicio));
 			LojaDtos.Edicao edicao = null;
 			if (item.getEdicaoTotal() != null) {
 				Instant desde = RegrasDaLoja.inicio(RegrasDaLoja.inicioDaEdicao(item.getEdicaoPeriodo(), c.hoje()));
@@ -483,9 +528,27 @@ class LojaDoLider {
 					item.getQuando(), item.getQuem(), item.getLimiteTexto(), item.getCancelamento(), item.getEtapas(),
 					item.getCancelaAte(), RegrasDaLoja.pedeAprovacao(item, c.primeiraTroca()),
 					item.getEscolha() == null ? null : item.getEscolha().name().toLowerCase(), abertas, novo, imagens, edicao,
-					trocas.getOrDefault(item.getId(), 0), bloqueio(item, c, abertas, edicao)));
+					trocas.getOrDefault(item.getId(), 0), bloqueio(item, c, abertas, esgotadas, edicao), item.isEncontro() ? item.getDuracaoMin() : null,
+					esgotadas, minhaVaga(item, c, opcoesPorItem.getOrDefault(item.getId(), List.of()))));
 		}
 		return saida;
+	}
+
+	/** Quando é o encontro deste item em que a pessoa já tem vaga (nulo: nenhum). */
+	private static Instant minhaVaga(ItemDaLoja item, Contexto c, List<OpcaoDoItem> turmas) {
+		if (!item.isEncontro()) {
+			return null;
+		}
+		Set<Long> minhas = c.valendo()
+			.stream()
+			.filter(p -> p.isAberto() && p.getItemId().equals(item.getId()))
+			.map(PedidoDaLoja::getOpcaoId)
+			.collect(Collectors.toSet());
+		return turmas.stream()
+			.filter(o -> o.isTurma() && minhas.contains(o.getId()))
+			.map(OpcaoDoItem::getInicio)
+			.min(Comparator.naturalOrder())
+			.orElse(null);
 	}
 
 	LojaDtos.Foto foto(Long itemId, FotoDoItem f) {
@@ -497,7 +560,8 @@ class LojaDoLider {
 	 * Por que o item não dá para trocar agora, na ordem do que a pessoa precisa saber primeiro. Com os pedidos fechados, a tiragem e os
 	 * limites não importam. Nenhum texto promete uma data que não existe.
 	 */
-	private static LojaDtos.Bloqueio bloqueio(ItemDaLoja item, Contexto c, List<LojaDtos.Opcao> abertas, LojaDtos.Edicao edicao) {
+	private static LojaDtos.Bloqueio bloqueio(ItemDaLoja item, Contexto c, List<LojaDtos.Opcao> abertas, List<LojaDtos.Opcao> esgotadas,
+			LojaDtos.Edicao edicao) {
 		if (item.getSituacao() == ItemDaLoja.Situacao.EM_BREVE) {
 			return new LojaDtos.Bloqueio("em-breve", "Em breve",
 					item.getAbreEm() == null ? "Este item ainda não abriu." : "Abre em " + FormatosDaLoja.diaEMes(item.getAbreEm()) + ".");
@@ -512,10 +576,19 @@ class LojaDoLider {
 			return new LojaDtos.Bloqueio("esgotado", "Esgotado", "A edição deste período acabou. A próxima abre em "
 					+ FormatosDaLoja.diaEMes(RegrasDaLoja.proximaEdicao(item.getEdicaoPeriodo(), c.hoje())) + ".");
 		}
-		if (item.getEscolha() == ItemDaLoja.Escolha.TURMA && abertas.isEmpty()) {
-			return new LojaDtos.Bloqueio("esgotado", "Sem datas abertas", "Sem datas no momento. Quando uma abrir, ela aparece aqui.");
-		}
 		List<PedidoDaLoja> doItem = c.valendo().stream().filter(p -> p.getItemId().equals(item.getId())).toList();
+		// Quem já tem vaga lê a data dela, mesmo com as outras turmas cheias.
+		PedidoDaLoja vaga = !item.isEncontro() || item.getLimitePeriodo() == null ? null
+				: doItem.stream().filter(p -> p.isAberto() && p.getOpcaoTexto() != null).findFirst().orElse(null);
+		if (vaga != null) {
+			return new LojaDtos.Bloqueio("limite", vaga.isAguardaAprovacao() ? "Sua vaga está reservada" : "Sua vaga está garantida",
+					NotificacoesDaLoja.maiuscula(EncontrosDaLoja.semRotulo(vaga.getOpcaoTexto())) + ".");
+		}
+		if (item.isEncontro() && abertas.isEmpty()) {
+			return esgotadas.isEmpty()
+					? new LojaDtos.Bloqueio("esgotado", "Sem datas abertas", "Sem datas no momento. Quando uma abrir, ela aparece aqui.")
+					: new LojaDtos.Bloqueio("esgotado", "Vagas esgotadas", "As próximas datas já encheram. Se alguém cancelar, a vaga volta para cá.");
+		}
 		String limite = RegrasDaLoja.limite(item.getLimitePeriodo(), doItem, c.hoje());
 		if (limite != null) {
 			return new LojaDtos.Bloqueio("limite", "Limite atingido", limite);

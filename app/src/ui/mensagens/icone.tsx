@@ -30,7 +30,9 @@ export function BotaoDasMensagens({ tamanho = 26 }: { tamanho?: number }) {
       />
       {total ? (
         <View style={estilos.contador} pointerEvents="none" aria-hidden>
-          <Text style={estilos.numero}>{total > 9 ? '9+' : total}</Text>
+          <Text style={estilos.numero} allowFontScaling={false}>
+            {total > 9 ? '9+' : total}
+          </Text>
         </View>
       ) : null}
     </View>

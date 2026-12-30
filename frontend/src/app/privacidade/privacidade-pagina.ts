@@ -2,6 +2,7 @@ import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { SISTEMA } from '../compartilhado/enderecos';
+import { linkParaOSistema } from '../compartilhado/no-app';
 import { PORTAL } from '../compartilhado/nomes';
 import { CartaoDeContato } from '../compartilhado/pagina-de-texto/cartao-de-contato';
 import { IndiceDaPagina } from '../compartilhado/pagina-de-texto/indice-da-pagina';
@@ -49,7 +50,7 @@ export class PrivacidadePagina {
   protected readonly responsavel = RESPONSAVEL;
   protected readonly versoes = VERSOES;
   protected readonly portal = PORTAL;
-  protected readonly excluirConta = SISTEMA + '/excluir-conta';
+  protected readonly excluirConta = linkParaOSistema(SISTEMA + '/excluir-conta');
   protected readonly resumo = RESUMO;
   protected readonly partes = INDICE;
   protected readonly fichas = FICHAS;

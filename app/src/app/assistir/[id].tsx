@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { router, useFocusEffect, useIsFocused, useLocalSearchParams, useNavigation } from 'expo-router';
+import { Redirect, router, useFocusEffect, useIsFocused, useLocalSearchParams, useNavigation } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   AppState,
@@ -15,20 +15,35 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { SITE } from '@/api/cliente';
 import { useCatalogo } from '@/api/consultas';
-import { aulasDe, moduloDa, rotuloDaAula, umVideoSo, type Aula, type Titulo } from '@/dominio/catalogo';
+import { foraDoPlano, pedirBilhete, usePlano } from '@/api/planos';
+import { useSessao } from '@/api/sessao';
+import { posicaoAtual } from '@/dominio/aulas-na-ordem';
+import {
+  assistirAsQueFaltam,
+  avaliacoesQueFaltam,
+  depoisDaAula,
+  eRevisao,
+  quantasFaltam,
+  vistasDe,
+  type DepoisDaAula,
+} from '@/dominio/aulas-vistas';
+import { aulasDe, rotuloDaAula, umVideoSo, type Aula, type Titulo } from '@/dominio/catalogo';
 import { passouCom, useEstado } from '@/dominio/estado';
 import { formatarTempo } from '@/dominio/formatos';
+import { conviteDo, estaEmPausa, oQueNaoAbre } from '@/dominio/planos';
 import { sobreAAula } from '@/dominio/suporte';
 import * as uso from '@/dominio/uso';
+import { paginaDoPlayer, qualVideo } from '@/dominio/video';
 import { BarraDeProgresso, Botao, BotaoDeIcone, Falha, Texto, Toque } from '@/ui/base';
 import { useCompartilhando, useCompartilhar } from '@/ui/compartilhar';
 import { deitarTela, liberarGiro } from '@/ui/giro';
 import { Icone } from '@/ui/icones';
+import { mostrarPlano, useFolhaDoPlano } from '@/ui/planos/abrir';
+import { PlayerDoVideo, type ControleDoVideo, type EventoDoPlayer } from '@/ui/player-do-video';
 import { pegarPonto } from '@/ui/ponto-do-video';
 import { cor, esp, fonte, raio } from '@/ui/tema';
-import { VideoDoVimeo, type ControleDoVideo, type EventoDoPlayer } from '@/ui/video-do-vimeo';
+import { useVoltarDoAndroid } from '@/ui/voltar-do-android';
 
 /** De quanto em quanto tempo o ponto onde a pessoa está vai para a conta (como no site). */
 const GUARDAR_A_CADA = 15;
@@ -39,19 +54,23 @@ const VELOCIDADES = [0.5, 0.75, 1, 1.25, 1.5, 2];
 const nomeDaVelocidade = (v: number) => `${String(v).replace('.', ',')}x`;
 /** A contagem da próxima aula, no fim de uma aula. */
 const PROXIMA_EM = 8;
+/** O plano mudou depois que o app leu o catálogo. */
+const NAO_ABRE_MAIS = 'Esta aula não está mais aberta na sua conta.';
 
 export default function Assistir() {
   // em: o ponto do vídeo, em segundos (o "aos 02:14" de uma pergunta).
   const { id, aula: pedida, em } = useLocalSearchParams<{ id: string; aula?: string; em?: string }>();
   const { titulo, isPending, isError, error, refetch } = useCatalogo();
   const t = titulo(id);
-  useTelaDeitada();
+  // Sem a aula no link, vale a em que a pessoa parou: quem abre o app por um aviso espera a conta dizer qual é.
+  const sabeOndeParou = useEstado((e) => e.carregado);
+  const esperando = !!t && !pedida && aulasDe(t).length > 1 && !sabeOndeParou;
 
-  if (!t) {
+  if (!t || esperando) {
     return (
       <View style={[estilos.tela, { justifyContent: 'center' }]}>
         <SemBarraDoSistema />
-        {isPending ? (
+        {isPending || esperando ? (
           <ActivityIndicator color={cor.texto} size="large" />
         ) : (
           <Falha
@@ -63,9 +82,23 @@ export default function Assistir() {
       </View>
     );
   }
-  const aulas = aulasDe(t);
-  const doProgresso = useEstado.getState().dados.progresso[t.id]?.aula;
-  const inicial = aulas.find((a) => a.id === pedida) ?? aulas.find((a) => a.id === doProgresso) ?? aulas[0];
+  return <Entrada key={`${t.id}:${pedida ?? ''}`} titulo={t} pedida={pedida} em={em} />;
+}
+
+/**
+ * Por qual aula começar: a do link, a em que a pessoa parou ou a primeira (também para quem já terminou: é rever). Num conteúdo que o plano dela não abre, quem mostra o que há
+ * ali dentro é a página dele: todo link para uma aula passa por aqui (o de uma conversa, o de um aviso, o Continuar). A escolha é uma
+ * só: o plano que acaba no meio de uma aula deixa a pessoa terminar.
+ */
+function Entrada({ titulo: t, pedida, em }: { titulo: Titulo; pedida?: string; em?: string }) {
+  const [{ inicial, fechado }] = useState(() => {
+    const aulas = aulasDe(t);
+    const parou = aulas[posicaoAtual(t, useEstado.getState().dados.progresso[t.id])];
+    return {
+      inicial: aulas.find((a) => a.id === pedida) ?? parou,
+      fechado: !!t.bloqueado,
+    };
+  });
   if (!inicial) {
     return (
       <View style={[estilos.tela, { justifyContent: 'center' }]}>
@@ -74,6 +107,7 @@ export default function Assistir() {
       </View>
     );
   }
+  if (fechado) return <Redirect href={{ pathname: '/conteudo/[id]', params: { id: t.id, fechada: inicial.id } }} />;
   const ponto = em && inicial.id === pedida ? Math.max(0, Math.floor(Number(em) || 0)) : null;
   return <Sala titulo={t} aulaInicial={inicial} ponto={ponto} />;
 }
@@ -83,12 +117,17 @@ function sair() {
   else router.replace('/');
 }
 
+/** Para a página do conteúdo, onde estão as aulas (de volta a ela, se foi de lá que a pessoa veio). */
+const paraOConteudo = (id: string) => router.dismissTo({ pathname: '/conteudo/[id]', params: { id } });
+
 /**
- * O player ocupa a tela deitada; ao sair, ou com as perguntas da aula ou a folha de compartilhar abertas por cima, o
- * celular volta a ficar em pé e o tablet, a girar livre.
+ * O player ocupa a tela deitada; ao sair, ou com as perguntas da aula ou uma folha (a de compartilhar, a do plano) abertas por
+ * cima, o celular volta a ficar em pé e o tablet, a girar livre.
  */
 function useTelaDeitada() {
-  const comFolha = useCompartilhando((e) => e.aberta);
+  const compartilhando = useCompartilhando((e) => e.aberta);
+  const vendoOPlano = useFolhaDoPlano((e) => e.aberta);
+  const comFolha = compartilhando || vendoOPlano;
   useFocusEffect(
     useCallback(() => {
       if (comFolha) return;
@@ -103,7 +142,20 @@ function SemBarraDoSistema() {
   return useIsFocused() ? <StatusBar hidden /> : null;
 }
 
-type Fim = { tipo: 'proxima'; aula: Aula; avaliacao: number | null } | { tipo: 'concluiu'; avaliacao: number | null };
+/** De onde uma aula começa: de onde a pessoa parou nela. Quem parou no fim começa do início. */
+function ondeComeca(t: Titulo, aula: Aula): number {
+  const p = useEstado.getState().dados.progresso[t.id];
+  return p?.aula === aula.id && p.segundos < p.duracao - 2 ? p.segundos : 0;
+}
+
+/** A avaliação de um módulo já foi aprovada. */
+function aprovou(t: Titulo, modulo: number): boolean {
+  const prova = useEstado.getState().dados.provas[`${t.id}:${modulo}`];
+  return !!prova && passouCom(prova.acertos, prova.total);
+}
+
+/** O que vem depois da aula (sem próxima, a pessoa viu todas) e o módulo que ela completou, se falta a avaliação dele. */
+type Fim = Omit<DepoisDaAula, 'modulo'> & { avaliacao: number | null };
 
 /**
  * A sala do player: o vídeo da aula, os controles por cima (como nos apps de vídeo: voltar, nome da aula, voltar e
@@ -111,6 +163,7 @@ type Fim = { tipo: 'proxima'; aula: Aula; avaliacao: number | null } | { tipo: '
  * próxima começando sozinha. Guarda onde a pessoa parou a cada 15 segundos, ao pausar, ao trocar de aula e ao sair.
  */
 function Sala({ titulo: t, aulaInicial, ponto }: { titulo: Titulo; aulaInicial: Aula; ponto: number | null }) {
+  useTelaDeitada();
   const margens = useSafeAreaInsets();
   const salvarProgresso = useEstado((e) => e.salvarProgresso);
   const [aula, setAula] = useState(aulaInicial);
@@ -126,6 +179,11 @@ function Sala({ titulo: t, aulaInicial, ponto }: { titulo: Titulo; aulaInicial: 
   const [velocidade, setVelocidade] = useState(1);
   const [mudaVelocidade, setMudaVelocidade] = useState(false);
   const [escolhendoVelocidade, setEscolhendoVelocidade] = useState(false);
+  // O que está por cima do vídeo fecha primeiro: só o "voltar" seguinte sai da aula.
+  useVoltarDoAndroid(painelDeAulas || escolhendoVelocidade, () => {
+    setPainelDeAulas(false);
+    setEscolhendoVelocidade(false);
+  });
 
   const video = useRef<ControleDoVideo>(null);
   const tempoRef = useRef(0);
@@ -133,25 +191,75 @@ function Sala({ titulo: t, aulaInicial, ponto }: { titulo: Titulo; aulaInicial: 
   const tocandoRef = useRef(false);
   const ultimoGuardado = useRef(0);
   const acabou = useRef(false);
+  /** Está revendo esta aula: no fim, a próxima é a seguinte, e não a que falta. */
+  const revisao = useRef(false);
 
   const aulas = aulasDe(t);
   const indice = aulas.findIndex((a) => a.id === aula.id);
   const proxima = indice >= 0 ? aulas[indice + 1] : undefined;
   const rotulo = umVideoSo(t) ? t.nome : `${rotuloDaAula(t, aula)} · ${aula.nome}`;
 
-  const [inicio] = useState(() => {
-    if (ponto !== null) return ponto;
-    const p = useEstado.getState().dados.progresso[t.id];
-    return p && p.aula === aulaInicial.id ? p.segundos : 0;
-  });
+  const [inicio] = useState(() => ponto ?? ondeComeca(t, aulaInicial));
   const [inicioDaAula, setInicioDaAula] = useState(inicio);
-  const endereco = aula.video?.vimeo
-    ? `${SITE}/player-do-app.html#${new URLSearchParams({
-        v: aula.video.vimeo,
-        ...(aula.video.hash ? { h: aula.video.hash } : {}),
-        t: String(Math.floor(inicioDaAula)),
-      })}`
-    : null;
+
+  // As aulas de um conteúdo do plano pago tocam com uma permissão que o servidor dá a quem pode assistir e que vale por minutos; as
+  // outras, pelo código do vídeo. O que o catálogo dizia ao abrir vale até o fim: uma leitura nova dele não recomeça o vídeo.
+  const [exclusivo] = useState(!!t.exclusivo);
+  const [exigida, setExigida] = useState(false);
+  const comBilhete = exigida || exclusivo;
+  const abertura = `${aula.id}-${tentativa}`;
+  const [bilhete, setBilhete] = useState<{ de: string; valor: string } | null>(null);
+  const jaRenovou = useRef(false);
+  const { atualizar } = useSessao();
+  /** O servidor não deu a permissão. Se é por causa do plano, a sessão é lida de novo, e os cadeados aparecem nas outras telas. */
+  const semPermissao = useEffectEvent((e: unknown) => {
+    const fechou = foraDoPlano(e);
+    setCarregando(false);
+    setFalha(fechou ? NAO_ABRE_MAIS : (e as Error).message);
+    if (fechou) void atualizar().catch(() => undefined);
+  });
+  useEffect(() => {
+    if (!comBilhete) return;
+    let vivo = true;
+    pedirBilhete(t.id, aula.id).then(
+      (valor) => {
+        if (vivo) setBilhete({ de: abertura, valor });
+      },
+      (e: unknown) => {
+        if (vivo) semPermissao(e);
+      },
+    );
+    return () => {
+      vivo = false;
+    };
+  }, [comBilhete, abertura, t.id, aula.id]);
+
+  const semVideo = !comBilhete && !aula.video;
+  const doVideo = comBilhete
+    ? bilhete?.de === abertura && { b: bilhete.valor, d: aula.segundos ?? 0 }
+    : aula.video && qualVideo(aula.video, aula.segundos);
+  const endereco = doVideo ? paginaDoPlayer({ ...doVideo, t: Math.floor(inicioDaAula) }) : null;
+
+  /** Abre o vídeo de novo, no ponto em que ele estava. */
+  function reabrir() {
+    if (tempoRef.current > 1) setInicioDaAula(tempoRef.current);
+    setFalha(null);
+    setCarregando(true);
+    setTentativa((n) => n + 1);
+  }
+
+  /** O plano que abria este conteúdo acabou com o player aberto. */
+  const plano = usePlano();
+  const fechou = !!t.bloqueado;
+  const tinhaFechado = useRef(fechou);
+  const abriuDeNovo = useEffectEvent(() => {
+    if (falha === NAO_ABRE_MAIS) reabrir();
+  });
+  useEffect(() => {
+    // Assinou por cima da aula que tinha parado: ela volta do ponto em que estava.
+    if (tinhaFechado.current && !fechou) abriuDeNovo();
+    tinhaFechado.current = fechou;
+  }, [fechou]);
 
   function guardar(fechou = false) {
     const d = duracaoRef.current;
@@ -159,7 +267,7 @@ function Sala({ titulo: t, aulaInicial, ponto }: { titulo: Titulo; aulaInicial: 
     // O vídeo não andou desde a última vez (ficou parado aberto): não passa por cima do que outro aparelho guardou.
     if (!fechou && tempoRef.current === ultimoGuardado.current) return;
     ultimoGuardado.current = tempoRef.current;
-    salvarProgresso(t, aula.id, fechou ? d : tempoRef.current, d);
+    salvarProgresso(t, aula.id, fechou ? d : tempoRef.current, d, revisao.current);
   }
 
   // Ao trocar de aula e ao sair: o tempo assistido vai para o painel e onde parou vai para a conta.
@@ -222,25 +330,30 @@ function Sala({ titulo: t, aulaInicial, ponto }: { titulo: Titulo; aulaInicial: 
     }, []),
   );
 
-  /** Compartilhar esta aula: o vídeo espera a folha fechar e continua, se a pessoa não saiu por ela. */
   const compartilhar = useCompartilhar();
-  const comFolha = useCompartilhando((e) => e.aberta);
+  /** Uma folha por cima (a de compartilhar, a do plano): o vídeo espera ela fechar e continua, se a pessoa não saiu por ela. */
+  const compartilhando = useCompartilhando((e) => e.aberta);
+  const vendoOPlano = useFolhaDoPlano((e) => e.aberta);
+  const folha = compartilhando ? useCompartilhando : vendoOPlano ? useFolhaDoPlano : null;
+  const folhaDeAntes = useRef(folha);
   useEffect(() => {
-    if (comFolha) {
-      continuaAoVoltar.current = tocandoRef.current;
+    const antes = folhaDeAntes.current;
+    folhaDeAntes.current = folha;
+    if (folha) {
+      if (!antes) continuaAoVoltar.current = tocandoRef.current;
       video.current?.enviar({ tipo: 'pause' });
-    } else if (continuaAoVoltar.current && !useCompartilhando.getState().saiu) {
+    } else if (antes && continuaAoVoltar.current && !antes.getState().saiu) {
       continuaAoVoltar.current = false;
       video.current?.enviar({ tipo: 'play' });
     }
-  }, [comFolha]);
+  }, [folha]);
 
   // Os controles somem sozinhos com o vídeo tocando.
   useEffect(() => {
-    if (!visiveis || !tocando || painelDeAulas || escolhendoVelocidade || fim) return;
+    if (!visiveis || !tocando || falha || painelDeAulas || escolhendoVelocidade || fim) return;
     const relogio = setTimeout(() => setVisiveis(false), ESCONDER_EM);
     return () => clearTimeout(relogio);
-  }, [visiveis, tocando, painelDeAulas, escolhendoVelocidade, fim]);
+  }, [visiveis, tocando, falha, painelDeAulas, escolhendoVelocidade, fim]);
 
   function aoEvento(e: EventoDoPlayer) {
     switch (e.tipo) {
@@ -249,6 +362,7 @@ function Sala({ titulo: t, aulaInicial, ponto }: { titulo: Titulo; aulaInicial: 
           duracaoRef.current = e.duracao;
           setDuracao(e.duracao);
         }
+        revisao.current = eRevisao(t, useEstado.getState().dados.progresso[t.id], aula.id);
         setCarregando(false);
         setMudaVelocidade(!!e.velocidade);
         // A velocidade escolhida vale para as aulas seguintes.
@@ -267,13 +381,14 @@ function Sala({ titulo: t, aulaInicial, ponto }: { titulo: Titulo; aulaInicial: 
         break;
       case 'tocando':
         // A aula ainda carregava quando a folha (ou outra tela) entrou por cima: o vídeo espera, sem tocar embaixo dela.
-        if (useCompartilhando.getState().aberta || !navegacao.isFocused()) {
+        if (useCompartilhando.getState().aberta || useFolhaDoPlano.getState().aberta || !navegacao.isFocused()) {
           continuaAoVoltar.current = true;
           video.current?.enviar({ tipo: 'pause' });
           break;
         }
         tocandoRef.current = true;
         continuaAoVoltar.current = false;
+        jaRenovou.current = false;
         setTocando(true);
         setCarregando(false);
         setFalha(null);
@@ -292,6 +407,8 @@ function Sala({ titulo: t, aulaInicial, ponto }: { titulo: Titulo; aulaInicial: 
         break;
       case 'carregado':
         setCarregando(false);
+        // A internet voltou, e o vídeo voltou sozinho.
+        setFalha(null);
         break;
       case 'fim':
         tocandoRef.current = false;
@@ -302,36 +419,46 @@ function Sala({ titulo: t, aulaInicial, ponto }: { titulo: Titulo; aulaInicial: 
         terminou();
         break;
       case 'erro':
+        // A permissão venceu (o aparelho reabriu a página muito depois), ou a aula virou exclusiva enquanto o app estava aberto:
+        // pede uma nova sozinho, uma vez.
+        if ((e.vencido || (e.fechada && !comBilhete)) && !jaRenovou.current) {
+          jaRenovou.current = true;
+          setExigida(true);
+          reabrir();
+          break;
+        }
         setCarregando(false);
-        setFalha(e.mensagem ?? 'O vídeo não carregou. Tente de novo.');
+        setVisiveis(true);
+        setFalha(e.fechada ? NAO_ABRE_MAIS : (e.mensagem ?? 'O vídeo não carregou. Tente de novo.'));
         break;
     }
   }
 
-  /** No fim da aula: a avaliação do módulo, se o módulo acabou e ela ainda não foi aprovada; a próxima aula; ou o fim. */
+  /** No fim da aula: a avaliação do módulo que ela completou, se ainda não foi aprovada; a próxima aula, ou as que faltam; ou o fim. */
   function terminou() {
-    const modulo = moduloDa(t, aula);
-    const ultimaDoModulo = modulo ? modulo.aulas[modulo.aulas.length - 1]?.id === aula.id : false;
-    const prova = modulo ? useEstado.getState().dados.provas[`${t.id}:${modulo.numero}`] : undefined;
-    const avaliacao =
-      modulo && ultimaDoModulo && modulo.perguntas?.length && !(prova && passouCom(prova.acertos, prova.total))
-        ? modulo.numero
-        : null;
+    const vistas = vistasDe(t, useEstado.getState().dados.progresso[t.id]);
+    const { modulo, ...depois } = depoisDaAula(t, aula.id, vistas, revisao.current);
+    revisao.current = true;
+    const avaliacao = modulo?.perguntas?.length && !aprovou(t, modulo.numero) ? modulo.numero : null;
     setVisiveis(true);
-    setFim(proxima ? { tipo: 'proxima', aula: proxima, avaliacao } : { tipo: 'concluiu', avaliacao });
+    setFim({ ...depois, avaliacao });
   }
 
   function trocar(nova: Aula) {
     if (nova.id === aula.id) return;
+    if (fechou) {
+      setPainelDeAulas(false);
+      mostrarPlano(t, 'aula', { noPlayer: true });
+      return;
+    }
     uso.parou();
     guardar();
-    const p = useEstado.getState().dados.progresso[t.id];
     acabou.current = false;
     tocandoRef.current = false;
     tempoRef.current = 0;
     duracaoRef.current = 0;
     ultimoGuardado.current = 0;
-    setInicioDaAula(p && p.aula === nova.id ? p.segundos : 0);
+    setInicioDaAula(ondeComeca(t, nova));
     setAula(nova);
     setTempo(0);
     setDuracao(0);
@@ -361,9 +488,7 @@ function Sala({ titulo: t, aulaInicial, ponto }: { titulo: Titulo; aulaInicial: 
   return (
     <View style={estilos.tela}>
       <SemBarraDoSistema />
-      {endereco ? (
-        <VideoDoVimeo key={`${aula.id}-${tentativa}`} ref={video} endereco={endereco} aoEvento={aoEvento} />
-      ) : null}
+      {endereco ? <PlayerDoVideo key={abertura} ref={video} endereco={endereco} aoEvento={aoEvento} /> : null}
 
       {/* Toque no vídeo mostra ou esconde os controles. */}
       <Pressable
@@ -380,6 +505,9 @@ function Sala({ titulo: t, aulaInicial, ponto }: { titulo: Titulo; aulaInicial: 
           <ActivityIndicator color={cor.texto} size="large" />
         </View>
       ) : null}
+
+      {/* A internet que cai no meio da aula deixa uma imagem parada: o aviso precisa se ler por cima de qualquer uma. */}
+      {falha ? <View style={estilos.atrasDaFalha} pointerEvents="none" /> : null}
 
       {visiveis && !fim ? (
         <View
@@ -419,23 +547,26 @@ function Sala({ titulo: t, aulaInicial, ponto }: { titulo: Titulo; aulaInicial: 
             </View>
           </View>
 
-          {!falha ? (
-            <View style={estilos.meio} pointerEvents="box-none">
-              <BotaoDeDez sentido="voltar" aoTocar={() => irPara(tempoRef.current - 10)} />
-              <Toque
-                accessibilityRole="button"
-                accessibilityLabel={tocando ? 'Pausar' : 'Tocar'}
-                onPress={alternar}
-                style={estilos.play}
-              >
-                <Icone nome={tocando ? 'pausar' : 'play'} tamanho={56} cheio />
-              </Toque>
-              <BotaoDeDez sentido="avancar" aoTocar={() => irPara(tempoRef.current + 10)} />
-            </View>
-          ) : null}
+          {/* Sem vídeo, o meio é do aviso da falha, e não há tempo para andar. */}
+          <View style={estilos.meio} pointerEvents="box-none">
+            {!falha ? (
+              <>
+                <BotaoDeDez sentido="voltar" aoTocar={() => irPara(tempoRef.current - 10)} />
+                <Toque
+                  accessibilityRole="button"
+                  accessibilityLabel={tocando ? 'Pausar' : 'Tocar'}
+                  onPress={alternar}
+                  style={estilos.play}
+                >
+                  <Icone nome={tocando ? 'pausar' : 'play'} tamanho={56} cheio />
+                </Toque>
+                <BotaoDeDez sentido="avancar" aoTocar={() => irPara(tempoRef.current + 10)} />
+              </>
+            ) : null}
+          </View>
 
           <View style={[estilos.base, { paddingBottom: Math.max(margens.bottom, esp.sm) }]}>
-            <BarraDoTempo tempo={tempo} duracao={duracao} aoIr={irPara} />
+            {!falha ? <BarraDoTempo tempo={tempo} duracao={duracao} aoIr={irPara} /> : null}
             {escolhendoVelocidade ? (
               <View style={estilos.botoesDeBaixo} accessibilityRole="radiogroup" accessibilityLabel="Velocidade">
                 {VELOCIDADES.map((v) => (
@@ -485,8 +616,18 @@ function Sala({ titulo: t, aulaInicial, ponto }: { titulo: Titulo; aulaInicial: 
                   <Text style={estilos.textoDeBaixo}>Perguntas</Text>
                 </Toque>
                 {proxima ? (
-                  <Toque accessibilityRole="button" onPress={() => trocar(proxima)} style={estilos.botaoDeBaixo}>
-                    <Icone nome="avancar" tamanho={22} cheio />
+                  <Toque
+                    accessibilityRole="button"
+                    accessibilityLabel={fechou ? `Próxima aula, ${oQueNaoAbre(plano)}` : 'Próxima aula'}
+                    onPress={() => trocar(proxima)}
+                    style={estilos.botaoDeBaixo}
+                  >
+                    <Icone
+                      nome={fechou ? 'trancado' : 'avancar'}
+                      tamanho={22}
+                      cor={fechou && plano ? cor.plano : cor.texto}
+                      cheio
+                    />
                     <Text style={estilos.textoDeBaixo}>Próxima aula</Text>
                   </Toque>
                 ) : null}
@@ -500,16 +641,21 @@ function Sala({ titulo: t, aulaInicial, ponto }: { titulo: Titulo; aulaInicial: 
         // Não segura o toque: o Sair do player, no alto, continua valendo.
         <View style={[estilos.centro, { gap: esp.md, padding: esp.xl }]} pointerEvents="box-none">
           <Texto style={{ color: cor.texto, textAlign: 'center' }}>{falha}</Texto>
-          <Botao
-            rotulo="Tentar de novo"
-            icone="tentarDeNovo"
-            tipo="secundario"
-            aoTocar={() => {
-              setFalha(null);
-              setCarregando(true);
-              setTentativa((n) => n + 1);
-            }}
-          />
+          {falha === NAO_ABRE_MAIS ? (
+            <>
+              {plano && !plano.completo ? (
+                <Botao
+                  rotulo={conviteDo(plano)}
+                  icone="trancado"
+                  tipo="plano"
+                  aoTocar={() => mostrarPlano(t, 'aula', { noPlayer: true })}
+                />
+              ) : null}
+              <Botao rotulo="Voltar ao conteúdo" tipo="secundario" aoTocar={() => paraOConteudo(t.id)} />
+            </>
+          ) : (
+            <Botao rotulo="Tentar de novo" icone="tentarDeNovo" tipo="secundario" aoTocar={reabrir} />
+          )}
           <Botao rotulo="Falar com o Suporte" icone="suporte" tipo="fantasma" aoTocar={relatar} />
         </View>
       ) : null}
@@ -519,7 +665,7 @@ function Sala({ titulo: t, aulaInicial, ponto }: { titulo: Titulo; aulaInicial: 
           fim={fim}
           titulo={t}
           aoProxima={(a) => trocar(a)}
-          aoCompartilhar={() => compartilhar(t, fim.tipo === 'concluiu' ? undefined : aula)}
+          aoCompartilhar={() => compartilhar(t, fim.proxima ? aula : undefined)}
           aoRever={() => {
             acabou.current = false;
             setFim(null);
@@ -533,7 +679,7 @@ function Sala({ titulo: t, aulaInicial, ponto }: { titulo: Titulo; aulaInicial: 
         <PainelDeAulas titulo={t} atual={aula} aoEscolher={trocar} aoFechar={() => setPainelDeAulas(false)} />
       ) : null}
 
-      {!endereco ? (
+      {semVideo ? (
         <View style={estilos.centro}>
           <Falha mensagem="Esta aula ainda não tem vídeo." />
         </View>
@@ -610,7 +756,11 @@ function BarraDoTempo({ tempo, duracao, aoIr }: { tempo: number; duracao: number
   );
 }
 
-/** O fim da aula: a próxima começa sozinha (com a contagem à vista), ou a avaliação do módulo, ou a conclusão. */
+/**
+ * O fim da aula: a próxima começa sozinha (com a contagem à vista), ou a avaliação do módulo, ou a conclusão. Quem chega ao fim tendo
+ * pulado aulas vê quantas faltam para concluir e volta para elas quando quiser, sem contagem. Se o plano acabou no meio desta aula, ela
+ * terminou, e a próxima já é dele: sem contagem e sem pressa, com o caminho para desbloquear.
+ */
 function FimDaAula({
   fim,
   titulo: t,
@@ -624,19 +774,24 @@ function FimDaAula({
   aoCompartilhar: () => void;
   aoRever: () => void;
 }) {
-  const [faltam, setFaltam] = useState(PROXIMA_EM);
+  const { proxima, volta, faltam, avaliacao } = fim;
+  const [contagem, setContagem] = useState(PROXIMA_EM);
   // Quem foi compartilhar a aula não volta com outra tocando: a contagem para.
   const [compartilhou, setCompartilhou] = useState(false);
-  const contando = fim.tipo === 'proxima' && fim.avaliacao === null && !compartilhou;
+  const plano = usePlano();
+  const pausada = estaEmPausa(plano);
+  const fechada = !!proxima && !!t.bloqueado;
+  const contando = !!proxima && !volta && avaliacao === null && !compartilhou && !fechada;
+  const semNota = avaliacoesQueFaltam(t, (modulo) => aprovou(t, modulo));
   useEffect(() => {
-    if (!contando) return;
-    if (faltam <= 0) {
-      if (fim.tipo === 'proxima') aoProxima(fim.aula);
+    if (!contando || !proxima) return;
+    if (contagem <= 0) {
+      aoProxima(proxima);
       return;
     }
-    const relogio = setTimeout(() => setFaltam((n) => n - 1), 1000);
+    const relogio = setTimeout(() => setContagem((n) => n - 1), 1000);
     return () => clearTimeout(relogio);
-  }, [contando, faltam, fim, aoProxima]);
+  }, [contando, contagem, proxima, aoProxima]);
 
   const avaliar = (modulo: number) =>
     router.replace({ pathname: '/avaliacao/[id]/[modulo]', params: { id: t.id, modulo: String(modulo) } });
@@ -646,50 +801,86 @@ function FimDaAula({
       {/* Num celular deitado com a letra grande, o cartão passa da altura da tela: aí ele rola. */}
       <ScrollView style={estilos.fim} contentContainerStyle={estilos.dentroDoFim} bounces={false}>
         <View style={estilos.cartaoDoFim}>
-          {fim.tipo === 'concluiu' ? (
+          {!proxima ? (
             <>
               <Texto variante="mini" style={{ color: cor.destaque, textTransform: 'uppercase' }}>
                 Conteúdo concluído
               </Texto>
               <Texto variante="subtitulo">Você terminou “{t.nome}”</Texto>
-              <Texto>
-                {fim.avaliacao
-                  ? 'Falta a avaliação do último módulo para o certificado.'
-                  : 'O certificado sai quando todas as avaliações estão aprovadas.'}
-              </Texto>
+              <Texto>{semNota ? `${semNota} para o certificado.` : 'O seu certificado já está pronto.'}</Texto>
             </>
           ) : (
             <>
-              <Texto variante="mini" style={{ color: cor.destaque, textTransform: 'uppercase' }}>
-                {fim.avaliacao ? `Fim do módulo ${fim.avaliacao}` : 'Próxima aula'}
+              <Texto
+                variante="mini"
+                style={{ color: fechada && plano ? cor.plano : cor.destaque, textTransform: 'uppercase' }}
+              >
+                {fechada && plano
+                  ? `A seguir, com o ${plano.pago}`
+                  : avaliacao
+                    ? `Fim do módulo ${avaliacao}`
+                    : volta
+                      ? quantasFaltam(faltam)
+                      : 'Próxima aula'}
               </Texto>
               <Texto variante="subtitulo" numberOfLines={2}>
-                {fim.avaliacao ? 'Faça a avaliação do módulo' : `${rotuloDaAula(t, fim.aula)} · ${fim.aula.nome}`}
+                {avaliacao ? 'Faça a avaliação do módulo' : `${rotuloDaAula(t, proxima)} · ${proxima.nome}`}
               </Texto>
+              {!fechada ? null : pausada ? (
+                <Texto>
+                  O pagamento da sua assinatura não foi aprovado. Tudo volta a abrir assim que ele for feito.
+                </Texto>
+              ) : !plano ? (
+                <Texto>Ela não abre na sua conta.</Texto>
+              ) : proxima.resumo ? (
+                <Texto numberOfLines={3}>{proxima.resumo}</Texto>
+              ) : null}
             </>
           )}
           <View style={estilos.botoesDoFim}>
-            {fim.avaliacao ? (
-              <Botao rotulo="Fazer a avaliação" icone="avaliacoes" aoTocar={() => avaliar(fim.avaliacao!)} />
+            {avaliacao ? (
+              <Botao rotulo="Fazer a avaliação" icone="avaliacoes" aoTocar={() => avaliar(avaliacao)} />
             ) : null}
-            {fim.tipo === 'proxima' ? (
+            {fechada && plano ? (
+              <>
+                {pausada ? (
+                  <Botao rotulo="Ver o meu plano" aoTocar={() => router.replace('/meu-plano')} />
+                ) : (
+                  <Botao rotulo={conviteDo(plano)} icone="trancado" tipo="plano" aoTocar={() => aoProxima(proxima)} />
+                )}
+                <Botao rotulo="Ver os gratuitos" tipo="secundario" aoTocar={() => router.replace('/gratuitos')} />
+              </>
+            ) : fechada ? (
+              <>
+                <Botao rotulo="Ver o que está aberto" aoTocar={() => router.replace('/gratuitos')} />
+                <Botao rotulo="Voltar para as aulas" tipo="secundario" aoTocar={() => paraOConteudo(t.id)} />
+              </>
+            ) : proxima ? (
               <Botao
-                rotulo={contando ? `Próxima aula em ${faltam}` : 'Próxima aula'}
+                rotulo={
+                  contando
+                    ? `Próxima aula em ${contagem}`
+                    : !volta
+                      ? 'Próxima aula'
+                      : avaliacao
+                        ? assistirAsQueFaltam(faltam)
+                        : 'Assistir agora'
+                }
                 icone="play"
-                tipo={fim.avaliacao ? 'secundario' : 'primario'}
-                aoTocar={() => aoProxima(fim.aula)}
+                tipo={avaliacao ? 'secundario' : 'primario'}
+                aoTocar={() => aoProxima(proxima)}
               />
             ) : (
               <Botao
                 rotulo="Ver os certificados"
                 icone="certificado"
-                tipo={fim.avaliacao ? 'secundario' : 'primario'}
+                tipo={avaliacao ? 'secundario' : 'primario'}
                 aoTocar={() => router.replace('/certificados')}
               />
             )}
             <Botao
               // Quem terminou tudo recomenda o conteúdo, não só a última aula dele.
-              rotulo={fim.tipo === 'concluiu' ? 'Compartilhar este conteúdo' : 'Compartilhar esta aula'}
+              rotulo={proxima ? 'Compartilhar esta aula' : 'Compartilhar este conteúdo'}
               icone="compartilhar"
               tipo="secundario"
               aoTocar={() => {
@@ -706,7 +897,7 @@ function FimDaAula({
   );
 }
 
-/** As aulas do conteúdo, por módulo, num painel do lado (a aula atual marcada). */
+/** As aulas do conteúdo, por módulo, num painel do lado (a aula atual e as já vistas marcadas). */
 function PainelDeAulas({
   titulo: t,
   atual,
@@ -719,6 +910,9 @@ function PainelDeAulas({
   aoFechar: () => void;
 }) {
   const margens = useSafeAreaInsets();
+  const plano = usePlano();
+  const progresso = useEstado((e) => e.dados.progresso[t.id]);
+  const vistas = vistasDe(t, progresso);
   return (
     <View style={StyleSheet.absoluteFill}>
       <Pressable style={estilos.veuDoPainel} onPress={aoFechar} accessibilityLabel="Fechar as aulas" />
@@ -735,18 +929,23 @@ function PainelDeAulas({
               </Texto>
               {m.aulas.map((a) => {
                 const eAtual = a.id === atual.id;
+                const fechada = !!t.bloqueado && !eAtual;
+                const vista = vistas.has(a.id);
                 return (
                   <Toque
                     key={a.id}
                     accessibilityRole="button"
+                    accessibilityLabel={`${a.numero}. ${a.nome}${a.minutos ? `, ${a.minutos} minutos` : ''}${vista ? ', já vista' : ''}${fechada ? `, ${oQueNaoAbre(plano)}` : ''}`}
                     accessibilityState={{ selected: eAtual }}
                     onPress={() => aoEscolher(a)}
                     style={[estilos.aulaDoPainel, eAtual && estilos.aulaAtual]}
                   >
                     {eAtual ? <Icone nome="play" tamanho={16} cor={cor.destaque} cheio /> : null}
+                    {fechada ? <Icone nome="trancado" tamanho={16} cor={plano ? cor.plano : cor.texto2} cheio /> : null}
                     <Text style={[estilos.nomeNoPainel, eAtual && { color: cor.texto }]} numberOfLines={2}>
                       {a.numero}. {a.nome}
                     </Text>
+                    {vista ? <Icone nome="check" tamanho={16} cor={cor.destaque} /> : null}
                     {a.minutos ? <Texto variante="legenda">{a.minutos} min</Texto> : null}
                   </Toque>
                 );
@@ -764,6 +963,7 @@ const estilos = StyleSheet.create({
   centro: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'center' },
   voltarSolto: { position: 'absolute', top: esp.md, left: esp.md },
   escurecer: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0, 0, 0, 0.3)' },
+  atrasDaFalha: { ...StyleSheet.absoluteFill, backgroundColor: 'rgba(0, 0, 0, 0.88)' },
   sombraDeCima: { position: 'absolute', top: 0, left: 0, right: 0, height: 110 },
   sombraDeBaixo: { position: 'absolute', bottom: 0, left: 0, right: 0, height: 150 },
   topo: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: esp.sm },

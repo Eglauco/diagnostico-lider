@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
 import { AppState, Platform, StyleSheet, Text, View } from 'react-native';
 
 import { useAoVivo } from '@/api/ao-vivo';
-import { api, SITE } from '@/api/cliente';
+import { api, enderecoDaPagina } from '@/api/cliente';
 import { useContagemDeAvisos } from '@/api/consultas';
 import { porEmDia, relerInicio, useContadorDeMensagens } from '@/api/mensagens';
 import {
@@ -138,7 +138,7 @@ function abrirNotificacao(consultas: QueryClient, resposta: NotificationResponse
   }
   const rota = rotaDoLink(url);
   if (rota) irPara(rota, naTelaDela(url));
-  else if (url) void WebBrowser.openBrowserAsync(SITE + url);
+  else if (url) void WebBrowser.openBrowserAsync(enderecoDaPagina(url));
 }
 
 /**

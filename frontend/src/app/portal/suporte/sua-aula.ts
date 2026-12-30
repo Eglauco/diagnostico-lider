@@ -2,7 +2,7 @@ import { NgOptimizedImage } from '@angular/common';
 import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import { aulasDe, fotoDaAula, qualAula, umVideoSo } from '../catalogo';
+import { aulasDe, fotoDaAula, qualAula, Titulo, umVideoSo } from '../catalogo';
 import { Icone } from '../icone';
 import { FocoDaFoto } from '../imagens';
 import { PortalEstado } from '../portal-estado';
@@ -108,11 +108,16 @@ export class SuaAula {
 
   readonly rotulo = input.required<string>();
 
-  protected readonly aula = computed(() => {
-    const t = this.portal.continuar()[0];
-    if (!t) return null;
+  private readonly ondeParou = (t: Titulo) => {
     const p = this.portal.progressoDe(t.id);
-    const aula = aulasDe(t).find((a) => a.id === p?.aula) ?? aulasDe(t)[0];
+    return aulasDe(t).find((a) => a.id === p?.aula) ?? aulasDe(t)[0];
+  };
+
+  /** O primeiro que ela pode continuar agora: um do plano pago, para quem deixou de assinar, está fechado. */
+  protected readonly aula = computed(() => {
+    const t = this.portal.continuar().find((c) => !c.bloqueado);
+    if (!t) return null;
+    const aula = this.ondeParou(t);
     return {
       id: t.id,
       nome: t.nome,

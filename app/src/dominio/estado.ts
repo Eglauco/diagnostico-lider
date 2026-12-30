@@ -2,7 +2,8 @@ import { create } from 'zustand';
 
 import { api } from '@/api/cliente';
 
-import { aulasDe, type Titulo } from './catalogo';
+import { aoAssistir, viuAAula } from './aulas-vistas';
+import type { Titulo } from './catalogo';
 import { aplicarMudancas, mudancasEntre } from './mudancas-do-estado';
 
 /**
@@ -18,6 +19,8 @@ export interface Progresso {
   segundos: number;
   duracao: number;
   quando: number;
+  /** As aulas já vistas (aulas-vistas.ts). Os registros de antes de 29/12/2026 não têm: neles valem as anteriores à do ponto. */
+  vistas?: string[];
   concluido?: boolean;
   concluidoEm?: number;
   /** A pessoa tirou da fileira Continuar assistindo (volta quando ela assiste de novo). */
@@ -55,7 +58,7 @@ const VAZIO: Guardado = {
 };
 
 /** Concluído e parado antes do fim: a pessoa está revendo (continua concluído, com a data da primeira vez). */
-export const revendo = (p: Progresso) => !!p.concluido && !(p.duracao > 0 && p.segundos >= p.duracao - 1);
+export const revendo = (p: Progresso) => !!p.concluido && !viuAAula(p.segundos, p.duracao);
 
 const NOTA = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
@@ -75,9 +78,12 @@ interface Estado {
   limpar(): void;
   alternarLista(id: string): void;
   avaliar(id: string, valor: Avaliacao): void;
-  salvarProgresso(titulo: Titulo, aula: string | null, segundos: number, duracao: number): void;
+  /** Guarda onde a pessoa parou e as aulas que já viu. revisao: a aula já tinha sido vista quando abriu (eRevisao). */
+  salvarProgresso(titulo: Titulo, aula: string | null, segundos: number, duracao: number, revisao: boolean): void;
   tirarDoContinuar(id: string): void;
   salvarProva(tituloId: string, modulo: number, acertos: number, total: number): void;
+  /** Um recado que aparece uma vez só (a chave é a mesma do site): fechado aqui, não volta lá. */
+  fecharAviso(chave: string): void;
   /** Manda já o que esperava (antes de perguntar ao servidor algo que depende disso, como o certificado). */
   salvarAgora(): Promise<void>;
   /** Voltou para o app ou puxou a tela: manda o que faltava e traz o que a pessoa fez em outro aparelho. */
@@ -164,22 +170,10 @@ export const useEstado = create<Estado>((set, get) => {
         return { ...d, avaliacoes };
       });
     },
-    salvarProgresso(t, aula, segundos, duracao) {
+    salvarProgresso(t, aula, segundos, duracao, revisao) {
       if (!Number.isFinite(duracao) || duracao <= 0) return;
-      const agora = Date.now();
       const antes = get().dados.progresso[t.id];
-      const concluidoEm = antes?.concluido ? (antes.concluidoEm ?? antes.quando) : undefined;
-      let registro: Progresso = { aula, segundos, duracao, quando: agora };
-      if (segundos >= duracao - 1) {
-        const aulas = aulasDe(t);
-        const indice = aulas.findIndex((a) => a.id === aula);
-        const proxima = indice >= 0 ? aulas[indice + 1] : undefined;
-        registro = proxima
-          ? { aula: proxima.id, segundos: 0, duracao: 0, quando: agora }
-          : { ...registro, segundos: duracao, concluido: true };
-      }
-      if (registro.concluido || concluidoEm !== undefined)
-        registro = { ...registro, concluido: true, concluidoEm: concluidoEm ?? agora };
+      const registro = aoAssistir(t, antes, { aula, segundos, duracao }, Date.now(), revisao);
       mudar((d) => ({ ...d, progresso: { ...d.progresso, [t.id]: registro } }));
     },
     tirarDoContinuar(id) {
@@ -191,6 +185,9 @@ export const useEstado = create<Estado>((set, get) => {
     salvarProva(tituloId, modulo, acertos, total) {
       const prova: Prova = { acertos, total, quando: Date.now() };
       mudar((d) => ({ ...d, provas: { ...d.provas, [`${tituloId}:${modulo}`]: prova } }));
+    },
+    fecharAviso(chave) {
+      mudar((d) => (d.avisos.includes(chave) ? d : { ...d, avisos: [...d.avisos, chave] }));
     },
     async salvarAgora() {
       if (espera !== undefined) {

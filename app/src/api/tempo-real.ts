@@ -11,8 +11,8 @@ import { porEmDia, receberContador, receberLida, receberMudou, relerTudo } from 
 import { linhaDoSuporte, suporteRecebeu } from './suporte';
 
 /**
- * A linha aberta com o servidor (WebSocket /api/portal/tempo-real) enquanto o app está na frente, uma só para as Mensagens e
- * para o Suporte. Ela só avisa: tudo o que grava vai pela API, e o que se perde numa queda vem na volta. O servidor
+ * A linha aberta com o servidor (WebSocket /api/portal/tempo-real) enquanto o app está na frente, uma só para as Mensagens,
+ * para o Suporte e para o plano. Ela só avisa: tudo o que grava vai pela API, e o que se perde numa queda vem na volta. O servidor
  * dá sinal a cada 25 s; um minuto de silêncio é queda. No navegador não dá para mandar o cabeçalho do acesso: ali as telas
  * só consultam.
  */
@@ -32,6 +32,8 @@ type Aviso =
   | { t: 'digitando'; c: string }
   | { t: 'lista' }
   | { t: 'contador'; n: ContadorDeMensagens }
+  /** O plano mudou por outro lado: o pagamento passou no site, a equipe abriu tudo. */
+  | { t: 'plano' }
   | AvisoDoSuporte;
 
 const SILENCIO = 60_000;
@@ -61,6 +63,17 @@ let ultimoSinal = 0;
 let quedas = 0;
 let volta: ReturnType<typeof setTimeout> | undefined;
 let vigia: ReturnType<typeof setInterval> | undefined;
+/** A linha ficou fora com o app na frente: um aviso pode ter se perdido. */
+let ficouFora = false;
+let oPlanoMudou: (() => void) | null = null;
+
+/** Quem lê o plano de novo quando ele muda por outro lado (ui/planos/acompanhar.ts). A função devolvida para de ouvir. */
+export function quandoOPlanoMudar(fazer: () => void): () => void {
+  oPlanoMudou = fazer;
+  return () => {
+    if (oPlanoMudou === fazer) oPlanoMudou = null;
+  };
+}
 
 function ouvir(texto: unknown): void {
   if (!consultas || typeof texto !== 'string') return;
@@ -90,6 +103,9 @@ function ouvir(texto: unknown): void {
     case 'contador':
       receberContador(consultas, aviso.n);
       break;
+    case 'plano':
+      oPlanoMudou?.();
+      break;
     case 'suporte':
     case 'suporte-digitando':
     case 'suporte-ajustes':
@@ -111,6 +127,8 @@ function voltou(): void {
   linhaDoSuporte(dizer);
   if (consultas) porEmDia(consultas);
   tentarAgora();
+  if (ficouFora) oPlanoMudou?.();
+  ficouFora = false;
 }
 
 function abrir(): void {
@@ -156,6 +174,7 @@ function soltar(): void {
 /** Caiu: a primeira volta é sorteada (muita gente cai junto) e as outras dobram até 30 segundos. */
 function caiu(codigo: number): void {
   soltar();
+  ficouFora = true;
   // Voltar agora tiraria a linha de outro aparelho, que voltaria e tiraria esta: as telas consultam de tempos em tempos, e
   // a linha volta quando a pessoa voltar para o app.
   if (!consultas || codigo === LINHAS_DEMAIS) return;
@@ -182,6 +201,7 @@ export function ligarTempoReal(quais: QueryClient): void {
   consultas = quais;
   if (Platform.OS === 'web') return;
   quedas = 0;
+  ficouFora = false;
   if (!linha) abrir();
 }
 
@@ -189,6 +209,7 @@ export function ligarTempoReal(quais: QueryClient): void {
 export function trocarALinha(): void {
   if (!consultas || Platform.OS === 'web') return;
   quedas = 0;
+  ficouFora = true;
   soltar();
   abrir();
 }

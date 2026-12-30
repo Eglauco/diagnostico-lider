@@ -5,9 +5,12 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
+import br.com.diagnosticolider.conteudos.videos.Video;
+import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Convert;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -95,6 +98,13 @@ public class Conteudo {
 	@Column(nullable = false)
 	private boolean original;
 
+	/** Só quem tem o plano pago assiste (pacote planos). exclusivoDesde: quem já assistia antes continua até o fim. */
+	@Column(nullable = false)
+	private boolean exclusivo;
+
+	@Column(name = "exclusivo_desde")
+	private Instant exclusivoDesde;
+
 	@Column(nullable = false)
 	private int popularidade = 50;
 
@@ -113,11 +123,12 @@ public class Conteudo {
 	@Column(name = "capa_foco_y", nullable = false)
 	private int capaFocoY = 50;
 
-	@Column(name = "trailer_vimeo")
-	private String trailerVimeo;
-
-	@Column(name = "trailer_hash")
-	private String trailerHash;
+	/** Nulo: sem trailer. */
+	@Embedded
+	@AttributeOverride(name = "provedor", column = @Column(name = "trailer_provedor", length = 10))
+	@AttributeOverride(name = "ref", column = @Column(name = "trailer_ref", length = 40))
+	@AttributeOverride(name = "chave", column = @Column(name = "trailer_chave", length = 60))
+	private Video trailer;
 
 	/** A pergunta que abre as conversas sobre o conteúdo na comunidade (nula: a tela usa a padrão). */
 	@Column(name = "pergunta_para_comecar", length = 300)
@@ -199,9 +210,17 @@ public class Conteudo {
 		this.temas = novos;
 	}
 
-	void trailer(String vimeo, String hash) {
-		this.trailerVimeo = vimeo;
-		this.trailerHash = hash;
+	void trailer(Video video) {
+		this.trailer = video;
+	}
+
+	/** Passa a ser só de quem tem o plano pago, inteiro, ou volta a ser de todos. */
+	void exclusivo(boolean sim, Instant agora) {
+		if (sim == exclusivo) {
+			return;
+		}
+		exclusivo = sim;
+		exclusivoDesde = sim ? agora : null;
 	}
 
 	void perguntaParaComecar(String pergunta) {
@@ -320,6 +339,10 @@ public class Conteudo {
 		return original;
 	}
 
+	public boolean isExclusivo() {
+		return exclusivo;
+	}
+
 	public int getPopularidade() {
 		return popularidade;
 	}
@@ -344,12 +367,8 @@ public class Conteudo {
 		return capaFocoY;
 	}
 
-	public String getTrailerVimeo() {
-		return trailerVimeo;
-	}
-
-	public String getTrailerHash() {
-		return trailerHash;
+	public Video getTrailer() {
+		return trailer;
 	}
 
 	public String getPerguntaParaComecar() {

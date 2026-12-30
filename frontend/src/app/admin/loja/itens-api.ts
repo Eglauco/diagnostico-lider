@@ -37,6 +37,9 @@ export interface ItemNaLista {
   avisos: number;
   /** A primeira foto (480 px). */
   miniatura: string | null;
+  /** Um encontro ao vivo, e a próxima data dele (nula: nenhuma marcada). */
+  encontro: boolean;
+  proximaData: string | null;
 }
 
 export interface FotoNoPainel {
@@ -59,6 +62,9 @@ export interface OpcaoNoPainel {
   ocupadas: number;
   /** "sábado, 20 de dezembro, às 19h". */
   descricao: string;
+  /** A equipe cancelou o encontro: os créditos voltaram, e cada pessoa recebeu o motivo. */
+  canceladaEm: string | null;
+  motivo: string | null;
 }
 
 export interface ItemNoPainel {
@@ -91,6 +97,8 @@ export interface ItemNoPainel {
   trocas: number;
   avisos: number;
   atualizadoEm: string;
+  /** Quanto dura o encontro, em minutos (nulo: não é um encontro). */
+  duracao: number | null;
 }
 
 /** O que o editor manda (a situação e o estoque vão à parte; o slug só vale na criação). */
@@ -116,6 +124,7 @@ export interface CadastroDoItem {
   abreEm: string | null;
   novoAte: string | null;
   linkDeEntrega: string | null;
+  duracao: number | null;
 }
 
 export interface CadastroDaOpcao {
@@ -161,8 +170,8 @@ export const ESCOLHAS: { valor: EscolhaDoItem | null; rotulo: string; descricao:
   { valor: null, rotulo: 'Nada', descricao: 'O líder só confirma o pedido.' },
   {
     valor: 'turma',
-    rotulo: 'Uma turma ou horário',
-    descricao: 'Escolhe entre as datas cadastradas abaixo, com vagas.',
+    rotulo: 'Uma data (encontro ao vivo)',
+    descricao: 'Escolhe entre as datas marcadas, com vagas e o link da sala.',
   },
   {
     valor: 'pergunta',
@@ -298,6 +307,39 @@ const PADRAO_DA_ENTREGA: Record<
   },
 };
 
+/** Um encontro ao vivo dura de 15 minutos a 8 horas (LojaDoPainel.cadastro). */
+export const DURACAO_DO_ENCONTRO = { menor: 15, maior: 480, padrao: 60 };
+
+/**
+ * O começo de um encontro ao vivo: os mesmos textos dos nove primeiros temas (V66). A equipe só escreve o resumo e o que
+ * a pessoa recebe, e marca as datas.
+ */
+const PADRAO_DO_ENCONTRO: Partial<CadastroDoItem> = {
+  icone: 'conversa',
+  quando: 'Na data que você escolher, ao vivo e on-line',
+  quem: 'Alê Prates, ao vivo',
+  etapas: ['Vaga reservada', 'Encontro realizado'],
+  cancelamento: 'Dá para cancelar até 2 dias antes do encontro, e os créditos voltam na hora.',
+  escolha: 'turma',
+  limitePeriodo: 'aberto',
+  limiteTexto: '1 vaga por vez',
+  duracao: DURACAO_DO_ENCONTRO.padrao,
+};
+
+/** O que a equipe escolhe ao criar um item: o jeito de entregar ou, já pronto, um encontro ao vivo. */
+export type TipoDoItemNovo = EntregaDoItem | 'encontro';
+
+export const TIPOS_DO_ITEM_NOVO: { valor: TipoDoItemNovo; rotulo: string; descricao: string }[] = [
+  {
+    valor: 'encontro',
+    rotulo: 'Encontro ao vivo',
+    descricao: 'Pelo Zoom, com datas e vagas. O líder escolhe a data no pedido.',
+  },
+  ENTREGAS[0],
+  { ...ENTREGAS[1], descricao: 'A equipe entrega numa data: uma carta, uma resposta.' },
+  ENTREGAS[2],
+];
+
 /** Os textos de partida de uma entrega (quando, quem, etapas, cancelamento), para o editor oferecer ao trocar. */
 export function padraoDaEntrega(
   entrega: EntregaDoItem,
@@ -312,14 +354,15 @@ export function padraoDaEntrega(
   };
 }
 
-/** O item novo, como nasce: um rascunho com os textos de partida da entrega escolhida e o ícone de presente. */
+/** O item novo, como nasce: um rascunho com os textos de partida do tipo escolhido e o ícone de presente. */
 export function itemNovo(dados: {
   nome: string;
   slug: string;
-  entrega: EntregaDoItem;
+  tipo: TipoDoItemNovo;
   preco: number;
 }): CadastroDoItem {
-  const padrao = PADRAO_DA_ENTREGA[dados.entrega];
+  const entrega: EntregaDoItem = dados.tipo === 'encontro' ? 'agendado' : dados.tipo;
+  const padrao = PADRAO_DA_ENTREGA[entrega];
   return {
     ...padrao,
     etapas: [...padrao.etapas],
@@ -328,7 +371,7 @@ export function itemNovo(dados: {
     resumo: RESUMO_A_ESCREVER,
     preco: dados.preco,
     icone: 'presente',
-    entrega: dados.entrega,
+    entrega,
     recebe: [RECEBE_A_ESCREVER],
     limitePeriodo: null,
     limiteTexto: null,
@@ -337,6 +380,8 @@ export function itemNovo(dados: {
     abreEm: null,
     novoAte: null,
     linkDeEntrega: null,
+    duracao: null,
+    ...(dados.tipo === 'encontro' ? PADRAO_DO_ENCONTRO : {}),
   };
 }
 
@@ -490,7 +535,7 @@ export class ItensApi {
     return firstValueFrom(this.http.put<ItemNoPainel>(`${API_ITENS}/${id}/opcoes/${opcao}`, dados));
   }
 
-  /** Sem pedidos, a opção sai; com pedidos, fica inativa. */
+  /** Sem ninguém com vaga: a opção sai ou, se já teve pedidos, fica inativa. Com gente inscrita, só cancelando. */
   removerOpcao(id: number, opcao: number): Promise<ItemNoPainel> {
     return firstValueFrom(this.http.delete<ItemNoPainel>(`${API_ITENS}/${id}/opcoes/${opcao}`));
   }

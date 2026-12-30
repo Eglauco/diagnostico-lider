@@ -1,0 +1,326 @@
+@if (assinatura(); as codigo) {
+  <app-volta-do-pagamento [codigo]="codigo" />
+} @else if (pagina(); as p) {
+  @let m = p.meu;
+  @let a = minha();
+  @let loja = a?.loja;
+  <header class="cabeca">
+    <h1>Meu plano</h1>
+  </header>
+
+  <div class="grade" [class.com-pagamento]="!!a">
+    <section class="cartao do-plano" aria-labelledby="plano-titulo">
+      <div class="topo">
+        <h2 id="plano-titulo">
+          {{ a ? p.pago.nome : p.situacao === 'DESLIGADO' ? 'Tudo aberto' : m.nome }}
+        </h2>
+        @if (estado(); as e) {
+          <span
+            class="situacao"
+            [class.atencao]="atencao()"
+            [class.neutra]="a?.estado === 'CANCELADA'"
+            >{{ e }}</span
+          >
+        } @else if (m.motivo === 'CORTESIA') {
+          <span class="situacao">Cortesia</span>
+        }
+      </div>
+
+      @if (a) {
+        <p class="valor">
+          <b>{{ a.preco }}</b>
+        </p>
+        @switch (a.estado) {
+          @case ('ATIVA') {
+            <p class="diz">
+              Próxima cobrança em <b>{{ dia(a.valeAte) }}</b>{{
+                loja ? ', ' + pelaLoja(loja) : ''
+              }}.
+            </p>
+          }
+          @case ('ATRASADA') {
+            <p class="diz">
+              O último pagamento não foi aprovado. Atualize a forma de pagamento
+              {{ loja ? loja.onde + ' ' : '' }}até <b>{{ dia(a.abreAte) }}</b> para continuar
+              assistindo a tudo.
+            </p>
+          }
+          @case ('SUSPENSA') {
+            <p class="diz">
+              O pagamento não foi aprovado, e os conteúdos do {{ p.pago.nome }} estão fechados. O
+              seu progresso está guardado: atualize a forma de pagamento
+              {{ loja ? loja.onde + ' ' : '' }}e tudo volta a abrir.
+            </p>
+          }
+          @case ('CANCELADA') {
+            <p class="diz">
+              Você assiste a tudo até <b>{{ dia(a.abreAte ?? a.valeAte) }}</b>. Depois, sua conta
+              continua no plano {{ p.gratuito.nome.toLowerCase() }}, com a sua lista, o seu
+              progresso e os seus certificados.
+            </p>
+          }
+        }
+        <ng-container [ngTemplateOutlet]="registrado" />
+        @if (falha()) {
+          <p class="erro" role="alert">{{ falha() }}</p>
+        }
+        <div class="acoes">
+          @if (atencao() && a.trocaPagamento) {
+            <button
+              type="button"
+              class="m-botao m-claro"
+              [disabled]="ocupado()"
+              (click)="trocarPagamento()"
+            >
+              Atualizar pagamento
+            </button>
+          }
+          @if (loja) {
+            @if (atencao() || a.estado === 'CANCELADA' || !a.podeCancelar) {
+              <a
+                class="m-botao"
+                [class.m-claro]="atencao() || a.estado === 'CANCELADA'"
+                [class.m-cinza]="!atencao() && a.estado !== 'CANCELADA'"
+                [href]="loja.gerenciar"
+                target="_blank"
+                rel="noopener"
+                >{{ atencao() ? 'Atualizar' : a.estado === 'CANCELADA' ? 'Reativar' : 'Cancelar' }}
+                {{ loja.onde }}<span class="sr-only"> (abre em outra aba)</span></a
+              >
+            }
+          }
+          @if (a.podeVoltar) {
+            <button
+              type="button"
+              class="m-botao m-claro"
+              [disabled]="ocupado()"
+              (click)="voltarARenovar()"
+            >
+              Reativar assinatura
+            </button>
+          }
+          @if (a.podeCancelar) {
+            <button
+              type="button"
+              class="m-botao m-cinza"
+              (click)="encerrando.set({ como: 'cancelar', assinatura: a })"
+            >
+              Cancelar assinatura
+            </button>
+          }
+        </div>
+        @if (loja?.codigo === 'apple') {
+          <p class="desistir">
+            Você assinou no iPhone, e quem cobra é a Apple. No aparelho, está em Ajustes, no seu
+            nome, Assinaturas.
+          </p>
+        }
+        @if (a.desisteAte) {
+          <p class="desistir">
+            Se arrependeu? Até {{ dia(a.desisteAte) }}, o valor volta inteiro.
+            <button type="button" (click)="encerrando.set({ como: 'desistir', assinatura: a })">
+              Desistir da assinatura
+            </button>
+          </p>
+        }
+      } @else {
+        <p class="diz">
+          @switch (m.motivo) {
+            @case ('EQUIPE') {
+              Você é da equipe: todos os conteúdos estão abertos.
+            }
+            @case ('MENTOR') {
+              Você é mentor aqui: todos os conteúdos estão abertos.
+            }
+            @case ('CORTESIA') {
+              A equipe abriu todos os conteúdos para você{{ m.ate ? ', até ' + dia(m.ate) : '' }}.
+              Sem cobrança nenhuma.
+            }
+            @default {
+              @if (p.situacao === 'DESLIGADO') {
+                Por enquanto, todos os conteúdos estão abertos para todos. Não há nada a pagar.
+              } @else {
+                Você assiste a {{ numero(p.conteudos.abertos) }} conteúdos inteiros e usa tudo do
+                portal. O {{ p.pago.nome }} abre os outros {{ numero(p.conteudos.exclusivos) }}.
+              }
+            }
+          }
+        </p>
+        <ng-container [ngTemplateOutlet]="registrado" />
+        @if (falha()) {
+          <p class="erro" role="alert">{{ falha() }}</p>
+        }
+        <div class="acoes">
+          @if (m.podeAssinar && p.precos.length && !temConvite()) {
+            <a class="m-botao m-ouro" routerLink="/portal-lider/planos"
+              >Conhecer o {{ p.pago.nome }}</a
+            >
+          } @else if (p.situacao === 'SEM_VENDA' && !m.completo) {
+            <button
+              type="button"
+              class="m-botao"
+              [class.m-ouro]="!p.querSaber"
+              [class.m-cinza]="p.querSaber"
+              [disabled]="ocupado()"
+              (click)="alternarAviso(!p.querSaber)"
+            >
+              {{ p.querSaber ? 'Não quero mais o aviso' : semVendaNoSite(p).botao }}
+            </button>
+            <a class="m-botao m-cinza" routerLink="/portal-lider/planos">Ver os planos</a>
+          } @else {
+            <a class="m-botao m-claro" routerLink="/portal-lider">Escolher o que assistir</a>
+          }
+        </div>
+        @if (p.situacao === 'SEM_VENDA' && !m.completo) {
+          <p class="diz protocolo" role="status">
+            {{
+              p.querSaber
+                ? 'Combinado. Quando der para assinar por aqui, você recebe um e-mail e um aviso no sino.'
+                : semVendaNoSite(p).frase
+            }}
+          </p>
+        }
+      }
+    </section>
+
+    @if (!a && temConvite()) {
+      <app-convite-do-plano />
+    }
+
+    @if (a) {
+      <section class="cartao do-pagamento" aria-labelledby="pagamento-titulo">
+        <h2 id="pagamento-titulo" class="menor">Pagamento</h2>
+        <div class="forma">
+          <span>{{ a.pagamento ?? 'Escolhida na página do pagamento' }}</span>
+          @if (a.trocaPagamento && !a.trocaDesde && !atencao() && a.renova) {
+            <button
+              type="button"
+              aria-describedby="como-se-troca"
+              [disabled]="ocupado()"
+              (click)="trocarPagamento()"
+            >
+              Trocar
+            </button>
+          } @else if (loja && !atencao() && a.renova) {
+            <a [href]="loja.gerenciar" target="_blank" rel="noopener"
+              >Trocar<span class="sr-only"> {{ loja.onde }} (abre em outra aba)</span></a
+            >
+          }
+        </div>
+        @if (a.trocaPagamento && !atencao() && a.renova) {
+          <p id="como-se-troca" class="como-se-troca">
+            @if (a.trocaDesde) {
+              Dá para trocar o cartão a partir de <b>{{ a.trocaDesde }}</b>.
+            } @else if (a.trocaPagando) {
+              O cartão novo paga já a cobrança de {{ dia(a.valeAte) }} e fica para as próximas. O
+              dia da cobrança não muda.
+            } @else {
+              O cartão novo se digita na página do pagamento. Nada é cobrado na troca.
+            }
+          </p>
+        }
+        @if (falhaDaTroca()) {
+          <p class="erro" role="alert">{{ falhaDaTroca() }}</p>
+        }
+        @if (a.cobrancas.length) {
+          <h3>Cobranças</h3>
+          <ul class="cobrancas" role="list">
+            @for (c of a.cobrancas; track $index) {
+              <li>
+                <span class="quando"
+                  >{{ dia(c.em) }}
+                  @if (c.venceria) {
+                    <small>cobrança de {{ dia(c.venceria) }}</small>
+                  }
+                </span>
+                <b>{{ c.valor }}</b>
+                <span class="como" [class.atencao]="c.estado === 'FALHOU'">{{
+                  nomesDasCobrancas[c.estado]
+                }}</span>
+                @if (c.recibo) {
+                  <a [href]="c.recibo" target="_blank" rel="noopener"
+                    >{{ aPagar.has(c.estado) ? 'Pagar' : 'Recibo'
+                    }}<span class="sr-only"> de {{ dia(c.em) }} (abre em outra aba)</span></a
+                  >
+                }
+              </li>
+            }
+          </ul>
+        }
+        @if (loja?.pedirDeVolta; as pedir) {
+          <p class="desistir de-volta">
+            Quem devolve o dinheiro desta assinatura é a Apple.
+            <a [href]="pedir" target="_blank" rel="noopener"
+              >Pedir à Apple<span class="sr-only"> (abre em outra aba)</span></a
+            >
+          </p>
+        }
+      </section>
+    }
+
+    @if (a || p.situacao !== 'DESLIGADO') {
+      <section class="cartao do-que-tem" aria-labelledby="inclui-titulo">
+        <h2 id="inclui-titulo" class="menor">O que você tem hoje</h2>
+        <ul class="inclui" role="list">
+          @for (b of beneficios(); track b) {
+            <li><app-icone nome="ok" [tamanho]="19" />{{ b }}</li>
+          }
+        </ul>
+        @if (p.situacao !== 'DESLIGADO') {
+          <a class="link" routerLink="/portal-lider/planos"
+            >Comparar os planos <app-icone nome="seta-direita" [tamanho]="18"
+          /></a>
+        }
+      </section>
+    }
+  </div>
+
+  @if (a || p.situacao !== 'DESLIGADO') {
+    <p class="ajuda">
+      Uma dúvida sobre uma cobrança?
+      <a routerLink="/portal-lider/suporte" [queryParams]="{ sobre: 'plano' }"
+        >Fale com o Suporte</a
+      >
+    </p>
+  }
+
+  @if (encerrando(); as e) {
+    <app-encerrar-dialogo
+      [como]="e.como"
+      [assinatura]="e.assinatura"
+      [gratuito]="p.gratuito.nome"
+      [pago]="p.pago.nome"
+      (feito)="feito.set({ como: e.como, protocolo: $event })"
+      (fechou)="encerrando.set(null)"
+    />
+  }
+} @else if (erro()) {
+  <header class="cabeca"><h1>Meu plano</h1></header>
+  <div class="cartao falhou" role="alert">
+    <p class="diz">Não deu para carregar o seu plano agora. Confira a conexão e tente de novo.</p>
+    <div class="acoes">
+      <button type="button" class="m-botao m-claro" (click)="planos.ler()">Tentar de novo</button>
+    </div>
+  </div>
+} @else {
+  <header class="cabeca"><h1>Meu plano</h1></header>
+  <div class="grade" aria-busy="true">
+    <p class="sr-only" role="status">Carregando o seu plano</p>
+    <div class="cartao vazio" aria-hidden="true"></div>
+    <div class="cartao vazio" aria-hidden="true"></div>
+  </div>
+}
+
+<!-- O que a pessoa acabou de pedir, com o número que comprova. -->
+<ng-template #registrado>
+  @if (feito(); as f) {
+    <p class="diz protocolo" role="status">
+      {{
+        f.como === 'desistir'
+          ? 'Pedido registrado. O valor volta inteiro, pela mesma forma de pagamento.'
+          : 'Cancelamento registrado.'
+      }}
+      O protocolo é <b>{{ f.protocolo }}</b> e também foi para o seu e-mail.
+    </p>
+  }
+</ng-template>

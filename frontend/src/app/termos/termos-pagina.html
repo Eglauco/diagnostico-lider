@@ -55,8 +55,7 @@
         <li>O Suporte, para quando você precisar de ajuda.</li>
       </ul>
       <p>
-        <strong>É gratuito.</strong> Se um dia algo passar a ser pago, avisamos antes, e nada é
-        cobrado sem você pedir.
+        <strong>{{ quantoCusta.comeco }}</strong> {{ quantoCusta.texto }}
       </p>
       <p>
         O diagnóstico, as aulas e as respostas ajudam você a se desenvolver, mas não prometemos
@@ -109,6 +108,17 @@
         </li>
       </ul>
     </section>
+
+    @if (doPlano.length) {
+      <section id="planos" class="parte" aria-labelledby="t-planos">
+        <h2 id="t-planos" class="display">{{ titulo('planos') }}</h2>
+        @for (p of doPlano; track p.comeco) {
+          <p>
+            <strong>{{ p.comeco }}</strong> {{ p.texto }}
+          </p>
+        }
+      </section>
+    }
 
     <section id="privacidade" class="parte" aria-labelledby="t-privacidade">
       <h2 id="t-privacidade" class="display">{{ titulo('privacidade') }}</h2>
@@ -325,7 +335,7 @@
       </p>
       <p>
         Com o código do certificado, qualquer pessoa
-        <a [href]="certificado">confere o seu nome, o conteúdo e as datas</a>.
+        <a [href]="certificado()">confere o seu nome, o conteúdo e as datas</a>.
       </p>
     </section>
 
@@ -361,7 +371,7 @@
         perfil, ou aqui no site.
       </p>
       <p class="mt-5!">
-        <a class="botao-primario w-full no-underline! sm:w-auto" [href]="excluirConta"
+        <a class="botao-primario w-full no-underline! sm:w-auto" [href]="excluirConta()"
           >Excluir a minha conta</a
         >
       </p>

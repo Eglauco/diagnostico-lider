@@ -1,19 +1,49 @@
+import { useQueryClient } from '@tanstack/react-query';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { PixelRatio, StyleSheet, Text, View } from 'react-native';
 
-import type { ItemDaLoja } from '@/api/tipos';
+import { api } from '@/api/cliente';
+import { falhaDe } from '@/api/perguntas';
+import type { ItemDaLoja, Loja } from '@/api/tipos';
 import { numero } from '@/dominio/formatos';
-import { degraus, iconeDoItem } from '@/dominio/loja';
+import { degraus, fotoGrandeDaLoja, iconeDoItem } from '@/dominio/loja';
 
-import { Toque } from './base';
+import { tocar, Toque } from './base';
 import { Icone } from './icones';
+import { avisarNoApp } from './recado-do-app';
 import { cor, esp, fonte, raio } from './tema';
 
 /** O tom dos créditos (o dourado da escada e do saldo). */
 export const COR_DO_CREDITO = cor.ouro;
 
 export const abrirItem = (id: string) => router.push({ pathname: '/loja/[id]', params: { id } });
+
+/** O "Avise-me" de um item: muda na hora e volta atrás se o servidor recusar. */
+export function useAviseMe(id: string, loja: Loja): { ligado: boolean; alternar: () => void } {
+  const consultas = useQueryClient();
+  const ligado = loja.avisos.includes(id);
+  const marcar = (avisar: boolean) =>
+    consultas.setQueryData<Loja>(['loja'], (l) =>
+      l ? { ...l, avisos: [...l.avisos.filter((a) => a !== id), ...(avisar ? [id] : [])] } : l,
+    );
+  async function guardar(novo: boolean) {
+    marcar(novo);
+    try {
+      await api(`/api/portal/loja/avisos/${encodeURIComponent(id)}`, { metodo: 'PUT', corpo: { ligado: novo } });
+    } catch (e) {
+      marcar(!novo);
+      avisarNoApp({ texto: falhaDe(e, 'Não deu para guardar o aviso agora. Tente de novo.'), erro: true });
+    }
+  }
+  return {
+    ligado,
+    alternar: () => {
+      tocar();
+      void guardar(!ligado);
+    },
+  };
+}
 
 /**
  * A escada dos créditos: os itens em degraus, do mais barato ao mais caro. Os que o saldo alcança ficam dourados; o
@@ -52,14 +82,30 @@ export function Escada({ itens, saldo }: { itens: ItemDaLoja[]; saldo: number })
   );
 }
 
-/** A foto do item (4:3) ou, sem foto, o ícone dele num fundo escuro. */
-export function MiniaturaDoItem({ item, raioDaBorda = raio.campo }: { item: ItemDaLoja; raioDaBorda?: number }) {
+/** A foto pequena tem 480 pixels de largura: acima disso, a grande. */
+const LARGURA_DA_PEQUENA = 480;
+
+/**
+ * A foto do item (4:3) ou, sem foto, o ícone dele num fundo escuro. `largura` (em pontos) é a do lugar: num cartão grande de uma tela
+ * nítida, a foto pequena sairia borrada.
+ */
+export function MiniaturaDoItem({
+  item,
+  raioDaBorda = raio.campo,
+  largura = 0,
+}: {
+  item: Pick<ItemDaLoja, 'fotos' | 'icone'>;
+  raioDaBorda?: number;
+  largura?: number;
+}) {
   const foto = item.fotos[0];
+  const grande = PixelRatio.getPixelSizeForLayoutSize(largura) > LARGURA_DA_PEQUENA * 1.1;
   return (
     <View style={[estilos.miniatura, { borderRadius: raioDaBorda }]}>
       {foto ? (
         <Image
-          source={{ uri: foto.src }}
+          source={{ uri: grande ? fotoGrandeDaLoja(foto) : foto.src }}
+          placeholder={grande ? { uri: foto.src } : undefined}
           style={StyleSheet.absoluteFill}
           contentFit="cover"
           accessibilityLabel={foto.legenda}

@@ -397,10 +397,16 @@ html.portal-janela {
   overflow: hidden;
 }
 /* O player ocupa a janela inteira e não rola: sem o espaço guardado para a barra, que ficava claro na beirada.
-   Sem color-scheme escuro aqui: com ele, o navegador pinta de branco o quadro do vídeo do Vimeo. */
+   Sem color-scheme escuro aqui: com ele, o navegador pinta de branco o quadro do vídeo. */
 html.portal-cinema {
   background: #000;
   scrollbar-gutter: auto;
+}
+
+/* Uma página que o aplicativo abre no navegador (?no-app, em index.html): sem os caminhos para o resto do site e do portal. As lojas não
+   deixam um app abrir uma página que acabe num pagamento fora delas. */
+html.no-app .so-no-site {
+  display: none !important;
 }
 
 /* O relatório de um líder (PDF pela impressão, ver impressao-do-relatorio.ts): fica solto no fim da

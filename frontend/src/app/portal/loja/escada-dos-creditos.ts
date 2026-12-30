@@ -12,8 +12,8 @@ interface Degrau {
 }
 
 /**
- * A escada dos créditos: os itens da Loja em degraus, do mais barato ao mais caro. Os que o seu saldo
- * alcança ficam dourados; o próximo enche aos poucos e leva o "Você". O texto ao lado diz o mesmo (a escada
+ * A escada dos créditos: os preços da Loja em degraus, do mais barato ao mais caro (itens com o mesmo preço dividem o
+ * degrau). Os que o seu saldo alcança ficam dourados; o próximo enche aos poucos e leva o "Você". O texto ao lado diz o mesmo (a escada
  * é escondida do leitor de tela).
  */
 @Component({
@@ -154,7 +154,7 @@ export class EscadaDosCreditos {
   readonly itens = input.required<ItemDaLoja[]>();
 
   protected readonly degraus = computed<Degrau[]>(() => {
-    const itens = [...this.itens()].sort((a, b) => a.preco - b.preco);
+    const itens = [...new Map(this.itens().map((i) => [i.preco, i])).values()].sort((a, b) => a.preco - b.preco);
     const saldo = this.saldo();
     const n = itens.length;
     let proximo = itens.findIndex((i) => i.preco > saldo);

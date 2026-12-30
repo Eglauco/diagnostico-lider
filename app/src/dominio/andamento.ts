@@ -1,4 +1,4 @@
-import { aulasDe, rotuloDaAula, umVideoSo, type Aula, type Titulo } from './catalogo';
+import { aulasDe, rotuloDaAula, umVideoSo, type Titulo } from './catalogo';
 import { fracaoDe, type Progresso } from './estado';
 
 /** Onde a pessoa parou num conteúdo (o mesmo de frontend/.../previa/portal-previa.ts, andamentoDe). */
@@ -43,16 +43,4 @@ export function andamentoDe(t: Titulo, p: Progresso | undefined): Andamento | nu
 export function rotuloDoPlay(p: Progresso | undefined): string {
   if (fracaoDe(p) !== null) return 'Continuar';
   return p?.concluido ? 'Ver de novo' : 'Assistir';
-}
-
-/** Quanto de uma aula já foi visto: as anteriores à atual inteiras, a atual pela fração, as seguintes nada. */
-export function fracaoDaAula(t: Titulo, aula: Aula, p: Progresso | undefined): number | null {
-  if (!p) return null;
-  if (p.concluido) return 1;
-  const aulas = aulasDe(t);
-  const atual = aulas.findIndex((a) => a.id === p.aula);
-  const indice = aulas.findIndex((a) => a.id === aula.id);
-  if (indice < atual) return 1;
-  if (indice === atual) return fracaoDe(p);
-  return null;
 }

@@ -14,6 +14,12 @@
           }
         </p>
       </div>
+      @if (titulo().exclusivo) {
+        <p class="do-plano">
+          <app-icone nome="cadeado-cheio" [tamanho]="14" [espessura]="2.4" />
+          Quem não assina vê o trailer e a lista de aulas.
+        </p>
+      }
       @if (temPonto()) {
         <fieldset class="comecos">
           <legend class="sr-only">De onde o vídeo começa</legend>

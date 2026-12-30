@@ -8,6 +8,11 @@
   /* O verde da ascensão: a cor de destaque (progresso, selos, nível). */
   --pl-destaque: #2fcb6b;
   --pl-sobre-destaque: #07101f;
+  /* O dourado é a luz do plano pago: só o que leva a ele tem esta cor (o selo, o cadeado, "Desbloquear"). É o âmbar do A da marca. */
+  --pl-ouro: #f2a65a;
+  --pl-ouro-claro: #ffd7a6;
+  --pl-ouro-2: #e4913f;
+  --pl-sobre-ouro: #1c1207;
   --pl-botao-cinza: rgba(128, 130, 138, 0.42);
   --pl-fonte: var(--font-sans);
   --pl-fonte-titulo: var(--font-display);

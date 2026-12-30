@@ -15,12 +15,23 @@ import {
 import { api } from '@/api/cliente';
 import { useLoja } from '@/api/consultas';
 import type { ItemDaLoja, Loja } from '@/api/tipos';
+import { comHorario, duracao, ehEncontro, porData, textoDoAviso } from '@/dominio/encontros';
 import { numero } from '@/dominio/formatos';
-import { creditos, escada, fotoGrandeDaLoja, iconeDoItem, lojaFechada, prazoDe, restamPoucos } from '@/dominio/loja';
+import {
+  creditos,
+  escada,
+  fotoGrandeDaLoja,
+  iconeDoItem,
+  lojaFechada,
+  podePedirAviso,
+  prazoDe,
+  restamPoucos,
+} from '@/dominio/loja';
 import { Botao, Falha, Texto, tocar, Vazio } from '@/ui/base';
 import { Cabecalho } from '@/ui/cabecalho';
+import { EscolherData, FileiraDeEncontros } from '@/ui/encontros';
 import { Icone } from '@/ui/icones';
-import { CartaoDoItem, COR_DO_CREDITO } from '@/ui/loja';
+import { CartaoDoItem, COR_DO_CREDITO, useAviseMe } from '@/ui/loja';
 import { ConfirmarPedido } from '@/ui/pedido';
 import { useEspacoDaBarra, useMedidas } from '@/ui/medidas';
 import { cor, esp, fonte, MARGEM, raio } from '@/ui/tema';
@@ -28,7 +39,10 @@ import { cor, esp, fonte, MARGEM, raio } from '@/ui/tema';
 /** Com o tablet deitado, a parte da largura que fica com as fotos: o nome, o preço e o pedido vão ao lado. */
 const PARTE_DAS_FOTOS = 0.55;
 
-/** A página de um item da Loja: as fotos, o preço e o seu saldo, o botão do pedido e os detalhes da entrega. */
+/**
+ * A página de um item da Loja: as fotos, o preço e o seu saldo, o botão do pedido e os detalhes da entrega. Num encontro ao vivo, as datas
+ * ficam antes do botão, e a escolhida já vai marcada para a confirmação.
+ */
 export default function ItemDaLojaPagina() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const loja = useLoja();
@@ -77,22 +91,30 @@ function Item({ item: it, loja: l }: { item: ItemDaLoja; loja: Loja }) {
   const emLinha = [estilos.bloco, ladoALado && estilos.ladoALado];
   const aoLado = [estilos.bloco, ladoALado && estilos.aoLado];
   const [pedindo, setPedindo] = useState(false);
-  const [salvando, setSalvando] = useState<'meta' | 'aviso' | null>(null);
+  const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const aviso = useAviseMe(it.id, l);
+  const encontro = ehEncontro(it);
+  const horario = comHorario(it);
+  // Com uma data só, ela já vem marcada. A que lotou enquanto a tela estava aberta deixa de valer.
+  const [marcada, setMarcada] = useState('');
+  const data = it.opcoes.some((o) => o.id === marcada) ? marcada : it.opcoes.length === 1 ? it.opcoes[0].id : '';
   const fechada = lojaFechada(l);
   const bloqueio = it.bloqueio;
   const alcanca = l.saldo >= it.preco;
   const eMeta = l.meta === it.id;
-  const avisando = l.avisos.includes(it.id);
   const podePedir = !bloqueio && alcanca && l.trocas.ligadas;
-  const podeAvisar = bloqueio?.situacao === 'esgotado';
+  const podeAvisar = podePedirAviso(it, l);
+  // A meta é para o que ainda não dá para pedir.
+  const podeFixar = !fechada && (eMeta || (!bloqueio && !alcanca));
+  const outros = encontro ? l.itens.filter((i) => ehEncontro(i) && i.id !== it.id).sort(porData) : [];
   const perto = escada(l.itens)
-    .filter((i) => i.id !== it.id)
+    .filter((i) => i.id !== it.id && !ehEncontro(i))
     .sort((a, b) => Math.abs(a.preco - l.saldo) - Math.abs(b.preco - l.saldo))
     .slice(0, 4);
 
   async function fixarMeta() {
-    setSalvando('meta');
+    setSalvando(true);
     setErro(null);
     const novo = eMeta ? null : it.id;
     try {
@@ -102,32 +124,15 @@ function Item({ item: it, loja: l }: { item: ItemDaLoja; loja: Loja }) {
     } catch (e) {
       setErro((e as Error).message || 'Não deu para guardar agora. Tente de novo.');
     } finally {
-      setSalvando(null);
-    }
-  }
-
-  async function avisar() {
-    setSalvando('aviso');
-    setErro(null);
-    const ligado = !avisando;
-    try {
-      await api(`/api/portal/loja/avisos/${encodeURIComponent(it.id)}`, { metodo: 'PUT', corpo: { ligado } });
-      tocar();
-      consultas.setQueryData<Loja>(['loja'], (atual) =>
-        atual
-          ? { ...atual, avisos: ligado ? [...atual.avisos, it.id] : atual.avisos.filter((a) => a !== it.id) }
-          : atual,
-      );
-    } catch (e) {
-      setErro((e as Error).message || 'Não deu para guardar agora. Tente de novo.');
-    } finally {
-      setSalvando(null);
+      setSalvando(false);
     }
   }
 
   const detalhes: [string, string | null][] = [
-    ['Quando chega', it.quando],
-    ['Quem entrega', it.quem],
+    [encontro ? 'Quando' : 'Quando chega', it.quando],
+    ['Quanto dura', encontro && it.duracao ? duracao(it.duracao) : null],
+    [encontro ? 'Quem conduz' : 'Quem entrega', it.quem],
+    ['Onde', encontro ? 'No Zoom. O link da sala chega um dia antes, em Meus pedidos e por e-mail.' : null],
     ['Limite', it.limite],
     [
       'Edição limitada',
@@ -172,8 +177,8 @@ function Item({ item: it, loja: l }: { item: ItemDaLoja; loja: Loja }) {
             </View>
 
             {bloqueio ? (
-              <View style={estilos.bloqueio} role="status">
-                <Texto variante="corpoForte">
+              <View style={[estilos.bloqueio, !!it.minhaVaga && estilos.garantida]} role="status">
+                <Texto variante="corpoForte" style={!!it.minhaVaga && { color: cor.sucesso }}>
                   {fechada && bloqueio.situacao === 'consulta' ? fechada.titulo : bloqueio.titulo}
                 </Texto>
                 <Texto>{fechada && bloqueio.situacao === 'consulta' ? fechada.texto : bloqueio.texto}</Texto>
@@ -185,8 +190,37 @@ function Item({ item: it, loja: l }: { item: ItemDaLoja; loja: Loja }) {
               </View>
             ) : null}
 
-            {podePedir || podeAvisar || !fechada || erro ? (
+            {encontro && !it.minhaVaga ? (
+              <EscolherData
+                opcoes={it.opcoes}
+                esgotadas={it.esgotadas}
+                legenda={
+                  podePedir && it.opcoes.length > 1
+                    ? horario
+                      ? 'Escolha o horário'
+                      : 'Escolha a data'
+                    : horario
+                      ? it.opcoes.length === 1
+                        ? 'O horário'
+                        : 'Os horários'
+                      : it.opcoes.length === 1
+                        ? 'A data'
+                        : 'As datas'
+                }
+                escolhida={data}
+                aoEscolher={podePedir && it.opcoes.length > 1 ? setMarcada : undefined}
+              />
+            ) : null}
+
+            {podePedir || podeAvisar || podeFixar || it.minhaVaga || erro ? (
               <View style={estilos.botoes}>
+                {it.minhaVaga ? (
+                  <Botao
+                    rotulo="Ver o meu pedido"
+                    aoTocar={() => router.push({ pathname: '/loja/pedidos', params: { aba: 'pedidos' } })}
+                    cheio
+                  />
+                ) : null}
                 {podePedir ? (
                   <Botao
                     rotulo={`Usar ${creditos(it.preco)}`}
@@ -197,21 +231,20 @@ function Item({ item: it, loja: l }: { item: ItemDaLoja; loja: Loja }) {
                 ) : null}
                 {podeAvisar ? (
                   <Botao
-                    rotulo={avisando ? 'Vamos avisar você' : 'Avise-me quando voltar'}
-                    icone="sino"
-                    tipo={avisando ? 'fantasma' : 'secundario'}
-                    carregando={salvando === 'aviso'}
-                    aoTocar={() => void avisar()}
+                    rotulo={textoDoAviso(it, aviso.ligado)}
+                    icone={aviso.ligado ? 'check' : 'sino'}
+                    tipo={aviso.ligado ? 'fantasma' : 'primario'}
+                    aoTocar={aviso.alternar}
                     cheio
                   />
                 ) : null}
-                {fechada ? null : (
+                {podeFixar ? (
                   <>
                     <Botao
                       rotulo={eMeta ? 'Tirar da minha meta' : 'Fixar como minha meta'}
                       icone="alvo"
                       tipo={eMeta ? 'fantasma' : 'secundario'}
-                      carregando={salvando === 'meta'}
+                      carregando={salvando}
                       aoTocar={() => void fixarMeta()}
                       cheio
                     />
@@ -223,7 +256,7 @@ function Item({ item: it, loja: l }: { item: ItemDaLoja; loja: Loja }) {
                           : 'A meta aparece no topo da Loja, com quanto falta.'}
                     </Texto>
                   </>
-                )}
+                ) : null}
                 {erro ? (
                   <Text style={estilos.erro} role="alert">
                     {erro}
@@ -248,29 +281,6 @@ function Item({ item: it, loja: l }: { item: ItemDaLoja; loja: Loja }) {
           </View>
 
           <View style={aoLado}>
-            {it.opcoes.length ? (
-              <View style={estilos.secao}>
-                <Texto variante="fileira" accessibilityRole="header">
-                  {it.etapas[0]?.startsWith('Horário') ? 'Horários abertos' : 'Próximas turmas'}
-                </Texto>
-                {it.opcoes.map((o) => (
-                  <View key={o.id} style={estilos.opcao}>
-                    <Icone nome="calendario" tamanho={18} cor={cor.texto2} />
-                    <View style={{ flex: 1 }}>
-                      <Texto variante="corpoForte">{o.rotulo}</Texto>
-                      {o.detalhe || o.restam ? (
-                        <Texto variante="legenda">
-                          {[o.detalhe, o.restam ? `Restam ${o.restam} ${o.restam === 1 ? 'vaga' : 'vagas'}` : null]
-                            .filter(Boolean)
-                            .join(' · ')}
-                        </Texto>
-                      ) : null}
-                    </View>
-                  </View>
-                ))}
-              </View>
-            ) : null}
-
             <View style={estilos.secao}>
               {detalhes
                 .filter(([, v]) => v)
@@ -284,7 +294,14 @@ function Item({ item: it, loja: l }: { item: ItemDaLoja; loja: Loja }) {
           </View>
         </View>
 
-        {perto.length ? (
+        {outros.length ? (
+          <View style={estilos.secao}>
+            <Texto variante="fileira" accessibilityRole="header">
+              Outros encontros ao vivo
+            </Texto>
+            <FileiraDeEncontros itens={outros.slice(0, 4)} loja={l} />
+          </View>
+        ) : perto.length ? (
           <View style={estilos.secao}>
             <Texto variante="fileira" accessibilityRole="header">
               Perto do seu saldo
@@ -299,7 +316,7 @@ function Item({ item: it, loja: l }: { item: ItemDaLoja; loja: Loja }) {
           </View>
         ) : null}
       </ScrollView>
-      <ConfirmarPedido item={it} loja={l} aberto={pedindo} aoFechar={() => setPedindo(false)} />
+      <ConfirmarPedido item={it} loja={l} data={data} aberto={pedindo} aoFechar={() => setPedindo(false)} />
     </>
   );
 }
@@ -385,18 +402,11 @@ const estilos = StyleSheet.create({
     borderColor: cor.linhaForte,
     backgroundColor: cor.abeto,
   },
+  garantida: { borderColor: 'rgba(91, 227, 160, 0.4)' },
   botoes: { gap: esp.xs },
   erro: { fontFamily: fonte.textoMedio, fontSize: 14, color: cor.erro, textAlign: 'center' },
   secao: { gap: esp.sm },
   recebe: { flexDirection: 'row', gap: esp.sm, alignItems: 'flex-start' },
-  opcao: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: esp.sm,
-    padding: esp.sm,
-    borderRadius: raio.campo,
-    backgroundColor: cor.camada,
-  },
   detalhe: {
     gap: 2,
     paddingVertical: esp.xs,

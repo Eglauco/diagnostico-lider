@@ -48,10 +48,21 @@
             </div>
           }
           <p class="estado-texto">{{ e.texto }}</p>
+          @if (mostraDatas()) {
+            <app-escolher-data
+              class="datas"
+              nome="data-do-encontro"
+              [opcoes]="it.opcoes"
+              [esgotadas]="it.esgotadas"
+              [escolher]="escolheData()"
+              [legenda]="escolheData() ? 'Escolha a data' : it.opcoes.length === 1 ? 'A data' : 'As datas'"
+              [(escolhida)]="data"
+            />
+          }
           <p class="saldo-linha">
             Seu saldo: <strong>{{ creditos(loja.saldo()) }}</strong>
             @if (e.situacao === 'trocar') {
-              <span> · depois do pedido, {{ fmt(loja.saldo() - it.preco) }}</span>
+              <span> · depois do pedido,&nbsp;{{ fmt(loja.saldo() - it.preco) }}</span>
             }
           </p>
           @if (eMeta() && e.situacao !== 'trocar') {
@@ -59,31 +70,22 @@
           }
 
           <div class="botoes">
-            <p class="botoes-preco" aria-hidden="true">
-              <span class="preco"><app-icone nome="credito" [tamanho]="16" />{{ fmt(it.preco) }}</span>
-              <span>{{ e.titulo }}</span>
-            </p>
-            @switch (e.situacao) {
-              @case ('trocar') {
-                <button type="button" class="j-botao j-botao-verde" (click)="troca.abrir(it, $event.currentTarget)">
+            @if (it.minhaVaga) {
+              <a class="j-botao j-botao-verde" routerLink="/portal-lider/loja/pedidos">Ver o meu pedido</a>
+            } @else {
+              <p class="botoes-preco" aria-hidden="true">
+                <span class="preco"><app-icone nome="credito" [tamanho]="16" />{{ fmt(it.preco) }}</span>
+                <span>{{ e.titulo }}</span>
+              </p>
+              @if (podeAvisar()) {
+                <button type="button" class="j-botao j-botao-cinza" [attr.aria-pressed]="loja.avisos().has(it.id)" (click)="loja.avisar(it.id)">
+                  <app-icone [nome]="loja.avisos().has(it.id) ? 'ok' : 'sino'" [tamanho]="18" />{{ textoDoAviso() }}
+                </button>
+              } @else if (e.situacao === 'trocar') {
+                <button type="button" class="j-botao j-botao-verde" (click)="troca.abrir(it, $event.currentTarget, data())">
                   Usar {{ creditos(it.preco) }}
                 </button>
-              }
-              @case ('esgotado') {
-                <button type="button" class="j-botao j-botao-cinza" [attr.aria-pressed]="loja.avisos().has(it.id)" (click)="loja.avisar(it.id)">
-                  <app-icone [nome]="loja.avisos().has(it.id) ? 'ok' : 'sino'" [tamanho]="18" />
-                  {{ loja.avisos().has(it.id) ? 'Vamos avisar você' : 'Avise-me quando voltar' }}
-                </button>
-              }
-              @case ('em-breve') {
-                <button type="button" class="j-botao j-botao-cinza" [attr.aria-pressed]="loja.avisos().has(it.id)" (click)="loja.avisar(it.id)">
-                  <app-icone [nome]="loja.avisos().has(it.id) ? 'ok' : 'sino'" [tamanho]="18" />
-                  {{ loja.avisos().has(it.id) ? 'Vamos avisar você' : 'Avise-me quando abrir' }}
-                </button>
-              }
-              @case ('limite') {}
-              @case ('consulta') {}
-              @default {
+              } @else if (e.situacao === 'quase' || e.situacao === 'adiante') {
                 @if (eMeta()) {
                   <button type="button" class="j-botao j-botao-cinza" (click)="loja.fixarMeta(null)">Tirar da minha meta</button>
                 } @else {
@@ -115,13 +117,25 @@
 
       <dl class="fatos">
         <div>
-          <dt><app-icone nome="relogio" [tamanho]="18" />Quando chega</dt>
+          <dt><app-icone [nome]="encontro() ? 'calendario' : 'relogio'" [tamanho]="18" />{{ encontro() ? 'Quando' : 'Quando chega' }}</dt>
           <dd>{{ it.quando }}</dd>
         </div>
+        @if (encontro() && it.duracao; as minutos) {
+          <div>
+            <dt><app-icone nome="relogio" [tamanho]="18" />Quanto dura</dt>
+            <dd>{{ duracao(minutos) }}</dd>
+          </div>
+        }
         <div>
-          <dt><app-icone [nome]="it.entrega === 'fisico' ? 'caminhao' : 'pessoa'" [tamanho]="18" />Quem entrega</dt>
+          <dt><app-icone [nome]="it.entrega === 'fisico' ? 'caminhao' : 'pessoa'" [tamanho]="18" />{{ encontro() ? 'Quem conduz' : 'Quem entrega' }}</dt>
           <dd>{{ it.quem }}</dd>
         </div>
+        @if (encontro()) {
+          <div>
+            <dt><app-icone nome="globo" [tamanho]="18" />Onde</dt>
+            <dd>No Zoom. O link da sala chega um dia antes, em Meus pedidos e por e-mail.</dd>
+          </div>
+        }
         @if (it.limite) {
           <div>
             <dt><app-icone nome="cadeado" [tamanho]="18" />Limite</dt>
@@ -140,32 +154,29 @@
           <dt><app-icone nome="devolver" [tamanho]="18" />Se mudar de ideia</dt>
           <dd>{{ it.cancelamento }}</dd>
         </div>
-        @if (it.escolha === 'turma' && it.opcoes.length) {
-          <div class="largo">
-            <dt><app-icone nome="calendario" [tamanho]="18" />{{ it.etapas[0]?.startsWith('Horário') ? 'Horários abertos' : 'Próximas turmas' }}</dt>
-            <dd>
-              <ul class="datas">
-                @for (o of it.opcoes; track o.id) {
-                  <li>
-                    <span>{{ o.rotulo }}</span><span [class.escasso]="o.restam">{{ o.detalhe }}</span>
-                  </li>
-                }
-              </ul>
-            </dd>
-          </div>
-        }
       </dl>
     </div>
   </article>
 
-  <section class="secao-loja perto" aria-labelledby="perto-titulo">
-    <h2 id="perto-titulo">Perto do seu saldo</h2>
-    <ul class="itens">
-      @for (p of perto(); track p.id) {
-        <li><app-cartao-do-item [item]="p" /></li>
-      }
-    </ul>
-  </section>
+  @if (outrosEncontros().length) {
+    <section class="secao-loja" aria-labelledby="outros-titulo">
+      <h2 id="outros-titulo">Outros encontros ao vivo</h2>
+      <ul class="trilho">
+        @for (o of outrosEncontros(); track o.id) {
+          <li><app-cartao-do-encontro [item]="o" /></li>
+        }
+      </ul>
+    </section>
+  } @else if (perto().length) {
+    <section class="secao-loja perto" aria-labelledby="perto-titulo">
+      <h2 id="perto-titulo">Perto do seu saldo</h2>
+      <ul class="itens">
+        @for (p of perto(); track p.id) {
+          <li><app-cartao-do-item [item]="p" /></li>
+        }
+      </ul>
+    </section>
+  }
 
   <app-troca-dialogo #troca />
 } @else if (!loja.pronta()) {

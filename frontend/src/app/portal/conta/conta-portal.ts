@@ -3,6 +3,7 @@ import { computed, DOCUMENT, inject, Service, signal, untracked } from '@angular
 import { Router } from '@angular/router';
 import { catchError, firstValueFrom, throwError, timeout } from 'rxjs';
 
+import type { PlanoDaPessoa } from '../../compartilhado/planos';
 import { VERSAO_DOS_TERMOS } from '../../compartilhado/termos';
 import type { Faixa } from '../catalogo';
 
@@ -35,6 +36,8 @@ export interface Pessoa {
   aceitarTermos?: boolean;
   /** Uma conta de demonstração, com pessoas e conversas fictícias. */
   demonstracao?: boolean;
+  /** O plano dela (ausente: os conteúdos para assinantes ainda não valem, e nenhuma tela fala de plano). */
+  plano?: PlanoDaPessoa | null;
 }
 
 /** O convite do fim do diagnóstico: o e-mail e o nome já preenchidos, e se a conta já existe. */
@@ -120,6 +123,12 @@ export class ContaPortal {
       })
       .finally(() => (this.pedido = null));
     return this.pedido;
+  }
+
+  /** Lê de novo quem está conectado (o plano mudou). Sem resposta, fica como estava: ninguém é desconectado por isso. */
+  async atualizar(): Promise<void> {
+    const s = await firstValueFrom(this.http.get<Sessao>(`${API}/sessao`)).catch(() => null);
+    if (s) this.reconhecer(s.pessoa);
   }
 
   async entrar(email: string, senha: string): Promise<Pessoa | null> {

@@ -43,12 +43,25 @@ export interface ConteudoDoLider {
   progresso: number;
   /** "Módulo 2 · Aula 3": onde parou (null nos concluídos e no conteúdo de um vídeo só). */
   aula: string | null;
+  /** A posição da aula em que está (0: a primeira). */
+  indice: number;
+  /** As aulas já vistas, pelo id: cada uma conta sozinha. */
+  vistas: ReadonlySet<string>;
   /** Dias desde a última aula assistida. */
   ultimaHa: number;
   /** Dias desde que concluiu (null: em andamento). */
   concluidoHa: number | null;
   /** Ganhou o certificado (concluiu e passou nas avaliações do conteúdo, se tem). */
   certificado?: boolean;
+}
+
+/** O líder já viu a aula desta posição ou está nela (quem concluiu chegou a todas). */
+export function chegouNaAula(c: ConteudoDoLider, posicao: number): boolean {
+  return (
+    c.concluidoHa !== null ||
+    c.indice === posicao ||
+    c.vistas.has(aulasDe(c.titulo)[posicao]?.id ?? '')
+  );
 }
 
 /** A categoria do conteúdo na lista (sem ela: "Conteúdo", sem pontos). */
@@ -164,7 +177,7 @@ export const soma = (valores: number[]) => valores.reduce((total, v) => total + 
 export const minutosDe = (t: Titulo) => minutosTotais(t);
 
 /** "Módulo 2 · Aula 3": a aula em que está quem fez essa parte do conteúdo (null no conteúdo de um vídeo só). */
-export function aulaEm(t: Titulo, progresso: number): string | null {
+function aulaEm(t: Titulo, progresso: number): string | null {
   const aulas = aulasDe(t);
   if (aulas.length <= 1) return null;
   const aula = aulas[Math.min(aulas.length - 1, Math.floor(progresso * aulas.length))];
@@ -172,6 +185,16 @@ export function aulaEm(t: Titulo, progresso: number): string | null {
   return modulo && (t.modulos?.length ?? 0) > 1
     ? `Módulo ${modulo.numero} · Aula ${aula.numero}`
     : `Aula ${aula.numero}`;
+}
+
+/** Até onde foi quem fez essa parte do conteúdo, uma aula depois da outra. */
+function ateAquela(t: Titulo, progresso: number): Pick<ConteudoDoLider, 'indice' | 'vistas'> {
+  const aulas = aulasDe(t);
+  const feitas = Math.floor(progresso * aulas.length);
+  return {
+    indice: Math.max(0, Math.min(aulas.length - 1, feitas)),
+    vistas: new Set(aulas.slice(0, feitas).map((a) => a.id)),
+  };
 }
 
 /** A dimensão do diagnóstico que um título trabalha (pelos temas dele). */
@@ -274,6 +297,7 @@ export function evolucaoDoLider(empresaId: number, lider: LiderRh): EvolucaoDoLi
         categoria,
         progresso: 1,
         aula: null,
+        ...ateAquela(titulo, 1),
         ultimaHa: concluidoHa,
         concluidoHa,
         certificado: true,
@@ -285,6 +309,7 @@ export function evolucaoDoLider(empresaId: number, lider: LiderRh): EvolucaoDoLi
       categoria,
       progresso,
       aula: aulaEm(titulo, progresso),
+      ...ateAquela(titulo, progresso),
       ultimaHa: ultimoAcessoHa + entre(r, 0, 6),
       concluidoHa: null,
     };
@@ -306,6 +331,7 @@ export function evolucaoDoLider(empresaId: number, lider: LiderRh): EvolucaoDoLi
       categoria: categoriaDeExemplo(titulo),
       progresso: 1,
       aula: null,
+      ...ateAquela(titulo, 1),
       ultimaHa: ha,
       concluidoHa: ha,
       certificado: true,

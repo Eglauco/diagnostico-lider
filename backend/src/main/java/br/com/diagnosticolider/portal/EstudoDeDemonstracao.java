@@ -56,8 +56,8 @@ final class EstudoDeDemonstracao {
 	record Prova(String conteudo, int modulo, Instant inicio, Instant fim, boolean passou, UsoNoPortal.Aparelho aparelho) {
 	}
 
-	/** Onde a pessoa parou num conteúdo. concluidoEm: nulo se ela ainda não terminou. */
-	record Parou(String aula, int segundos, int duracao, Instant quando, Instant concluidoEm) {
+	/** Onde a pessoa parou num conteúdo e as aulas que já viu. concluidoEm: nulo se ela ainda não terminou. */
+	record Parou(String aula, int segundos, int duracao, Instant quando, Instant concluidoEm, List<String> vistas) {
 	}
 
 	record Feito(List<Uso> usos, List<Visita> visitas, List<Prova> provas, Map<String, Parou> progresso) {
@@ -218,12 +218,21 @@ final class EstudoDeDemonstracao {
 			for (Assistir a : aulas) {
 				em = tempo(a, em, aparelho);
 				assistidos += a.ate();
-				progresso.put(a.conteudo().slug(), new Parou(a.aula().id(), a.ate(), a.aula().segundos(), em, null));
+				parou(a, em);
 				if (a.prova()) {
 					em = prova(a, em, aparelho);
 				}
 			}
 			visitas.add(new Visita(inicio, em, aparelho, assistidos));
+		}
+
+		private void parou(Assistir a, Instant em) {
+			Parou antes = progresso.get(a.conteudo().slug());
+			List<String> vistas = new ArrayList<>(antes == null ? List.of() : antes.vistas());
+			if (a.ate() >= a.aula().segundos()) {
+				vistas.add(a.aula().id());
+			}
+			progresso.put(a.conteudo().slug(), new Parou(a.aula().id(), a.ate(), a.aula().segundos(), em, null, List.copyOf(vistas)));
 		}
 
 		/** O tempo da aula, separado pelas horas do relógio, como o aviso do player grava. */
@@ -256,7 +265,7 @@ final class EstudoDeDemonstracao {
 
 		Feito pronto(Set<String> concluidos) {
 			progresso.replaceAll((slug, p) -> concluidos.contains(slug)
-					? new Parou(p.aula(), p.segundos(), p.duracao(), p.quando(), p.quando()) : p);
+					? new Parou(p.aula(), p.segundos(), p.duracao(), p.quando(), p.quando(), p.vistas()) : p);
 			return new Feito(List.copyOf(usos.values()), List.copyOf(visitas), List.copyOf(provas), new LinkedHashMap<>(progresso));
 		}
 

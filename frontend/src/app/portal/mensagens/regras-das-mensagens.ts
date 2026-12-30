@@ -1,6 +1,6 @@
 import { alturaNaCurva } from '../../compartilhado/curva-carreira';
 import { numero } from '../../compartilhado/formatos';
-import { primeiroNome } from '../catalogo';
+import { nomeEmPartes, primeiroNome } from '../catalogo';
 import type { Combinado, Item, Trecho } from './tipos-das-mensagens';
 
 /*
@@ -411,7 +411,7 @@ export function deOndeEATrecho(
   qual = t.numero ? `aula\u00a0${t.numero}` : null,
 ): string {
   if (!t.aula) return 'Conteúdo';
-  return [t.conteudoNome, qual].filter(Boolean).join('\u00a0· ');
+  return [nomeEmPartes(t.conteudoNome ?? '')[0], qual].filter(Boolean).join('\u00a0· ');
 }
 
 /** Onde a pessoa está na subida, do dia em que combinou (0) ao dia marcado (1). */

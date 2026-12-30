@@ -24,6 +24,7 @@ import {
   rotaDoMentor,
   Titulo,
 } from '../catalogo';
+import { NomeDaCapa } from '../capa/nome-da-capa';
 import { CatalogoDoPortal } from '../catalogo-do-portal';
 import { BuscaNaComunidade } from '../comunidade/busca-na-comunidade';
 import { ComunidadeDoPortal, PaginaDoMentor } from '../comunidade/comunidade-do-portal';
@@ -81,6 +82,7 @@ interface Link {
     MentorIndice,
     MentorMidia,
     MentorOutros,
+    NomeDaCapa,
     PerguntarAoMentor,
     PortalVideo,
     SeloDoMentor,
@@ -167,9 +169,12 @@ export class MentorPagina {
 
   private readonly comecados = computed(() => new Set(this.estado.continuar().map((t) => t.id)));
 
-  /** Continuar, no conteúdo que a pessoa começou; senão, Assistir. */
+  /** O botão abre o vídeo. No que é do plano pago, para quem não o tem, ele leva à tela do conteúdo. */
+  protected readonly toca = computed(() => !this.conteudoDoBotao()?.bloqueado);
+  /** Continuar, no conteúdo que a pessoa começou; senão, Assistir (ou Conhecer, se ele não toca). */
   protected readonly verbo = computed(() => {
     const t = this.conteudoDoBotao();
+    if (!this.toca()) return 'Conhecer';
     return t && this.comecados().has(t.id) ? 'Continuar' : 'Assistir';
   });
 
@@ -212,8 +217,9 @@ export class MentorPagina {
       ? (this.comunidade.meuPerfil()?.temas ?? this.perfil()?.temas ?? [])
       : (this.perfil()?.temas ?? []),
   );
+  /** Pergunta-se sobre uma aula a que a pessoa pode assistir. */
   protected readonly comAula = computed(() =>
-    this.conteudos().filter((t) => disponivel(t) && aulasDe(t).length > 0),
+    this.conteudos().filter((t) => disponivel(t) && !t.bloqueado && aulasDe(t).length > 0),
   );
   protected readonly podePerguntar = computed(
     () =>
@@ -293,6 +299,7 @@ export class MentorPagina {
 
   // ——— As janelas ———
 
+  protected readonly manter = MANTER_ROLAGEM;
   protected readonly abrirPerguntar = { ...MANTER_ROLAGEM, abriuPerguntar: true };
   protected readonly perguntando = computed(() => this.podePerguntar() && !!this.perguntarNaUrl());
   protected readonly editando = computed(

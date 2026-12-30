@@ -1,24 +1,15 @@
 <!doctype html>
+<!--
+  Gerada por scripts/player/gerar.mjs: não mude nada aqui.
+  Fontes: src/app/portal/video/legenda-na-tela.ts src/app/portal/video/montar-tocador.ts src/app/portal/video/panda.ts src/app/portal/video/tocador.ts src/app/portal/video/vimeo.ts src/player-do-app/pagina.html src/player-do-app/pagina.ts
+  Marca: e58fd8a2b6e22c6609c65f07f0fbae6676ce9edd725dd582184bed5560b4c81f
+-->
 <html lang="pt-BR">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="robots" content="noindex" />
     <title>Player do app Liderança Adulta</title>
-    <!--
-      O player das aulas no app Liderança Adulta (21/12/2026). O app abre esta página numa WebView (no celular) ou num
-      iframe (no navegador, em desenvolvimento) para o vídeo do Vimeo tocar com o endereço do portal: o Vimeo só deixa
-      tocar onde a incorporação foi liberada (Vimeo > Privacidade > Onde pode ser incorporado), como no site.
-      Os controles são os do app: esta página só toca, conta o tempo e avisa o app (pronto, tempo, tocando, pausado,
-      fim, carregando, carregado, erro); o app manda play, pause, ir (para um segundo), som (ligado ou não) e
-      velocidade.
-      O endereço traz o vídeo no hash: #v=<id>&h=<hash>&t=<segundo de onde começar>; com &mudo=1, começa sem som (o
-      trailer que toca sozinho na página do conteúdo).
-      A tela Clipes usa a mesma página com &clipe=1: o vídeo em pé recomeça quando acaba e, com &parado=1, carrega e para
-      no primeiro quadro, à espera da vez. O comando clipe (v, h, tocar, ligado, voltar) troca o vídeo sem recarregar a
-      página; os avisos trazem o vídeo de que falam.
-      Os parâmetros do Vimeo são os mesmos do site (frontend/src/app/portal/video/vimeo.ts): mude os dois juntos.
-    -->
     <style>
       html,
       body {
@@ -27,258 +18,64 @@
         background: #000;
         overflow: hidden;
       }
-      iframe {
+      #tela {
         position: absolute;
         inset: 0;
-        width: 100%;
-        height: 100%;
-        border: 0;
-        pointer-events: none;
+      }
+      #fechada {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 20px;
+        padding: 24px;
+        color: #fff;
+        font:
+          500 18px/1.5 system-ui,
+          sans-serif;
+        text-align: center;
+        text-wrap: balance;
+      }
+      #fechada[hidden] {
+        display: none;
+      }
+      #fechada p {
+        margin: 0;
+        max-width: 26em;
+      }
+      #fechada a {
+        padding: 14px 24px;
+        border-radius: 999px;
+        background: #fff;
+        color: #0b1d19;
+        font-weight: 600;
+        text-decoration: none;
       }
     </style>
   </head>
   <body>
-    <script src="https://player.vimeo.com/api/player.js"></script>
+    <div id="tela"></div>
+    <div id="fechada" hidden>
+      <p>Esta aula abre dentro do portal, com a sua conta.</p>
+      <a href="/portal-lider">Ir para o portal</a>
+    </div>
     <script>
-      (function () {
-        'use strict';
-        var nativo = !!window.ReactNativeWebView;
-        function avisar(mensagem) {
-          if (nativo) window.ReactNativeWebView.postMessage(JSON.stringify(mensagem));
-          else if (window.parent !== window)
-            window.parent.postMessage({ playerDoApp: mensagem }, '*');
-        }
-
-        var player = null;
-        var iframe = null;
-        /** O vídeo na tela ({ v, h }) e a vez dele: o que chega de um vídeo que já saiu não conta. */
-        var atual = null;
-        var vez = 0;
-        var duracao = 0;
-        var ultimoTempo = 0;
-        /** Nos clipes: se é para tocar (o próximo da fila fica parado no primeiro quadro) e se é com som. */
-        var clipe = false;
-        var tocar = true;
-        var comSom = false;
-        /** O vídeo de agora não abriu: o próximo comando tenta de novo. */
-        var falhou = false;
-        /** Um clipe que não apareceu depois disso não vai aparecer (sem internet, ou o Vimeo barrou o acesso). */
-        var ESPERA_DO_CLIPE = 12000;
-
-        // Só números no id e letras e números no hash: o endereço do iframe nunca recebe outra coisa.
-        function valido(v, h) {
-          return /^\d+$/.test(v || '') && (!h || /^[0-9a-zA-Z]+$/.test(h)) && !!window.Vimeo;
-        }
-
-        function abrir(v, h, inicio, mudo) {
-          if (!valido(v, h)) {
-            avisar({ tipo: 'erro', video: v, mensagem: 'Não conseguimos abrir este vídeo.' });
-            return;
-          }
-          var minha = ++vez;
-          var mostrou = false;
-          atual = { v: v, h: h || '' };
-          duracao = 0;
-          ultimoTempo = 0;
-          falhou = false;
-
-          var parametros = new URLSearchParams({
-            dnt: '1',
-            title: '0',
-            byline: '0',
-            portrait: '0',
-            playsinline: '1',
-            autopause: '0',
-            pip: '0',
-            autoplay: '1',
-            controls: '0',
-            keyboard: '0',
-          });
-          if (h) parametros.set('h', h);
-          if (mudo) parametros.set('muted', '1');
-          if (clipe) parametros.set('loop', '1');
-          var novo = document.createElement('iframe');
-          novo.src = 'https://player.vimeo.com/video/' + v + '?' + parametros;
-          novo.allow = 'autoplay; fullscreen; encrypted-media';
-          novo.referrerPolicy = 'strict-origin-when-cross-origin';
-          novo.tabIndex = -1;
-          if (iframe) iframe.remove();
-          document.body.appendChild(novo);
-          iframe = novo;
-
-          var este = new window.Vimeo.Player(novo);
-          player = este;
-          function daVez(acao) {
-            return function (e) {
-              if (minha === vez) acao(e);
-            };
-          }
-          function contar(mensagem) {
-            mensagem.video = v;
-            avisar(mensagem);
-          }
-
-          este.on(
-            'play',
-            daVez(function () {
-              contar({ tipo: 'tocando' });
-            }),
-          );
-          este.on(
-            'pause',
-            daVez(function () {
-              contar({ tipo: 'pausado' });
-            }),
-          );
-          este.on(
-            'ended',
-            daVez(function () {
-              contar({ tipo: 'fim', duracao: duracao });
-            }),
-          );
-          este.on(
-            'bufferstart',
-            daVez(function () {
-              contar({ tipo: 'carregando' });
-            }),
-          );
-          este.on(
-            'bufferend',
-            daVez(function () {
-              contar({ tipo: 'carregado' });
-            }),
-          );
-          este.on(
-            'timeupdate',
-            daVez(function (e) {
-              if (e.duration) duracao = e.duration;
-              // O próximo clipe da fila carrega tocando sem som e para no primeiro quadro: a vez dele começa na hora.
-              if (clipe && !mostrou) {
-                mostrou = true;
-                if (!tocar) este.pause().catch(function () {});
-              }
-              var agora = Date.now();
-              if (agora - ultimoTempo < 240) return;
-              ultimoTempo = agora;
-              contar({ tipo: 'tempo', segundos: e.seconds, duracao: duracao });
-            }),
-          );
-          este.on(
-            'error',
-            daVez(function (e) {
-              if (!e || !e.method) naoCarregou();
-            }),
-          );
-          function naoCarregou() {
-            falhou = true;
-            contar({
-              tipo: 'erro',
-              mensagem: 'O vídeo não carregou. Confira a internet e tente de novo.',
-            });
-          }
-          if (clipe)
-            setTimeout(
-              daVez(function () {
-                if (!mostrou) naoCarregou();
-              }),
-              ESPERA_DO_CLIPE,
-            );
-
-          este
-            .ready()
-            .then(function () {
-              return este.getDuration();
-            })
-            .then(function (d) {
-              if (minha === vez) duracao = d;
-              // Volta ao ponto onde a pessoa parou; quem parou no fim da aula começa do início.
-              if (inicio > 1 && inicio < d - 2) return este.setCurrentTime(inicio);
-            })
-            .then(function () {
-              if (clipe) return false;
-              // Só os vídeos com a velocidade liberada no Vimeo aceitam mudar: o app mostra o botão se este aceitar.
-              return este.setPlaybackRate(1).then(
-                function () {
-                  return true;
-                },
-                function () {
-                  return false;
-                },
-              );
-            })
-            .then(function (velocidade) {
-              if (minha !== vez) return;
-              contar({ tipo: 'pronto', duracao: duracao, velocidade: velocidade });
-              // O clipe que ainda não é a vez toca só até o primeiro quadro (timeupdate), e a vez dele já pode ter chegado.
-              if (clipe && tocar && comSom) este.setMuted(false).catch(function () {});
-              if (clipe && mostrou && !tocar) return;
-              return este.play();
-            })
-            .catch(
-              daVez(function (e) {
-                // O navegador recusou tocar sozinho: o app mostra o play e a pessoa toca.
-                if (!clipe) contar({ tipo: 'pausado' });
-                else if (tocar && e && e.name === 'NotAllowedError')
-                  contar({ tipo: 'pausado', recusado: true });
-              }),
-            );
-        }
-
-        /**
-         * O clipe desta página e como ele fica. Outro vídeo: troca (o app usa a mesma página para um clipe depois do
-         * outro). O mesmo: só toca, para (voltar: no começo, para quando a pessoa rolar de volta) e liga ou tira o som.
-         */
-        function receberClipe(c) {
-          clipe = true;
-          tocar = !!c.tocar;
-          comSom = !!c.ligado;
-          if (!player || !atual || atual.v !== c.v || atual.h !== (c.h || '') || falhou) {
-            abrir(c.v, c.h, 0, true);
-            return;
-          }
-          player.setMuted(!(tocar && comSom)).catch(function () {});
-          if (tocar) player.play().catch(function () {});
-          else {
-            player.pause().catch(function () {});
-            if (c.voltar) player.setCurrentTime(0).catch(function () {});
-          }
-        }
-
-        function receber(comando) {
-          if (!comando || typeof comando !== 'object') return;
-          if (comando.tipo === 'clipe') receberClipe(comando);
-          else if (!player) return;
-          else if (comando.tipo === 'play') player.play().catch(function () {});
-          else if (comando.tipo === 'pause') player.pause().catch(function () {});
-          else if (comando.tipo === 'som') player.setMuted(!comando.ligado).catch(function () {});
-          else if (comando.tipo === 'velocidade' && isFinite(comando.valor))
-            player.setPlaybackRate(Math.min(2, Math.max(0.5, comando.valor))).catch(function () {});
-          else if (comando.tipo === 'ir' && isFinite(comando.segundos)) {
-            // O Vimeo não avisa o fim de um pulo direto para o último instante: um segundo antes, o fim acontece tocando.
-            var destino =
-              duracao > 2 ? Math.min(Math.max(0, comando.segundos), duracao - 1) : comando.segundos;
-            player.setCurrentTime(destino).catch(function () {});
-          }
-        }
-        // No celular, o app chama window.receber; no navegador, manda uma mensagem do app que abriu esta página.
-        window.receber = receber;
-        window.addEventListener('message', function (e) {
-          if (e.source === window.parent && e.data && e.data.paraOPlayer)
-            receber(e.data.paraOPlayer);
-        });
-
-        var busca = new URLSearchParams(location.hash.slice(1));
-        clipe = busca.get('clipe') === '1';
-        tocar = busca.get('parado') !== '1';
-        abrir(
-          busca.get('v'),
-          busca.get('h'),
-          Number(busca.get('t') || 0),
-          clipe || busca.get('mudo') === '1',
-        );
-        // Quem abriu a página num clipe pode já querer outro (a pessoa rolou enquanto ela carregava): agora ela escuta.
-        avisar({ tipo: 'pagina' });
-      })();
-    </script>
+(()=>{var ee=/^\s*(?:(\d+):)?(\d{1,2}):(\d{2})[.,](\d{1,3})/,L={amp:"&",lt:"<",gt:">",quot:'"',"#39":"'",nbsp:" ",lrm:"",rlm:""};function te(o){let e=ee.exec(o);if(!e)return NaN;let[,t="0",i,a,r]=e;return Number(t)*3600+Number(i)*60+Number(a)+Number(r.padEnd(3,"0"))/1e3}function oe(o){return o.replace(/\r\n?/g,`
+`).split(/\n{2,}/).flatMap(e=>{let t=e.split(`
+`),i=t.findIndex(d=>d.includes("-->"));if(i<0)return[];let[a,r]=t[i].split("-->").map(te),n=t.slice(i+1).join(`
+`).replace(/<[^>]*>/g,"").replace(/&([a-z]+|#39);/g,(d,g)=>Object.hasOwn(L,g)?L[g]:d).trim();return n&&r>a?[{de:a,ate:r,texto:n}]:[]})}var ie=`
+  :host { position: absolute; inset: 0; container-type: size; pointer-events: none; }
+  p { position: absolute; inset-inline: 0; bottom: var(--pe-da-legenda, 5cqh); margin: 0; padding-inline: 5cqw;
+    text-align: center; transition: bottom 200ms ease-out; }
+  @container (max-aspect-ratio: 6/5) { p { top: calc(50cqh + 28.125cqw + 12px); bottom: auto; } }
+  span { display: inline-block; max-width: 34em; padding: 0.22em 0.6em; border-radius: 0.3em; background: rgb(0 0 0 / 0.72);
+    color: #fff; font-size: clamp(17px, 2.1cqw, 46px); font-weight: 500; line-height: 1.4; text-wrap: balance;
+    white-space: pre-line; }
+  span:empty { display: none; }
+  @media (prefers-reduced-motion: reduce) { p { transition: none; } }
+`,b=class{elemento=document.createElement("div");texto=document.createElement("span");falas=[];escolha=0;troca;segundos=0;ritmo=0;constructor(){this.elemento.ariaHidden="true";let e=document.createElement("style");e.textContent=ie;let t=document.createElement("p");t.append(this.texto),this.elemento.attachShadow({mode:"open"}).append(e,t)}async escolher(e){let t=++this.escolha;if(this.falas=[],this.passar(this.segundos,this.ritmo),!!e)try{let i=await fetch(e),a=i.ok?oe(await i.text()):[];if(t!==this.escolha)return;this.falas=a,this.passar(this.segundos,this.ritmo)}catch{}}passar(e,t){clearTimeout(this.troca),this.segundos=e,this.ritmo=t;let i=this.falas.filter(r=>r.de<=e&&e<r.ate).at(-1)?.texto??"";if(this.texto.textContent!==i&&(this.texto.textContent=i),!t)return;let a=Math.min(...this.falas.flatMap(r=>[r.de,r.ate]).filter(r=>r>e+.001));Number.isFinite(a)&&(this.troca=setTimeout(()=>this.passar(a,this.ritmo),(a-e)/t*1e3))}desmontar(){this.escolha++,clearTimeout(this.troca),this.elemento.remove()}};function q(){let o=navigator.userAgent;return!(/AppleWebKit/.test(o)&&!/Chrome|Chromium|Android/.test(o))&&navigator.userActivation?.hasBeenActive!==!1}function y(o,e){let t=document.createElement("iframe");return t.src=o,t.allow="autoplay; fullscreen; picture-in-picture; encrypted-media",t.referrerPolicy="strict-origin-when-cross-origin",t.title=e,t.tabIndex=-1,t.style.cssText="position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none",t}function w(o,e){try{let t=new Intl.DisplayNames("pt-BR",{type:"language"}).of(o);if(t&&t!==o)return t.charAt(0).toUpperCase()+t.slice(1)}catch{}return e||"Ligadas"}var ae=/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/,re=/^vz-[0-9a-z]+-[0-9a-z]+$/,se=/^[a-z]{2,3}(-[a-z0-9]{2,8})*$/i,ne=/^https:\/\/[\w.-]+\.pandavideo\.com(\.br)?$/,de={controls:" ",mutedIndicatorIcon:"false",smallMutedIcon:"false",alternativeProgress:"false",troubleshootDialog:"false",hideControlsOnStart:"false",saveProgress:"false"},ue=[6.083,6.006],I=250,C=2e4,T=3e3,he=1200,pe=3e3,ce=700,F=25e3,le=3e3,me=6e3,Q=3,ve=10,z=1e3,O=o=>o.provedor==="panda"&&ae.test(o.id)&&re.test(o.chave??""),E=class{constructor(e,t,i,a){this.video=e;this.alvo=t;this.opcoes=i;this.avisar=a;window.addEventListener("message",this.ouvir),this.relogio=setInterval(()=>this.conferir(),I),this.novo(e,i),this.somRecusado=i.tocar&&!i.mudo&&!i.somLivre&&!q(),i.legendas&&(this.legendas=new b),this.montar(i.tocar?this.mudo||this.somRecusado:!!i.noPrimeiroQuadro),this.legendas&&this.procurarLegendas()}video;alvo;opcoes;avisar;quadro;origem="*";relogio;responde=!1;carregou=!1;pronto=!1;apareceu=!1;sozinho=!1;somRecusado;quer=!1;parado=!0;avisouTocando=!1;esperando=!0;avisouFalha=!1;duracao=0;tempo=0;pulo=null;puloEm=0;mudo=!1;volume=1;ritmo=1;legendas;mexeuNoSomEm=-1/0;soltou=!1;quedas=0;caiuEm=0;pergunta=null;perguntouEm=-1/0;espera=0;ultimaVolta=performance.now();respondeuEm=0;tocar(){this.quer=!0,this.espera=0,this.soltou?this.contarQueEspera():this.mandar("play")}pausar(){this.quer=!1,this.mandar("pause"),(this.soltou||!this.carregou)&&this.contarQueParou()}ir(e){this.tempo=e,this.pulo=e,this.puloEm=performance.now(),this.espera=0,this.carregou&&this.mandar("currentTime",e)}som(e,t=this.volume){this.mudo=e,this.volume=t,this.mexeuNoSomEm=performance.now(),this.carregou&&this.mandarOSom()}velocidade(e){this.ritmo=e,this.carregou&&this.mandar("speed",e)}legenda(e){let{id:t,chave:i}=this.video;this.legendas?.escolher(e&&`https://subtitles.tv.pandavideo.com.br/${i}/${t}/${e}.vtt`)}trocar(e,t){return!O(e)||e.chave!==this.video.chave||!this.responde||this.avisouFalha||this.soltou||!!t.repetir!=!!this.opcoes.repetir?!1:(this.calar(),this.mandar("redirect_video",{videoId:e.id}),this.novo(e,t),this.sozinho=!0,!0)}desmontar(){clearInterval(this.relogio),window.removeEventListener("message",this.ouvir),this.pergunta?.abort(),this.legendas?.desmontar(),this.quadro.remove()}novo(e,t){this.video=e,this.opcoes=t,this.quer=t.tocar,this.mudo=!!t.mudo,this.volume=t.volume??1,this.tempo=Math.max(0,t.inicio??0),this.duracao=0,this.pronto=!1,this.avisouTocando=!1,this.avisouFalha=!1,this.pulo=null,this.quedas=0,this.doZero()}doZero(){this.responde=!1,this.carregou=!1,this.apareceu=!1,this.soltou=!1,this.parado=!0,this.esperando=!0,this.espera=0}montar(e){this.sozinho=e;let t=new URLSearchParams({v:this.video.id,...de,restartAfterEnd:String(!!this.opcoes.repetir),autoplay:String(e)});e&&t.set("muted","true"),this.tempo=Math.floor(this.tempo),this.tempo&&t.set("startTime",String(this.tempo)),this.quadro=y(`https://player-${this.video.chave}.tv.pandavideo.com.br/embed/?${t}`,this.opcoes.titulo),this.alvo.replaceChildren(this.quadro,...this.legendas?[this.legendas.elemento]:[])}mandar(e,t){this.responde&&this.quadro.contentWindow?.postMessage(t===void 0?{type:e}:{type:e,parameter:t},this.origem)}ouvir=e=>{if(e.source!==this.quadro.contentWindow||!ne.test(e.origin))return;let t=e.data;if(typeof t?.message!="string")return;if(this.origem=e.origin,t.message==="panda_allData"){this.responde&&this.anotar(t.playerData??{});return}if(t.video!==this.video.id)return;this.respondeu();let i=Number(t.currentTime);switch(t.message){case"panda_ready":this.mandar("disable_all_controls");break;case"panda_canplay":this.podeTocar();break;case"panda_play":this.tocou();break;case"panda_pause":this.pausou(i);break;case"panda_ended":if(this.opcoes.repetir)break;this.quer=!1,this.avisar({tipo:"acabou"});break;case"panda_timeupdate":case"panda_seeked":Number.isFinite(i)&&this.andouAte(i);break}};respondeu(){this.responde||(this.responde=!0,this.respondeuEm=performance.now(),this.espera=0)}podeTocar(){this.mandar("disable_all_controls"),!this.carregou&&(this.carregou=!0,this.espera=0,this.pronto&&this.acertar())}anotar(e){if(this.carregou&&this.duracao&&!e.duration)return this.soltar();if(this.soltou&&e.duration&&(this.soltou=!1,this.pulo=this.tempo,this.puloEm=performance.now(),this.acertar()),this.carregou&&e.duration){if(!this.duracao&&this.eOAvisoDela(e.duration))return this.recusou();this.duracao=e.duration,this.pronto||this.ficouPronto()}e.paused===!1&&this.parado?this.tocou():e.paused&&!this.parado&&this.pausou(this.tempo),e.captions?.toggled&&this.apareceu&&this.mandar("toggleCaptions",!1),this.mudo&&!e.muted&&Number(e.volume)>.01&&!this.parado&&this.apareceu&&performance.now()-this.mexeuNoSomEm>z&&this.montarSemSom()}ficouPronto(){this.pronto=!0,this.espera=0,this.somRecusado&&(this.somRecusado=!1,this.mudo=!0,this.avisar({tipo:"mudo"})),this.avisar({tipo:"pronto",duracao:this.duracao,velocidades:!0}),this.acertar(),this.parado||this.contarQueToca()}acertar(){this.carregou&&(this.mandar("speed",this.ritmo),this.sozinho&&!this.mudo&&(this.mexeuNoSomEm=performance.now()),(!this.sozinho||!this.mudo)&&this.mandarOSom(),this.pulo!==null&&this.mandar("currentTime",this.pulo)),this.quer&&this.parado&&this.mandar("play"),this.espera=0}mandarOSom(){this.mudo?this.calar():(this.mandar("volume",this.volume),this.noVideo(!1))}calar(){this.mandar("volume",0),this.noVideo(!0)}noVideo(e){this.opcoes.somLivre&&this.quadro.contentWindow?.postMessage({tirarOSom:e},this.origem)}tocou(){this.parado=!1,this.espera=0,this.apareceu&&(this.quer=!0),this.contarQueToca()}contarQueToca(){!this.pronto||!this.quer||this.avisouTocando||(this.avisouTocando=!0,this.avisar({tipo:"tocando"}))}pausou(e){this.soltou||this.opcoes.repetir&&this.duracao&&e>=this.duracao-.5||(this.parado=!0,this.espera=0,!(this.quer&&!this.mudo&&performance.now()-this.mexeuNoSomEm<z)&&(this.quer=!1,this.legendas?.passar(this.tempo,0),this.contarQueParou()))}contarQueParou(e=!1){!this.pronto||!this.avisouTocando&&!e||(this.avisouTocando&&(this.esperando=!1),this.avisouTocando=!1,this.avisar(e?{tipo:"pausado",recusado:e}:{tipo:"pausado"}))}andouAte(e){if(this.soltou||!e&&this.tempo>1&&!this.opcoes.repetir)return;if(this.pulo!==null){if(!(Math.abs(e-this.pulo)<2)&&performance.now()-this.puloEm<4e3)return;this.pulo=null}let t=e!==this.tempo&&!this.parado;this.tempo=e,Math.abs(e-this.caiuEm)>ve&&(this.quedas=0),t&&this.andou(),this.legendas?.passar(e,this.parado?0:this.ritmo),this.pronto&&this.avisar({tipo:"tempo",segundos:e,duracao:this.duracao})}andou(){this.espera=0,this.apareceu=!0,this.quer||this.mandar("pause"),!(!this.pronto||!this.esperando&&!this.avisouFalha)&&(this.esperando=!1,this.avisouFalha=!1,this.avisar({tipo:"andou"}))}contarQueEspera(){this.legendas?.passar(this.tempo,0),!this.esperando&&(this.esperando=!0,this.avisar({tipo:"esperando"}))}soltar(){this.soltou||(this.soltou=!0,this.parado=!0,this.apareceu=!1,this.caiuEm=this.tempo,this.quedas++,this.quer&&this.contarQueEspera())}async perguntarPelaRede(){this.pergunta?.abort();let e=new AbortController;this.pergunta=e,this.perguntouEm=performance.now();let t=await fetch(this.ficha(),{mode:"no-cors",cache:"no-store",signal:e.signal}).then(()=>!0,()=>!1);this.pergunta===e&&(this.pergunta=null,!(!t||!this.soltou||!this.quer)&&(!this.mudo&&!this.opcoes.somLivre&&!q()&&(this.mudo=!0,this.avisar({tipo:"mudo"})),this.doZero(),this.montar(this.mudo)))}conferir(){let e=performance.now(),t=Math.min(e-this.ultimaVolta,4*I);if(this.ultimaVolta=e,document.visibilityState!=="hidden")if(this.espera+=t,this.soltou){if(!this.quer)return;(this.quedas>Q||this.espera>(navigator.onLine?F:T))&&this.demorou(),this.quedas<=Q&&e-this.perguntouEm>(this.pergunta?me:le)&&this.perguntarPelaRede()}else this.responde?this.pronto?this.quer&&this.parado?this.carregou?this.espera>(this.apareceu||this.mudo?he:pe)&&this.naoDeixouTocar():this.espera>C&&this.naoVeio():this.quer&&(this.espera>ce&&this.contarQueEspera(),this.espera>(navigator.onLine?F:T)&&this.demorou()):!this.carregou&&e-this.respondeuEm>T&&(this.duracao=this.opcoes.esperado??0,this.ficouPronto(),this.duracao=0):this.espera>(navigator.onLine?C:T)&&this.naoVeio()}demorou(){this.avisouFalha||(this.avisouFalha=!0,this.avisar({tipo:"falhou",motivo:"conexao"}))}naoVeio(){this.demorou(),this.quedas&&this.soltar()}naoDeixouTocar(){if(this.sozinho&&this.mudo){this.quer=!1,this.contarQueParou(!0);return}let e=!this.mudo;this.mudo=!0,this.montarSemSom(),e&&this.avisar({tipo:"mudo"})}montarSemSom(){this.doZero(),this.montar(!0),this.avisar({tipo:"esperando"})}eOAvisoDela(e){let t=this.opcoes.esperado;return t?t>=12&&e<=8:ue.some(i=>Math.abs(e-i)<.04)}recusou(){this.avisouFalha=!0,this.desmontar(),this.avisar({tipo:"falhou",motivo:"equipe"})}ficha(){return`https://config.tv.pandavideo.com.br/${this.video.chave}/${this.video.id}.json`}async procurarLegendas(){let{id:e,chave:t}=this.video;try{let i=await fetch(this.ficha());if(!i.ok||this.video.id!==e)return;let{subtitles:a}=await i.json(),r=(a??[]).filter(n=>se.test(n.srclang??"")).map(({srclang:n,label:d})=>({idioma:n,nome:w(n,d)})).sort((n,d)=>Number(d.idioma.startsWith("pt"))-Number(n.idioma.startsWith("pt")));r.length&&this.avisar({tipo:"legendas",legendas:r})}catch{}}};var fe={dnt:"1",title:"0",byline:"0",portrait:"0",playsinline:"1",autopause:"0",pip:"0",controls:"0",keyboard:"0"},ge=2e4,be=["PrivacyError","NotFoundError","PasswordError"],h=()=>{},$=o=>o.provedor==="vimeo"&&/^\d+$/.test(o.id)&&(!o.chave||/^[0-9a-zA-Z]+$/.test(o.chave)),S;function ye(){return S??=new Promise((o,e)=>{let t=document.createElement("script"),i=()=>{S=void 0,t.remove(),e(new Error("O SDK do Vimeo não carregou."))};t.src="https://player.vimeo.com/api/player.js",t.onload=()=>{let a=window.Vimeo?.Player;a?o(a):i()},t.onerror=i,document.head.append(t)}),S}var P=class{constructor(e,t,i,a){this.opcoes=i;this.avisar=a;this.quer=i.tocar,this.mudo=!!i.mudo||!!i.noPrimeiroQuadro,this.volume=i.volume??1;let r=this.mudo&&(i.tocar||!!i.noPrimeiroQuadro),n=new URLSearchParams({...e.chave?{h:e.chave}:{},...fe,autoplay:r?"1":"0",muted:this.mudo?"1":"0",loop:i.repetir?"1":"0"});this.quadro=y(`https://player.vimeo.com/video/${e.id}?${n}`,i.titulo),t.replaceChildren(this.quadro),this.semResposta=setTimeout(()=>this.falhou(null),ge),ye().then(d=>{if(!this.desmontado)return this.player=new d(this.quadro),this.ouvir(this.player),this.comecar(this.player)}).catch(d=>this.falhou(d))}opcoes;avisar;quadro;player=null;semResposta;desmontado=!1;pronto=!1;quer;mudo;volume;duracao=0;legendas=[];tocar(){this.quer=!0,this.pronto&&this.play()}pausar(){this.quer=!1,this.player?.pause().catch(h)}ir(e){this.player?.setCurrentTime(e).catch(h)}som(e,t=this.volume){this.mudo=e,this.volume=t,this.player?.setMuted(e).catch(h),e||this.player?.setVolume(t).catch(h)}velocidade(e){this.player?.setPlaybackRate(e).catch(h)}legenda(e){let t=this.legendas.find(i=>i.language===e);t?this.player?.enableTextTrack(t.language,t.kind).catch(h):this.player?.disableTextTrack().catch(h)}trocar(){return!1}desmontar(){this.desmontado=!0,clearTimeout(this.semResposta),this.player?.destroy().catch(h),this.quadro.remove()}ouvir(e){let t=(i,a)=>e.on(i,r=>{this.desmontado||a(r)});t("play",()=>this.avisar({tipo:"tocando"})),t("playing",()=>this.avisar({tipo:"andou"})),t("bufferstart",()=>this.avisar({tipo:"esperando"})),t("bufferend",()=>this.avisar({tipo:"andou"})),t("pause",()=>this.avisar({tipo:"pausado"})),t("ended",()=>{this.opcoes.repetir||this.avisar({tipo:"acabou"})}),t("progress",({percent:i})=>this.avisar({tipo:"carregado",parte:i??0})),t("timeupdate",({seconds:i=0,duration:a})=>{a&&(this.duracao=a),this.quer||e.pause().catch(h),this.avisar({tipo:"tempo",segundos:i,duracao:this.duracao})}),t("error",i=>{i.method||this.falhou(i)})}async comecar(e){await e.ready(),this.duracao=await e.getDuration();let{inicio:t=0}=this.opcoes;t>0&&t<this.duracao-2&&this.ir(t),this.mudo||await e.setVolume(this.volume).catch(h);let i=await e.setPlaybackRate(1).then(()=>!0,()=>!1);this.opcoes.legendas&&(this.legendas=await e.getTextTracks().catch(()=>[]),this.legendas.length&&!this.desmontado&&this.avisar({tipo:"legendas",legendas:this.legendas.map(a=>({idioma:a.language,nome:w(a.language,a.label)}))})),!this.desmontado&&(clearTimeout(this.semResposta),this.pronto=!0,this.quadro.style.visibility="",this.avisar({tipo:"pronto",duracao:this.duracao,velocidades:i}),this.quer&&await this.play())}async play(){let e=this.player;if(e)try{await e.setMuted(this.mudo),await e.play(),!this.mudo&&await e.getMuted()&&this.ficouMudo()}catch{if(this.desmontado||!this.quer)return;this.mudo||this.ficouMudo(),await e.setMuted(!0).catch(h),await e.play().catch(()=>{this.quer&&this.avisar({tipo:"pausado",recusado:!0})})}}ficouMudo(){this.mudo=!0,this.desmontado||this.avisar({tipo:"mudo"})}falhou(e){if(this.desmontado)return;this.pronto||(this.quadro.style.visibility="hidden");let t=e?.name??"";this.avisar({tipo:"falhou",motivo:be.includes(t)?"equipe":"conexao"})}};function U(o,e,t,i){return O(o)?new E(o,e,t,i):$(o)?new P(o,e,t,i):null}var we=12e3,Te=240,_="O vídeo não carregou. Confira a internet e tente de novo.",G="Não conseguimos abrir este vídeo.",Ee=!!window.ReactNativeWebView,Z=!Ee&&window.parent===window,Pe=document.getElementById("tela"),s=null,m=null,A=0,l=0,V=0,D=!1,v=!1,x=!1,p=!1,f=!0,M=!1;function u(o){window.ReactNativeWebView?window.ReactNativeWebView.postMessage(JSON.stringify(o)):Z||window.parent.postMessage({playerDoApp:o},"*")}var R=(o,e,t)=>({provedor:o==="panda"?"panda":"vimeo",id:e??"",chave:t||null});function N(o,e,t,i){let a=++A;m=o,l=0,V=0,D=!1,v=!1,x=!1;let r={titulo:"Vídeo",tocar:!p||f,noPrimeiroQuadro:p,inicio:e,mudo:t,repetir:p,esperado:i||void 0,somLivre:!0};s?.trocar(o,r)||(s?.desmontar(),s=U(o,Pe,r,De)),s?p&&setTimeout(()=>{a===A&&!D&&!v&&K(_)},we):(v=!0,u({tipo:"erro",video:o.id,mensagem:G}))}function K(o){v=!0,u({tipo:"erro",video:m?.id,mensagem:o})}function De(o){let e=m?.id;switch(o.tipo){case"pronto":l=o.duracao,u({tipo:"pronto",video:e,duracao:l,velocidade:o.velocidades&&!p}),p&&f&&M&&s?.som(!1);break;case"tocando":u({tipo:"tocando",video:e});break;case"pausado":u({tipo:"pausado",video:e,recusado:o.recusado});break;case"esperando":u({tipo:"carregando",video:e});break;case"andou":v=!1,u({tipo:"carregado",video:e});break;case"tempo":{if(o.duracao&&(l=o.duracao),!D&&!o.segundos)return;D=!0;let t=Date.now();if(t-V<Te)return;V=t,u({tipo:"tempo",video:e,segundos:o.segundos,duracao:l});break}case"mudo":if(p)break;x=!0,s?.pausar(),u({tipo:"pausado",video:e,recusado:!0});break;case"acabou":u({tipo:"fim",video:e,duracao:l});break;case"falhou":K(o.motivo==="equipe"?G:_);break}}function Y(){Z&&(document.getElementById("fechada").hidden=!1)}function xe(o){A++,s?.desmontar(),s=null,m=null,u({tipo:"erro",video:o,fechada:!0,mensagem:"Esta aula não está aberta na sua conta."}),Y()}var k=new Set;async function J(o){if(!(!o||k.has(o))){k.add(o);try{let{status:e}=await fetch("/api/public/player/video/"+encodeURIComponent(o));(e===403||e===404)&&m?.id===o&&xe(o)}catch{k.delete(o)}}}async function qe(o,e,t,i){let a=!1;try{let r=await fetch("/api/public/player/bilhete/"+encodeURIComponent(o));if(a=r.status===404,!r.ok)throw new Error("sem o vídeo");let{em:n,v:d,h:g}=await r.json();N(R(n,d,g),e,t,i)}catch{u({tipo:"erro",vencido:a,mensagem:_}),Y()}}function Oe(o){p=!0,f=!!o.tocar,M=!!o.ligado;let e=R(o.em,o.v,o.h);if(!s||v||m?.id!==e.id||m.chave!==e.chave){N(e,0,!0,o.d),J(e.id);return}s.som(!(f&&M)),f?s.tocar():(s.pausar(),o.voltar&&s.ir(0))}function X(o){if(!(!o||typeof o!="object")){if(o.tipo==="clipe")return Oe(o);if(s)switch(o.tipo){case"play":x&&s.som(!1),x=!1,s.tocar();break;case"pause":s.pausar();break;case"som":s.som(!o.ligado);break;case"velocidade":Number.isFinite(o.valor)&&s.velocidade(Math.min(2,Math.max(.5,o.valor)));break;case"ir":Number.isFinite(o.segundos)&&s.ir(l>2?Math.min(Math.max(0,o.segundos),l-1):Math.max(0,o.segundos));break}}}window.receber=X;window.addEventListener("message",o=>{let e=o.data;o.source===window.parent&&e?.paraOPlayer&&X(e.paraOPlayer)});var c=new URLSearchParams(location.hash.slice(1));p=c.get("clipe")==="1";f=c.get("parado")!=="1";var W=Number(c.get("t"))||0,B=Number(c.get("d"))||0,H=p||c.get("mudo")==="1",j=c.get("b");if(j)qe(j,W,H,B);else{let o=R(c.get("em"),c.get("v"),c.get("h"));N(o,W,H,B),J(o.id)}u({tipo:"pagina"});})();
+</script>
   </body>
 </html>

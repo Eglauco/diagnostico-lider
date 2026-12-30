@@ -4,7 +4,6 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import java.util.function.Supplier;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -14,11 +13,13 @@ import br.com.diagnosticolider.compartilhado.NaoEncontradoException;
 import br.com.diagnosticolider.compartilhado.Numeros;
 import br.com.diagnosticolider.compartilhado.RegraNegocioException;
 import br.com.diagnosticolider.conteudos.ConteudoDtos.ConteudoDetalhe;
+import br.com.diagnosticolider.conteudos.videos.Ficha;
+import br.com.diagnosticolider.conteudos.videos.Video;
 
 /**
- * Os clipes de um conteúdo no painel: adicionar pelo link do Vimeo, escrever a frase, mudar a ordem e tirar. Cada
- * mudança vale na hora, como os materiais das aulas. O servidor pergunta ao Vimeo e só aceita vídeo em pé e curto: é o
- * que a tela Clipes do app mostra, de cima a baixo.
+ * Os clipes de um conteúdo no painel: adicionar pelo link, escrever a frase, mudar a ordem e tirar. Cada mudança vale
+ * na hora, como os materiais das aulas. O servidor pergunta à Panda Video e só aceita vídeo em pé e curto: é o que a
+ * tela Clipes do app mostra, de cima a baixo.
  */
 @Service
 class ClipesAdminService {
@@ -39,7 +40,7 @@ class ClipesAdminService {
 
 	private final ConteudoRepository repositorio;
 
-	private final VimeoService vimeo;
+	private final VideosDoCatalogo videos;
 
 	private final ArquivosDoCatalogo arquivos;
 
@@ -47,27 +48,24 @@ class ClipesAdminService {
 
 	private final TransactionTemplate transacao;
 
-	ClipesAdminService(ConteudoAdminService conteudos, ConteudoRepository repositorio, VimeoService vimeo, ArquivosDoCatalogo arquivos,
+	ClipesAdminService(ConteudoAdminService conteudos, ConteudoRepository repositorio, VideosDoCatalogo videos, ArquivosDoCatalogo arquivos,
 			QuemEsta quem, TransactionTemplate transacao) {
 		this.conteudos = conteudos;
 		this.repositorio = repositorio;
-		this.vimeo = vimeo;
+		this.videos = videos;
 		this.arquivos = arquivos;
 		this.quem = quem;
 		this.transacao = transacao;
 	}
 
-	/** Pergunta ao Vimeo e copia a imagem fora da transação: a conexão do banco não espera a internet. */
+	/** Pergunta à Panda Video e copia a imagem fora da transação: a conexão do banco não espera a internet. */
 	ConteudoDetalhe adicionar(Long conteudoId, String link, String frase) {
-		VimeoService.Video video = noCampoDoLink(() -> VimeoService.ler(link));
-		if (video == null) {
-			throw new RegraNegocioException("Cole o link do vídeo no Vimeo (vimeo.com/…).").noCampo("vimeo");
-		}
 		String texto = frase(frase);
+		Ficha lido = VideosDoCatalogo.noCampo("video", () -> videos.perguntar(link));
+		Video video = lido.video();
 		transacao.executeWithoutResult(s -> conferirSeCabe(conteudos.buscar(conteudoId), video));
-		VimeoService.VideoDoClipe lido = noCampoDoLink(() -> vimeo.clipe(video));
 		conferir(lido);
-		String miniatura = vimeo.miniaturaDoClipe(lido);
+		String miniatura = videos.imagemDoClipe(lido);
 		try {
 			return transacao.execute(s -> {
 				Conteudo c = conteudos.buscar(conteudoId);
@@ -122,16 +120,6 @@ class ClipesAdminService {
 		});
 	}
 
-	/** O que o Vimeo recusou aparece embaixo do campo do link. */
-	private static <T> T noCampoDoLink(Supplier<T> leitura) {
-		try {
-			return leitura.get();
-		}
-		catch (RegraNegocioException e) {
-			throw e.noCampo("vimeo");
-		}
-	}
-
 	private ConteudoDetalhe salvo(Conteudo c) {
 		c.tocar(Instant.now(), quem.nome());
 		repositorio.flush();
@@ -149,28 +137,25 @@ class ClipesAdminService {
 			.orElseThrow(() -> new NaoEncontradoException("Clipe não encontrado. Recarregue a página."));
 	}
 
-	static void conferirSeCabe(Conteudo c, VimeoService.Video video) {
+	static void conferirSeCabe(Conteudo c, Video video) {
 		if (c.getClipes().size() >= MAXIMO_POR_CONTEUDO) {
-			throw new RegraNegocioException("Use até " + Numeros.milhar(MAXIMO_POR_CONTEUDO) + " clipes por conteúdo.").noCampo("vimeo");
+			throw new RegraNegocioException("Use até " + Numeros.milhar(MAXIMO_POR_CONTEUDO) + " clipes por conteúdo.").noCampo("video");
 		}
-		if (c.getClipes().stream().anyMatch(x -> x.getVimeoId().equals(video.id()))) {
-			throw new RegraNegocioException("Esse vídeo já é um clipe deste conteúdo.").noCampo("vimeo");
+		if (c.getClipes().stream().anyMatch(x -> x.getVideo().equals(video))) {
+			throw new RegraNegocioException("Esse vídeo já é um clipe deste conteúdo.").noCampo("video");
 		}
 	}
 
 	/** Em pé e com até 3 minutos. */
-	static void conferir(VimeoService.VideoDoClipe v) {
+	static void conferir(Ficha v) {
 		double proporcao = v.altura() > 0 ? (double) v.largura() / v.altura() : 0;
 		if (proporcao < MAIS_ESTREITO || proporcao > MAIS_LARGO) {
 			throw new RegraNegocioException(proporcao >= 1
 					? "Esse vídeo está deitado. O clipe precisa estar em pé, no formato 9:16 (1080 × 1920)."
-					: "Esse vídeo não está no formato 9:16 (1080 × 1920), que enche a tela do celular.").noCampo("vimeo");
-		}
-		if (v.segundos() <= 0) {
-			throw new RegraNegocioException("O Vimeo ainda está preparando esse vídeo. Tente de novo em alguns minutos.").noCampo("vimeo");
+					: "Esse vídeo não está no formato 9:16 (1080 × 1920), que enche a tela do celular.").noCampo("video");
 		}
 		if (v.segundos() > MAXIMO_DE_SEGUNDOS) {
-			throw new RegraNegocioException("Esse vídeo passa de 3 minutos. Um clipe é curto: escolha o melhor trecho.").noCampo("vimeo");
+			throw new RegraNegocioException("Esse vídeo passa de 3 minutos. Um clipe é curto: escolha o melhor trecho.").noCampo("video");
 		}
 	}
 

@@ -1,12 +1,16 @@
-/** Os ícones que um assunto do Suporte pode ter (o servidor confere: PainelDosAjustes.java). */
+/**
+ * Os ícones que um assunto do Suporte pode ter (o servidor confere: PainelDosAjustes.java). O "plano" também diz quem vê o assunto: só
+ * quem vê as outras telas falarem de plano (AssuntosDoSuporte.java).
+ */
 export type IconeDoAssunto =
-  'conta' | 'video' | 'certificado' | 'loja' | 'conversa' | 'celular' | 'aviso' | 'outro';
+  'conta' | 'video' | 'certificado' | 'plano' | 'loja' | 'conversa' | 'celular' | 'aviso' | 'outro';
 
 /** Os nomes, para escolher um no painel. */
 export const NOMES_DOS_ICONES: Record<IconeDoAssunto, string> = {
   conta: 'Conta',
   video: 'Vídeo',
   certificado: 'Certificado',
+  plano: 'Plano',
   loja: 'Loja',
   conversa: 'Conversa',
   celular: 'Celular',
@@ -24,6 +28,11 @@ export const TRACOS_DO_ASSUNTO: Record<IconeDoAssunto, string[]> = {
   certificado: [
     'M12 14.5a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11Z',
     'm8.5 13.5-1.3 7L12 18l4.8 2.5-1.3-7',
+  ],
+  plano: [
+    'M3 7.5A2.5 2.5 0 0 1 5.5 5h13A2.5 2.5 0 0 1 21 7.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 16.5Z',
+    'M3 9.7h18',
+    'M6.8 15h3.4',
   ],
   loja: [
     'M5 8h14l-1 11.5a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 6 19.5Z',

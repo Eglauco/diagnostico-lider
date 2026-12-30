@@ -33,7 +33,8 @@ export interface Dica {
   linkTexto: string | null;
 }
 
-export type IconeDoAssunto = 'conta' | 'video' | 'certificado' | 'loja' | 'conversa' | 'celular' | 'aviso' | 'outro';
+export type IconeDoAssunto =
+  'conta' | 'video' | 'certificado' | 'plano' | 'loja' | 'conversa' | 'celular' | 'aviso' | 'outro';
 
 export interface Assunto {
   id: number;
@@ -279,6 +280,8 @@ const TELAS: [RegExp, string][] = [
   [/^\/buscar/, 'Buscar'],
   [/^\/jornada/, 'Minha jornada'],
   [/^\/loja/, 'Loja'],
+  [/^\/meu-plano/, 'Meu plano'],
+  [/^\/(planos|tudo-aberto)/, 'Planos'],
   [/^\/ranking/, 'Ranking'],
   [/^\/certificados/, 'Certificados'],
   [/^\/avalia(coes|cao)/, 'Avaliações'],
@@ -315,6 +318,9 @@ export const sobreAAula = (conteudo: string, aula: string | null, segundos: numb
     ...(segundos >= 1 ? { em: String(Math.floor(segundos)) } : {}),
   },
 });
+
+/** O endereço do Suporte com o assunto do plano já escolhido. */
+export const SOBRE_O_PLANO = { pathname: '/suporte' as const, params: { sobre: 'plano' } };
 
 export interface AulaDoPedido {
   conteudo: string;

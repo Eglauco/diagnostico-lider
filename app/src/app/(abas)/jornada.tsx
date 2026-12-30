@@ -7,8 +7,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useCatalogo, useCertificados, useContagemDeAvisos, useJornada, useLoja, useRanking } from '@/api/consultas';
 import { useEsperandoOMentor } from '@/api/perguntas';
+import { usePlano } from '@/api/planos';
 import { useSessao } from '@/api/sessao';
-import { rotuloDaAula, umVideoSo, type Titulo } from '@/dominio/catalogo';
+import { nomeEmPartes, rotuloDaAula, umVideoSo, type Titulo } from '@/dominio/catalogo';
 import {
   avaliacoesDaJornada,
   dataDe,
@@ -35,12 +36,15 @@ import { contagem, numero } from '@/dominio/formatos';
 import { fonteDaImagem, focoDa } from '@/dominio/imagens';
 import { LOJA_NO_APP } from '@/dominio/loja';
 import { mentorDe, soMentor } from '@/dominio/perguntas';
+import { conviteDo, temMeuPlano } from '@/dominio/planos';
 import { useSubirAoTocarNaAba } from '@/ui/abas';
 import { Avatar } from '@/ui/avatar';
-import { BarraDeProgresso, Botao, BotaoDeIcone, Esqueleto, Falha, Texto, Toque } from '@/ui/base';
+import { BarraDeProgresso, Botao, BotaoDeIcone, Esqueleto, Falha, Texto, Toque, useLetraGrande } from '@/ui/base';
+import { TituloDaAba } from '@/ui/cabecalho';
 import { FaleComAGente } from '@/ui/contato';
 import { EtiquetaDeDemonstracao } from '@/ui/demonstracao';
 import { FileiraDeCartazes } from '@/ui/fileira';
+import { useTemConvite } from '@/ui/planos/convite-do-plano';
 import { depoisDeFechar, Folha } from '@/ui/folha';
 import { Icone, type NomeDoIcone } from '@/ui/icones';
 import { LinhaDeTitulo } from '@/ui/linha-de-titulo';
@@ -62,6 +66,8 @@ export default function MinhaJornada() {
   const { pessoa } = useSessao();
   const sair = useSairDoApp();
   const mentor = !!mentorDe(pessoa);
+  const plano = usePlano();
+  const convite = useTemConvite();
   const jornada = useJornada();
   const j = jornada.data;
   const { titulo, titulos, titulosDe, catalogo, top10 } = useCatalogo();
@@ -145,15 +151,15 @@ export default function MinhaJornada() {
   return (
     <View style={[estilos.tela, { paddingTop: margens.top }]}>
       <View style={estilos.barra}>
-        <Text style={estilos.tituloDaBarra} accessibilityRole="header">
-          Minha jornada
-        </Text>
+        <TituloDaAba>Minha jornada</TituloDaAba>
         <BotaoDasMensagens tamanho={24} />
         <View>
           <BotaoDeIcone icone="sino" rotulo="Avisos" aoTocar={() => router.push('/avisos')} />
           {contagemDeAvisos?.naoLidos ? (
             <View style={estilos.contador} pointerEvents="none" aria-hidden>
-              <Text style={estilos.textoDoContador}>{Math.min(99, contagemDeAvisos.naoLidos)}</Text>
+              <Text style={estilos.textoDoContador} allowFontScaling={false}>
+                {Math.min(99, contagemDeAvisos.naoLidos)}
+              </Text>
             </View>
           ) : null}
         </View>
@@ -188,7 +194,7 @@ export default function MinhaJornada() {
               {pessoa?.nome}
             </Text>
             {resumo ? (
-              <Texto variante="legenda" numberOfLines={2}>
+              <Texto variante="legenda" numberOfLines={3}>
                 {resumo}
               </Texto>
             ) : (
@@ -238,10 +244,34 @@ export default function MinhaJornada() {
 
       <Folha
         aberta={menu}
-        noTitulo={<EtiquetaDeDemonstracao />}
+        noTitulo={
+          <View style={{ gap: esp.xs }}>
+            <EtiquetaDeDemonstracao />
+            {convite && plano ? (
+              <Botao
+                rotulo={conviteDo(plano)}
+                tipo="plano"
+                icone="trancado"
+                cheio
+                aoTocar={() => abrirDoMenu(() => router.push('/planos'))}
+              />
+            ) : null}
+          </View>
+        }
         aoFechar={() => setMenu(false)}
         itens={[
           { chave: 'perfil', rotulo: 'Meu perfil', icone: 'perfil', aoTocar: () => router.push('/meu-perfil') },
+          ...(temMeuPlano(plano)
+            ? [
+                {
+                  chave: 'plano',
+                  rotulo: 'Meu plano',
+                  icone: 'cartao' as const,
+                  detalhe: plano?.nome,
+                  aoTocar: () => router.push('/meu-plano'),
+                },
+              ]
+            : []),
           ...(mentor
             ? [
                 {
@@ -320,7 +350,7 @@ function detalheDoPasso(p: ProximoPasso): string {
     case 'indicado':
       return 'Indicado para você';
     case 'diagnostico':
-      return `Para a sua ${p.dimensao.toLocaleLowerCase('pt-BR')}`;
+      return `Para o seu foco: ${p.dimensao}`;
     case 'sugestao':
       return 'O mais visto no app agora';
   }
@@ -397,7 +427,7 @@ function ProximoPassoGrande({ passo: p }: { passo: ProximoPasso }) {
               {chamada}
             </Texto>
             <Text style={estilos.nomeDoPasso} numberOfLines={2}>
-              {t.nome}
+              {nomeEmPartes(t.nome)[0]}
             </Text>
           </View>
         </Toque>
@@ -422,6 +452,8 @@ function Atalhos({ passaram, paraFazer }: { passaram: number; paraFazer: number 
   const voce = ranking?.voce;
   const nCertificados = certificados?.certificados.length ?? 0;
   const doSuporte = useSituacaoDoSuporte() ?? 'Acesso, vídeo, certificado: converse com a nossa equipe';
+  const { tablet } = useMedidas();
+  const letraGrande = useLetraGrande() && !tablet;
   const itens: { chave: string; rotulo: string; valor: string; icone: NomeDoIcone; destino: Href }[] = [
     {
       chave: 'ranking',
@@ -475,10 +507,10 @@ function Atalhos({ passaram, paraFazer }: { passaram: number; paraFazer: number 
           accessibilityRole="button"
           accessibilityLabel={`${i.rotulo}: ${i.valor}`}
           onPress={() => router.push(i.destino)}
-          style={estilos.atalho}
+          style={[estilos.atalho, letraGrande && estilos.inteiro]}
         >
           <Icone nome={i.icone} tamanho={24} cor={cor.destaque} />
-          <View style={{ gap: 2 }}>
+          <View style={{ flexShrink: 1, gap: 2 }}>
             <Text style={estilos.rotuloDoAtalho}>{i.rotulo}</Text>
             <Texto variante="legenda" numberOfLines={1}>
               {i.valor}
@@ -645,7 +677,6 @@ function QuemVe() {
 const estilos = StyleSheet.create({
   tela: { flex: 1, backgroundColor: cor.fundo },
   barra: { flexDirection: 'row', alignItems: 'center', paddingLeft: MARGEM, paddingRight: esp.xxs, minHeight: 56 },
-  tituloDaBarra: { flex: 1, fontFamily: fonte.titulo, fontSize: 22, color: cor.texto },
   contador: {
     position: 'absolute',
     top: 6,
@@ -682,6 +713,7 @@ const estilos = StyleSheet.create({
     gap: esp.sm,
     minHeight: 72,
     paddingHorizontal: esp.md,
+    paddingVertical: esp.xs,
     borderRadius: raio.campo,
     backgroundColor: cor.camada,
   },
@@ -692,6 +724,7 @@ const estilos = StyleSheet.create({
     gap: esp.md,
     minHeight: 72,
     paddingHorizontal: esp.md,
+    paddingVertical: esp.xs,
     borderRadius: raio.campo,
     backgroundColor: cor.abeto,
   },

@@ -20,12 +20,14 @@ import { RouterLink } from '@angular/router';
 import { problemaDe } from '../../api/diagnostico-api';
 import { numero, quando } from '../../compartilhado/formatos';
 import { Icone } from '../../portal/icone';
+import { duracao } from '../../portal/loja/encontros';
 import { FotosSecao } from './fotos-secao';
 import { DadosDaPrevia, ItemPrevia } from './item-previa';
 import { ItemSituacao } from './item-situacao';
 import {
   CadastroDoItem,
   diaPorExtenso,
+  DURACAO_DO_ENCONTRO,
   ENTREGA,
   ENTREGAS,
   EntregaDoItem,
@@ -67,6 +69,7 @@ interface FormularioDoItem {
   cancelaAte: number;
   aprovacao: boolean;
   escolha: '' | EscolhaDoItem;
+  duracao: string;
   edicaoLigada: boolean;
   edicaoTotal: string;
   edicaoPeriodo: PeriodoDaEdicao;
@@ -96,6 +99,7 @@ const ORDEM_DOS_CAMPOS: CampoDoItem[] = [
   'cancelamento',
   'linkDeEntrega',
   'escolha',
+  'duracao',
   'novoAte',
   'abreEm',
 ];
@@ -116,6 +120,7 @@ const VAZIO: FormularioDoItem = {
   cancelaAte: 0,
   aprovacao: false,
   escolha: '',
+  duracao: '',
   edicaoLigada: false,
   edicaoTotal: '',
   edicaoPeriodo: 'trimestre',
@@ -146,6 +151,7 @@ function formularioDe(i: ItemNoPainel): FormularioDoItem {
     cancelaAte: i.cancelaAte,
     aprovacao: i.aprovacao,
     escolha: i.escolha ?? '',
+    duracao: i.duracao === null ? '' : String(i.duracao),
     edicaoLigada: i.edicaoTotal !== null,
     edicaoTotal: i.edicaoTotal === null ? '' : String(i.edicaoTotal),
     edicaoPeriodo: i.edicaoPeriodo ?? 'trimestre',
@@ -172,6 +178,7 @@ function cadastroDe(f: FormularioDoItem): CadastroDoItem {
     cancelaAte: f.cancelaAte,
     aprovacao: f.aprovacao,
     escolha: f.escolha || null,
+    duracao: f.escolha === 'turma' ? inteiroDe(f.duracao) : null,
     edicaoTotal: f.edicaoLigada ? inteiroDe(f.edicaoTotal) : null,
     edicaoPeriodo: f.edicaoLigada ? f.edicaoPeriodo : null,
     abreEm: f.abreEm || null,
@@ -191,7 +198,7 @@ function texto(campo: SchemaPath<string>, mensagem: string, maximo: number): voi
 /**
  * O editor de um item da Loja: o cadastro em blocos (o que é; preço e regras; entrega; escolha do líder;
  * datas), salvo de uma vez pela barra de baixo; à parte, a situação no catálogo (com confirmação), o
- * estoque, as fotos e as turmas, que salvam na hora; e a prévia do cartão como o líder vê.
+ * estoque, as fotos e as datas dos encontros, que salvam na hora; e a prévia do cartão como o líder vê.
  */
 @Component({
   selector: 'app-item-editor',
@@ -304,6 +311,13 @@ export class ItemEditor {
           ? { kind: 'etapa-vazia', message: 'Escreva o nome de cada etapa (ou remova a vazia).' }
           : null,
     );
+    validate(c.duracao, ({ value, valueOf }) => {
+      if (valueOf(c.escolha) !== 'turma') return null;
+      const n = inteiroDe(value());
+      return n === null || n < DURACAO_DO_ENCONTRO.menor || n > DURACAO_DO_ENCONTRO.maior
+        ? { kind: 'faixa', message: 'Diga quanto dura o encontro, em minutos (de 15 a 480).' }
+        : null;
+    });
     validate(c.edicaoTotal, ({ value, valueOf }) => {
       if (!valueOf(c.edicaoLigada)) return null;
       const n = inteiroDe(value());
@@ -361,8 +375,11 @@ export class ItemEditor {
     const i = this.item();
     if (!i) return [];
     const lista: string[] = [];
-    if (i.escolha === 'turma' && !i.opcoes.some((o) => o.ativa))
-      lista.push('Sem turmas ativas, o cartão diz “Sem datas abertas”.');
+    if (
+      i.escolha === 'turma' &&
+      !i.opcoes.some((o) => o.ativa && !o.canceladaEm && Date.parse(o.inicio ?? '') > Date.now())
+    )
+      lista.push('Sem data marcada, o encontro aparece em “Próximos temas”, com o botão “Avise-me”.');
     if (i.fotos.length === 0) lista.push('Sem fotos, o item aparece só com o ícone. Envie 3, como os outros itens.');
     if (i.estoque === 0) lista.push('O estoque está zerado: o item aparece como “Esgotado”.');
     return lista;
@@ -404,9 +421,11 @@ export class ItemEditor {
   });
   /** As opções de "até quando cancela": nenhuma, ou até cada etapa antes da última (a entrega). */
   protected readonly opcoesDeCancelamento = computed(() => {
-    const etapas = this.modelo().etapas;
+    const { etapas, escolha } = this.modelo();
+    const nunca = { valor: -1, rotulo: 'Não dá para cancelar' };
+    if (escolha === 'turma') return [nunca, { valor: 0, rotulo: 'Até 2 dias antes do encontro' }];
     return [
-      { valor: -1, rotulo: 'Não dá para cancelar' },
+      nunca,
       ...etapas
         .slice(0, -1)
         .map((e, i) => ({
@@ -423,7 +442,12 @@ export class ItemEditor {
     const i = this.item();
     return !!i && this.modelo().entrega !== i.entrega;
   });
-  /** As turmas só aparecem (e só se cadastram) com a escolha "turma" já salva. */
+  /** "1 hora", "1 h 30 min": quanto dura o encontro, como o líder lê (nulo: fora da faixa). */
+  protected readonly duracaoPorExtenso = computed(() => {
+    const n = inteiroDe(this.modelo().duracao);
+    return n && n >= DURACAO_DO_ENCONTRO.menor && n <= DURACAO_DO_ENCONTRO.maior ? duracao(n) : null;
+  });
+  /** As datas só aparecem (e só se cadastram) com a escolha "turma" já salva. */
   protected readonly turmasSalvas = computed(() => this.item()?.escolha === 'turma');
 
   protected readonly previa = computed<DadosDaPrevia | null>(() => {
@@ -484,6 +508,17 @@ export class ItemEditor {
   }
 
   // ---------------------------------------------------------------- mudar o cadastro
+
+  /** O que o líder escolhe no pedido. Um encontro ao vivo já vem com uma hora de duração. */
+  protected escolherNoPedido(escolha: '' | EscolhaDoItem): void {
+    const semDuracao = escolha === 'turma' && !this.modelo().duracao;
+    this.alterar({
+      escolha,
+      // Num encontro, quem decide até quando dá para cancelar é a data, e não a etapa.
+      ...(escolha === 'turma' ? { cancelaAte: Math.min(this.modelo().cancelaAte, 0) } : {}),
+      ...(semDuracao ? { duracao: String(DURACAO_DO_ENCONTRO.padrao) } : {}),
+    });
+  }
 
   protected alterar(mudanca: Partial<FormularioDoItem>): void {
     this.modelo.update((m) => ({ ...m, ...mudanca }));

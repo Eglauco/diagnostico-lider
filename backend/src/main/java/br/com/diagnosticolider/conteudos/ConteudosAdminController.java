@@ -20,6 +20,8 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import br.com.diagnosticolider.conteudos.ConteudoDtos.AcessoDeVarios;
+import br.com.diagnosticolider.conteudos.ConteudoDtos.AcessoPedido;
 import br.com.diagnosticolider.conteudos.ConteudoDtos.CategoriaPedido;
 import br.com.diagnosticolider.conteudos.ConteudoDtos.CategoriaResumo;
 import br.com.diagnosticolider.conteudos.ConteudoDtos.ColecaoDto;
@@ -32,7 +34,7 @@ import br.com.diagnosticolider.conteudos.ConteudoDtos.FocoPedido;
 import br.com.diagnosticolider.conteudos.ConteudoDtos.FraseDoClipe;
 import br.com.diagnosticolider.conteudos.ConteudoDtos.ImportacaoPedido;
 import br.com.diagnosticolider.conteudos.ConteudoDtos.Importados;
-import br.com.diagnosticolider.conteudos.ConteudoDtos.InfoDoVimeo;
+import br.com.diagnosticolider.conteudos.ConteudoDtos.InfoDoVideo;
 import br.com.diagnosticolider.conteudos.ConteudoDtos.MaterialPedido;
 import br.com.diagnosticolider.conteudos.ConteudoDtos.MentorPedido;
 import br.com.diagnosticolider.conteudos.ConteudoDtos.MentorResumo;
@@ -57,7 +59,7 @@ class ConteudosAdminController {
 
 	private final VitrineAdminService vitrine;
 
-	private final VimeoService vimeo;
+	private final VideosDoCatalogo videos;
 
 	private final TemaAdminService temas;
 
@@ -65,11 +67,11 @@ class ConteudosAdminController {
 
 	private final ClipesAdminService clipes;
 
-	ConteudosAdminController(ConteudoAdminService conteudos, VitrineAdminService vitrine, VimeoService vimeo, TemaAdminService temas,
+	ConteudosAdminController(ConteudoAdminService conteudos, VitrineAdminService vitrine, VideosDoCatalogo videos, TemaAdminService temas,
 			CategoriaAdminService categorias, ClipesAdminService clipes) {
 		this.conteudos = conteudos;
 		this.vitrine = vitrine;
-		this.vimeo = vimeo;
+		this.videos = videos;
 		this.temas = temas;
 		this.categorias = categorias;
 		this.clipes = clipes;
@@ -95,7 +97,7 @@ class ConteudosAdminController {
 
 	@PutMapping("/api/admin/conteudos/{id}")
 	ConteudoDetalhe atualizar(@PathVariable Long id, @RequestBody @Validated DadosDoConteudo pedido) {
-		return conteudos.atualizar(id, pedido);
+		return conteudos.atualizar(id, videos.enderecoDoTrailer(pedido));
 	}
 
 	@DeleteMapping("/api/admin/conteudos/{id}")
@@ -106,12 +108,23 @@ class ConteudosAdminController {
 
 	@PutMapping("/api/admin/conteudos/{id}/estrutura")
 	ConteudoDetalhe estrutura(@PathVariable Long id, @RequestBody @Validated EstruturaPedido pedido) {
-		return conteudos.salvarEstrutura(id, pedido);
+		return conteudos.salvarEstrutura(id, videos.enderecos(pedido));
 	}
 
 	@PutMapping("/api/admin/conteudos/{id}/publicacao")
 	ConteudoDetalhe publicar(@PathVariable Long id, @RequestBody @Validated PublicacaoPedido pedido) {
 		return conteudos.publicar(id, pedido);
+	}
+
+	@PutMapping("/api/admin/conteudos/{id}/acesso")
+	ConteudoDetalhe acesso(@PathVariable Long id, @RequestBody @Validated AcessoPedido pedido) {
+		return conteudos.acesso(id, pedido.exclusivo());
+	}
+
+	/** Vários de uma vez, na tela dos planos. */
+	@PutMapping("/api/admin/conteudos/acesso")
+	List<ConteudoResumo> acesso(@RequestBody @Validated AcessoDeVarios pedido) {
+		return conteudos.acesso(pedido.ids(), pedido.exclusivo());
 	}
 
 	/** A capa em três larguras (640, 1280 e 1920), já em JPEG, e o ponto de foco. */
@@ -151,10 +164,10 @@ class ConteudosAdminController {
 		return conteudos.apagarMaterial(id, materialId);
 	}
 
-	/** Um clipe novo, pelo link do Vimeo: só entra vídeo em pé e com até 3 minutos. */
+	/** Um clipe novo, pelo link: só entra vídeo em pé e com até 3 minutos. */
 	@PostMapping("/api/admin/conteudos/{id}/clipes")
 	ConteudoDetalhe adicionarClipe(@PathVariable Long id, @RequestBody @Validated NovoClipe pedido) {
-		return clipes.adicionar(id, pedido.vimeo(), pedido.frase());
+		return clipes.adicionar(id, pedido.video(), pedido.frase());
 	}
 
 	@PutMapping("/api/admin/conteudos/{id}/clipes/{clipeId}")
@@ -172,10 +185,10 @@ class ConteudosAdminController {
 		return clipes.tirar(id, clipeId);
 	}
 
-	/** O título, a duração e a imagem de um vídeo do Vimeo, pelo link colado. */
-	@GetMapping("/api/admin/vimeo")
-	InfoDoVimeo vimeo(@RequestParam String link) {
-		return vimeo.info(link);
+	/** O título, a duração e a imagem de um vídeo da Panda Video, pelo link colado (a do trailer ninguém usa: imagem=false). */
+	@GetMapping("/api/admin/videos")
+	InfoDoVideo video(@RequestParam String link, @RequestParam(defaultValue = "true") boolean imagem) {
+		return videos.info(link, imagem);
 	}
 
 	@PostMapping("/api/admin/conteudos/importar-exemplo")

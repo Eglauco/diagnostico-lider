@@ -1,0 +1,90 @@
+<section
+  class="pl-fileira"
+  [class.com-dedo]="tela.comDedo()"
+  [class.mostra-o-proximo]="tela.comDedo()"
+  [style.--cabem]="cabem()"
+  [style.--vaos]="tela.porPagina() - 1"
+  [attr.aria-labelledby]="idDoNome"
+  [attr.aria-describedby]="idDoNome + '-frase'"
+>
+  <h2 class="pl-fileira-nome" [id]="idDoNome">
+    <a
+      class="pl-fileira-link"
+      [routerLink]="[]"
+      [queryParams]="{ t: titulo().id }"
+      queryParamsHandling="merge"
+      [state]="manter"
+    >
+      <span
+        >{{ nome()[0] }}<span class="sr-only">{{ nome()[1] ? ': ' + nome()[1] : '' }}</span></span
+      >
+      @if (!tela.estreita()) {
+        <app-sinal-do-plano [titulo]="titulo()" comPalavra />
+      }
+      <span class="pl-ver-tudo" aria-hidden="true"
+        ><span class="pl-ver-tudo-texto">Ver o conteúdo</span
+        ><app-icone nome="seta-direita" [tamanho]="18" [espessura]="2.8"
+      /></span>
+    </a>
+  </h2>
+  <p class="pl-fileira-frase" [class.andou]="foi().andou" [id]="idDoNome + '-frase'">
+    @if (tela.estreita()) {
+      <app-sinal-do-plano [titulo]="titulo()" comPalavra />
+    }
+    {{ foi().frase }}
+  </p>
+  <div class="pl-janela">
+    @if (!tela.comDedo() && paginas.temAntes()) {
+      <button
+        type="button"
+        class="pl-seta pl-seta-anterior"
+        (click)="paginas.anterior()"
+        [attr.aria-label]="'Ver as aulas anteriores de ' + nome()[0]"
+      >
+        <app-icone nome="seta-esquerda" [tamanho]="38" [espessura]="2.6" />
+      </button>
+    }
+    <ol #trilho class="pl-trilho" role="list" [style.--inicio]="paginas.inicio()">
+      @for (aula of aulas(); track aula.id; let i = $index) {
+        <li class="pl-item" [inert]="!tela.comDedo() && !paginas.visivel(i)">
+          <a class="aula" [routerLink]="aula.rota" [queryParams]="aula.parametros">
+            <span class="quadro" aria-hidden="true">
+              <img
+                [ngSrc]="aula.foto"
+                [focoDe]="titulo().foto"
+                fill
+                sizes="(min-width: 1800px) 14vw, (min-width: 1100px) 20vw, (min-width: 500px) 30vw, 52vw"
+                alt=""
+              />
+              <span class="tempo" [class.fechada]="titulo().bloqueado"
+                ><app-icone
+                  [nome]="titulo().bloqueado ? 'cadeado-cheio' : 'play'"
+                  [tamanho]="14"
+                  [espessura]="2.6"
+                />{{ aula.tempo }}</span
+              >
+              @if (aula.vista === 1) {
+                <span class="vista"><app-icone nome="ok" [tamanho]="16" [espessura]="2.8" /></span>
+              } @else if (aula.vista !== null) {
+                <span class="pl-barra barra"><span [style.width.%]="aula.vista * 100"></span></span>
+              }
+            </span>
+            <span class="lugar">{{ aula.lugar }}</span>
+            <span class="nome">{{ aula.nome }}</span>
+            <span class="sr-only">, {{ aula.fala }}</span>
+          </a>
+        </li>
+      }
+    </ol>
+    @if (!tela.comDedo() && paginas.temMais()) {
+      <button
+        type="button"
+        class="pl-seta pl-seta-proxima"
+        (click)="paginas.proxima()"
+        [attr.aria-label]="'Ver mais aulas de ' + nome()[0]"
+      >
+        <app-icone nome="seta-direita" [tamanho]="38" [espessura]="2.6" />
+      </button>
+    }
+  </div>
+</section>

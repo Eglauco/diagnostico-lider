@@ -75,12 +75,18 @@ public class AtividadeNoPortal {
 
 	/**
 	 * Onde parou num título: a aula ("a" + id; na palestra, a única), o tempo dentro dela, a última vez
-	 * que assistiu (em milissegundos), se terminou o título inteiro e quando terminou pela primeira vez.
+	 * que assistiu (em milissegundos), se terminou o título inteiro, quando terminou pela primeira vez e as
+	 * aulas já vistas ({@link AulasVistas}: nulas nos registros de antes de 29/12/2026).
 	 * Rever um concluído não tira a conclusão: o ponto da revisão anda à parte. Os registros de antes
 	 * não têm o concluidoEm: neles, a conclusão foi no quando.
 	 */
 	@JsonIgnoreProperties(ignoreUnknown = true)
-	public record Progresso(String aula, Double segundos, Double duracao, Long quando, Boolean concluido, Long concluidoEm) {
+	public record Progresso(String aula, Double segundos, Double duracao, Long quando, Boolean concluido, Long concluidoEm, List<String> vistas) {
+
+		/** Um registro de antes, só com o ponto em que a pessoa parou. */
+		public Progresso(String aula, Double segundos, Double duracao, Long quando, Boolean concluido, Long concluidoEm) {
+			this(aula, segundos, duracao, quando, concluido, concluidoEm, null);
+		}
 
 		/** Quando terminou o título (nulo: ainda não terminou). */
 		public Long dataDaConclusao() {

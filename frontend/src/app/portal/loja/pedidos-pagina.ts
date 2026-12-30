@@ -1,20 +1,24 @@
-import { Component, computed, ElementRef, inject, signal, viewChild } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Component, computed, DestroyRef, effect, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import { Icone } from '../icone';
-import { creditos, diaCurto, diaEMes, fmt, Pedido } from './dados-da-loja';
+import { creditos, diaCurto, diaEMes, Encontro, fmt, Pedido } from './dados-da-loja';
+import { diaPorExtenso, faixa, maiuscula, noSeuRelogio, quantoFalta } from './encontros';
+import { FolhaDaData } from './folha-da-data';
 import { LojaDoPortal } from './loja-do-portal';
 import { MiniaturaDoItem } from './miniatura-do-item';
+import { PorNaAgenda } from './por-na-agenda';
 
 /**
  * Meus pedidos: cada pedido com a sua linha do tempo (físico: pedido, separação, a caminho,
- * entregue; vaga: reservada, confirmada, realizada), o rastreio, os créditos
- * reservados, o motivo de uma recusa, a sala do encontro (de um dia antes até o fim) e o cancelamento, que
- * devolve os créditos na hora.
+ * entregue), o rastreio, os créditos reservados, o motivo de uma recusa e o cancelamento, que devolve os créditos na
+ * hora. O encontro ao vivo troca a linha do tempo pela data, com quanto falta, a sala (de um dia antes até o fim) e a
+ * agenda. Quem vem do sino ou de um e-mail (#pedido-123) chega no pedido.
  */
 @Component({
   selector: 'app-pedidos-pagina',
-  imports: [RouterLink, Icone, MiniaturaDoItem],
+  imports: [RouterLink, Icone, FolhaDaData, MiniaturaDoItem, PorNaAgenda],
   templateUrl: './pedidos-pagina.html',
   styleUrls: [
     '../jornada/jornada-base.css',
@@ -29,6 +33,13 @@ export class PedidosPagina {
   protected readonly fmt = fmt;
   protected readonly creditos = creditos;
   protected readonly diaEMes = diaEMes;
+  protected readonly diaPorExtenso = diaPorExtenso;
+  protected readonly faixa = faixa;
+  protected readonly maiuscula = maiuscula;
+  protected readonly noSeuRelogio = noSeuRelogio;
+  private readonly agora = signal(Date.now());
+  /** O pedido do link que trouxe você ("pedido-123"). */
+  protected readonly alvo = toSignal(inject(ActivatedRoute).fragment, { initialValue: null });
 
   private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('confirmar');
   private origem: HTMLElement | null = null;
@@ -45,6 +56,17 @@ export class PedidosPagina {
   constructor() {
     void this.loja.carregar(false);
     void this.loja.carregarPedidos();
+    const relogio = setInterval(() => this.agora.set(Date.now()), 30_000);
+    inject(DestroyRef).onDestroy(() => clearInterval(relogio));
+    effect(() => {
+      const id = this.alvo();
+      if (!id || !this.loja.pedidosCarregados()) return;
+      setTimeout(() => {
+        const pedido = document.getElementById(id);
+        pedido?.scrollIntoView({ block: 'start' });
+        pedido?.focus({ preventScroll: true });
+      });
+    });
   }
 
   protected readonly abertos = computed(() => this.loja.pedidos().filter((p) => this.loja.aberto(p)));
@@ -58,6 +80,7 @@ export class PedidosPagina {
     const ultima = p.etapas.length - 1;
     if (p.situacao === 'concluido' || p.etapa >= ultima) return `${p.etapas[ultima]} em ${diaEMes(p.datas[ultima] ?? p.feitoEm)}`;
     const atual = p.etapas[p.etapa];
+    if (p.encontro && !p.reservado) return 'Vaga garantida';
     if (!p.previsto) return atual;
     const quando = diaEMes(p.previsto);
     if (p.reservado) return `${atual} · a equipe confirma até ${quando}`;
@@ -72,9 +95,21 @@ export class PedidosPagina {
     return `${atual} · ${previsao[proxima] ?? 'próxima etapa até'} ${quando}`;
   }
 
+  /** "Faltam 5 dias", ou o que o pedido espera antes disso. */
+  protected falta(p: Pedido, e: Encontro): string {
+    return p.reservado ? 'Esperando a equipe confirmar' : quantoFalta(e, this.agora());
+  }
+
+  /** O link da sala ainda não apareceu: quando ele chega. */
+  protected textoDaSala(p: Pedido, e: Encontro): string {
+    if (p.reservado) return 'Com a vaga confirmada, o link da sala chega um dia antes.';
+    if (e.semLink) return 'O link da sala ainda não chegou. Assim que a equipe colocar, você recebe um aviso.';
+    return 'O link da sala aparece aqui um dia antes e também chega por e-mail.';
+  }
+
   protected iconeDe(p: Pedido): 'ok' | 'devolver' | 'relogio' | 'caminhao' {
     if (p.situacao === 'cancelado' || p.situacao === 'recusado') return 'devolver';
-    if (!this.loja.aberto(p)) return 'ok';
+    if (!this.loja.aberto(p) || (p.encontro && !p.reservado)) return 'ok';
     return p.etapas[p.etapa] === 'A caminho' ? 'caminhao' : 'relogio';
   }
 

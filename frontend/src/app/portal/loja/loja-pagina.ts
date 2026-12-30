@@ -2,11 +2,13 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { Icone } from '../icone';
+import { CartaoDoEncontro } from './cartao-do-encontro';
 import { CartaoDoItem } from './cartao-do-item';
 import { creditos, fmt, ItemDaLoja, prazo } from './dados-da-loja';
 import { EscadaDosCreditos } from './escada-dos-creditos';
 import { LojaDoPortal } from './loja-do-portal';
 import { MiniaturaDoItem } from './miniatura-do-item';
+import { ProximoEncontro } from './proximo-encontro';
 import { TrocaDialogo } from './troca-dialogo';
 
 type Filtro = 'todos' | 'trocar';
@@ -20,13 +22,13 @@ const ORDENS: { id: Ordem; nome: string }[] = [
 ];
 
 /**
- * A vitrine da Loja: o saldo com a escada dos itens, a Minha meta, o catálogo com filtros e ordem, e como a
- * Loja funciona. Com os pedidos desligados (a chave geral ou a conta da equipe), o catálogo fica
+ * A vitrine da Loja: o seu próximo encontro, o saldo com a escada dos itens, a Minha meta, os encontros ao vivo pela
+ * data, os outros itens com filtros e ordem, e como a Loja funciona. Com os pedidos desligados (a chave geral ou a conta da equipe), o catálogo fica
  * só para consulta e os créditos continuam juntando.
  */
 @Component({
   selector: 'app-loja-pagina',
-  imports: [RouterLink, Icone, CartaoDoItem, EscadaDosCreditos, MiniaturaDoItem, TrocaDialogo],
+  imports: [RouterLink, Icone, CartaoDoEncontro, CartaoDoItem, EscadaDosCreditos, MiniaturaDoItem, ProximoEncontro, TrocaDialogo],
   templateUrl: './loja-pagina.html',
   styleUrls: ['../jornada/jornada-base.css', '../jornada/pagina-de-detalhe.css', './loja-base.css', './loja-pagina.css'],
 })
@@ -44,13 +46,36 @@ export class LojaPagina {
     void this.loja.carregar();
   }
 
+  /** Os encontros com data (a sua, uma com vaga ou uma que encheu) e os temas que ainda não têm nenhuma. */
+  protected readonly comData = computed(() =>
+    this.loja.encontros().filter((i) => i.minhaVaga || i.opcoes.length || i.esgotadas.length),
+  );
+  protected readonly semData = computed(() =>
+    this.loja.encontros().filter((i) => !i.minhaVaga && !i.opcoes.length && !i.esgotadas.length),
+  );
+
+  protected readonly textoDosEncontros = computed(() => {
+    const comQuem = 'Com o Alê e os mentores, pelo Zoom.';
+    if (!this.comData().length) return `${comQuem} ${this.textoSemData()}`;
+    if (this.loja.trocasLigadas()) return `${comQuem} Escolha a data e use os seus créditos.`;
+    return comQuem;
+  });
+
+  /** O que fazer com um tema sem data (as contas da equipe e dos mentores só consultam). */
+  protected readonly textoSemData = computed(() => {
+    const { motivo } = this.loja.trocas();
+    return motivo === 'equipe' || motivo === 'mentor'
+      ? 'Ainda sem data marcada.'
+      : 'Ainda sem data marcada. Toque em Avise-me, e você fica sabendo quando ela abrir.';
+  });
+
   /**
    * Os filtros, com quantos itens cada um mostra: "Todos" e "Dá para pedir". Com os pedidos desligados, só
    * sobraria o "Todos", e aí os filtros somem.
    */
   protected readonly filtros = computed(() => {
     if (!this.loja.trocasLigadas()) return [];
-    const itens = this.loja.itens();
+    const itens = this.loja.outrosItens();
     return [
       { id: 'todos' as const, nome: 'Todos', n: itens.length },
       { id: 'trocar' as const, nome: 'Dá para pedir', n: itens.filter((i) => this.loja.estado(i).situacao === 'trocar').length },
@@ -62,7 +87,7 @@ export class LojaPagina {
 
   protected readonly itens = computed(() => {
     const trocar = this.filtroNaTela() === 'trocar';
-    const lista = this.loja.itens().filter((i) => !trocar || this.loja.estado(i).situacao === 'trocar');
+    const lista = this.loja.outrosItens().filter((i) => !trocar || this.loja.estado(i).situacao === 'trocar');
     switch (this.ordem()) {
       case 'maior':
         return lista.sort((a, b) => b.preco - a.preco);

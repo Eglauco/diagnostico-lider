@@ -3,7 +3,7 @@ import { router } from 'expo-router';
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { useCatalogo } from '@/api/consultas';
-import { aulasDe, fotoDaAula, qualAula, umVideoSo } from '@/dominio/catalogo';
+import { aulasDe, fotoDaAula, qualAula, umVideoSo, type Titulo } from '@/dominio/catalogo';
 import { idsParaContinuar, useEstado } from '@/dominio/estado';
 import { focoDa, fonteDaImagem } from '@/dominio/imagens';
 import { continuarNa } from '@/dominio/suporte';
@@ -13,12 +13,16 @@ import { cor, fonte } from '@/ui/tema';
 
 const LARGURA_DA_FOTO = 112;
 
-/** A aula em que a pessoa parou: o que fazer enquanto espera a vez e depois que o problema foi resolvido. */
+/**
+ * A aula em que a pessoa parou: o que fazer enquanto espera a vez e depois que o problema foi resolvido. Só do que abre para ela: um
+ * conteúdo do plano pago, aqui, seria um convite para uma porta fechada.
+ */
 export function SuaAula({ rotulo, style }: { rotulo: string; style?: StyleProp<ViewStyle> }) {
   const { titulosDe } = useCatalogo();
   const progresso = useEstado((e) => e.dados.progresso);
-  const t = titulosDe(idsParaContinuar(progresso))[0];
-  const aula = t ? (aulasDe(t).find((x) => x.id === progresso[t.id]?.aula) ?? aulasDe(t)[0]) : undefined;
+  const ondeParou = (x: Titulo) => aulasDe(x).find((a) => a.id === progresso[x.id]?.aula) ?? aulasDe(x)[0];
+  const t = titulosDe(idsParaContinuar(progresso)).find((x) => ondeParou(x) && !x.bloqueado);
+  const aula = t && ondeParou(t);
   if (!t || !aula) return null;
   const src = fotoDaAula(t, aula);
   const foto = fonteDaImagem(src, LARGURA_DA_FOTO, 16 / 9);

@@ -23,7 +23,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
-/** A Store no painel do administrador (/api/admin/loja): a chave geral, os pedidos, os itens e os créditos. */
+/** A Store no painel do administrador (/api/admin/loja): a chave geral, os pedidos, os itens, os encontros e os créditos. */
 @RestController
 @RequestMapping("/api/admin/loja")
 class LojaAdminController {
@@ -33,10 +33,13 @@ class LojaAdminController {
 
 	private final LojaDoPainel painel;
 
+	private final EncontrosDaLoja encontros;
+
 	private final PlanilhaDaLoja planilha;
 
-	LojaAdminController(LojaDoPainel painel, PlanilhaDaLoja planilha) {
+	LojaAdminController(LojaDoPainel painel, EncontrosDaLoja encontros, PlanilhaDaLoja planilha) {
 		this.painel = painel;
+		this.encontros = encontros;
 		this.planilha = planilha;
 	}
 
@@ -177,6 +180,23 @@ class LojaAdminController {
 	@DeleteMapping("/itens/{id}/opcoes/{opcao}")
 	LojaDtos.ItemNoPainel removerOpcao(@PathVariable Long id, @PathVariable Long opcao) {
 		return painel.removerOpcao(id, opcao);
+	}
+
+	// ------------------------------------------------------------------ encontros
+
+	@GetMapping("/encontros")
+	List<LojaDtos.EncontroNoPainel> encontros() {
+		return encontros.agendaDaEquipe();
+	}
+
+	@GetMapping("/encontros/{opcao}")
+	LojaDtos.QuemVai quemVai(@PathVariable Long opcao) {
+		return encontros.quemVai(opcao);
+	}
+
+	@PostMapping("/encontros/{opcao}/cancelar")
+	LojaDtos.QuemVai cancelarEncontro(@PathVariable Long opcao, @RequestBody LojaDtos.Motivo pedido) {
+		return painel.cancelarEncontro(opcao, pedido.motivo());
 	}
 
 	// ------------------------------------------------------------------ créditos

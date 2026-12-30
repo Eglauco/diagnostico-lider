@@ -16,6 +16,7 @@ import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -34,6 +35,7 @@ import java.util.Set;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpStatus;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import br.com.diagnosticolider.comunidade.PerguntasDtos.DeNovo;
@@ -45,9 +47,11 @@ import br.com.diagnosticolider.comunidade.PerguntasDtos.PerguntaNaFila;
 import br.com.diagnosticolider.comunidade.PerguntasDtos.PerguntasDaAula;
 import br.com.diagnosticolider.comunidade.PerguntasDtos.PerguntasEsperando;
 import br.com.diagnosticolider.comunidade.PerguntasDtos.ResolveuFeito;
+import br.com.diagnosticolider.compartilhado.RegraNegocioException;
 import br.com.diagnosticolider.conteudos.CatalogoService;
 import br.com.diagnosticolider.conteudos.MentoresDoCatalogo;
 import br.com.diagnosticolider.conteudos.MentoresDoCatalogo.MentorPublico;
+import br.com.diagnosticolider.planos.AcessoAosExclusivos;
 import br.com.diagnosticolider.portal.AvisoPorEmail;
 import br.com.diagnosticolider.portal.AvisosDoPortal;
 import br.com.diagnosticolider.portal.MentoresDoPortal;
@@ -97,8 +101,10 @@ class PerguntasDosMentoresTest {
 
 	private final QuemResponde quemResponde = new QuemResponde(acessos, mentores);
 
+	private final AcessoAosExclusivos acesso = mock(AcessoAosExclusivos.class);
+
 	private final PerguntasAoMentor servico = new PerguntasAoMentor(entrada, perguntas, respostas, marcas, consultas, catalogo, avisos,
-			quemResponde);
+			quemResponde, acesso);
 
 	private final FilaDasPerguntas fila = new FilaDasPerguntas(entrada, perguntas, respostas, marcas, consultas, catalogo, avisos,
 			new NomesDasComunidades(), painel, quemResponde);
@@ -562,6 +568,18 @@ class PerguntasDosMentoresTest {
 		});
 		erro(catchThrowable(() -> servico.deNovo(lider(8, "Bruno Lima"), "1", new DeNovo("Oi?", null))), 403,
 				"Só quem perguntou pode continuar esta conversa.");
+	}
+
+	/** O plano dela acabou: a conversa continua na tela, e uma pergunta nova pede o plano, como na aula. */
+	@Test
+	void foraDoPlanoNinguemPerguntaNemContinua() {
+		guardar(1, pergunta(1, 7, 5, 0, responder(1, 2L)));
+		RegraNegocioException foraDoPlano = RegraNegocioException.comStatus(HttpStatus.FORBIDDEN, "Este conteúdo faz parte do plano Premium.");
+		doThrow(foraDoPlano).when(acesso).exigir(simone, FEEDBACK);
+
+		assertThat(catchThrowable(() -> servico.deNovo(simone, "1", new DeNovo("E se ele negar?", null)))).isSameAs(foraDoPlano);
+		assertThat(catchThrowable(() -> servico.perguntar(simone, new NovaPergunta(FEEDBACK, "a12", "Como começo?", null)))).isSameAs(foraDoPlano);
+		verify(perguntas, never()).save(any());
 	}
 
 	@Test

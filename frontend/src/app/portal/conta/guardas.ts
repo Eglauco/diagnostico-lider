@@ -2,6 +2,7 @@ import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 
 import { CatalogoDoPortal } from '../catalogo-do-portal';
+import { PlanosDoPortal } from '../planos/planos-do-portal';
 import { ContaPortal } from './conta-portal';
 
 /** O portal só abre para quem está conectado; quem não está vai para Entrar e volta depois. */
@@ -35,6 +36,22 @@ export const exigeTermos: CanActivateFn = async (_rota, estado) => {
   if (!conta.faltaAceitar()) return true;
   conta.depoisDoAceite = estado.url;
   return router.parseUrl('/portal-lider');
+};
+
+/**
+ * O endereço de uma aula ou da avaliação de um conteúdo do plano pago, aberto por quem não o tem: no lugar dela, a tela do plano, com
+ * tudo o que ele abre. Todo link passa por aqui: o da lista, o de uma conversa, o de um aviso, o favorito do navegador. Quem tranca o vídeo
+ * é o servidor, que não o manda. As guardas de uma rota rodam ao mesmo tempo: esta também espera o catálogo (a leitura é uma só).
+ */
+export const soConteudoAberto: CanActivateFn = async (rota) => {
+  const conta = inject(ContaPortal);
+  const catalogo = inject(CatalogoDoPortal);
+  const planos = inject(PlanosDoPortal);
+  const router = inject(Router);
+  if (await conta.carregar()) await catalogo.garantir();
+  const t = catalogo.titulo(rota.paramMap.get('id'));
+  if (!t?.bloqueado) return true;
+  return router.createUrlTree([planos.tela()], { queryParams: { conteudo: t.id } });
 };
 
 /** Quem já está conectado não vê Entrar nem Criar acesso: vai direto para o portal. */

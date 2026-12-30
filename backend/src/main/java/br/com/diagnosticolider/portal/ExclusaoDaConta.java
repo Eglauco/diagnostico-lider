@@ -29,7 +29,7 @@ public class ExclusaoDaConta {
 	private static final Locale PT_BR = Locale.forLanguageTag("pt-BR");
 
 	/** O que o template email/conta-excluida.html usa (público: o Thymeleaf lê os campos por reflexão). */
-	public record ContaExcluidaEmail(String nome, boolean app) {
+	public record ContaExcluidaEmail(String nome, boolean app, List<String> avisos) {
 	}
 
 	private final PortalService portal;
@@ -70,7 +70,7 @@ public class ExclusaoDaConta {
 	private void confirmar(PortalService.ContaExcluida excluida, boolean peloApp) {
 		String nome = excluida.nome() == null || excluida.nome().isBlank() ? null : excluida.nome().strip().split("\\s+")[0];
 		var contexto = new Context(PT_BR);
-		contexto.setVariable("a", new ContaExcluidaEmail(nome, peloApp));
+		contexto.setVariable("a", new ContaExcluidaEmail(nome, peloApp, excluida.avisos()));
 		try {
 			String html = templates.process("email/conta-excluida", contexto);
 			correio.enviar(new EmailSender.Mensagem(excluida.email(), "Sua conta foi excluída", html, List.of()),

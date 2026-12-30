@@ -3,13 +3,19 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
-import type { Titulo } from '@/dominio/catalogo';
+import { useSinal } from '@/api/planos';
+import { nomeEmPartes, type Titulo } from '@/dominio/catalogo';
 import { useEstado } from '@/dominio/estado';
 import { fonteDaImagem, focoDa } from '@/dominio/imagens';
 
 import { Botao, Texto, tocar, Toque } from './base';
 import { useMedidas, type Medidas } from './medidas';
+import { useBotaoDeAssistir } from './planos/assistir';
+import { SeloDoPlano } from './planos/selo-do-plano';
 import { cor, esp, raio } from './tema';
+
+/** Até onde o texto cresce com a letra do aparelho: o cartão tem o tamanho da capa, e a pessoa da foto precisa aparecer. */
+const LETRA_DO_DESTAQUE = 1.3;
 
 /** O tamanho do destaque: o cartão em pé no celular e o largo no tablet (deitado, dois terços da altura da tela). */
 export function tamanhoDoDestaque({ largura, altura, tablet }: Medidas) {
@@ -35,13 +41,19 @@ export function Destaque({ titulo: t, frase }: { titulo: Titulo; frase: string }
   const naLista = useEstado((e) => e.dados.lista.includes(t.id));
   const alternarLista = useEstado((e) => e.alternarLista);
   const abrir = () => router.push({ pathname: '/conteudo/[id]', params: { id: t.id } });
+  const [nome, complemento] = nomeEmPartes(t.nome);
+  const sinal = useSinal(t);
+  const assistir = useBotaoDeAssistir(t);
   const larguraDoBotao = deitado ? 233 : 291;
+  // Com o tablet em pé, a pessoa da foto começa no meio da capa: o nome quebra em duas linhas antes de chegar nela.
+  const larguraDoNome = Math.max(330, Math.round(largura * 0.54));
+  const doBotao = t.bloqueado ? estilos.botaoJusto : estilos.botao;
 
   return (
     <View style={[estilos.cartao, tablet && estilos.cartaoLargo, { width: largura, height: altura }]}>
       <Toque
         accessibilityRole="button"
-        accessibilityLabel={`${t.nome}. Abrir a página do conteúdo`}
+        accessibilityLabel={`${[t.nome, sinal?.falado].filter(Boolean).join(', ')}. Abrir a página do conteúdo`}
         onPress={abrir}
         style={StyleSheet.absoluteFill}
       >
@@ -65,47 +77,77 @@ export function Destaque({ titulo: t, frase }: { titulo: Titulo; frase: string }
             style={StyleSheet.absoluteFill}
           />
         ) : null}
-        <LinearGradient
-          colors={
-            tablet
-              ? ['rgba(5,14,11,0)', 'rgba(5,14,11,0.3)', 'rgba(5,14,11,0.8)']
-              : ['rgba(5,14,11,0)', 'rgba(5,14,11,0.55)', 'rgba(5,14,11,0.96)']
-          }
-          locations={[0.35, 0.62, 1]}
-          style={StyleSheet.absoluteFill}
-        />
+        {tablet ? (
+          <LinearGradient
+            colors={['rgba(5,14,11,0)', 'rgba(5,14,11,0.3)', 'rgba(5,14,11,0.8)']}
+            locations={[0.35, 0.62, 1]}
+            style={StyleSheet.absoluteFill}
+          />
+        ) : null}
       </Toque>
       <View style={[estilos.rodape, tablet && estilos.rodapeLargo]} pointerEvents="box-none">
-        {frase ? (
-          <Texto variante="mini" style={[estilos.frase, tablet && estilos.aEsquerda]} numberOfLines={2}>
-            {frase}
+        {tablet ? null : (
+          <>
+            <LinearGradient
+              pointerEvents="none"
+              colors={['rgba(5,14,11,0)', 'rgba(5,14,11,0.26)', 'rgba(5,14,11,0.74)']}
+              locations={[0, 0.45, 1]}
+              style={estilos.sombraAntes}
+            />
+            <LinearGradient
+              pointerEvents="none"
+              colors={['rgba(5,14,11,0.74)', 'rgba(5,14,11,0.96)']}
+              style={StyleSheet.absoluteFill}
+            />
+          </>
+        )}
+        <View style={[estilos.textos, tablet && estilos.textosLargos]} pointerEvents="none">
+          {frase ? (
+            <Texto
+              variante="mini"
+              style={[estilos.frase, tablet && estilos.aEsquerda]}
+              numberOfLines={2}
+              maxFontSizeMultiplier={LETRA_DO_DESTAQUE}
+            >
+              {frase}
+            </Texto>
+          ) : null}
+          <Texto
+            variante="display"
+            style={[
+              estilos.nome,
+              tablet && estilos.aEsquerda,
+              tablet && (deitado ? estilos.nomeDeitado : [estilos.nomeEmPe, { maxWidth: larguraDoNome }]),
+            ]}
+            numberOfLines={3}
+            maxFontSizeMultiplier={LETRA_DO_DESTAQUE}
+          >
+            {nome}
           </Texto>
-        ) : null}
-        <Texto
-          variante="display"
-          style={[
-            estilos.nome,
-            tablet && estilos.aEsquerda,
-            tablet && (deitado ? estilos.nomeDeitado : estilos.nomeEmPe),
-          ]}
-          numberOfLines={3}
-        >
-          {t.nome}
-        </Texto>
-        <Texto
-          variante="legenda"
-          style={[estilos.temas, tablet && [estilos.aEsquerda, estilos.temasLargos]]}
-          numberOfLines={1}
-        >
-          {t.temas.slice(0, 3).join('  •  ')}
-        </Texto>
+          {complemento ? (
+            <Texto
+              variante="corpoForte"
+              style={[estilos.complemento, tablet && estilos.aEsquerda]}
+              numberOfLines={2}
+              maxFontSizeMultiplier={LETRA_DO_DESTAQUE}
+            >
+              {complemento}
+            </Texto>
+          ) : null}
+          <View style={estilos.linhaDosTemas}>
+            <SeloDoPlano titulo={t} grande={tablet} comPalavra />
+            <Texto
+              variante="legenda"
+              style={[estilos.temas, tablet && [estilos.aEsquerda, estilos.temasLargos]]}
+              numberOfLines={1}
+              maxFontSizeMultiplier={LETRA_DO_DESTAQUE}
+            >
+              {t.temas.slice(0, sinal ? 2 : 3).join('  •  ')}
+            </Texto>
+          </View>
+        </View>
         <View style={[estilos.botoes, tablet && estilos.botoesLargos, tablet && deitado && estilos.botoesDeitados]}>
-          <Botao
-            rotulo="Assistir"
-            icone="play"
-            aoTocar={() => router.push({ pathname: '/assistir/[id]', params: { id: t.id } })}
-            style={tablet ? { width: larguraDoBotao } : estilos.botao}
-          />
+          <Botao {...assistir} style={tablet ? { width: larguraDoBotao } : doBotao} />
           <Botao
             rotulo="Minha lista"
             tipo="secundario"
@@ -115,7 +157,7 @@ export function Destaque({ titulo: t, frase }: { titulo: Titulo; frase: string }
               tocar();
               alternarLista(t.id);
             }}
-            style={tablet ? { width: larguraDoBotao, backgroundColor: 'rgba(74, 94, 87, 0.72)' } : estilos.botao}
+            style={tablet ? { width: larguraDoBotao, backgroundColor: 'rgba(74, 94, 87, 0.72)' } : doBotao}
           />
         </View>
       </View>
@@ -136,15 +178,24 @@ const estilos = StyleSheet.create({
   cartaoLargo: { borderRadius: 12 },
   rodape: { padding: esp.md, gap: esp.xs, alignItems: 'center' },
   rodapeLargo: { padding: 20, alignItems: 'flex-start', maxWidth: 640 },
+  /** No celular, o escuro acompanha o texto: a frase se lê sobre qualquer capa, com uma linha de nome ou com três. */
+  sombraAntes: { position: 'absolute', left: 0, right: 0, bottom: '100%', height: 96 },
+  /** O texto deixa o toque passar: quem toca no nome abre a página, como em qualquer ponto da capa. */
+  textos: { alignSelf: 'stretch', alignItems: 'center', gap: esp.xs },
+  textosLargos: { alignItems: 'flex-start' },
   aEsquerda: { textAlign: 'left' },
   frase: { color: cor.destaque, textTransform: 'uppercase', textAlign: 'center' },
   nome: { textAlign: 'center', fontSize: 34, lineHeight: 36 },
   nomeEmPe: { fontSize: 44, lineHeight: 46, letterSpacing: -1 },
   nomeDeitado: { fontSize: 58, lineHeight: 60, letterSpacing: -1.4 },
-  temas: { color: cor.texto2, textAlign: 'center' },
+  complemento: { fontSize: 16, lineHeight: 21, textAlign: 'center' },
+  linhaDosTemas: { flexDirection: 'row', alignItems: 'center', gap: esp.xs, maxWidth: '100%' },
+  temas: { flexShrink: 1, color: cor.texto2, textAlign: 'center' },
   temasLargos: { fontSize: 16, lineHeight: 22, color: cor.texto },
   botao: { flex: 1, paddingHorizontal: esp.sm },
   botoes: { flexDirection: 'row', gap: esp.sm, alignSelf: 'stretch', marginTop: esp.xs },
+  /** "Desbloquear" é mais comprido do que "Assistir": cada botão com a largura que o nome pede. */
+  botaoJusto: { flexGrow: 1, flexShrink: 1, paddingHorizontal: esp.xs },
   botoesLargos: { flexDirection: 'column', gap: 11, alignSelf: 'flex-start', marginTop: esp.sm },
   botoesDeitados: { flexDirection: 'row', gap: esp.md },
 });

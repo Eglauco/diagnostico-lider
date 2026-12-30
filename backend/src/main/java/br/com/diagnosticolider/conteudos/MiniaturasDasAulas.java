@@ -13,10 +13,12 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import br.com.diagnosticolider.conteudos.videos.Provedor;
+import br.com.diagnosticolider.conteudos.videos.Video;
+
 /**
- * As miniaturas que faltam na S3: as aulas de antes da regra (a imagem vinha do CDN do Vimeo) e as aulas e os clipes que
- * o Vimeo não deu na hora de colar o link. Roda ao subir (sem segurar a subida) e de hora em hora. Cada vídeo de aula é
- * copiado uma vez, e a mesma chave vale para todas as aulas dele; cada clipe tem a sua, em pé.
+ * As imagens que faltam na S3: as das aulas e dos clipes que a Panda Video não deu na hora de colar o link. Roda ao subir (sem segurar a
+ * subida) e de hora em hora. A de um vídeo de aula é copiada uma vez, e a mesma chave vale para todas as aulas dele; cada clipe tem a sua, em pé.
  */
 @Component
 class MiniaturasDasAulas {
@@ -27,14 +29,14 @@ class MiniaturasDasAulas {
 
 	private final ClipeRepository clipes;
 
-	private final VimeoService vimeo;
+	private final VideosDoCatalogo videos;
 
 	private final TransactionTemplate transacao;
 
-	MiniaturasDasAulas(AulaRepository aulas, ClipeRepository clipes, VimeoService vimeo, TransactionTemplate transacao) {
+	MiniaturasDasAulas(AulaRepository aulas, ClipeRepository clipes, VideosDoCatalogo videos, TransactionTemplate transacao) {
 		this.aulas = aulas;
 		this.clipes = clipes;
-		this.vimeo = vimeo;
+		this.videos = videos;
 		this.transacao = transacao;
 	}
 
@@ -54,8 +56,8 @@ class MiniaturasDasAulas {
 	/** Copia a imagem dos clipes que ficaram sem ela. */
 	private synchronized void copiarAsDosClipes() {
 		try {
-			for (Clipe clipe : clipes.findByMiniaturaIsNull()) {
-				String chave = vimeo.miniaturaDoClipe(clipe.video());
+			for (Clipe clipe : clipes.semMiniatura(Provedor.PANDA)) {
+				String chave = videos.imagemDoClipe(clipe.getVideo());
 				if (chave != null) {
 					transacao.executeWithoutResult(s -> clipes.definirMiniatura(clipe.getId(), chave));
 				}
@@ -69,19 +71,19 @@ class MiniaturasDasAulas {
 	/** Copia a miniatura de cada vídeo das aulas sem ela. Devolve quantas aulas ganharam miniatura. */
 	synchronized int copiarAsQueFaltam() {
 		try {
-			Map<VimeoService.Video, List<Long>> porVideo = aulas.semMiniatura().stream()
-				.collect(Collectors.groupingBy(a -> new VimeoService.Video(a.getVimeoId(), a.getVimeoHash()),
+			Map<Video, List<Long>> porVideo = aulas.semMiniatura(Provedor.PANDA).stream()
+				.collect(Collectors.groupingBy(AulaRepository.SemMiniatura::getVideo,
 						Collectors.mapping(AulaRepository.SemMiniatura::getId, Collectors.toList())));
 			int copiadas = 0;
 			for (var video : porVideo.entrySet()) {
-				String chave = vimeo.miniatura(video.getKey());
+				String chave = videos.miniatura(video.getKey());
 				if (chave != null) {
 					Integer feitas = transacao.execute(s -> aulas.definirMiniatura(video.getValue(), chave));
 					copiadas += feitas == null ? 0 : feitas;
 				}
 			}
 			if (copiadas > 0) {
-				log.info("Miniaturas das aulas copiadas do Vimeo para a S3: {} aula(s) de {} vídeo(s)", copiadas, porVideo.size());
+				log.info("Miniaturas das aulas copiadas para a S3: {} aula(s) de {} vídeo(s)", copiadas, porVideo.size());
 			}
 			return copiadas;
 		}

@@ -47,6 +47,7 @@ const DESTINOS = [
     botao: 'Ver Minhas perguntas',
   },
   { link: '/portal-lider/ranking', nome: 'Ranking', botao: 'Ver os meus pontos' },
+  { link: '/portal-lider/meu-plano', nome: 'Meu plano', botao: 'Abrir Meu plano' },
   { link: '/portal-lider/loja', nome: 'Loja', botao: 'Abrir a Loja' },
   { link: '/portal-lider/loja/pedidos', nome: 'Pedidos da Loja', botao: 'Ver os meus pedidos' },
   { link: '/portal-lider/comunidade', nome: 'Comunidade', botao: 'Ir para a Comunidade' },
@@ -73,7 +74,7 @@ let proxima = 0;
   styles: `
     .icones {
       display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 8px;
     }
     .icone {
@@ -106,6 +107,12 @@ let proxima = 0;
       cursor: pointer;
       opacity: 0;
     }
+    .sobre-o-desenho {
+      margin-top: 8px;
+      color: var(--color-abeto-2);
+      font-size: 13.5px;
+      line-height: 1.4;
+    }
     .grupo {
       margin-top: 20px;
     }
@@ -135,8 +142,12 @@ let proxima = 0;
       gap: 8px;
     }
     @media (width >= 40rem) {
-      .icones {
-        grid-template-columns: repeat(8, minmax(0, 1fr));
+      .icone {
+        min-height: 52px;
+        grid-auto-flow: column;
+        align-items: center;
+        gap: 9px;
+        font-size: 14px;
       }
       .par {
         grid-template-columns: 1fr 1fr;
@@ -182,6 +193,12 @@ let proxima = 0;
             </label>
           }
         </div>
+        @if (icone() === 'plano') {
+          <p class="sobre-o-desenho">
+            Com este desenho, o assunto só aparece para o líder quando os conteúdos exclusivos estão
+            ligados.
+          </p>
+        }
       </fieldset>
 
       <p class="nome-do-campo">

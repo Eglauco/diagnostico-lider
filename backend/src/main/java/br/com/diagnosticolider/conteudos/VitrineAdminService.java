@@ -44,9 +44,10 @@ public class VitrineAdminService {
 
 	/**
 	 * As fileiras automáticas da home (as de coleção, de categoria e de tema vêm com o nome, COLECAO:slug,
-	 * CATEGORIA:trilhas e TEMA:Carreira; a de um mentor, com o id: MENTOR:3).
+	 * CATEGORIA:trilhas e TEMA:Carreira; a de um mentor, com o id: MENTOR:3). AULAS é uma só no painel e vira uma fileira
+	 * por conteúdo no site e no app, com as aulas na ordem.
 	 */
-	static final Set<String> FILEIRAS = Set.of("CONTINUAR", "INDICADOS", "TOP10", "NOVIDADES", "MINHA_LISTA", "ORIGINAIS");
+	static final Set<String> FILEIRAS = Set.of("CONTINUAR", "INDICADOS", "TOP10", "AULAS", "NOVIDADES", "MINHA_LISTA", "ORIGINAIS");
 
 	/** O começo do código de uma fileira personalizada na lista: FILEIRA:{id}. */
 	static final String FILEIRA = "FILEIRA:";
@@ -490,8 +491,8 @@ public class VitrineAdminService {
 	/**
 	 * Traz o catálogo de exemplo do portal para o banco, como rascunho: cada conteúdo na categoria do
 	 * exemplo (pelo endereço dela; sem ela, na primeira), os mentores pelo nome, os módulos e as aulas
-	 * (sem vídeo: vocês colam os do Vimeo; o exemplo de um vídeo só vira um módulo com uma aula), a foto
-	 * e o trailer de exemplo até a troca. O que já existe (mesmo endereço) fica como está.
+	 * (sem vídeo: vocês colam os da Panda Video; o exemplo de um vídeo só vira um módulo com uma aula) e a
+	 * foto de exemplo até a troca. O que já existe (mesmo endereço) fica como está.
 	 */
 	@Transactional
 	public Importados importarExemplo(ImportacaoPedido pedido) {
@@ -523,11 +524,7 @@ public class VitrineAdminService {
 					TemaAdminService.soOsQueExistem(e.temas(), todosOsTemas, 6),
 					lista(e.clima(), 4), e.faixas() == null ? List.of() : e.faixas().stream().filter(f -> f.matches("TRAVADA|PLATO|ASCENSAO")).toList(),
 					lista(e.premios(), 2), selo, Boolean.TRUE.equals(e.original()), Math.max(0, Math.min(100, e.popularidade())));
-			// Sem capa (a capa vai para a S3 pelo painel antes de publicar); o trailer é o link de exemplo do Vimeo.
-			VimeoService.Video trailer = e.video() == null ? null : VimeoService.ler(e.video());
-			if (trailer != null) {
-				c.trailer(trailer.id(), trailer.hash());
-			}
+			// Sem capa (ela vai para a S3 pelo painel antes de publicar) e sem trailer.
 			for (String nome : e.mentores() == null ? List.<String>of() : e.mentores()) {
 				Mentor m = mentoresPorNome.get(nome.toLowerCase());
 				if (m == null) {
@@ -544,7 +541,7 @@ public class VitrineAdminService {
 			if (e.modulos() == null || e.modulos().isEmpty()) {
 				Modulo modulo = new Modulo(c, 1, "Módulo 1");
 				Aula aula = new Aula(modulo, 1, corte(e.nome(), 120));
-				aula.dados(1, corte(e.nome(), 120), "", null, null, (e.minutos() == null ? 0 : e.minutos()) * 60, null);
+				aula.dados(1, corte(e.nome(), 120), "", null, (e.minutos() == null ? 0 : e.minutos()) * 60, null);
 				modulo.getAulas().add(aula);
 				c.getModulos().add(modulo);
 			}
@@ -555,7 +552,7 @@ public class VitrineAdminService {
 					int ordemAula = 0;
 					for (ExemploAula ea : em.aulas() == null ? List.<ExemploAula>of() : em.aulas()) {
 						Aula aula = new Aula(modulo, ++ordemAula, corte(ea.nome(), 120));
-						aula.dados(ordemAula, corte(ea.nome(), 120), corte(ea.resumo(), 400), null, null, ea.minutos() * 60, null);
+						aula.dados(ordemAula, corte(ea.nome(), 120), corte(ea.resumo(), 400), null, ea.minutos() * 60, null);
 						modulo.getAulas().add(aula);
 					}
 					c.getModulos().add(modulo);

@@ -3,7 +3,7 @@ import { inject, Injector } from '@angular/core';
 import { CanActivateFn, ResolveFn, Routes } from '@angular/router';
 
 import { CatalogoDoPortal } from './catalogo-do-portal';
-import { comCatalogo, exigeConta, exigeTermos, semConta } from './conta/guardas';
+import { comCatalogo, exigeConta, exigeTermos, semConta, soConteudoAberto } from './conta/guardas';
 import { carregarImagem } from './imagens';
 
 const acesso = () => import('./conta/acesso-pagina').then((m) => m.AcessoPagina);
@@ -79,7 +79,7 @@ const tituloDaCategoria: ResolveFn<string> = (rota) => {
  * de parar o resumo semanal (sem conta). A equipe do painel entra direto, como os líderes (o portal é um só). As
  * outras páginas dividem o cabeçalho, o rodapé e a janela de detalhes (?t=). Todas com conta leem o
  * catálogo publicado antes de abrir (comCatalogo). Quem ainda não aceitou os Termos de uso só abre as que têm
- * data.semAceite (os certificados e o Suporte): nas outras, o layout mostra a tela do aceite.
+ * data.semAceite (os certificados, o Suporte e Meu plano): nas outras, o layout mostra a tela do aceite.
  */
 export const ROTAS_PORTAL: Routes = [
   {
@@ -116,15 +116,17 @@ export const ROTAS_PORTAL: Routes = [
       // A escolha da empresa da equipe saiu em 20/12/2026 (o portal é um só): o endereço antigo leva ao início.
       { path: 'ver-como', redirectTo: '/portal-lider' },
       {
+        // Trocar de aula só muda o ?aula=: a trava confere de novo.
         path: 'assistir/:id',
         title: 'Assistir · Portal do Líder',
-        canActivate: [exigeConta, exigeTermos, comCatalogo],
+        canActivate: [exigeConta, exigeTermos, comCatalogo, soConteudoAberto],
+        runGuardsAndResolvers: 'pathParamsOrQueryParamsChange',
         loadComponent: () => import('./player/player-pagina').then((m) => m.PlayerPagina),
       },
       {
         path: 'avaliacao/:id/:modulo',
         title: 'Avaliação · Portal do Líder',
-        canActivate: [exigeConta, exigeTermos, comCatalogo],
+        canActivate: [exigeConta, exigeTermos, comCatalogo, soConteudoAberto],
         loadComponent: () => import('./prova/prova-pagina').then((m) => m.ProvaPagina),
       },
       {
@@ -241,6 +243,20 @@ export const ROTAS_PORTAL: Routes = [
             title: 'Meu perfil · Portal do Líder',
             loadComponent: () =>
               import('./perfil/meu-perfil-pagina').then((m) => m.MeuPerfilPagina),
+          },
+          // A tela do plano pago, para onde vai todo "Desbloquear" (?conteudo= diz o que a pessoa tocou), e o plano dela (?assinatura= é a volta da página do pagamento). Quem
+          // ainda não aceitou uma versão nova dos Termos chega ao plano: dá para cancelar a qualquer hora.
+          {
+            path: 'planos',
+            title: 'Planos · Portal do Líder',
+            data: { semAvisos: true, presoEmbaixo: 'sempre' },
+            loadComponent: () => import('./planos/planos-pagina').then((m) => m.PlanosPagina),
+          },
+          {
+            path: 'meu-plano',
+            title: 'Meu plano · Portal do Líder',
+            data: { semAceite: true, semAvisos: true },
+            loadComponent: () => import('./planos/meu-plano-pagina').then((m) => m.MeuPlanoPagina),
           },
           // As perguntas das aulas: as suas e a tela dos mentores, para responder.
           {

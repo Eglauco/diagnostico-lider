@@ -187,6 +187,14 @@ public class AvisosDoPortal {
 		avisos.ocultarDeTodos(TipoDeAviso.MENTOR, chave, clock.instant());
 	}
 
+	/** O plano da pessoa mudou (começou, o pagamento não passou, terminou): entra direto no sino, na transação de quem chamou. */
+	public void doPlano(Long contaId, String chave, String titulo, String texto, String link) {
+		Instant agora = clock.instant();
+		TipoDeAviso tipo = TipoDeAviso.PLANO;
+		avisos.criar(contaId, tipo.name(), cortar(chave, 200), cortar(titulo, 200), cortar(texto, 600), link, null, agora, agora,
+				agora.plus(tipo.validade()));
+	}
+
 	/** O "Como foi?" de um combinado das Mensagens. O que foi combinado não vem no texto: o sino não é cifrado. */
 	public void doCombinado(Long contaId, String chave, String titulo, String texto, String link) {
 		Instant agora = clock.instant();

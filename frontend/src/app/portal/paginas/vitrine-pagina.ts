@@ -1,7 +1,7 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import { ehNovidade, emAlta, maisNovos, noMeioDaFrase, temasDe, Titulo } from '../catalogo';
+import { ehNovidade, emAlta, maisNovos, nomeDoTop, temasDe, Titulo } from '../catalogo';
 import { CatalogoDoPortal } from '../catalogo-do-portal';
 import { PortalDestaque } from '../destaque/portal-destaque';
 import { PortalFileira } from '../fileira/portal-fileira';
@@ -9,12 +9,15 @@ import { Icone } from '../icone';
 import { Fileira } from './inicio-pagina';
 import { PortalACaminho } from './portal-a-caminho';
 
+/** A partir de quantos conteúdos a categoria ganha as novidades e uma fileira por tema: com menos, seriam os mesmos cartões de novo. */
+const PARA_TER_FILEIRAS = 8;
+
 const maisVistos = (a: Titulo, b: Titulo) => b.popularidade - a.popularidade;
 
 /**
  * A página de uma categoria (/portal-lider/{id}, do cadastro do painel): o nome, a descrição, o
  * seletor de temas, o destaque (o da home, se for desta categoria; senão o mais visto) e as
- * fileiras: o Top 10, as novidades, uma por tema e as que vão estrear. Um endereço que não é de
+ * fileiras: os mais assistidos, as novidades e uma por tema (se já há bastante coisa) e as que vão estrear. Um endereço que não é de
  * nenhuma categoria mostra que a página não existe.
  */
 @Component({
@@ -80,14 +83,14 @@ export class VitrinePagina {
     if (!c) return [];
     const daCategoria = this.daCategoria();
     const disponiveis = daCategoria.filter((t) => t.selo !== 'Em breve');
-    const fileiras: Fileira[] = [
-      { nome: `Top 10 ${noMeioDaFrase(c.plural)} da semana`, itens: emAlta(disponiveis), variante: 'top10' },
-      { nome: `Novidades em ${c.plural}`, itens: disponiveis.filter((t) => ehNovidade(t)).sort(maisNovos) },
-    ];
-    // Uma fileira por tema, a partir de dois títulos (com um só, repetiria o mesmo cartão em várias).
-    for (const tema of this.temas()) {
-      const doTema = disponiveis.filter((t) => t.temas.includes(tema)).sort(maisVistos);
-      if (doTema.length >= 2) fileiras.push({ nome: `${c.plural} de ${tema.toLowerCase()}`, itens: doTema });
+    const fileiras: Fileira[] = [{ nome: nomeDoTop(c, disponiveis), itens: emAlta(disponiveis), variante: 'top10' }];
+    if (disponiveis.length >= PARA_TER_FILEIRAS) {
+      fileiras.push({ nome: `Novidades em ${c.plural}`, itens: disponiveis.filter((t) => ehNovidade(t)).sort(maisNovos) });
+      // Uma fileira por tema, a partir de dois títulos (com um só, repetiria o mesmo cartão em várias).
+      for (const tema of this.temas()) {
+        const doTema = disponiveis.filter((t) => t.temas.includes(tema)).sort(maisVistos);
+        if (doTema.length >= 2) fileiras.push({ nome: `${c.plural} de ${tema.toLowerCase()}`, itens: doTema });
+      }
     }
     fileiras.push({ nome: 'Em breve', itens: daCategoria.filter((t) => t.selo === 'Em breve') });
     return fileiras.filter((f) => f.itens.length);

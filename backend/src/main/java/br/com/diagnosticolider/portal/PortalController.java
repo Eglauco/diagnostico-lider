@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import br.com.diagnosticolider.planos.AcessoAosExclusivos;
 import br.com.diagnosticolider.portal.PortalDtos.AceitarTermos;
 import br.com.diagnosticolider.portal.PortalDtos.Cadastro;
 import br.com.diagnosticolider.portal.PortalDtos.Entrar;
@@ -59,8 +60,11 @@ class PortalController {
 
 	private final TempoReal tempoReal;
 
+	private final AcessoAosExclusivos acesso;
+
 	PortalController(PortalService portal, UsoNoPortal uso, IndicacoesDoPortal indicacoes, TentativasNoPortal tentativas,
-			JornadaDoLider jornada, AvisosDoPortal avisos, ExclusaoDaConta exclusao, EstadoDoLider estadoDoLider, TempoReal tempoReal) {
+			JornadaDoLider jornada, AvisosDoPortal avisos, ExclusaoDaConta exclusao, EstadoDoLider estadoDoLider, TempoReal tempoReal,
+			AcessoAosExclusivos acesso) {
 		this.portal = portal;
 		this.uso = uso;
 		this.indicacoes = indicacoes;
@@ -70,6 +74,7 @@ class PortalController {
 		this.exclusao = exclusao;
 		this.estadoDoLider = estadoDoLider;
 		this.tempoReal = tempoReal;
+		this.acesso = acesso;
 	}
 
 	/** Quem está neste aparelho (null: ninguém). Também entrega o cookie XSRF-TOKEN do login. */
@@ -179,7 +184,10 @@ class PortalController {
 	@PostMapping("/uso")
 	@ResponseStatus(HttpStatus.NO_CONTENT)
 	void uso(PortalService.Pessoa pessoa, @RequestBody @Validated Uso aviso) {
-		uso.registrar(pessoa.contaId(), aviso.conteudo(), aviso.aula(), aviso.segundos(), aviso.aparelho());
+		// Um exclusivo sem o plano não soma estudo: o tempo vale pontos e o certificado.
+		if (acesso.assiste(pessoa, aviso.conteudo())) {
+			uso.registrar(pessoa.contaId(), aviso.conteudo(), aviso.aula(), aviso.segundos(), aviso.aparelho());
+		}
 	}
 
 	/**
@@ -188,6 +196,7 @@ class PortalController {
 	 */
 	@PostMapping("/tentativas")
 	TentativasNoPortal.Resultado tentativa(PortalService.Pessoa pessoa, @RequestBody @Validated TentativaEnviada t) {
+		acesso.exigir(pessoa, t.conteudo());
 		TentativasNoPortal.Resultado resultado = tentativas.registrar(pessoa.contaId(), t.chave(), t.conteudo(), t.modulo(),
 				t.duracao(), t.aparelho(),
 				t.respostas().stream().map(r -> new TentativasNoPortal.Enviada(r.pergunta(), r.alternativa(), r.segundos())).toList());
@@ -207,7 +216,7 @@ class PortalController {
 
 	/** A pessoa conectada, com os conteúdos que o gestor indicou a ela. */
 	private Sessao sessaoDe(PortalService.Pessoa pessoa) {
-		return new Sessao(PessoaDto.de(pessoa, indicacoes.conteudosDoEmail(pessoa.email())));
+		return new Sessao(PessoaDto.de(pessoa, indicacoes.conteudosDoEmail(pessoa.email()), acesso.naSessao(pessoa).orElse(null)));
 	}
 
 	/** O convite do fim do diagnóstico: o e-mail e o nome já preenchidos, e se a conta já existe. */

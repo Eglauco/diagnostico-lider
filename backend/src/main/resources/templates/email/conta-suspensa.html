@@ -32,6 +32,7 @@
               </tr>
             </table>
             <p style="margin:18px 0 0;font-size:15px;line-height:1.55;color:#4A635C;">Se você discorda, peça a revisão em até 30 dias: escreva para <a href="mailto:contato@liderancaadulta.com.br" style="color:#0F2B26;">contato@liderancaadulta.com.br</a> e conte por quê. A equipe revê e responde por e-mail.</p>
+            <p th:if="${s.assinatura}" style="margin:12px 0 0;font-size:15px;line-height:1.55;color:#4A635C;" th:text="${s.assinatura}">Sua assinatura foi cancelada: não haverá novas cobranças.</p>
             <p style="margin:12px 0 0;font-size:15px;line-height:1.55;color:#4A635C;">Os seus dados continuam guardados. Se quiser apagar tudo, você pode <a th:href="${s.excluirConta}" href="#" style="color:#0F2B26;">excluir a conta</a> sem entrar nela.</p>
           </td>
         </tr>
@@ -41,6 +42,7 @@
             <h1 style="margin:0;font-size:26px;line-height:1.2;font-weight:700;letter-spacing:-0.02em;"
                 th:text="|${s.nome}, a sua conta voltou|">Nome, a sua conta voltou</h1>
             <p style="margin:14px 0 0;font-size:15px;line-height:1.55;color:#4A635C;">Revimos a decisão e desfizemos a suspensão. Você já pode entrar de novo, com o mesmo e-mail e a mesma senha, e o que tinha saído do ar com ela voltou.</p>
+            <p th:if="${s.assinatura}" style="margin:12px 0 0;font-size:15px;line-height:1.55;color:#4A635C;" th:text="${s.assinatura}">Seu plano continua aberto e não renova sozinho.</p>
             <p style="margin:20px 0 0;">
               <a th:href="${s.portal}" href="#" style="display:inline-block;padding:13px 22px;border-radius:999px;background:#0F2B26;color:#FFFFFF;font-size:15px;font-weight:600;text-decoration:none;">Entrar no portal</a>
             </p>

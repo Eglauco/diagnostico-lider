@@ -1,9 +1,10 @@
 import { afterNextRender, Component, ElementRef, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-/** As telas da Loja no painel: os pedidos, os itens do catálogo, os créditos dos líderes e o ranking. */
+/** As telas da Loja no painel: os pedidos, os encontros ao vivo, os itens do catálogo, os créditos dos líderes e o ranking. */
 @Component({
   selector: 'app-loja-abas',
+  host: { class: 'block' },
   imports: [RouterLink],
   styles: `
     .abas {
@@ -52,6 +53,7 @@ import { RouterLink } from '@angular/router';
   template: `
     <nav class="abas" aria-label="Loja e ranking">
       <a routerLink="/administrador/loja" [attr.aria-current]="atual() === 'pedidos' ? 'page' : null">Pedidos</a>
+      <a routerLink="/administrador/loja/encontros" [attr.aria-current]="atual() === 'encontros' ? 'page' : null">Encontros</a>
       <a routerLink="/administrador/loja/itens" [attr.aria-current]="atual() === 'itens' ? 'page' : null">Itens</a>
       <a routerLink="/administrador/loja/creditos" [attr.aria-current]="atual() === 'creditos' ? 'page' : null">Créditos</a>
       <a routerLink="/administrador/loja/ranking" [attr.aria-current]="atual() === 'ranking' ? 'page' : null">Ranking</a>
@@ -59,7 +61,7 @@ import { RouterLink } from '@angular/router';
   `,
 })
 export class LojaAbas {
-  readonly atual = input.required<'pedidos' | 'itens' | 'creditos' | 'ranking'>();
+  readonly atual = input.required<'pedidos' | 'encontros' | 'itens' | 'creditos' | 'ranking'>();
 
   constructor() {
     const host = inject<ElementRef<HTMLElement>>(ElementRef);

@@ -1,5 +1,5 @@
 import { NgOptimizedImage, NgTemplateOutlet } from '@angular/common';
-import { Component, computed, effect, inject, input, signal, untracked } from '@angular/core';
+import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { MANTER_ROLAGEM } from '../../compartilhado/rolagem';
@@ -9,22 +9,26 @@ import { duracao, iniciais, Mentor, Titulo } from '../catalogo';
 import { CatalogoDoPortal } from '../catalogo-do-portal';
 import { Icone } from '../icone';
 import { FocoDaFoto } from '../imagens';
-import { NUMEROS_DO_TOP } from './numeros-top10';
+import { PlanosDoPortal } from '../planos/planos-do-portal';
 import { Sobreposicoes, Variante } from '../sobreposicoes';
 import { TelaDoPortal } from '../tela';
+import { NUMEROS_DO_TOP } from './numeros-top10';
+import { PaginasDaFileira } from './paginas-da-fileira';
 
 let contador = 0;
 
+/** Até quantos por página os cartões de uma fileira numerada curta crescem para ocupar a linha. */
+const NUMERADOS_POR_PAGINA = 4;
+
 /**
- * Uma fileira de títulos que anda de página em página pelas setas (uma página = os cartões que
- * cabem na tela). A seta de voltar só aparece depois do primeiro avanço; no fim, a fileira volta
- * ao começo. Os cartões fora da página ficam inertes, para o Tab não sair da tela.
+ * Uma fileira de títulos. Com o mouse, anda de página em página pelas setas (uma página = os cartões que cabem na tela), e os cartões fora da
+ * página ficam inertes, para o Tab não sair da tela. Com o dedo, rola solta, com um pedaço do próximo cartão à mostra.
  */
 @Component({
   selector: 'app-portal-fileira',
   imports: [NgOptimizedImage, NgTemplateOutlet, RouterLink, PortalCapa, PortalCartao, Icone, FocoDaFoto],
   templateUrl: './portal-fileira.html',
-  styleUrl: './portal-fileira.css',
+  styleUrls: ['./fileira-base.css', './portal-fileira.css'],
 })
 export class PortalFileira {
   readonly nome = input.required<string>();
@@ -48,48 +52,47 @@ export class PortalFileira {
   protected readonly tela = inject(TelaDoPortal);
   protected readonly sobreposicoes = inject(Sobreposicoes);
   private readonly catalogo = inject(CatalogoDoPortal);
+  private readonly planos = inject(PlanosDoPortal);
   protected readonly manter = MANTER_ROLAGEM;
   protected readonly idDoNome = `pl-fileira-${++contador}`;
   /** As duas camadas do número do Top 10: o contorno e, por cima, o miolo da cor do fundo. */
   protected readonly camadas = ['pl-contorno', 'pl-miolo'];
   protected readonly numeros = NUMEROS_DO_TOP;
 
-  protected readonly pagina = signal(0);
-  protected readonly moveu = signal(false);
-  /** Quantos cartões aparecem por página (o tamanho deles é o mesmo das outras fileiras). */
-  protected readonly porPagina = computed(() => Math.max(1, this.tela.porPagina() - this.reservados()));
-  protected readonly paginas = computed(() => Math.max(1, Math.ceil(this.itens().length / this.porPagina())));
-  /** O primeiro cartão à mostra. Na última página, a fileira encosta no fim em vez de sobrar espaço. */
-  protected readonly inicio = computed(() => {
-    const n = this.porPagina();
-    return Math.max(0, Math.min(this.pagina() * n, this.itens().length - n));
+  protected readonly numerada = computed(() => this.variante() === 'top10');
+  /** Quantos cartões aparecem por página: os de uma numerada curta crescem até ocupar a linha, e os outros têm sempre o mesmo tamanho. */
+  protected readonly porPagina = computed(() => {
+    const cabem = this.tela.porPagina();
+    return this.numerada() ? Math.min(cabem, Math.max(NUMERADOS_POR_PAGINA, this.itens().length)) : cabem;
   });
-
-  constructor() {
-    // Mudou a largura da janela (outro número de cartões por página): fica numa página que existe.
-    effect(() => {
-      const ultima = this.paginas() - 1;
-      untracked(() => this.pagina.update((p) => Math.min(p, ultima)));
-    });
-  }
-
-  protected visivel(indice: number): boolean {
-    const inicio = this.inicio();
-    return indice >= inicio && indice < inicio + this.porPagina();
-  }
+  protected readonly paginas = new PaginasDaFileira(
+    computed(() => this.itens().length),
+    computed(() => Math.max(1, this.porPagina() - this.reservados())),
+  );
+  /** Na faixa de coleção com o painel ao lado, os cartões entram por baixo dele: ela anda sempre pelas setas. */
+  protected readonly comDedo = computed(() => this.tela.comDedo() && !this.reservados());
+  /** A numerada curta que cabe inteira numa tela larga ocupa a linha também no tablet deitado, sem o pedaço do próximo. */
+  private readonly cabeInteira = computed(() => this.numerada() && this.tela.porPagina() > 4 && this.itens().length <= this.porPagina());
+  protected readonly mostraOProximo = computed(() => this.comDedo() && !this.cabeInteira());
+  /** Com o dedo, quantos cartões cabem na tela, com o pedaço do próximo. Os numerados são mais largos (o número e o cartaz): cabem menos. */
+  protected readonly cabem = computed(() => {
+    const n = this.porPagina();
+    if (!this.numerada()) return n + 0.2;
+    return n > 2 ? n - 0.7 : 1.6;
+  });
 
   protected proxima(): void {
     this.sobreposicoes.fecharPrevia();
-    this.moveu.set(true);
-    this.pagina.update((p) => (p >= this.paginas() - 1 ? 0 : p + 1));
+    this.paginas.proxima();
   }
 
   protected anterior(): void {
     this.sobreposicoes.fecharPrevia();
-    this.pagina.update((p) => (p <= 0 ? this.paginas() - 1 : p - 1));
+    this.paginas.anterior();
   }
 
   protected rotuloTop(t: Titulo, posicao: number): string {
-    return `${posicao}º${this.ordem() ? '' : ' lugar'}: ${t.nome}, ${this.catalogo.nomeDaCategoria(t)}, ${duracao(t)}`;
+    const plano = this.planos.sinalDe(t);
+    return `${posicao}º${this.ordem() ? '' : ' lugar'}: ${[t.nome, plano?.falado, this.catalogo.nomeDaCategoria(t), duracao(t)].filter(Boolean).join(', ')}`;
   }
 }

@@ -1,7 +1,7 @@
 import type { Membro, Momento, Pessoa } from '@/api/tipos';
 import type { NomeDoIcone } from '@/ui/icones';
 
-import { aulasDe, type Aula, type Titulo } from './catalogo';
+import { aulasDe, nomeEmPartes, type Aula, type Titulo } from './catalogo';
 import { primeiroNomeDe } from './comunidade';
 import { diaUtil } from './feriados';
 import { formatarTempo } from './formatos';
@@ -723,7 +723,7 @@ export const nomeDoTrecho = (t: Trecho) => t.nome ?? (t.aula ? SEM_AULA : (t.con
 export function deOndeE(t: Trecho, qual = t.numero ? `aula\u00a0${t.numero}` : null): string {
   if (!t.conteudoNome) return '';
   if (!t.aula) return 'Conteúdo';
-  return [t.conteudoNome, qual].filter(Boolean).join('\u00a0· ');
+  return [nomeEmPartes(t.conteudoNome)[0], qual].filter(Boolean).join('\u00a0· ');
 }
 
 export const aPartirDe = (segundos: number | null) => (segundos ? `a partir de ${formatarTempo(segundos)}` : null);

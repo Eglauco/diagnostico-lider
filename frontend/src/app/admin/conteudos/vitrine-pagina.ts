@@ -32,6 +32,10 @@ const FILEIRAS_AUTOMATICAS: Record<string, { nome: string; descricao: string }> 
   CONTINUAR: { nome: 'Continue assistindo', descricao: 'Para cada líder, onde ele parou.' },
   INDICADOS: { nome: 'Porque o seu diagnóstico mostrou', descricao: 'Pela faixa e pela dimensão mais fraca de cada líder.' },
   TOP10: { nome: 'Top 10', descricao: 'Os mais assistidos (por enquanto, pela força no Top 10 de cada conteúdo).' },
+  AULAS: {
+    nome: 'As aulas de cada conteúdo',
+    descricao: 'Uma fileira por conteúdo, com as aulas na ordem, como os episódios de uma série. Segue a fileira numerada e, depois, os mais novos (até 6).',
+  },
   NOVIDADES: { nome: 'Novidades', descricao: 'Os conteúdos com o selo Novidade ou Novo módulo.' },
   MINHA_LISTA: { nome: 'Minha lista', descricao: 'O que cada líder guardou para depois.' },
   ORIGINAIS: { nome: 'Conteúdos originais', descricao: 'Os conteúdos marcados como produção própria (Original).' },

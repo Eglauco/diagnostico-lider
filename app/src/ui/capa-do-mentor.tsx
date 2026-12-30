@@ -2,10 +2,10 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { iniciais, type Mentor, type Titulo } from '@/dominio/catalogo';
+import { iniciais, nomeEmPartes, type Mentor, type Titulo } from '@/dominio/catalogo';
 import { fonteDaImagem, focoDa } from '@/dominio/imagens';
 
-import { Botao, Texto, Toque } from './base';
+import { Botao, Texto, Toque, useLetraGrande } from './base';
 import { Icone } from './icones';
 import { useMedidas } from './medidas';
 import { SeloDoMentor } from './selo-do-mentor';
@@ -39,7 +39,8 @@ export function CapaDoMentor({
   linha: string;
   /** O conteúdo do botão grande (nulo: nenhum estreou). */
   conteudo: { titulo: Titulo; continuar: boolean } | null;
-  aoAssistir: (t: Titulo) => void;
+  /** toca: o conteúdo abre no player. Sem isso (o plano dela não o abre), o botão leva à página dele. */
+  aoAssistir: (t: Titulo, toca: boolean) => void;
   /** O segundo botão: Perguntar ou, na página do próprio mentor, Responder perguntas. */
   acao: { rotulo: string; nome: string; aoTocar: () => void } | null;
 }) {
@@ -48,7 +49,9 @@ export function CapaDoMentor({
   const alturaDaFoto = tablet ? ALTURA_NO_TABLET : Math.round(Math.min(largura * 1.18, altura * 0.6));
   const larguraDaFoto = tablet && !m.capa ? Math.round(largura * 0.62) : largura;
   const foto = fonteDaImagem(imagem, larguraDaFoto, larguraDaFoto / alturaDaFoto);
-  const verbo = conteudo?.continuar ? 'Continuar' : 'Assistir';
+  const toca = !!conteudo && !conteudo.titulo.bloqueado;
+  const letraGrande = useLetraGrande();
+  const verbo = !toca ? 'Conhecer' : conteudo.continuar ? 'Continuar' : 'Assistir';
 
   return (
     <View style={tablet ? { minHeight: ALTURA_NO_TABLET, justifyContent: 'flex-end' } : null}>
@@ -111,14 +114,14 @@ export function CapaDoMentor({
               <Toque
                 accessibilityRole="button"
                 accessibilityLabel={`${verbo} ${conteudo.titulo.nome}`}
-                onPress={() => aoAssistir(conteudo.titulo)}
+                onPress={() => aoAssistir(conteudo.titulo, toca)}
                 style={estilos.assistir}
               >
-                <Icone nome="play" tamanho={24} cor={cor.fundo} cheio />
+                <Icone nome={toca ? 'play' : 'info'} tamanho={24} cor={cor.fundo} cheio={toca} />
                 <View style={{ flexShrink: 1 }}>
                   <Text style={estilos.verbo}>{verbo}</Text>
-                  <Text style={estilos.nomeDoConteudo} numberOfLines={1}>
-                    {conteudo.titulo.nome}
+                  <Text style={estilos.nomeDoConteudo} numberOfLines={letraGrande ? 2 : 1}>
+                    {nomeEmPartes(conteudo.titulo.nome)[0]}
                   </Text>
                 </View>
               </Toque>
@@ -157,6 +160,7 @@ const estilos = StyleSheet.create({
     gap: esp.sm,
     minHeight: 56,
     paddingHorizontal: esp.md,
+    paddingVertical: esp.xs,
     borderRadius: raio.botao,
     backgroundColor: cor.texto,
   },

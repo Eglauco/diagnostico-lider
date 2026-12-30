@@ -12,8 +12,11 @@
           <!-- O sucesso: o que você ganhou, o saldo de agora e as próximas metas. -->
           <div class="fim">
             <span class="selo-fim ok" aria-hidden="true"><app-icone nome="ok" [tamanho]="34" [espessura]="2.6" /></span>
-            <h2 id="troca-titulo" class="d-titulo" tabindex="-1" #tituloDoFim>Pedido feito</h2>
+            <h2 id="troca-titulo" class="d-titulo" tabindex="-1" #tituloDoFim>{{ tituloDoFeito() }}</h2>
             <p class="j-texto" role="status">{{ textoDoFeito() }}</p>
+            @if (pedido()?.encontro; as e) {
+              <app-por-na-agenda class="agenda" nome="troca-agenda" [encontro]="e" />
+            }
             <p class="saldo-agora">
               Seu saldo agora:
               <span class="preco"><app-icone nome="credito" [tamanho]="18" />{{ creditos(loja.saldo()) }}</span>
@@ -70,10 +73,10 @@
             </p>
           </div>
           <div class="j-acoes acoes">
-            @if (codigo === 'acabou') {
+            @if (codigo === 'acabou' || codigo === 'sem-vaga') {
               <button type="button" class="j-botao j-botao-verde" [attr.aria-pressed]="loja.avisos().has(it.id)" (click)="loja.avisar(it.id)">
                 <app-icone [nome]="loja.avisos().has(it.id) ? 'ok' : 'sino'" [tamanho]="18" />
-                {{ loja.avisos().has(it.id) ? 'Vamos avisar você' : 'Avise-me quando voltar' }}
+                {{ loja.avisos().has(it.id) ? 'Vamos avisar você' : codigo === 'sem-vaga' ? 'Avise-me se abrir uma vaga' : 'Avise-me quando voltar' }}
               </button>
             } @else if (codigo === 'erro') {
               <button type="button" class="j-botao j-botao-verde" (click)="tentarDeNovo()">Tentar de novo</button>
@@ -115,28 +118,62 @@
 
             @switch (it.escolha) {
               @case ('turma') {
-                <fieldset class="opcoes" [attr.aria-describedby]="erro('opcao') ? 'troca-opcao-erro' : null">
-                  <legend>{{ horario() ? 'Escolha o horário' : 'Escolha a turma' }}</legend>
-                  @for (o of it.opcoes; track o.id) {
-                    <label class="d-opcao">
-                      <input
-                        type="radio"
-                        name="troca-opcao"
-                        [value]="o.id"
-                        [checked]="modelo().opcao === o.id"
-                        [attr.aria-invalid]="!!erro('opcao')"
-                        (change)="escolher('opcao', o.id)"
-                      />
-                      <span class="opcao-linhas">
-                        <strong>{{ o.rotulo }}</strong>
-                        <span [class.escasso]="o.restam">{{ o.detalhe }}</span>
-                      </span>
-                    </label>
-                  }
-                  @if (erro('opcao'); as e) {
-                    <p id="troca-opcao-erro" class="ajuda erro">{{ e }}</p>
-                  }
-                </fieldset>
+                @if (data() && !escolhendoData()) {
+                  @let d = data()!;
+                  <div class="data-escolhida">
+                    <app-folha-da-data [data]="d.inicio" />
+                    <p>
+                      <strong>{{ maiuscula(diaPorExtenso(d.inicio)) }}</strong>
+                      <span>{{ faixa(d.inicio, d.fim) }}, no Zoom</span>
+                      @if (noSeuRelogio(d.inicio); as h) {
+                        <span>{{ h }}</span>
+                      }
+                      @if (vagasQueRestam(d); as v) {
+                        <span class="escasso">{{ v }}</span>
+                      }
+                    </p>
+                    @if (it.opcoes.length > 1) {
+                      <button type="button" class="alterar" (click)="mudarData()">Mudar<span class="sr-only"> a data</span></button>
+                    }
+                  </div>
+                } @else {
+                  <app-escolher-data
+                    class="datas"
+                    nome="troca-opcao"
+                    [opcoes]="it.opcoes"
+                    [legenda]="horario() ? 'Escolha o horário' : 'Escolha a data'"
+                    [erro]="erro('opcao')"
+                    [escolhida]="modelo().opcao"
+                    (escolhidaChange)="escolher('opcao', $event)"
+                  />
+                }
+                @if (data()?.semCancelar) {
+                  <p class="aviso sem-volta">
+                    <app-icone nome="alerta" [tamanho]="18" />
+                    <span>Faltam menos de 2 dias para este encontro. Depois de confirmar, não dá mais para cancelar.</span>
+                  </p>
+                }
+                <label class="d-rotulo" for="troca-levar">
+                  {{ horario() ? 'Sobre o que você quer conversar?' : 'Quer levar uma situação sua?' }}
+                  <span class="opcional">(opcional)</span>
+                </label>
+                <textarea
+                  id="troca-levar"
+                  class="campo area"
+                  rows="3"
+                  [formField]="formulario.levar"
+                  enterkeyhint="done"
+                  autocapitalize="sentences"
+                  placeholder="Ex.: preciso cobrar uma entrega de quem já foi meu colega"
+                  [attr.aria-invalid]="!!erro('levar')"
+                  aria-describedby="troca-levar-ajuda"
+                ></textarea>
+                <p id="troca-levar-ajuda" class="ajuda" [class.erro]="erro('levar')">
+                  {{ erro('levar') ?? 'Conte sem o nome das pessoas. Só quem conduz o encontro e a equipe da Loja leem.' }}
+                  <span class="contador" [class.passou]="tamanhoDoLevar() > limiteDaPergunta">
+                    {{ tamanhoDoLevar() }} de {{ limiteDaPergunta }}
+                  </span>
+                </p>
               }
               @case ('pergunta') {
                 <label class="d-rotulo" for="troca-pergunta">Sua pergunta para o mentor</label>
@@ -463,7 +500,7 @@
               </button>
               <button type="button" class="j-botao j-botao-cinza" (click)="fechar()">Agora não</button>
             </div>
-            <p class="nota">Sair agora não gasta nenhum crédito. {{ it.cancelamento }}</p>
+            <p class="nota">Sair agora não gasta nenhum crédito.{{ data()?.semCancelar ? '' : ' ' + it.cancelamento }}</p>
           </form>
         }
       }

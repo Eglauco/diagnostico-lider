@@ -10,10 +10,14 @@ export type Faixa = 'TRAVADA' | 'PLATO' | 'ASCENSAO';
 export type Selo = 'Novidade' | 'Novo módulo' | 'Em breve';
 export type Nivel = 1 | 2 | 3;
 
-/** Um vídeo no Vimeo: o id e, nos não listados, o hash do link. */
+/**
+ * Um vídeo: quem o toca (a Panda Video; no Vimeo, só os que ainda estão lá), o código dele e a chave que o player pede junto (na Panda, a
+ * biblioteca; no Vimeo, o código do vídeo não listado).
+ */
 export interface Video {
-  vimeo?: string | null;
-  hash?: string | null;
+  provedor: 'panda' | 'vimeo';
+  id: string;
+  chave: string | null;
 }
 
 /** Um clipe: o vídeo curto em pé da tela Clipes (só o app tem; o site não mostra). */
@@ -34,6 +38,9 @@ export interface Material {
   bytes: number;
   url: string;
 }
+
+/** Um material de um conteúdo do plano pago, para quem não o tem: o nome aparece, e o arquivo não abre. */
+export type MaterialFechado = Omit<Material, 'url'>;
 
 /** Uma alternativa, sem dizer se é a correta: quem corrige é o servidor. */
 export interface Alternativa {
@@ -56,9 +63,11 @@ export interface Aula {
   minutos: number;
   segundos?: number;
   video?: Video | null;
-  /** A miniatura do vídeo, copiada do Vimeo para a S3 ("arquivo:miniatura-…", nos endereços de imagens). */
+  /** A miniatura do vídeo, copiada para a S3 ("arquivo:miniatura-…", nos endereços de imagens). */
   miniatura?: string | null;
   materiais?: Material[];
+  /** Sem o plano que abre este conteúdo, a aula vem sem o vídeo, e os materiais, só com o nome. */
+  materiaisFechados?: MaterialFechado[];
 }
 
 export interface Modulo {
@@ -67,6 +76,8 @@ export interface Modulo {
   aulas: Aula[];
   /** A avaliação do módulo (vazia: o módulo não tem). */
   perguntas?: Pergunta[];
+  /** Quantas perguntas a avaliação tem, quando esta pessoa não tem o plano que a abre. */
+  perguntasFechadas?: number;
 }
 
 /**
@@ -115,6 +126,13 @@ export interface Titulo {
   /** Quando entrou no portal (ISO 8601). */
   publicadoEm?: string | null;
   clipes?: Clipe[];
+  /** Faz parte do plano pago. */
+  exclusivo?: boolean;
+  /**
+   * Faz parte do plano pago, e esta pessoa não o tem. Fecha o conteúdo inteiro, nunca uma aula só: ela vê tudo dele (o trailer, as aulas,
+   * o nome dos materiais, quantas perguntas a avaliação tem), e nada toca, baixa nem se responde.
+   */
+  bloqueado?: boolean;
 }
 
 /** Uma coleção em destaque: a faixa com fundo próprio, nome desenhado, descrição e os títulos. */
@@ -292,6 +310,18 @@ export const disponivel = (t: Titulo) => t.selo !== 'Em breve';
 export const temasDe = (lista: Titulo[]) =>
   [...new Set(lista.flatMap((t) => t.temas))].sort((a, b) => a.localeCompare(b, 'pt-BR'));
 
+/**
+ * Um nome comprido com o complemento depois dos dois-pontos, em duas partes: a que vai grande por cima das fotos e a que vai menor,
+ * embaixo dela, onde há espaço. Os outros nomes ficam inteiros, na primeira.
+ */
+export function nomeEmPartes(nome: string): [nome: string, complemento: string] {
+  const corte = nome.indexOf(': ');
+  return nome.length > 40 && corte >= 10 ? [nome.slice(0, corte), nome.slice(corte + 2)] : [nome, ''];
+}
+
+/** Só há um Top 10 quando algum título fica de fora dele: num catálogo pequeno, o selo sairia em todos. */
+export const temTop10 = (lista: Titulo[]) => lista.filter(disponivel).length > 10;
+
 /** Os mais assistidos (sem os que ainda vão estrear). */
 export function emAlta(lista: Titulo[], quantos = 10): Titulo[] {
   return lista
@@ -353,7 +383,7 @@ export const indicadoPara = (t: Titulo, faixa: Faixa | null | undefined) => !!fa
 
 /** O módulo de uma aula. */
 export const moduloDa = (t: Titulo, aula: Aula): Modulo | null =>
-  t.modulos?.find((m) => m.aulas.includes(aula)) ?? null;
+  t.modulos?.find((m) => m.aulas.some((a) => a.id === aula.id)) ?? null;
 
 /** "M1:A3" nos conteúdos com mais de uma aula (o de um vídeo só não mostra rótulo). */
 export function rotuloDaAula(t: Titulo, aula: Aula): string {
@@ -366,7 +396,7 @@ export function qualAula(t: Titulo, aula: Aula): string {
   return `${modulo ? `módulo\u00a0${modulo.numero}, ` : ''}aula\u00a0${aula.numero}`;
 }
 
-/** A capa de cada aula: a miniatura do vídeo (copiada do Vimeo para a S3); sem ela, a capa do título. */
+/** A capa de cada aula: a miniatura do vídeo (copiada para a S3); sem ela, a capa do título. */
 export function fotoDaAula(t: Titulo, aula: Aula): string {
   return aula.miniatura || `${t.foto}?ar=16:9`;
 }
@@ -403,7 +433,7 @@ export function buscar(termo: string, lista: Titulo[]): Titulo[] {
           ...t.temas,
           ...t.clima,
           ...t.mentores,
-          ...aulasDe(t).flatMap((a) => [a.nome, ...(a.materiais ?? []).map((m) => m.nome)]),
+          ...aulasDe(t).flatMap((a) => [a.nome, ...materiaisDe(a).map((m) => m.nome)]),
         ].join(' '),
       );
       return partes.every((p) => texto.includes(p));
@@ -421,8 +451,15 @@ export interface AulaAchada {
 export interface MaterialAchado {
   titulo: Titulo;
   aula: Aula;
-  material: Material;
+  /** url nula: ele faz parte do plano pago. */
+  material: MaterialFechado & { url: string | null };
 }
+
+/** Os materiais de uma aula, os que abrem e os do plano pago: a busca acha todos. */
+const materiaisDe = (a: Aula): MaterialAchado['material'][] => [
+  ...(a.materiais ?? []),
+  ...(a.materiaisFechados ?? []).map((m) => ({ ...m, url: null })),
+];
 
 /**
  * Cada palavra em algum dos textos e ao menos uma no próprio item (o nome do conteúdo ajuda a achar, "feedback pergunta"
@@ -470,7 +507,7 @@ export function buscarMateriais(termo: string, lista: Titulo[]): MaterialAchado[
   for (const titulo of lista) {
     if (!disponivel(titulo)) continue;
     for (const aula of aulasDe(titulo)) {
-      for (const material of aula.materiais ?? []) {
+      for (const material of materiaisDe(aula)) {
         const nota = notaDoAchado(partes, material.nome, '', `${aula.nome} ${titulo.nome}`);
         if (nota !== null) achados.push({ item: { titulo, aula, material }, nota });
       }
@@ -480,7 +517,7 @@ export function buscarMateriais(termo: string, lista: Titulo[]): MaterialAchado[
 }
 
 /** O formato de um material pelo tipo do arquivo: "PDF", "Word", "Excel" ou "PowerPoint". */
-export function formatoDo(material: Material): string {
+export function formatoDo(material: Pick<Material, 'tipo'>): string {
   if (material.tipo.includes('pdf')) return 'PDF';
   if (material.tipo.includes('sheet')) return 'Excel';
   if (material.tipo.includes('presentation')) return 'PowerPoint';
@@ -490,7 +527,7 @@ export function formatoDo(material: Material): string {
 const SIGLAS: Record<string, string> = { PDF: 'PDF', Word: 'DOC', Excel: 'XLS', PowerPoint: 'PPT' };
 
 /** A sigla do selo de um material: "PDF", "DOC", "XLS" ou "PPT". */
-export function siglaDo(material: Material): string {
+export function siglaDo(material: Pick<Material, 'tipo'>): string {
   return SIGLAS[formatoDo(material)] ?? 'DOC';
 }
 

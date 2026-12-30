@@ -18,13 +18,14 @@ import { useCatalogo, useInicioDaComunidade, usePaginaDoMentor } from '@/api/con
 import { useSituacaoCom } from '@/api/mensagens';
 import { deixarRecado, useMinhasPerguntas, useRecado } from '@/api/perguntas';
 import { useSessao } from '@/api/sessao';
-import { aulasDe, conteudosDoMentor, idDaRotaDoMentor, primeiroNome, principalDoMentor } from '@/dominio/catalogo';
+import { conteudosDoMentor, idDaRotaDoMentor, primeiroNome, principalDoMentor } from '@/dominio/catalogo';
 import { idsParaContinuar, useEstado } from '@/dominio/estado';
 import { recadoDaDenuncia } from '@/dominio/comunidade';
 import { contagem } from '@/dominio/formatos';
 import {
   aulaParaPerguntar,
   caminhoPelosConteudos,
+  daParaPerguntar,
   linksDoMentor,
   paragrafosDoSobre,
   quantosConcluiu,
@@ -127,7 +128,7 @@ export default function PaginaDoMentor() {
       itens: caminhoPelosConteudos(conteudos, progresso, new Set(continuar.map((t) => t.id)), catalogo),
       feitos: quantosConcluiu(conteudos, progresso),
       principal: principalDoMentor(conteudos, continuar),
-      comAula: conteudos.filter((t) => aulasDe(t).length > 0),
+      comAula: conteudos.filter(daParaPerguntar),
       temSobre: paragrafosDoSobre(m).length > 0 || linksDoMentor(m).length > 0,
     };
   }, [m, titulos, titulosDe, progresso, catalogo]);
@@ -291,7 +292,9 @@ export default function PaginaDoMentor() {
             coluna={coluna}
             linha={dados.conteudos.length ? contagem(dados.conteudos.length, 'conteúdo', 'conteúdos') : ''}
             conteudo={dados.principal}
-            aoAssistir={(t) => router.push({ pathname: '/assistir/[id]', params: { id: t.id } })}
+            aoAssistir={(t, toca) =>
+              router.push({ pathname: toca ? '/assistir/[id]' : '/conteudo/[id]', params: { id: t.id } })
+            }
             acao={botaoDaCapa}
           />
         </View>

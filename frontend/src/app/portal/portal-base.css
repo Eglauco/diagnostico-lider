@@ -35,6 +35,16 @@
   background: rgba(128, 130, 138, 0.62);
 }
 
+/* O que leva ao plano pago. */
+.pl-botao-ouro,
+.pl-circulo-ouro {
+  background: linear-gradient(100deg, var(--pl-ouro-claro), var(--pl-ouro) 48%, var(--pl-ouro-2));
+  color: var(--pl-sobre-ouro);
+}
+.pl-botao-ouro:hover {
+  background: linear-gradient(100deg, #ffe6c6, #f8b873 48%, var(--pl-ouro));
+}
+
 .pl-circulo {
   position: relative;
   display: inline-grid;
@@ -71,6 +81,12 @@
 }
 .pl-circulo-cheio:hover {
   background: rgba(255, 255, 255, 0.82);
+}
+.pl-circulo.pl-circulo-ouro,
+.pl-circulo.pl-circulo-ouro:hover {
+  border: 0;
+  color: var(--pl-sobre-ouro);
+  background: linear-gradient(130deg, var(--pl-ouro-claro), var(--pl-ouro) 55%, var(--pl-ouro-2));
 }
 
 /* Nível do conteúdo (N1, N2, N3), no lugar da classificação indicativa. */
@@ -115,6 +131,19 @@
   text-transform: uppercase;
   text-wrap: balance;
   text-shadow: 0 2px 18px rgba(0, 0, 0, 0.55);
+}
+
+/* O complemento de um nome comprido, embaixo da parte grande e no tipo do texto. */
+.pl-complemento {
+  display: block;
+  margin-top: 0.55em;
+  font-family: var(--pl-fonte);
+  font-size: clamp(17px, 1.7vw, 26px);
+  font-stretch: 100%;
+  font-weight: 600;
+  line-height: 1.22;
+  letter-spacing: 0;
+  text-transform: none;
 }
 
 .pl-barra {

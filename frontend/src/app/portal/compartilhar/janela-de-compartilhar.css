@@ -9,6 +9,20 @@
 }
 
 /* O que vai: a aula ou o conteúdo e, no meio de uma aula, de onde o vídeo começa. */
+/* Um conteúdo para assinantes: quem recebe já sabe o que vai encontrar. */
+.do-plano {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 12px 0 0;
+  color: var(--pl-texto-2);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.do-plano app-icone {
+  flex: none;
+  margin-top: 2px;
+}
 .aula {
   display: flex;
   align-items: center;

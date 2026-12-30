@@ -15,25 +15,25 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { SITE } from '@/api/cliente';
-import { duracao, nomeDaCategoria, type Categoria, type Titulo } from '@/dominio/catalogo';
+import { duracao, nomeDaCategoria, type Categoria, type Clipe, type Titulo } from '@/dominio/catalogo';
 import type { ClipeDaFila } from '@/dominio/clipes';
 import { useEstado } from '@/dominio/estado';
 import { formatarTempo } from '@/dominio/formatos';
 import { fonteDaImagem, focoDa } from '@/dominio/imagens';
+import { paginaDoPlayer, qualVideo } from '@/dominio/video';
 
 import { Botao, BotaoDeIcone, Texto, tocar, Toque } from './base';
 import { useCompartilhar } from './compartilhar';
 import { Icone } from './icones';
 import { ALTURA_DA_BARRA, FOLGA_DA_BARRA, LARGURA_DO_TABLET } from './medidas';
+import { PlayerDoVideo, type ComandoDoPlayer, type ControleDoVideo, type EventoDoPlayer } from './player-do-video';
 import { cor, esp, fonte, tipo } from './tema';
-import { VideoDoVimeo, type ComandoDoPlayer, type ControleDoVideo, type EventoDoPlayer } from './video-do-vimeo';
 
 /** O clipe é em pé: 9 de largura para 16 de altura. */
 const PROPORCAO = 9 / 16;
 /** Sem o vídeo na tela depois disso, a pessoa vê o aviso e o "Tentar de novo". */
 const ESPERA_DO_VIDEO = 15_000;
-/** Enquanto o dedo arrasta a barra, o vídeo acompanha neste passo (cada pulo é um pedido ao Vimeo). */
+/** Enquanto o dedo arrasta a barra, o vídeo acompanha neste passo (cada pulo é um pedido a quem toca o vídeo). */
 const PASSO_DO_ARRASTO = 150;
 const ALTURA_DO_TEMPO = 36;
 
@@ -91,8 +91,7 @@ export function VagaDoClipe({
 
   const comando: ComandoDoPlayer = {
     tipo: 'clipe',
-    v: clipe.video.vimeo ?? '',
-    h: clipe.video.hash ?? '',
+    ...qualVideo(clipe.video, clipe.segundos),
     tocar: tocando,
     ligado: comSom,
     voltar: !ativo,
@@ -114,7 +113,7 @@ export function VagaDoClipe({
   function aoEvento(e: EventoDoPlayer) {
     // A página acabou de abrir (ou o vídeo ficou pronto): a vez deste clipe pode ter mudado enquanto isso.
     if (e.tipo === 'pagina') mandar();
-    if (e.video && e.video !== clipe.video.vimeo) return;
+    if (e.video && e.video !== clipe.video.id) return;
     if (e.tipo === 'pronto') mandar();
     else if (e.tipo === 'tempo') {
       setNoAr(id);
@@ -143,14 +142,7 @@ export function VagaDoClipe({
     >
       <View style={[estilos.quadro, quadro]}>
         {comVideo ? (
-          <VideoDoClipe
-            key={tentativa}
-            ref={video}
-            v={clipe.video.vimeo ?? ''}
-            h={clipe.video.hash ?? ''}
-            parado={!tocando}
-            aoEvento={aoEvento}
-          />
+          <VideoDoClipe key={tentativa} ref={video} clipe={clipe} parado={!tocando} aoEvento={aoEvento} />
         ) : null}
         {naTela && comVideo ? null : (
           <Animated.View key={id} exiting={FadeOut.duration(180)} style={[StyleSheet.absoluteFill, estilos.imagem]}>
@@ -312,28 +304,18 @@ function ImagemDoClipe({
  * recarregar a cada troca custaria um quadro preto e a memória de outra página.
  */
 function VideoDoClipe({
-  v,
-  h,
+  clipe,
   parado,
   aoEvento,
   ref,
 }: {
-  v: string;
-  h: string;
+  clipe: Clipe;
   parado: boolean;
   aoEvento: (e: EventoDoPlayer) => void;
   ref: React.Ref<ControleDoVideo>;
 }) {
-  const [endereco] = useState(
-    () =>
-      `${SITE}/player-do-app.html#${new URLSearchParams({
-        v,
-        ...(h ? { h } : {}),
-        clipe: '1',
-        ...(parado ? { parado: '1' } : {}),
-      })}`,
-  );
-  return <VideoDoVimeo ref={ref} endereco={endereco} aoEvento={aoEvento} />;
+  const [endereco] = useState(() => paginaDoPlayer({ ...qualVideo(clipe.video, clipe.segundos), clipe: true, parado }));
+  return <PlayerDoVideo ref={ref} endereco={endereco} aoEvento={aoEvento} />;
 }
 
 /** O que fica por cima do vídeo: aparece quando o clipe chega e sai com ele, só depois de ele ter saído da tela. */

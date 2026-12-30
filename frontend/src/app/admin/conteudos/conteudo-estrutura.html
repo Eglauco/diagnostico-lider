@@ -3,9 +3,15 @@
     <div class="min-w-0">
       <h2 id="titulo-estrutura" class="bloco-titulo">Módulos e aulas</h2>
       <p class="ajuda mt-1">
-        Cole o link do vídeo no Vimeo: a duração e a imagem vêm sozinhas. No fim de cada módulo, uma avaliação curta (opcional). Com uma aula só, o
-        portal toca o vídeo direto, sem a lista de aulas.
+        Na Panda Video, abra o vídeo, toque em Embed e copie o link ou o código. Cole aqui: a duração e a imagem vêm sozinhas. No fim de cada
+        módulo, uma avaliação curta (opcional). Com uma aula só, o portal toca o vídeo direto, sem a lista de aulas.
       </p>
+      @if (noVimeo(); as n) {
+        <p class="ajuda mt-1.5">
+          <strong class="font-semibold text-abeto">{{ n === 1 ? '1 aula ainda toca do Vimeo.' : n + ' aulas ainda tocam do Vimeo.' }}</strong>
+          {{ n === 1 ? 'Ela continua funcionando' : 'Elas continuam funcionando' }} até você trocar o link pelo da Panda Video.
+        </p>
+      }
     </div>
     <p class="text-[14px] font-semibold text-abeto-2">{{ modulos().length === 1 ? '1 módulo' : modulos().length + ' módulos' }} · {{ total() }}</p>
   </div>
@@ -38,43 +44,47 @@
                 <input #campoAula [id]="'aula-' + a.chave" class="campo-compacto min-w-0 flex-1" maxlength="120" placeholder="Nome da aula" [value]="a.nome" (input)="alterarAula(mi, ai, { nome: campoAula.value })" [attr.aria-invalid]="!a.nome.trim()" />
               </div>
 
-              <!-- O vídeo: o link, a busca no Vimeo, a duração e a imagem. -->
+              <!-- O vídeo: o link, a busca na Panda Video, a duração e a imagem. -->
               <div class="mt-2.5 flex flex-wrap items-center gap-2">
-                <label class="sr-only" [for]="'vimeo-' + a.chave">Link do vídeo no Vimeo</label>
+                <label class="sr-only" [for]="'video-' + a.chave">Link do vídeo da aula {{ ai + 1 }} do módulo {{ mi + 1 }}</label>
                 <input
-                  #campoVimeo
-                  [id]="'vimeo-' + a.chave"
-                  type="url"
+                  #campoVideo
+                  [id]="'video-' + a.chave"
+                  type="text"
                   inputmode="url"
                   autocomplete="off"
                   spellcheck="false"
                   class="campo-compacto min-w-[220px] flex-1"
-                  placeholder="https://vimeo.com/…"
-                  [value]="a.vimeo ?? ''"
-                  (input)="mudarLink(mi, ai, campoVimeo.value)"
-                  (change)="buscarNoVimeo(mi, ai)"
+                  placeholder="Link ou código do vídeo na Panda Video"
+                  [value]="a.video ?? ''"
+                  (input)="mudarLink(mi, ai, campoVideo.value)"
+                  (change)="buscarVideo(mi, ai)"
+                  (focus)="campoVideo.select()"
                   [attr.aria-describedby]="erroDaAula ? 'erro-' + a.chave : null"
                 />
-                <button type="button" class="botao-pequeno" [disabled]="!a.vimeo || buscando()[a.chave]" (click)="buscarNoVimeo(mi, ai)">
-                  {{ buscando()[a.chave] ? 'Buscando…' : 'Buscar no Vimeo' }}
+                <button type="button" class="botao-pequeno" [disabled]="!a.video || buscando()[a.chave] || aindaNoVimeo(a.video)" (click)="buscarVideo(mi, ai)">
+                  {{ buscando()[a.chave] ? 'Buscando…' : 'Buscar vídeo' }}
                 </button>
               </div>
               <div class="mt-2 flex flex-wrap items-center gap-3">
                 @if (a.miniaturaUrl) {
                   <img [src]="a.miniaturaUrl" alt="" class="miniatura" loading="lazy" />
                 }
-                @if (a.vimeo && a.segundos) {
+                @if (a.video && a.segundos) {
                   <span class="duracao">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" stroke-linecap="round" stroke-linejoin="round" /></svg>
                     {{ duracaoDoVideo(a.segundos) }}
                   </span>
-                } @else if (a.vimeo) {
+                } @else if (a.video) {
                   <label class="flex items-center gap-2 text-[13.5px] font-semibold">
                     Duração
                     <input #campoDuracao class="campo-compacto w-28" inputmode="numeric" placeholder="12:30" (change)="alterarDuracao(mi, ai, campoDuracao.value)" />
                   </label>
                 } @else {
                   <span class="duracao sem-video">Sem vídeo ainda</span>
+                }
+                @if (aindaNoVimeo(a.video)) {
+                  <span class="text-[13px] font-semibold text-abeto-2">Ainda no Vimeo</span>
                 }
               </div>
               @if (erroDaAula) {

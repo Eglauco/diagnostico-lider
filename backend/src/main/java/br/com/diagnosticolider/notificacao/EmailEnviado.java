@@ -28,7 +28,7 @@ public class EmailEnviado {
 
 	public enum Tipo {
 		CONVITE, LEMBRETE, RESULTADO, GESTOR_DIARIO, GESTOR_FINAL, ACESSO_RH, ACESSO_PORTAL, SUA_SEMANA, LOJA, COMUNIDADE,
-		MENTOR, MENSAGENS, SUPORTE
+		MENTOR, MENSAGENS, SUPORTE, PLANO
 	}
 
 	/** ENVIADO: o Resend aceitou; os outros vêm dos avisos dele. */

@@ -1,4 +1,5 @@
 import * as Haptics from 'expo-haptics';
+import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
 import {
   ActivityIndicator,
@@ -15,13 +16,21 @@ import {
 } from 'react-native';
 
 import { Icone, type NomeDoIcone } from './icones';
+import { Brilho } from './planos/brilho';
+import { TELA_ESTREITA } from './medidas';
 import { ALVO, cor, esp, raio, tipo } from './tema';
 
 export type Variante = keyof typeof tipo;
 
+/**
+ * Até onde cada estilo cresce com a letra do aparelho (os outros, até o dobro): um título já é grande, e com mais do que isto uma
+ * palavra comprida não caberia na linha.
+ */
+const ATE_ONDE_CRESCE: Partial<Record<Variante, number>> = { display: 1.6, titulo: 1.7, subtitulo: 1.8, fileira: 1.8 };
+
 /** O texto do app, num dos estilos do tema (corpo, se nada for dito). */
 export function Texto({ variante = 'corpo', style, ...props }: TextProps & { variante?: Variante }) {
-  return <Text {...props} style={[tipo[variante], style]} />;
+  return <Text maxFontSizeMultiplier={ATE_ONDE_CRESCE[variante] ?? 2} {...props} style={[tipo[variante], style]} />;
 }
 
 /** Um leve toque no aparelho nas ações que mudam algo (Minha lista, curtir, enviar). No navegador, nada. */
@@ -49,10 +58,17 @@ export function Toque({
   );
 }
 
-/** A letra grande, nos ajustes do aparelho: ali o nome de um botão pode ocupar duas linhas, em vez de acabar em "…". */
-export const useLetraGrande = () => useWindowDimensions().fontScale > 1.1;
+/**
+ * A letra ocupa mais do que o lugar dela: a do aparelho está grande, ou a tela é estreita. Ali o nome de um botão pode ocupar duas
+ * linhas, em vez de acabar em "…".
+ */
+export function useLetraGrande(): boolean {
+  const { fontScale, width } = useWindowDimensions();
+  return fontScale > 1.1 || width < TELA_ESTREITA;
+}
 
-type TipoDeBotao = 'primario' | 'secundario' | 'destaque' | 'fantasma' | 'perigo';
+/** plano: o dourado, só no botão que leva ao plano pago. */
+type TipoDeBotao = 'primario' | 'secundario' | 'destaque' | 'fantasma' | 'perigo' | 'plano';
 
 interface PropsDoBotao {
   rotulo: string;
@@ -66,6 +82,8 @@ interface PropsDoBotao {
   /** Ocupa a largura toda (os botões grandes da página do conteúdo e dos formulários). */
   cheio?: boolean;
   dica?: string;
+  /** Uma luz passa por ele uma vez, quando aparece (o botão do plano). */
+  brilha?: boolean;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -75,6 +93,7 @@ const CORES_DO_BOTAO: Record<TipoDeBotao, { fundo: string; texto: string; borda?
   destaque: { fundo: cor.destaque, texto: cor.sobreDestaque },
   fantasma: { fundo: 'transparent', texto: cor.texto, borda: cor.linhaForte },
   perigo: { fundo: 'transparent', texto: cor.erro, borda: 'rgba(255, 138, 149, 0.4)' },
+  plano: { fundo: cor.plano, texto: cor.sobrePlano },
 };
 
 export function Botao({
@@ -87,6 +106,7 @@ export function Botao({
   desligado,
   cheio,
   dica,
+  brilha,
   style,
 }: PropsDoBotao) {
   const c = CORES_DO_BOTAO[t];
@@ -104,18 +124,35 @@ export function Botao({
         estilos.botao,
         { backgroundColor: c.fundo, borderColor: c.borda ?? 'transparent', borderWidth: c.borda ? 1 : 0 },
         cheio && estilos.cheio,
+        t === 'plano' && estilos.doPlano,
         desligado && estilos.desligado,
         style,
       ]}
     >
+      {t === 'plano' ? (
+        <LinearGradient
+          colors={[cor.planoClaro, cor.plano, cor.planoEscuro]}
+          locations={[0, 0.5, 1]}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 0.6 }}
+          style={StyleSheet.absoluteFill}
+        />
+      ) : null}
+      {brilha ? <Brilho /> : null}
       {carregando ? (
         <ActivityIndicator color={c.texto} />
       ) : (
         <>
-          {icone ? <Icone nome={icone} tamanho={22} cor={c.texto} cheio={icone === 'play'} /> : null}
+          {icone ? (
+            // Dentro de uma View: no navegador, o desenho solto ficaria atrás do dourado.
+            <View>
+              <Icone nome={icone} tamanho={22} cor={c.texto} cheio={icone === 'play' || icone === 'trancado'} />
+            </View>
+          ) : null}
           <Text
             style={[tipo.botao, { color: c.texto }, letraGrande && estilos.nomeGrande]}
             numberOfLines={letraGrande ? 2 : 1}
+            maxFontSizeMultiplier={1.5}
           >
             {rotulo}
           </Text>
@@ -186,7 +223,9 @@ export function AcaoVertical({
       style={estilos.acaoVertical}
     >
       <Icone nome={icone} tamanho={26} cor={ativo ? cor.destaque : cor.texto} cheio={ativo} />
-      <Text style={[tipo.legenda, { color: cor.texto2, textAlign: 'center' }]}>{rotulo}</Text>
+      <Text style={[tipo.legenda, { color: cor.texto2, textAlign: 'center' }]} maxFontSizeMultiplier={1.3}>
+        {rotulo}
+      </Text>
     </Toque>
   );
 }
@@ -286,6 +325,7 @@ const estilos = StyleSheet.create({
   },
   nomeGrande: { flexShrink: 1, textAlign: 'center' },
   cheio: { alignSelf: 'stretch' },
+  doPlano: { overflow: 'hidden' },
   desligado: { opacity: 0.45 },
   botaoDeIcone: {
     minWidth: ALVO,

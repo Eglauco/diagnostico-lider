@@ -5,6 +5,7 @@ import { MANTER_ROLAGEM } from '../../compartilhado/rolagem';
 import { PortalCapa } from '../capa/portal-capa';
 import { duracao, Titulo } from '../catalogo';
 import { CatalogoDoPortal } from '../catalogo-do-portal';
+import { PlanosDoPortal } from '../planos/planos-do-portal';
 import { PortalEstado } from '../portal-estado';
 import { Sobreposicoes, Variante } from '../sobreposicoes';
 
@@ -54,6 +55,7 @@ export class PortalCartao {
   protected readonly sobreposicoes = inject(Sobreposicoes);
   private readonly estado = inject(PortalEstado);
   private readonly catalogo = inject(CatalogoDoPortal);
+  private readonly planos = inject(PlanosDoPortal);
   protected readonly manter = MANTER_ROLAGEM;
 
   protected readonly progresso = computed(() =>
@@ -64,9 +66,11 @@ export class PortalCartao {
   protected readonly top = computed(() => this.variante() !== 'continuar' && this.catalogo.top10().has(this.titulo().id));
   protected readonly rotulo = computed(() => {
     const t = this.titulo();
-    // Primeiro o que está escrito na capa (nome, Top 10, selo), na mesma ordem: quem usa comando de
+    // Primeiro o que está escrito na capa (nome, plano, Top 10, selo), na mesma ordem: quem usa comando de
     // voz diz o que vê (WCAG 2.5.3); depois a categoria e a duração.
     const partes = [t.nome];
+    const sinal = this.planos.sinalDe(t);
+    if (sinal) partes.push(sinal.falado);
     if (this.top()) partes.push('Top 10');
     if (t.selo) partes.push(t.selo);
     partes.push(this.catalogo.nomeDaCategoria(t), duracao(t));

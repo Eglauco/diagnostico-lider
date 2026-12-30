@@ -72,8 +72,9 @@ class AvisosDaComunidadeTest {
 		when(consultas.seguidoresDoConteudo("feedback-que-move")).thenReturn(List.of(8L, 7L, 10L));
 		when(consultas.naComunidade(Set.of(7L, 10L), COMUNIDADE)).thenReturn(Set.of(7L));
 
-		avisos.conversaNova(post, "Feedback que move", "Juliana Rocha");
+		avisos.conversaNova(post, "Feedback que move: como dar e pedir sem perder a conversa", "Juliana Rocha");
 
+		// No sino cabe pouco: do nome comprido, vai só o que vem antes dos dois-pontos.
 		verify(sino).daComunidade(eq(7L), eq("comunidade:post:32:2026-12-15"), eq("Conversa nova sobre Feedback que move"),
 				eq("Juliana escreveu: “Conversa 32”"), eq("/portal-lider/comunidade?post=32"), eq("feedback-que-move"));
 		verifyNoMoreInteractions(sino);

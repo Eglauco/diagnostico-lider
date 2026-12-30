@@ -3,10 +3,10 @@ import { RouterLink } from '@angular/router';
 
 import { MarcaDaLideranca } from '../marca-da-lideranca';
 
-/** O alto das páginas de texto do site (a política, os Termos e o suporte): a marca, que leva ao início. */
+/** O alto das páginas de texto do site (a política, os Termos e o suporte): a marca, que leva ao início. No app, elas abrem sem ele. */
 @Component({
   selector: 'app-topo-da-pagina',
-  host: { class: 'block' },
+  host: { class: 'block so-no-site' },
   imports: [MarcaDaLideranca, RouterLink],
   template: `
     <header class="border-b border-linha">

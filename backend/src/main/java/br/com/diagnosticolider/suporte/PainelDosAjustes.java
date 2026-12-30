@@ -43,7 +43,7 @@ import br.com.diagnosticolider.suporte.SuporteDtos.Semana;
 @Service
 class PainelDosAjustes {
 
-	static final Set<String> ICONES = Set.of("conta", "video", "certificado", "loja", "conversa", "celular", "aviso", "outro");
+	static final Set<String> ICONES = Set.of("conta", "video", "certificado", AssuntosDoSuporte.DO_PLANO, "loja", "conversa", "celular", "aviso", "outro");
 
 	private static final int DICAS = 3;
 

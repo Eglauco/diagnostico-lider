@@ -15,7 +15,7 @@ import {
 import { RouterLink } from '@angular/router';
 
 import { numero } from '../../compartilhado/formatos';
-import { iniciais, Mentor, primeiroNome } from '../catalogo';
+import { iniciais, Mentor, nomeEmPartes, primeiroNome } from '../catalogo';
 import { ComunidadeDoPortal, type DuvidaRespondida } from '../comunidade/comunidade-do-portal';
 import { contar } from '../comunidade/dados-da-comunidade';
 import { MenuDaPergunta } from '../comunidade/menu-da-pergunta';
@@ -55,7 +55,7 @@ const DE_INICIO = 6;
                 @if (perguntas.podeEscrever() && !suas().has(d.id)) {
                   <app-menu-da-pergunta [pergunta]="d.id" (denunciou)="denunciou(d.id)" />
                 }
-                <p class="onde">{{ d.conteudoNome }}</p>
+                <p class="onde">{{ nomeEmPartes(d.conteudoNome)[0] }}</p>
                 <h3>{{ d.pergunta }}</h3>
                 <div class="resposta">
                   <span class="foto" aria-hidden="true">
@@ -164,6 +164,7 @@ export class MentorDuvidas {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
 
+  protected readonly nomeEmPartes = nomeEmPartes;
   protected readonly numero = numero;
   protected readonly contar = contar;
   protected readonly recado = recadoDaDenuncia;

@@ -95,7 +95,8 @@ export const CANAL_DA_NOITE = {
 // ------------------------------------------------------------------ o convite
 
 /** De onde veio o convite para ativar: o texto fala do que a pessoa acabou de fazer. */
-export type MotivoDoConvite = 'comunidade' | 'pergunta' | 'mentor' | 'loja' | 'mensagens' | 'suporte' | 'avisos';
+export type MotivoDoConvite =
+  'comunidade' | 'pergunta' | 'mentor' | 'loja' | 'encontro' | 'mensagens' | 'suporte' | 'avisos';
 
 export const CONVITES: Record<MotivoDoConvite, { titulo: string; texto: string }> = {
   comunidade: {
@@ -113,6 +114,10 @@ export const CONVITES: Record<MotivoDoConvite, { titulo: string; texto: string }
   loja: {
     titulo: 'Acompanhe o seu pedido',
     texto: 'Quando o pedido andar, avisamos no seu celular.',
+  },
+  encontro: {
+    titulo: 'Não perca a hora do encontro',
+    texto: 'Um dia antes e uma hora antes, avisamos no seu celular.',
   },
   mensagens: {
     titulo: 'Saiba quando escreverem para você',

@@ -13,8 +13,10 @@ import {
   falhaDe,
   mudarQuemVeONome,
 } from '@/api/perguntas';
+import { usePlano } from '@/api/planos';
 import { useSessao } from '@/api/sessao';
 import type { Assinatura, PerguntaAoMentor, PerguntaNaFila, QuemVeONome, RespostaDaAula } from '@/api/tipos';
+import type { Titulo } from '@/dominio/catalogo';
 import { inicialDe, quando } from '@/dominio/comunidade';
 import { contagem, numero } from '@/dominio/formatos';
 import { rotaDaPaginaDoMentor } from '@/dominio/mentores';
@@ -29,6 +31,7 @@ import {
   quemVaiResponder,
   SUA_PERGUNTA,
 } from '@/dominio/perguntas';
+import { oQueNaoAbre } from '@/dominio/planos';
 
 import { useAbrirPerfil } from './abrir-perfil';
 import { Avatar } from './avatar';
@@ -38,6 +41,7 @@ import { Folha } from './folha';
 import { Icone, type NomeDoIcone } from './icones';
 import { MaisDaPergunta, type PerguntaTocada } from './menu-da-pergunta';
 import { Opcoes } from './opcoes';
+import { mostrarPlano } from './planos/abrir';
 import { RecadoDeDenuncia } from './post';
 import { cor, esp, fonte, raio } from './tema';
 
@@ -97,6 +101,7 @@ export function Pilula({
   ativa,
   desligada,
   perigo,
+  doPlano,
   nomeInteiro,
   aoTocar,
 }: {
@@ -107,6 +112,8 @@ export function Pilula({
   ativa?: boolean;
   desligada?: boolean;
   perigo?: boolean;
+  /** Leva à tela do plano pago: o cadeado vai no dourado dele. */
+  doPlano?: boolean;
   nomeInteiro?: string;
   aoTocar: () => void;
 }) {
@@ -124,7 +131,7 @@ export function Pilula({
       }}
       style={[estilos.pilula, ativa && estilos.pilulaAtiva]}
     >
-      <Icone nome={icone} tamanho={16} cor={c} negrito={ativa} />
+      <Icone nome={icone} tamanho={16} cor={doPlano ? cor.plano : c} negrito={ativa} cheio={doPlano} />
       <Text style={[estilos.rotuloDaPilula, { color: c }]}>
         {rotulo}
         {total ? ` ${numero(total)}` : ''}
@@ -137,11 +144,12 @@ export function Pilula({
  * Uma pergunta da aula com a conversa inteira (o do site: pergunta-ao-mentor.ts): o texto, o ponto do vídeo, o "Eu
  * também" de quem tem a mesma dúvida, a resposta assinada com o "Resolveu minha dúvida" e o que veio no "Perguntar de
  * novo". Na sua: quem vê o seu nome (dá para mudar), "Excluir" enquanto não há resposta e "Perguntar de novo" depois
- * dela. Na dos outros, o ⋯ com o "Denunciar": a pergunta some para quem denunciou, com o recado no lugar. O nome de quem
+ * dela (se a aula é do plano pago e a pessoa não o tem mais, ele leva à tela do plano). Na dos outros, o ⋯ com o "Denunciar": a pergunta some para quem denunciou, com o recado no lugar. O nome de quem
  * perguntou só aparece quando a pessoa escolheu mostrar a todos.
  */
 export function CartaoDaPergunta({
   pergunta: p,
+  titulo,
   agora,
   mentorResponde = true,
   suaAula = false,
@@ -151,6 +159,8 @@ export function CartaoDaPergunta({
   aoMenu,
 }: {
   pergunta: PerguntaAoMentor;
+  /** O conteúdo da aula (sem ele: a pergunta não é sobre uma, ou o catálogo ainda não chegou). */
+  titulo?: Titulo | null;
   agora: number;
   /** Um mentor do conteúdo entra na plataforma; sem isso, quem responde é a equipe. */
   mentorResponde?: boolean;
@@ -167,6 +177,7 @@ export function CartaoDaPergunta({
 }) {
   const consultas = useQueryClient();
   const { pessoa } = useSessao();
+  const plano = usePlano();
   const abrirPerfil = useAbrirPerfil();
   const denunciados = useDenunciados((s) => s.itens);
   const comPagina = useMentoresComPagina();
@@ -183,6 +194,8 @@ export function CartaoDaPergunta({
   const oculta = !!denunciaDe(denunciados, 'pergunta', p.id);
   const conversa = oculta ? [p] : [p, ...p.continuacoes];
   const podeContinuar = p.sua && escreve && conversa.length < PERGUNTAS_POR_CONVERSA;
+  // Quem pergunta é quem assiste.
+  const fechado = titulo?.bloqueado ? titulo : null;
   // Uma conversa particular com a equipe, de antes do Suporte: é nele que ela continua.
   const comAEquipe = p.sua && escreve && p.particular && conversa.at(-1)!.para === 'EQUIPE';
   const respostaMinha = (r: RespostaDaAula) => r.autor.tipo === 'MENTOR' && r.autor.mentor === mentorDe(pessoa)?.id;
@@ -351,8 +364,14 @@ export function CartaoDaPergunta({
                   ) : ultima && podeContinuar ? (
                     <Pilula
                       rotulo="Perguntar de novo"
-                      icone="conversa"
-                      aoTocar={() => router.push({ pathname: '/perguntar', params: { continua: p.id } })}
+                      nomeInteiro={fechado ? `Perguntar de novo, ${oQueNaoAbre(plano)}` : undefined}
+                      icone={fechado ? 'trancado' : 'conversa'}
+                      doPlano={!!fechado && !!plano}
+                      aoTocar={() =>
+                        fechado
+                          ? mostrarPlano(fechado, 'aula')
+                          : router.push({ pathname: '/perguntar', params: { continua: p.id } })
+                      }
                     />
                   ) : null}
                 </View>

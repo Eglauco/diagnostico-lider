@@ -5,6 +5,7 @@ import { MANTER_ROLAGEM } from '../../compartilhado/rolagem';
 import { maisNovos } from '../catalogo';
 import { CatalogoDoPortal } from '../catalogo-do-portal';
 import { PortalGrade } from '../grade/portal-grade';
+import { PlanosDoPortal } from '../planos/planos-do-portal';
 
 const ORDENS = [
   { valor: 'sugestoes', rotulo: 'Sugestões para você' },
@@ -15,7 +16,8 @@ const ORDENS = [
 
 /**
  * Temas: os filtros (tema, categoria e ordem) ficam na URL e a grade mostra o resultado. Com
- * ?colecao=, mostra só os títulos daquela coleção em destaque (o "Ver tudo" da faixa).
+ * ?colecao=, mostra só os títulos daquela coleção em destaque (o "Ver tudo" da faixa). Com ?plano=gratis, só o que abre para quem está no
+ * plano gratuito.
  */
 @Component({
   selector: 'app-temas-pagina',
@@ -47,6 +49,12 @@ const ORDENS = [
             }
           </select>
         }
+        @if (planos.gratuito()) {
+          <select aria-label="Plano" [value]="plano() ?? ''" (change)="filtrar('plano', $any($event.target).value)">
+            <option value="">Todos os planos</option>
+            <option value="gratis" [selected]="plano() === 'gratis'">Só os grátis</option>
+          </select>
+        }
         <select aria-label="Ordem" [value]="ordem() ?? 'sugestoes'" (change)="filtrar('ordem', $any($event.target).value)">
           @for (o of ordens; track o.valor) {
             <option [value]="o.valor">{{ o.rotulo }}</option>
@@ -68,7 +76,10 @@ export class TemasPagina {
   readonly categoria = input<string>();
   readonly ordem = input<string>();
   readonly colecao = input<string>();
+  /** gratis: só o que abre sem assinar. */
+  readonly plano = input<string>();
 
+  protected readonly planos = inject(PlanosDoPortal);
   private readonly router = inject(Router);
   private readonly catalogo = inject(CatalogoDoPortal);
   protected readonly temas = this.catalogo.temas;
@@ -82,7 +93,10 @@ export class TemasPagina {
     const categoria = this.categoria();
     const c = this.colecaoAtual();
     const base = c ? this.catalogo.titulosDaColecao(c) : this.catalogo.titulos();
-    const lista = base.filter((t) => (!tema || t.temas.includes(tema)) && (!categoria || t.categoria === categoria));
+    const soGratis = this.plano() === 'gratis' && this.planos.gratuito();
+    const lista = base.filter(
+      (t) => (!tema || t.temas.includes(tema)) && (!categoria || t.categoria === categoria) && (!soGratis || !t.bloqueado),
+    );
     // Na coleção, as sugestões seguem a ordem escolhida para ela.
     if (c && (!this.ordem() || this.ordem() === 'sugestoes')) return lista;
     switch (this.ordem()) {
@@ -97,7 +111,7 @@ export class TemasPagina {
     }
   });
 
-  protected filtrar(chave: 'tema' | 'categoria' | 'ordem' | 'colecao', valor: string): void {
+  protected filtrar(chave: 'tema' | 'categoria' | 'ordem' | 'colecao' | 'plano', valor: string): void {
     void this.router.navigate([], {
       queryParams: { [chave]: valor || null },
       queryParamsHandling: 'merge',

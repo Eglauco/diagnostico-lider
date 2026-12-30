@@ -34,6 +34,32 @@
 .m-verde:hover {
   background: #4bdb82;
 }
+/* O botão que leva ao plano pago. A luz passa por ele uma vez, quando a tela pede (brilha). */
+.m-ouro {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(100deg, var(--pl-ouro-claro), var(--pl-ouro) 48%, var(--pl-ouro-2));
+  color: var(--pl-sobre-ouro);
+}
+.m-ouro:hover {
+  background: linear-gradient(100deg, #ffe6c6, #f8b873 48%, var(--pl-ouro));
+}
+@media (prefers-reduced-motion: no-preference) {
+  .m-ouro.brilha::after {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(105deg, transparent 38%, rgba(255, 255, 255, 0.7) 50%, transparent 62%);
+    content: '';
+    pointer-events: none;
+    transform: translateX(-100%);
+    animation: m-brilhar 1100ms ease-out 900ms;
+  }
+}
+@keyframes m-brilhar {
+  to {
+    transform: translateX(100%);
+  }
+}
 .m-cinza {
   background: rgba(128, 130, 138, 0.32);
   color: #fff;

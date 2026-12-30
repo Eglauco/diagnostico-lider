@@ -20,6 +20,10 @@ scripts/dados-de-teste/store-local-*.json
 scripts/dados-de-teste/mensagens-local.json
 # Os atendimentos de exemplo no banco local (scripts/dados-de-teste/suporte-local.mjs)
 scripts/dados-de-teste/suporte-local.json
+# O plano pago de exemplo no banco local (scripts/dados-de-teste/planos-local.mjs)
+scripts/dados-de-teste/planos-local*.json
+# As datas e os pedidos dos encontros de exemplo no banco local (scripts/dados-de-teste/encontros-local.mjs)
+scripts/dados-de-teste/encontros-local*.json
 
 # Os estudos, as notas e os originais da marca, do cliente (o repositório é público)
 /reports/

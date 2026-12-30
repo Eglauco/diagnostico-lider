@@ -45,9 +45,15 @@
         <ul class="pedidos">
           @for (p of grupo.lista; track p.numero) {
             @let desfeito = p.situacao === 'cancelado' || p.situacao === 'recusado';
-            <li class="j-cartao pedido" [class.fechado]="!loja.aberto(p)">
+            <li
+              class="j-cartao pedido"
+              [id]="'pedido-' + p.numero"
+              tabindex="-1"
+              [class.fechado]="!loja.aberto(p)"
+              [class.apontado]="alvo() === 'pedido-' + p.numero"
+            >
               <div class="pedido-topo">
-                <app-miniatura-do-item [item]="p" [tamanho]="52" />
+                <app-miniatura-do-item [item]="loja.item(p.item) ?? p" [tamanho]="52" />
                 <div class="pedido-nome">
                   @if (p.item) {
                     <a [routerLink]="['/portal-lider/loja', p.item]">{{ p.nome }}</a>
@@ -61,17 +67,47 @@
                 </span>
               </div>
 
-              <p class="pedido-estado" [class.cancelado]="desfeito" [class.concluido]="p.situacao === 'concluido'">
+              <p class="pedido-estado" [class.cancelado]="desfeito" [class.concluido]="p.situacao === 'concluido' || (p.encontro && !p.reservado)">
                 <app-icone [nome]="iconeDe(p)" [tamanho]="18" />{{ situacao(p) }}
               </p>
               @if (p.motivo && desfeito) {
                 <p class="pedido-detalhe">Motivo da equipe: {{ p.motivo }}</p>
               }
-              @if (p.detalhe) {
+              @if (p.detalhe && !p.encontro) {
                 <p class="pedido-detalhe">{{ p.detalhe }}</p>
               }
 
-              @if (!desfeito) {
+              @if (p.encontro; as e) {
+                <div class="encontro">
+                  <app-folha-da-data [data]="e.inicio" />
+                  <div class="encontro-texto">
+                    <p class="encontro-dia">{{ maiuscula(diaPorExtenso(e.inicio)) }}</p>
+                    <p>{{ faixa(e.inicio, e.fim) }}{{ noSeuRelogio(e.inicio) ? ' (' + noSeuRelogio(e.inicio) + ')' : '' }}</p>
+                    <p class="encontro-falta">{{ falta(p, e) }}</p>
+                  </div>
+                </div>
+                @if (e.antes) {
+                  <p class="aviso mudou">
+                    <app-icone nome="calendario" [tamanho]="18" />
+                    <span><strong>A data mudou.</strong> Antes era {{ e.antes }}. Se a nova não servir, dá para cancelar até a hora do encontro.</span>
+                  </p>
+                }
+                @if (e.levar) {
+                  <p class="pedido-detalhe">Você quer levar: “{{ e.levar }}”</p>
+                }
+                @if (e.sala; as sala) {
+                  <div class="j-acoes">
+                    <a class="j-botao j-botao-verde" [href]="sala" target="_blank" rel="noopener">
+                      <app-icone nome="externo" [tamanho]="18" />Entrar na sala
+                    </a>
+                  </div>
+                } @else {
+                  <p class="pedido-detalhe">{{ textoDaSala(p, e) }}</p>
+                }
+                @if (!p.reservado) {
+                  <app-por-na-agenda class="agenda" [nome]="'agenda-' + p.numero" [encontro]="e" />
+                }
+              } @else if (!desfeito) {
                 <ol class="tempo" [attr.aria-label]="'Etapas do pedido ' + p.numero">
                   @for (etapa of p.etapas; track $index; let i = $index) {
                     <li [class.feita]="i <= p.etapa" [class.atual]="i === p.etapa && loja.aberto(p)">
@@ -91,13 +127,6 @@
                 </ol>
               }
 
-              @if (p.sala; as sala) {
-                <div class="j-acoes">
-                  <a class="j-botao j-botao-verde" [href]="sala" target="_blank" rel="noopener">
-                    <app-icone nome="externo" [tamanho]="18" />Entrar na sala
-                  </a>
-                </div>
-              }
               @if (p.link; as link) {
                 <div class="j-acoes">
                   <a class="j-botao j-botao-verde" [href]="link" target="_blank" rel="noopener">
@@ -127,7 +156,15 @@
                   <button type="button" class="j-botao j-botao-cinza" (click)="pedirCancelamento(p, $event.currentTarget)">
                     Cancelar pedido<span class="sr-only"> {{ p.numero }}</span>
                   </button>
+                  @if (p.encontro && !p.encontro.antes) {
+                    <span class="prazo">Dá para cancelar até {{ diaEMes(p.encontro.cancelaAte) }}.</span>
+                  }
                 </div>
+              } @else if (p.encontro) {
+                <p class="sem-cancelar">
+                  O prazo para cancelar acabou em {{ diaEMes(p.encontro.cancelaAte) }}. Aconteceu alguma coisa?
+                  <a routerLink="/portal-lider/suporte">Fale com o Suporte</a>.
+                </p>
               } @else if (loja.aberto(p) && !p.link && p.etapa > 0) {
                 <p class="sem-cancelar">Este pedido já passou da etapa em que dá para cancelar.</p>
               }
@@ -169,8 +206,8 @@
         </button>
       </div>
       <p class="j-texto">
-        {{ p.nome }}. Os {{ creditos(p.preco) }} voltam para o seu saldo na hora, e você pode pedir de novo quando
-        quiser.
+        {{ p.nome }}. Os {{ creditos(p.preco) }} voltam para o seu saldo na hora,
+        {{ p.encontro ? 'e a sua vaga fica para outra pessoa.' : 'e você pode pedir de novo quando quiser.' }}
       </p>
       @if (falha(); as f) {
         <p class="aviso aviso-erro" role="alert"><app-icone nome="alerta" [tamanho]="18" /><span>{{ f }}</span></p>

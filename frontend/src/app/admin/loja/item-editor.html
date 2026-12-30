@@ -28,7 +28,9 @@
       Todos os itens
     </a>
     <header class="mt-1">
-      <p class="rotulo text-brasa-escura">{{ entregaPorExtenso(i.entrega) }}</p>
+      <p class="rotulo text-brasa-escura">
+        {{ i.escolha === 'turma' ? 'Encontro ao vivo' : entregaPorExtenso(i.entrega) }}
+      </p>
       <h1 class="display mt-1 text-[34px] leading-[1.02] font-bold break-words sm:text-[46px]">
         {{ i.nome }}
       </h1>
@@ -622,8 +624,11 @@
               <fieldset id="item-etapas" tabindex="-1" aria-describedby="item-etapas-ajuda">
                 <legend class="campo-rotulo">Etapas do pedido</legend>
                 <p id="item-etapas-ajuda" class="ajuda -mt-1 mb-3">
-                  Do pedido à entrega, de 2 a 6. O líder acompanha cada passo por elas, e a equipe
-                  avança uma a uma.
+                  {{
+                    m.escolha === 'turma'
+                      ? 'Num encontro, bastam duas: a vaga e o dia. O pedido passa sozinho de uma para a outra.'
+                      : 'Do pedido à entrega, de 2 a 6. O líder acompanha cada passo por elas, e a equipe avança uma a uma.'
+                  }}
                 </p>
                 <ol class="grid gap-2 grid-cols-1">
                   @for (
@@ -713,7 +718,14 @@
                     (change)="alterar({ cancelaAte: +campoCancela.value })"
                   >
                     @for (o of opcoesDeCancelamento(); track o.valor) {
-                      <option [value]="o.valor" [selected]="m.cancelaAte === o.valor">
+                      <option
+                        [value]="o.valor"
+                        [selected]="
+                          m.escolha === 'turma'
+                            ? m.cancelaAte < 0 === o.valor < 0
+                            : m.cancelaAte === o.valor
+                        "
+                      >
                         {{ o.rotulo }}
                       </option>
                     }
@@ -800,7 +812,7 @@
                       name="item-escolha"
                       class="sr-only"
                       [checked]="m.escolha === (e.valor ?? '')"
-                      (change)="alterar({ escolha: e.valor ?? '' })"
+                      (change)="escolherNoPedido(e.valor ?? '')"
                     />
                     <span class="block text-[16px] font-semibold">{{ e.rotulo }}</span>
                     <span class="mt-0.5 block text-[13.5px] leading-snug text-abeto-2">{{
@@ -813,20 +825,45 @@
                 <p class="erro-campo">{{ e }}</p>
               }
             </fieldset>
+            @if (m.escolha === 'turma') {
+              <label for="item-duracao" class="campo-rotulo mt-5">Quanto dura o encontro</label>
+              <div class="campo flex max-w-xs items-center gap-2">
+                <input
+                  id="item-duracao"
+                  class="min-w-0 flex-1 bg-transparent text-[17px] tabular-nums"
+                  type="text"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  [formField]="formulario.duracao"
+                  [attr.aria-invalid]="!!erro('duracao')"
+                  [attr.aria-describedby]="
+                    'item-duracao-ajuda' + (erro('duracao') ? ' item-duracao-erro' : '')
+                  "
+                />
+                <span class="shrink-0 text-[15px] text-abeto-2" aria-hidden="true">minutos</span>
+              </div>
+              <p id="item-duracao-ajuda" class="ajuda mt-1.5">
+                {{ duracaoPorExtenso() ? 'Na Loja: “' + duracaoPorExtenso() + '”. ' : '' }}A agenda de
+                quem tem vaga reserva este tempo.
+              </p>
+              @if (erro('duracao'); as e) {
+                <p id="item-duracao-erro" class="erro-campo">{{ e }}</p>
+              }
+            }
             @if (m.escolha === 'turma' && !turmasSalvas()) {
               <p class="mt-3 rounded-2xl bg-nevoa-2 px-4 py-3 text-[14px] leading-snug">
-                Salve para cadastrar as turmas: elas aparecem logo abaixo das fotos.
+                Salve para marcar as datas: elas aparecem logo abaixo das fotos.
               </p>
             } @else if (turmasSalvas() && m.escolha !== 'turma' && i.opcoes.length) {
               <p class="mt-3 rounded-2xl bg-nevoa-2 px-4 py-3 text-[14px] leading-snug">
-                As turmas cadastradas ficam guardadas, mas o líder deixa de escolher entre elas.
+                As datas marcadas ficam guardadas, mas o líder deixa de escolher entre elas.
               </p>
             }
           </section>
 
-          <!-- Datas -->
+          <!-- O selo "Novo" e o dia em que um "Em breve" abre -->
           <section class="bloco" aria-labelledby="titulo-datas">
-            <h2 id="titulo-datas" class="bloco-titulo">Datas</h2>
+            <h2 id="titulo-datas" class="bloco-titulo">Novidade e estreia</h2>
             <div class="mt-5 grid gap-6 sm:grid-cols-2 grid-cols-1">
               <div>
                 <label for="item-novoAte" class="campo-rotulo"
@@ -970,7 +1007,7 @@
               recebem o aviso.
             </p>
             @if (!m.abreEm) {
-              <p>Dica: diga quando abre no campo “Abre em”, no bloco Datas.</p>
+              <p>Dica: diga quando abre no campo “Abre em”, em Novidade e estreia.</p>
             }
           </div>
         }

@@ -20,10 +20,12 @@
   <header class="cabeca">
     <p class="j-sobre">Portal do Líder</p>
     <h1>Loja</h1>
-    <p>
-      Use seus créditos em tempo com os mentores, aulas e livros. Eles vêm do seu estudo.
-    </p>
+    <p>Use seus créditos em encontros ao vivo, aulas e livros. Eles vêm do seu estudo.</p>
   </header>
+
+  @if (loja.proximoEncontro(); as p) {
+    <app-proximo-encontro class="proximo" [pedido]="p" />
+  }
 
   <div class="topo" [class.desligado]="!loja.trocasLigadas()">
     <!-- O saldo: o número, o que entrou no mês, a escada dos itens (mesmo com os pedidos fechados: é o "perto do seu
@@ -168,10 +170,39 @@
     }
   </div>
 
-  <!-- O catálogo: os filtros (com quantos itens cada um mostra; só com os pedidos abertos), a ordem e os cartões. -->
+  @if (loja.encontros().length) {
+    <!-- Os encontros ao vivo, pela data: no celular, uma fileira de deslizar; no computador, uma grade. Os temas sem data
+         ficam embaixo, com o "Avise-me" no cartão. -->
+    <section class="secao-loja encontros" aria-labelledby="encontros-titulo">
+      <h2 id="encontros-titulo">Encontros ao vivo</h2>
+      <p class="introducao">{{ textoDosEncontros() }}</p>
+      @if (comData().length) {
+        <ul class="trilho">
+          @for (i of comData(); track i.id) {
+            <li><app-cartao-do-encontro [item]="i" /></li>
+          }
+        </ul>
+      }
+      @if (semData().length) {
+        @if (comData().length) {
+          <h3 id="temas-titulo" class="subtitulo">Próximos temas</h3>
+          <p class="introducao">{{ textoSemData() }}</p>
+        }
+        <ul class="trilho temas">
+          @for (i of semData(); track i.id) {
+            <li>
+              <app-cartao-do-encontro [item]="i" tamanhos="(min-width: 37.5rem) 280px, 62vw" />
+            </li>
+          }
+        </ul>
+      }
+    </section>
+  }
+
+  <!-- Os outros itens: os filtros (com quantos itens cada um mostra; só com os pedidos abertos), a ordem e os cartões. -->
   <section class="secao-loja catalogo" aria-labelledby="catalogo-titulo">
     <div class="catalogo-topo">
-      <h2 id="catalogo-titulo">Catálogo</h2>
+      <h2 id="catalogo-titulo">{{ loja.encontros().length ? 'Outros itens' : 'Catálogo' }}</h2>
       <label class="ordem">
         <span>Ordenar por</span>
         <select [value]="ordem()" (change)="escolherOrdem($event)">
@@ -261,25 +292,37 @@
         </p>
       </details>
       <details>
+        <summary>Como são os encontros ao vivo?</summary>
+        <p>
+          Eles acontecem no Zoom, com dia e hora marcados. Você escolhe a data, usa os seus créditos e
+          a vaga é sua na hora. Um dia antes, o link da sala aparece em Meus pedidos e chega por
+          e-mail.
+        </p>
+        <p>
+          Se a data mudar, você fica sabendo na hora e pode cancelar sem perder nenhum crédito. Se o
+          encontro for cancelado, os créditos voltam sozinhos.
+        </p>
+      </details>
+      <details>
         <summary>Quanto tempo demora para chegar?</summary>
         <p>
-          O prazo aparece no item antes de você pedir: os digitais abrem na hora, as vagas com os
-          mentores têm data marcada e os itens pelo correio chegam em até 10 dias úteis depois do
-          envio.
+          O prazo aparece no item antes de você pedir: os digitais abrem na hora, os encontros têm
+          data marcada e os itens pelo correio chegam em até 10 dias úteis depois do envio.
         </p>
       </details>
       <details>
         <summary>Posso cancelar um pedido?</summary>
         <p>
           Pode, até o pedido entrar em separação ou até 2 dias antes de um encontro, e os créditos
-          voltam na hora. Os itens que abrem na hora não têm cancelamento.
+          voltam na hora. Se a equipe mudar a data do encontro, dá para cancelar até a hora dele. Os
+          itens que abrem na hora não têm cancelamento.
         </p>
       </details>
       <details>
         <summary>Por que alguns itens têm limite?</summary>
         <p>
-          Para que as vagas com os mentores cheguem a mais gente: 1 mentoria em grupo por trimestre
-          e 1 sessão individual por ano, por exemplo. O limite aparece no item antes de você pedir.
+          Para que as vagas cheguem a mais gente: 1 vaga por vez em cada encontro e 1 mentoria em
+          grupo por trimestre, por exemplo. O limite aparece no item antes de você pedir.
         </p>
         <p>
           Alguns itens físicos têm edição limitada, como o livro autografado: o mentor assina 30
@@ -290,9 +333,10 @@
       <details>
         <summary>Por que alguns pedidos esperam a equipe confirmar?</summary>
         <p>
-          Os itens físicos, os que custam a partir de 1.200 créditos e o seu primeiro pedido passam
-          pela equipe, que confirma em até 2 dias úteis. Até lá, os créditos ficam reservados; se
-          não der, eles voltam na hora.
+          Os itens pelo correio, os que custam a partir de 1.200 créditos e o seu primeiro pedido
+          passam pela equipe, que confirma em até 2 dias úteis. Até lá, os créditos ficam reservados;
+          se não der, eles voltam na hora. Nos encontros que custam menos de 1.200 créditos, a vaga é
+          confirmada na hora, mesmo no primeiro pedido.
         </p>
       </details>
       <details>
@@ -302,8 +346,8 @@
           créditos ou o seu saldo.
         </p>
         <p>
-          O seu endereço, a sua pergunta para o mentor, a dedicatória do livro e para quem vai a
-          carta ficam só com quem entrega.
+          O seu endereço, a sua pergunta para o mentor, o que você quer levar a um encontro, a
+          dedicatória do livro e para quem vai a carta ficam só com quem entrega ou conduz.
         </p>
       </details>
     </div>
@@ -311,8 +355,8 @@
 
   <p class="quem">
     <app-icone nome="cadeado" [tamanho]="16" />
-    Nenhuma empresa vê o que você pediu. O endereço, a pergunta para o mentor, a dedicatória e para
-    quem vai a carta ficam só com a equipe que entrega.
+    Nenhuma empresa vê o que você pediu. O endereço, as perguntas, a dedicatória e para quem vai a
+    carta ficam só com quem entrega ou conduz.
   </p>
 
   <app-troca-dialogo #troca />

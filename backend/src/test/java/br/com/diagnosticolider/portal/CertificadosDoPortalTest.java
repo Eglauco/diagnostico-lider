@@ -30,6 +30,7 @@ import br.com.diagnosticolider.config.AppProperties;
 import br.com.diagnosticolider.conteudos.CatalogoService;
 import br.com.diagnosticolider.conteudos.CatalogoService.ConteudoDoCertificado;
 import br.com.diagnosticolider.conteudos.CatalogoService.ModuloAvaliado;
+import br.com.diagnosticolider.planos.AcessoAosExclusivos;
 import br.com.diagnosticolider.portal.CertificadosDoPortal.Certificado;
 import br.com.diagnosticolider.portal.CertificadosDoPortal.DaPessoa;
 import br.com.diagnosticolider.portal.CertificadosDoPortal.Publico;
@@ -55,8 +56,10 @@ class CertificadosDoPortalTest {
 
 	private final PortalService portal = mock(PortalService.class);
 
+	private final AcessoAosExclusivos acesso = mock(AcessoAosExclusivos.class);
+
 	private final CertificadosDoPortal servico = new CertificadosDoPortal(certificados, estados, tentativas, contas,
-			new AtividadeNoPortal(contas, estados, JsonMapper.builder().build()), catalogo, portal,
+			new AtividadeNoPortal(contas, estados, JsonMapper.builder().build()), catalogo, portal, acesso,
 			new CertificadoProperties("Alê Prates", "12345678000190", " ", null, null),
 			new AppProperties("https://exemplo.com/", null, null, null, null), Clock.fixed(AGORA, ZoneOffset.UTC));
 

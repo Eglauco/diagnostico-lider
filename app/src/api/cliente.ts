@@ -5,12 +5,21 @@ import { Platform } from 'react-native';
 
 /**
  * O endereço da API: EXPO_PUBLIC_API_URL (app/.env em desenvolvimento, as variáveis do EAS nos builds); sem ele, o
- * servidor de produção. O site (para a página do player do Vimeo) segue a mesma regra com EXPO_PUBLIC_SITE_URL.
+ * servidor de produção. O site (para a página do player) segue a mesma regra com EXPO_PUBLIC_SITE_URL.
  */
 export const API = (process.env.EXPO_PUBLIC_API_URL ?? 'https://app.liderancaadulta.com.br').replace(/\/+$/, '');
 export const SITE = (process.env.EXPO_PUBLIC_SITE_URL ?? API).replace(/\/+$/, '');
 /** As páginas públicas da marca (os Termos de uso, a política de privacidade): no site dela, fora do sistema. */
 export const PAGINAS = process.env.EXPO_PUBLIC_SITE_URL ? SITE : 'https://liderancaadulta.com.br';
+
+/**
+ * Uma página do site ou do portal que o app abre no navegador ("/termos", "/portal-lider/…"). O "no-app" tira dela os caminhos para o
+ * resto do portal (frontend/src/index.html): as lojas não deixam um app abrir uma página que acabe num pagamento fora delas.
+ */
+export function enderecoDaPagina(caminho: string, origem = SITE): string {
+  const [semAncora, ancora] = caminho.split('#');
+  return `${origem}${semAncora}${semAncora.includes('?') ? '&' : '?'}no-app${ancora ? `#${ancora}` : ''}`;
+}
 
 /** O erro que a tela mostra: a mensagem do servidor (o "detail" do problem+json) ou uma explicação do que houve. */
 export class ErroDaApi extends Error {

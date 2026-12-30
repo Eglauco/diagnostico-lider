@@ -73,7 +73,10 @@ enum TipoDeAviso {
 	 * O "Como foi?" de um combinado que a pessoa fez com um colega: no dia, e um lembrete. Nasce de um fato; quem conta como foi
 	 * (ou apaga o combinado) tira do sino. Nunca leva o que foi combinado: o sino não é cifrado.
 	 */
-	COMBINADO(Categoria.ESSENCIAIS, AoResolver.NADA, Duration.ofDays(14));
+	COMBINADO(Categoria.ESSENCIAIS, AoResolver.NADA, Duration.ofDays(14)),
+
+	/** O plano da pessoa: começou, o pagamento não passou, terminou, a equipe deu uma cortesia. Nasce de um fato e só vence. */
+	PLANO(Categoria.ESSENCIAIS, AoResolver.NADA, Duration.ofDays(60));
 
 	/** O que a pessoa liga e desliga no sino. As essenciais aparecem sempre. */
 	enum Categoria {

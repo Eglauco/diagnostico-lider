@@ -43,6 +43,14 @@ class OpcaoDoItem {
 	@Column(nullable = false)
 	private boolean ativa;
 
+	/** Quando a equipe cancelou a turma (nulo: não cancelou). */
+	@Column(name = "cancelada_em")
+	private Instant canceladaEm;
+
+	/** O motivo do cancelamento, como os líderes receberam. */
+	@Column(length = 300)
+	private String motivo;
+
 	protected OpcaoDoItem() {
 	}
 
@@ -59,6 +67,13 @@ class OpcaoDoItem {
 		this.vagas = vagas;
 		this.linkDaSala = linkDaSala;
 		this.ativa = ativa;
+	}
+
+	/** A turma não vai acontecer: sai da escolha e fica no histórico, com o motivo. */
+	void cancelar(Instant agora, String motivo) {
+		this.ativa = false;
+		this.canceladaEm = agora;
+		this.motivo = motivo;
 	}
 
 	Long getId() {
@@ -99,6 +114,19 @@ class OpcaoDoItem {
 
 	boolean isTurma() {
 		return inicio != null;
+	}
+
+	/** Um horário de uma pessoa só com o mentor. */
+	boolean isASos() {
+		return vagas != null && vagas == 1;
+	}
+
+	Instant getCanceladaEm() {
+		return canceladaEm;
+	}
+
+	String getMotivo() {
+		return motivo;
 	}
 
 }

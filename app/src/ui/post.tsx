@@ -3,7 +3,7 @@ import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-na
 
 import { denunciaDe, useDenunciados } from '@/api/comunidade';
 import type { Membro, PostResumo } from '@/api/tipos';
-import type { Titulo } from '@/dominio/catalogo';
+import { nomeEmPartes, type Titulo } from '@/dominio/catalogo';
 import {
   type AlvoDaDenuncia,
   contar,
@@ -186,7 +186,7 @@ export function CartaoDoPost({
           <View style={estilos.conteudo}>
             <Icone nome="aulas" tamanho={16} cor={cor.texto2} />
             <Text style={estilos.textoDoConteudo} numberOfLines={1}>
-              {conteudo.nome}
+              {nomeEmPartes(conteudo.nome)[0]}
             </Text>
           </View>
         ) : null}

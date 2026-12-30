@@ -6,23 +6,27 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { denunciaDe, useDenunciados } from '@/api/comunidade';
 import { useCatalogo } from '@/api/consultas';
 import { deixarRecado, usePerguntasDaAula, useRecado } from '@/api/perguntas';
+import { usePlano } from '@/api/planos';
 import { useSessao } from '@/api/sessao';
 import { aulasDe, rotuloDaAula, umVideoSo } from '@/dominio/catalogo';
 import { contagem } from '@/dominio/formatos';
 import { perguntasNaOrdem, podePerguntar } from '@/dominio/perguntas';
+import { oQueNaoAbre } from '@/dominio/planos';
 import { Botao, Falha, Texto, Toque, Vazio } from '@/ui/base';
 import { Cabecalho } from '@/ui/cabecalho';
 import { Icone } from '@/ui/icones';
 import { COLUNA, useColuna } from '@/ui/medidas';
 import { MenuDaPergunta, type PerguntaTocada } from '@/ui/menu-da-pergunta';
 import { CartaoDaPergunta, Recado } from '@/ui/perguntas';
+import { mostrarPlano } from '@/ui/planos/abrir';
 import { pedirPonto } from '@/ui/ponto-do-video';
 import { cor, esp, fonte, MARGEM, raio } from '@/ui/tema';
 
 /**
  * As perguntas de uma aula, com o celular em pé: as suas primeiro, as dos colegas depois, e o botão de perguntar preso
  * embaixo. Abre pelo "Perguntas" do player (que pausa e espera), pela página do conteúdo e pelo aviso da resposta (que
- * põe a pergunta dela no alto). O mesmo do painel do player no site.
+ * põe a pergunta dela no alto). O mesmo do painel do player no site. As perguntas de um conteúdo do plano pago todos leem; perguntar é
+ * de quem assiste a ele.
  */
 export default function PerguntasDaAula() {
   const {
@@ -56,7 +60,15 @@ export default function PerguntasDaAula() {
   const escreve = podePerguntar(pessoa);
   const nomeDaAula = !t || !aula ? '' : umVideoSo(t) ? t.nome : `${rotuloDaAula(t, aula)} · ${aula.nome}`;
 
+  /** O conteúdo não abre para esta pessoa: a folha do plano mostra o que há nele, aqui mesmo. */
+  const plano = usePlano();
+  const fechada = t?.bloqueado ? aula : null;
+
   function verNoVideo(segundos: number) {
+    if (t && fechada) {
+      mostrarPlano(t, 'aula');
+      return;
+    }
     if (doPlayer) {
       // O player espera embaixo, pausado: volta para ele já no ponto.
       pedirPonto(segundos);
@@ -121,6 +133,7 @@ export default function PerguntasDaAula() {
           renderItem={({ item }) => (
             <CartaoDaPergunta
               pergunta={item}
+              titulo={t}
               agora={agora}
               mentorResponde={d.mentorResponde}
               suaAula={d.suaAula}
@@ -135,7 +148,7 @@ export default function PerguntasDaAula() {
               icone="conversa"
               titulo="Ainda não há perguntas nesta aula"
               texto={
-                escreve && !d.suaAula
+                escreve && !d.suaAula && !fechada
                   ? 'A primeira pode ser a sua. A resposta fica aqui para todos que assistem.'
                   : 'Quando alguém perguntar, a dúvida e a resposta aparecem aqui.'
               }
@@ -166,15 +179,18 @@ export default function PerguntasDaAula() {
           {escreve ? (
             <Botao
               rotulo="Tirar uma dúvida"
-              icone="conversa"
+              nome={fechada ? `Tirar uma dúvida, ${oQueNaoAbre(plano)}` : undefined}
+              icone={fechada ? 'trancado' : 'conversa'}
               tipo="destaque"
               cheio
               style={colunaDoBotao}
               aoTocar={() =>
-                router.push({
-                  pathname: '/perguntar',
-                  params: { conteudo: id, aula: aulaId!, ...(em ? { em } : {}) },
-                })
+                t && fechada
+                  ? mostrarPlano(t, 'aula')
+                  : router.push({
+                      pathname: '/perguntar',
+                      params: { conteudo: id, aula: aulaId!, ...(em ? { em } : {}) },
+                    })
               }
             />
           ) : (

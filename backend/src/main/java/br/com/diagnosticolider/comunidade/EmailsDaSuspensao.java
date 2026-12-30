@@ -47,16 +47,17 @@ class EmailsDaSuspensao {
 		this.urlPublica = propriedades.urlPublica().replaceAll("/+$", "");
 	}
 
-	void suspensa(Suspensa s, MotivoDaDenuncia motivo) {
-		eventos.publishEvent(new Pronto(s.email(), "Suspendemos a sua conta", modelo(s, false, motivo.nome(), s.explicacao()), s.id()));
+	/** assinatura: o que acontece com o plano pago da pessoa (nulo: não assina). */
+	void suspensa(Suspensa s, MotivoDaDenuncia motivo, String assinatura) {
+		eventos.publishEvent(new Pronto(s.email(), "Suspendemos a sua conta", modelo(s, false, motivo.nome(), s.explicacao(), assinatura), s.id()));
 	}
 
-	void desfeita(Suspensa s) {
-		eventos.publishEvent(new Pronto(s.email(), "A sua conta voltou", modelo(s, true, null, null), s.id()));
+	void desfeita(Suspensa s, String assinatura) {
+		eventos.publishEvent(new Pronto(s.email(), "A sua conta voltou", modelo(s, true, null, null, assinatura), s.id()));
 	}
 
-	private EmailDaSuspensao modelo(Suspensa s, boolean voltou, String regra, String explicacao) {
-		return new EmailDaSuspensao(RegrasDaComunidade.primeiroNome(s.nome()), voltou, regra, explicacao, urlPublica + "/excluir-conta",
+	private EmailDaSuspensao modelo(Suspensa s, boolean voltou, String regra, String explicacao, String assinatura) {
+		return new EmailDaSuspensao(RegrasDaComunidade.primeiroNome(s.nome()), voltou, regra, explicacao, assinatura, urlPublica + "/excluir-conta",
 				urlPublica + "/portal-lider");
 	}
 

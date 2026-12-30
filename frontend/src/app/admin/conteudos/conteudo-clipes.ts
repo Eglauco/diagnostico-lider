@@ -22,7 +22,7 @@ import {
 
 /**
  * Os clipes do conteúdo: os vídeos curtos em pé que passam na tela Clipes do app, um atrás do outro. O clipe entra pelo
- * link do Vimeo (o servidor confere se está em pé e se é curto) e cada mudança vale na hora, como os materiais das
+ * link do vídeo (o servidor confere se está em pé e se é curto) e cada mudança vale na hora, como os materiais das
  * aulas. "Ver como fica" mostra o clipe com o nome e a frase por cima, como no app.
  */
 @Component({
@@ -184,15 +184,15 @@ import {
 
       @if (c.clipes.length < maximo) {
         <form class="mt-4" (submit)="adicionar($event, campoLink.value)">
-          <label for="clipe-link" class="campo-rotulo">Link do clipe no Vimeo</label>
+          <label for="clipe-link" class="campo-rotulo">Link do clipe na Panda Video</label>
           <div class="flex flex-col gap-2 sm:flex-row">
             <input
               #campoLink
               id="clipe-link"
-              type="url"
+              type="text"
               inputmode="url"
               class="campo min-w-0 flex-1"
-              placeholder="https://vimeo.com/…"
+              placeholder="Link ou código do vídeo"
               autocomplete="off"
               spellcheck="false"
               [disabled]="adicionando()"
@@ -207,7 +207,7 @@ import {
               [disabled]="!link().trim() || adicionando()"
               [attr.aria-busy]="adicionando()"
             >
-              {{ adicionando() ? 'Conferindo no Vimeo…' : 'Adicionar clipe' }}
+              {{ adicionando() ? 'Conferindo o vídeo…' : 'Adicionar clipe' }}
             </button>
           </div>
           <p id="clipe-ajuda" class="ajuda mt-1.5">
@@ -412,8 +412,8 @@ import {
             class="absolute inset-x-0 top-1/3 mx-6 rounded-2xl bg-[rgb(5_14_11/0.8)] px-5 py-4 text-center text-[15px] leading-snug"
             role="alert"
           >
-            O Vimeo não tocou o clipe neste navegador. Confira no Vimeo se ele pode ser incorporado
-            em outros sites.
+            O clipe não tocou neste navegador. Confira, nas configurações da Panda Video, se este
+            endereço está entre os domínios que podem tocar os vídeos.
           </p>
         }
         <div class="sobre-o-video">
@@ -464,12 +464,12 @@ export class ConteudoClipes {
   /** A imagem do clipe fica por cima até o vídeo tocar de verdade. */
   protected readonly previaDoVideo = signal<'carregando' | 'tocando' | 'falhou'>('carregando');
 
-  /** A página do player do app, no modo dos clipes (em laço e sem som). O link vem do servidor: vimeo.com/id(/hash). */
+  /** A página do player do app, no modo dos clipes (em laço e sem som). */
   protected readonly enderecoDaPrevia = computed<SafeResourceUrl | null>(() => {
-    const partes = /vimeo\.com\/(\d+)(?:\/([0-9a-f]+))?$/.exec(this.vendo()?.vimeo ?? '');
-    if (!partes) return null;
-    const busca = new URLSearchParams({ v: partes[1], clipe: '1', mudo: '1' });
-    if (partes[2]) busca.set('h', partes[2]);
+    const video = this.vendo()?.player;
+    if (!video) return null;
+    const busca = new URLSearchParams({ em: video.provedor, v: video.id, clipe: '1', mudo: '1' });
+    if (video.chave) busca.set('h', video.chave);
     return this.sanitizer.bypassSecurityTrustResourceUrl(`/player-do-app.html#${busca}`);
   });
 
@@ -485,7 +485,7 @@ export class ConteudoClipes {
     } catch (e) {
       const p = problemaDe(e);
       this.erroDoLink.set(
-        p.campos?.['vimeo'] ?? p.detail ?? 'Não deu para adicionar o clipe. Tente de novo.',
+        p.campos?.['video'] ?? p.detail ?? 'Não deu para adicionar o clipe. Tente de novo.',
       );
     } finally {
       this.adicionando.set(false);

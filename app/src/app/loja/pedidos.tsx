@@ -1,35 +1,38 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
-import { ActivityIndicator, Linking, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useRef, useState, type ComponentRef, type Ref } from 'react';
+import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { api } from '@/api/cliente';
 import { useExtrato, useLoja, usePedidos } from '@/api/consultas';
-import type { Loja, MovimentoDosCreditos, PedidoDaLoja, PedidoFeito } from '@/api/tipos';
+import type { EncontroDaLoja, Loja, MovimentoDosCreditos, PedidoDaLoja, PedidoFeito } from '@/api/tipos';
+import { diaPorExtenso, faixa, faltaDoPedido, noSeuRelogio, textoDaSala } from '@/dominio/encontros';
 import { numero } from '@/dominio/formatos';
 import {
   creditos,
   dataDaEtapa,
   diaCurto,
   diaEMes,
-  iconeDoItem,
+  maiuscula,
   pedidoAberto,
   situacaoDoPedido,
   VALIDADE_CURTA,
 } from '@/dominio/loja';
-import { Botao, Chip, Falha, Texto, tocar, Vazio } from '@/ui/base';
+import { Botao, Chip, Falha, Texto, tocar, Toque, Vazio } from '@/ui/base';
 import { Cabecalho } from '@/ui/cabecalho';
 import { Dialogo } from '@/ui/dialogo';
+import { abrirFora, entrarNaSala, FolhaDaData, PorNaAgenda } from '@/ui/encontros';
 import { Icone, type NomeDoIcone } from '@/ui/icones';
-import { COR_DO_CREDITO } from '@/ui/loja';
+import { abrirItem, COR_DO_CREDITO, MiniaturaDoItem } from '@/ui/loja';
 import { useColuna, useEspacoDaBarra } from '@/ui/medidas';
+import { useAgora } from '@/ui/mensagens/agora';
 import { cor, esp, fonte, MARGEM, raio } from '@/ui/tema';
 
 type Aba = 'pedidos' | 'extrato';
 
-/** Meus pedidos e o Extrato, numa tela com duas abas (o atalho da Loja diz qual abre). */
+/** Meus pedidos e o Extrato, numa tela com duas abas (o atalho da Loja diz qual abre). `pedido`: o que o aviso apontou. */
 export default function PedidosEExtrato() {
-  const params = useLocalSearchParams<{ aba?: string }>();
+  const params = useLocalSearchParams<{ aba?: string; pedido?: string }>();
   const [aba, setAba] = useState<Aba>(params.aba === 'extrato' ? 'extrato' : 'pedidos');
   const coluna = useColuna();
   return (
@@ -39,14 +42,18 @@ export default function PedidosEExtrato() {
         <Chip rotulo="Meus pedidos" icone="pedido" ativo={aba === 'pedidos'} aoTocar={() => setAba('pedidos')} />
         <Chip rotulo="Extrato" icone="extrato" ativo={aba === 'extrato'} aoTocar={() => setAba('extrato')} />
       </View>
-      {aba === 'pedidos' ? <Pedidos /> : <Extrato />}
+      {aba === 'pedidos' ? <Pedidos apontado={params.pedido} /> : <Extrato />}
     </View>
   );
 }
 
-function Pedidos() {
+function Pedidos({ apontado }: { apontado?: string }) {
   const pedidos = usePedidos();
   const loja = useLoja();
+  const agora = useAgora();
+  const rolagem = useRef<ComponentRef<typeof ScrollView>>(null);
+  const cartaoApontado = useRef<ComponentRef<typeof View>>(null);
+  const desceu = useRef(false);
   const consultas = useQueryClient();
   const espacoDaBarra = useEspacoDaBarra();
   const coluna = useColuna();
@@ -82,6 +89,16 @@ function Pedidos() {
     }
   }
 
+  /** Uma vez só, na chegada: o pedido que o aviso apontou fica no alto. */
+  function descerAteOApontado() {
+    const dentro = rolagem.current?.getInnerViewRef();
+    if (desceu.current || !dentro) return;
+    desceu.current = true;
+    cartaoApontado.current?.measureLayout(dentro, (_x, y) =>
+      rolagem.current?.scrollTo({ y: Math.max(0, y - esp.sm), animated: true }),
+    );
+  }
+
   async function apagarEndereco() {
     setApagandoEndereco(true);
     try {
@@ -107,8 +124,21 @@ function Pedidos() {
   const fechados = lista.filter((p) => !pedidoAberto(p));
   const l = loja.data;
   const maisBarato = l?.itens.reduce<number | null>((m, i) => (m === null || i.preco < m ? i.preco : m), null);
+  const cartao = (p: PedidoDaLoja) => (
+    <CartaoDoPedido
+      key={p.numero}
+      ref={p.numero === apontado ? cartaoApontado : undefined}
+      pedido={p}
+      loja={l}
+      agora={agora}
+      apontado={p.numero === apontado}
+      aoMedir={p.numero === apontado ? descerAteOApontado : undefined}
+      aoCancelar={() => setACancelar(p)}
+    />
+  );
   return (
     <ScrollView
+      ref={rolagem}
       contentContainerStyle={[estilos.conteudo, coluna, { paddingBottom: espacoDaBarra }]}
       refreshControl={
         <RefreshControl
@@ -146,20 +176,8 @@ function Pedidos() {
           acao={<Botao rotulo="Ver a Loja" tipo="secundario" aoTocar={() => router.navigate('/loja')} />}
         />
       ) : null}
-      {abertos.length ? (
-        <Grupo titulo="Em andamento">
-          {abertos.map((p) => (
-            <CartaoDoPedido key={p.numero} pedido={p} aoCancelar={() => setACancelar(p)} />
-          ))}
-        </Grupo>
-      ) : null}
-      {fechados.length ? (
-        <Grupo titulo="Anteriores">
-          {fechados.map((p) => (
-            <CartaoDoPedido key={p.numero} pedido={p} />
-          ))}
-        </Grupo>
-      ) : null}
+      {abertos.length ? <Grupo titulo="Em andamento">{abertos.map(cartao)}</Grupo> : null}
+      {fechados.length ? <Grupo titulo="Concluídos e cancelados">{fechados.map(cartao)}</Grupo> : null}
       {l?.endereco ? (
         <View style={estilos.cartao}>
           <Texto variante="corpoForte">Endereço guardado</Texto>
@@ -187,7 +205,7 @@ function Pedidos() {
         titulo={`Cancelar o pedido ${aCancelar?.numero ?? ''}?`}
         texto={
           aCancelar
-            ? `${aCancelar.nome}. Os ${creditos(aCancelar.preco)} voltam para o seu saldo na hora, e você pode pedir de novo quando quiser.`
+            ? `${aCancelar.nome}. Os ${creditos(aCancelar.preco)} voltam para o seu saldo na hora, ${aCancelar.encontro ? 'e a sua vaga fica para outra pessoa.' : 'e você pode pedir de novo quando quiser.'}`
             : ''
         }
         sim={cancelando ? 'Cancelando…' : 'Cancelar o pedido'}
@@ -218,28 +236,52 @@ function Grupo({ titulo, children }: { titulo: string; children: React.ReactNode
 
 function iconeDoPedido(p: PedidoDaLoja): NomeDoIcone {
   if (p.situacao === 'cancelado' || p.situacao === 'recusado') return 'devolver';
-  if (!pedidoAberto(p)) return 'check';
+  if (!pedidoAberto(p) || (p.encontro && !p.reservado)) return 'check';
   return p.etapas[p.etapa] === 'A caminho' ? 'caminhao' : 'relogio';
 }
 
-function CartaoDoPedido({ pedido: p, aoCancelar }: { pedido: PedidoDaLoja; aoCancelar?: () => void }) {
+function CartaoDoPedido({
+  ref,
+  pedido: p,
+  loja: l,
+  agora,
+  apontado,
+  aoMedir,
+  aoCancelar,
+}: {
+  ref?: Ref<ComponentRef<typeof View>>;
+  pedido: PedidoDaLoja;
+  loja?: Loja;
+  agora: number;
+  apontado: boolean;
+  aoMedir?: () => void;
+  aoCancelar: () => void;
+}) {
   const aberto = pedidoAberto(p);
   const devolvido = p.situacao === 'cancelado' || p.situacao === 'recusado';
+  const garantido = !!p.encontro && !p.reservado;
+  const item = l?.itens.find((i) => i.id === p.item);
   return (
-    <View style={estilos.cartao}>
+    <View ref={ref} onLayout={aoMedir} style={[estilos.cartao, apontado && estilos.apontado]}>
       <View style={estilos.topoDoPedido}>
-        <View style={estilos.iconeDoItem}>
-          <Icone nome={iconeDoItem(p.icone)} tamanho={22} cor={cor.texto} />
-        </View>
-        <View style={{ flex: 1, gap: 2 }}>
-          <Texto variante="corpoForte" numberOfLines={2}>
-            {p.nome}
-          </Texto>
-          <Texto variante="legenda">
-            Pedido {p.numero} · {diaEMes(p.feitoEm)}
-            {p.exemplar ? ` · exemplar nº ${p.exemplar}` : ''}
-          </Texto>
-        </View>
+        <Toque
+          accessibilityRole="link"
+          accessibilityLabel={`${p.nome}. Pedido ${p.numero}, de ${diaEMes(p.feitoEm)}`}
+          disabled={!item}
+          onPress={() => abrirItem(p.item!)}
+          style={estilos.nomeDoPedido}
+        >
+          <View style={{ width: 60 }}>
+            <MiniaturaDoItem item={item ?? { fotos: [], icone: p.icone }} />
+          </View>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Texto variante="corpoForte">{p.nome}</Texto>
+            <Texto variante="legenda">
+              Pedido {p.numero} · {diaEMes(p.feitoEm)}
+              {p.exemplar ? ` · exemplar nº ${p.exemplar}` : ''}
+            </Texto>
+          </View>
+        </Toque>
         <View style={estilos.custo} accessible accessibilityLabel={`Custou ${creditos(p.preco)}`}>
           <Text style={[estilos.valorDoCusto, devolvido && estilos.riscado]}>−{numero(p.preco)}</Text>
           <Texto variante="mini">créditos</Texto>
@@ -249,13 +291,15 @@ function CartaoDoPedido({ pedido: p, aoCancelar }: { pedido: PedidoDaLoja; aoCan
         <Icone
           nome={iconeDoPedido(p)}
           tamanho={18}
-          cor={devolvido ? cor.texto2 : aberto ? COR_DO_CREDITO : cor.sucesso}
+          cor={devolvido ? cor.texto2 : aberto && !garantido ? COR_DO_CREDITO : cor.sucesso}
         />
-        <Texto style={{ flex: 1, color: cor.texto }}>{situacaoDoPedido(p)}</Texto>
+        <Texto style={{ flex: 1, color: garantido ? cor.sucesso : cor.texto }}>{situacaoDoPedido(p)}</Texto>
       </View>
-      {p.motivo ? <Texto variante="legenda">Motivo da equipe: {p.motivo}</Texto> : null}
-      {p.detalhe && aberto ? <Texto variante="legenda">{p.detalhe}</Texto> : null}
-      {aberto && p.etapas.length > 1 ? (
+      {p.motivo && devolvido ? <Texto variante="legenda">Motivo da equipe: {p.motivo}</Texto> : null}
+      {p.detalhe && !p.encontro ? <Texto variante="legenda">{p.detalhe}</Texto> : null}
+      {p.encontro ? (
+        <EncontroDoPedido pedido={p} encontro={p.encontro} agora={agora} />
+      ) : aberto && p.etapas.length > 1 ? (
         <View style={estilos.etapas} accessibilityLabel={`Etapa ${p.etapa + 1} de ${p.etapas.length}`}>
           {p.etapas.map((e, i) => {
             const feita = i <= p.etapa;
@@ -277,24 +321,21 @@ function CartaoDoPedido({ pedido: p, aoCancelar }: { pedido: PedidoDaLoja; aoCan
           })}
         </View>
       ) : null}
-      {p.sala ? (
-        <Botao rotulo="Entrar na sala" icone="play" aoTocar={() => void Linking.openURL(p.sala!)} cheio />
-      ) : null}
-      {p.link && !p.sala ? (
+      {p.link ? (
         <Botao
           rotulo={`Abrir ${p.nome}`}
           icone="play"
           tipo="secundario"
-          aoTocar={() => void Linking.openURL(p.link!)}
+          aoTocar={() => abrirFora(p.link!, 'Não deu para abrir agora. O link também está no seu e-mail.')}
           cheio
         />
       ) : null}
-      {p.reservado ? (
+      {p.reservado && aberto ? (
         <Texto variante="legenda">
           Os {creditos(p.preco)} estão reservados até a equipe confirmar. Se não der, eles voltam na hora.
         </Texto>
       ) : null}
-      {p.rastreio ? (
+      {p.rastreio && aberto ? (
         <View style={estilos.rastreio}>
           <Texto variante="legenda">Código de rastreio</Texto>
           <Text selectable style={estilos.codigo}>
@@ -302,14 +343,76 @@ function CartaoDoPedido({ pedido: p, aoCancelar }: { pedido: PedidoDaLoja; aoCan
           </Text>
         </View>
       ) : null}
-      {aberto ? (
-        p.podeCancelar && aoCancelar ? (
-          <Botao rotulo="Cancelar pedido" tipo="fantasma" aoTocar={aoCancelar} />
-        ) : (
-          <Texto variante="mini">Este pedido já passou da etapa em que dá para cancelar.</Texto>
-        )
+      {p.podeCancelar ? (
+        <View style={{ gap: esp.xs }}>
+          <Botao rotulo="Cancelar pedido" nome={`Cancelar o pedido ${p.numero}`} tipo="fantasma" aoTocar={aoCancelar} />
+          {p.encontro && !p.encontro.antes ? (
+            <Texto variante="legenda" style={{ textAlign: 'center' }}>
+              Dá para cancelar até {diaEMes(p.encontro.cancelaAte)}.
+            </Texto>
+          ) : null}
+        </View>
+      ) : p.encontro ? (
+        <View style={{ gap: esp.xs }}>
+          <Texto variante="legenda">
+            O prazo para cancelar acabou em {diaEMes(p.encontro.cancelaAte)}. Aconteceu alguma coisa?
+          </Texto>
+          <Botao rotulo="Falar com o Suporte" icone="suporte" tipo="fantasma" aoTocar={() => router.push('/suporte')} />
+        </View>
+      ) : aberto && !p.link && p.etapa > 0 ? (
+        <Texto variante="legenda">Este pedido já passou da etapa em que dá para cancelar.</Texto>
       ) : null}
     </View>
+  );
+}
+
+/** O encontro ao vivo troca a linha do tempo pela data, com quanto falta, a sala (de um dia antes até o fim) e a agenda. */
+function EncontroDoPedido({
+  pedido: p,
+  encontro: e,
+  agora,
+}: {
+  pedido: PedidoDaLoja;
+  encontro: EncontroDaLoja;
+  agora: number;
+}) {
+  const daqui = noSeuRelogio(e.inicio);
+  return (
+    <>
+      <View style={estilos.encontro}>
+        <FolhaDaData data={e.inicio} />
+        <View style={{ flex: 1, gap: 1 }}>
+          <Texto variante="corpoForte">{maiuscula(diaPorExtenso(e.inicio))}</Texto>
+          <Texto>
+            {faixa(e.inicio, e.fim)}
+            {daqui ? ` (${daqui})` : ''}
+          </Texto>
+          <Text style={estilos.falta}>{faltaDoPedido(p, e, agora)}</Text>
+        </View>
+      </View>
+      {e.antes ? (
+        <View style={estilos.mudou}>
+          <Icone nome="calendario" tamanho={20} cor={COR_DO_CREDITO} />
+          <Texto style={{ flex: 1 }}>
+            <Text style={estilos.forte}>A data mudou.</Text> Antes era {e.antes}. Se a nova não servir, dá para cancelar
+            até a hora do encontro.
+          </Texto>
+        </View>
+      ) : null}
+      {e.levar ? <Texto>Você quer levar: “{e.levar}”</Texto> : null}
+      {e.sala ? (
+        <Botao
+          rotulo="Entrar na sala"
+          icone="videochamada"
+          tipo="destaque"
+          aoTocar={() => entrarNaSala(e.sala!)}
+          cheio
+        />
+      ) : (
+        <Texto variante="legenda">{textoDaSala(p, e)}</Texto>
+      )}
+      {p.reservado ? null : <PorNaAgenda encontro={e} />}
+    </>
   );
 }
 
@@ -463,15 +566,27 @@ const estilos = StyleSheet.create({
     backgroundColor: cor.camada2,
   },
   cartao: { gap: esp.sm, padding: esp.md, borderRadius: raio.folha, backgroundColor: cor.camada },
+  apontado: { borderWidth: 1.5, borderColor: cor.destaque },
   topoDoPedido: { flexDirection: 'row', alignItems: 'flex-start', gap: esp.sm },
-  iconeDoItem: {
-    width: 44,
-    height: 44,
-    borderRadius: raio.campo,
+  nomeDoPedido: { flex: 1, flexDirection: 'row', alignItems: 'flex-start', gap: esp.sm, minHeight: 48 },
+  encontro: {
+    flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: cor.camada3,
+    gap: esp.sm,
+    padding: 10,
+    borderRadius: raio.campo,
+    backgroundColor: cor.camada2,
   },
+  falta: { fontFamily: fonte.textoNegrito, fontSize: 15, lineHeight: 21, color: cor.texto },
+  mudou: {
+    flexDirection: 'row',
+    gap: esp.sm,
+    padding: esp.sm,
+    borderRadius: raio.campo,
+    borderWidth: 1,
+    borderColor: 'rgba(242, 193, 78, 0.4)',
+  },
+  forte: { fontFamily: fonte.textoNegrito, color: cor.texto },
   custo: { alignItems: 'flex-end' },
   valorDoCusto: { fontFamily: fonte.textoNegrito, fontSize: 16, color: cor.texto, fontVariant: ['tabular-nums'] },
   riscado: { textDecorationLine: 'line-through', color: cor.texto3 },

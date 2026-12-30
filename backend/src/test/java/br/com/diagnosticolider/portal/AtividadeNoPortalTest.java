@@ -48,6 +48,18 @@ class AtividadeNoPortalTest {
 	}
 
 	@Test
+	void asAulasVistasVemDoRegistroENosDeAntesNaoExistem() {
+		var progresso = atividade.ler("""
+				{"progresso":{
+				"novo":{"aula":"a2","segundos":12.5,"duracao":600,"quando":9000,"vistas":["a1","a3"]},
+				"de-antes":{"aula":"a4","segundos":600,"duracao":600,"quando":7000}}}
+				""").progresso();
+
+		assertThat(progresso.get("novo").vistas()).containsExactly("a1", "a3");
+		assertThat(progresso.get("de-antes").vistas()).isNull();
+	}
+
+	@Test
 	void estadoVazioOuEstragadoEComoNaoTerFeitoNada() {
 		assertThat(atividade.ler(null).progresso()).isEmpty();
 		assertThat(atividade.ler(" ").lista()).isEmpty();

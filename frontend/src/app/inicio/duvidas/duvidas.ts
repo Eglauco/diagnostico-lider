@@ -1,4 +1,5 @@
 import { Component } from '@angular/core';
+import { PLANOS_NO_AR } from '../../compartilhado/planos';
 
 /** As dúvidas de quem desconfia. A resposta vem na primeira palavra, em letras enormes; o resto explica. */
 @Component({
@@ -48,11 +49,18 @@ export class Duvidas {
       resto:
         'É exigir melhor, e não exigir mais: combinar o que precisa ser feito, com critério, prazo e ajuda. Adulto também diz quando não vai dar.',
     },
-    {
-      pergunta: 'Preciso pagar alguma coisa?',
-      curta: 'Hoje, não.',
-      resto: 'O diagnóstico e o portal são gratuitos, e a gente não pede cartão.',
-    },
+    PLANOS_NO_AR
+      ? {
+          pergunta: 'Preciso pagar alguma coisa?',
+          curta: 'Para começar, não.',
+          resto:
+            'O diagnóstico, a conta e uma parte dos conteúdos são gratuitos, sem cartão. Quem quiser todos assina o plano pago, por mês, e cancela quando quiser.',
+        }
+      : {
+          pergunta: 'Preciso pagar alguma coisa?',
+          curta: 'Hoje, não.',
+          resto: 'O diagnóstico e o portal são gratuitos, e a gente não pede cartão.',
+        },
     {
       pergunta: 'A minha empresa vê o que eu faço no portal?',
       curta: 'Não.',

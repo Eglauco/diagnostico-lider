@@ -23,8 +23,24 @@ class RegrasDaLojaTest {
 		ItemDaLoja i = new ItemDaLoja("item-de-teste", AGORA);
 		i.atualizar(new ItemDaLoja.Cadastro("Item de teste", "Um item para o teste", preco, "livro", entrega,
 				List.of("O que chega"), "Em até 2 dias úteis", "A equipe", null, null, "Até a confirmação",
-				List.of("Pedido feito", "Confirmado", "Enviado", "Entregue"), 0, aprovacao, null, null, null, null, null, null), AGORA);
+				List.of("Pedido feito", "Confirmado", "Enviado", "Entregue"), 0, aprovacao, null, null, null, null, null, null, null), AGORA);
 		return i;
+	}
+
+	/** Um encontro de 60 minutos, em que a pessoa escolhe a turma. */
+	static ItemDaLoja encontro(int preco) {
+		ItemDaLoja i = new ItemDaLoja("encontro-de-teste", AGORA);
+		i.atualizar(new ItemDaLoja.Cadastro("Exigir com respeito", "Um encontro para o teste", preco, "conversa", ItemDaLoja.Entrega.AGENDADO,
+				List.of("Uma hora ao vivo"), "Na data que você escolher", "Alê Prates, ao vivo", ItemDaLoja.Periodo.ABERTO, "1 vaga por vez",
+				"Até 2 dias antes", List.of("Vaga reservada", "Encontro realizado"), 0, false, ItemDaLoja.Escolha.TURMA, null, null, null, null, null, 60),
+				AGORA);
+		return i;
+	}
+
+	static OpcaoDoItem turma(Duration faltam, Integer vagas, String link) {
+		OpcaoDoItem o = new OpcaoDoItem(1L, 0);
+		o.atualizar(null, null, AGORA.plus(faltam), vagas, link, true);
+		return o;
 	}
 
 	static PedidoDaLoja pedido(Instant feito) {
@@ -73,15 +89,96 @@ class RegrasDaLojaTest {
 		assertThat(RegrasDaLoja.pedeAprovacao(item(300, ItemDaLoja.Entrega.AGENDADO, true), false)).isTrue();
 	}
 
+	/** Quem espera a equipe num encontro perde o link da sala e os lembretes: só o preço e o cadastro pedem aprovação. */
 	@Test
-	void turmaFechaUmDiaAntes() {
-		OpcaoDoItem turma = new OpcaoDoItem(1L, 0);
-		turma.atualizar(null, null, AGORA.plus(Duration.ofHours(30)), 20, null, true);
-		assertThat(RegrasDaLoja.turmaAberta(turma, AGORA)).isTrue();
-		turma.atualizar(null, null, AGORA.plus(Duration.ofHours(20)), 20, null, true);
-		assertThat(RegrasDaLoja.turmaAberta(turma, AGORA)).isFalse();
-		turma.atualizar(null, null, AGORA.plus(Duration.ofDays(5)), 20, null, false);
-		assertThat(RegrasDaLoja.turmaAberta(turma, AGORA)).isFalse();
+	void aPrimeiraTrocaNaoEsperaNumEncontro() {
+		assertThat(RegrasDaLoja.pedeAprovacao(encontro(120), true)).isFalse();
+		assertThat(RegrasDaLoja.pedeAprovacao(encontro(1_200), true)).isTrue();
+	}
+
+	@Test
+	void turmaFechaUmaHoraAntesEOHorarioASosUmDiaAntes() {
+		assertThat(RegrasDaLoja.turmaAberta(turma(Duration.ofMinutes(61), 20, null), AGORA)).isTrue();
+		assertThat(RegrasDaLoja.turmaAberta(turma(Duration.ofMinutes(59), 20, null), AGORA)).isFalse();
+		assertThat(RegrasDaLoja.turmaAberta(turma(Duration.ofMinutes(61), null, null), AGORA)).isTrue();
+		assertThat(RegrasDaLoja.turmaAberta(turma(Duration.ofHours(25), 1, null), AGORA)).isTrue();
+		assertThat(RegrasDaLoja.turmaAberta(turma(Duration.ofHours(20), 1, null), AGORA)).isFalse();
+		OpcaoDoItem inativa = turma(Duration.ofDays(5), 20, null);
+		inativa.atualizar(null, null, AGORA.plus(Duration.ofDays(5)), 20, null, false);
+		assertThat(RegrasDaLoja.turmaAberta(inativa, AGORA)).isFalse();
+	}
+
+	@Test
+	void oLinkDaSalaVaiDaVesperaAteUmaHoraDepoisDoFim() {
+		Instant inicio = AGORA;
+		assertThat(RegrasDaLoja.fim(inicio, 60)).isEqualTo(inicio.plus(Duration.ofHours(1)));
+		assertThat(RegrasDaLoja.fim(inicio, null)).isEqualTo(inicio.plus(Duration.ofHours(2)));
+		assertThat(RegrasDaLoja.salaNoAr(inicio, 60, inicio.minus(Duration.ofHours(25)))).isFalse();
+		assertThat(RegrasDaLoja.salaNoAr(inicio, 60, inicio.minus(Duration.ofHours(24)))).isTrue();
+		assertThat(RegrasDaLoja.salaNoAr(inicio, 60, inicio.plus(Duration.ofMinutes(119)))).isTrue();
+		assertThat(RegrasDaLoja.salaNoAr(inicio, 60, inicio.plus(Duration.ofMinutes(121)))).isFalse();
+	}
+
+	@Test
+	void cancelaAteDoisDiasAntesOuAteAHoraSeAEquipeMudouAData() {
+		Instant inicio = AGORA.plus(Duration.ofHours(47));
+		assertThat(RegrasDaLoja.cancelaAVaga(inicio, false, AGORA)).isFalse();
+		assertThat(RegrasDaLoja.cancelaAVaga(inicio, true, AGORA)).isTrue();
+		assertThat(RegrasDaLoja.cancelaAVaga(AGORA.plus(Duration.ofHours(49)), false, AGORA)).isTrue();
+		assertThat(RegrasDaLoja.cancelaAVaga(AGORA.minus(Duration.ofMinutes(1)), true, AGORA)).isFalse();
+
+		ItemDaLoja item = encontro(120);
+		PedidoDaLoja p = new PedidoDaLoja(7L, item, false, AGORA);
+		OpcaoDoItem turma = turma(Duration.ofHours(47), 20, null);
+		p.escolher(1L, EncontrosDaLoja.escolhida(turma), null, null);
+		assertThat(PedidosDaLoja.podeCancelar(p, item, turma, AGORA)).isFalse();
+		p.lembrar(AGORA);
+		p.remarcar("Turma de quinta, 14 de janeiro, às 19h");
+		assertThat(PedidosDaLoja.podeCancelar(p, item, turma, AGORA)).isTrue();
+		assertThat(p.getOpcaoAntes()).isEqualTo("Turma de segunda, 14 de dezembro, às 14h");
+		assertThat(p.getOpcaoTexto()).isEqualTo("Turma de quinta, 14 de janeiro, às 19h");
+		assertThat(p.getLembreteEm()).as("os lembretes valem para a data nova").isNull();
+	}
+
+	/** A equipe tem 2 dias úteis para confirmar, mas nunca além da véspera, quando sai o link da sala. */
+	@Test
+	void aConfirmacaoDeUmEncontroNaoPassaDaVespera() {
+		ItemDaLoja item = encontro(1_200);
+		OpcaoDoItem longe = turma(Duration.ofDays(20), 15, null);
+		OpcaoDoItem perto = turma(Duration.ofHours(40), 15, null);
+		assertThat(LojaDoLider.previsao(item, longe, true, AGORA)).isEqualTo(FormatosDaLoja.diasUteis(AGORA, 2));
+		assertThat(LojaDoLider.previsao(item, perto, true, AGORA)).isEqualTo(AGORA.plus(Duration.ofHours(16)));
+		assertThat(LojaDoLider.previsao(item, turma(Duration.ofHours(5), 15, null), true, AGORA)).isEqualTo(AGORA);
+		assertThat(LojaDoLider.previsao(item, perto, false, AGORA)).isEqualTo(perto.getInicio());
+	}
+
+	@Test
+	void oQueAPessoaLeDaSalaDependeDeQuantoFalta() {
+		assertThat(EncontrosDaLoja.daSala(turma(Duration.ofDays(5), 20, "https://exemplo.test/sala"), AGORA))
+			.isEqualTo("O link da sala chega um dia antes, por e-mail e em Meus pedidos.");
+		assertThat(EncontrosDaLoja.daSala(turma(Duration.ofHours(20), 20, "https://exemplo.test/sala"), AGORA)).isEqualTo("O link da sala está em Meus pedidos.");
+		assertThat(EncontrosDaLoja.daSala(turma(Duration.ofHours(20), 20, null), AGORA))
+			.isEqualTo("A equipe manda o link da sala por aqui, antes do início.");
+		assertThat(EncontrosDaLoja.escolhida(turma(Duration.ofDays(2), 1, null))).startsWith("Horário de ");
+	}
+
+	@Test
+	void oQueAPessoaQuerLevarVoltaInteiroParaAEquipe() {
+		PedidoDaLoja p = new PedidoDaLoja(7L, encontro(120), false, AGORA);
+		p.escolher(1L, "Turma de quinta, 14 de janeiro, às 19h", EncontrosDaLoja.paraOEncontro("Como cobrar quem era meu “colega”?"), null);
+		assertThat(EncontrosDaLoja.levar(p)).isEqualTo("Como cobrar quem era meu “colega”?");
+		assertThat(PedidosDaLoja.detalhe(p)).isEqualTo("Turma de quinta, 14 de janeiro, às 19h · Para o encontro: “Como cobrar quem era meu “colega”?”");
+		p.escolher(1L, "Turma de quinta, 14 de janeiro, às 19h", null, null);
+		assertThat(EncontrosDaLoja.levar(p)).isNull();
+	}
+
+	@Test
+	void hojeAmanhaEODiaDaSemana() {
+		assertThat(FormatosDaLoja.quandoE(AGORA.plus(Duration.ofHours(4)), AGORA)).isEqualTo("Hoje");
+		assertThat(FormatosDaLoja.quandoE(AGORA.plus(Duration.ofHours(20)), AGORA)).isEqualTo("Amanhã");
+		assertThat(FormatosDaLoja.quandoE(AGORA.plus(Duration.ofDays(3)), AGORA)).isEqualTo("Terça");
+		assertThat(FormatosDaLoja.hora(Instant.parse("2026-12-12T04:00:00Z"))).isEqualTo("à 1h");
+		assertThat(FormatosDaLoja.hora(Instant.parse("2026-12-12T11:30:00Z"))).isEqualTo("às 8h30");
 	}
 
 	@Test

@@ -1,0 +1,605 @@
+:host {
+  display: block;
+  padding: 0 var(--pl-margem);
+}
+
+/* A abertura vai de uma borda à outra, por baixo do cabeçalho: a parede do catálogo atrás, a chamada com todas as vantagens e o cartão de
+   assinar. No celular, as vantagens cabem na primeira vista, com o preço e o botão no pé. */
+.abertura {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  gap: 30px;
+  margin: calc(-1 * (var(--pl-topo) + var(--pl-no-alto, 0px))) calc(-1 * var(--pl-margem)) 0;
+  padding: calc(var(--pl-topo) + var(--pl-no-alto, 0px) + 34px) var(--pl-margem) 0;
+  overflow: clip;
+}
+.abertura.carregando {
+  min-height: 100dvh;
+}
+.atras {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -2;
+  height: 400px;
+}
+.veu {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    to bottom,
+    rgba(17, 18, 20, 0.2) 0,
+    rgba(17, 18, 20, 0.16) 90px,
+    rgba(17, 18, 20, 0.72) 190px,
+    rgba(17, 18, 20, 0.95) 280px,
+    var(--pl-fundo) 370px
+  );
+}
+.chamada app-cadeado-de-luz {
+  margin: 0 0 8px -6px;
+}
+h1 {
+  margin: 0;
+  font-family: var(--pl-fonte-titulo);
+  font-size: clamp(36px, 10.8vw, 46px);
+  font-weight: 750;
+  line-height: 0.98;
+  letter-spacing: -0.026em;
+  text-wrap: balance;
+}
+h1 em {
+  color: var(--pl-ouro-claro);
+  font-style: normal;
+}
+.chamada > p {
+  margin: 12px 0 0;
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 17px;
+  line-height: 1.4;
+  text-wrap: pretty;
+}
+.chamada > p b {
+  color: #fff;
+}
+app-vantagens-do-plano {
+  display: block;
+  margin-top: 22px;
+}
+
+.compra {
+  padding: 24px 20px;
+  border-radius: 22px;
+  background:
+    radial-gradient(110% 70% at 100% 0%, rgba(242, 166, 90, 0.24), rgba(242, 166, 90, 0) 70%),
+    rgba(30, 32, 36, 0.95);
+  box-shadow: inset 0 0 0 1px rgba(255, 215, 166, 0.3);
+}
+.compra h2 {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  font-family: var(--pl-fonte-titulo);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+.compra h2 small {
+  color: var(--pl-texto-2);
+  font: 600 14px/1.3 var(--pl-fonte);
+  letter-spacing: 0;
+}
+.preco {
+  margin: 14px 0 0;
+  color: var(--pl-texto-2);
+  font-size: 17px;
+}
+.preco b {
+  color: #fff;
+  font-family: var(--pl-fonte-titulo);
+  font-size: 38px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.renova {
+  margin: 12px 0 0;
+  color: rgba(255, 255, 255, 0.84);
+  font-size: 16px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.acoes {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+}
+.acoes .m-botao {
+  min-height: 56px;
+  padding: 0 18px;
+  font-weight: 700;
+}
+.garantias {
+  display: grid;
+  gap: 8px;
+  margin: 18px 0 0;
+  padding: 0;
+  color: rgba(255, 255, 255, 0.8);
+  font-size: 15px;
+  line-height: 1.4;
+  list-style: none;
+}
+.garantias li {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+.garantias app-icone,
+.cartao li app-icone {
+  flex: none;
+  margin-top: 1px;
+}
+.garantias app-icone,
+.cartao.pago li app-icone {
+  color: var(--pl-ouro);
+}
+
+/* Por mês ou por ano: dois cartões que se escolhem, com o preço inteiro à vista nos dois. */
+.periodos {
+  display: grid;
+  gap: 10px;
+  margin: 16px 0 0;
+  padding: 0;
+  border: 0;
+}
+.periodos label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 66px;
+  box-sizing: border-box;
+  padding: 10px 14px;
+  border: 2px solid rgba(255, 255, 255, 0.18);
+  border-radius: 14px;
+  cursor: pointer;
+}
+.periodos label.escolhido {
+  border-color: var(--pl-ouro);
+  background: rgba(242, 166, 90, 0.1);
+}
+.periodos input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.bolinha {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  box-sizing: border-box;
+  border: 2px solid rgba(255, 255, 255, 0.6);
+  border-radius: 50%;
+}
+.escolhido .bolinha {
+  border: 7px solid var(--pl-ouro);
+}
+.periodos label:has(:focus-visible) {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+.qual,
+.quanto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.qual {
+  flex: 1;
+  min-width: 0;
+}
+.qual b,
+.quanto b {
+  font-size: 17px;
+  line-height: 1.2;
+}
+.quanto {
+  align-items: flex-end;
+  font-variant-numeric: tabular-nums;
+}
+.quanto b {
+  font-size: 19px;
+}
+.periodos small {
+  color: var(--pl-texto-2);
+  font-size: 14px;
+  line-height: 1.3;
+}
+.qual small {
+  color: var(--pl-ouro-claro);
+}
+
+/* O que cada plano tem */
+.parte {
+  display: block;
+  margin-top: 64px;
+}
+.parte > h2 {
+  margin: 0 0 16px;
+  font-size: clamp(22px, 2vw, 28px);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.cartoes {
+  display: grid;
+  gap: 14px;
+}
+.cartao {
+  display: flex;
+  flex-direction: column;
+  padding: 22px 20px;
+  border-radius: 20px;
+  background: var(--pl-superficie);
+}
+.cartao.pago {
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(242, 166, 90, 0.2), rgba(242, 166, 90, 0) 60%),
+    var(--pl-superficie);
+  box-shadow: inset 0 0 0 1.5px rgba(242, 166, 90, 0.62);
+}
+.cartao header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.cartao h3 {
+  margin: 0;
+  font-family: var(--pl-fonte-titulo);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.seu {
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  font-size: 13px;
+  font-weight: 600;
+}
+.frase {
+  margin: 6px 0 0;
+  color: var(--pl-texto-2);
+  font-size: 16px;
+  line-height: 1.4;
+}
+.conta {
+  margin: 16px 0 14px;
+  font-size: 17px;
+}
+.conta b {
+  margin-right: 4px;
+  font-family: var(--pl-fonte-titulo);
+  font-size: 34px;
+  letter-spacing: -0.02em;
+}
+.cartao ul {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  font-size: 16px;
+  line-height: 1.4;
+  list-style: none;
+}
+.cartao li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.cartao .fora {
+  color: var(--pl-texto-2);
+}
+.cartao .fora app-icone {
+  margin: 3px 2px 0;
+  color: var(--pl-texto-2);
+}
+.pe {
+  margin-top: 40px;
+  padding-top: 14px;
+  border-top: 1px solid var(--pl-linha);
+  color: var(--pl-texto-2);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.pe p {
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+}
+.pe ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pe a,
+.pe button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  font: 600 15px/1.2 var(--pl-fonte);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+.quem {
+  font-size: 14px;
+}
+
+/* O botão que acompanha a página enquanto o do cartão está fora da tela. Fica preso ao pé da página, e não à janela: no fim, ele não cobre
+   o rodapé. */
+.barra {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin: 24px calc(-1 * var(--pl-margem)) 0;
+  padding: 11px var(--pl-margem) calc(11px + env(safe-area-inset-bottom));
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  background: #16171a;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(40%);
+}
+.barra.a-vista {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+}
+.barra p {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  color: var(--pl-texto-2);
+  font-size: 14px;
+  line-height: 1.25;
+}
+.barra p b {
+  color: #fff;
+  font-family: var(--pl-fonte-titulo);
+  font-size: 22px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.015em;
+}
+.barra .m-botao {
+  flex: 1;
+  min-height: 54px;
+  padding: 0 16px;
+  font-weight: 700;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .barra {
+    transition:
+      opacity 240ms,
+      transform 320ms var(--pl-curva),
+      visibility 0s 320ms;
+  }
+  .barra.a-vista {
+    transition:
+      opacity 240ms,
+      transform 320ms var(--pl-curva);
+  }
+}
+
+.falha {
+  margin-top: 12px;
+  padding: 28px 22px;
+  border-radius: 20px;
+  background: var(--pl-superficie);
+}
+.falha p {
+  margin: 10px 0 18px;
+  color: var(--pl-texto-2);
+  font-size: 17px;
+}
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+@media (min-width: 600px) {
+  .compra {
+    padding: 28px 28px;
+  }
+  .cartao {
+    padding: 28px 26px;
+  }
+  .barra {
+    justify-content: center;
+    gap: 22px;
+  }
+  .barra .m-botao {
+    flex: none;
+    min-width: 260px;
+  }
+}
+/* No tablet em pé, o cartão usa a largura: o preço de um lado, as garantias do outro e os dois botões lado a lado. */
+@media (min-width: 600px) and (max-width: 999px) and (min-height: 481px) {
+  .compra:has(.garantias) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 28px;
+  }
+  .compra .garantias {
+    grid-row: 1 / span 3;
+    grid-column: 2;
+    align-content: center;
+    margin: 0;
+  }
+  .compra .periodos,
+  .compra .acoes {
+    grid-column: 1 / -1;
+  }
+  .compra .acoes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+/* Deitado ou no computador: as vantagens de um lado e o cartão de assinar do outro, com a parede inteira atrás. */
+@media (min-width: 1000px), (min-width: 640px) and (max-height: 480px) {
+  .abertura {
+    grid-template-columns: minmax(0, 1fr) minmax(360px, 410px);
+    align-items: center;
+    gap: clamp(36px, 5vw, 96px);
+    min-height: min(860px, 100dvh);
+    box-sizing: border-box;
+    padding-bottom: 40px;
+  }
+  .atras {
+    inset: 0;
+    height: auto;
+  }
+  .veu {
+    background:
+      linear-gradient(to top, var(--pl-fundo) 0, rgba(17, 18, 20, 0) 24%),
+      linear-gradient(
+        84deg,
+        rgba(17, 18, 20, 0.94) 0%,
+        rgba(17, 18, 20, 0.86) 42%,
+        rgba(17, 18, 20, 0.5) 66%,
+        rgba(17, 18, 20, 0.24) 100%
+      );
+  }
+  .chamada {
+    max-width: 820px;
+  }
+  .chamada app-cadeado-de-luz {
+    margin-bottom: 12px;
+  }
+  h1 {
+    font-size: clamp(50px, 5.5vw, 92px);
+  }
+  .chamada > p {
+    margin-top: 18px;
+    font-size: 20px;
+  }
+  app-vantagens-do-plano {
+    margin-top: 36px;
+  }
+  .compra {
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 215, 166, 0.34),
+      0 30px 80px rgba(0, 0, 0, 0.5);
+  }
+  .cartoes {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+  }
+  .parte {
+    margin-top: 96px;
+  }
+  .abertura + .parte {
+    margin-top: 40px;
+  }
+}
+/* No computador, a barra é uma pílula solta no pé da tela. */
+@media (min-width: 1000px) {
+  .barra {
+    bottom: 22px;
+    width: fit-content;
+    margin: 32px auto 0;
+    padding: 8px;
+    border: 0;
+    border-radius: 999px;
+    box-shadow:
+      inset 0 0 0 1px rgba(255, 215, 166, 0.34),
+      0 18px 50px rgba(0, 0, 0, 0.55);
+  }
+  .barra p {
+    flex-direction: row;
+    align-items: baseline;
+    gap: 7px;
+    padding-left: 20px;
+    font-size: 16px;
+  }
+}
+/* No celular deitado, tudo menor: as vantagens, o preço e o botão aparecem sem rolar. */
+@media (max-height: 480px) and (min-width: 640px) {
+  .abertura {
+    grid-template-columns: minmax(0, 1fr) minmax(280px, 310px);
+    align-items: start;
+    gap: 24px;
+    min-height: 0;
+    padding-top: calc(var(--pl-topo) + var(--pl-no-alto, 0px) + 4px);
+    padding-bottom: 20px;
+  }
+  .chamada app-cadeado-de-luz {
+    display: none;
+  }
+  h1 {
+    font-size: 32px;
+  }
+  .chamada > p {
+    margin-top: 8px;
+    font-size: 15.5px;
+  }
+  app-vantagens-do-plano {
+    margin-top: 16px;
+  }
+  .compra {
+    padding: 16px 18px;
+  }
+  .compra h2 {
+    font-size: 22px;
+  }
+  .preco {
+    margin-top: 4px;
+  }
+  .preco b {
+    font-size: 30px;
+  }
+  .renova {
+    margin-top: 6px;
+    font-size: 15px;
+  }
+  .acoes {
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .acoes .m-botao {
+    min-height: 48px;
+  }
+  .garantias {
+    margin-top: 12px;
+    font-size: 14px;
+  }
+}
+/* No computador, as dúvidas ao lado do nome delas: a linha fica curta para ler e a página não sobra à direita. */
+@media (min-width: 64rem) {
+  .duvidas {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2.2fr);
+    gap: 40px;
+  }
+}
+@media (min-width: 1600px) {
+  .abertura {
+    grid-template-columns: minmax(0, 1fr) 450px;
+    min-height: min(980px, 100dvh);
+  }
+  .cartoes {
+    max-width: 1360px;
+  }
+}

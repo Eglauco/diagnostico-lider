@@ -4,9 +4,10 @@ import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { api, ErroDaApi, SITE } from '@/api/cliente';
+import { api, enderecoDaPagina, ErroDaApi } from '@/api/cliente';
 import { useCertificados } from '@/api/consultas';
 import type { CertificadoDaPessoa, CertificadoPendente } from '@/api/tipos';
+import { nomeEmPartes } from '@/dominio/catalogo';
 import { dataDe, dataPorExtenso, tempo, textoDaNota } from '@/dominio/contas-da-jornada';
 import { useEstado } from '@/dominio/estado';
 import { Botao, Falha, Texto, Toque, Vazio } from '@/ui/base';
@@ -73,7 +74,7 @@ export default function PaginaDosCertificados() {
         setAbrindo(null);
       }
     }
-    await WebBrowser.openBrowserAsync(`${SITE}/certificado/${encodeURIComponent(codigo)}`);
+    await WebBrowser.openBrowserAsync(enderecoDaPagina(`/certificado/${encodeURIComponent(codigo)}`));
   }
 
   return (
@@ -130,7 +131,7 @@ export default function PaginaDosCertificados() {
                   </View>
                   <View style={{ flex: 1, gap: 2 }}>
                     <Text style={estilos.titulo} numberOfLines={2}>
-                      {c.nome}
+                      {nomeEmPartes(c.nome)[0]}
                     </Text>
                     <Texto variante="legenda">
                       {[
@@ -189,7 +190,7 @@ export default function PaginaDosCertificados() {
                   >
                     <View style={{ flex: 1, gap: 2 }}>
                       <Text style={estilos.titulo} numberOfLines={2}>
-                        {p.nome}
+                        {nomeEmPartes(p.nome)[0]}
                       </Text>
                       <Texto variante="legenda">{oQueFalta(p)}</Texto>
                     </View>

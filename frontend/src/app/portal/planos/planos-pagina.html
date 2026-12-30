@@ -1,0 +1,289 @@
+@if (pagina(); as p) {
+  @let t = titulo();
+  <section class="abertura" aria-labelledby="planos-titulo">
+    <!-- A parede é só o cenário: os nomes de todos estão mais embaixo, na parede que se toca. -->
+    <app-parede-de-luz class="atras" [titulos]="mural()" />
+    <div class="veu"></div>
+
+    <div class="chamada">
+      @if (planos.pausada()) {
+        <h1 id="planos-titulo">O seu {{ p.pago.nome }} está em pausa</h1>
+        <p>Acerte o pagamento e tudo volta a abrir, do ponto em que você parou.</p>
+      } @else if (p.meu.completo && !p.meu.podeAssinar) {
+        <h1 id="planos-titulo">O portal inteiro é seu</h1>
+        <p>Está tudo aberto para você, do primeiro ao último conteúdo.</p>
+      } @else if (p.meu.completo) {
+        <h1 id="planos-titulo">Continue com tudo aberto</h1>
+        <p>Assine o {{ p.pago.nome }} e o portal inteiro segue com você.</p>
+      } @else {
+        <app-cadeado-de-luz [tamanho]="56" />
+        <h1 id="planos-titulo">
+          {{ palavraDoSelo(p.pago.nome) === p.pago.nome ? 'Seja' : 'Assine o' }}
+          <em>{{ p.pago.nome }}</em> e abra tudo
+        </h1>
+        <p>
+          Uma só assinatura abre o portal inteiro{{ t ? ', inclusive ' : ', na hora.' }}
+          @if (t) {
+            <b>{{ t.nome }}</b>.
+          }
+        </p>
+      }
+      <app-vantagens-do-plano />
+    </div>
+
+    <section class="compra" aria-labelledby="compra-titulo">
+      @if (p.situacao === 'DESLIGADO') {
+        <h2 id="compra-titulo">Tudo aberto</h2>
+      } @else {
+        <h2 id="compra-titulo">
+          <small>Plano</small> {{ vendendo() || !p.meu.completo ? p.pago.nome : p.meu.nome }}
+        </h2>
+      }
+
+      @if (vendendo() && preco(); as escolhido) {
+        @if (p.precos.length > 1) {
+          <fieldset class="periodos">
+            <legend class="sr-only">Como você prefere pagar</legend>
+            @for (x of p.precos; track x.id) {
+              <label [class.escolhido]="x.id === escolhido.id">
+                <input
+                  type="radio"
+                  name="periodo-do-plano"
+                  [checked]="x.id === escolhido.id"
+                  (change)="preco.set(x)"
+                />
+                <span class="bolinha" aria-hidden="true"></span>
+                <span class="qual">
+                  <b>{{ x.periodo === 'MENSAL' ? 'Por mês' : 'Por ano' }}</b>
+                  @if (x.periodo === 'ANUAL' && economia()) {
+                    <small>Economize {{ reais(economia()) }}</small>
+                  }
+                </span>
+                <span class="quanto">
+                  <b>{{ reais(x.centavos) }}</b>
+                  @if (x.porMes) {
+                    <small>{{ x.porMes }}</small>
+                  }
+                </span>
+              </label>
+            }
+          </fieldset>
+        } @else {
+          <p class="preco">
+            <b>{{ reais(escolhido.centavos) }}</b>
+            {{ escolhido.periodo === 'MENSAL' ? 'por mês' : 'por ano' }}
+          </p>
+        }
+        <p class="renova">
+          Renova {{ escolhido.periodo === 'MENSAL' ? 'todo mês' : 'todo ano' }}. Cancele quando
+          quiser.
+        </p>
+        <div class="acoes" (appNaTela)="botaoNaTela.set($event)">
+          <button type="button" class="m-botao m-ouro brilha" (click)="revisando.set(true)">
+            Assinar por {{ escolhido.texto }}
+          </button>
+          <button type="button" class="m-botao m-cinza" (click)="ficar()">
+            {{ p.meu.completo ? 'Agora não' : 'Continuar no ' + p.gratuito.nome.toLowerCase() }}
+          </button>
+        </div>
+        <ul class="garantias" role="list">
+          <li>
+            <app-icone nome="ok" [tamanho]="18" />7 dias para desistir, com o dinheiro de volta
+          </li>
+          <li><app-icone nome="ok" [tamanho]="18" />Cancele em Meu plano, na hora e sem multa</li>
+          @if (p.provedor) {
+            <li><app-icone nome="ok" [tamanho]="18" />Pagamento na página do {{ p.provedor }}</li>
+          }
+        </ul>
+      } @else if (p.situacao === 'DESLIGADO') {
+        <p class="renova">Por enquanto, todos os conteúdos estão abertos para todos. Aproveite.</p>
+        <div class="acoes">
+          <a class="m-botao m-claro" routerLink="/portal-lider">Escolher o que assistir</a>
+          @if (p.meu.assinatura) {
+            <a class="m-botao m-cinza" routerLink="/portal-lider/meu-plano">Ver Meu plano</a>
+          }
+        </div>
+      } @else if (p.meu.completo) {
+        <p class="renova">Você já assiste a tudo. Os detalhes estão em Meu plano.</p>
+        <div class="acoes">
+          <a class="m-botao m-claro" routerLink="/portal-lider">Escolher o que assistir</a>
+          <a class="m-botao m-cinza" routerLink="/portal-lider/meu-plano">Ver Meu plano</a>
+        </div>
+      } @else if (p.meu.assinatura) {
+        <!-- O pagamento não passou: o caminho é acertar o que falta, e não assinar outra vez. -->
+        <p class="renova">
+          Você já tem uma assinatura, e o último pagamento não foi aprovado. Acerte em Meu plano e
+          tudo volta a abrir.
+        </p>
+        <div class="acoes">
+          <a class="m-botao m-ouro" routerLink="/portal-lider/meu-plano">Ver Meu plano</a>
+        </div>
+      } @else {
+        <p class="renova">
+          @if (p.querSaber) {
+            Combinado. Quando der para assinar por aqui, você recebe um e-mail e um aviso no sino.
+          } @else {
+            {{ semVendaNoSite(p).frase }}
+          }
+        </p>
+        @if (naoFoi()) {
+          <p class="renova" role="alert">Não deu para guardar agora. Tente de novo.</p>
+        }
+        <div class="acoes" (appNaTela)="botaoNaTela.set($event)">
+          <button
+            type="button"
+            class="m-botao"
+            [class.m-ouro]="!p.querSaber"
+            [class.m-cinza]="p.querSaber"
+            [disabled]="mandando()"
+            (click)="alternarAviso(!p.querSaber)"
+          >
+            {{ p.querSaber ? 'Não quero mais o aviso' : semVendaNoSite(p).botao }}
+          </button>
+          <button type="button" class="m-botao m-cinza" (click)="ficar()">
+            Continuar no {{ p.gratuito.nome.toLowerCase() }}
+          </button>
+        </div>
+      }
+    </section>
+  </section>
+
+  @if (p.situacao !== 'DESLIGADO') {
+    @if (!p.meu.completo || p.meu.podeAssinar) {
+      <app-por-dentro-do-plano class="parte" [pago]="p.pago.nome" [veioDe]="t" />
+    }
+    @if (!p.meu.completo) {
+      <app-parede-do-catalogo class="parte" [gratuito]="p.gratuito.nome" [pago]="p.pago.nome" />
+    }
+
+    <section class="parte" aria-labelledby="tem-titulo">
+      <h2 id="tem-titulo">O que cada plano tem</h2>
+      <div class="cartoes">
+        <article class="cartao">
+          <header>
+            <h3>{{ p.gratuito.nome }}</h3>
+            @if (!p.meu.completo) {
+              <span class="seu">Seu plano hoje</span>
+            }
+          </header>
+          <p class="frase">{{ p.gratuito.frase }}</p>
+          <p class="conta">
+            <b>{{ numero(p.conteudos.abertos) }}</b>
+            {{ p.conteudos.abertos === 1 ? 'conteúdo inteiro' : 'conteúdos inteiros' }}
+          </p>
+          <ul role="list">
+            @for (b of p.gratuito.beneficios; track b) {
+              <li><app-icone nome="ok" [tamanho]="19" />{{ b }}</li>
+            }
+            <li class="fora">
+              <app-icone nome="cadeado-cheio" [tamanho]="15" [espessura]="2.4" />
+              <span
+                >Dos outros {{ numero(p.conteudos.exclusivos) }}, o trailer e a lista de aulas</span
+              >
+            </li>
+          </ul>
+        </article>
+        <article class="cartao pago">
+          <header>
+            <h3>{{ p.pago.nome }}</h3>
+            @if (p.meu.completo) {
+              <span class="seu">Seu plano hoje</span>
+            }
+          </header>
+          <p class="frase">{{ p.pago.frase }}</p>
+          <p class="conta">
+            <b>{{ numero(todos()) }}</b> conteúdos inteiros
+          </p>
+          <ul role="list">
+            @for (b of p.pago.beneficios; track b) {
+              <li><app-icone nome="ok" [tamanho]="19" />{{ b }}</li>
+            }
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <section class="parte duvidas" aria-labelledby="duvidas-titulo">
+      <h2 id="duvidas-titulo">Dúvidas</h2>
+      <app-duvidas-dos-planos [pagina]="p" />
+    </section>
+  }
+
+  <footer class="pe">
+    @if (vendendo()) {
+      @if (jaAssino()) {
+        <p role="status">
+          Você entrou como <b>{{ conta.pessoa()?.email }}</b>. Se a sua assinatura está em outro
+          e-mail, saia da conta e entre com ele.
+        </p>
+      }
+    }
+    <ul role="list">
+      @if (vendendo() && !jaAssino()) {
+        <li><button type="button" (click)="jaAssino.set(true)">Já assino</button></li>
+      }
+      <li><a [href]="site + '/termos'">Termos de uso</a></li>
+      <li><a [href]="site + '/privacidade'">Política de privacidade</a></li>
+      <li>
+        <a routerLink="/portal-lider/suporte" [queryParams]="{ sobre: 'plano' }"
+          >Falar com o Suporte</a
+        >
+      </li>
+    </ul>
+    <!-- Quem vende, por extenso: a lei do comércio eletrônico pede na própria página. -->
+    <p class="quem">
+      {{ responsavel.razaoSocial || responsavel.marca }} · CNPJ {{ responsavel.cnpj }}
+      @if (responsavel.endereco) {
+        · {{ responsavel.endereco }}
+      }
+    </p>
+  </footer>
+
+  <!-- O mesmo botão, sempre à mão enquanto o de cima não está na tela. O preço vai junto. -->
+  @if (naBarra(); as acao) {
+    <div class="barra" [class.a-vista]="!botaoNaTela()">
+      @if (acao === 'assinar' && preco(); as escolhido) {
+        <p>
+          <b>{{ reais(escolhido.centavos) }}</b>
+          {{ escolhido.periodo === 'MENSAL' ? 'por mês' : 'por ano' }}
+        </p>
+        <button type="button" class="m-botao m-ouro" (click)="revisando.set(true)">
+          Assinar o {{ p.pago.nome }}
+        </button>
+      } @else {
+        <button
+          type="button"
+          class="m-botao m-ouro"
+          [disabled]="mandando()"
+          (click)="alternarAviso(true)"
+        >
+          {{ semVendaNoSite(p).botao }}
+        </button>
+      }
+    </div>
+  }
+
+  @if (revisando() && preco(); as escolhido) {
+    <app-assinar-dialogo
+      [preco]="escolhido"
+      [plano]="p.pago"
+      [provedor]="p.provedor"
+      [conteudo]="titulo()?.id ?? null"
+      [conferindo]="conferindo()"
+      (voltou)="conferirOPagamento()"
+      (fechou)="revisando.set(false)"
+      (precoMudou)="planos.ler()"
+    />
+  }
+} @else if (erro()) {
+  <div class="falha" role="alert">
+    <h1>Planos</h1>
+    <p>Não deu para carregar os planos agora. Confira a conexão e tente de novo.</p>
+    <button type="button" class="m-botao m-claro" (click)="planos.ler()">Tentar de novo</button>
+  </div>
+} @else {
+  <div class="abertura carregando" aria-busy="true">
+    <h1 class="sr-only">Planos</h1>
+    <p class="sr-only" role="status">Carregando os planos</p>
+  </div>
+}

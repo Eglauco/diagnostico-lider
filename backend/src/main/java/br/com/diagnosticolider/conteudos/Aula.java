@@ -3,8 +3,11 @@ package br.com.diagnosticolider.conteudos;
 import java.util.ArrayList;
 import java.util.List;
 
+import br.com.diagnosticolider.conteudos.videos.Video;
+import jakarta.persistence.AttributeOverride;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
+import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
@@ -16,7 +19,7 @@ import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 
-/** Uma aula: o vídeo no Vimeo (id e, no vídeo não listado, o hash), a duração e os materiais de apoio. */
+/** Uma aula: o vídeo, a duração e os materiais de apoio. */
 @Entity
 @Table(name = "conteudo_aula")
 public class Aula {
@@ -38,16 +41,17 @@ public class Aula {
 	@Column(nullable = false)
 	private String resumo = "";
 
-	@Column(name = "vimeo_id")
-	private String vimeoId;
-
-	@Column(name = "vimeo_hash")
-	private String vimeoHash;
+	/** Nulo: a aula ainda não tem vídeo. */
+	@Embedded
+	@AttributeOverride(name = "provedor", column = @Column(name = "video_provedor", length = 10))
+	@AttributeOverride(name = "ref", column = @Column(name = "video_ref", length = 40))
+	@AttributeOverride(name = "chave", column = @Column(name = "video_chave", length = 60))
+	private Video video;
 
 	@Column(nullable = false)
 	private int segundos;
 
-	/** A chave da imagem do vídeo, copiada do Vimeo para a S3 (ArquivosDoCatalogo.caminhoDaMiniatura). */
+	/** A chave da imagem do vídeo, copiada para a S3 (ArquivosDoCatalogo.caminhoDaMiniatura). */
 	@Column(length = 16)
 	private String miniatura;
 
@@ -64,12 +68,11 @@ public class Aula {
 		this.nome = nome;
 	}
 
-	void dados(int ordem, String nome, String resumo, String vimeoId, String vimeoHash, int segundos, String miniatura) {
+	void dados(int ordem, String nome, String resumo, Video video, int segundos, String miniatura) {
 		this.ordem = ordem;
 		this.nome = nome;
 		this.resumo = resumo == null ? "" : resumo;
-		this.vimeoId = vimeoId;
-		this.vimeoHash = vimeoHash;
+		this.video = video;
 		this.segundos = Math.max(0, segundos);
 		this.miniatura = miniatura;
 	}
@@ -80,7 +83,7 @@ public class Aula {
 	}
 
 	boolean temVideo() {
-		return vimeoId != null && !vimeoId.isBlank();
+		return video != null;
 	}
 
 	public Long getId() {
@@ -103,12 +106,8 @@ public class Aula {
 		return resumo;
 	}
 
-	public String getVimeoId() {
-		return vimeoId;
-	}
-
-	public String getVimeoHash() {
-		return vimeoHash;
+	public Video getVideo() {
+		return video;
 	}
 
 	public int getSegundos() {

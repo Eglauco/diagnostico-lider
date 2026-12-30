@@ -65,6 +65,10 @@ class EstudoDeDemonstracaoTest {
 		assertThat(feito.progresso().get("c4").aula()).isEqualTo("c4a4");
 		assertThat(feito.progresso().get("c4").segundos()).isBetween(1, 1299);
 		assertThat(feito.progresso().get("c6").aula()).isEqualTo("c6a2");
+		// As aulas vistas são as que ela viu até o fim: no concluído, todas.
+		assertThat(feito.progresso().get("c4").vistas()).containsExactly("c4a1", "c4a2", "c4a3");
+		assertThat(feito.progresso().get("c6").vistas()).containsExactly("c6a1");
+		assertThat(feito.progresso().get("c0").vistas()).containsExactlyElementsOf(noAr.getFirst().aulas().stream().map(a -> a.id()).toList());
 	}
 
 	@Test

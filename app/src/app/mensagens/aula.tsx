@@ -12,6 +12,7 @@ import {
   duracao,
   emAlta,
   fotoDaAula,
+  nomeEmPartes,
   rotuloDaAula,
   umVideoSo,
   type Aula,
@@ -164,7 +165,7 @@ function OsConteudos({
             key={`${t.id}-${a.id}`}
             foto={fotoDaAula(t, a)}
             nome={a.nome}
-            detalhe={`${t.nome} · ${rotuloDaAula(t, a)}`}
+            detalhe={`${nomeEmPartes(t.nome)[0]} · ${rotuloDaAula(t, a)}`}
             aoTocar={() => aoEscolherAula(t, a, false)}
           />
         ))}

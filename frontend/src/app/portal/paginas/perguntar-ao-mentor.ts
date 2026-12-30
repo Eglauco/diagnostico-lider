@@ -190,6 +190,7 @@ export class PerguntarAoMentor {
   /** O primeiro nome do mentor. */
   readonly nome = input.required<string>();
   /** Os conteúdos dele que já dá para assistir. */
+  /** Só os que a pessoa pode assistir. */
   readonly conteudos = input.required<Titulo[]>();
   /** O conteúdo que já vem escolhido (o que a pessoa está vendo ou o mais visto). */
   readonly inicial = input<Titulo | null>(null);
@@ -203,7 +204,7 @@ export class PerguntarAoMentor {
 
   protected readonly enviada = signal(false);
   protected readonly conteudo = linkedSignal<Titulo | null>(
-    () => this.inicial() ?? this.conteudos()[0] ?? null,
+    () => this.conteudos().find((t) => t.id === this.inicial()?.id) ?? this.conteudos()[0] ?? null,
   );
   /** A aula em que a pessoa parou; senão, a primeira. */
   protected readonly aula = linkedSignal<Titulo | null, Aula | null>({
@@ -218,7 +219,8 @@ export class PerguntarAoMentor {
   /** Os módulos com as aulas, para o campo "Aula" (vazio no conteúdo de um vídeo só). */
   protected readonly modulos = computed(() => {
     const t = this.conteudo();
-    return !t || umVideoSo(t) ? [] : (t.modulos ?? []).filter((m) => m.aulas.length);
+    if (!t || umVideoSo(t)) return [];
+    return (t.modulos ?? []).filter((m) => m.aulas.length);
   });
 
   private readonly origem =

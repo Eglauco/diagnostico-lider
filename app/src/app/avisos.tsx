@@ -5,14 +5,14 @@ import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
-import { api, SITE } from '@/api/cliente';
+import { api, enderecoDaPagina } from '@/api/cliente';
 import { useCatalogo, useContagemDeAvisos } from '@/api/consultas';
 import type { Aviso, Avisos } from '@/api/tipos';
 import { apareceNoApp } from '@/dominio/avisos';
 import { fonteDaImagem, focoDa } from '@/dominio/imagens';
 import { rotaDoLink } from '@/dominio/links';
 import { haQuanto } from '@/dominio/quando';
-import { BotaoDeIcone, Chip, Falha, Texto, Toque, Vazio } from '@/ui/base';
+import { BotaoDeIcone, Chip, Falha, Texto, Toque, useLetraGrande, Vazio } from '@/ui/base';
 import { Cabecalho } from '@/ui/cabecalho';
 import { Folha } from '@/ui/folha';
 import { Icone, type NomeDoIcone } from '@/ui/icones';
@@ -34,6 +34,7 @@ const ICONE_DO_TIPO: Record<string, NomeDoIcone> = {
   NOVIDADE: 'novidade',
   NOVO_MODULO: 'novidade',
   LOJA: 'loja',
+  PLANO: 'cartao',
   COMUNIDADE: 'comunidade',
   MENTOR: 'conversa',
   COMBINADO: 'combinado',
@@ -46,6 +47,7 @@ const ICONE_DO_TIPO: Record<string, NomeDoIcone> = {
  */
 export default function PaginaDeAvisos() {
   const espacoDaBarra = useEspacoDaBarra();
+  const letraGrande = useLetraGrande();
   const cliente = useQueryClient();
   const { titulo } = useCatalogo();
   const [filtro, setFiltro] = useState<Filtro>('todos');
@@ -83,7 +85,7 @@ export default function PaginaDeAvisos() {
     if (!a.lido) void enviar(`/${a.id}/lido`, { lido: true });
     const rota = rotaDoLink(a.link, a.conteudo);
     if (rota) router.push(rota);
-    else if (a.link) void WebBrowser.openBrowserAsync(a.link.startsWith('/') ? SITE + a.link : a.link);
+    else if (a.link) void WebBrowser.openBrowserAsync(a.link.startsWith('/') ? enderecoDaPagina(a.link) : a.link);
   }
 
   return (
@@ -163,7 +165,9 @@ export default function PaginaDeAvisos() {
                   onLongPress={() => setAcoesDe(a)}
                   style={estilos.principal}
                 >
-                  <View style={[estilos.midia, !capa && a.paraVoce && estilos.midiaSua]}>
+                  <View
+                    style={[estilos.midia, !capa && a.paraVoce && estilos.midiaSua, letraGrande && estilos.midiaMenor]}
+                  >
                     {capa ? (
                       <Image
                         source={capa}
@@ -177,11 +181,11 @@ export default function PaginaDeAvisos() {
                     )}
                   </View>
                   <View style={{ flex: 1, gap: 2 }}>
-                    <Text style={[estilos.titulo, a.lido && { color: cor.texto2 }]} numberOfLines={3}>
+                    <Text style={[estilos.titulo, a.lido && { color: cor.texto2 }]} numberOfLines={letraGrande ? 5 : 3}>
                       {a.titulo}
                     </Text>
                     {a.texto ? (
-                      <Texto variante="legenda" numberOfLines={2}>
+                      <Texto variante="legenda" numberOfLines={letraGrande ? 4 : 2}>
                         {a.texto}
                       </Texto>
                     ) : null}
@@ -264,6 +268,7 @@ const estilos = StyleSheet.create({
     backgroundColor: cor.camada2,
   },
   midiaSua: { backgroundColor: cor.abeto },
+  midiaMenor: { width: 88 },
   titulo: { fontFamily: fonte.textoForte, fontSize: 15, lineHeight: 19, color: cor.texto },
   novo: {
     fontFamily: fonte.textoNegrito,

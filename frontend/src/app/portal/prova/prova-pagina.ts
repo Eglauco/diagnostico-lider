@@ -17,6 +17,7 @@ import {
 } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
+import { avaliacoesQueFaltam, depoisDaAvaliacao, vistasDe } from '../aulas-vistas';
 import { Pergunta, umVideoSo } from '../catalogo';
 import { CatalogoDoPortal } from '../catalogo-do-portal';
 import { ContaPortal } from '../conta/conta-portal';
@@ -103,6 +104,11 @@ export class ProvaPagina {
     const i = modulos.findIndex((m) => m.numero === this.numero());
     return i >= 0 ? (modulos[i + 1] ?? null) : null;
   });
+  /** Para onde seguir com a nota: a próxima aula que falta ver, ou a que ficou para trás (nulo: já viu todas). */
+  protected readonly seguir = computed(() => {
+    const t = this.titulo();
+    return t && depoisDaAvaliacao(t, this.numero(), vistasDe(t, this.estado.progressoDe(t.id)));
+  });
 
   protected readonly indice = signal(0);
   /** As alternativas marcadas: pergunta → alternativa. Até pedir a nota, dá para voltar e trocar. */
@@ -130,14 +136,26 @@ export class ProvaPagina {
   protected readonly recado = computed(() => {
     const r = this.resultado();
     if (!r) return '';
-    if (r.acertos === r.total) return 'Nenhum erro. Este módulo está na mão.';
     if (this.passou()) {
-      return this.proximoModulo()
-        ? 'Bom resultado. Siga para o próximo módulo.'
-        : 'Bom resultado. Você fechou as avaliações deste conteúdo.';
+      const nota =
+        r.acertos === r.total ? 'Nenhum erro. Este módulo está na mão.' : 'Bom resultado.';
+      return `${nota} ${this.oQueVem()}`;
     }
     return 'Para passar, a nota precisa ser 7,0 ou mais. Reveja as aulas e tente de novo quando quiser: vale a melhor nota.';
   });
+  /** Depois de passar: as aulas que faltam ver, as outras avaliações ou nada. */
+  private oQueVem(): string {
+    const t = this.titulo()!;
+    const passou = (modulo: number) => {
+      const p = this.estado.provaDe(t.id, modulo);
+      return modulo === this.numero() || (!!p && passouCom(p.acertos, p.total));
+    };
+    const outras = avaliacoesQueFaltam(t, passou);
+    return (
+      this.seguir()?.recado ?? (outras ? `${outras}.` : 'Você fechou as avaliações deste conteúdo.')
+    );
+  }
+
   /** A primeira aula do módulo, para rever antes de tentar de novo. */
   protected readonly primeiraAula = computed(() => this.mod()?.aulas[0]?.id ?? null);
 

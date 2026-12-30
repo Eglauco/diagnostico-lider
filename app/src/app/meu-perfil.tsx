@@ -7,10 +7,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { api, ErroDaApi } from '@/api/cliente';
 import { usePerfil } from '@/api/consultas';
 import { useAjustesDasMensagens } from '@/api/mensagens';
+import { usePlano } from '@/api/planos';
 import { useSessao } from '@/api/sessao';
 import type { Perfil, PerfilSalvo } from '@/api/tipos';
 import { escolherFoto, prepararFoto, type OrigemDaFoto } from '@/dominio/foto-do-perfil';
 import { cadastroDeMentor } from '@/dominio/perguntas';
+import { temMeuPlano } from '@/dominio/planos';
 import { formatarTelefone, problemaTelefone } from '@/dominio/telefone';
 import { Avatar } from '@/ui/avatar';
 import { Botao, Falha, Texto, tocar, Toque } from '@/ui/base';
@@ -57,6 +59,7 @@ export default function MeuPerfil() {
           <DadosDoPerfil key={`${perfil.data.nome}|${perfil.data.whatsapp}`} perfil={perfil.data} />
           <SenhaDoPerfil />
           <View style={estilos.leva}>
+            <PlanoDoPerfil />
             <MensagensDoPerfil />
             <LevaA
               icone="sino"
@@ -81,6 +84,21 @@ export default function MeuPerfil() {
         </RolagemDeCampos>
       )}
     </View>
+  );
+}
+
+/** O plano da pessoa, com o caminho para a tela dele. */
+function PlanoDoPerfil() {
+  const plano = usePlano();
+  if (!plano || !temMeuPlano(plano)) return null;
+  return (
+    <LevaA
+      icone="cartao"
+      nome="Meu plano"
+      frase={plano.nome}
+      dica="Abre o que o seu plano inclui, as cobranças e o cancelamento"
+      aoTocar={() => router.push('/meu-plano')}
+    />
   );
 }
 

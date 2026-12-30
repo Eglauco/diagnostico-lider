@@ -4,16 +4,19 @@ import { firstValueFrom } from 'rxjs';
 
 import { problemaDe } from '../../api/diagnostico-api';
 import {
+  Encontro,
   Endereco,
   fmt,
   ItemDaLoja,
   Movimento,
+  Opcao,
   Pedido,
   prazo,
   semanasAte,
   SituacaoDoPedido,
   TipoDeMovimento,
 } from './dados-da-loja';
+import { ehEncontro, porData } from './encontros';
 
 const API = '/api/portal/loja';
 
@@ -35,7 +38,7 @@ export interface EstadoDoItem {
 export interface EscolhaDaTroca {
   /** A turma ou o horário (o id da opção). */
   opcao?: string;
-  /** A pergunta, o nome da dedicatória ou o e-mail da cópia da carta. */
+  /** A pergunta, o que você quer levar ao encontro, o nome da dedicatória ou o e-mail da cópia da carta. */
   texto?: string;
   comDedicatoria?: boolean;
   semNome?: boolean;
@@ -58,11 +61,29 @@ interface MovimentoDaApi extends Omit<Movimento, 'quando'> {
   quando: string;
 }
 
-interface PedidoDaApi extends Omit<Pedido, 'feitoEm' | 'datas' | 'previsto' | 'cancelado'> {
+interface EncontroDaApi extends Omit<Encontro, 'inicio' | 'fim' | 'cancelaAte'> {
+  inicio: string;
+  fim: string;
+  cancelaAte: string;
+}
+
+interface PedidoDaApi extends Omit<Pedido, 'feitoEm' | 'datas' | 'previsto' | 'cancelado' | 'encontro'> {
   feitoEm: string;
   datas: (string | null)[];
   previsto: string | null;
   cancelado: string | null;
+  encontro: EncontroDaApi | null;
+}
+
+interface OpcaoDaApi extends Omit<Opcao, 'inicio' | 'fim'> {
+  inicio: string;
+  fim: string;
+}
+
+interface ItemDaApi extends Omit<ItemDaLoja, 'opcoes' | 'esgotadas' | 'minhaVaga'> {
+  opcoes: OpcaoDaApi[];
+  esgotadas: OpcaoDaApi[];
+  minhaVaga: string | null;
 }
 
 interface Vitrine {
@@ -80,6 +101,13 @@ interface Vitrine {
   trocasNoMes: number;
   limiteDoMes: number;
   itens: ItemDaLoja[];
+  /** O encontro mais perto em que você tem vaga, até uma hora depois do fim. */
+  proximoEncontro: Pedido | null;
+}
+
+interface VitrineDaApi extends Omit<Vitrine, 'itens' | 'proximoEncontro'> {
+  itens: ItemDaApi[];
+  proximoEncontro: PedidoDaApi | null;
 }
 
 function data(valor: string | null): Date | null {
@@ -98,6 +126,29 @@ function pedido(p: PedidoDaApi): Pedido {
     previsto: data(p.previsto),
     cancelado: data(p.cancelado),
     situacao: p.situacao as SituacaoDoPedido,
+    encontro: p.encontro && {
+      ...p.encontro,
+      inicio: new Date(p.encontro.inicio),
+      fim: new Date(p.encontro.fim),
+      cancelaAte: new Date(p.encontro.cancelaAte),
+    },
+  };
+}
+
+function opcao(o: OpcaoDaApi): Opcao {
+  return { ...o, inicio: new Date(o.inicio), fim: new Date(o.fim) };
+}
+
+function vitrine(v: VitrineDaApi): Vitrine {
+  return {
+    ...v,
+    itens: v.itens.map((i) => ({
+      ...i,
+      opcoes: i.opcoes.map(opcao),
+      esgotadas: i.esgotadas.map(opcao),
+      minhaVaga: data(i.minhaVaga),
+    })),
+    proximoEncontro: v.proximoEncontro && pedido(v.proximoEncontro),
   };
 }
 
@@ -122,6 +173,12 @@ export class LojaDoPortal {
   readonly pronta = computed(() => this.vitrine() !== null);
   readonly itens = computed<ItemDaLoja[]>(() => this.vitrine()?.itens ?? []);
   private readonly porId = computed(() => new Map(this.itens().map((i) => [i.id, i])));
+  /** Os encontros ao vivo: os que têm data vêm primeiro, do mais perto para o mais longe. */
+  readonly encontros = computed(() => this.itens().filter(ehEncontro).sort(porData));
+  /** Tudo o que não tem data marcada: as aulas, os livros e as cartas. */
+  readonly outrosItens = computed(() => this.itens().filter((i) => !ehEncontro(i)));
+  /** O encontro mais perto em que você tem vaga. */
+  readonly proximoEncontro = computed(() => this.vitrine()?.proximoEncontro ?? null);
   readonly saldo = computed(() => this.vitrine()?.saldo ?? 0);
   readonly reservado = computed(() => this.vitrine()?.reservado ?? 0);
   readonly noMes = computed(() => this.vitrine()?.noMes ?? 0);
@@ -162,7 +219,7 @@ export class LojaDoPortal {
     if (!forcar && this.vitrine()) return;
     this.carregando.set(true);
     try {
-      this.vitrine.set(await firstValueFrom(this.http.get<Vitrine>(API)));
+      this.vitrine.set(vitrine(await firstValueFrom(this.http.get<VitrineDaApi>(API))));
       this.erro.set(null);
     } catch (e) {
       this.erro.set(problemaDe(e).detail ?? 'Não deu para abrir a Loja agora.');
@@ -228,6 +285,17 @@ export class LojaDoPortal {
     }
   }
 
+  /**
+   * O "Avise-me" é para o líder, quando o item não dá para pedir agora: falta data, vaga ou unidade, ou a Loja está
+   * fechada. O aviso só sai quando der mesmo para pedir.
+   */
+  podePedirAviso(item: ItemDaLoja): boolean {
+    const { motivo } = this.trocas();
+    if (motivo === 'equipe' || motivo === 'mentor') return false;
+    const s = item.bloqueio?.situacao;
+    return s === 'esgotado' || s === 'em-breve' || s === 'consulta';
+  }
+
   /** Liga ou desliga o "Avise-me" do item. */
   async avisar(id: string): Promise<void> {
     const ligado = !this.avisos().has(id);
@@ -264,7 +332,9 @@ export class LojaDoPortal {
     } catch (erro) {
       const p = problemaDe(erro) as { detail?: string; codigo?: string; campos?: Record<string, string>; status: number };
       const campo = p.campos ? (Object.keys(p.campos)[0] ?? null) : null;
-      void this.carregar();
+      const deNovo = this.carregar();
+      // A data que encheu: quem confirma escolhe entre as que sobraram, então espera a Loja de agora.
+      if (p.codigo === 'acabou') await deNovo;
       return {
         tipo: 'falha',
         codigo: p.codigo ?? (campo ? 'campo' : 'erro'),

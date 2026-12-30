@@ -36,36 +36,67 @@
   }
 }
 
+/* O nome diminui até a palavra mais comprida caber: cortada na borda, ela não se lê. */
 .pl-capa-nome {
+  --lado: 12px;
+  --cabe: calc((100cqi - 2 * var(--lado)) / var(--maior-palavra, 1));
   position: absolute;
-  right: 12px;
+  right: var(--lado);
   bottom: 12px;
-  left: 12px;
+  left: var(--lado);
   display: -webkit-box;
   /* A linha é mais baixa que o acento da maiúscula: sem este espaço, o corte leva o til de "DECISÕES". */
   padding-top: 0.2em;
   overflow: hidden;
   /* Quem mostra o cartão menor que numa fileira (o carrossel dos mentores) diminui o nome por aqui. */
-  font-size: var(--pl-capa-nome-tamanho, clamp(17px, 1.5vw, 27px));
+  font-size: min(var(--pl-capa-nome-tamanho, clamp(17px, 1.5vw, 27px)), var(--cabe));
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   line-clamp: 2;
 }
 :host(.retrato) .pl-capa-nome {
   bottom: 16px;
-  font-size: clamp(15px, 1.15vw, 22px);
+  font-size: min(clamp(15px, 1.15vw, 22px), var(--cabe));
   -webkit-line-clamp: 3;
   line-clamp: 3;
+}
+@container (width < 110px) {
+  :host(.retrato) .pl-capa-nome {
+    --lado: 8px;
+  }
 }
 :host(.com-selo) .pl-capa-nome,
 :host(.com-barra) .pl-capa-nome {
   bottom: 24px;
 }
+/* No cartaz grande (o de uma fileira numerada curta, no computador), o nome e o selo crescem com ele. */
+@container (width >= 150px) {
+  :host(.retrato) .pl-capa-nome {
+    --lado: 7cqi;
+    bottom: 10cqi;
+    font-size: min(17cqi, 36px, var(--cabe));
+  }
+  :host(.retrato.com-selo) .pl-capa-nome {
+    bottom: 16cqi;
+  }
+}
 
-.pl-capa-top {
+/* O canto de cima, à direita: o selo do plano e, encostado na borda, o Top 10. */
+.pl-capa-canto {
   position: absolute;
   top: 0;
   right: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+.pl-capa-canto app-sinal-do-plano {
+  margin-top: 7px;
+}
+.pl-capa-canto app-sinal-do-plano:last-child {
+  margin-right: 7px;
+}
+.pl-capa-top {
   padding: 5px 7px 4px;
   border-radius: 0 0 0 7px;
   background: var(--pl-destaque);
@@ -86,6 +117,13 @@
   font: 700 11px/1.1 var(--pl-fonte);
   white-space: nowrap;
   transform: translateX(-50%);
+}
+@container (width >= 150px) {
+  :host(.retrato) .pl-capa-selo {
+    padding: 2.2cqi 6.3cqi 2cqi;
+    border-radius: 7px 7px 0 0;
+    font-size: max(11px, 6.3cqi);
+  }
 }
 
 .pl-capa-barra {

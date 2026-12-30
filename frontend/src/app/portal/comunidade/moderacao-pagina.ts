@@ -123,7 +123,7 @@ const DAS_MENSAGENS = {
  * /portal-lider/comunidade/moderacao/<id>: o que a moderação decidiu sobre algo seu (o aviso do sino leva até aqui). O
  * trecho do que foi denunciado, o motivo, a decisão e a data e, até o prazo (30 dias depois da remoção), o "Contestar a
  * decisão". Depois de contestar, a página mostra como está a contestação. Só a pessoa que escreveu vê (o servidor devolve
- * 404 para os outros).
+ * 404 para os outros). O aplicativo a abre no navegador (?no-app), sem o resto do portal em volta.
  */
 @Component({
   selector: 'app-moderacao-pagina',
@@ -283,7 +283,7 @@ const DAS_MENSAGENS = {
   `,
   template: `
     <app-moldura-da-comunidade [cabeca]="false" [trilho]="false">
-      <a class="voltar" [routerLink]="volta().link">
+      <a class="voltar so-no-site" [routerLink]="volta().link">
         <app-icone nome="seta-esquerda" [tamanho]="20" /> {{ volta().nome }}
       </a>
 
@@ -304,7 +304,7 @@ const DAS_MENSAGENS = {
               Confira se você abriu o link do aviso no sino com a mesma conta. As decisões da
               moderação só aparecem para quem escreveu.
             </p>
-            <div class="j-acoes">
+            <div class="j-acoes so-no-site">
               <a class="j-botao j-botao-verde" routerLink="/portal-lider/comunidade"
                 >Ir para o mural</a
               >

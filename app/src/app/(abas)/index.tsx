@@ -13,7 +13,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useCatalogo, useContagemDeAvisos } from '@/api/consultas';
 import { useEsperandoOMentor } from '@/api/perguntas';
+import { usePlano } from '@/api/planos';
 import { useSessao } from '@/api/sessao';
+import { ondeVaiOConvite } from '@/dominio/aulas-na-ordem';
 import { idsConcluidos, idsParaContinuar, useEstado } from '@/dominio/estado';
 import { destaqueDe, montarFileiras, type Fileira } from '@/dominio/fileiras';
 import { mentorDe } from '@/dominio/perguntas';
@@ -22,10 +24,13 @@ import { BotaoDeIcone, Esqueleto, Falha, Toque } from '@/ui/base';
 import { Destaque, tamanhoDoDestaque } from '@/ui/destaque';
 import { EscolherCategoria, medirAncora, type Ancora } from '@/ui/escolher-categoria';
 import { FileiraDeCartazes } from '@/ui/fileira';
+import { FileiraDeAulas } from '@/ui/fileira-de-aulas';
 import { Icone } from '@/ui/icones';
 import { BotaoDasMensagens } from '@/ui/mensagens/icone';
 import { Marca } from '@/ui/marca';
 import { useEspacoDaBarra, useMedidas, VAO } from '@/ui/medidas';
+import { ConviteDoPlano } from '@/ui/planos/convite-do-plano';
+import { LegendaDoPlano } from '@/ui/planos/legenda-do-plano';
 import { cor, esp, fonte, MARGEM } from '@/ui/tema';
 
 const ListaAnimada = Animated.createAnimatedComponent(FlatList<Fileira>);
@@ -48,6 +53,7 @@ export default function Inicio() {
     useCatalogo();
   const progresso = useEstado((e) => e.dados.progresso);
   const lista = useEstado((e) => e.dados.lista);
+  const gratuito = usePlano()?.completo === false;
   const { data: contagem } = useContagemDeAvisos();
   const [ancora, setAncora] = useState<Ancora | null>(null);
   const refTela = useRef<ComponentRef<typeof View>>(null);
@@ -86,10 +92,11 @@ export default function Inicio() {
     const continuar = titulosDe(idsParaContinuar(progresso));
     const concluidos = new Set(idsConcluidos(progresso));
     return {
-      fileiras: montarFileiras(catalogo, pessoa, primeiroNome, continuar, titulosDe(lista), concluidos),
+      fileiras: montarFileiras(catalogo, pessoa, primeiroNome, continuar, titulosDe(lista), concluidos, gratuito),
       destaque: destaqueDe(catalogo, pessoa),
     };
-  }, [catalogo, pessoa, primeiroNome, progresso, lista, titulosDe]);
+  }, [catalogo, pessoa, primeiroNome, progresso, lista, gratuito, titulosDe]);
+  const convite = ondeVaiOConvite(fileiras.map((f) => !!f.aulas));
 
   const naoLidos = contagem?.naoLidos ?? 0;
   const mentor = !!mentorDe(pessoa);
@@ -122,7 +129,21 @@ export default function Inicio() {
           data={fileiras}
           keyExtractor={(f) => f.chave}
           ListHeaderComponent={cabeca}
-          renderItem={({ item }) => <FileiraDeCartazes fileira={item} top10={top10} />}
+          renderItem={({ item, index }) => (
+            <>
+              {item.aulas ? (
+                <FileiraDeAulas titulo={item.aulas} />
+              ) : (
+                <FileiraDeCartazes
+                  fileira={item}
+                  top10={top10}
+                  verTudo={item.chave === 'GRATIS' ? '/gratuitos' : undefined}
+                />
+              )}
+              {index === 0 ? <LegendaDoPlano /> : null}
+              {index === convite ? <ConviteDoPlano style={estilos.convite} /> : null}
+            </>
+          )}
           ItemSeparatorComponent={() => <View style={{ height: ENTRE_AS_FILEIRAS }} />}
           contentContainerStyle={{ paddingBottom: espacoDaBarra }}
           onScroll={aoRolar}
@@ -151,7 +172,7 @@ export default function Inicio() {
           <Animated.View style={[StyleSheet.absoluteFill, estilos.fundoDaBarra, solida]} pointerEvents="none" />
           <View style={estilos.linhaDeCima}>
             <Marca soSimbolo altura={32} />
-            <Text style={estilos.titulo} accessibilityRole="header">
+            <Text style={estilos.titulo} accessibilityRole="header" allowFontScaling={false}>
               Início
             </Text>
             <BotaoDasMensagens />
@@ -164,7 +185,9 @@ export default function Inicio() {
               />
               {naoLidos ? (
                 <View style={estilos.contador} pointerEvents="none">
-                  <Text style={estilos.numeroDoContador}>{naoLidos > 9 ? '9+' : naoLidos}</Text>
+                  <Text style={estilos.numeroDoContador} allowFontScaling={false}>
+                    {naoLidos > 9 ? '9+' : naoLidos}
+                  </Text>
                 </View>
               ) : null}
             </View>
@@ -267,6 +290,7 @@ function Carregando({ topo }: { topo: number }) {
 }
 
 const estilos = StyleSheet.create({
+  convite: { marginTop: esp.lg, marginHorizontal: MARGEM },
   tela: { flex: 1, backgroundColor: cor.fundo },
   brilho: { position: 'absolute', top: 0, left: 0, right: 0 },
   centro: { flex: 1, justifyContent: 'center' },

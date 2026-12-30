@@ -1,7 +1,9 @@
 /**
  * O tema do app Liderança Adulta: o uso de um app de vídeo (fundo escuro, cartazes, fileiras), com a marca da casa.
  * O fundo é o abeto levado quase ao preto; o texto é a névoa; a brasa fica só na curva da carreira (regra do
- * projeto); o destaque (progresso, aba ativa, selos) é a lagoa, um tom novo que não se confunde com as faixas.
+ * projeto); o destaque (progresso, aba ativa, selos) é a lagoa, um tom novo que não se confunde com as faixas. O dourado do plano pago
+ * (plano, planoClaro, planoEscuro) só existe no que leva a ele: o cadeado, o selo e o botão de desbloquear. É o mesmo do site
+ * (--pl-ouro, em frontend/src/app/portal/portal-base.css).
  */
 export const cor = {
   /** O fundo de tudo: o abeto quase preto. */
@@ -34,6 +36,12 @@ export const cor = {
   ouro: '#F2C14E',
   prata: '#C9D3CF',
   bronze: '#D9925F',
+  /** O plano pago: o cadeado e o selo. */
+  plano: '#F2A65A',
+  planoClaro: '#FFD7A6',
+  planoEscuro: '#E4913F',
+  /** O texto sobre o dourado dele. */
+  sobrePlano: '#1C1207',
   /** O véu sobre as imagens (degradês) e atrás das folhas. */
   veu: 'rgba(5, 14, 11, 0.72)',
 } as const;

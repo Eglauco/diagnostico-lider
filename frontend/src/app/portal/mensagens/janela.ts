@@ -35,7 +35,8 @@ let proxima = 0;
       (keydown.escape)="esc($event)"
       (close)="fechou.emit()"
     >
-      <header>
+      <!-- Dentro de um dialog, header e footer ainda contam como os da página: aqui são só o topo e o pé da janela. -->
+      <header role="presentation">
         @if (comVolta()) {
           <button type="button" class="m-icone" aria-label="Voltar" (click)="tocouEmVoltar()">
             <app-icone nome="voltar" [tamanho]="23" [espessura]="1.8" />
@@ -47,7 +48,7 @@ let proxima = 0;
         </button>
       </header>
       <div class="corpo"><ng-content /></div>
-      <footer><ng-content select="[pe]" /></footer>
+      <footer role="presentation"><ng-content select="[pe]" /></footer>
     </dialog>
   `,
   styleUrls: ['./mensagens-base.css'],
@@ -237,7 +238,7 @@ export class Janela {
   /** A altura que o teclado do iPhone deixou à vista numa folha (nula: sem teclado). No Android, é a página que encolhe. */
   readonly aVista = signal<number | null>(null);
 
-  protected readonly id = `janela-das-mensagens-${++proxima}`;
+  readonly id = `janela-das-mensagens-${++proxima}`;
   protected apertou: EventTarget | null = null;
   private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogo');
 

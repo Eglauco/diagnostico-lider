@@ -19,6 +19,7 @@
     "expo-font": "~58.0.12",
     "expo-glass-effect": "~58.0.6",
     "expo-haptics": "~58.0.8",
+    "expo-iap": "^6.8.3",
     "expo-image": "~58.0.19",
     "expo-image-manipulator": "~58.0.16",
     "expo-image-picker": "~58.0.10",
@@ -62,7 +63,8 @@
     "android": "expo start --android",
     "ios": "expo start --ios",
     "web": "expo start --web --port 8081",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "eas-build-pre-install": "node plugins/sem-as-compras.js"
   },
   "private": true,
   "expo": {

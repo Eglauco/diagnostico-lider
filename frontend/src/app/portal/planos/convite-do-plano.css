@@ -1,0 +1,105 @@
+/* No celular, as capas no alto e o texto embaixo; na tela larga, o texto de um lado e as capas do outro. */
+.convite {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-end;
+  box-sizing: border-box;
+  min-height: 440px;
+  margin: var(--margem-do-convite, 14px var(--pl-margem) 34px);
+  padding: 0 20px 24px;
+  overflow: hidden;
+  border-radius: 22px;
+  background: #17181b;
+}
+.capas {
+  position: absolute;
+  inset: -34px -70px auto;
+  z-index: -2;
+}
+.veu {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    to bottom,
+    rgba(23, 24, 27, 0) 0,
+    rgba(23, 24, 27, 0.72) 130px,
+    #17181b 210px
+  );
+}
+.texto {
+  max-width: 500px;
+}
+.olho {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0;
+  color: var(--pl-ouro-claro);
+  font-size: 15px;
+  font-weight: 700;
+}
+h2 {
+  margin: 8px 0 0;
+  font-family: var(--pl-fonte-titulo);
+  font-size: clamp(28px, 3.1vw, 44px);
+  font-weight: 700;
+  line-height: 1.06;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+.mais {
+  margin: 10px 0 0;
+  color: rgba(255, 255, 255, 0.84);
+  font-size: 17px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.m-botao {
+  min-height: 56px;
+  margin-top: 20px;
+  padding: 0 26px;
+  font-size: 17px;
+  font-weight: 700;
+}
+.preco {
+  margin: 10px 0 0;
+  color: rgba(255, 255, 255, 0.84);
+  font-size: 15px;
+  line-height: 1.35;
+}
+a:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+@media (max-width: 599px) {
+  .m-botao {
+    width: 100%;
+  }
+  .preco {
+    text-align: center;
+  }
+}
+@media (min-width: 760px) {
+  .convite {
+    align-items: center;
+    min-height: 330px;
+    padding: 36px clamp(28px, 3.4vw, 56px);
+  }
+  .convite .capas {
+    --colunas: 4;
+    inset: -40px -56px auto 40%;
+  }
+  .veu {
+    background: linear-gradient(
+      to right,
+      #17181b 38%,
+      rgba(23, 24, 27, 0.86) 54%,
+      rgba(23, 24, 27, 0.12) 86%
+    );
+  }
+  .texto {
+    max-width: min(46%, 560px);
+  }
+}

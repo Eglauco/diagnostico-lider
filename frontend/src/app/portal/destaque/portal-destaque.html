@@ -2,7 +2,7 @@
   <div class="pl-midia">
     <img [ngSrc]="titulo().foto + '?ar=16:9'" [focoDe]="titulo().foto" fill priority sizes="100vw" alt="" class="pl-foto" [class.some]="rodando()" />
     @if (tocando() && titulo().video; as video) {
-      <app-portal-video [video]="video" [som]="comSom()" [pausado]="sobreposicoes.janelaAberta()" (comecou)="rodando.set(true)" (acabou)="acabou()" />
+      <app-portal-video [video]="video" [som]="comSom()" [pausado]="sobreposicoes.janelaAberta()" (comecou)="rodando.set(true)" (emudeceu)="comSom.set(false)" (acabou)="acabou()" />
     }
     <span class="pl-veu"></span>
   </div>
@@ -22,11 +22,19 @@
   }
 
   <div class="pl-texto">
-    <h1 class="pl-nome pl-destaque-nome">{{ titulo().nome }}</h1>
+    <h1 class="pl-nome pl-destaque-nome">
+      {{ nome()[0] }}
+      @if (nome()[1]; as complemento) {
+        <span class="pl-complemento"><span class="sr-only">: </span>{{ complemento }}</span>
+      }
+    </h1>
     @if (frase()) {
       <p class="pl-frase"><app-icone nome="curva" class="pl-frase-icone" [tamanho]="22" [espessura]="2.4" /> {{ frase() }}</p>
     }
     <p class="pl-meta">
+      @if (titulo().bloqueado) {
+        <span class="pl-plano"><app-icone nome="cadeado-cheio" [tamanho]="14" [espessura]="2.6" />{{ planos.plano()?.pago }}</span>
+      }
       <span>{{ categoria() }}</span>
       <span>{{ titulo().temas[0] }}</span>
       <span>{{ titulo().ano }}</span>
@@ -35,10 +43,18 @@
     </p>
     <p class="pl-resumo">{{ titulo().resumo }}</p>
     <div class="pl-botoes">
-      <a class="pl-botao pl-botao-claro" [routerLink]="['/portal-lider/assistir', titulo().id]">
-        <app-icone nome="play" [tamanho]="26" />
-        Assistir
-      </a>
+      <!-- "Assistir" só quando toca. No que é do plano pago, o botão dourado leva à tela dele. -->
+      @if (!titulo().bloqueado) {
+        <a class="pl-botao pl-botao-claro" [routerLink]="['/portal-lider/assistir', titulo().id]">
+          <app-icone nome="play" [tamanho]="26" />
+          Assistir
+        </a>
+      } @else {
+        <a class="pl-botao pl-botao-ouro" [routerLink]="planos.tela()" [queryParams]="{ conteudo: titulo().id }">
+          <app-icone nome="cadeado-cheio" [tamanho]="20" />
+          {{ planos.convite() }}
+        </a>
+      }
       <a
         class="pl-botao pl-botao-cinza"
         [routerLink]="[]"

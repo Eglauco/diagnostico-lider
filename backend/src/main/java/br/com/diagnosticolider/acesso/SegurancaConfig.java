@@ -112,7 +112,8 @@ class SegurancaConfig {
 			.exceptionHandling(erros -> erros.authenticationEntryPoint(naoAutenticado()))
 			// Cache-Control fica com cada resposta: os arquivos do site continuam em cache e a API
 			// do painel sai com no-store (SessaoValidaFilter).
-			.headers(cabecalhos -> cabecalhos.cacheControl(cache -> cache.disable()))
+			// Só o nosso site põe uma página nossa dentro de outra (a prévia do clipe, no painel): ninguém monta um player com a do app.
+			.headers(cabecalhos -> cabecalhos.cacheControl(cache -> cache.disable()).frameOptions(quadro -> quadro.sameOrigin()))
 			.addFilterAfter(new SessaoValidaFilter(usuarios, clock), SecurityContextHolderFilter.class);
 		return http.build();
 	}

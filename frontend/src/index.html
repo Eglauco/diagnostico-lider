@@ -23,6 +23,8 @@
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="icon" type="image/png" sizes="96x96" href="icones/icone-96.png">
   <link rel="apple-touch-icon" href="icones/icone-180.png">
+  <!-- Aberta de dentro do aplicativo (?no-app): a classe so-no-site, de styles.css, tira os caminhos para o portal antes de a página aparecer. -->
+  <script>if (/[?&]no-app\b/.test(location.search)) document.documentElement.classList.add('no-app')</script>
 </head>
 <body>
   <app-root></app-root>

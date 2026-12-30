@@ -13,7 +13,7 @@ import { fonteDaImagem } from '@/dominio/imagens';
 import { pedirFocoDaBusca, tocarNaAbaAtual, type Aba } from './abas';
 import { tocar, Toque } from './base';
 import { Icone, type NomeDoIcone } from './icones';
-import { ALTURA_DA_BARRA, FOLGA_DA_BARRA, useMedidas } from './medidas';
+import { ALTURA_DA_BARRA, FOLGA_DA_BARRA, TELA_ESTREITA, useMedidas } from './medidas';
 import { DUAS_COLUNAS } from './mensagens/larga';
 import { cor, fonte, MARGEM } from './tema';
 
@@ -36,6 +36,7 @@ const COM_BARRA = new Set([
   'conteudo',
   'categoria',
   'novidades',
+  'gratuitos',
   'avisos',
   'ranking',
   'certificados',
@@ -94,6 +95,7 @@ export function BarraDeAbas() {
   const segmentos = useSegments() as string[];
   const margens = useSafeAreaInsets();
   const { largura } = useMedidas();
+  const { fontScale } = useWindowDimensions();
   const naTela = useBarraNaTela();
   const { pessoa } = useSessao();
   const { data: contagem } = useContagemDeAvisos();
@@ -111,8 +113,10 @@ export function BarraDeAbas() {
 
   const embaixo = margens.bottom + FOLGA_DA_BARRA;
   // Num celular as abas não cabem com a largura toda: cada uma fica do tamanho do nome dela, para "Comunidade" sair inteiro.
-  const larga = abas.length * LARGURA_DA_ABA;
+  // Com a letra do aparelho aumentada, a barra cresce junto.
+  const larga = Math.round(abas.length * LARGURA_DA_ABA * Math.max(1, Math.min(fontScale, LETRA_DA_ABA)));
   const apertada = largura - MARGEM * 2 < larga;
+  const comCurto = abas.length > 4 || (fontScale > 1.1 && largura < TELA_ESTREITA);
   return (
     <View style={estilos.area} pointerEvents="box-none">
       <LinearGradient
@@ -163,7 +167,7 @@ export function BarraDeAbas() {
                 numberOfLines={1}
                 maxFontSizeMultiplier={LETRA_DA_ABA}
               >
-                {(abas.length > 4 && a.curto) || a.nome}
+                {(comCurto && a.curto) || a.nome}
               </Text>
             </Toque>
           );

@@ -12,6 +12,7 @@ import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -549,7 +550,7 @@ public class PortalService {
 	}
 
 	/** A conta que acabou de sair: o nome (para o e-mail de confirmação) e a chave da foto (que sai da S3 depois). */
-	public record ContaExcluida(long contaId, String email, String nome, String foto) {
+	public record ContaExcluida(long contaId, String email, String nome, String foto, List<String> avisos) {
 	}
 
 	/**
@@ -607,7 +608,8 @@ public class PortalService {
 	private ContaExcluida sair(ContaPortal conta, List<AoExcluirConta> acertos) {
 		// Travada antes de listar o que é dela: uma mensagem que chega neste instante espera, e não fica de fora dos acertos.
 		contas.travarParaExcluir(conta.getId());
-		var excluida = new ContaExcluida(conta.getId(), conta.getEmail(), conta.getNome(), conta.getFoto());
+		var excluida = new ContaExcluida(conta.getId(), conta.getEmail(), conta.getNome(), conta.getFoto(),
+				acertos.stream().map(a -> a.avisar(conta.getId())).filter(Objects::nonNull).toList());
 		List<Runnable> depois = acertos.stream().map(a -> a.preparar(excluida.contaId())).toList();
 		contas.delete(conta);
 		contas.flush();
@@ -801,6 +803,12 @@ public class PortalService {
 	@Transactional(readOnly = true)
 	public Pessoa pessoaDaConta(ContaPortal conta) {
 		return pessoaDe(conta, false);
+	}
+
+	/** A pessoa de uma conta, para o painel (vazio: a conta não existe mais). */
+	@Transactional(readOnly = true)
+	public Optional<Pessoa> pessoaDaConta(long conta) {
+		return contas.findById(conta).map(this::pessoaDaConta);
 	}
 
 	/**

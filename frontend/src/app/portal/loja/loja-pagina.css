@@ -225,7 +225,73 @@
   text-transform: uppercase;
 }
 
-/* O catálogo. */
+/* O próximo encontro, acima do saldo. */
+.proximo {
+  display: block;
+  margin: 0 var(--pl-margem) 16px;
+}
+@media (min-width: 64rem) {
+  .proximo {
+    margin-bottom: 20px;
+  }
+}
+
+/* Os encontros ao vivo: no celular, uma fileira de deslizar, que vai até a borda da tela; a partir de 600 px, uma grade. */
+.introducao {
+  max-width: 44em;
+  margin: 6px 0 0;
+  color: var(--pl-texto-2);
+  font-size: 15px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.subtitulo {
+  margin: 30px 0 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+.trilho {
+  display: flex;
+  gap: 12px;
+  margin: 16px calc(-1 * var(--pl-margem)) 0;
+  padding: 2px var(--pl-margem) 4px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-padding-inline: var(--pl-margem);
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  list-style: none;
+}
+.trilho::-webkit-scrollbar {
+  display: none;
+}
+.trilho li {
+  flex: none;
+  width: min(78vw, 300px);
+  scroll-snap-align: start;
+}
+.trilho.temas li {
+  width: min(62vw, 240px);
+}
+@media (min-width: 37.5rem) {
+  .trilho {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+    gap: 16px;
+    margin-inline: 0;
+    padding: 0;
+    overflow: visible;
+  }
+  .trilho.temas {
+    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  }
+  .trilho li,
+  .trilho.temas li {
+    width: auto;
+  }
+}
+
+/* Os outros itens. */
 .catalogo-topo {
   display: flex;
   flex-wrap: wrap;

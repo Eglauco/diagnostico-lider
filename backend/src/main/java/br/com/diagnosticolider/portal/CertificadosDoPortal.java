@@ -28,6 +28,7 @@ import br.com.diagnosticolider.compartilhado.RegraNegocioException;
 import br.com.diagnosticolider.config.AppProperties;
 import br.com.diagnosticolider.conteudos.CatalogoService;
 import br.com.diagnosticolider.conteudos.CatalogoService.ConteudoDoCertificado;
+import br.com.diagnosticolider.planos.AcessoAosExclusivos;
 import br.com.diagnosticolider.portal.AtividadeNoPortal.Progresso;
 import br.com.diagnosticolider.portal.RegraDoCertificado.Avaliacao;
 import br.com.diagnosticolider.portal.RegraDoCertificado.Falta;
@@ -113,6 +114,8 @@ public class CertificadosDoPortal {
 
 	private final PortalService portal;
 
+	private final AcessoAosExclusivos acesso;
+
 	private final CertificadoProperties emissor;
 
 	private final String urlPublica;
@@ -123,7 +126,7 @@ public class CertificadosDoPortal {
 
 	CertificadosDoPortal(CertificadoPortalRepository certificados, EstadoPortalRepository estados, TentativaPortalRepository tentativas,
 			ContaPortalRepository contas, AtividadeNoPortal atividade, CatalogoService catalogo, PortalService portal,
-			CertificadoProperties emissor, AppProperties app, Clock clock) {
+			AcessoAosExclusivos acesso, CertificadoProperties emissor, AppProperties app, Clock clock) {
 		this.certificados = certificados;
 		this.estados = estados;
 		this.tentativas = tentativas;
@@ -131,6 +134,7 @@ public class CertificadosDoPortal {
 		this.atividade = atividade;
 		this.catalogo = catalogo;
 		this.portal = portal;
+		this.acesso = acesso;
 		this.emissor = emissor;
 		this.urlPublica = app.urlPublica().replaceAll("/+$", "");
 		this.clock = clock;
@@ -202,6 +206,7 @@ public class CertificadosDoPortal {
 		if (c == null) {
 			throw new NaoEncontradoException("Este conteúdo não está mais no portal.");
 		}
+		acesso.exigirParaOCertificado(pessoa, conteudo);
 		Progresso p = progressoDa(pessoa.contaId()).get(conteudo);
 		Long concluiuEm = p == null ? null : p.dataDaConclusao();
 		Avaliacao a = RegraDoCertificado.avaliar(concluiuEm == null ? null : Instant.ofEpochMilli(concluiuEm), c.avaliados(),

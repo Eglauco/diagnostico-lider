@@ -184,6 +184,15 @@ class ContasDaLoja {
 		return linhas.stream().map(r -> ((Number) r).longValue()).toList();
 	}
 
+	/** Quem pediu "Avise-me" do item, sem tirar ninguém da lista (abriu só uma vaga, e quase todos vão continuar esperando). */
+	@SuppressWarnings("unchecked")
+	List<Long> quemPediuAviso(Long item) {
+		List<Object> linhas = em.createNativeQuery("select conta_id from loja_aviso where item_id = :i order by criado_em")
+			.setParameter("i", item)
+			.getResultList();
+		return linhas.stream().map(r -> ((Number) r).longValue()).toList();
+	}
+
 	/** Quantas pessoas pediram "Avise-me" de cada item (para o painel). teste: só as contas de teste. */
 	@SuppressWarnings("unchecked")
 	Map<Long, Integer> avisosPorItem(boolean teste) {

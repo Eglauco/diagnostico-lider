@@ -8,10 +8,13 @@ import { MANTER_ROLAGEM } from '../../compartilhado/rolagem';
 import { semMovimento } from '../../compartilhado/util';
 import { PortalAvaliacao } from '../avaliacao/portal-avaliacao';
 import { aulasDe, duracao, indicadoPara, rotuloDaAula, Titulo, umVideoSo } from '../catalogo';
+import { NomeDaCapa } from '../capa/nome-da-capa';
 import { CatalogoDoPortal } from '../catalogo-do-portal';
 import { ContaPortal } from '../conta/conta-portal';
 import { Icone } from '../icone';
 import { FocoDaFoto } from '../imagens';
+import { PlanosDoPortal } from '../planos/planos-do-portal';
+import { SinalDoPlano } from '../planos/sinal-do-plano';
 import { PortalEstado } from '../portal-estado';
 import { Sobreposicoes } from '../sobreposicoes';
 import { TelaDoPortal } from '../tela';
@@ -55,7 +58,7 @@ export function andamentoDe(t: Titulo, estado: PortalEstado): Andamento | null {
  */
 @Component({
   selector: 'app-portal-previa',
-  imports: [NgOptimizedImage, RouterLink, Icone, PortalAvaliacao, FocoDaFoto, PortalVideo],
+  imports: [NgOptimizedImage, RouterLink, Icone, PortalAvaliacao, FocoDaFoto, NomeDaCapa, PortalVideo, SinalDoPlano],
   templateUrl: './portal-previa.html',
   styleUrls: ['../portal-base.css', './portal-previa.css'],
   host: { '(document:keydown.escape)': 'sobreposicoes.fecharPrevia()' },
@@ -63,6 +66,7 @@ export function andamentoDe(t: Titulo, estado: PortalEstado): Andamento | null {
 export class PortalPrevia {
   protected readonly sobreposicoes = inject(Sobreposicoes);
   protected readonly estado = inject(PortalEstado);
+  protected readonly planos = inject(PlanosDoPortal);
   private readonly conta = inject(ContaPortal);
   private readonly tela = inject(TelaDoPortal);
   protected readonly manter = MANTER_ROLAGEM;

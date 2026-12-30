@@ -1,0 +1,277 @@
+:host {
+  display: block;
+  padding: 12px var(--pl-margem) 0;
+}
+.cabeca {
+  padding-bottom: 18px;
+}
+h1 {
+  margin: 0;
+  font-size: clamp(28px, 2.6vw, 38px);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.grade {
+  display: grid;
+  gap: 16px;
+}
+.cartao {
+  padding: 22px 20px;
+  border-radius: 20px;
+  background: var(--pl-superficie);
+}
+app-convite-do-plano {
+  --margem-do-convite: 0;
+  display: block;
+}
+.cartao.vazio {
+  height: 260px;
+}
+.topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.cartao h2 {
+  margin: 0;
+  font-family: var(--pl-fonte-titulo);
+  font-size: 32px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+}
+.cartao h2.menor {
+  font-size: 20px;
+  letter-spacing: -0.01em;
+}
+.situacao {
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(47, 203, 107, 0.16);
+  color: #8fe9b2;
+  font-size: 14px;
+  font-weight: 600;
+}
+.situacao.neutra {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+.situacao.atencao {
+  background: rgba(240, 166, 74, 0.18);
+  color: #f7c27f;
+}
+.valor {
+  margin: 10px 0 0;
+  font-size: 19px;
+}
+.diz {
+  max-width: 34em;
+  margin: 10px 0 0;
+  color: rgba(255, 255, 255, 0.84);
+  font-size: 17px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.diz b {
+  color: #fff;
+}
+.protocolo {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.07);
+  font-size: 15px;
+}
+.erro {
+  margin: 12px 0 0;
+  color: #f7bf7a;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+.desistir {
+  margin: 16px 0 -8px;
+  color: var(--pl-texto-2);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.desistir button,
+.desistir a,
+.forma a,
+.forma button,
+.cobrancas a,
+.ajuda a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #fff;
+  font: 600 15px/1.2 var(--pl-fonte);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+/* O que se faz fica na própria linha: o alvo do toque não abre um vão no meio da frase. */
+.desistir button,
+.desistir a {
+  display: flex;
+  width: fit-content;
+}
+.de-volta {
+  margin-top: 12px;
+}
+.forma {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 48px;
+  margin-top: 8px;
+  font-size: 16px;
+}
+.como-se-troca {
+  margin: 0 0 4px;
+  color: var(--pl-texto-2);
+  font-size: 15px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.cartao h3 {
+  margin: 14px 0 2px;
+  color: var(--pl-texto-2);
+  font: 600 15px/1.3 var(--pl-fonte);
+}
+/* As colunas são da lista inteira: a da situação tem a largura da maior delas, e a data fica numa linha só. */
+.cobrancas {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  column-gap: 12px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.cobrancas li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+  row-gap: 2px;
+  min-height: 52px;
+  padding-top: 10px;
+  border-top: 1px solid var(--pl-linha);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.cobrancas small {
+  display: block;
+  color: var(--pl-texto-2);
+  font-size: 14px;
+}
+.cobrancas .como {
+  color: var(--pl-texto-2);
+  text-align: right;
+}
+.cobrancas .como.atencao {
+  color: #f7c27f;
+}
+.cobrancas a {
+  grid-column: 1 / -1;
+  min-height: 48px;
+  margin-top: -8px;
+}
+@media (max-width: 379px) {
+  .cobrancas li {
+    font-size: 14px;
+  }
+}
+.inclui {
+  display: grid;
+  gap: 12px;
+  margin: 14px 0 0;
+  padding: 0;
+  font-size: 16px;
+  line-height: 1.4;
+  list-style: none;
+}
+.inclui li {
+  display: flex;
+  gap: 10px;
+}
+.inclui app-icone {
+  flex: none;
+  margin-top: 1px;
+  color: var(--pl-destaque);
+}
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 48px;
+  margin: 8px 0 -10px;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ajuda {
+  margin: 20px 0 0;
+  color: var(--pl-texto-2);
+  font-size: 15px;
+}
+a:focus-visible,
+button:focus-visible {
+  border-radius: 6px;
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+.m-botao:focus-visible {
+  border-radius: 999px;
+}
+@media (max-width: 479px) {
+  .acoes .m-botao {
+    width: 100%;
+  }
+}
+@media (min-width: 64rem) {
+  .grade {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    align-items: start;
+    gap: 20px;
+  }
+  .cartao {
+    padding: 28px;
+  }
+  /* Sem pagamento: os dois cartões lado a lado, da mesma altura, e o convite embaixo, de uma ponta à outra. */
+  .grade:not(.com-pagamento) {
+    align-items: stretch;
+  }
+  app-convite-do-plano {
+    order: 1;
+    grid-column: 1 / -1;
+  }
+  /* Quem assina: o plano e o que ela tem, um embaixo do outro, e o pagamento, que cresce com as cobranças, ao lado. */
+  .com-pagamento {
+    grid-template-areas: 'plano pagamento' 'tem pagamento';
+    grid-template-rows: auto 1fr;
+  }
+  .com-pagamento .do-plano {
+    grid-area: plano;
+  }
+  .com-pagamento .do-pagamento {
+    grid-area: pagamento;
+  }
+  .com-pagamento .do-que-tem {
+    grid-area: tem;
+  }
+}

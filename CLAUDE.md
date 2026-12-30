@@ -21,9 +21,9 @@ Visão geral, estrutura, API e deploy: ver `README.md`. Regras do Angular: `fron
 - **Todo arquivo fica na S3, nunca no banco** (decisão do dono, 16/12/2026). Imagens (capas, fotos, logomarcas,
   fundos, perfis, as imagens dos itens da Loja) e materiais das aulas vão para o bucket pelo `Armazenamento`
   (`backend/.../arquivos/`); o banco guarda só a chave ou a versão do arquivo. Nada de bytes, base64 ou
-  `data:` no banco, nada de imagem servida de fora (Unsplash, Pexels, CDN do Vimeo) e nada de gravar no disco
-  do servidor. A exceção são os vídeos: as aulas, os trailers e os clipes são links do Vimeo, que é quem toca o vídeo (no app,
-  dentro de `frontend/public/player-do-app.html`, onde ficam os parâmetros do player).
+  `data:` no banco, nada de imagem servida de fora (Unsplash, Pexels, a de quem guarda os vídeos) e nada de gravar no disco
+  do servidor. A exceção são os vídeos: as aulas, os trailers e os clipes ficam na Panda Video, que os guarda e toca (decisão do dono,
+  28/12/2026; ver "Vídeos").
 
 ## Identidade visual
 
@@ -39,6 +39,7 @@ Visão geral, estrutura, API e deploy: ver `README.md`. Regras do Angular: `fron
   `Marca`). "Diagnóstico do Líder" leva o quadrado com o símbolo dentro (`app-icone-da-marca`). Um conteúdo original leva só o símbolo.
 - **As cores dela:** no claro, abeto com o A em cobre `#C37022`; no escuro, névoa com o A em luz `#F2A65A` (`--marca-luz`). Uma cor só
   sobre uma foto e em tudo o que tem as cores de uma empresa cliente: ali, quem aparece é ela. A brasa nunca entra na marca.
+- **O dourado é do plano pago** (`--pl-ouro` no portal, `cor.plano` no app): o selo, o cadeado e os botões que levam a ele, e mais nada.
 - **O tamanho dela:** o símbolo sozinho em 16, 24 ou 32 px, ou de 40 para cima; o ícone em múltiplos de 16; com o nome, 40 px no mínimo.
   Fora disso, as bordas saem borradas.
 - A curva da carreira é a assinatura visual do diagnóstico e do progresso, não a logomarca. A mesma função existe em
@@ -63,12 +64,37 @@ Visão geral, estrutura, API e deploy: ver `README.md`. Regras do Angular: `fron
 - Os conteúdos que um post da comunidade pode citar (publicados, sem os em breve, com aulas) também: `conteudos` em
   `frontend/src/app/portal/comunidade/comunidade-do-portal.ts`, `app/src/dominio/comunidade.ts` e `buscar()` em `backend/.../conteudos/CatalogoService.java`
   (a busca do "Sobre qual conteúdo" do Escrever), com `citavel()` no mesmo arquivo (o servidor confere ao publicar).
+- O portal com poucos conteúdos também: o "Top 10" só existe com mais de 10 no ar (`temTop10`; até lá, "Em alta"), e a página de uma
+  categoria só ganha fileiras com 8 (`PARA_TER_FILEIRAS`). E o nome comprido com dois-pontos vai em duas partes (`nomeEmPartes`): a primeira
+  por cima das fotos, o complemento embaixo; numa lista ou num aviso, onde cabe pouco, só a primeira (no servidor, `NomeDeConteudo.curto`).
+  No site, `portal/catalogo.ts` e `paginas/vitrine-pagina.ts`; no app, `dominio/catalogo.ts` e `app/categoria/[id].tsx`. No cartaz, uma
+  palavra nunca quebra: a largura de cada letra, medida na fonte de cada um, está em `portal/capa/nome-da-capa.ts` e em
+  `app/src/ui/cartaz.tsx`.
+- **Uma aula nunca aparece solta** (decisão do dono, 29/12/2026): numa fileira, só dentro do conteúdo dela e na ordem, como os episódios de
+  uma série. As fileiras "As aulas de cada conteúdo" (`AULAS` no painel e em `VitrineAdminService`) seguem as mesmas regras em
+  `frontend/src/app/portal/aulas-na-ordem.ts` e em `app/src/dominio/aulas-na-ordem.ts` (o `AulasNaOrdemTest` compara): quais conteúdos, em
+  que ordem, onde a fileira abre, o que se lê e se ouve em cada aula e onde fica o convite do plano.
+- **Cada aula conta sozinha** (decisão do dono, 29/12/2026): vista com 90% dela, em qualquer ordem, e o conteúdo só fica concluído, e só dá
+  certificado, com todas. As regras (o que foi visto, o que falta, para onde ir no fim de uma aula e de uma avaliação, a soma de dois
+  aparelhos) são as mesmas em `frontend/src/app/portal/aulas-vistas.ts`, que o painel também usa, em `app/src/dominio/aulas-vistas.ts` e
+  em `backend/.../portal/{AulasVistas,MudancasDoEstado}.java` (o `AulasVistasTest` compara). Uma tela nova que grava o progresso, ou que
+  abre um conteúdo sem dizer a aula, espera o estado da conta chegar: sem isso, grava a aula 1 por cima de onde a pessoa parou.
 - As cores das iniciais (8 tons e a conta sobre o texto) também: `CORES` e `corDe()` em
   `frontend/src/app/portal/ranking/dados-do-ranking.ts`, `CORES` em `app/src/dominio/iniciais.ts` e `CORES` e `cor()` em `backend/.../comunidade/RegrasDaComunidade.java`
   (a comunidade manda a cor de cada líder, calculada sobre o código do perfil).
 - O crédito da Loja (10 pontos do ranking = 1 crédito) também: `PONTOS_POR_CREDITO` em `backend/.../portal/ContasDosPontos.java` e o
   texto "Cada 10 pontos viram 1 crédito" no "Como funciona" do ranking e na Loja, no site e no app (o saldo fica só na Loja
   desde 20/12/2026).
+- Os encontros ao vivo da Loja também (as datas, os prazos, a situação da vaga e "as vagas acabaram enquanto você confirmava"):
+  `frontend/src/app/portal/loja/{encontros,cartao-do-encontro,troca-dialogo}.ts`, `app/src/dominio/{encontros,loja}.ts` e
+  `backend/.../loja/{RegrasDaLoja,EncontrosDaLoja}.java` (o painel repete os prazos em `admin/loja/encontros-api.ts`). As perguntas de "Como a
+  Loja funciona", no site e no app; e o que um encontro novo já traz escrito, em `PADRAO_DO_ENCONTRO` (`admin/loja/itens-api.ts`) e na V66.
+- Os planos também: as datas, a palavra do selo e a próxima cobrança em `frontend/src/app/compartilhado/planos.ts`, em
+  `app/src/dominio/planos.ts` e em `FrasesDosPlanos.java`; as contas da tela do Premium (quantos conteúdos, horas, materiais e o que o
+  diagnóstico pediu) em `portal/planos/o-que-abre.ts` e em `app/src/dominio/o-que-abre.ts`; e os textos dela, iguais nos dois ("portal
+  inteiro" vira "app inteiro"), em `portal/planos/{planos-pagina,vantagens-do-plano,por-dentro-do-plano}` e em `app/src/app/planos.tsx`, com
+  `app/src/ui/planos/`.
+- O CNPJ: `frontend/src/app/privacidade/responsavel.ts` e `app/src/ui/paginas-da-marca.ts` (o `TextosIguaisTest` compara).
 - As mudanças do estado do líder (Minha lista, avaliações, onde parou; cada aparelho manda só o que mudou) também:
   `frontend/src/app/portal/mudancas-do-estado.ts`, `app/src/dominio/mudancas-do-estado.ts` e
   `backend/.../portal/MudancasDoEstado.java`. Um campo novo no estado entra nas listas ou nos mapas dos três.
@@ -117,7 +143,8 @@ Visão geral, estrutura, API e deploy: ver `README.md`. Regras do Angular: `fron
   `PainelDosAjustes` e `Avaliacao.faltouResolver`.
 - As imagens do Suporte (2.000 px, 5 MB): `frontend/src/app/compartilhado/reduzir-imagem.ts`, `app/src/ui/suporte/escolher-imagem.ts` e
   `ImagensDoSuporte`. Os desenhos dos assuntos: `frontend/src/app/compartilhado/assuntos-do-suporte.ts`,
-  `app/src/ui/suporte/icones-dos-assuntos.tsx` e `PainelDosAjustes.ICONES`.
+  `app/src/ui/suporte/icones-dos-assuntos.tsx` e `PainelDosAjustes.ICONES` (o `DesenhosDosAssuntosTest` compara). O desenho `plano` também
+  diz quem vê o assunto: `AssuntosDoSuporte.doLider` e, no app, `FORA_DO_APP` (`app/src/api/suporte.ts`), que também esconde o da Loja.
 - A hora numa frase do Suporte ("às 9h", "à 1h", "à meia-noite", presa ao "às" por um espaço que não quebra a linha) sai do servidor em
   Brasília (`HorarioDoSuporte`, `FrasesDoSuporte`), e o portal e o app a passam para o relógio de quem lê (as funções `…Daqui` de
   `regras-do-suporte.ts` e de `app/src/dominio/suporte.ts`). No painel: `horas-e-minutos.ts` e `contas-do-suporte.ts`. Mudou o jeito de
@@ -201,8 +228,63 @@ O que as lojas e a lei pedem (V64, 26/12/2026). Como funciona: "Termos de uso", 
   contestar. Quem denunciou recebe a decisão. Ninguém fica sabendo quem denunciou nem quem bloqueou, nem no painel. (Antes da decisão, nas
   Mensagens, vale a frase neutra de "Ninguém descobre a recusa".)
 - **O app só mostra o que já funciona:** nada de "em breve", "beta" ou "teste", nem o nome do outro sistema. Com `LOJA_NO_APP` em `false`
-  (`app/src/dominio/loja.ts` e `AssuntoDoPush.java`, iguais), a Loja some do app inteira, e o endereço de
+  (`app/src/dominio/loja.ts` e `AssuntoDoPush.java`, iguais), a Loja some do app inteira, e o endereço de
   entrega sai das declarações de dados das duas lojas. Os dois estados precisam funcionar.
+
+## Plano gratuito e plano pago
+
+Decisões do dono de 27/12/2026 (V65). Como funciona e como ligar quem cobra: "Planos e assinaturas" no `README.md`.
+
+- **A trava é do conteúdo inteiro,** nunca de uma aula. Sem o plano, a pessoa entra na tela dele e vê tudo (o trailer, as aulas, os nomes
+  dos materiais, a avaliação), e não abre nada. Quem já tinha começado termina de graça.
+- **O plano se vende com desejo, nunca com uma trava seca.** Nada de "erro", "bloqueado", "acesso negado" nem vermelho.
+- **Todo "Desbloquear" leva a uma tela só,** que fala de tudo o que o Premium abre, nunca de um conteúdo: `planos.tela()` no site,
+  `mostrarPlano()` no app. O conteúdo tocado aparece só como "inclusive X". Não crie outra janela de venda.
+- **Só a verdade:** os números saem do catálogo, o preço fica ao lado do botão, e nada de depoimento, contagem regressiva ou "por dia".
+- **Quem tranca é o servidor,** e quem decide é um lugar só: `AcessoAosExclusivos`. O catálogo não entrega o vídeo, o link do material nem as
+  perguntas, e só pergunta ao mentor quem assiste. O que leva alguém a um conteúdo (um aviso, um e-mail, uma fileira) consulta antes
+  `assiste(pessoa, slug)`.
+- **Assinar não dá pontos nem créditos, e o crédito da Loja não abre conteúdo pago.** Os créditos não têm custo: são só engajamento.
+- **O nome, o preço e o que é exclusivo são dados,** mudados em `/administrador/planos`. Um preço nunca muda: um novo é outra linha.
+- **Quem cobra é uma peça à parte** (`pagamentos/`): fora dela, nenhuma classe, tabela ou tela sabe quem é. Perguntar ao provedor é a
+  verdade; um aviso dele é só um "olhe de novo". Uma classe nova passa no `ContratoDoProvedor` (ou no `ContratoDaLoja`).
+- **Nenhum pagamento fica sem valer nem voltar** (`Assinatura`, `AcompanhamentoDasAssinaturas`): o que cai depois do fim volta inteiro, e quem
+  paga uma cobrança em aberto volta a assistir. Uma mudança nessas contas começa por um caso novo no `AssinaturaTest`.
+- **Quem perde a conta não paga:** excluída ou suspensa, a cobrança para na mesma transação, e o que ainda cair volta inteiro. A da App Store
+  só a pessoa cancela: diga antes.
+- **O que o app diz do plano se decide no build** (`EXPO_PUBLIC_PLANOS`), nunca à distância: ligar a venda depois da aprovação pode custar a
+  conta de desenvolvedor. São três modos, e os três precisam funcionar. `sim`: a loja do aparelho vende, com o preço dela, e nenhum texto
+  cita outro lugar para assinar. `site`, só no Android: mostra o Premium inteiro e diz, só em texto, que se assina no site (sem link, sem
+  botão para lá e sem preço). Vazio: nenhuma tela fala de plano.
+- **Uma página nossa que o app abre no navegador vai por `enderecoDaPagina()`** (`app/src/api/cliente.ts`), que põe `?no-app`. Nela, a
+  classe `so-no-site` esconde o que leva ao resto do portal: as lojas não deixam um app abrir uma página que acabe num pagamento. Um link
+  novo para o portal numa delas leva a classe.
+- **As páginas públicas** só falam do plano com `PLANOS_NO_AR`, que muda junto com a versão dos Termos (o `TextosIguaisTest` cobra). Um texto
+  novo sobre ele nelas fica atrás da chave, em TypeScript, e não no HTML: nada dele sai nas páginas prontas do build.
+- **O plano da sessão muda sozinho** (pagou, venceu): quem compara o que a tela sabe com o que o servidor diz é um lugar só, no site
+  `planos-do-portal.ts` e no app `useConferirOPlano`.
+- **Num encontro da Loja,** quem tem vaga é sempre avisado (sino e e-mail), a turma cancelada devolve os créditos sozinha, e quem decide se dá
+  para cancelar é a data, não a etapa. O arquivo da agenda nunca leva o link da sala. Quem avisa que voltou a dar é só o `AviseMe`.
+- **As fotos dos encontros** saem de `scripts/fotos-da-loja/encontros.mjs`, com fotos de verdade do Alê (`marca/loja-encontros/`, fora do Git),
+  e nunca mostram o rosto de um participante.
+
+## Vídeos
+
+Ficam na Panda Video desde 28/12/2026 (V67, decisão do dono). Como funciona e o que se liga na conta de lá: "Vídeos (Panda Video)" no `README.md`.
+
+- **Quem guarda os vídeos é uma peça à parte.** No servidor, só `conteudos/videos/` sabe quem é; na tela, só
+  `frontend/src/app/portal/video/{panda,vimeo}.ts` (e os endereços liberados em `app/src/ui/player-do-video.tsx`). O resto fala com
+  `tocador.ts` e com as três partes do vídeo: quem toca, o código e a chave. O Vimeo só toca o que já estava lá: um vídeo novo entra pela Panda.
+- **A página do player do app é gerada:** mudou um arquivo de `portal/video/` ou de `src/player-do-app/`, rode `node scripts/player/gerar.mjs`.
+  Nunca mude `public/player-do-app.html` à mão.
+- **A Panda não avisa quando recusa um vídeo:** toca um aviso de 6 segundos no lugar dele, e é a duração do nosso cadastro que denuncia. Uma
+  aula e um clipe mandam `esperado` (no app, o `d` de `qualVideo`); o trailer, sem duração no cadastro, se reconhece pela duração exata dos avisos.
+- **Os controles, as legendas e os avisos são nossos,** e o player dela entra sem barra, sem pixel e sem guardar onde a pessoa parou.
+- **Sem internet por uns 10 segundos, a Panda diz "tempo 0, parado" e volta do começo.** Quem guarda o ponto e traz o vídeo de volta é
+  `soltar()`, em `panda.ts`: nenhuma tela acredita nesse zero.
+- **Uma mudança ali se testa** com o som recusado (o iPhone e a página sem toque), a internet caindo no meio (8, 22 e 45 segundos, sem nada
+  guardado no navegador), voltando do meio de uma aula, até o fim, com um vídeo que não existe, sem internet, e no app dentro do aparelho. O
+  vídeo de amostra está no README: só para teste, nunca em produção.
 
 ## Mensagens entre líderes
 
@@ -275,8 +357,8 @@ funciona: "Suporte (atendimento ao vivo)" no `README.md`.
 
 - Um componente de rota não pode contar com o valor padrão de um `input()`: o roteador (`withComponentInputBinding`) manda `undefined`
   em todos os que a rota não preenche.
-- A página do player usa só `portal-cinema` no `html`, nunca `portal-escuro`: com `color-scheme: dark`, o fundo do vídeo do Vimeo
-  fica branco.
+- A página do player usa só `portal-cinema` no `html`, nunca `portal-escuro`: com `color-scheme: dark`, o fundo do vídeo, que é a
+  página de outro site, fica branco.
 - Com um `dialog` aberto, nada fora dele recebe toque. Um aviso com botão (`app-recado-das-mensagens`: "Ver", "Desfazer") precisa
   estar dentro da janela ou do player; o do `portal-layout.ts` só aparece sem janela aberta. Um por vez na tela.
 - Uma janela só fecha pelo fundo se o clique começar e terminar fora dela (`fundo()` de `app-janela`): ao tocar num campo, o teclado do
@@ -284,6 +366,12 @@ funciona: "Suporte (atendimento ao vivo)" no `README.md`.
 - **"Sair" só vale com a resposta do servidor:** sem ela, a conta continua aberta e a tela diz isso. Sair, ou entrar com outra conta,
   carrega a página de novo. O serviço do portal que guarda algo da pessoa se registra em `ContaPortal.aoSair` (`antes`: mandar o que
   falta; `saiu`: apagar). No painel, `menu-conta.ts` chama `antesDeSair()` e `saiuDaConta()` da central do Suporte.
+- As guardas de uma rota rodam todas ao mesmo tempo: a que depende da sessão espera por ela, e não conta com a de antes. E uma página dentro
+  do layout do portal nasce depois do fim da primeira navegação: para saber de onde a pessoa veio, use
+  `currentNavigation() ?? lastSuccessfulNavigation()`.
+- Uma animação de entrada só mexe no `transform`: com `opacity`, o texto passa um tempo sem contraste, e o axe reprova.
+- `rotulo` e `display` são utilitários globais do Tailwind: não os use como classe de um componente. O `width` de um `dialog` num componente
+  vence a regra do celular: só a partir de 600 px. E um componente numa pilha `space-y-*` precisa de `host: { class: 'block' }`.
 - Um link com `?` ou `#` que chega pronto não vai no `[routerLink]`: use `router.parseUrl()` ou `navigateByUrl()`. E o `\b` do
   JavaScript não conhece acento: nunca casa antes de "à" nem de "às".
 
@@ -320,7 +408,9 @@ funciona: "Suporte (atendimento ao vivo)" no `README.md`.
   um `AoExcluirConta`, que reconta esse número quando a conta sai (hoje: `ComunidadeAoExcluirConta`). O que sai e o que fica está
   escrito em quatro lugares: a política, `/excluir-conta`, o app (`excluir-conta.tsx`) e o e-mail `conta-excluida.html`.
 - **A ficha das lojas** (26/12/2026): os dados que o app coleta estão na política, na ficha do Google Play, na da App Store e em
-  `privacyManifests` do `app.json`, e os quatro dizem o mesmo. As imagens, os textos e o gerador ficam em `marca/lojas/` (fora do Git).
+  `privacyManifests` do `app.json`, e os quatro dizem o mesmo (o "Histórico de compras" entra sozinho no app que vende: `app.config.js`;
+  "Diagnóstico", por causa do player da Panda Video, entra nos dois formulários com a 1.4.0).
+  As imagens, os textos e o gerador ficam em `marca/lojas/` (fora do Git).
 - Avisos no celular (push): os assuntos (COMUNIDADE, LOJA, ESTUDOS, MENSAGENS, SUPORTE e MENTOR, este só dos mentores) e os canais do
   Android são os mesmos em `backend/.../portal/AssuntoDoPush.java` e `app/src/dominio/push.ts`. O sino é a fonte: um aviso novo só toca o
   celular se o tipo dele tiver assunto em `AssuntoDoPush` (na dúvida, fica só no sino). As conversas (Mensagens e Suporte) são a exceção:
@@ -337,11 +427,23 @@ funciona: "Suporte (atendimento ao vivo)" no `README.md`.
 - **No tablet, as telas do app usam a largura toda** (pedido do dono, 23/12/2026): em pé, de uma margem à outra; deitado, as de texto,
   de lista e de formulário ficam na coluna de `useColuna()` (`app/src/ui/medidas.ts`). Uma tela nova não tem o próprio `maxWidth`:
   confira em 800 x 1.232 e em 1.232 x 752.
+- **Toda tela do app aguenta a letra grande do aparelho e 320 px de largura:** os nomes ganham linhas com `useLetraGrande()`, e o que é
+  desenho (o nome impresso numa capa, um selo, as iniciais) não cresce (`allowFontScaling={false}`). Confira em 130% e em 200%:
+  `app/README.md`.
 - **Toda janela (`Modal`) leva `supportedOrientations={POSICOES}`** (`app/src/ui/folha.tsx`): sem isso, o iPhone fecha o app quando ela
   abre por cima do player.
+- **O "voltar" do Android se confere no app do formato final** (perfil `prova-das-lojas`), nunca só no Expo Go: `predictiveBackGestureEnabled`
+  fica `false`, porque com `true` o React Native não recebe o "voltar" no Android 13 a 15, e ele fecha o app de qualquer tela.
 - **Um arquivo num `FormData` passa por `arquivoParaEnvio()`** (`app/src/api/arquivo-para-envio.ts`): o `fetch` do Expo recusa o
   `{ uri, name, type }` do React Native, e no navegador o erro não aparece. Todo envio de arquivo se testa num aparelho. (A 1.0.0
   publicada tem esse defeito na foto do perfil.)
+- **Ao girar o tablet,** um `flexBasis` em número não é lido de novo (use `width` com `flexGrow: 1`), e uma caixa com `aspectRatio`, largura em % e
+  `maxWidth` fica com a altura da largura sem limite (calcule em números). Um `Modal` de tela inteira no Android leva
+  `statusBarTranslucent navigationBarTranslucent`. Nada disso aparece no navegador.
+- **Tirar uma versão antiga de uso** é `APP_VERSAO_MINIMA`, no servidor, só depois de a nova estar nas duas lojas. Mudou o que a pessoa vê,
+  suba o `version` do `app.json` ("Aposentar uma versão", em `app/README.md`).
+- **As compras** (`app/src/api/compras.ts`): a loja cobra, o app leva o comprovante ao servidor, e só ele abre o plano. Uma compra
+  interrompida se resolve sozinha ao abrir o app. No navegador e no Expo Go, a loja é de mentira. Detalhes: `app/README.md`.
 - Uma imagem com o cabeçalho da sessão (`fonteDaImagem`) fica num componente `memo` que só recebe textos e números: com um objeto novo
   a cada desenho, o `expo-image` busca de novo sem parar.
 

@@ -2,11 +2,12 @@ import { keepPreviousData, queryOptions, useInfiniteQuery, useQuery } from '@tan
 import { useMemo } from 'react';
 
 import { contagemNoApp } from '@/dominio/avisos';
-import { disponivel, emAlta, type Titulo } from '@/dominio/catalogo';
+import { disponivel, emAlta, temTop10, type Titulo } from '@/dominio/catalogo';
 import type { FiltroDoMural } from '@/dominio/comunidade';
 import { useEstado } from '@/dominio/estado';
 import { registrarImagens } from '@/dominio/imagens';
 import { LOJA_NO_APP } from '@/dominio/loja';
+import { quaseTudoFechado } from '@/dominio/planos';
 
 import { api } from './cliente';
 import type {
@@ -66,7 +67,7 @@ export function useCatalogo() {
     const porId = new Map(titulos.map((t) => [t.id, t]));
     return {
       titulos,
-      top10: new Set(emAlta(titulos).map((t) => t.id)),
+      top10: new Set(temTop10(titulos) ? emAlta(titulos).map((t) => t.id) : []),
       categoriasDoMenu: (dados?.categorias ?? []).filter((c) => c.noMenu),
       titulo: (id: string | null | undefined): Titulo | null => (id ? (porId.get(id) ?? null) : null),
       titulosDe: (ids: string[]) => ids.map((id) => porId.get(id)).filter((t): t is Titulo => !!t),
@@ -79,6 +80,11 @@ const idsDosMentores = (c: CatalogoDaApi) => new Set(c.mentores.map((m) => m.id)
 
 /** Os mentores que têm página no app, os do catálogo. O nome de outro (quem saiu, o de demonstração) aparece sem o link. */
 export const useMentoresComPagina = () => useQuery({ ...CATALOGO, select: idsDosMentores }).data;
+
+const muitosFechados = (c: CatalogoDaApi) => quaseTudoFechado(c.titulos);
+
+/** Mais da metade do catálogo é do plano pago, e esta pessoa não o tem: os cartazes marcam o que é raro, o gratuito. */
+export const useQuaseTudoFechado = () => useQuery({ ...CATALOGO, select: muitosFechados }).data ?? false;
 
 /** O número do sino. Vem com os não lidos, e não só o número, para descontar os que o app não mostra. */
 export const useContagemDeAvisos = () =>

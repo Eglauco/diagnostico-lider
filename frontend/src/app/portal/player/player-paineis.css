@@ -150,6 +150,7 @@
   flex: none;
   color: rgba(255, 255, 255, 0.55);
 }
+.pl-painel-num.vista,
 .pl-painel-prova .pl-painel-num {
   color: var(--pl-destaque);
 }
@@ -235,7 +236,7 @@
   }
 }
 
-/* As legendas que o vídeo tem no Vimeo (o check marca a escolhida). */
+/* As legendas que o vídeo tem (o check marca a escolhida). */
 .pl-painel-legendas {
   display: grid;
   min-width: 240px;

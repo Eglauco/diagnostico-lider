@@ -38,6 +38,7 @@ const ESPERA_DA_ORDEM = 600;
  */
 @Component({
   selector: 'app-fotos-secao',
+  host: { class: 'block' },
   imports: [FotosRecorte, ImagemDoItem],
   styleUrls: ['../admin.css', '../conteudos/conteudos.css'],
   template: `

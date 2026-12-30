@@ -216,15 +216,15 @@
                       <app-icone nome="play" [tamanho]="20" />
                       {{ umVideoSo(t) ? 'Rever o vídeo' : 'Rever as aulas do módulo' }}
                     </a>
-                  } @else if (proximoModulo(); as pm) {
+                  } @else if (seguir(); as s) {
                     <a
                       class="pa-botao"
                       [routerLink]="['/portal-lider/assistir', t.id]"
-                      [queryParams]="{ aula: pm.aulas[0]?.id }"
+                      [queryParams]="{ aula: s.aula }"
                       [replaceUrl]="true"
                     >
                       <app-icone nome="play" [tamanho]="20" />
-                      Continuar: módulo {{ pm.numero }}
+                      {{ s.botao }}
                     </a>
                   } @else {
                     <a

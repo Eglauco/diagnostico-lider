@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { useSessao } from '@/api/sessao';
 import { falhaDe } from '@/api/perguntas';
+import { PLANOS_NO_APP } from '@/dominio/planos';
 import { FALTA_MARCAR } from '@/dominio/termos';
 import { Botao, Texto, Toque } from '@/ui/base';
 import { TelaDeFormulario } from '@/ui/formulario';
@@ -15,11 +16,11 @@ import { cor, esp, fonte, raio } from '@/ui/tema';
 
 /**
  * Quem já tem conta e ainda não aceitou os Termos para aqui, ao entrar e ao abrir o app: as outras telas nem existem até ela
- * aceitar (o _layout as tira do caminho). Quem não aceita continua com o que é dela: os certificados, o Suporte, sair e
- * excluir a conta.
+ * aceitar (o _layout as tira do caminho). Quem não aceita continua com o que é dela: os certificados, a assinatura (para cancelar),
+ * o Suporte, sair e excluir a conta.
  */
 export default function AceitarTermos() {
-  const { aceitarTermos } = useSessao();
+  const { pessoa, aceitarTermos } = useSessao();
   const sair = useSairDoApp();
   const [marcada, setMarcada] = useState(false);
   const [semMarcar, setSemMarcar] = useState(false);
@@ -41,8 +42,10 @@ export default function AceitarTermos() {
     }
   }
 
+  const assina = PLANOS_NO_APP && !!pessoa?.plano?.situacao;
   const caminhos: { rotulo: string; icone: NomeDoIcone; aoTocar: () => void }[] = [
     { rotulo: 'Meus certificados', icone: 'certificado', aoTocar: () => router.push('/certificados') },
+    ...(assina ? [{ rotulo: 'Meu plano', icone: 'cartao' as const, aoTocar: () => router.push('/meu-plano') }] : []),
     { rotulo: 'Suporte', icone: 'suporte', aoTocar: () => router.push('/suporte') },
     { rotulo: 'Excluir a conta', icone: 'lixeira', aoTocar: () => router.push('/excluir-conta') },
     { rotulo: 'Sair', icone: 'sair', aoTocar: sair },
@@ -51,12 +54,12 @@ export default function AceitarTermos() {
   return (
     <TelaDeFormulario
       titulo="Leia e aceite os Termos de uso"
-      texto="Em resumo: o app é só para maiores de 18 anos, é gratuito, o que você publica continua sendo seu, e há regras de respeito na comunidade."
+      texto="Em resumo: o app é só para maiores de 18 anos, o que você publica continua sendo seu, e há regras de respeito na comunidade."
       rodape={
         <View style={estilos.semAceitar}>
           <Texto>
-            Se preferir não aceitar, você ainda pode baixar os seus certificados, falar com o Suporte ou excluir a
-            conta.
+            Se preferir não aceitar, você ainda pode baixar os seus certificados,{' '}
+            {assina ? 'cancelar a sua assinatura, ' : ''}falar com o Suporte ou excluir a conta.
           </Texto>
           <View style={estilos.caminhos}>
             {caminhos.map((c, i) => (

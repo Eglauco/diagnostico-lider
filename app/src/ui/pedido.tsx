@@ -1,12 +1,13 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Linking, Modal, Platform, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { api, ErroDaApi } from '@/api/cliente';
 import type { EnderecoDeEntrega, ItemDaLoja, Loja, NovoPedido, PedidoFeito } from '@/api/tipos';
 import { problemaEmail } from '@/dominio/email';
+import { comHorario } from '@/dominio/encontros';
 import { numero } from '@/dominio/formatos';
 import {
   creditos,
@@ -15,18 +16,20 @@ import {
   passosDoPedido,
   textoDoFeito,
   TITULO_DA_FALHA,
+  tituloDoFeito,
   UFS,
 } from '@/dominio/loja';
 
 import { BotaoDeIcone, Botao, Texto, tocar, Toque } from './base';
 import { Campo } from './campo';
+import { EscolherData, FolhaDaData, PorNaAgenda, TextoDaData } from './encontros';
 import { Escolha } from './escolha';
 import { POSICOES } from './folha';
 import { Icone } from './icones';
-import { COR_DO_CREDITO, MiniaturaDoItem } from './loja';
+import { COR_DO_CREDITO, MiniaturaDoItem, useAviseMe } from './loja';
 import { useColuna } from './medidas';
 import { CartaoDoPush } from './push';
-import { RolagemDeCampos } from './rolagem';
+import { RolagemDeCampos, type RefDaRolagem } from './rolagem';
 import { cor, esp, fonte, MARGEM, raio } from './tema';
 
 type Fase = 'confirmar' | 'feito' | 'falha';
@@ -44,17 +47,20 @@ const VAZIO: EnderecoDeEntrega = {
 };
 
 /**
- * A confirmação do pedido, sem carrinho: o preço, o saldo antes e depois, a escolha do item (a turma, a pergunta, para
- * quem vai a carta, a dedicatória), o endereço do item físico e o que acontece depois. Abre por cima da página do item.
+ * A confirmação do pedido, sem carrinho: o preço, o saldo antes e depois, a escolha do item (a data do encontro, a pergunta, para
+ * quem vai a carta, a dedicatória), o endereço do item físico e o que acontece depois. Abre por cima da página do item, já com a data
+ * marcada nela.
  */
 export function ConfirmarPedido({
   item,
   loja,
+  data = '',
   aberto,
   aoFechar,
 }: {
   item: ItemDaLoja;
   loja: Loja;
+  data?: string;
   aberto: boolean;
   aoFechar: () => void;
 }) {
@@ -64,19 +70,38 @@ export function ConfirmarPedido({
       animationType="slide"
       presentationStyle={Platform.OS === 'ios' ? 'pageSheet' : undefined}
       onRequestClose={aoFechar}
+      statusBarTranslucent
+      navigationBarTranslucent
       supportedOrientations={POSICOES}
     >
-      {aberto ? <Formulario key={item.id} item={item} loja={loja} aoFechar={aoFechar} /> : null}
+      {aberto ? <Formulario key={item.id} item={item} loja={loja} data={data} aoFechar={aoFechar} /> : null}
     </Modal>
   );
 }
 
-function Formulario({ item: it, loja: l, aoFechar }: { item: ItemDaLoja; loja: Loja; aoFechar: () => void }) {
+function Formulario({
+  item: it,
+  loja: l,
+  data,
+  aoFechar,
+}: {
+  item: ItemDaLoja;
+  loja: Loja;
+  data: string;
+  aoFechar: () => void;
+}) {
   const consultas = useQueryClient();
+  const aviso = useAviseMe(it.id, l);
+  const rolagem = useRef<RefDaRolagem>(null);
   const margens = useSafeAreaInsets();
   const coluna = useColuna();
   const [fase, setFase] = useState<Fase>('confirmar');
-  const [opcao, setOpcao] = useState(it.opcoes.length === 1 ? it.opcoes[0].id : '');
+  const [opcao, setOpcao] = useState(data || (it.opcoes.length === 1 ? it.opcoes[0].id : ''));
+  // A lista das datas: quando nenhuma veio marcada da página, ou depois de "Mudar".
+  const [escolhendoData, setEscolhendoData] = useState(!opcao);
+  const escolhida = it.opcoes.find((o) => o.id === opcao);
+  const horario = comHorario(it);
+  const [levar, setLevar] = useState('');
   const [pergunta, setPergunta] = useState('');
   const [semNome, setSemNome] = useState(false);
   const [comDedicatoria, setComDedicatoria] = useState(true);
@@ -134,7 +159,7 @@ function Formulario({ item: it, loja: l, aoFechar }: { item: ItemDaLoja; loja: L
   /** Os erros do formulário antes de enviar (o servidor confere de novo). */
   function errosLocais(): Record<string, string> {
     const e: Record<string, string> = {};
-    if (it.escolha === 'turma' && it.opcoes.length && !opcao) e.opcao = 'Escolha uma das datas.';
+    if (it.escolha === 'turma' && !escolhida) e.opcao = horario ? 'Escolha um horário.' : 'Escolha uma data.';
     if (it.escolha === 'pergunta') {
       const t = pergunta.trim();
       if (!t) e.texto = 'Escreva a sua pergunta para o mentor.';
@@ -159,25 +184,41 @@ function Formulario({ item: it, loja: l, aoFechar }: { item: ItemDaLoja; loja: L
     return e;
   }
 
+  /** O que vai no texto do pedido, por tipo de item. */
+  function textoDoPedido(): string | null {
+    switch (it.escolha) {
+      case 'turma':
+        return levar.trim() || null;
+      case 'pergunta':
+        return pergunta.trim();
+      case 'dedicatoria':
+        return comDedicatoria ? dedicatoria.trim() : null;
+      case 'destinatario':
+        return maisUm ? email.trim() : null;
+      default:
+        return null;
+    }
+  }
+
+  /** Volta para a escolha da data: ela fica no alto, longe do botão que a pessoa tocou. */
+  function apontarAData() {
+    setEscolhendoData(true);
+    rolagem.current?.scrollTo({ y: 0, animated: true });
+  }
+
   async function confirmar() {
     setTentou(true);
     const locais = errosLocais();
     setErros(locais);
     if (Object.keys(locais).length) {
       if (pedeEndereco && Object.keys(locais).some((k) => k in VAZIO)) setEditando(true);
+      if (locais.opcao) apontarAData();
       return;
     }
     const corpo: NovoPedido = {
       item: it.id,
       opcao: it.escolha === 'turma' && opcao ? Number(opcao) : null,
-      texto:
-        it.escolha === 'pergunta'
-          ? pergunta.trim()
-          : it.escolha === 'dedicatoria' && comDedicatoria
-            ? dedicatoria.trim()
-            : it.escolha === 'destinatario' && maisUm
-              ? email.trim()
-              : null,
+      texto: textoDoPedido(),
       comDedicatoria: it.escolha === 'dedicatoria' ? comDedicatoria : null,
       semNome: it.escolha === 'pergunta' ? semNome : null,
       endereco: pedeEndereco
@@ -197,13 +238,29 @@ function Formulario({ item: it, loja: l, aoFechar }: { item: ItemDaLoja; loja: L
       if (e instanceof ErroDaApi && e.status === 422 && Object.keys(e.campos).length) {
         setErros(e.campos);
         if (Object.keys(e.campos).some((k) => k in VAZIO)) setEditando(true);
+        if (e.campos.opcao) apontarAData();
       } else {
-        setFalha({
-          codigo: e instanceof ErroDaApi ? (e.codigo ?? '') : '',
-          texto: (e as Error).message || 'Confira a internet e tente de novo.',
-        });
+        const codigo = e instanceof ErroDaApi ? (e.codigo ?? '') : '';
+        const texto = (e as Error).message || 'Confira a internet e tente de novo.';
+        const deNovo = consultas.invalidateQueries({ queryKey: ['loja'] });
+        if (codigo === 'acabou' && it.escolha === 'turma') {
+          // A data lotou ou fechou: se há outras, volta para a escolha, com as datas de agora.
+          await deNovo;
+          const agora = consultas.getQueryData<Loja>(['loja'])?.itens.find((i) => i.id === it.id);
+          if (agora?.opcoes.length) {
+            setOpcao('');
+            setErros({ opcao: texto });
+            apontarAData();
+            return;
+          }
+          setFalha({
+            codigo: 'sem-vaga',
+            texto: 'Não há outra data aberta agora. Toque em Avise-me, e você fica sabendo quando abrir uma vaga.',
+          });
+        } else {
+          setFalha({ codigo, texto });
+        }
         setFase('falha');
-        void consultas.invalidateQueries({ queryKey: ['loja'] });
       }
     } finally {
       setEnviando(false);
@@ -220,16 +277,17 @@ function Formulario({ item: it, loja: l, aoFechar }: { item: ItemDaLoja; loja: L
     return (
       <View style={estilos.tela}>
         {topo}
-        <ScrollView contentContainerStyle={[estilos.conteudo, coluna]}>
+        <ScrollView contentContainerStyle={[estilos.conteudo, coluna, { paddingBottom: margens.bottom + esp.xxl }]}>
           <View style={estilos.selo} aria-hidden>
             <Icone nome="check" tamanho={36} cor={cor.sobreDestaque} />
           </View>
           <Texto variante="display" accessibilityRole="header">
-            Pedido feito
+            {tituloDoFeito(feito.pedido)}
           </Texto>
           <Texto>{textoDoFeito(it, feito.pedido)}</Texto>
+          {feito.pedido.encontro ? <PorNaAgenda encontro={feito.pedido.encontro} /> : null}
           <Texto variante="corpoForte">Seu saldo agora: {creditos(feito.saldo)}</Texto>
-          <CartaoDoPush motivo="loja" />
+          <CartaoDoPush motivo={feito.pedido.encontro ? 'encontro' : 'loja'} />
           {feito.pedido.link ? (
             <Botao rotulo="Abrir agora" icone="play" aoTocar={() => void Linking.openURL(feito.pedido.link!)} cheio />
           ) : null}
@@ -238,7 +296,7 @@ function Formulario({ item: it, loja: l, aoFechar }: { item: ItemDaLoja; loja: L
             tipo={feito.pedido.link ? 'secundario' : 'primario'}
             aoTocar={() => {
               aoFechar();
-              router.push({ pathname: '/loja/pedidos', params: { aba: 'pedidos' } });
+              router.push({ pathname: '/loja/pedidos', params: { pedido: feito.pedido.numero } });
             }}
             cheio
           />
@@ -260,14 +318,28 @@ function Formulario({ item: it, loja: l, aoFechar }: { item: ItemDaLoja; loja: L
     return (
       <View style={estilos.tela}>
         {topo}
-        <ScrollView contentContainerStyle={[estilos.conteudo, coluna]}>
+        <ScrollView contentContainerStyle={[estilos.conteudo, coluna, { paddingBottom: margens.bottom + esp.xxl }]}>
           <Icone nome="alerta" tamanho={40} cor={cor.erro} />
           <Texto variante="titulo" accessibilityRole="header">
             {TITULO_DA_FALHA[falha.codigo] ?? 'Não deu para fazer o pedido agora'}
           </Texto>
           <Texto>{falha.texto}</Texto>
           <Texto variante="corpoForte">Nenhum crédito foi usado. Seu saldo: {creditos(l.saldo)}</Texto>
-          {falha.codigo === 'consulta' || falha.codigo === 'em-breve' || falha.codigo === 'limite' ? null : (
+          {falha.codigo === 'acabou' || falha.codigo === 'sem-vaga' ? (
+            <Botao
+              rotulo={
+                aviso.ligado
+                  ? 'Vamos avisar você'
+                  : falha.codigo === 'sem-vaga'
+                    ? 'Avise-me se abrir uma vaga'
+                    : 'Avise-me quando voltar'
+              }
+              icone={aviso.ligado ? 'check' : 'sino'}
+              tipo={aviso.ligado ? 'fantasma' : 'primario'}
+              aoTocar={aviso.alternar}
+              cheio
+            />
+          ) : falha.codigo === 'consulta' || falha.codigo === 'em-breve' || falha.codigo === 'limite' ? null : (
             <Botao rotulo="Tentar de novo" aoTocar={() => setFase('confirmar')} cheio />
           )}
           <Botao rotulo="Voltar à Loja" tipo="secundario" aoTocar={aoFechar} cheio />
@@ -280,7 +352,10 @@ function Formulario({ item: it, loja: l, aoFechar }: { item: ItemDaLoja; loja: L
   return (
     <View style={estilos.tela}>
       {topo}
-      <RolagemDeCampos contentContainerStyle={[estilos.conteudo, coluna, { paddingBottom: margens.bottom + esp.xl }]}>
+      <RolagemDeCampos
+        ref={rolagem}
+        contentContainerStyle={[estilos.conteudo, coluna, { paddingBottom: margens.bottom + esp.xl }]}
+      >
         <Texto variante="titulo" accessibilityRole="header">
           Confirme o seu pedido
         </Texto>
@@ -309,23 +384,49 @@ function Formulario({ item: it, loja: l, aoFechar }: { item: ItemDaLoja; loja: L
           </View>
         </View>
 
-        {it.escolha === 'turma' && it.opcoes.length ? (
-          <View style={estilos.grupo} accessibilityRole="radiogroup">
-            <Text style={estilos.rotulo}>
-              {it.etapas[0]?.startsWith('Horário') ? 'Escolha o horário' : 'Escolha a turma'}
-            </Text>
-            {it.opcoes.map((o) => (
-              <Radio
-                key={o.id}
-                rotulo={o.rotulo}
-                detalhe={[o.detalhe, o.restam ? `Restam ${o.restam} ${o.restam === 1 ? 'vaga' : 'vagas'}` : null]
-                  .filter(Boolean)
-                  .join(' · ')}
-                ligado={opcao === o.id}
-                aoEscolher={() => setOpcao(o.id)}
+        {it.escolha === 'turma' ? (
+          <View style={estilos.grupo}>
+            {escolhida && !escolhendoData ? (
+              <View style={estilos.data}>
+                <FolhaDaData data={escolhida.inicio} />
+                <TextoDaData opcao={escolhida} />
+                {it.opcoes.length > 1 ? (
+                  <Botao
+                    rotulo="Mudar"
+                    nome={horario ? 'Mudar o horário' : 'Mudar a data'}
+                    tipo="fantasma"
+                    aoTocar={() => setEscolhendoData(true)}
+                  />
+                ) : null}
+              </View>
+            ) : (
+              <EscolherData
+                opcoes={it.opcoes}
+                legenda={horario ? 'Escolha o horário' : 'Escolha a data'}
+                escolhida={opcao}
+                erro={escolhida ? null : erro('opcao')}
+                aoEscolher={setOpcao}
               />
-            ))}
-            {erro('opcao') ? <Text style={estilos.erro}>{erro('opcao')}</Text> : null}
+            )}
+            {escolhida?.semCancelar ? (
+              <View style={estilos.semVolta} role="status">
+                <Icone nome="alerta" tamanho={20} cor={COR_DO_CREDITO} />
+                <Texto style={{ flex: 1, color: cor.texto }}>
+                  Faltam menos de 2 dias para este encontro. Depois de confirmar, não dá mais para cancelar.
+                </Texto>
+              </View>
+            ) : null}
+            <Campo
+              rotulo={`${horario ? 'Sobre o que você quer conversar?' : 'Quer levar uma situação sua?'} (opcional)`}
+              ajuda={`Conte sem o nome das pessoas. Só quem conduz o encontro e a equipe da Loja leem. ${levar.length} de ${LIMITE_DA_PERGUNTA}`}
+              placeholder="Ex.: preciso cobrar uma entrega de quem já foi meu colega"
+              value={levar}
+              onChangeText={(t) => setLevar(t.slice(0, LIMITE_DA_PERGUNTA))}
+              maxLength={LIMITE_DA_PERGUNTA}
+              autoCapitalize="sentences"
+              alto
+              erro={erro('texto')}
+            />
           </View>
         ) : null}
 
@@ -626,6 +727,22 @@ const estilos = StyleSheet.create({
   antes: { fontFamily: fonte.textoMedio, fontSize: 16, color: cor.texto3, textDecorationLine: 'line-through' },
   depois: { fontFamily: fonte.titulo, fontSize: 20, color: cor.texto },
   grupo: { gap: esp.sm },
+  data: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: esp.sm,
+    padding: 10,
+    borderRadius: raio.folha,
+    backgroundColor: cor.camada,
+  },
+  semVolta: {
+    flexDirection: 'row',
+    gap: esp.sm,
+    padding: esp.sm,
+    borderRadius: raio.campo,
+    borderWidth: 1,
+    borderColor: 'rgba(242, 193, 78, 0.4)',
+  },
   rotulo: { fontFamily: fonte.textoForte, fontSize: 16, color: cor.texto },
   rotuloPequeno: { fontFamily: fonte.textoForte, fontSize: 14, lineHeight: 18, color: cor.texto },
   erro: { fontFamily: fonte.textoMedio, fontSize: 13, color: cor.erro },

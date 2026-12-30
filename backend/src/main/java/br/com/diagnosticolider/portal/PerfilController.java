@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
+import br.com.diagnosticolider.planos.AcessoAosExclusivos;
 import br.com.diagnosticolider.portal.PortalDtos.DadosDoPerfil;
 import br.com.diagnosticolider.portal.PortalDtos.PerfilSalvo;
 import br.com.diagnosticolider.portal.PortalDtos.PessoaDto;
@@ -44,11 +45,14 @@ class PerfilController {
 
 	private final TempoReal tempoReal;
 
-	PerfilController(PerfilDoPortal perfis, PortalService portal, IndicacoesDoPortal indicacoes, TempoReal tempoReal) {
+	private final AcessoAosExclusivos acesso;
+
+	PerfilController(PerfilDoPortal perfis, PortalService portal, IndicacoesDoPortal indicacoes, TempoReal tempoReal, AcessoAosExclusivos acesso) {
 		this.perfis = perfis;
 		this.portal = portal;
 		this.indicacoes = indicacoes;
 		this.tempoReal = tempoReal;
+		this.acesso = acesso;
 	}
 
 	@GetMapping
@@ -107,7 +111,7 @@ class PerfilController {
 	}
 
 	private PessoaDto pessoaDto(PortalService.Pessoa pessoa) {
-		return PessoaDto.de(pessoa, indicacoes.conteudosDoEmail(pessoa.email()));
+		return PessoaDto.de(pessoa, indicacoes.conteudosDoEmail(pessoa.email()), acesso.naSessao(pessoa).orElse(null));
 	}
 
 }

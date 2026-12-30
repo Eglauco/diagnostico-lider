@@ -33,6 +33,7 @@ import br.com.diagnosticolider.comunidade.ModeracaoDtos.Suspender;
 import br.com.diagnosticolider.config.AppProperties;
 import br.com.diagnosticolider.notificacao.Correio;
 import br.com.diagnosticolider.notificacao.EmailSender;
+import br.com.diagnosticolider.portal.AoSuspenderConta;
 import br.com.diagnosticolider.portal.ContasSuspensas;
 import br.com.diagnosticolider.portal.ContasSuspensas.Suspensa;
 import br.com.diagnosticolider.temporeal.TempoReal;
@@ -59,6 +60,8 @@ class SuspensoesDaComunidadeTest {
 
 	private final Correio correio = mock(Correio.class);
 
+	private final AoSuspenderConta plano = mock(AoSuspenderConta.class);
+
 	private EmailsDaSuspensao emails;
 
 	private SuspensoesDaComunidade suspensoes;
@@ -73,7 +76,7 @@ class SuspensoesDaComunidadeTest {
 		templates.setTemplateResolver(resolver);
 		emails = new EmailsDaSuspensao(eventos, templates, correio, new AppProperties("https://app.exemplo.com/", null, null, null, null));
 		suspensoes = new SuspensoesDaComunidade(membros, consultas, publicacoes, contas, emails, tempoReal, equipe,
-				new EntradaNaComunidade(membros, consultas, Clock.fixed(AGORA, ZoneOffset.UTC)));
+				new EntradaNaComunidade(membros, consultas, Clock.fixed(AGORA, ZoneOffset.UTC)), List.of(plano, mock(AoSuspenderConta.class)));
 		when(equipe.agora()).thenReturn(new QuemDaEquipe.Autor(5L, "Ana da Equipe"));
 		when(membros.findByCodigo("bruno-lima-cd34")).thenReturn(Optional.of(membro(8, "bruno-lima-cd34", COMUNIDADE, true)));
 	}
@@ -94,7 +97,28 @@ class SuspensoesDaComunidadeTest {
 		assertThat(m.html())
 			.contains("Bruno, suspendemos a sua conta", "Assédio ou ofensa a alguém", "Mandou três recados depois de um &quot;não&quot;.",
 					"contato@liderancaadulta.com.br", "em até 30 dias", "https://app.exemplo.com/excluir-conta")
-			.doesNotContain("voltou", "Ana da Equipe");
+			.doesNotContain("voltou", "Ana da Equipe", "novas cobranças");
+	}
+
+	/** Quem não consegue entrar não paga: o e-mail conta o que acontece com o plano dela, na ida e na volta. */
+	@Test
+	void oEmailContaOQueAconteceComAAssinatura() {
+		when(contas.suspender(8L, "assedio", "Ofendeu.", 5L, "Ana da Equipe", AGORA)).thenReturn(BRUNO);
+		when(plano.aoSuspender(8L, AGORA)).thenReturn("Sua assinatura do plano Premium foi cancelada: não haverá novas cobranças.");
+
+		suspensoes.suspender("bruno-lima-cd34", new Suspender("assedio", "Ofendeu."));
+
+		assertThat(enviado().html()).contains("Sua assinatura do plano Premium foi cancelada: não haverá novas cobranças.");
+	}
+
+	@Test
+	void naVoltaOEmailContaComoFicouOPlano() {
+		when(contas.desfazer(40, "Ana da Equipe", AGORA)).thenReturn(BRUNO);
+		when(plano.aoVoltar(8L, AGORA)).thenReturn("Seu plano Premium continua aberto até 17 de janeiro e não renova sozinho.");
+
+		suspensoes.desfazer("40");
+
+		assertThat(enviado().html()).contains("Bruno, a sua conta voltou", "continua aberto até 17 de janeiro e não renova sozinho.");
 	}
 
 	@Test

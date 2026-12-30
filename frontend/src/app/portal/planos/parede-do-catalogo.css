@@ -1,0 +1,183 @@
+.alto {
+  display: grid;
+  gap: 16px;
+}
+h2 {
+  margin: 0;
+  font-size: clamp(22px, 2vw, 28px);
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.placar {
+  margin: 6px 0 0;
+  color: var(--pl-texto-2);
+  font-size: 17px;
+  line-height: 1.35;
+}
+.placar b {
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+fieldset {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin: 0;
+  padding: 4px;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.09);
+}
+label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  padding: 0 24px;
+  border-radius: 999px;
+  color: rgba(255, 255, 255, 0.84);
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 200ms,
+    color 200ms;
+}
+label.escolhido {
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+}
+label.ouro.escolhido {
+  background: linear-gradient(100deg, var(--pl-ouro-claro), var(--pl-ouro) 48%, var(--pl-ouro-2));
+  color: var(--pl-sobre-ouro);
+}
+label:has(:focus-visible) {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+ul {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+/* Com até quatro conteúdos, as capas ficam maiores, e nenhuma linha fica pela metade. */
+ul.poucos {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+/* Apagada, a capa continua ali, com o nome legível: a pessoa sabe o que está no escuro. */
+a {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: 10px;
+  background: #0b0c0d;
+  color: #fff;
+  text-decoration: none;
+  aspect-ratio: 4 / 3;
+}
+img {
+  object-fit: cover;
+  opacity: 0.22;
+  transition: opacity 500ms;
+}
+.acesa img {
+  opacity: 1;
+  transition: opacity 620ms ease-out var(--espera, 0ms);
+}
+a::after {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.74), rgba(0, 0, 0, 0) 66%);
+  content: '';
+}
+a span {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  left: 8px;
+  z-index: 1;
+  display: -webkit-box;
+  overflow: hidden;
+  padding-top: 0.2em;
+  font-family: var(--pl-fonte-titulo);
+  font-size: clamp(12.5px, 1.35vw, 21px);
+  font-stretch: 75%;
+  font-weight: 800;
+  line-height: 0.98;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+a:hover img {
+  opacity: 1;
+}
+a:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+@media (min-width: 700px) {
+  .alto {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+  ul,
+  ul.poucos {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+  }
+  a {
+    aspect-ratio: 16 / 9;
+  }
+  a span {
+    right: 12px;
+    bottom: 12px;
+    left: 12px;
+  }
+}
+@media (min-width: 1100px) {
+  ul:not(.poucos) {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  ul {
+    gap: 12px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* O fio de luz que corre a parede: cada capa brilha na vez dela. */
+  .luz a {
+    animation: brilho-na-capa 900ms ease-out var(--espera, 0ms) both;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  img,
+  .acesa img {
+    transition: none;
+  }
+}
+@keyframes brilho-na-capa {
+  0% {
+    box-shadow: 0 0 0 0 rgba(255, 215, 166, 0);
+  }
+  35% {
+    box-shadow:
+      0 0 0 2px var(--pl-ouro-claro),
+      0 0 26px rgba(242, 166, 90, 0.5);
+  }
+  100% {
+    box-shadow: 0 0 0 2px rgba(255, 215, 166, 0);
+  }
+}

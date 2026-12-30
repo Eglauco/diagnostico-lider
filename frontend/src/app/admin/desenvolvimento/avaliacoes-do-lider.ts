@@ -1,5 +1,6 @@
 import { numero } from '../../compartilhado/formatos';
-import { aulasDe, Titulo, umVideoSo } from '../../portal/catalogo';
+import { modulosVistos } from '../../portal/aulas-vistas';
+import { Titulo, umVideoSo } from '../../portal/catalogo';
 import { primeiroNome } from '../dados-rh';
 import { EvolucaoDoLider } from './dados-exemplo';
 import { emBrasilia } from './relatorio-do-lider';
@@ -281,7 +282,7 @@ export function comoLerAsAvaliacoes(): string[] {
     'O servidor corrige cada tentativa. O líder vê só a nota no fim, sem saber quais acertou ou errou: as respostas, pergunta a pergunta, aparecem só aqui, no painel do administrador.',
     'Em "Pergunta a pergunta", cada pergunta aparece como o líder viu na hora, com a alternativa certa, a que ele marcou em cada tentativa e o tempo até responder.',
     'Os pontos de atenção são convites para conversar, nunca um rótulo: nota de avaliação mede o que ficou do conteúdo, não a competência da pessoa.',
-    '"Assistiu e não fez a avaliação" conta pelo ponto em que o líder parou nas aulas.',
+    '"Assistiu e não fez a avaliação" aparece quando o líder já viu todas as aulas do módulo.',
   ];
 }
 
@@ -436,28 +437,6 @@ export function resumoDasRespostas(m: AvaliacaoDoModulo): string {
 }
 
 const plural = (n: number, um: string, varios: string) => `${numero(n)} ${n === 1 ? um : varios}`;
-
-/** Os módulos cujas aulas o líder já passou (pelo onde parou: as anteriores contam como vistas, como no resto do painel). */
-function modulosAssistidos(t: Titulo, p: ProgressoNoPortal | undefined): Set<number> {
-  const vistos = new Set<number>();
-  if (!p) return vistos;
-  const modulos = t.modulos ?? [];
-  if (p.concluido) {
-    modulos.forEach((m) => vistos.add(m.numero));
-    return vistos;
-  }
-  const aulas = aulasDe(t);
-  const atual = aulas.findIndex((a) => a.id === p.aula);
-  if (atual < 0) return vistos;
-  const naAtual = p.duracao && p.duracao > 0 ? (p.segundos ?? 0) / p.duracao : 0;
-  for (const m of modulos) {
-    const ultima = m.aulas.at(-1);
-    const indice = ultima ? aulas.indexOf(ultima) : -1;
-    if (indice >= 0 && (indice < atual || (indice === atual && naAtual >= 0.9)))
-      vistos.add(m.numero);
-  }
-  return vistos;
-}
 
 function tentativaDe(t: TentativaDoServidor, hoje: string): Tentativa {
   const nota = notaDe(t.acertos, t.total);
@@ -647,10 +626,9 @@ export function montarAvaliacoes(
     const t = c.tituloPorId(id);
     if (!t || !p) continue;
     if (p.quando) ultimaAula.set(id, diasAtras(p.quando, hoje));
-    for (const numeroDoModulo of modulosAssistidos(t, p)) {
-      const m = t.modulos?.find((x) => x.numero === numeroDoModulo);
-      if (!m?.perguntas?.length || porModulo.has(`${id}:${numeroDoModulo}`)) continue;
-      juntar(avaliacaoDoModulo(id, numeroDoModulo, t, c.categoriaDe(t), []));
+    for (const m of modulosVistos(t, p)) {
+      if (!m.perguntas?.length || porModulo.has(`${id}:${m.numero}`)) continue;
+      juntar(avaliacaoDoModulo(id, m.numero, t, c.categoriaDe(t), []));
     }
   }
 

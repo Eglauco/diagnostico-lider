@@ -1,14 +1,18 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { router, useLocalSearchParams } from 'expo-router';
+import { Redirect, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useEffectEvent, useRef, useState, type ComponentRef } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { api, chaveNova, ErroDaApi } from '@/api/cliente';
 import { useCatalogo } from '@/api/consultas';
+import { foraDoPlano } from '@/api/planos';
+import { useSessao } from '@/api/sessao';
 import type { ResultadoDaTentativa } from '@/api/tipos';
+import { avaliacoesQueFaltam, depoisDaAvaliacao, vistasDe } from '@/dominio/aulas-vistas';
 import { aulasDe, type Modulo, type Pergunta, type Titulo } from '@/dominio/catalogo';
 import { notaDe, passouCom, useEstado } from '@/dominio/estado';
+import { oQueFechou } from '@/dominio/planos';
 import { BarraDeProgresso, Botao, BotaoDeIcone, Falha, Texto, tocar, Toque } from '@/ui/base';
 import { voltar } from '@/ui/cabecalho';
 import { Icone } from '@/ui/icones';
@@ -19,7 +23,7 @@ const LETRAS = 'ABCDEFGHIJ';
 const MAIOR_TEMPO = 86_400;
 
 type Etapa = 'perguntas' | 'corrigindo' | 'erro' | 'nota';
-type ErroDaNota = 'rede' | 'saiu' | 'invalida';
+type ErroDaNota = 'rede' | 'saiu' | 'invalida' | 'fechada';
 
 /** O que vai para a correção (o mesmo formato do site): a alternativa marcada e o tempo de cada pergunta. */
 interface TentativaPronta {
@@ -48,6 +52,10 @@ export default function Avaliacao() {
   const numero = Number(moduloDaRota);
   const titulo = tituloDe(id);
   const mod = titulo?.modulos?.find((m) => m.numero === numero) ?? null;
+
+  // Do plano pago: quem mostra o que há ali dentro é a página do conteúdo.
+  if (titulo && mod?.perguntasFechadas && !mod.perguntas?.length)
+    return <Redirect href={{ pathname: '/conteudo/[id]', params: { id: titulo.id, avaliacao: String(mod.numero) } }} />;
 
   const problema = !titulo
     ? isPending
@@ -97,11 +105,12 @@ function Topo({ titulo, numero }: { titulo: Titulo | null; numero: number | null
 function Prova({ titulo, modulo: mod }: { titulo: Titulo; modulo: Modulo }) {
   const margens = useSafeAreaInsets();
   const cliente = useQueryClient();
+  const { atualizar } = useSessao();
   const salvarProva = useEstado((e) => e.salvarProva);
+  const progresso = useEstado((e) => e.dados.progresso[titulo.id]);
+  const provas = useEstado((e) => e.dados.provas);
   const numero = mod.numero;
   const perguntas: Pergunta[] = mod.perguntas ?? [];
-  const modulos = titulo.modulos ?? [];
-  const proximoModulo = modulos[modulos.findIndex((m) => m.numero === numero) + 1] ?? null;
 
   // A tentativa deste módulo que ficou sem nota (a rede caiu): volta com as respostas e pede a nota de novo.
   const [guardada] = useState(() => SEM_NOTA.get(`${titulo.id}:${numero}`) ?? null);
@@ -195,8 +204,9 @@ function Prova({ titulo, modulo: mod }: { titulo: Titulo; modulo: Modulo }) {
       void cliente.invalidateQueries({ queryKey: ['ranking'] });
     } catch (e) {
       const status = e instanceof ErroDaApi ? e.status : 0;
-      if (status === 400 || status === 404) SEM_NOTA.delete(chaveDoModulo);
-      setErro(status === 404 ? 'saiu' : status === 400 ? 'invalida' : 'rede');
+      const fechou = foraDoPlano(e);
+      if (fechou || status === 400 || status === 404) SEM_NOTA.delete(chaveDoModulo);
+      setErro(fechou ? 'fechada' : status === 404 ? 'saiu' : status === 400 ? 'invalida' : 'rede');
       setEtapa('erro');
     }
   }
@@ -214,11 +224,8 @@ function Prova({ titulo, modulo: mod }: { titulo: Titulo; modulo: Modulo }) {
     setEtapa('perguntas');
   }
 
-  const assistirModulo = (n: number) => {
-    const m = modulos.find((x) => x.numero === n);
-    const aula = m?.aulas[0]?.id ?? aulasDe(titulo)[0]?.id;
+  const assistir = (aula?: string) =>
     router.replace({ pathname: '/assistir/[id]', params: aula ? { id: titulo.id, aula } : { id: titulo.id } });
-  };
 
   const topo = <Topo titulo={titulo} numero={numero} />;
 
@@ -245,13 +252,18 @@ function Prova({ titulo, modulo: mod }: { titulo: Titulo; modulo: Modulo }) {
         'As perguntas mudaram',
         'A avaliação foi atualizada enquanto você respondia. Faça de novo, do começo.',
       ],
+      fechada: [oQueFechou('avaliacao'), 'O acesso da sua conta mudou enquanto você respondia.'],
     };
     const [tituloDoErro, texto] = textos[erro];
     return (
       <View style={estilos.tela}>
         {topo}
         <View style={[estilos.centro, { paddingHorizontal: MARGEM }]} role="alert">
-          <Icone nome="alerta" tamanho={40} cor={cor.erro} />
+          {erro === 'fechada' ? (
+            <Icone nome="trancado" tamanho={40} cheio />
+          ) : (
+            <Icone nome="alerta" tamanho={40} cor={cor.erro} />
+          )}
           <Texto variante="subtitulo" style={{ textAlign: 'center' }}>
             {tituloDoErro}
           </Texto>
@@ -277,10 +289,14 @@ function Prova({ titulo, modulo: mod }: { titulo: Titulo; modulo: Modulo }) {
               />
             ) : null}
             {erro === 'invalida' ? <Botao rotulo="Fazer de novo" aoTocar={refazer} cheio /> : null}
-            {erro === 'saiu' ? (
+            {erro === 'saiu' || erro === 'fechada' ? (
               <Botao
                 rotulo="Voltar ao conteúdo"
-                aoTocar={() => router.replace({ pathname: '/conteudo/[id]', params: { id: titulo.id } })}
+                aoTocar={() => {
+                  // Os cadeados aparecem na página dele.
+                  if (erro === 'fechada') void atualizar().catch(() => undefined);
+                  router.replace({ pathname: '/conteudo/[id]', params: { id: titulo.id } });
+                }}
                 cheio
               />
             ) : null}
@@ -292,14 +308,16 @@ function Prova({ titulo, modulo: mod }: { titulo: Titulo; modulo: Modulo }) {
 
   if (etapa === 'nota' && resultado) {
     const passou = passouCom(resultado.acertos, resultado.total);
-    const recado =
-      resultado.acertos === resultado.total
-        ? 'Nenhum erro. Este módulo está na mão.'
-        : passou
-          ? proximoModulo
-            ? 'Bom resultado. Siga para o próximo módulo.'
-            : 'Bom resultado. Você fechou as avaliações deste conteúdo.'
-          : 'Para passar, a nota precisa ser 7,0 ou mais. Reveja as aulas e tente de novo quando quiser: vale a melhor nota.';
+    // Com a avaliação aprovada: as aulas que faltam ver (também as que a pessoa pulou), as outras avaliações ou o certificado.
+    const seguir = passou ? depoisDaAvaliacao(titulo, numero, vistasDe(titulo, progresso)) : null;
+    const outras = avaliacoesQueFaltam(titulo, (modulo) => {
+      const p = provas[`${titulo.id}:${modulo}`];
+      return modulo === numero || (!!p && passouCom(p.acertos, p.total));
+    });
+    const nota = resultado.acertos === resultado.total ? 'Nenhum erro. Este módulo está na mão.' : 'Bom resultado.';
+    const recado = passou
+      ? `${nota} ${seguir?.recado ?? (outras ? `${outras}.` : 'Você fechou as avaliações deste conteúdo.')}`
+      : 'Para passar, a nota precisa ser 7,0 ou mais. Reveja as aulas e tente de novo quando quiser: vale a melhor nota.';
     return (
       <View style={estilos.tela}>
         {topo}
@@ -322,15 +340,8 @@ function Prova({ titulo, modulo: mod }: { titulo: Titulo; modulo: Modulo }) {
           </Texto>
           <Texto style={{ textAlign: 'center' }}>{recado}</Texto>
           <View style={{ gap: esp.sm, alignSelf: 'stretch', marginTop: esp.md }}>
-            {passou && proximoModulo ? (
-              <Botao
-                rotulo={`Assistir ao módulo ${proximoModulo.numero}`}
-                icone="play"
-                aoTocar={() => assistirModulo(proximoModulo.numero)}
-                cheio
-              />
-            ) : null}
-            {passou && !proximoModulo ? (
+            {seguir ? <Botao rotulo={seguir.botao} icone="play" aoTocar={() => assistir(seguir.aula)} cheio /> : null}
+            {passou && !seguir ? (
               <Botao
                 rotulo="Ver os certificados"
                 icone="certificado"
@@ -339,7 +350,12 @@ function Prova({ titulo, modulo: mod }: { titulo: Titulo; modulo: Modulo }) {
               />
             ) : null}
             {!passou ? (
-              <Botao rotulo="Rever as aulas do módulo" icone="play" aoTocar={() => assistirModulo(numero)} cheio />
+              <Botao
+                rotulo="Rever as aulas do módulo"
+                icone="play"
+                aoTocar={() => assistir(mod.aulas[0]?.id ?? aulasDe(titulo)[0]?.id)}
+                cheio
+              />
             ) : null}
             <Botao rotulo="Fazer de novo" icone="repetir" tipo="secundario" aoTocar={refazer} cheio />
             <Botao

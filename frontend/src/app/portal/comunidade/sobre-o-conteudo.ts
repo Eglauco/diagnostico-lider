@@ -2,7 +2,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import { duracao } from '../catalogo';
+import { duracao, nomeEmPartes } from '../catalogo';
 import { Icone } from '../icone';
 import { CapaDoConteudo } from './capa-do-conteudo';
 import { ComunidadeDoPortal } from './comunidade-do-portal';
@@ -42,7 +42,7 @@ import { contar, ConteudoLigado } from './dados-da-comunidade';
       />
       <span class="texto">
         <span class="rotulo">Sobre o conteúdo</span>
-        <span class="nome">{{ c.titulo.nome }}</span>
+        <span class="nome">{{ nomeEmPartes(c.titulo.nome)[0] }}</span>
         <span class="meta"
           >{{ duracao(c.titulo) }}
           @if (conversas(); as n) {
@@ -151,6 +151,7 @@ export class SobreOConteudo {
 
   private readonly estado = inject(ComunidadeDoPortal);
   protected readonly duracao = duracao;
+  protected readonly nomeEmPartes = nomeEmPartes;
 
   /** "3 conversas" (vazio enquanto as contagens do conteúdo chegam). */
   protected readonly conversas = computed(() => {

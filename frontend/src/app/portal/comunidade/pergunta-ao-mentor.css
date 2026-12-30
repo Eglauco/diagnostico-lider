@@ -147,6 +147,9 @@ p {
   padding-left: 6px;
   border-left: 1px solid rgba(255, 255, 255, 0.3);
 }
+.do-plano app-icone {
+  color: var(--pl-ouro);
+}
 .pilula[aria-pressed='true'] > span {
   background: var(--pl-destaque, #2fcb6b);
   color: var(--pl-sobre-destaque, #07101f);

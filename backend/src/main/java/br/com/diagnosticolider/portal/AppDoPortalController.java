@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import br.com.diagnosticolider.planos.AcessoAosExclusivos;
 import br.com.diagnosticolider.portal.PortalDtos.Cadastro;
 import br.com.diagnosticolider.portal.PortalDtos.Entrar;
 import br.com.diagnosticolider.portal.PortalDtos.ExcluirConta;
@@ -50,6 +51,8 @@ class AppDoPortalController {
 
 	private final TempoReal tempoReal;
 
+	private final AcessoAosExclusivos acesso;
+
 	private final String versaoMinima;
 
 	private final String versaoRecomendada;
@@ -57,6 +60,7 @@ class AppDoPortalController {
 	private final String aviso;
 
 	AppDoPortalController(PortalService portal, IndicacoesDoPortal indicacoes, ExclusaoDaConta exclusao, TempoReal tempoReal,
+			AcessoAosExclusivos acesso,
 			@Value("${app.aplicativo.versao-minima:1.0.0}") String versaoMinima,
 			@Value("${app.aplicativo.versao-recomendada:1.0.0}") String versaoRecomendada,
 			@Value("${app.aplicativo.aviso:}") String aviso) {
@@ -64,6 +68,7 @@ class AppDoPortalController {
 		this.indicacoes = indicacoes;
 		this.exclusao = exclusao;
 		this.tempoReal = tempoReal;
+		this.acesso = acesso;
 		this.versaoMinima = versaoMinima;
 		this.versaoRecomendada = versaoRecomendada;
 		this.aviso = aviso == null || aviso.isBlank() ? null : aviso.strip();
@@ -136,7 +141,8 @@ class AppDoPortalController {
 
 	private SessaoDoApp sessaoDe(PortalService.Entrada entrada) {
 		var pessoa = entrada.pessoa();
-		return new SessaoDoApp(entrada.token(), PessoaDto.de(pessoa, indicacoes.conteudosDoEmail(pessoa.email())));
+		return new SessaoDoApp(entrada.token(),
+				PessoaDto.de(pessoa, indicacoes.conteudosDoEmail(pessoa.email()), acesso.naSessao(pessoa).orElse(null)));
 	}
 
 	/** "App · iPhone 16 · iOS 26.2": o que a pessoa reconhece na lista de aparelhos. */

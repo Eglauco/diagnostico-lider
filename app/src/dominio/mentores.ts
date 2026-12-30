@@ -102,8 +102,12 @@ export function linksDoMentor(m: Mentor): LinkDoMentor[] {
   return links;
 }
 
-/** A aula de onde a pergunta parte: a em que a pessoa parou naquele conteúdo; senão, a primeira. */
+/** Pergunta quem assiste: o conteúdo que o plano dela não abre fica de fora. */
+export const daParaPerguntar = (t: Titulo): boolean => !t.bloqueado && aulasDe(t).length > 0;
+
+/** A aula de onde a pergunta parte: a em que a pessoa parou naquele conteúdo; senão, a primeira. Nenhuma, se ele não abre para ela. */
 export function aulaParaPerguntar(t: Titulo, progresso: Record<string, Progresso>): Aula | undefined {
+  if (t.bloqueado) return undefined;
   const aulas = aulasDe(t);
   return aulas.find((a) => a.id === progresso[t.id]?.aula) ?? aulas[0];
 }

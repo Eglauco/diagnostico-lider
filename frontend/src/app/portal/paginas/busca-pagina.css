@@ -169,6 +169,39 @@
 .pl-busca-conteudos .pl-busca-sugestoes {
   margin-top: 4px;
 }
+/* "Só os grátis", ao lado do título: o desenho tem 36 px, e o dedo acerta em 48. */
+.pl-busca-gratis {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 999px;
+  background: none;
+  color: #fff;
+  font: 600 14px/1 var(--pl-fonte);
+  cursor: pointer;
+}
+.pl-busca-gratis::before {
+  position: absolute;
+  inset: -7px 0;
+  content: '';
+}
+.pl-busca-gratis:hover {
+  border-color: #fff;
+}
+.pl-busca-gratis[aria-pressed='true'] {
+  border-color: #fff;
+  background: #fff;
+  color: #0b0b0c;
+}
+.pl-busca-gratis:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
 
 /* O atalho do topo para as aulas e os materiais, quando a grade de conteúdos é longa. */
 .pl-busca-atalho {
@@ -217,6 +250,14 @@
   text-decoration: none;
   transition: background-color 150ms;
 }
+button.pl-busca-achado {
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
 .pl-busca-achado:hover {
   background: #24262a;
 }
@@ -250,9 +291,13 @@
   transform: translate(-50%, -50%);
   transition: background-color 150ms;
 }
-.pl-busca-achado:hover .pl-busca-play,
-.pl-busca-achado:focus-visible .pl-busca-play {
+.pl-busca-achado:hover .pl-busca-play:not(.pl-circulo-ouro),
+.pl-busca-achado:focus-visible .pl-busca-play:not(.pl-circulo-ouro) {
   background: rgb(0 0 0 / 0.75);
+}
+.pl-busca-play.pl-circulo-ouro {
+  border: 0;
+  background: linear-gradient(130deg, var(--pl-ouro-claro), var(--pl-ouro) 55%, var(--pl-ouro-2));
 }
 .pl-busca-duracao {
   position: absolute;

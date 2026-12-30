@@ -1,8 +1,12 @@
 <section
   class="pl-fileira"
-  [class.top10]="variante() === 'top10'"
   [class.com-reserva]="reservados() > 0"
+  [class.com-dedo]="comDedo()"
+  [class.mostra-o-proximo]="mostraOProximo()"
   [style.--reservados]="reservados()"
+  [style.--pl-por-pagina]="porPagina()"
+  [style.--cabem]="cabem()"
+  [style.--vaos]="numerada() ? porPagina() - 1 : porPagina()"
   [attr.aria-labelledby]="idDoNome"
   [attr.aria-describedby]="frase() && nomeVisivel() ? idDoNome + '-frase' : null"
 >
@@ -34,15 +38,15 @@
     <p class="pl-fileira-frase" [id]="idDoNome + '-frase'">{{ frase() }}</p>
   }
   <div class="pl-janela">
-    @if (moveu()) {
+    @if (!comDedo() && paginas.temAntes()) {
       <button type="button" class="pl-seta pl-seta-anterior" (click)="anterior()" [attr.aria-label]="'Ver títulos anteriores de ' + nome()">
         <app-icone nome="seta-esquerda" [tamanho]="38" [espessura]="2.6" />
       </button>
     }
-    <ul class="pl-trilho" role="list" [style.--inicio]="inicio() - reservados()">
+    <ul class="pl-trilho" role="list" [style.--inicio]="paginas.inicio() - reservados()">
       @for (item of itens(); track item.id; let i = $index) {
-        <li class="pl-item" [inert]="!visivel(i)">
-          @if (variante() === 'top10') {
+        <li class="pl-item" [inert]="!comDedo() && !paginas.visivel(i)">
+          @if (numerada()) {
             <a
               class="pl-top"
               [routerLink]="[]"
@@ -88,7 +92,7 @@
         </li>
       }
     </ul>
-    @if (paginas() > 1) {
+    @if (!comDedo() && paginas.temMais()) {
       <button type="button" class="pl-seta pl-seta-proxima" (click)="proxima()" [attr.aria-label]="'Ver mais títulos de ' + nome()">
         <app-icone nome="seta-direita" [tamanho]="38" [espessura]="2.6" />
       </button>

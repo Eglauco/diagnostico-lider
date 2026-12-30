@@ -19,6 +19,7 @@ import { EmailDeContato } from '../compartilhado/email-de-contato';
 import { SITE } from '../compartilhado/enderecos';
 import { MarcaDaLideranca } from '../compartilhado/marca-da-lideranca';
 import { EMAIL_DE_CONTATO } from '../compartilhado/nomes';
+import { PLANO_NOS_APPS, PLANOS_NO_AR } from '../compartilhado/planos';
 
 type Passo = 'email' | 'codigo' | 'feito';
 
@@ -33,6 +34,16 @@ const O_QUE_SAI = [
   'As mensagens que você escreveu, que somem também para quem recebeu. O texto fica guardado por 30 dias, só para o caso de uma denúncia.',
   'As conversas com o Suporte e as imagens que você mandou. Ficam só os números de cada atendimento, sem o seu nome.',
   'A foto, o nome, o WhatsApp e os aparelhos conectados.',
+  ...(PLANOS_NO_AR
+    ? [
+        'A assinatura, se você tiver uma: ela é cancelada na hora, sem novas cobranças. Nos primeiros 7 dias, o valor volta inteiro.',
+        ...(PLANO_NOS_APPS
+          ? [
+              'Atenção se você assinou no iPhone: cancele antes, em Ajustes, no seu nome, Assinaturas. A Apple só aceita o pedido da própria pessoa e, sem ele, continua cobrando.',
+            ]
+          : []),
+      ]
+    : []),
 ];
 
 /**
@@ -57,7 +68,9 @@ const O_QUE_SAI = [
             Tudo o que estava na conta saiu. A confirmação foi para {{ emailLimpo() }}. Se quiser
             voltar um dia, você pode criar uma conta nova com o mesmo e-mail, começando do zero.
           </p>
-          <a [href]="inicio" class="botao-secundario mt-2 self-start">Ir para o início</a>
+          <a [href]="inicio" class="so-no-site botao-secundario mt-2 self-start"
+            >Ir para o início</a
+          >
         </div>
       } @else {
         <div class="flex flex-col gap-3">
@@ -88,6 +101,12 @@ const O_QUE_SAI = [
               <a class="link" [href]="'mailto:' + contato"><app-email-de-contato /></a> e eles
               também saem.
             </li>
+            @if (planosNoAr) {
+              <li>
+                Os registros do que você assinou e pagou, sem o seu nome, porque a lei manda
+                guardar.
+              </li>
+            }
           </ul>
         </section>
 
@@ -198,7 +217,7 @@ const O_QUE_SAI = [
         }
       }
     </main>
-    <footer class="mt-auto pt-12">
+    <footer class="so-no-site mt-auto pt-12">
       <nav class="flex flex-wrap gap-x-6" aria-label="Rodapé">
         <a class="link do-pe" [href]="site + '/termos'">Termos de uso</a>
         <a class="link do-pe" [href]="site + '/privacidade'">Privacidade e cookies</a>
@@ -288,6 +307,7 @@ export class ExcluirContaPagina {
   private readonly titulo = viewChild<ElementRef<HTMLElement>>('titulo');
 
   protected readonly oQueSai = O_QUE_SAI;
+  protected readonly planosNoAr = PLANOS_NO_AR;
   protected readonly passo = signal<Passo>('email');
   protected readonly enviando = signal(false);
   protected readonly tentou = signal(false);

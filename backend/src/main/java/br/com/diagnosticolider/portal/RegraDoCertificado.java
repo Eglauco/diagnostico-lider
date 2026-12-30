@@ -10,8 +10,8 @@ import java.util.Optional;
 import br.com.diagnosticolider.conteudos.CatalogoService.ModuloAvaliado;
 
 /**
- * Quem ganha o certificado de um conteúdo: quem concluiu (chegou ao fim da última aula, a mesma
- * conclusão do portal e do Desenvolvimento do painel) e tirou {@value #NOTA_MINIMA_EM_DECIMOS}/10 ou mais na
+ * Quem ganha o certificado de um conteúdo: quem concluiu (viu todas as aulas, a mesma
+ * conclusão do portal e do Desenvolvimento do painel: {@link AulasVistas}) e tirou {@value #NOTA_MINIMA_EM_DECIMOS}/10 ou mais na
  * melhor tentativa de cada módulo com avaliação. A nota tem uma casa decimal, como o portal mostra
  * (acertos × 100 / total, arredondado, em décimos): 7 de 10 é 7,0. Conteúdo sem avaliação: basta concluir.
  */

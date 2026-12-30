@@ -10,6 +10,8 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 import br.com.diagnosticolider.compartilhado.RegraNegocioException;
+import br.com.diagnosticolider.conteudos.videos.Provedor;
+import br.com.diagnosticolider.conteudos.videos.Video;
 
 class ConteudoAdminServiceTest {
 
@@ -139,9 +141,9 @@ class ConteudoAdminServiceTest {
 		return m;
 	}
 
-	private static void aula(Modulo m, int ordem, String vimeo) {
+	private static void aula(Modulo m, int ordem, String video) {
 		Aula a = new Aula(m, ordem, "Aula " + ordem);
-		a.dados(ordem, "Aula " + ordem, "", vimeo, null, vimeo == null ? 0 : 62, null);
+		a.dados(ordem, "Aula " + ordem, "", video == null ? null : new Video(Provedor.PANDA, video, "vz-0a1b2c3d-e4f"), video == null ? 0 : 62, null);
 		m.getAulas().add(a);
 	}
 

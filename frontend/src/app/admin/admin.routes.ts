@@ -145,6 +145,11 @@ export const ROTAS_ADMIN: Routes = [
         path: 'loja',
         loadChildren: () => import('./loja/loja.routes').then((m) => m.ROTAS_DA_LOJA),
       },
+      {
+        // O plano gratuito e o pago: quem assina, os conteúdos exclusivos, os preços e as chaves (/api/admin/planos).
+        path: 'planos',
+        loadChildren: () => import('./planos/planos.routes').then((m) => m.ROTAS_DOS_PLANOS),
+      },
       // Endereço antigo da Loja (/administrador/store…): o redirecionamento relativo troca só o primeiro
       // pedaço e mantém o resto do caminho e a query (store/itens/12 → loja/itens/12, ?pedido=, ?conta=).
       { path: 'store', redirectTo: 'loja' },

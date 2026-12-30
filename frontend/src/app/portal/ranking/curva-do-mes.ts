@@ -15,6 +15,10 @@ const ALTURA = 156;
 const TOPO = 30;
 const BASE = 26;
 const LADO = 6;
+/** A distância da borda em que "hoje" encosta na data da ponta ("1 dez", "31 dez"). */
+const PERTO = 64;
+/** O espaço que "16 dias pela frente" pede. */
+const DO_FUTURO = 112;
 
 /**
  * Curva monótona (sem passar do ponto entre dois dias, como a curveMonotoneX do d3): os pontos
@@ -93,9 +97,11 @@ function caminho(p: [number, number][]): string {
         [attr.height]="altura - topo - base"
         rx="10"
       />
-      <text class="rotulo-futuro" [attr.x]="(x(hoje()) + x(diasNoMes())) / 2" [attr.y]="altura - base - 12">
-        {{ diasNoMes() - hoje() }} dias pela frente
-      </text>
+      @if (cabeOFuturo()) {
+        <text class="rotulo-futuro" [attr.x]="(x(hoje()) + x(diasNoMes())) / 2" [attr.y]="altura - base - 12">
+          {{ diasNoMes() - hoje() }} dias pela frente
+        </text>
+      }
 
       <line class="eixo" [attr.x1]="lado" [attr.x2]="largura() - lado" [attr.y1]="altura - base" [attr.y2]="altura - base" />
 
@@ -142,11 +148,23 @@ function caminho(p: [number, number][]): string {
         </text>
       }
 
-      <text class="rotulo-x" [attr.x]="lado" [attr.y]="altura - 6">1 {{ mesCurto() }}</text>
-      <text class="rotulo-x hoje" [attr.x]="x(hoje())" [attr.y]="altura - 6" text-anchor="middle">hoje</text>
-      <text class="rotulo-x" [attr.x]="largura() - lado" [attr.y]="altura - 6" text-anchor="end">
-        {{ diasNoMes() }} {{ mesCurto() }}
+      <!-- Nos primeiros e nos últimos dias do mês, "hoje" fica no lugar da data da ponta: as duas não cabem ali. -->
+      @if (x(hoje()) >= perto) {
+        <text class="rotulo-x" [attr.x]="lado" [attr.y]="altura - 6">1 {{ mesCurto() }}</text>
+      }
+      <text
+        class="rotulo-x hoje"
+        [attr.x]="x(hoje())"
+        [attr.y]="altura - 6"
+        [attr.text-anchor]="hoje() === diasNoMes() ? 'end' : 'middle'"
+      >
+        hoje
       </text>
+      @if (x(hoje()) <= largura() - perto) {
+        <text class="rotulo-x" [attr.x]="largura() - lado" [attr.y]="altura - 6" text-anchor="end">
+          {{ diasNoMes() }} {{ mesCurto() }}
+        </text>
+      }
     </svg>
   `,
   styles: `
@@ -271,6 +289,7 @@ export class CurvaDoMes {
   protected readonly topo = TOPO;
   protected readonly base = BASE;
   protected readonly lado = LADO;
+  protected readonly perto = PERTO;
   protected readonly fmt = numero;
   protected readonly largura = signal(320);
   /** O dia sob o dedo ou o mouse (null: nenhum). */
@@ -284,6 +303,8 @@ export class CurvaDoMes {
     LADO + (dia / this.diasNoMes()) * (this.largura() - 2 * LADO);
   protected readonly y = (pontos: number): number =>
     ALTURA - BASE - (pontos / this.maximo()) * (ALTURA - BASE - TOPO);
+
+  protected readonly cabeOFuturo = computed(() => this.x(this.diasNoMes()) - this.x(this.hoje()) >= DO_FUTURO);
 
   private readonly pontos = computed<[number, number][]>(() => [
     [this.x(0), this.y(0)],
@@ -299,9 +320,11 @@ export class CurvaDoMes {
     const corte = this.corte();
     const linhaDoCorte =
       corte === null ? '' : ` A linha tracejada marca quem está em 10º hoje, com ${numero(corte)} pontos.`;
+    const faltam = this.diasNoMes() - this.hoje();
+    const fim = faltam > 1 ? `Faltam ${faltam} dias para o mês acabar.` : faltam ? 'Falta 1 dia para o mês acabar.' : 'O mês acaba hoje.';
     return (
       `Seus pontos neste mês, dia a dia: ${numero(this.ultimo())} até hoje, dia ${this.hoje()}. ` +
-      `Faltam ${this.diasNoMes() - this.hoje()} dias para o mês acabar.${linhaDoCorte}`
+      `${fim}${linhaDoCorte}`
     );
   });
 

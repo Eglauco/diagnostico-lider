@@ -53,6 +53,14 @@
 .pedido.fechado {
   background: #18191b;
 }
+/* Quem vem de um aviso chega no pedido: o cabeçalho fixo não cobre o topo dele. */
+.pedido {
+  scroll-margin-top: 92px;
+  outline: none;
+}
+.pedido.apontado {
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.24);
+}
 .pedido-topo {
   display: flex;
   align-items: center;
@@ -122,6 +130,48 @@
   font-size: 14px;
   line-height: 1.45;
   overflow-wrap: anywhere;
+}
+
+/* O encontro ao vivo: a folha do calendário com o dia, a hora e quanto falta. */
+.encontro {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-top: 16px;
+  padding: 10px 14px 10px 10px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.06);
+}
+.encontro-texto {
+  min-width: 0;
+}
+.encontro-texto p {
+  margin: 0;
+  color: var(--pl-texto-2);
+  font-size: 14.5px;
+  line-height: 1.4;
+}
+.encontro-texto .encontro-dia {
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.encontro-texto .encontro-falta {
+  margin-top: 2px;
+  color: #fff;
+  font-weight: 600;
+}
+.encontro + .pedido-detalhe,
+.pedido .mudou + .pedido-detalhe {
+  margin-top: 12px;
+}
+.agenda {
+  margin-top: 16px;
+}
+.prazo {
+  color: var(--pl-texto-2);
+  font-size: 13.5px;
 }
 
 /* A linha do tempo: um trilho vertical, com a etapa atual em destaque. */
@@ -241,6 +291,18 @@ li:not(.feita) .etapa strong {
   margin: 14px 0 0;
   color: var(--pl-texto-3);
   font-size: 13px;
+  line-height: 1.5;
+}
+.sem-cancelar a {
+  position: relative;
+  color: #fff;
+  font-weight: 600;
+  text-underline-offset: 3px;
+}
+.sem-cancelar a::after {
+  content: '';
+  position: absolute;
+  inset: -15px -4px;
 }
 .acoes {
   flex-direction: column;

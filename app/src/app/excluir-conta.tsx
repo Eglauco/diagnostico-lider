@@ -3,8 +3,10 @@ import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ErroDaApi } from '@/api/cliente';
+import { useMeuPlano } from '@/api/planos';
 import { useSessao } from '@/api/sessao';
 import { LOJA_NO_APP } from '@/dominio/loja';
+import { PLANOS_NO_APP } from '@/dominio/planos';
 import { Botao, Texto } from '@/ui/base';
 import { Cabecalho, voltar } from '@/ui/cabecalho';
 import { Campo } from '@/ui/campo';
@@ -12,6 +14,7 @@ import { ReenviarCodigo } from '@/ui/codigo';
 import { Dialogo } from '@/ui/dialogo';
 import { Icone, type NomeDoIcone } from '@/ui/icones';
 import { useColuna } from '@/ui/medidas';
+import { abrirNaLoja } from '@/ui/planos/na-loja';
 import { RolagemDeCampos } from '@/ui/rolagem';
 import { cor, esp, MARGEM, raio } from '@/ui/tema';
 
@@ -43,6 +46,23 @@ const O_QUE_SAI: { icone: NomeDoIcone; texto: string }[] = [
   { icone: 'pessoa', texto: 'A foto, o nome, o WhatsApp e os aparelhos conectados.' },
 ];
 
+/** Só para quem assina: é a primeira coisa que a pessoa precisa saber. */
+const A_ASSINATURA: (typeof O_QUE_SAI)[number] = {
+  icone: 'cartao',
+  texto:
+    'A sua assinatura, que é cancelada na hora, sem nenhuma cobrança nova. Nos primeiros 7 dias, o valor volta inteiro.',
+};
+const JA_CANCELADA: (typeof O_QUE_SAI)[number] = {
+  icone: 'cartao',
+  texto: 'O que resta da sua assinatura. Ela já está cancelada, e nada mais é cobrado.',
+};
+/** O app que não fala de planos não sabe onde a assinatura foi feita. */
+const SEM_SABER_ONDE: (typeof O_QUE_SAI)[number] = {
+  icone: 'cartao',
+  texto:
+    'A sua assinatura. Se ela foi feita no iPhone, cancele antes, em Ajustes, no seu nome, Assinaturas: a Apple só aceita o pedido da própria pessoa e, sem ele, continua cobrando.',
+};
+
 /** O que fica, e por quanto tempo: o mesmo da página do site e da política de privacidade. */
 const O_QUE_FICA: { icone: NomeDoIcone; texto: string }[] = [
   {
@@ -65,6 +85,17 @@ export default function ExcluirConta() {
   const margens = useSafeAreaInsets();
   const coluna = useColuna();
   const email = pessoa?.email ?? '';
+  const assina = !!pessoa?.plano?.situacao;
+  const assinatura = useMeuPlano({ aoAbrir: true }).data?.meu.assinatura;
+  /** A App Store só cancela a pedido da pessoa: se ela não pedir, continua cobrando de quem já não tem conta. */
+  const daApple = assina && assinatura?.loja?.codigo === 'apple' && assinatura.renova ? assinatura.loja : null;
+  const daAssinatura = !assina
+    ? []
+    : !PLANOS_NO_APP
+      ? [SEM_SABER_ONDE]
+      : daApple
+        ? []
+        : [assinatura?.renova === false ? JA_CANCELADA : A_ASSINATURA];
   const [passo, setPasso] = useState<1 | 2>(1);
   const [codigo, setCodigo] = useState('');
   const [erroDoCodigo, setErroDoCodigo] = useState<string | null>(null);
@@ -122,9 +153,25 @@ export default function ExcluirConta() {
           <Texto>A conta sai de vez, com tudo o que está nela. Não dá para desfazer.</Texto>
         </View>
 
+        {daApple ? (
+          <View style={[estilos.cartao, estilos.antes]}>
+            <View style={estilos.item}>
+              <Icone nome="alerta" tamanho={22} cor={cor.ouro} cheio />
+              <Texto variante="corpoForte" accessibilityRole="header" style={{ flex: 1 }}>
+                Antes, cancele a sua assinatura
+              </Texto>
+            </View>
+            <Texto>
+              Ela foi feita na App Store, e a Apple só aceita o seu pedido. Se você excluir a conta sem cancelar, a
+              cobrança continua.
+            </Texto>
+            <Botao rotulo="Cancelar na App Store" cheio aoTocar={() => abrirNaLoja(daApple)} />
+          </View>
+        ) : null}
+
         <View style={estilos.cartao}>
           <Texto variante="corpoForte">O que sai junto</Texto>
-          {O_QUE_SAI.map((item) => (
+          {[...daAssinatura, ...O_QUE_SAI].map((item) => (
             <View key={item.icone} style={estilos.item}>
               <Icone nome={item.icone} tamanho={20} cor={cor.texto2} />
               <Texto style={{ flex: 1 }}>{item.texto}</Texto>
@@ -212,7 +259,7 @@ export default function ExcluirConta() {
       <Dialogo
         aberto={confirmando}
         titulo="Excluir a conta de vez?"
-        texto={`Tudo o que está na conta sai agora: o progresso, os certificados, ${LOJA_NO_APP ? 'os créditos, os pedidos' : 'os pontos'} e o que você escreveu na comunidade, nas mensagens e no Suporte. Não dá para desfazer.`}
+        texto={`Tudo o que está na conta sai agora: o progresso, os certificados, ${LOJA_NO_APP ? 'os créditos, os pedidos' : 'os pontos'} e o que você escreveu na comunidade, nas mensagens e no Suporte.${daApple ? ' A assinatura da App Store só acaba se você a cancelar lá.' : assina && PLANOS_NO_APP && assinatura?.renova ? ' A sua assinatura é cancelada na hora.' : ''} Não dá para desfazer.`}
         sim="Excluir de vez"
         nao="Cancelar"
         perigo
@@ -232,5 +279,6 @@ const estilos = StyleSheet.create({
     gap: esp.lg,
   },
   cartao: { gap: esp.md, padding: esp.md, borderRadius: raio.campo, backgroundColor: cor.camada },
+  antes: { borderWidth: 1, borderColor: cor.ouro },
   item: { flexDirection: 'row', alignItems: 'flex-start', gap: esp.sm },
 });

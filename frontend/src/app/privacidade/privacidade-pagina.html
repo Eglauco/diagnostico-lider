@@ -207,7 +207,7 @@
         Um código no seu e-mail confirma que é você, e a conta sai na hora.
       </p>
       <p class="mt-5!">
-        <a class="botao-primario w-full no-underline! sm:w-auto" [href]="excluirConta"
+        <a class="botao-primario w-full no-underline! sm:w-auto" [href]="excluirConta()"
           >Excluir a minha conta</a
         >
       </p>
@@ -239,8 +239,8 @@
     <section id="cookies" class="parte" aria-labelledby="t-cookies">
       <h2 id="t-cookies" class="display">Usamos cookies?</h2>
       <p>
-        Só os necessários, para manter você conectado e proteger a plataforma e os vídeos. Por isso,
-        não aparece uma faixa pedindo a sua autorização.
+        Só os necessários, para manter você conectado, proteger a plataforma e tocar os vídeos.
+        Nenhum é para anúncios. Por isso, não aparece uma faixa pedindo a sua autorização.
       </p>
       <dl class="mt-5 grid gap-5">
         @for (c of cookies; track c.nome) {
@@ -253,8 +253,8 @@
       <p>
         O navegador também guarda, no seu aparelho, o que facilita o uso: o diagnóstico que você
         começou, os rascunhos, o último e-mail que você usou para entrar e as suas preferências de
-        tela. Limpar os dados do navegador apaga tudo isso. O aplicativo não usa cookies: a chave de
-        acesso fica no cofre do celular.
+        tela. Limpar os dados do navegador apaga tudo isso. No aplicativo, a chave de acesso fica no
+        cofre do celular, e os únicos cookies são os dos vídeos.
       </p>
     </section>
 

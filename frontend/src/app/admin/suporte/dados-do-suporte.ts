@@ -1,4 +1,5 @@
 import type { IconeDoAssunto } from '../../compartilhado/assuntos-do-suporte';
+import type { AssinaturaNoPainel, FichaDoPlano } from '../planos/planos-api';
 
 /**
  * O Suporte no painel (/api/admin/suporte): o que a API manda e o que ela recebe. Os nomes são os de SuporteDtos.java, no
@@ -206,6 +207,25 @@ export interface Lider {
   mensagens: boolean;
   anteriores: NoHistorico[];
   total: number;
+  /** Nulo: não há o que dizer de plano (os exclusivos estão desligados, e ela nunca assinou). */
+  plano: PlanoDoLider | null;
+}
+
+/** O plano de quem pediu ajuda, com os nomes da ficha dela em Planos. */
+export interface PlanoDoLider extends Pick<FichaDoPlano, 'plano' | 'motivo' | 'ate'> {
+  /** A que vale para ela ou, sem nenhuma, a última que ela abriu. */
+  assinatura: Pick<
+    AssinaturaNoPainel,
+    | 'estado'
+    | 'preco'
+    | 'provedor'
+    | 'criadaEm'
+    | 'comecouEm'
+    | 'valeAte'
+    | 'encerradaEm'
+    | 'motivo'
+    | 'aDevolverDesde'
+  > | null;
 }
 
 export interface NoHistorico {
@@ -381,6 +401,8 @@ export interface Assunto {
   ativo: boolean;
   usos: number;
   dicas: Dica[];
+  /** É o do plano pago, e os conteúdos exclusivos estão desligados: ele ainda não aparece para o líder. */
+  esperaOPlano: boolean;
 }
 
 /** Uma resposta pronta: a pessoa digita "/" e o atalho. */

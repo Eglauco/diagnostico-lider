@@ -1,4 +1,6 @@
 import { PORTAL } from '../compartilhado/nomes';
+import { PLANO_NOS_APPS, PLANOS_NO_AR } from '../compartilhado/planos';
+import { QUEM_COBRA_NO_SITE } from './responsavel';
 
 /** Um assunto da política: sempre as mesmas cinco respostas, na mesma ordem. */
 export interface FichaDeDados {
@@ -12,6 +14,28 @@ export interface FichaDeDados {
 }
 
 const PEDIDO = 'O serviço que você pediu.';
+
+/**
+ * O plano pago, a partir do dia em que ele é público (PLANOS_NO_AR). O que o servidor guarda está em planos/ (README). A App Store e o
+ * Google Play entram quando o app também vender (PLANO_NOS_APPS).
+ */
+const PLANO_PAGO: FichaDeDados[] = PLANOS_NO_AR
+  ? [
+      {
+        nome: 'Plano pago',
+        oQue: 'O plano, o preço, as datas, a situação da assinatura e o código dela em quem cobra. De cada cobrança, o valor, o dia e a forma de pagamento: do cartão, só a bandeira e os 4 últimos números. Da sua autorização, o texto que você aceitou, a data, o IP e o navegador. No plano gratuito, os conteúdos do plano pago que você tentou abrir e se pediu para ser avisado.',
+        paraQue:
+          'Abrir os conteúdos, cobrar, lembrar você antes de cada renovação, devolver o dinheiro quando for o caso e provar o que foi combinado. E saber quais conteúdos mais interessam.',
+        base: `${PEDIDO} Para guardar o que foi contratado e pago, obrigação legal. Para saber o que mais interessa, interesse legítimo.`,
+        quanto:
+          'Enquanto a conta existir. Se você excluir a conta, ficam os registros do que foi contratado e pago, sem o seu nome nem o seu e-mail. Os avisos que recebemos de quem cobra, 90 dias.',
+        quem: PLANO_NOS_APPS
+          ? `A nossa equipe e quem cobra: no site, o ${QUEM_COBRA_NO_SITE.nome}; no aplicativo, a App Store ou o Google Play.`
+          : `A nossa equipe e quem cobra, o ${QUEM_COBRA_NO_SITE.nome}.`,
+        nota: 'O número inteiro do cartão nunca passa por nós: você paga na página de quem cobra.',
+      },
+    ]
+  : [];
 
 /**
  * O que a plataforma guarda. Cada prazo daqui é o que o servidor faz: se um deles mudar no código ou nos Ajustes do Suporte, mude
@@ -48,6 +72,7 @@ export const FICHAS: FichaDeDados[] = [
     quanto: 'Enquanto a conta existir.',
     quem: 'A nossa equipe. Quem tem o código de um certificado vê o seu nome, o conteúdo e as datas, nunca o e-mail.',
   },
+  ...PLANO_PAGO,
   {
     nome: 'Ranking',
     oQue: 'Nome, foto e pontos.',
@@ -79,12 +104,12 @@ export const FICHAS: FichaDeDados[] = [
   },
   {
     nome: 'Loja',
-    oQue: 'Os pedidos e, quando há entrega, o nome e o endereço.',
-    paraQue: 'Entregar o que você pediu.',
+    oQue: 'Os pedidos, o que você escreve para um encontro ao vivo e, quando há entrega, o nome e o endereço.',
+    paraQue: 'Entregar o que você pediu e preparar o encontro.',
     base: PEDIDO,
     quanto:
       'O endereço sai do pedido 90 dias depois da conclusão. Os pedidos, quando você exclui a conta.',
-    quem: 'A nossa equipe e quem faz a entrega.',
+    quem: 'A nossa equipe, quem faz a entrega e, num encontro, quem conduz a conversa.',
   },
   {
     nome: 'Suporte',
@@ -172,7 +197,7 @@ export const QUEM_VE = [
   },
   {
     quem: 'A nossa equipe',
-    oQue: 'O cadastro, o progresso, as notas, o resultado do diagnóstico, os pedidos e as conversas com o Suporte. Das mensagens entre líderes, só o que foi marcado numa denúncia. Dos bloqueios, quem foi bloqueado e quantas vezes, sem ver quem bloqueou.',
+    oQue: `O cadastro, o progresso, as notas, o resultado do diagnóstico, os pedidos${PLANOS_NO_AR ? ', a assinatura' : ''} e as conversas com o Suporte. Das mensagens entre líderes, só o que foi marcado numa denúncia. Dos bloqueios, quem foi bloqueado e quantas vezes, sem ver quem bloqueou.`,
   },
   { quem: 'Quem tem o link do seu resultado', oQue: 'O seu diagnóstico. O link não pede senha.' },
   { quem: 'Quem tem o código do seu certificado', oQue: 'O seu nome, o conteúdo e as datas.' },
@@ -184,7 +209,9 @@ export const NAO_FAZEMOS = [
   'Não mostramos anúncios, nem usamos cookies de publicidade ou de medição.',
   'Não mandamos o que você escreve para ferramentas de inteligência artificial.',
   'Não pedimos a sua localização, os seus contatos nem o microfone.',
-  'Não pedimos dados do seu cartão.',
+  PLANOS_NO_AR
+    ? 'Não vemos nem guardamos o número inteiro do seu cartão: ele fica com quem cobra.'
+    : 'Não pedimos dados do seu cartão.',
   'Não pedimos dados sobre saúde, religião ou opinião política. Evite escrever isso nas conversas e no Suporte.',
 ];
 
@@ -209,16 +236,53 @@ export const FORNECEDORES = [
     onde: 'nos Estados Unidos',
   },
   {
-    nome: 'Vimeo',
-    faz: 'Toca os vídeos.',
+    nome: 'Panda Video',
+    faz: 'Guarda e toca os vídeos.',
     recebe:
-      'o seu IP e dados do aparelho, quando você abre uma aula. O Vimeo decide sobre esses dados pelas regras dele.',
+      'o seu IP, dados do aparelho, do navegador e da conexão, qual vídeo você abriu, até onde assistiu e um código aleatório, sem o seu nome nem o seu e-mail. O player dela também usa recursos do Google e da Datadog, que recebem o seu IP.',
+    onde: 'nos Estados Unidos e no Brasil',
+  },
+  {
+    nome: 'Vimeo',
+    faz: 'Toca alguns vídeos mais antigos.',
+    recebe:
+      'o seu IP e dados do aparelho, quando um deles toca. O Vimeo decide sobre esses dados pelas regras dele.',
     onde: 'nos Estados Unidos',
   },
   {
     nome: 'Expo, Google e Apple',
     faz: 'Entregam os avisos no celular.',
     recebe: 'o código do aparelho e o texto do aviso.',
+    onde: 'nos Estados Unidos',
+  },
+  ...(PLANOS_NO_AR
+    ? [
+        {
+          nome: QUEM_COBRA_NO_SITE.nome,
+          faz: PLANO_NOS_APPS
+            ? 'Cobra a assinatura feita no site.'
+            : 'Cobra a assinatura do plano pago.',
+          recebe: `o seu nome, o seu e-mail, o valor e o que você digita na página de pagamento, como o cartão e o CPF. O ${QUEM_COBRA_NO_SITE.nome} também segue as regras dele e as do Banco Central.`,
+          onde: QUEM_COBRA_NO_SITE.onde,
+        },
+      ]
+    : []),
+  ...(PLANO_NOS_APPS
+    ? [
+        {
+          nome: 'App Store e Google Play',
+          faz: 'Cobram a assinatura feita no aplicativo.',
+          recebe:
+            'um código da sua assinatura, sem o seu nome nem o seu e-mail. O pagamento é entre você e a loja, pelas regras dela.',
+          onde: 'nos Estados Unidos',
+        },
+      ]
+    : []),
+  {
+    nome: 'Zoom',
+    faz: 'Faz a chamada dos encontros ao vivo da Loja.',
+    recebe:
+      'o seu IP e o que você usa na chamada, como o nome, a voz e a imagem. O Zoom decide sobre esses dados pelas regras dele.',
     onde: 'nos Estados Unidos',
   },
   {
@@ -255,6 +319,13 @@ export const DIREITOS = [
 export const SAI_COM_A_CONTA = [
   'o progresso, as notas e os certificados, que deixam de valer;',
   'os pontos, os créditos e os pedidos da Loja;',
+  ...(PLANOS_NO_AR
+    ? [
+        `a assinatura, que para de ser cobrada na hora${
+          PLANO_NOS_APPS ? ' (a do iPhone, só você pode cancelar: faça isso antes)' : ''
+        };`,
+      ]
+    : []),
   'o perfil, a foto e o que você publicou na comunidade;',
   'as mensagens, que somem também para quem recebeu;',
   'as conversas com o Suporte e as imagens que você mandou.',
@@ -268,13 +339,24 @@ export const FICA_DEPOIS_DA_CONTA = [
       'por 30 dias, numa área restrita, para o caso de uma denúncia. O que já foi denunciado segue o prazo da denúncia.',
   },
   { oQue: 'Os números dos atendimentos', porQue: 'como a hora e a nota, sem o seu nome.' },
+  ...(PLANOS_NO_AR
+    ? [
+        {
+          oQue: 'O registro do que você assinou e pagou',
+          porQue: 'sem o seu nome nem o seu e-mail, porque a lei manda guardar.',
+        },
+      ]
+    : []),
   {
     oQue: 'O diagnóstico e o registro dos e-mails',
     porQue: 'porque não fazem parte da conta. Escreva para nós e eles também saem.',
   },
 ];
 
-/** O que o player do Vimeo cria com dnt=1, segundo a lista dele, conferida em 24/12/2026. */
+/**
+ * O que fica no navegador. Os da Panda Video foram medidos com uma aula tocando, em 28/12/2026; os do Vimeo, com dnt=1, são os da lista
+ * dele, conferida em 24/12/2026. Quando nenhum vídeo for mais do Vimeo, ele sai daqui e da lista de quem recebe os dados.
+ */
 export const COOKIES = [
   {
     nome: 'ACESSO_PORTAL',
@@ -287,8 +369,21 @@ export const COOKIES = [
     quanto: 'até fechar o navegador',
   },
   {
+    nome: 'AWSALBCORS',
+    paraQue:
+      'É da Panda Video e mantém você no mesmo servidor dela. Só entra quando um vídeo toca.',
+    quanto: '7 dias',
+  },
+  {
+    nome: 'playerUser e plyr',
+    paraQue:
+      'São da Panda Video: um código aleatório, com que ela conta quantas pessoas assistiram, e a qualidade do vídeo. Só entram quando um vídeo toca.',
+    quanto: 'até você limpar os dados do navegador',
+  },
+  {
     nome: '__cf_bm, _cfuvid, cf_clearance e player_clearance',
-    paraQue: 'São do Vimeo e protegem os vídeos contra robôs. Só entram quando você abre uma aula.',
+    paraQue:
+      'São do Vimeo e protegem os vídeos mais antigos contra robôs. Só entram quando um deles toca.',
     quanto: 'de 30 minutos a 1 ano',
   },
 ];

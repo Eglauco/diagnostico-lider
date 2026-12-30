@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import br.com.diagnosticolider.conteudos.CatalogoService;
 import br.com.diagnosticolider.mensagens.CifraDasMensagens;
+import br.com.diagnosticolider.planos.AcessoAosExclusivos;
 import br.com.diagnosticolider.portal.PortalService.Pessoa;
 import br.com.diagnosticolider.suporte.Atendimento.Fim;
 import br.com.diagnosticolider.suporte.Atendimento.Quem;
@@ -68,13 +69,15 @@ class SuporteDoLider {
 
 	private final CatalogoService catalogo;
 
+	private final AcessoAosExclusivos acesso;
+
 	private final CifraDasMensagens cifra;
 
 	private final Clock clock;
 
 	SuporteDoLider(BancoDoSuporte banco, EscritaDoSuporte escrita, RegistroDoSuporte registro, CartoesDoSuporte cartoes, FilaDoSuporte fila,
 			EquipeDoSuporte equipe, AjustesDoSuporte ajustes, AssuntosDoSuporte assuntos, RitmoDoSuporte ritmo, CatalogoService catalogo,
-			CifraDasMensagens cifra, Clock clock) {
+			AcessoAosExclusivos acesso, CifraDasMensagens cifra, Clock clock) {
 		this.banco = banco;
 		this.escrita = escrita;
 		this.registro = registro;
@@ -85,6 +88,7 @@ class SuporteDoLider {
 		this.assuntos = assuntos;
 		this.ritmo = ritmo;
 		this.catalogo = catalogo;
+		this.acesso = acesso;
 		this.cifra = cifra;
 		this.clock = clock;
 	}
@@ -98,7 +102,8 @@ class SuporteDoLider {
 		Retrato r = fila.agora();
 		Atendimento atual = banco.atual(conta, r.agora()).orElse(null);
 		return new Inicio(a.geral().ligado(), a.geral().aviso(), FrasesDoSuporte.funcionamento(a.horario(), r.agora()), cartoes.rostos(ROSTOS),
-				r.aberto() ? FrasesDoSuporte.atendendo(r.atendendo().size()) : null, r.aberto() ? FrasesDoSuporte.media(r.medias()) : null, assuntos.noAr(),
+				r.aberto() ? FrasesDoSuporte.atendendo(r.atendendo().size()) : null, r.aberto() ? FrasesDoSuporte.media(r.medias()) : null,
+				assuntos.doLider(acesso.falaDePlano(p)),
 				atual == null ? null : cartoes.estado(atual, () -> r), cartoes.resumos(banco.encerrados(conta, null, ULTIMOS), r.agora()), banco.quantos(conta),
 				FrasesDoSuporte.registro(a.geral()));
 	}

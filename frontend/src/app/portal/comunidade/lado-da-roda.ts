@@ -2,6 +2,8 @@ import { NgOptimizedImage } from '@angular/common';
 import { Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { fracaoDaAula, posicaoAtual } from '../aulas-na-ordem';
+import { vistasDe } from '../aulas-vistas';
 import { aulasDe, iniciais, rotaDoMentor } from '../catalogo';
 import { CatalogoDoPortal } from '../catalogo-do-portal';
 import { Icone } from '../icone';
@@ -204,20 +206,19 @@ export class LadoDaRoda {
       };
     if (p.concluido && !revendo(p))
       return { fracao: 1, texto: 'Você concluiu este conteúdo.', botao: 'Ver de novo', aula: null };
-    const i = Math.max(
-      0,
-      aulas.findIndex((a) => a.id === p.aula),
-    );
-    const naAula = this.portal.fracao(t.id) ?? 0;
-    const total = Math.max(1, aulas.length);
+    const i = posicaoAtual(t, p);
+    // Rever um concluído é percorrer de novo: vale o caminho até a aula da revisão.
+    const visto = p.concluido
+      ? i + (this.portal.fracao(t.id) ?? 0)
+      : aulas.reduce((soma, a) => soma + (fracaoDaAula(t, a, p) ?? 0), 0);
     return {
-      fracao: Math.min(1, (i + naAula) / total),
+      fracao: Math.min(1, visto / Math.max(1, aulas.length)),
       texto:
         aulas.length > 1
           ? `Aula ${i + 1} de ${aulas.length}: ${aulas[i].nome}`
           : 'Você começou este conteúdo.',
       botao: 'Continuar',
-      aula: p.aula,
+      aula: aulas[i]?.id ?? null,
     };
   });
 
@@ -225,15 +226,15 @@ export class LadoDaRoda {
   protected readonly aulas = computed(() => aulasDe(this.conteudo().titulo));
   /** Se você já começou o conteúdo (sem progresso, a primeira aula é a "atual": comece por aqui). */
   protected readonly comecou = computed(() => !!this.portal.progressoDe(this.conteudo().titulo.id));
-  /** Em que aula você está: o concluído (e não revendo) tem todas vistas; antes de começar, a primeira. */
-  private readonly indiceAtual = computed(() => {
-    const p = this.portal.progressoDe(this.conteudo().titulo.id);
-    if (!p) return 0;
-    if (p.concluido && !revendo(p)) return Number.POSITIVE_INFINITY;
-    return Math.max(
-      0,
-      this.aulas().findIndex((a) => a.id === p.aula),
-    );
+  /** As que você já viu, cada uma por si, e a em que está: antes de começar, a primeira; no concluído (e não revendo), nenhuma. */
+  private readonly vistas = computed(() => {
+    const t = this.conteudo().titulo;
+    return vistasDe(t, this.portal.progressoDe(t.id));
+  });
+  private readonly aulaAtual = computed(() => {
+    const t = this.conteudo().titulo;
+    const p = this.portal.progressoDe(t.id);
+    return p?.concluido && !revendo(p) ? null : (this.aulas()[posicaoAtual(t, p)]?.id ?? null);
   });
 
   /** O número da aula no conteúdo inteiro, como no "Continuar a aula 6 de 6" do topo (e não dentro do módulo). */
@@ -242,9 +243,8 @@ export class LadoDaRoda {
   }
 
   protected situacao(aula: string): Situacao {
-    const i = this.aulas().findIndex((a) => a.id === aula);
-    const atual = this.indiceAtual();
-    return i < atual ? 'feita' : i === atual ? 'atual' : 'proxima';
+    if (aula === this.aulaAtual()) return 'atual';
+    return this.vistas().has(aula) ? 'feita' : 'proxima';
   }
 
   /**

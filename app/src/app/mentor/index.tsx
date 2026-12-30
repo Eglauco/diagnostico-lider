@@ -15,6 +15,7 @@ import {
 } from '@/api/perguntas';
 import { useSessao } from '@/api/sessao';
 import type { AvisoPorEmail, ItemDaFila, PerguntaNaFila, SituacaoDaFila } from '@/api/tipos';
+import { nomeEmPartes } from '@/dominio/catalogo';
 import { recadoDaDenuncia } from '@/dominio/comunidade';
 import { contagem, numero } from '@/dominio/formatos';
 import {
@@ -335,7 +336,7 @@ function Item({
     <View style={[estilos.cartao, marcado && { borderColor: cor.destaque }]}>
       <View style={{ gap: 2 }}>
         <Text style={estilos.conteudo} numberOfLines={1}>
-          {item.aula?.conteudoNome ?? 'Sobre a plataforma'}
+          {item.aula ? nomeEmPartes(item.aula.conteudoNome)[0] : 'Sobre a plataforma'}
         </Text>
         {item.aula ? (
           <Texto variante="corpoForte">

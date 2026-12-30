@@ -1,3 +1,6 @@
+import { juntarProgresso } from './aulas-vistas';
+import type { Progresso } from './portal-estado';
+
 /**
  * O que mudou no estado da pessoa (Minha lista, avaliações, onde parou…) desde a última resposta do servidor. O
  * celular, o tablet e o computador ficam abertos ao mesmo tempo na mesma conta: cada um manda só o que mudou nele, e
@@ -16,7 +19,8 @@ export type Mudancas = Record<string, Mudanca>;
 /** Na Minha lista, o mais novo vem primeiro; nas outras, por último. */
 const MINHA_LISTA = 'lista';
 const LISTAS = [MINHA_LISTA, 'lembretes', 'avisos'];
-const MAPAS = ['avaliacoes', 'progresso', 'provas', 'jornada'];
+const PROGRESSO = 'progresso';
+const MAPAS = ['avaliacoes', PROGRESSO, 'provas', 'jornada'];
 
 const lista = (dados: object, campo: string) =>
   ((dados as Record<string, unknown>)[campo] ?? []) as string[];
@@ -55,10 +59,12 @@ export function aplicarMudancas<T extends object>(dados: T, mudancas: Mudancas):
       const novos = ((por ?? []) as string[]).filter((id) => !ficam.includes(id));
       depois[campo] = campo === MINHA_LISTA ? [...novos, ...ficam] : [...ficam, ...novos];
     } else {
-      const junto: Record<string, unknown> = {
-        ...mapa(dados, campo),
-        ...(por as Record<string, unknown>),
-      };
+      const junto: Record<string, unknown> = { ...mapa(dados, campo) };
+      for (const [chave, valor] of Object.entries(por ?? {}))
+        junto[chave] =
+          campo === PROGRESSO
+            ? juntarProgresso(junto[chave] as Progresso | undefined, valor as Progresso)
+            : valor;
       for (const chave of tirar) delete junto[chave];
       depois[campo] = junto;
     }

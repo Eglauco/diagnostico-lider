@@ -1,11 +1,16 @@
 import { Routes } from '@angular/router';
 
-/** A Loja do Portal do Líder no painel (/administrador/loja): os pedidos, os itens, os créditos e o ranking. */
+/** A Loja do Portal do Líder no painel (/administrador/loja): os pedidos, os encontros, os itens, os créditos e o ranking. */
 export const ROTAS_DA_LOJA: Routes = [
   {
     path: '',
     title: 'Pedidos da Loja · Administrador',
     loadComponent: () => import('./pedidos-pagina').then((m) => m.PedidosDaStorePagina),
+  },
+  {
+    path: 'encontros',
+    title: 'Encontros da Loja · Administrador',
+    loadComponent: () => import('./encontros-pagina').then((m) => m.EncontrosPagina),
   },
   {
     path: 'itens',

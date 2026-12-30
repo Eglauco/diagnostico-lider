@@ -45,7 +45,7 @@ export interface ConfiguracaoDoAcesso {
   /** Entrar com o e-mail e a senha. */
   entrar(email: string, senha: string): Promise<unknown>;
   /** Deu certo: segue para dentro. */
-  entrou(email: string): void;
+  entrou(email: string): void | Promise<void>;
 }
 
 /**
@@ -156,7 +156,7 @@ export class FluxoDeAcesso {
         if (modo === 'criar') await this.conta.criar({ email, codigo: this.codigo(), senha, nome: this.nome().trim() });
         else await this.conta.redefinirSenha({ email, codigo: this.codigo(), senha });
       }
-      this.config.entrou(email);
+      await this.config.entrou(email);
     } catch (e) {
       this.falhou(e, modo, etapa);
     } finally {

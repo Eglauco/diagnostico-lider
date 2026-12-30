@@ -15,6 +15,7 @@ import { api } from '@/api/cliente';
 import { useLoja } from '@/api/consultas';
 import { useSessao } from '@/api/sessao';
 import type { ItemDaLoja, Loja } from '@/api/tipos';
+import { ehEncontro, porData, temData, textoDosEncontros, textoSemData } from '@/dominio/encontros';
 import { numero } from '@/dominio/formatos';
 import {
   contaDaMeta,
@@ -29,6 +30,7 @@ import {
 import { soMentor } from '@/dominio/perguntas';
 import { BarraDeProgresso, BotaoDeIcone, Botao, Falha, Texto, Toque, Vazio } from '@/ui/base';
 import { Cabecalho } from '@/ui/cabecalho';
+import { FileiraDeEncontros, ProximoEncontro } from '@/ui/encontros';
 import { Folha } from '@/ui/folha';
 import { Icone } from '@/ui/icones';
 import { abrirItem, CartaoDoItem, COR_DO_CREDITO, Escada, MiniaturaDoItem } from '@/ui/loja';
@@ -36,8 +38,8 @@ import { useEspacoDaBarra, useMedidas } from '@/ui/medidas';
 import { cor, esp, fonte, MARGEM, raio } from '@/ui/tema';
 
 /**
- * A Loja: o saldo de créditos (que vêm do estudo), a escada até cada item, a meta e o catálogo. Os créditos não são
- * dinheiro: o que o líder faz aqui é um pedido.
+ * A Loja: o seu próximo encontro, o saldo de créditos (que vêm do estudo) com a escada até cada item, a meta, os encontros ao vivo pela
+ * data e os outros itens. Os créditos não são dinheiro: o que o líder faz aqui é um pedido.
  */
 export default function PaginaDaLoja() {
   const loja = useLoja();
@@ -46,7 +48,8 @@ export default function PaginaDaLoja() {
   const espacoDaBarra = useEspacoDaBarra();
   const { tablet, deitado } = useMedidas();
   // Com o tablet deitado, a meta (ou o aviso de que a Loja está fechada) fica ao lado do saldo.
-  const ladoALado = tablet && deitado;
+  const temMeta = !!l && (!!lojaFechada(l) || !!metaDe(l) || !!sugestaoDe(l));
+  const ladoALado = tablet && deitado && temMeta;
   const [comoFunciona, setComoFunciona] = useState(false);
 
   useFocusEffect(
@@ -88,16 +91,20 @@ export default function PaginaDaLoja() {
             />
           }
         >
-          <Texto>Use seus créditos em tempo com os mentores, aulas e livros. Eles vêm do seu estudo.</Texto>
+          <Texto>Use seus créditos em encontros ao vivo, aulas e livros. Eles vêm do seu estudo.</Texto>
+          {l.proximoEncontro ? <ProximoEncontro pedido={l.proximoEncontro} loja={l} /> : null}
           <View style={ladoALado ? estilos.ladoALado : estilos.umEmbaixoDoOutro}>
             <View style={ladoALado && { flex: 3 }}>
               <Saldo loja={l} />
             </View>
-            <View style={ladoALado && { flex: 2 }}>
-              <Meta loja={l} />
-              <Fechada loja={l} />
-            </View>
+            {temMeta ? (
+              <View style={ladoALado && { flex: 2 }}>
+                <Meta loja={l} />
+                <Fechada loja={l} />
+              </View>
+            ) : null}
           </View>
+          <Encontros loja={l} />
           <Catalogo loja={l} />
         </ScrollView>
       )}
@@ -106,25 +113,29 @@ export default function PaginaDaLoja() {
   );
 }
 
+/** O item da sua meta e, sem meta, o que vale sugerir: o primeiro que o saldo ainda não alcança. */
+const metaDe = (l: Loja) => l.itens.find((i) => i.id === l.meta) ?? null;
+const sugestaoDe = (l: Loja) => escada(l.itens).find((i) => i.preco > l.saldo && !i.bloqueio) ?? null;
+
 function Saldo({ loja: l }: { loja: Loja }) {
   return (
     <View style={estilos.saldo}>
       <Text style={estilos.rotuloDoSaldo}>Seu saldo</Text>
-      <View
-        style={estilos.linhaDoSaldo}
-        accessible
-        accessibilityLabel={`Seu saldo: ${creditos(l.saldo)}. Mais ${l.noMes} em ${l.mes}.`}
-      >
+      <View style={estilos.linhaDoSaldo} accessible accessibilityLabel={`Seu saldo: ${creditos(l.saldo)}.`}>
         <Icone nome="creditos" tamanho={32} cor={COR_DO_CREDITO} cheio />
         <Text style={estilos.numeroDoSaldo}>{numero(l.saldo)}</Text>
         <Text style={estilos.unidade}>{l.saldo === 1 ? 'crédito' : 'créditos'}</Text>
       </View>
-      <View style={estilos.fatos}>
+      {l.noMes || l.reservado ? (
         <Texto variante="legenda">
-          +{numero(l.noMes)} em {l.mes}
+          {[
+            l.noMes ? `+${numero(l.noMes)} em ${l.mes}` : null,
+            l.reservado ? `${numero(l.reservado)} reservados em pedidos` : null,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
         </Texto>
-        {l.reservado ? <Texto variante="legenda">· {numero(l.reservado)} reservados em pedidos</Texto> : null}
-      </View>
+      ) : null}
       <Texto variante="legenda">{VALIDADE_CURTA}</Texto>
       {l.boasVindas ? (
         <View style={estilos.boasVindas}>
@@ -143,7 +154,7 @@ function Saldo({ loja: l }: { loja: Loja }) {
           onPress={() => router.push({ pathname: '/loja/pedidos', params: { aba: 'pedidos' } })}
           style={estilos.atalho}
         >
-          <Icone nome="pedido" tamanho={22} cor={cor.texto} />
+          <Icone nome="pedido" tamanho={20} cor={cor.texto} />
           <View style={{ flex: 1 }}>
             <Text style={estilos.nomeDoAtalho}>Meus pedidos</Text>
             {l.emAndamento ? <Texto variante="legenda">{numero(l.emAndamento)} em andamento</Texto> : null}
@@ -154,7 +165,7 @@ function Saldo({ loja: l }: { loja: Loja }) {
           onPress={() => router.push({ pathname: '/loja/pedidos', params: { aba: 'extrato' } })}
           style={estilos.atalho}
         >
-          <Icone nome="extrato" tamanho={22} cor={cor.texto} />
+          <Icone nome="extrato" tamanho={20} cor={cor.texto} />
           <Text style={[estilos.nomeDoAtalho, { flex: 1 }]}>Extrato</Text>
         </Toque>
       </View>
@@ -165,8 +176,7 @@ function Saldo({ loja: l }: { loja: Loja }) {
 function Meta({ loja: l }: { loja: Loja }) {
   const consultas = useQueryClient();
   const [salvando, setSalvando] = useState(false);
-  const fechada = !!lojaFechada(l);
-  const meta = l.itens.find((i) => i.id === l.meta) ?? null;
+  const meta = metaDe(l);
 
   async function fixar(item: string | null) {
     setSalvando(true);
@@ -178,7 +188,7 @@ function Meta({ loja: l }: { loja: Loja }) {
     }
   }
 
-  if (fechada) return null;
+  if (lojaFechada(l)) return null;
   if (meta) {
     const conta = contaDaMeta(meta, l.saldo, l.porSemana);
     return (
@@ -204,36 +214,33 @@ function Meta({ loja: l }: { loja: Loja }) {
       </View>
     );
   }
-  const sugestao = escada(l.itens).find((i) => i.preco > l.saldo && !i.bloqueio) ?? null;
+  const sugestao = sugestaoDe(l);
+  if (!sugestao) return null;
   return (
     <View style={estilos.cartao}>
       <Texto variante="fileira" accessibilityRole="header">
         Escolha uma meta
       </Texto>
       <Texto>Fixe um item e veja aqui quanto falta e em quanto tempo você chega lá, no seu ritmo.</Texto>
-      {sugestao ? (
-        <>
-          <Toque accessibilityRole="link" onPress={() => abrirItem(sugestao.id)} style={estilos.linhaDaMeta}>
-            <View style={{ width: 96 }}>
-              <MiniaturaDoItem item={sugestao} />
-            </View>
-            <View style={{ flex: 1, gap: 2 }}>
-              <Texto variante="legenda">Sugestão</Texto>
-              <Texto variante="corpoForte" numberOfLines={2}>
-                {sugestao.nome}
-              </Texto>
-              <Texto variante="legenda">{prazoDe(sugestao, l.saldo, l.porSemana)}</Texto>
-            </View>
-          </Toque>
-          <Botao
-            rotulo="Fixar como meta"
-            icone="alvo"
-            tipo="secundario"
-            carregando={salvando}
-            aoTocar={() => void fixar(sugestao.id)}
-          />
-        </>
-      ) : null}
+      <Toque accessibilityRole="link" onPress={() => abrirItem(sugestao.id)} style={estilos.linhaDaMeta}>
+        <View style={{ width: 96 }}>
+          <MiniaturaDoItem item={sugestao} />
+        </View>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Texto variante="legenda">Sugestão</Texto>
+          <Texto variante="corpoForte" numberOfLines={2}>
+            {sugestao.nome}
+          </Texto>
+          <Texto variante="legenda">{prazoDe(sugestao, l.saldo, l.porSemana)}</Texto>
+        </View>
+      </Toque>
+      <Botao
+        rotulo="Fixar como meta"
+        icone="alvo"
+        tipo="secundario"
+        carregando={salvando}
+        aoTocar={() => void fixar(sugestao.id)}
+      />
     </View>
   );
 }
@@ -250,15 +257,49 @@ function Fechada({ loja: l }: { loja: Loja }) {
   );
 }
 
+/** Os encontros ao vivo, pela data. Os temas que ainda não têm nenhuma ficam embaixo, com o "Avise-me" no cartão. */
+function Encontros({ loja: l }: { loja: Loja }) {
+  const todos = l.itens.filter(ehEncontro).sort(porData);
+  const comData = todos.filter(temData);
+  const semData = todos.filter((i) => !temData(i));
+  if (!todos.length) return null;
+  return (
+    <>
+      <View style={{ gap: esp.md }}>
+        <View style={{ gap: esp.xxs }}>
+          <Texto variante="subtitulo" accessibilityRole="header">
+            Encontros ao vivo
+          </Texto>
+          <Texto>{textoDosEncontros(l, comData.length > 0)}</Texto>
+        </View>
+        <FileiraDeEncontros itens={comData.length ? comData : semData} loja={l} menores={!comData.length} />
+      </View>
+      {comData.length && semData.length ? (
+        <View style={{ gap: esp.md }}>
+          <View style={{ gap: esp.xxs }}>
+            <Texto variante="fileira" accessibilityRole="header">
+              Próximos temas
+            </Texto>
+            <Texto>{textoSemData(l)}</Texto>
+          </View>
+          <FileiraDeEncontros itens={semData} loja={l} menores />
+        </View>
+      ) : null}
+    </>
+  );
+}
+
 function Catalogo({ loja: l }: { loja: Loja }) {
   const { width } = useWindowDimensions();
   const colunas = width >= 900 ? 4 : width >= 600 ? 3 : 2;
+  const itens = l.itens.filter((i) => !ehEncontro(i));
   const linhas: ItemDaLoja[][] = [];
-  for (let i = 0; i < l.itens.length; i += colunas) linhas.push(l.itens.slice(i, i + colunas));
+  for (let i = 0; i < itens.length; i += colunas) linhas.push(itens.slice(i, i + colunas));
+  if (!itens.length) return null;
   return (
     <View style={{ gap: esp.md }}>
-      <Texto variante="fileira" accessibilityRole="header">
-        Catálogo · {l.itens.length} {l.itens.length === 1 ? 'item' : 'itens'}
+      <Texto variante="subtitulo" accessibilityRole="header">
+        {itens.length < l.itens.length ? 'Outros itens' : 'Catálogo'}
       </Texto>
       {linhas.map((linha, i) => (
         <View key={i} style={estilos.linhaDoCatalogo}>
@@ -287,12 +328,28 @@ function ComoFunciona({ loja: l, aberta, aoFechar }: { loja: Loja; aberta: boole
     ],
     ['Meus créditos vencem?', VALIDADE],
     [
+      'Como são os encontros ao vivo?',
+      'Eles acontecem no Zoom, com dia e hora marcados. Você escolhe a data, usa os seus créditos e a vaga é sua na hora. Um dia antes, o link da sala aparece em Meus pedidos e chega por e-mail.\n\nSe a data mudar, você fica sabendo na hora e pode cancelar sem perder nenhum crédito. Se o encontro for cancelado, os créditos voltam sozinhos.',
+    ],
+    [
       'Quanto tempo demora para chegar?',
-      'O prazo aparece no item antes de você pedir: os digitais abrem na hora, as vagas com os mentores têm data marcada e os itens pelo correio chegam em até 10 dias úteis depois do envio.',
+      'O prazo aparece no item antes de você pedir: os digitais abrem na hora, os encontros têm data marcada e os itens pelo correio chegam em até 10 dias úteis depois do envio.',
     ],
     [
       'Posso cancelar um pedido?',
-      'Pode, até o pedido entrar em separação ou até 2 dias antes de um encontro, e os créditos voltam na hora. Os itens que abrem na hora não têm cancelamento.',
+      'Pode, até o pedido entrar em separação ou até 2 dias antes de um encontro, e os créditos voltam na hora. Se a equipe mudar a data do encontro, dá para cancelar até a hora dele. Os itens que abrem na hora não têm cancelamento.',
+    ],
+    [
+      'Por que alguns itens têm limite?',
+      `Para que as vagas cheguem a mais gente: 1 vaga por vez em cada encontro e 1 mentoria em grupo por trimestre, por exemplo. O limite aparece no item antes de você pedir.\n\nCada pessoa faz até ${l.limiteDoMes} pedidos por mês.`,
+    ],
+    [
+      'Por que alguns pedidos esperam a equipe confirmar?',
+      'Os itens pelo correio, os que custam a partir de 1.200 créditos e o seu primeiro pedido passam pela equipe, que confirma em até 2 dias úteis. Até lá, os créditos ficam reservados; se não der, eles voltam na hora. Nos encontros que custam menos de 1.200 créditos, a vaga é confirmada na hora, mesmo no primeiro pedido.',
+    ],
+    [
+      'Quem vê os meus pedidos?',
+      'Só a equipe da Loja, que entrega os pedidos. Nenhuma empresa vê o que você pediu, os seus créditos ou o seu saldo. O seu endereço, a sua pergunta para o mentor, o que você quer levar a um encontro, a dedicatória do livro e para quem vai a carta ficam só com quem entrega ou conduz.',
     ],
   ];
   return (
@@ -300,7 +357,9 @@ function ComoFunciona({ loja: l, aberta, aoFechar }: { loja: Loja; aberta: boole
       <ScrollView style={{ maxHeight: height * 0.7 }} contentContainerStyle={{ gap: esp.md, padding: esp.xs }}>
         {perguntas.map(([p, r]) => (
           <View key={p} style={{ gap: esp.xxs }}>
-            <Texto variante="corpoForte">{p}</Texto>
+            <Texto variante="corpoForte" accessibilityRole="header">
+              {p}
+            </Texto>
             <Texto>{r}</Texto>
           </View>
         ))}
@@ -327,7 +386,6 @@ const estilos = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   unidade: { fontFamily: fonte.titulo, fontSize: 18, color: cor.texto2, alignSelf: 'flex-end', marginBottom: 6 },
-  fatos: { flexDirection: 'row', flexWrap: 'wrap', gap: esp.xxs },
   boasVindas: {
     flexDirection: 'row',
     gap: esp.sm,
@@ -340,13 +398,14 @@ const estilos = StyleSheet.create({
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: esp.sm,
+    gap: esp.xs,
     minHeight: 56,
-    paddingHorizontal: esp.sm,
+    paddingHorizontal: 10,
+    paddingVertical: esp.xs,
     borderRadius: raio.campo,
     backgroundColor: cor.camada2,
   },
-  nomeDoAtalho: { fontFamily: fonte.textoForte, fontSize: 15, color: cor.texto },
+  nomeDoAtalho: { fontFamily: fonte.textoForte, fontSize: 14.5, lineHeight: 20, color: cor.texto },
   cartao: { flexGrow: 1, gap: esp.sm, padding: esp.md, borderRadius: raio.folha, backgroundColor: cor.camada },
   linhaDaMeta: { flexDirection: 'row', alignItems: 'center', gap: esp.sm },
   fechada: { justifyContent: 'center', borderWidth: 1, borderColor: cor.linhaForte, backgroundColor: cor.abeto },

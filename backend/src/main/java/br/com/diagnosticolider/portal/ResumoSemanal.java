@@ -1,11 +1,13 @@
 package br.com.diagnosticolider.portal;
 
 import java.time.DayOfWeek;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAdjusters;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -22,6 +24,7 @@ import br.com.diagnosticolider.compartilhado.Datas;
 import br.com.diagnosticolider.config.AppProperties;
 import br.com.diagnosticolider.conteudos.CatalogoService.ConteudoDoAviso;
 import br.com.diagnosticolider.conteudos.Conteudo;
+import br.com.diagnosticolider.planos.AcessoAosExclusivos;
 
 /**
  * O e-mail "Sua semana": o resumo da semana que acabou, toda segunda de manhã. Um número de destaque (o
@@ -94,17 +97,20 @@ public class ResumoSemanal {
 
 	private final ResumoSemanalPortalRepository resumos;
 
+	private final AcessoAosExclusivos acesso;
+
 	private final ITemplateEngine templates;
 
 	private final AvisosProperties propriedades;
 
 	private final String urlPublica;
 
-	ResumoSemanal(RetratoDoLider retratos, AvisosDoPortal avisos, ResumoSemanalPortalRepository resumos, ITemplateEngine templates,
-			AvisosProperties propriedades, AppProperties app) {
+	ResumoSemanal(RetratoDoLider retratos, AvisosDoPortal avisos, ResumoSemanalPortalRepository resumos, AcessoAosExclusivos acesso,
+			ITemplateEngine templates, AvisosProperties propriedades, AppProperties app) {
 		this.retratos = retratos;
 		this.avisos = avisos;
 		this.resumos = resumos;
+		this.acesso = acesso;
 		this.templates = templates;
 		this.propriedades = propriedades;
 		this.urlPublica = app.urlPublica().replaceAll("/+$", "");
@@ -354,18 +360,16 @@ public class ResumoSemanal {
 				return new Acao("Baixar seu certificado", item(a).link());
 			}
 		}
-		long limite = r.agora().minus(java.time.Duration.ofDays(DIAS_DO_CONTINUAR)).toEpochMilli();
-		String parado = null;
-		long quando = Long.MIN_VALUE;
-		for (var e : r.estado().progresso().entrySet()) {
-			AtividadeNoPortal.Progresso p = e.getValue();
-			ConteudoDoAviso c = r.catalogo().get(e.getKey());
-			if (!Boolean.TRUE.equals(p.concluido()) && p.quando() != null && p.quando() >= limite && p.quando() > quando && c != null
-					&& c.estado() == Conteudo.Estado.PUBLICADO) {
-				parado = e.getKey();
-				quando = p.quando();
-			}
-		}
+		long limite = r.agora().minus(Duration.ofDays(DIAS_DO_CONTINUAR)).toEpochMilli();
+		// O que fechou para ela (o plano terminou) não entra: "Continuar" precisa continuar.
+		String parado = r.estado().progresso().entrySet().stream()
+			.filter(e -> !Boolean.TRUE.equals(e.getValue().concluido()) && e.getValue().quando() != null && e.getValue().quando() >= limite)
+			.filter(e -> r.catalogo().get(e.getKey()) != null && r.catalogo().get(e.getKey()).estado() == Conteudo.Estado.PUBLICADO)
+			.sorted(Comparator.comparing((Map.Entry<String, AtividadeNoPortal.Progresso> e) -> e.getValue().quando()).reversed())
+			.map(Map.Entry::getKey)
+			.filter(slug -> acesso.assiste(r.pessoa(), slug))
+			.findFirst()
+			.orElse(null);
 		if (parado != null) {
 			String nome = r.catalogo().get(parado).nome();
 			return new Acao(nome.length() <= NOME_NO_BOTAO ? "Continuar " + nome : "Continuar de onde parou",

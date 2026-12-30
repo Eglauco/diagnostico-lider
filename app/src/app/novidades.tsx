@@ -13,7 +13,17 @@ import {
 import Animated, { useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
 
 import { useCatalogo } from '@/api/consultas';
-import { diasNoPortal, duracao, ehNovidade, emAlta, maisNovos, type Titulo } from '@/dominio/catalogo';
+import { useSinal } from '@/api/planos';
+import {
+  diasNoPortal,
+  duracao,
+  ehNovidade,
+  emAlta,
+  maisNovos,
+  nomeEmPartes,
+  temTop10,
+  type Titulo,
+} from '@/dominio/catalogo';
 import { useEstado } from '@/dominio/estado';
 import { contagem } from '@/dominio/formatos';
 import { fonteDaImagem, focoDa } from '@/dominio/imagens';
@@ -21,6 +31,8 @@ import { Botao, Falha, Texto, tocar, Toque, Vazio } from '@/ui/base';
 import { Cabecalho } from '@/ui/cabecalho';
 import { Icone, type NomeDoIcone } from '@/ui/icones';
 import { useEspacoDaBarra, useMedidas } from '@/ui/medidas';
+import { useBotaoDeAssistir } from '@/ui/planos/assistir';
+import { SeloDoPlano } from '@/ui/planos/selo-do-plano';
 import { cor, esp, fonte, MARGEM, raio } from '@/ui/tema';
 
 type Parte = 'novos' | 'top';
@@ -49,7 +61,7 @@ export default function Novidades() {
               .sort(maisNovos)
               .slice(0, 10),
           },
-          { id: 'top', nome: 'Top 10', icone: 'ranking', itens: emAlta(titulos) },
+          { id: 'top', nome: temTop10(titulos) ? 'Top 10' : 'Em alta', icone: 'ranking', itens: emAlta(titulos) },
         ] satisfies { id: Parte; nome: string; icone: NomeDoIcone; itens: Titulo[] }[]
       ).filter((p) => p.itens.length),
     [titulos],
@@ -209,13 +221,19 @@ function Cartao({
   const medir = (e: LayoutChangeEvent) =>
     quadro.set({ y: e.nativeEvent.layout.y, altura: e.nativeEvent.layout.height });
   const abrir = () => router.push({ pathname: '/conteudo/[id]', params: { id: t.id } });
+  const sinal = useSinal(t);
+  const assistir = useBotaoDeAssistir(t);
 
   return (
     <Animated.View
       style={[estilos.cartao, ladoALado && estilos.ladoALado, { width: largura }, apagado]}
       onLayout={medir}
     >
-      <Toque accessibilityRole="button" accessibilityLabel={`${t.nome}. Abrir a página do conteúdo`} onPress={abrir}>
+      <Toque
+        accessibilityRole="button"
+        accessibilityLabel={`${[t.nome, sinal?.falado].filter(Boolean).join(', ')}. Abrir a página do conteúdo`}
+        onPress={abrir}
+      >
         <View
           style={
             ladoALado
@@ -233,20 +251,17 @@ function Cartao({
               accessible={false}
             />
           ) : null}
+          <SeloDoPlano titulo={t} grande comPalavra style={estilos.selo} />
         </View>
       </Toque>
       <View style={[estilos.texto, ladoALado && estilos.textoAoLado]}>
         <Texto variante="titulo" style={tablet && { fontSize: 28, lineHeight: 33 }}>
-          {t.nome}
+          {nomeEmPartes(t.nome)[0]}
         </Texto>
         <Text style={estilos.linha}>{[linhaDe(t, posicao), duracao(t)].filter(Boolean).join(' · ')}</Text>
         <Texto numberOfLines={4}>{t.resumo}</Texto>
         <View style={estilos.botoes}>
-          <Botao
-            rotulo="Assistir"
-            icone="play"
-            aoTocar={() => router.push({ pathname: '/assistir/[id]', params: { id: t.id } })}
-          />
+          <Botao {...assistir} />
           <Botao
             rotulo="Minha lista"
             tipo="secundario"
@@ -281,6 +296,7 @@ const estilos = StyleSheet.create({
   cartao: { borderRadius: 12, borderWidth: 1, borderColor: cor.linha, overflow: 'hidden', backgroundColor: cor.camada },
   ladoALado: { flexDirection: 'row' },
   capa: { width: '100%', aspectRatio: 16 / 9, backgroundColor: cor.camada2 },
+  selo: { position: 'absolute', top: esp.xs, right: esp.xs },
   /** Com a letra grande, o texto fica mais alto que a foto: ela cresce junto. */
   capaAoLado: { flexGrow: 1, backgroundColor: cor.camada2 },
   texto: { padding: esp.md, gap: esp.xs },

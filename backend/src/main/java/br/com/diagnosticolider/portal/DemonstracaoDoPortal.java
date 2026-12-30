@@ -188,8 +188,8 @@ public class DemonstracaoDoPortal {
 	// ------------------------------------------------------------------ o estudo
 
 	/**
-	 * Os conteúdos no ar, na ordem da demonstração: um com avaliação e um sem, os mais curtos primeiro. É desta ordem que saem o "primeiro
-	 * conteúdo" e o "segundo" das conversas e das perguntas.
+	 * Os conteúdos no ar, na ordem da demonstração: um com avaliação e um sem, os mais curtos primeiro. As conversas e as perguntas preferem os
+	 * que os textos dela escolheram; os outros vêm depois, nesta ordem.
 	 */
 	@Transactional(readOnly = true)
 	public List<ComAulas> conteudos() {
@@ -337,6 +337,7 @@ public class DemonstracaoDoPortal {
 		campos.put("segundos", p.segundos());
 		campos.put("duracao", p.duracao());
 		campos.put("quando", p.quando().toEpochMilli());
+		campos.put("vistas", p.vistas());
 		if (p.concluidoEm() != null) {
 			campos.put("concluido", true);
 			campos.put("concluidoEm", p.concluidoEm().toEpochMilli());

@@ -9,7 +9,7 @@ export type Aparelho = 'CELULAR' | 'COMPUTADOR';
 const AVISAR_A_CADA = 30;
 /**
  * Entre dois sinais do vídeo conta no máximo isto: a aba dormindo ou o vídeo travado não viram tempo
- * assistido (o Vimeo manda o sinal umas quatro vezes por segundo enquanto toca).
+ * assistido (o player manda o sinal umas quatro vezes por segundo enquanto toca).
  */
 const MAIOR_INTERVALO = 5;
 /** Com o portal aberto e nenhum vídeo tocando, a visita se mantém com no máximo um aviso a cada 5 minutos. */

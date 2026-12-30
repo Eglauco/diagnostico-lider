@@ -62,6 +62,12 @@ import { iniciais, ROTA_ENTRAR, SessaoPainel } from './sessao';
               Conteúdos
             </a>
           </li>
+          <li class="xl:hidden">
+            <a routerLink="/administrador/planos" class="flex min-h-12 items-center gap-3 px-4 text-[15px] font-medium hover:bg-nevoa-2" (click)="fechar()">
+              <svg class="text-abeto-2" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 10.5h12v9.5H6z" stroke-linejoin="round" /><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" stroke-linecap="round" /></svg>
+              Planos
+            </a>
+          </li>
           <li class="lg:hidden">
             <a routerLink="/administrador/loja" class="flex min-h-12 items-center gap-3 px-4 text-[15px] font-medium hover:bg-nevoa-2" (click)="fechar()">
               <svg class="text-abeto-2" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 8h14l-1.2 11.2a1 1 0 0 1-1 .8H7.2a1 1 0 0 1-1-.8z" stroke-linejoin="round" /><path d="M9 8V6.5a3 3 0 0 1 6 0V8" stroke-linecap="round" /></svg>

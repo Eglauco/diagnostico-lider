@@ -14,7 +14,7 @@ import type { QuemVeONome } from '@/api/tipos';
 import { aulasDe, conteudosDoMentor, primeiroNome, rotuloDaAula, umVideoSo } from '@/dominio/catalogo';
 import { useEstado } from '@/dominio/estado';
 import { numero } from '@/dominio/formatos';
-import { aulaParaPerguntar } from '@/dominio/mentores';
+import { aulaParaPerguntar, daParaPerguntar } from '@/dominio/mentores';
 import { LIMITE_DA_PERGUNTA, pontoDoVideo, QUEM_VE_O_NOME } from '@/dominio/perguntas';
 import { sobreAAula } from '@/dominio/suporte';
 import { Botao, BotaoDeIcone, Texto, tocar, Toque } from '@/ui/base';
@@ -72,7 +72,7 @@ export default function Perguntar() {
   const aula = t ? aulasDe(t).find((a) => a.id === aulaId) : undefined;
   const nomeDaAula = !t || !aula ? '' : umVideoSo(t) ? t.nome : `${rotuloDaAula(t, aula)} · ${aula.nome}`;
   const m = mentor ? catalogo?.mentores.find((x) => x.id === mentor) : undefined;
-  const doMentor = m ? conteudosDoMentor(m, titulos).filter((c) => aulasDe(c).length > 0) : [];
+  const doMentor = m ? conteudosDoMentor(m, titulos).filter(daParaPerguntar) : [];
   const segundos = Math.floor(Number(em) || 0);
   const temPonto = naAula && segundos >= 1;
   const nomeDaEscolha = QUEM_VE_O_NOME.find((q) => q.id === quemVe)!;

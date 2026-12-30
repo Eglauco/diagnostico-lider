@@ -1,4 +1,6 @@
 import { numero } from '../../compartilhado/formatos';
+import { posicaoAtual } from '../aulas-na-ordem';
+import { modulosVistos, vistasDe } from '../aulas-vistas';
 import { Aula, aulasDe, emAlta, Modulo, Titulo } from '../catalogo';
 import { Progresso, revendo } from '../portal-estado';
 import { JornadaDoServidor, NotaDoServidor } from './dados-da-jornada';
@@ -321,19 +323,6 @@ export interface AvaliacoesDaJornada {
   passaram: number;
 }
 
-/** Os módulos que a pessoa já assistiu inteiros (no concluído, todos). */
-export function modulosAssistidos(t: Titulo, p: Progresso | null): Modulo[] {
-  const modulos = t.modulos ?? [];
-  if (!p) return [];
-  if (p.concluido) return modulos;
-  const aulas = aulasDe(t);
-  const i = aulas.findIndex((a) => a.id === p.aula);
-  if (i < 0) return [];
-  const vistas = new Set(aulas.slice(0, i).map((a) => a.id));
-  if (p.duracao > 0 && p.segundos >= p.duracao - 1) vistas.add(aulas[i].id);
-  return modulos.filter((m) => m.aulas.length > 0 && m.aulas.every((a) => vistas.has(a.id)));
-}
-
 export function avaliacoesDaJornada(
   notas: NotaDoServidor[],
   tituloDe: (id: string) => Titulo | null,
@@ -371,7 +360,7 @@ export function avaliacoesDaJornada(
   for (const [id, p] of Object.entries(progresso)) {
     const titulo = tituloDe(id);
     if (!titulo) continue;
-    for (const modulo of modulosAssistidos(titulo, p)) {
+    for (const modulo of modulosVistos(titulo, p)) {
       if (modulo.perguntas?.length && !porModulo.has(`${id}:${modulo.numero}`))
         semNota.push({ titulo, modulo });
     }
@@ -402,7 +391,7 @@ export type ProximoPasso =
 
 const duracaoDaAula = (a: Aula) => a.segundos ?? a.minutos * 60;
 
-/** Quanto falta de um título (minutos) e a parte já vista (0 a 1), pelo ponto em que a pessoa parou. */
+/** Quanto falta de um título (minutos) e a parte já vista (0 a 1): as aulas vistas e o que a pessoa já andou na atual. */
 export function quantoFalta(
   t: Titulo,
   p: Progresso | null,
@@ -411,17 +400,18 @@ export function quantoFalta(
   const total = aulas.reduce((s, a) => s + duracaoDaAula(a), 0);
   if (!p || !aulas.length || total <= 0)
     return { faltam: Math.round(total / 60), fracao: 0, aula: aulas[0] ?? null };
-  const i = Math.max(
-    0,
-    aulas.findIndex((a) => a.id === p.aula),
-  );
-  const daAtual = Math.min(duracaoDaAula(aulas[i]), Math.max(0, p.segundos));
-  const antes = aulas.slice(0, i).reduce((s, a) => s + duracaoDaAula(a), 0);
-  const visto = antes + daAtual;
+  const atual = aulas[posicaoAtual(t, p)];
+  // Rever um concluído é percorrer de novo: vale o caminho até a aula da revisão.
+  const vistas = p.concluido
+    ? new Set(aulas.slice(0, aulas.indexOf(atual)).map((a) => a.id))
+    : vistasDe(t, p);
+  const naAtual = Math.min(duracaoDaAula(atual), Math.max(0, p.segundos));
+  const vistoDe = (a: Aula) => (vistas.has(a.id) ? duracaoDaAula(a) : a === atual ? naAtual : 0);
+  const visto = aulas.reduce((s, a) => s + vistoDe(a), 0);
   return {
     faltam: Math.max(1, Math.round((total - visto) / 60)),
     fracao: Math.min(1, visto / total),
-    aula: aulas[i],
+    aula: atual,
   };
 }
 
@@ -439,7 +429,8 @@ export interface EntradaDoPasso {
 /**
  * O próximo passo e os dois de depois, nesta ordem: o conteúdo em andamento mais recente; a avaliação
  * de um módulo já assistido (sem nota ou abaixo de 7,0); o que o gestor indicou; o que o diagnóstico
- * pede (a dimensão mais fraca); o mais visto do portal. Nunca o mesmo título duas vezes.
+ * pede (a dimensão mais fraca); o mais visto do portal. Nunca o mesmo título duas vezes. Só o que abre para a pessoa: um conteúdo do
+ * plano pago, para quem não o tem, fica de fora.
  */
 export function proximosPassos(e: EntradaDoPasso): ProximoPasso[] {
   const passos: ProximoPasso[] = [];
@@ -450,7 +441,8 @@ export function proximosPassos(e: EntradaDoPasso): ProximoPasso[] {
     usados.add(p.titulo.id);
     passos.push(p);
   };
-  for (const t of e.continuar.slice(0, 1)) {
+  const abre = (t: Titulo) => !t.bloqueado;
+  for (const t of e.continuar.filter(abre).slice(0, 1)) {
     const p = e.progresso[t.id] ?? null;
     juntar({ tipo: 'continuar', titulo: t, ...quantoFalta(t, p), revendo: !!p && revendo(p) });
   }
@@ -459,16 +451,17 @@ export function proximosPassos(e: EntradaDoPasso): ProximoPasso[] {
   for (const r of e.avaliacoes.paraRever)
     juntar({ tipo: 'avaliacao', titulo: r.titulo, modulo: r.modulo, melhor: r.melhor });
   for (const i of e.indicacoes)
-    if (!comecou(i.titulo)) juntar({ tipo: 'indicado', titulo: i.titulo, em: i.em });
+    if (!comecou(i.titulo) && abre(i.titulo))
+      juntar({ tipo: 'indicado', titulo: i.titulo, em: i.em });
   if (e.dimensao) {
     for (const t of emAlta(
-      e.daDimensao.filter((x) => !comecou(x)),
+      e.daDimensao.filter((x) => !comecou(x) && abre(x)),
       3,
     ))
       juntar({ tipo: 'diagnostico', titulo: t, dimensao: e.dimensao });
   }
   for (const t of emAlta(
-    e.disponiveis.filter((x) => !comecou(x)),
+    e.disponiveis.filter((x) => !comecou(x) && abre(x)),
     3,
   ))
     juntar({ tipo: 'sugestao', titulo: t });

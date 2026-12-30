@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import br.com.diagnosticolider.planos.AcessoAosExclusivos;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -31,13 +32,13 @@ final class PortalDtos {
 	 * para quem não fez; o da empresa não entra no portal). indicados: os conteúdos indicados à pessoa (slugs, o mais recente primeiro).
 	 * foto: o endereço da foto de perfil pequena (null sem foto). conta: a marca que o site devolve em cada chamada
 	 * ({@link MarcaDaConta}). aceitarTermos: falta aceitar os Termos de uso de hoje. demonstracao: uma conta de demonstração, como a dos
-	 * revisores das lojas (a tela diz isso a quem usa).
+	 * revisores das lojas (a tela diz isso a quem usa). plano: o dela, enquanto há conteúdos exclusivos (nulo: nenhuma tela fala de plano).
 	 */
 	record PessoaDto(String nome, String email, String inicial, List<String> papeis, String faixa, String faixaTitulo,
 			String dimensaoFraca, String dimensaoFracaCodigo, List<String> indicados, String foto, MentorDto mentor, String conta,
-			boolean aceitarTermos, boolean demonstracao) {
+			boolean aceitarTermos, boolean demonstracao, AcessoAosExclusivos.NaSessao plano) {
 
-		static PessoaDto de(PortalService.Pessoa p, List<String> indicados) {
+		static PessoaDto de(PortalService.Pessoa p, List<String> indicados, AcessoAosExclusivos.NaSessao plano) {
 			List<String> papeis = new ArrayList<>();
 			if (p.lider()) {
 				papeis.add("LIDER");
@@ -53,7 +54,7 @@ final class PortalDtos {
 			return new PessoaDto(p.nome(), p.email(), inicial, papeis, p.faixa(), p.faixaTitulo(), p.dimensaoFraca(),
 					p.dimensaoFracaCodigo(), List.copyOf(indicados), foto,
 					p.mentor() ? new MentorDto(String.valueOf(p.comoMentor().id()), p.comoMentor().nome()) : null,
-					MarcaDaConta.de(p.contaId()), p.aceitarTermos(), p.teste());
+					MarcaDaConta.de(p.contaId()), p.aceitarTermos(), p.teste(), plano);
 		}
 
 	}

@@ -61,6 +61,18 @@ export function focoDaFoto(src: string | null | undefined): string | null {
 }
 
 /**
+ * O "object-position" que põe o ponto de foco no meio de um recorte bem mais estreito que a foto, que mostra só esta fração da largura
+ * dela. Com o foco de sempre, um rosto na beirada da foto fica na beirada do recorte, e metade dele some.
+ */
+export function focoNoMeio(src: string | null | undefined, fracao: number): string | null {
+  const foco = focoDaFoto(src);
+  if (!foco || fracao >= 1) return foco;
+  const [x, y] = foco.split(' ').map((n) => parseFloat(n) / 100);
+  const doMeio = Math.min(1, Math.max(0, (x - fracao / 2) / (1 - fracao)));
+  return `${Math.round(doMeio * 100)}% ${Math.round(y * 100)}%`;
+}
+
+/**
  * As capas dos conteúdos de exemplo do Desenvolvimento do painel ("arquivo:exemplo-{id}"): a do conteúdo publicado
  * com o mesmo id. Sem ele, a imagem fica vazia e o fundo do cartão aparece (nada vem de fora da S3).
  */

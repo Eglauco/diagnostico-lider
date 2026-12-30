@@ -71,6 +71,10 @@ nav a:hover {
 .direitos span {
   white-space: nowrap;
 }
+/* A razão social é comprida: no celular, ela pode quebrar a linha. */
+.direitos .empresa {
+  white-space: normal;
+}
 /* O nome, com a letra da marca (Instrument Sans 500), vai de uma margem à outra e encosta no fim da página; o urso senta nele. */
 .letreiro {
   position: relative;

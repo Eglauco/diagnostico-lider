@@ -9,10 +9,11 @@ import { DadosDoPerfil } from './dados-do-perfil';
 import { FotoDoPerfil } from './foto-do-perfil';
 import { MensagensDoPerfil } from './mensagens-do-perfil';
 import { Perfil, PerfilDoPortal } from './perfil-do-portal';
+import { PlanoDoPerfil } from './plano-do-perfil';
 import { SenhaDoPerfil } from './senha-do-perfil';
 
 /**
- * Meu perfil (/portal-lider/meu-perfil): a foto, o nome, o WhatsApp e a senha da conta, com o atalho para os ajustes das
+ * Meu perfil (/portal-lider/meu-perfil): a foto, o nome, o WhatsApp e a senha da conta, com os atalhos para o plano e para os ajustes das
  * mensagens. No celular, um cartão embaixo do outro; no computador, a foto à esquerda e os formulários à direita. No fim, o
  * contato, os Termos de uso, a política e o caminho para excluir a conta.
  */
@@ -25,6 +26,7 @@ import { SenhaDoPerfil } from './senha-do-perfil';
     EtiquetaDeDemonstracao,
     FotoDoPerfil,
     MensagensDoPerfil,
+    PlanoDoPerfil,
     SenhaDoPerfil,
   ],
   template: `
@@ -38,7 +40,10 @@ import { SenhaDoPerfil } from './senha-do-perfil';
       <div class="perfil">
         <app-foto-do-perfil class="area-foto" [perfil]="p" (mudou)="perfil.set($event)" />
         <app-dados-do-perfil class="area-dados" [perfil]="p" (mudou)="perfil.set($event)" />
-        <app-mensagens-do-perfil class="area-mensagens" />
+        <div class="area-lado">
+          <app-plano-do-perfil />
+          <app-mensagens-do-perfil />
+        </div>
         <app-senha-do-perfil class="area-senha" [email]="p.email" />
       </div>
     } @else if (erro()) {
@@ -74,12 +79,20 @@ import { SenhaDoPerfil } from './senha-do-perfil';
       gap: 16px;
       padding: 0 var(--pl-margem);
     }
+    .area-lado {
+      display: grid;
+      gap: 16px;
+    }
+    /* Quem não tem um dos dois não vê um vão no lugar dele. */
+    .area-lado > :empty {
+      display: none;
+    }
     @media (min-width: 64rem) {
       .perfil {
         grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
         grid-template-areas:
           'foto dados'
-          'mensagens senha';
+          'lado senha';
         grid-template-rows: auto 1fr;
         align-items: start;
         gap: 20px;
@@ -90,8 +103,9 @@ import { SenhaDoPerfil } from './senha-do-perfil';
       .area-dados {
         grid-area: dados;
       }
-      .area-mensagens {
-        grid-area: mensagens;
+      .area-lado {
+        grid-area: lado;
+        gap: 20px;
       }
       .area-senha {
         grid-area: senha;

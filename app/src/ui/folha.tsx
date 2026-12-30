@@ -25,6 +25,8 @@ export interface ItemDaFolha {
   /** Sem ícone (as opções de ordem que não estão escolhidas), o lugar dele fica vazio. */
   icone?: NomeDoIcone;
   aoTocar: () => void;
+  /** Uma palavra ao lado do rótulo (o plano da pessoa, em "Meu plano"). */
+  detalhe?: string;
   perigo?: boolean;
   /** O que já está escolhido (a avaliação dada): ícone preenchido e na cor do destaque. */
   ativo?: boolean;
@@ -131,6 +133,11 @@ export function Folha({
                     <View style={{ width: 24 }} />
                   )}
                   <Text style={[estilos.rotulo, item.perigo && { color: cor.erro }]}>{item.rotulo}</Text>
+                  {item.detalhe ? (
+                    <View style={estilos.detalhe}>
+                      <Text style={estilos.textoDoDetalhe}>{item.detalhe}</Text>
+                    </View>
+                  ) : null}
                 </Toque>
               ))}
             </ScrollView>
@@ -207,6 +214,14 @@ const estilos = StyleSheet.create({
     borderRadius: raio.campo,
   },
   rotulo: { flexShrink: 1, fontFamily: fonte.textoMedio, fontSize: 16, lineHeight: 21, color: cor.texto },
+  detalhe: {
+    marginLeft: -8,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: 999,
+    backgroundColor: cor.camada3,
+  },
+  textoDoDetalhe: { fontFamily: fonte.textoForte, fontSize: 13, lineHeight: 17, color: cor.texto2 },
   opcao: { flexDirection: 'row', alignItems: 'center', gap: 16, minHeight: 68, paddingHorizontal: 14 },
   quadrado: {
     width: 44,

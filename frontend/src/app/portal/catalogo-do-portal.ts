@@ -20,6 +20,7 @@ import {
   semelhantes,
   TemaDoPortal,
   temasDe,
+  temTop10,
   Titulo,
 } from './catalogo';
 import { ImagemDoCatalogo, registrarImagens } from './imagens';
@@ -70,7 +71,8 @@ export class CatalogoDoPortal {
   readonly fileiras = computed(() => this.dados()?.fileiras ?? []);
   readonly frase = computed(() => this.dados()?.destaqueFrase ?? '');
   readonly temas = computed(() => temasDe(this.titulos()));
-  readonly top10 = computed(() => new Set(emAlta(this.titulos()).map((t) => t.id)));
+  /** Os que levam o selo Top 10 (nenhum, enquanto o catálogo é pequeno). */
+  readonly top10 = computed(() => new Set(temTop10(this.titulos()) ? emAlta(this.titulos()).map((t) => t.id) : []));
   /** O destaque escolhido no painel (nulo: cada página escolhe o seu). */
   readonly destaque = computed(() => this.titulo(this.dados()?.destaque));
 

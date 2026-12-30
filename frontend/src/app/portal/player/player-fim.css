@@ -2,6 +2,12 @@
  * O fim da aula: o cartão da próxima aula (no canto, com a contagem) e, no fim do módulo ou do
  * título, o cartão do meio (a avaliação do módulo, ou a conclusão com o certificado).
  */
+:host {
+  --pl-ouro: #f2a65a;
+  --pl-ouro-claro: #ffd7a6;
+  --pl-ouro-2: #e4913f;
+  --pl-sobre-ouro: #1c1207;
+}
 .pl-fim {
   position: absolute;
   right: 36px;
@@ -66,6 +72,13 @@
 }
 .pl-fim-principal:hover {
   background: rgba(255, 255, 255, 0.85);
+}
+.pl-fim-principal.ouro {
+  background: linear-gradient(100deg, var(--pl-ouro-claro), var(--pl-ouro) 48%, var(--pl-ouro-2));
+  color: var(--pl-sobre-ouro);
+}
+.pl-fim-principal.ouro:hover {
+  background: linear-gradient(100deg, #ffe6c6, #f8b873 48%, var(--pl-ouro));
 }
 .pl-fim-secundario {
   background: rgba(128, 130, 138, 0.42);
@@ -322,5 +335,17 @@
   }
   .pl-fim-botoes > * {
     flex: 1 1 auto;
+  }
+}
+
+/* No celular deitado, o cartão fica só com o que decide: sem o resumo da aula e sem o Compartilhar, que já está no alto do player. */
+@media (max-height: 500px) {
+  .pl-fim-cartao {
+    gap: 6px;
+    padding: 14px 18px;
+  }
+  .pl-fim-da-aula,
+  .pl-fim-cartao .pl-fim-compartilhar {
+    display: none;
   }
 }

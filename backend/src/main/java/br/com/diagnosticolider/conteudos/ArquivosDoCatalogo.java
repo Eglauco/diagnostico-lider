@@ -47,7 +47,7 @@ class ArquivosDoCatalogo {
 	/** A capa da página do mentor também ocupa a largura da tela. */
 	static final List<Integer> LARGURAS_DA_CAPA_DO_MENTOR = List.of(640, 1280, 1920);
 
-	/** A miniatura de cada aula (a imagem do vídeo no Vimeo, copiada para a S3): a lista de aulas e a tela grande. */
+	/** A miniatura de cada aula (a imagem do vídeo, copiada para a S3): a lista de aulas e a tela grande. */
 	static final List<Integer> LARGURAS_DA_MINIATURA = List.of(640, 1280);
 
 	/** A imagem de um clipe, em pé (9:16): a lista do painel e a tela inteira do celular. */
@@ -113,14 +113,13 @@ class ArquivosDoCatalogo {
 		return LARGURAS_DA_MINIATURA.stream().map(l -> caminhoDaMiniatura(chave, l)).toList();
 	}
 
-	/** Grava as larguras de uma miniatura com uma chave nova no nome (o arquivo nunca muda) e devolve a chave. */
-	String gravarMiniatura(Map<Integer, byte[]> jpegs) {
-		String chave = HexFormat.of().formatHex(aleatorio(8));
+	/** Grava as larguras de uma miniatura com a chave dela no nome (outra imagem, outra chave: o arquivo nunca muda) e devolve a chave. */
+	String gravarMiniatura(String chave, Map<Integer, byte[]> jpegs) {
 		jpegs.forEach((largura, jpeg) -> armazenamento.gravar(caminhoDaMiniatura(chave, largura), jpeg, "image/jpeg"));
 		return chave;
 	}
 
-	/** A miniatura de uma aula (null sem ela). O vídeo é 16:9, e a imagem do Vimeo também. */
+	/** A miniatura de uma aula (null sem ela). O vídeo é 16:9, e a imagem dele também. */
 	ConteudoDtos.Imagem miniatura(String chave) {
 		if (chave == null) {
 			return null;

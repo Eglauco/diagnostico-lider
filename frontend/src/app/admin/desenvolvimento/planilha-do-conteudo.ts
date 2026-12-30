@@ -164,7 +164,7 @@ function aulas(r: RelatorioDoConteudo): AbaDaPlanilha {
     r.conteudo.umVideo ? `O vídeo de ${r.conteudo.nome}` : `Aula a aula de ${r.conteudo.nome}`,
     r.conteudo.umVideo
       ? `Chegaram: os que começaram. Pararam: não avançam há ${PAROU_HA} dias ou mais, com o ponto do vídeo. Reviram: o tempo no vídeo passou da duração dele.`
-      : `Chegaram: os que começaram e já estão nessa aula ou depois dela; a queda é quantos a menos que na aula anterior. Pararam: não avançam há ${PAROU_HA} dias ou mais, com o ponto do vídeo. Reviram: o tempo na aula passou da duração dela.${r.comTempoPorAula ? '' : ' Os minutos de cada aula aparecem a partir de agora: o portal passou a guardar em que aula está cada minuto assistido.'}`,
+      : `Chegaram: os que já viram essa aula ou estão nela; a queda é quantos a menos que na aula anterior. Pararam: não avançam há ${PAROU_HA} dias ou mais, com o ponto do vídeo. Reviram: o tempo na aula passou da duração dela.${r.comTempoPorAula ? '' : ' Os minutos de cada aula aparecem a partir de agora: o portal passou a guardar em que aula está cada minuto assistido.'}`,
     colunas,
     r.aulas.map((a) => {
       const ondeParam = !!r.ondeParam && r.ondeParam.rotulo === a.rotulo;

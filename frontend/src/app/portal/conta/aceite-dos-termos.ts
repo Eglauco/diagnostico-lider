@@ -1,6 +1,7 @@
 import {
   afterNextRender,
   Component,
+  computed,
   DOCUMENT,
   ElementRef,
   inject,
@@ -13,6 +14,7 @@ import { problemaDe } from '../../api/diagnostico-api';
 import { SITE } from '../../compartilhado/enderecos';
 import { MarcaDaLideranca } from '../../compartilhado/marca-da-lideranca';
 import { Icone } from '../icone';
+import { PlanosDoPortal } from '../planos/planos-do-portal';
 import { CaixaDosTermos } from './caixa-dos-termos';
 import { ContaPortal } from './conta-portal';
 
@@ -21,7 +23,8 @@ const CAIXA = 'aceite-dos-termos';
 
 /**
  * Quem já tinha conta e ainda não aceitou os Termos de uso (ou a versão nova deles) para aqui, no lugar de qualquer página do portal.
- * Quem não aceita continua com o que é seu: os certificados, o Suporte e a saída (portal.routes.ts, data.semAceite).
+ * Quem não aceita continua com o que é seu: os certificados, a assinatura (para cancelar), o Suporte e a saída (portal.routes.ts,
+ * data.semAceite).
  */
 @Component({
   selector: 'app-aceite-dos-termos',
@@ -31,8 +34,8 @@ const CAIXA = 'aceite-dos-termos';
     <main>
       <h1 #titulo tabindex="-1">Leia e aceite os Termos de uso</h1>
       <p class="texto">
-        Em resumo: o portal é só para maiores de 18 anos, é gratuito, o que você publica continua
-        sendo seu, e há regras de respeito na comunidade.
+        Em resumo: o portal é só para maiores de 18 anos, o que você publica continua sendo seu, e
+        há regras de respeito na comunidade.
       </p>
       <a class="ler" [href]="termos" target="_blank" rel="noopener"
         >Ler os Termos de uso<span class="sr-only"> (abre em outra aba)</span
@@ -56,10 +59,19 @@ const CAIXA = 'aceite-dos-termos';
 
       <section class="sem-aceitar" aria-labelledby="sem-aceitar">
         <p id="sem-aceitar">
-          Se preferir não aceitar, você ainda pode baixar os seus certificados, falar com o Suporte
-          ou excluir a conta.
+          Se preferir não aceitar, você ainda pode baixar os seus certificados,{{
+            assina() ? ' cancelar a assinatura,' : ''
+          }}
+          falar com o Suporte ou excluir a conta.
         </p>
         <ul>
+          @if (assina()) {
+            <li>
+              <a routerLink="/portal-lider/meu-plano"
+                ><app-icone nome="cartao" [tamanho]="22" />Meu plano</a
+              >
+            </li>
+          }
           <li>
             <a routerLink="/portal-lider/minha-jornada/certificados"
               ><app-icone nome="selo" [tamanho]="22" />Meus certificados</a
@@ -248,6 +260,9 @@ export class AceiteDosTermos {
   private readonly router = inject(Router);
   private readonly documento = inject(DOCUMENT);
   private readonly titulo = viewChild.required<ElementRef<HTMLElement>>('titulo');
+  private readonly planos = inject(PlanosDoPortal);
+  /** Tem uma assinatura: cancelar não pode depender do aceite. */
+  protected readonly assina = computed(() => !!this.planos.plano()?.situacao);
 
   protected readonly termos = SITE + '/termos';
   protected readonly caixa = CAIXA;

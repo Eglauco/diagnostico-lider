@@ -3,7 +3,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
-import { SITE } from '@/api/cliente';
+import { enderecoDaPagina } from '@/api/cliente';
 import { mudarAjustes } from '@/api/mensagens';
 import { falhaDe } from '@/api/perguntas';
 import { ateQuando, type AjustesDasMensagens } from '@/dominio/mensagens';
@@ -16,7 +16,7 @@ import { AceiteDasRegras } from './regras';
 
 /** Abre a decisão da equipe no site (a página dela não existe no app). */
 export const abrirDecisao = (decisao: string) =>
-  void WebBrowser.openBrowserAsync(`${SITE}/portal-lider/comunidade/moderacao/${decisao}`);
+  void WebBrowser.openBrowserAsync(enderecoDaPagina(`/portal-lider/comunidade/moderacao/${decisao}`));
 
 /** O que está fora do comum nas minhas mensagens (pausadas pela equipe ou desligadas) e o que fazer, quando há. */
 export function AvisosDoEstado({

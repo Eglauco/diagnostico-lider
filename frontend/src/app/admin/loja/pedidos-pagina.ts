@@ -35,8 +35,8 @@ const FILTROS: { id: FiltroDaFila; nome: string }[] = [
         <p class="rotulo-secao">Portal do Líder</p>
         <h1 class="display mt-2 text-[40px] leading-none font-bold sm:text-[52px]">Loja</h1>
         <p class="mt-3 text-[16px] leading-snug text-abeto-2">
-          Os pedidos dos líderes, do começo à entrega. Os itens físicos, os de 1.200 créditos ou mais e o primeiro pedido de cada
-          pessoa esperam a sua confirmação; o resto anda sozinho.
+          Os pedidos dos líderes, do começo à entrega. Esperam a sua confirmação os itens físicos, os de 1.200 créditos ou mais e o
+          primeiro pedido de cada pessoa (menos nos encontros, que têm hora marcada). O resto anda sozinho.
         </p>
       </div>
 

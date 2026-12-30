@@ -72,6 +72,26 @@ class FichasDosLideresTest {
 	}
 
 	@Test
+	void cadaAulaVistaContaSozinha() {
+		// Viu a 1ª, a 3ª e a 4ª e está na metade da 2ª: 3,5 de 4. Rever a 3ª não muda a conta.
+		ConteudoFeito pulou = FichasDosLideres.conteudoFeito(TRILHA,
+				new Progresso("a2", 300.0, 600.0, 1L, null, null, List.of("a1", "a3", "a4")));
+		ConteudoFeito revendo = FichasDosLideres.conteudoFeito(TRILHA,
+				new Progresso("a3", 60.0, 600.0, 2L, null, null, List.of("a1", "a3", "a4", "a77")));
+
+		assertThat(pulou.aulaNumero()).isEqualTo(2);
+		assertThat(pulou.parte()).isEqualTo(88);
+		assertThat(revendo.aulaNumero()).isEqualTo(3);
+		assertThat(revendo.parte()).isEqualTo(75);
+		assertThat(revendo.concluido()).isFalse();
+	}
+
+	@Test
+	void registroSemAulaFicaNoComeco() {
+		assertThat(FichasDosLideres.conteudoFeito(TRILHA, new Progresso(null, 10.0, 60.0, 1L, null, null)).parte()).isZero();
+	}
+
+	@Test
 	void aulaQueSaiuDoConteudoVoltaParaOComeco() {
 		ConteudoFeito feito = FichasDosLideres.conteudoFeito(TRILHA, new Progresso("a77", 10.0, null, 1L, null, null));
 

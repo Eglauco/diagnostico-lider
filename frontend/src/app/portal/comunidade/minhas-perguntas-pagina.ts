@@ -1,6 +1,7 @@
 import { afterNextRender, Component, inject, Injector, input, signal } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 
+import { nomeEmPartes } from '../catalogo';
 import { Icone } from '../icone';
 import { falhaDe } from './falhas-da-comunidade';
 import { CartaoDaPergunta } from './pergunta-ao-mentor';
@@ -44,7 +45,7 @@ import { MinhaPergunta, PerguntasDoPortal } from './perguntas-do-portal';
                   [routerLink]="['/portal-lider/assistir', p.conteudo]"
                   [queryParams]="{ aula: p.aula, em: p.noVideo }"
                   ><app-icone nome="play" [tamanho]="14" /><span
-                    >{{ p.conteudoNome }} · {{ p.aulaNome }}</span
+                    >{{ nomeEmPartes(p.conteudoNome)[0] }} · {{ p.aulaNome }}</span
                   ></a
                 >
               } @else {
@@ -52,6 +53,7 @@ import { MinhaPergunta, PerguntasDoPortal } from './perguntas-do-portal';
               }
               <app-pergunta-ao-mentor
                 [pergunta]="p"
+                [conteudo]="p.conteudo"
                 [comPontoNoVideo]="!!p.conteudo"
                 (irPara)="verNoVideo(p, $event)"
                 (excluiu)="excluiu()"
@@ -173,6 +175,7 @@ import { MinhaPergunta, PerguntasDoPortal } from './perguntas-do-portal';
 export class MinhasPerguntasPagina {
   readonly pergunta = input<string | undefined>();
 
+  protected readonly nomeEmPartes = nomeEmPartes;
   protected readonly servico = inject(PerguntasDoPortal);
   private readonly router = inject(Router);
   private readonly injector = inject(Injector);

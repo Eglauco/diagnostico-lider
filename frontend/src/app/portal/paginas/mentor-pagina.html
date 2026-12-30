@@ -10,6 +10,7 @@
           <app-portal-video
             [video]="video"
             [som]="trailers.comSom()"
+            (emudeceu)="trailers.comSom.set(false)"
             [pausado]="trailers.pausado()"
             (comecou)="trailers.comecou()"
             (acabou)="trailers.acabou()"
@@ -105,21 +106,27 @@
       <div class="pl-botoes">
         <!-- Assistir: o conteúdo do trailer que passa na capa; com o rosto, o que a pessoa começou ou o mais visto. -->
         @if (conteudoDoBotao(); as t) {
+          <!-- No que é do plano pago, ele mostra o conteúdo: "Assistir" só quando toca. -->
           <a
             class="pl-botao pl-botao-claro pl-botao-conteudo"
-            [routerLink]="['/portal-lider/assistir', t.id]"
+            [routerLink]="toca() ? ['/portal-lider/assistir', t.id] : []"
+            [queryParams]="toca() ? {} : { t: t.id }"
+            [queryParamsHandling]="toca() ? '' : 'merge'"
+            [state]="toca() ? undefined : manter"
             [attr.aria-label]="verbo() + ' ' + t.nome"
             (pointerenter)="mouseNoBotao.set(true)"
             (pointerleave)="mouseNoBotao.set(false)"
             (focus)="focoNoBotao.set(true)"
             (blur)="focoNoBotao.set(false)"
           >
-            <app-icone nome="play" [tamanho]="26" />
+            <app-icone [nome]="toca() ? 'play' : 'info'" [tamanho]="26" />
             <span class="pl-botao-textos">
               <span class="pl-botao-verbo">{{ verbo() }}</span>
               <span class="pl-botao-nomes">
                 @for (c of nomesDoBotao(); track c.id) {
-                  <span class="pl-botao-nome" [class.atual]="c.id === t.id">{{ c.nome }}</span>
+                  <span class="pl-botao-nome" [class.atual]="c.id === t.id">{{
+                    c.nome | nomeDaCapa
+                  }}</span>
                 }
               </span>
             </span>

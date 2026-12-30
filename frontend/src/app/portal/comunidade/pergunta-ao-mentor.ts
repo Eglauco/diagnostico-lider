@@ -16,8 +16,10 @@ import { RouterLink } from '@angular/router';
 import { pontoDoVideo } from '../../compartilhado/fila-de-perguntas';
 import { numero } from '../../compartilhado/formatos';
 import { iniciais } from '../catalogo';
+import { CatalogoDoPortal } from '../catalogo-do-portal';
 import { ContaPortal } from '../conta/conta-portal';
 import { Icone } from '../icone';
+import { PlanosDoPortal } from '../planos/planos-do-portal';
 import { AvatarDaComunidade } from './avatar-da-comunidade';
 import { ComunidadeDoPortal } from './comunidade-do-portal';
 import { quando } from './dados-da-comunidade';
@@ -64,8 +66,9 @@ const SUA: Record<QuemVeONome, string> = {
  * Uma pergunta da aula com a conversa inteira: o texto, o ponto do vídeo, o "Eu também" de quem tem a mesma dúvida, a
  * resposta assinada (o mentor, com a foto, ou a equipe) com o "Resolveu minha dúvida", e o que veio no "Perguntar de
  * novo". Na sua: quem vê o seu nome (dá para mudar), "Excluir" enquanto não há resposta e "Perguntar de novo" depois dela (nas
- * antigas à equipe, "Falar com o Suporte"). Na dos outros, o ⋯ com o "Denunciar": a pergunta some para quem denunciou, e o
- * aviso fica no lugar.
+ * antigas à equipe, "Falar com o Suporte"). Quem pergunta é quem assiste: se a aula é do plano pago e a pessoa não o tem mais, o
+ * "Perguntar de novo" leva à tela dele. Na dos outros, o ⋯ com o "Denunciar": a pergunta some para quem denunciou, e o aviso
+ * fica no lugar.
  * O nome de quem perguntou só aparece quando a pessoa escolheu mostrar a todos.
  */
 @Component({
@@ -290,6 +293,18 @@ const SUA: Record<QuemVeONome, string> = {
             <a class="pilula" routerLink="/portal-lider/suporte">
               <span><app-icone nome="suporte" [tamanho]="16" />Falar com o Suporte</span>
             </a>
+          } @else if (ultima && podeContinuar() && fechou()) {
+            <a
+              class="pilula do-plano"
+              [routerLink]="planos.tela()"
+              [queryParams]="{ conteudo: conteudo() }"
+            >
+              <span
+                ><app-icone nome="cadeado" [tamanho]="16" />Perguntar de novo<span class="sr-only"
+                  >, faz parte do {{ planos.plano()?.pago }}</span
+                ></span
+              >
+            </a>
           } @else if (ultima && podeContinuar() && !escrevendo()) {
             <button type="button" class="pilula continuar" (click)="escreverDeNovo()">
               <span><app-icone nome="conversa" [tamanho]="16" />Perguntar de novo</span>
@@ -306,6 +321,8 @@ export class CartaoDaPergunta {
   readonly mentorResponde = input(true);
   /** Quem ensina o conteúdo vê as contagens, sem marcar nada na própria aula. */
   readonly suaAula = input(false);
+  /** O conteúdo da aula (nulo: a pergunta não é sobre uma). */
+  readonly conteudo = input<string | null>(null);
   /** Mostra o "aos 02:14" que leva o vídeo até ali (só onde há um vídeo para levar). */
   readonly comPontoNoVideo = input(true);
   /** O ponto do vídeo, em segundos, quando a pessoa toca no "aos 02:14". */
@@ -314,6 +331,8 @@ export class CartaoDaPergunta {
   readonly excluiu = output<void>();
 
   protected readonly perguntas = inject(PerguntasDoPortal);
+  protected readonly planos = inject(PlanosDoPortal);
+  private readonly catalogo = inject(CatalogoDoPortal);
   private readonly comunidade = inject(ComunidadeDoPortal);
   private readonly conta = inject(ContaPortal);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -345,6 +364,11 @@ export class CartaoDaPergunta {
       this.minha() &&
       this.perguntas.podeEscrever() &&
       this.conversa().length < PERGUNTAS_POR_CONVERSA,
+  );
+
+  /** A aula é do plano pago, e a pessoa não o tem. */
+  protected readonly fechou = computed(
+    () => this.catalogo.titulo(this.conteudo())?.bloqueado === true,
   );
 
   /** Uma conversa particular com a equipe, de antes do Suporte: é nele que ela continua. */

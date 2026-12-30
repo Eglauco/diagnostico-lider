@@ -1,0 +1,151 @@
+<section aria-labelledby="dentro-titulo">
+  <h2 id="dentro-titulo">Por dentro do {{ pago() }}</h2>
+  <div class="grade">
+    @if (momento(); as m) {
+      <article class="peca momento">
+        <div class="texto">
+          <h3>
+            <b>{{ numero(m.quantos) }}</b>
+            {{ m.quantos === 1 ? 'conteúdo' : 'conteúdos' }} {{ m.para }}
+          </h3>
+          <p>{{ m.texto }}</p>
+        </div>
+        <ul class="capas" role="list">
+          @for (t of m.titulos; track t.id) {
+            <li>
+              <a
+                [routerLink]="[]"
+                [queryParams]="{ t: t.id }"
+                queryParamsHandling="merge"
+                [state]="manter"
+                aria-haspopup="dialog"
+              >
+                <img
+                  [ngSrc]="t.foto + '?ar=16:9'"
+                  [focoDe]="t.foto"
+                  fill
+                  sizes="(min-width: 1100px) 16vw, 44vw"
+                  alt=""
+                />
+                <span>{{ t.nome | nomeDaCapa }}</span>
+              </a>
+            </li>
+          }
+        </ul>
+      </article>
+    }
+
+    <article class="peca larga">
+      <app-previa-do-certificado class="vista" [conteudo]="noCertificado()" />
+      <div class="texto">
+        <h3>Um certificado para cada conteúdo</h3>
+        <p>
+          Com o seu nome e um código que qualquer pessoa confere. Pronto para mostrar no LinkedIn.
+        </p>
+      </div>
+    </article>
+
+    @if (folhas().length) {
+      <article class="peca larga">
+        <div class="vista leque" aria-hidden="true">
+          @for (f of folhas(); track f.nome) {
+            <span class="folha"
+              ><small>{{ f.tipo }}</small
+              ><b>{{ f.nome }}</b
+              ><i></i><i></i><i></i><i></i
+            ></span>
+          }
+        </div>
+        <div class="texto">
+          <h3>
+            <b>{{ numero(contas().materiais) }}</b>
+            {{ contas().materiais === 1 ? 'material' : 'materiais' }} para levar com você
+          </h3>
+          <p>{{ nomesDosMateriais() }}.</p>
+        </div>
+      </article>
+    }
+
+    @if (contas().avaliacoes; as avaliacoes) {
+      <article class="peca">
+        <div class="vista prova" aria-hidden="true">
+          <span class="alternativa"><i></i><em></em></span>
+          <span class="alternativa certa"
+            ><i
+              ><svg viewBox="0 0 24 24" focusable="false"><path d="M6 12.5l4 4L18 8" /></svg></i
+            ><em></em
+          ></span>
+          <span class="alternativa"><i></i><em></em></span>
+          <span class="nota"
+            ><svg viewBox="0 0 100 100" focusable="false">
+              <circle cx="50" cy="50" r="42" />
+              <circle class="feito" cx="50" cy="50" r="42" pathLength="100" /></svg
+            ><b>9,0</b></span
+          >
+        </div>
+        <div class="texto">
+          <h3>
+            <b>{{ numero(avaliacoes) }}</b>
+            {{ avaliacoes === 1 ? 'avaliação' : 'avaliações' }}, com a nota na hora
+          </h3>
+          <p>Você vê o que ficou e o que vale rever. Dá para refazer.</p>
+        </div>
+      </article>
+    }
+
+    @if (mentores().length) {
+      <article class="peca">
+        <div class="vista conversa" aria-hidden="true">
+          <span class="balao">Como cobrar quem já foi meu colega?</span>
+          <span class="rostos">
+            @for (m of mentores(); track m.id) {
+              <span class="rosto"
+                ><img [ngSrc]="m.foto!" [focoDe]="m.foto" width="64" height="64" alt=""
+              /></span>
+            }
+          </span>
+        </div>
+        <div class="texto">
+          <h3>Pergunte a quem ensina</h3>
+          <p>A dúvida sai de dentro da aula, e você escolhe se o seu nome aparece.</p>
+        </div>
+      </article>
+    }
+
+    <article class="peca">
+      <div class="vista estreias" aria-hidden="true">
+        <span class="capa fundo"></span>
+        @if (estreias()[1]; as t) {
+          <span class="capa meio"
+            ><img
+              [ngSrc]="t.foto + '?ar=16:9'"
+              [focoDe]="t.foto"
+              fill
+              sizes="(min-width: 1100px) 14vw, (min-width: 640px) 26vw, 52vw"
+              alt=""
+          /></span>
+        } @else {
+          <span class="capa meio"></span>
+        }
+        <span class="capa frente">
+          @if (estreias()[0]; as t) {
+            <img
+              [ngSrc]="t.foto + '?ar=16:9'"
+              [focoDe]="t.foto"
+              fill
+              sizes="(min-width: 1100px) 18vw, (min-width: 640px) 30vw, 64vw"
+              alt=""
+            />
+          } @else {
+            <app-marca-da-lideranca [altura]="56" [nome]="null" />
+          }
+          <small>Estreia</small>
+        </span>
+      </div>
+      <div class="texto">
+        <h3>O que ainda vai chegar já é seu</h3>
+        <p>Todo conteúdo novo abre no dia da estreia, sem pagar nada a mais.</p>
+      </div>
+    </article>
+  </div>
+</section>

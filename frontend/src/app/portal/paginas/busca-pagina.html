@@ -31,12 +31,25 @@
   </section>
 }
 
-@if (resultados().length) {
+@if (resultados().length || comFiltro()) {
   <section class="pl-busca-conteudos" aria-labelledby="pl-busca-conteudos-titulo">
     <div class="pl-busca-topo">
       <h2 id="pl-busca-conteudos-titulo" class="pl-busca-titulo">
         Conteúdos <span class="pl-busca-conta">{{ fmt(resultados().length) }}</span>
       </h2>
+      @if (comFiltro()) {
+        <button
+          type="button"
+          class="pl-busca-gratis"
+          [attr.aria-pressed]="soGratis()"
+          (click)="soGratis.set(!soGratis())"
+        >
+          @if (soGratis()) {
+            <app-icone nome="ok" [tamanho]="16" [espessura]="2.6" />
+          }
+          Só os grátis
+        </button>
+      }
       @if (atalho()) {
         <p class="pl-busca-atalho">
           Também em
@@ -56,15 +69,22 @@
         </p>
       }
     </div>
-    <p class="pl-busca-sugestoes">
-      Explore títulos relacionados a:
-      @for (tema of temas(); track tema) {
-        <span
-          ><a routerLink="/portal-lider/temas" [queryParams]="{ tema }">{{ tema }}</a></span
-        >
-      }
-    </p>
-    <app-portal-grade [itens]="resultados()" />
+    @if (!resultados().length) {
+      <p class="pl-busca-sugestoes">
+        Nenhum conteúdo grátis com essas palavras. Desligue o filtro para ver os do
+        {{ planos.plano()?.pago }}.
+      </p>
+    } @else {
+      <p class="pl-busca-sugestoes">
+        Explore títulos relacionados a:
+        @for (tema of temas(); track tema) {
+          <span
+            ><a routerLink="/portal-lider/temas" [queryParams]="{ tema }">{{ tema }}</a></span
+          >
+        }
+      </p>
+      <app-portal-grade [itens]="resultados()" />
+    }
   </section>
 }
 
@@ -89,8 +109,13 @@
                 sizes="(min-width: 1200px) 12vw, (min-width: 700px) 22vw, 34vw"
                 alt=""
               />
-              <span class="pl-busca-play" aria-hidden="true"
-                ><app-icone nome="play" [tamanho]="18"
+              <span
+                class="pl-busca-play"
+                [class.pl-circulo-ouro]="a.titulo.bloqueado"
+                aria-hidden="true"
+                ><app-icone
+                  [nome]="a.titulo.bloqueado ? 'cadeado-cheio' : 'play'"
+                  [tamanho]="a.titulo.bloqueado ? 16 : 18"
               /></span>
               @if (a.aula.minutos) {
                 <span class="pl-busca-duracao">{{ a.aula.minutos }} min</span>
@@ -99,6 +124,9 @@
             <span class="pl-busca-achado-texto">
               <small class="pl-busca-onde">{{ a.onde }}</small>
               <b class="pl-busca-nome"><app-texto-marcado [pedacos]="a.nome" /></b>
+              @if (a.titulo.bloqueado) {
+                <span class="sr-only">Faz parte do {{ planos.plano()?.pago }}. </span>
+              }
               @if (a.aula.resumo) {
                 <span class="pl-busca-resumo"><app-texto-marcado [pedacos]="a.resumo" /></span>
               }
@@ -121,25 +149,45 @@
       Materiais de apoio <span class="pl-busca-conta">{{ fmt(materiais().length) }}</span>
     </h2>
     <ul #listaMateriais class="pl-busca-achados" role="list">
-      @for (m of materiaisVisiveis(); track m.material.url) {
+      @for (m of materiaisVisiveis(); track $index) {
         <li>
-          <a
-            class="pl-busca-achado pl-busca-material"
-            [href]="m.material.url"
-            target="_blank"
-            rel="noopener"
-            [attr.aria-label]="m.rotulo"
-          >
-            <span class="pl-busca-formato" [attr.data-formato]="m.formato" aria-hidden="true">{{
-              m.sigla
-            }}</span>
-            <span class="pl-busca-achado-texto">
-              <small class="pl-busca-onde">{{ m.onde }}</small>
-              <b class="pl-busca-nome"><app-texto-marcado [pedacos]="m.nome" /></b>
-              <span class="pl-busca-resumo">{{ m.detalhe }}</span>
-            </span>
-            <app-icone nome="baixar" class="pl-busca-baixar" [tamanho]="20" />
-          </a>
+          @if (!m.material.url) {
+            <!-- Do plano pago: aparece igual, e o toque leva à tela dele. -->
+            <a
+              class="pl-busca-achado pl-busca-material"
+              [routerLink]="planos.tela()"
+              [queryParams]="{ conteudo: m.titulo.id }"
+            >
+              <span class="pl-busca-formato" [attr.data-formato]="m.formato" aria-hidden="true">{{
+                m.sigla
+              }}</span>
+              <span class="pl-busca-achado-texto">
+                <small class="pl-busca-onde">{{ m.onde }}</small>
+                <b class="pl-busca-nome"><app-texto-marcado [pedacos]="m.nome" /></b>
+                <span class="pl-busca-resumo">{{ m.detalhe }}</span>
+                <span class="sr-only">Faz parte do {{ planos.plano()?.pago }}</span>
+              </span>
+              <app-icone nome="cadeado-cheio" class="pl-busca-baixar" [tamanho]="18" />
+            </a>
+          } @else {
+            <a
+              class="pl-busca-achado pl-busca-material"
+              [href]="m.material.url"
+              target="_blank"
+              rel="noopener"
+              [attr.aria-label]="m.rotulo"
+            >
+              <span class="pl-busca-formato" [attr.data-formato]="m.formato" aria-hidden="true">{{
+                m.sigla
+              }}</span>
+              <span class="pl-busca-achado-texto">
+                <small class="pl-busca-onde">{{ m.onde }}</small>
+                <b class="pl-busca-nome"><app-texto-marcado [pedacos]="m.nome" /></b>
+                <span class="pl-busca-resumo">{{ m.detalhe }}</span>
+              </span>
+              <app-icone nome="baixar" class="pl-busca-baixar" [tamanho]="20" />
+            </a>
+          }
         </li>
       }
     </ul>

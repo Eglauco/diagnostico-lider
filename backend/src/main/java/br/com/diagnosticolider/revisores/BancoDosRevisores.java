@@ -26,7 +26,7 @@ class BancoDosRevisores {
 			Instant ultimoAcesso) {
 	}
 
-	/** O que a conta tem. pontos: os do ranking do mês. esperando: as perguntas das aulas que ela pode responder como mentor. */
+	/** O que a conta tem. pontos: os do ranking do mês. esperando: as perguntas das aulas no ar que ela pode responder como mentor. */
 	record Numeros(int certificados, int pontos, int noMural, int perguntas, int conversas, int esperando) {
 	}
 
@@ -85,7 +85,8 @@ class BancoDosRevisores {
 				       (select count(*) from comunidade_pergunta where conta_id = :conta and apagada_em is null) as perguntas,
 				       (select count(*) from conversa_pessoa where conta_id = :conta) as conversas,
 				       (select count(*) from comunidade_pergunta where comunidade = 'teste' and destino = 'MENTOR' and resposta_id is null
-				           and apagada_em is null and oculta_em is null) as esperando
+				           and apagada_em is null and oculta_em is null
+				           and conteudo in (select slug from conteudo where estado = 'PUBLICADO')) as esperando
 				""")
 			.param("conta", conta)
 			.param("desde", data(desde), Types.TIMESTAMP_WITH_TIMEZONE)

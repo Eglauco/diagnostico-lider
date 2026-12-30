@@ -2,9 +2,11 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
 
+import { useCatalogo } from '@/api/consultas';
 import { deixarRecado, useMinhasPerguntas, useRecado } from '@/api/perguntas';
 import { useSessao } from '@/api/sessao';
 import type { MinhaPergunta } from '@/api/tipos';
+import { nomeEmPartes } from '@/dominio/catalogo';
 import { podePerguntar } from '@/dominio/perguntas';
 import { Botao, Falha, Texto, Toque, Vazio } from '@/ui/base';
 import { Cabecalho } from '@/ui/cabecalho';
@@ -22,6 +24,7 @@ export default function MinhasPerguntas() {
   const espacoDaBarra = useEspacoDaBarra();
   const coluna = useColuna();
   const { pessoa } = useSessao();
+  const { titulo } = useCatalogo();
   const consulta = useMinhasPerguntas();
   const recado = useRecado((r) => r.recado);
   const [agora] = useState(Date.now);
@@ -76,6 +79,7 @@ export default function MinhasPerguntas() {
           renderItem={({ item }) => (
             <CartaoDaPergunta
               pergunta={item}
+              titulo={titulo(item.conteudo)}
               agora={agora}
               marcada={item.id === pedida}
               onde={<Onde pergunta={item} />}
@@ -117,7 +121,7 @@ export default function MinhasPerguntas() {
 /** De qual aula é a pergunta (abre as perguntas dela) ou "Sobre a plataforma". */
 function Onde({ pergunta: p }: { pergunta: MinhaPergunta }) {
   if (!p.conteudo || !p.conteudoNome) return <Texto variante="legenda">Sobre a plataforma</Texto>;
-  const nome = [p.conteudoNome, p.aulaNome].filter(Boolean).join(' · ');
+  const nome = [nomeEmPartes(p.conteudoNome)[0], p.aulaNome].filter(Boolean).join(' · ');
   if (!p.aula) return <Texto variante="legenda">{nome}</Texto>;
   return (
     <Toque

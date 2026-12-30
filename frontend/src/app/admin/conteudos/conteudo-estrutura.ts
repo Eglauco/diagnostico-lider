@@ -1,7 +1,7 @@
 import { Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
 
 import { problemaDe } from '../../api/diagnostico-api';
-import { Alternativa, Aula, ConteudoDetalhe, ConteudosApi, duracaoDoVideo, duracaoTotal, Material, Modulo, Pergunta } from './conteudos-api';
+import { aindaNoVimeo, Alternativa, Aula, ConteudoDetalhe, ConteudosApi, duracaoDoVideo, duracaoTotal, Material, Modulo, Pergunta } from './conteudos-api';
 
 /** Uma cópia de trabalho com uma chave fixa por item: o campo em edição não perde o foco ao mudar. */
 interface AlternativaEditada extends Alternativa {
@@ -37,7 +37,7 @@ function paraApi(modulos: ModuloEditado[]): Modulo[] {
   return modulos.map((m) => ({
     id: m.id,
     nome: m.nome.trim(),
-    aulas: m.aulas.map((a) => ({ id: a.id, nome: a.nome.trim(), resumo: a.resumo.trim(), vimeo: a.vimeo?.trim() || null, segundos: a.segundos, miniatura: a.miniatura, materiais: [] })),
+    aulas: m.aulas.map((a) => ({ id: a.id, nome: a.nome.trim(), resumo: a.resumo.trim(), video: a.video?.trim() || null, segundos: a.segundos, miniatura: a.miniatura, materiais: [] })),
     perguntas: m.perguntas.map((p) => ({
       id: p.id,
       enunciado: p.enunciado.trim(),
@@ -58,7 +58,7 @@ function semIds(modulos: ModuloEditado[]) {
 }
 
 /**
- * Os módulos e as aulas de um conteúdo, de qualquer categoria: o nome, o link do Vimeo (a duração e a
+ * Os módulos e as aulas de um conteúdo, de qualquer categoria: o nome, o link do vídeo na Panda Video (a duração e a
  * imagem vêm sozinhas), a ordem, mudar a aula de módulo, os materiais de apoio e as perguntas do fim
  * de cada módulo. Tudo vai junto no "Salvar"; os materiais, na hora (numa aula já salva).
  */
@@ -74,6 +74,7 @@ export class ConteudoEstrutura {
   private readonly api = inject(ConteudosApi);
 
   protected readonly duracaoDoVideo = duracaoDoVideo;
+  protected readonly aindaNoVimeo = aindaNoVimeo;
   /**
    * A cópia de trabalho. Quando outra parte do conteúdo é salva (os dados, a capa), o conteúdo chega de novo:
    * o que estava sendo editado aqui fica; depois do "Salvar" daqui (ou sem mudanças), vale o do servidor.
@@ -91,7 +92,9 @@ export class ConteudoEstrutura {
   protected readonly total = computed(() => duracaoTotal(this.modulos().reduce((t, m) => t + m.aulas.reduce((s, a) => s + a.segundos, 0), 0)));
   protected readonly salvando = signal(false);
   protected readonly erro = signal<string | null>(null);
-  /** Por aula: buscando no Vimeo, o erro da busca ou do material. */
+  /** Quantas aulas ainda tocam do Vimeo: o que falta para a mudança para a Panda Video acabar neste conteúdo. */
+  protected readonly noVimeo = computed(() => this.modulos().reduce((t, m) => t + m.aulas.filter((a) => aindaNoVimeo(a.video)).length, 0));
+  /** Por aula: buscando o vídeo, o erro da busca ou do material. */
   protected readonly buscando = signal<Record<string, boolean>>({});
   protected readonly errosDaAula = signal<Record<string, string>>({});
   protected readonly enviandoMaterial = signal<string | null>(null);
@@ -118,7 +121,7 @@ export class ConteudoEstrutura {
   // ---------------------------------------------------------------- aulas
   protected adicionarAula(mi: number): void {
     this.modulos.update((ms) =>
-      ms.map((m, i) => (i === mi ? { ...m, aulas: [...m.aulas, { id: null, chave: chave(), nome: '', resumo: '', vimeo: null, segundos: 0, miniatura: null, miniaturaUrl: null, materiais: [] }] } : m)),
+      ms.map((m, i) => (i === mi ? { ...m, aulas: [...m.aulas, { id: null, chave: chave(), nome: '', resumo: '', video: null, segundos: 0, miniatura: null, miniaturaUrl: null, materiais: [] }] } : m)),
     );
   }
 
@@ -148,32 +151,34 @@ export class ConteudoEstrutura {
     this.modulos.update((ms) => ms.map((m, i) => (i === mi ? { ...m, aulas: m.aulas.map((a, j) => (j === ai ? { ...a, ...mudanca } : a)) } : m)));
   }
 
-  /** Mudou o link: a duração e a imagem antigas não valem mais até a busca no Vimeo. */
+  /** Mudou o link: a duração e a imagem antigas não valem mais até a busca. */
   protected mudarLink(mi: number, ai: number, link: string): void {
-    this.alterarAula(mi, ai, { vimeo: link, segundos: 0, miniatura: null, miniaturaUrl: null });
+    this.alterarAula(mi, ai, { video: link, segundos: 0, miniatura: null, miniaturaUrl: null });
   }
 
-  /** Pergunta ao Vimeo a duração, a imagem e o título (que vira o nome, se a aula ainda não tem). */
-  protected async buscarNoVimeo(mi: number, ai: number): Promise<void> {
+  /** Pergunta à Panda Video a duração, a imagem e o título (que vira o nome, se a aula ainda não tem). */
+  protected async buscarVideo(mi: number, ai: number): Promise<void> {
     const aula = this.modulos()[mi].aulas[ai];
-    const link = aula.vimeo?.trim();
+    const link = aula.video?.trim();
     this.limparErro(aula.chave);
     if (!link) return;
     this.buscando.update((b) => ({ ...b, [aula.chave]: true }));
     try {
-      const info = await this.api.vimeo(link);
+      const info = await this.api.video(link);
       const indice = this.posicao(aula.chave);
       if (!indice) return;
       const atual = this.modulos()[indice[0]].aulas[indice[1]];
+      // Colou outro link enquanto este era buscado: vale a busca do novo.
+      if (atual.video?.trim() !== link) return;
       this.alterarAula(indice[0], indice[1], {
-        vimeo: info.link,
+        video: info.link,
         segundos: info.segundos,
         miniatura: info.miniatura,
         miniaturaUrl: info.miniaturaUrl,
         nome: atual.nome.trim() ? atual.nome : (info.titulo ?? ''),
       });
     } catch (e) {
-      this.errosDaAula.update((m) => ({ ...m, [aula.chave]: problemaDe(e).detail ?? 'Não deu para ler esse vídeo no Vimeo.' }));
+      this.errosDaAula.update((m) => ({ ...m, [aula.chave]: problemaDe(e).detail ?? 'Não deu para ler esse vídeo na Panda Video.' }));
     } finally {
       this.buscando.update((b) => ({ ...b, [aula.chave]: false }));
     }
@@ -288,7 +293,7 @@ export class ConteudoEstrutura {
     this.erro.set(null);
     try {
       const novo = await this.api.salvarEstrutura(this.conteudo().id, paraApi(this.modulos()));
-      // O servidor devolve os ids novos e o link do Vimeo no formato dele: a cópia passa a ser a salva.
+      // O servidor devolve os ids novos e o link do vídeo no formato dele: a cópia passa a ser a salva.
       this.modulos.set(editaveis(novo.modulos));
       this.mudou.emit(novo);
     } catch (e) {

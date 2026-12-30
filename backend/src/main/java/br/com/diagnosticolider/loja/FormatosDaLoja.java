@@ -33,8 +33,28 @@ final class FormatosDaLoja {
 	static String diaComHora(Instant i) {
 		LocalDateTime d = LocalDateTime.ofInstant(i, Datas.FUSO);
 		String semana = d.getDayOfWeek().getDisplayName(TextStyle.FULL, PT_BR).replace("-feira", "");
+		return semana + ", " + diaEMes(d.toLocalDate()) + ", " + hora(i);
+	}
+
+	/** "às 19h", "às 8h30", "à 1h". */
+	static String hora(Instant i) {
+		LocalDateTime d = LocalDateTime.ofInstant(i, Datas.FUSO);
 		String hora = d.getMinute() == 0 ? d.getHour() + "h" : d.getHour() + "h" + String.format("%02d", d.getMinute());
-		return semana + ", " + diaEMes(d.toLocalDate()) + ", " + Datas.crase(d.getHour()) + " " + hora;
+		return Datas.crase(d.getHour()) + " " + hora;
+	}
+
+	/** "Hoje" ou "Amanhã"; mais longe, o dia da semana ("Quinta"). */
+	static String quandoE(Instant i, Instant agora) {
+		LocalDate dia = i.atZone(Datas.FUSO).toLocalDate();
+		LocalDate hoje = agora.atZone(Datas.FUSO).toLocalDate();
+		if (dia.equals(hoje)) {
+			return "Hoje";
+		}
+		if (dia.equals(hoje.plusDays(1))) {
+			return "Amanhã";
+		}
+		String semana = dia.getDayOfWeek().getDisplayName(TextStyle.FULL, PT_BR).replace("-feira", "");
+		return Character.toUpperCase(semana.charAt(0)) + semana.substring(1);
 	}
 
 	/** "dezembro". */

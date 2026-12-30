@@ -26,4 +26,10 @@ public class QuemEsta {
 		return null;
 	}
 
+	/** O código de quem está no painel (nulo fora dele). */
+	public Long id() {
+		Authentication autenticacao = SecurityContextHolder.getContext().getAuthentication();
+		return autenticacao != null && autenticacao.getPrincipal() instanceof UsuarioLogado logado ? logado.getId() : null;
+	}
+
 }

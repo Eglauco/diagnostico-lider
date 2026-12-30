@@ -2,6 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Service } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
+import type { Video } from '../../portal/catalogo';
 import { API_ADMIN } from '../admin-modelos';
 
 /** Os conteúdos do Portal do Líder no painel: os tipos da API (/api/admin/conteudos…) e as chamadas. */
@@ -39,6 +40,10 @@ export interface ConteudoResumo {
   mentores: string[];
   atualizadoEm: string;
   atualizadoPor: string | null;
+  /** Só quem assina assiste (com a chave dos exclusivos ligada, em Planos). */
+  exclusivo: boolean;
+  /** Tem trailer: é ele que mostra um exclusivo a quem ainda não assina. */
+  trailer: boolean;
 }
 
 export interface ConteudoCurto {
@@ -181,10 +186,10 @@ export interface Aula {
   id: number | null;
   nome: string;
   resumo: string;
-  /** O link do vídeo no Vimeo. */
-  vimeo: string | null;
+  /** O link do vídeo na Panda Video (ou no Vimeo, o que ainda está lá). */
+  video: string | null;
   segundos: number;
-  /** A chave da imagem do vídeo, copiada do Vimeo para a S3. */
+  /** A chave da imagem do vídeo, copiada para a S3. */
   miniatura: string | null;
   /** O endereço dela no bucket (só para mostrar; ao salvar, vale a chave). */
   miniaturaUrl?: string | null;
@@ -201,12 +206,14 @@ export interface Modulo {
 /** Um clipe: o vídeo curto em pé que passa na tela Clipes do app. */
 export interface Clipe {
   id: number;
-  /** O link do vídeo no Vimeo. */
-  vimeo: string;
+  /** O link do vídeo na Panda Video (ou no Vimeo, o que ainda está lá). */
+  video: string;
+  /** O mesmo vídeo, como o player do app o pede. */
+  player: Video;
   segundos: number;
   /** Vazia: o app mostra o resumo do conteúdo. */
   frase: string;
-  /** A imagem do vídeo, em pé, na S3 (nula se o Vimeo não deu). */
+  /** A imagem do vídeo, em pé, na S3 (nula se ela não veio). */
   miniaturaUrl: string | null;
 }
 
@@ -243,6 +250,8 @@ export interface ConteudoDetalhe {
   pendencias: string[];
   atualizadoEm: string;
   atualizadoPor: string | null;
+  /** Só quem assina assiste. */
+  exclusivo: boolean;
 }
 
 export interface DadosDoConteudo {
@@ -269,13 +278,13 @@ export interface DadosDoConteudo {
 /** O limite da pergunta para começar a conversa (conteudo.pergunta_para_comecar). */
 export const LIMITE_DA_PERGUNTA_PARA_COMECAR = 300;
 
-export interface InfoDoVimeo {
-  id: string;
-  hash: string | null;
+/** O que a Panda Video diz do vídeo de um link colado. */
+export interface InfoDoVideo {
+  /** O link como ele fica guardado. */
   link: string;
   titulo: string | null;
   segundos: number;
-  /** A chave da imagem do vídeo, já copiada para a S3 (nula se o Vimeo não deu). */
+  /** A chave da imagem do vídeo, já copiada para a S3 (nula se ela não veio). */
   miniatura: string | null;
   miniaturaUrl: string | null;
 }
@@ -359,6 +368,10 @@ export function duracaoDoVideo(segundos: number): string {
   return h ? `${h}:${dois(m)}:${dois(s)}` : `${m}:${dois(s)}`;
 }
 
+/** O link é do Vimeo, onde os vídeos ficavam antes da Panda Video: ele continua tocando até alguém trocar. */
+export const aindaNoVimeo = (link: string | null | undefined): boolean =>
+  /\bvimeo\.com\//i.test(link ?? '');
+
 /** "1 h 20 min" ou "35 min": a soma das aulas. */
 export function duracaoTotal(segundos: number): string {
   const minutos = Math.round(segundos / 60);
@@ -409,6 +422,20 @@ export class ConteudosApi {
     );
   }
 
+  /** Quem assiste ao conteúdo, inteiro: todos, ou só quem assina. */
+  mudarAcesso(id: number, exclusivo: boolean) {
+    return firstValueFrom(
+      this.http.put<ConteudoDetalhe>(`${API_CONTEUDOS}/${id}/acesso`, { exclusivo }),
+    );
+  }
+
+  /** O mesmo para vários de uma vez. Devolve a lista inteira, como ficou. */
+  mudarAcessoDeVarios(ids: number[], exclusivo: boolean) {
+    return firstValueFrom(
+      this.http.put<ConteudoResumo[]>(`${API_CONTEUDOS}/acesso`, { ids, exclusivo }),
+    );
+  }
+
   apagar(id: number) {
     return firstValueFrom(this.http.delete<void>(`${API_CONTEUDOS}/${id}`));
   }
@@ -452,9 +479,9 @@ export class ConteudosApi {
     );
   }
 
-  adicionarClipe(id: number, vimeo: string) {
+  adicionarClipe(id: number, video: string) {
     return firstValueFrom(
-      this.http.post<ConteudoDetalhe>(`${API_CONTEUDOS}/${id}/clipes`, { vimeo }),
+      this.http.post<ConteudoDetalhe>(`${API_CONTEUDOS}/${id}/clipes`, { video }),
     );
   }
 
@@ -476,8 +503,11 @@ export class ConteudosApi {
     );
   }
 
-  vimeo(link: string) {
-    return firstValueFrom(this.http.get<InfoDoVimeo>(`${API_ADMIN}/vimeo`, { params: { link } }));
+  /** O título e a duração do vídeo de um link; com imagem, também a dele, já copiada para a S3. */
+  video(link: string, imagem = true) {
+    return firstValueFrom(
+      this.http.get<InfoDoVideo>(`${API_ADMIN}/videos`, { params: { link, imagem } }),
+    );
   }
 
   importarExemplo(corpo: unknown) {

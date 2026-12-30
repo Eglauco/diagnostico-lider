@@ -22,6 +22,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import br.com.diagnosticolider.compartilhado.RegraNegocioException;
+import br.com.diagnosticolider.portal.ContasDosPontos.AulaConcluida;
+import br.com.diagnosticolider.portal.ContasDosPontos.AulaDoCatalogo;
+import br.com.diagnosticolider.portal.ContasDosPontos.ConteudoDoCatalogo;
 import br.com.diagnosticolider.portal.ContasDosPontos.Lancamento;
 import br.com.diagnosticolider.portal.ContasDosPontos.Tipo;
 import br.com.diagnosticolider.portal.RankingDoPortal.Colocado;
@@ -100,6 +103,23 @@ class RankingDoPortalTest {
 			.containsExactly(tuple("conteudo", "Do começo ao fim, com todas as aulas.", 100));
 		assertThat(r.regras().certificado()).isEqualTo(150);
 		assertThat(r.regras().pontosPorCredito()).isEqualTo(10);
+	}
+
+	@Test
+	void sóSugereTerminarOQueEstáNoAr() {
+		var aulas = List.of(new AulaDoCatalogo("a1", "Primeira", 600), new AulaDoCatalogo("a2", "Segunda", 600));
+		// O que saiu do ar está mais perto de acabar, mas ninguém consegue terminar.
+		var fora = new ConteudoDoCatalogo("fora", "Saiu do portal", false, aulas);
+		var noAr = new ConteudoDoCatalogo("no-ar", "Conversas difíceis", true,
+				List.of(aulas.get(0), aulas.get(1), new AulaDoCatalogo("a3", "Terceira", 600)));
+		var parou = new AtividadeNoPortal.Progresso("a1", 600.0, 600.0, AGORA.toEpochMilli(), null, null);
+		when(pontosDoLider.conferir(7L)).thenReturn(Optional.of(new PontosDoLider.Conferencia(
+				List.of(new AulaConcluida("fora", aulas.get(0), 1, 2, AGORA), new AulaConcluida("no-ar", aulas.get(0), 1, 3, AGORA)),
+				Map.of("fora", fora, "no-ar", noAr), Map.of("fora", parou, "no-ar", parou))));
+
+		assertThat(ranking.doLider(pessoa(true)).oportunidades()).extracting(RankingDoPortal.Oportunidade::titulo)
+			.contains("Terminar Conversas difíceis")
+			.doesNotContain("Terminar Saiu do portal");
 	}
 
 	@Test

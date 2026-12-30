@@ -31,12 +31,14 @@ import br.com.diagnosticolider.conteudos.ConteudoDtos.ColecaoDoPortal;
 import br.com.diagnosticolider.conteudos.ConteudoDtos.FileiraDoPortal;
 import br.com.diagnosticolider.conteudos.ConteudoDtos.ImagemDoPortal;
 import br.com.diagnosticolider.conteudos.ConteudoDtos.MaterialDoPortal;
+import br.com.diagnosticolider.conteudos.ConteudoDtos.MaterialFechado;
 import br.com.diagnosticolider.conteudos.ConteudoDtos.MentorDoPortal;
 import br.com.diagnosticolider.conteudos.ConteudoDtos.ModuloDoPortal;
 import br.com.diagnosticolider.conteudos.ConteudoDtos.PerguntaDoPortal;
 import br.com.diagnosticolider.conteudos.ConteudoDtos.TemaDoPortal;
 import br.com.diagnosticolider.conteudos.ConteudoDtos.TituloDoPortal;
 import br.com.diagnosticolider.conteudos.ConteudoDtos.VideoDoPortal;
+import br.com.diagnosticolider.planos.AcessoAosExclusivos.Acesso;
 
 /**
  * O catálogo que o Portal do Líder lê, no formato do front: os conteúdos publicados (com as aulas, os
@@ -93,11 +95,21 @@ public class CatalogoService {
 		return new CapasDaEntrada(List.copyOf(imagens.keySet()), List.copyOf(imagens.values()));
 	}
 
+	/** O catálogo inteiro, sem trava: só para o servidor e para o painel, nunca para um líder. */
 	@Transactional(readOnly = true)
 	public CatalogoDoPortal catalogo() {
+		return catalogo(Acesso.TUDO);
+	}
+
+	/**
+	 * O catálogo desta pessoa. Todos os conteúdos aparecem, com as aulas; o que ela não pode assistir vem sem o vídeo e sem os materiais. A
+	 * trava é esta: o que não sai daqui, nenhuma tela mostra.
+	 */
+	@Transactional(readOnly = true)
+	public CatalogoDoPortal catalogo(Acesso acesso) {
 		List<Conteudo> visiveis = conteudos.findByEstadoIn(List.of(Conteudo.Estado.PUBLICADO, Conteudo.Estado.EM_BREVE));
 		Map<String, ImagemDoPortal> imagens = new LinkedHashMap<>();
-		List<TituloDoPortal> titulos = visiveis.stream().map(c -> titulo(c, imagens)).toList();
+		List<TituloDoPortal> titulos = visiveis.stream().map(c -> titulo(c, acesso, imagens)).toList();
 		Set<String> slugs = visiveis.stream().map(Conteudo::getSlug).collect(Collectors.toSet());
 
 		List<ColecaoDoPortal> colecoesDoPortal = colecoes.findByPublicadaTrue().stream()
@@ -221,6 +233,23 @@ public class CatalogoService {
 			mapa.put(c.getSlug(), noMapa(c));
 		}
 		return mapa;
+	}
+
+	/** Uma aula para conferir o que a pessoa já viu: o id que o portal usa ("a" + id), a duração em segundos e se já tem vídeo. */
+	public record AulaParaVer(String id, int segundos, boolean comVideo) {
+	}
+
+	/**
+	 * As aulas destes conteúdos, na ordem, pelo endereço deles. Lê do banco só isto: o player grava a cada 15 segundos. O que saiu do ar
+	 * continua aqui, e o que foi excluído fica de fora.
+	 */
+	@Transactional(readOnly = true)
+	public Map<String, List<AulaParaVer>> aulasDe(Collection<String> slugs) {
+		return slugs.isEmpty() ? Map.of()
+				: conteudos.aulasNaOrdem(slugs)
+					.stream()
+					.collect(Collectors.groupingBy(ConteudoRepository.AulaNaOrdem::getConteudo,
+							Collectors.mapping(a -> new AulaParaVer("a" + a.getId(), a.getSegundos(), a.getProvedor() != null), Collectors.toList())));
 	}
 
 	private static ConteudoNoMapa noMapa(Conteudo c) {
@@ -360,8 +389,8 @@ public class CatalogoService {
 		return ACENTOS.matcher(Normalizer.normalize(texto == null ? "" : texto, Normalizer.Form.NFD)).replaceAll("").toLowerCase(Locale.ROOT);
 	}
 
-	/** Um conteúdo com as aulas em ordem e a duração de cada uma, para os pontos do ranking do portal. */
-	public record ConteudoDosPontos(String id, String nome, List<AulaDosPontos> aulas) {
+	/** Um conteúdo com as aulas em ordem e a duração de cada uma, para os pontos do ranking do portal. noAr: dá para assistir a ele hoje. */
+	public record ConteudoDosPontos(String id, String nome, boolean noAr, List<AulaDosPontos> aulas) {
 	}
 
 	/** Uma aula: o id que o portal usa ("a" + id), o nome e a duração em segundos. */
@@ -376,7 +405,7 @@ public class CatalogoService {
 	public List<ConteudoDosPontos> paraPontos() {
 		return conteudos.findAll()
 			.stream()
-			.map(c -> new ConteudoDosPontos(c.getSlug(), c.getNome(),
+			.map(c -> new ConteudoDosPontos(c.getSlug(), c.getNome(), c.getEstado() == Conteudo.Estado.PUBLICADO,
 					c.aulas().stream().map(a -> new AulaDosPontos("a" + a.getId(), a.getNome(), a.getSegundos())).toList()))
 			.toList();
 	}
@@ -508,7 +537,7 @@ public class CatalogoService {
 		return chave;
 	}
 
-	private TituloDoPortal titulo(Conteudo c, Map<String, ImagemDoPortal> imagens) {
+	private TituloDoPortal titulo(Conteudo c, Acesso acesso, Map<String, ImagemDoPortal> imagens) {
 		String foto = null;
 		ConteudoDtos.Imagem capa = arquivos.capa(c);
 		if (capa != null) {
@@ -516,10 +545,14 @@ public class CatalogoService {
 			imagens.put(foto, new ImagemDoPortal(foto, capa.urls(), capa.largura(), capa.altura(), capa.focoX(), capa.focoY()));
 		}
 		boolean emBreve = c.getEstado() == Conteudo.Estado.EM_BREVE;
-		VideoDoPortal trailer = c.getTrailerVimeo() != null ? new VideoDoPortal(c.getTrailerVimeo(), c.getTrailerHash()) : null;
+		boolean exclusivo = acesso.valendo() && c.isExclusivo();
+		boolean bloqueado = exclusivo && !acesso.abre(c.getSlug());
+		VideoDoPortal trailer = c.getTrailer() == null ? null : VideoDoPortal.de(c.getTrailer());
 		List<ModuloDoPortal> modulos = c.getModulos().stream()
-			.map(m -> new ModuloDoPortal(m.getOrdem(), m.getNome(), m.getAulas().stream().map(a -> aula(a, emBreve, imagens)).toList(),
-					emBreve ? List.of() : m.getPerguntas().stream().map(CatalogoService::pergunta).toList()))
+			.map(m -> new ModuloDoPortal(m.getOrdem(), m.getNome(),
+					m.getAulas().stream().map(a -> aula(a, emBreve, bloqueado, imagens)).toList(),
+					emBreve || bloqueado ? List.of() : m.getPerguntas().stream().map(CatalogoService::pergunta).toList(),
+					bloqueado && !emBreve ? m.getPerguntas().size() : 0))
 			.toList();
 		// A duração do conteúdo inteiro (a do vídeo, no conteúdo de um vídeo só); sem vídeos ainda, nula.
 		int segundos = c.aulas().stream().mapToInt(Aula::getSegundos).sum();
@@ -529,7 +562,7 @@ public class CatalogoService {
 				c.getAno(), c.getNivel(), c.getTemas(), c.getClima(), c.getMentores().stream().map(Mentor::getNome).toList(), c.getFaixas(),
 				c.getPopularidade(), minutos, modulos, selo, c.isOriginal(), c.getPremios(),
 				emBreve && c.getEstreia() != null ? ESTREIA.format(c.getEstreia()) : null,
-				emBreve ? null : c.getPublicadoEm(), c.getClipes().stream().map(k -> clipe(k, imagens)).toList());
+				emBreve ? null : c.getPublicadoEm(), c.getClipes().stream().map(k -> clipe(k, imagens)).toList(), exclusivo, bloqueado);
 	}
 
 	/** Os que ainda vão estrear também têm clipes: são o anúncio deles, como o trailer. */
@@ -540,14 +573,17 @@ public class CatalogoService {
 			miniatura = "arquivo:clipe-" + k.getMiniatura();
 			imagens.put(miniatura, new ImagemDoPortal(miniatura, imagem.urls(), imagem.largura(), imagem.altura(), imagem.focoX(), imagem.focoY()));
 		}
-		return new ClipeDoPortal("c" + k.getId(), new VideoDoPortal(k.getVimeoId(), k.getVimeoHash()), k.getSegundos(), k.getFrase(), miniatura);
+		return new ClipeDoPortal("c" + k.getId(), VideoDoPortal.de(k.getVideo()), k.getSegundos(), k.getFrase(), miniatura);
 	}
 
-	/** miniatura: a chave da imagem do vídeo na S3 ("arquivo:miniatura-…", nos endereços de imagens), ou nula. */
-	private AulaDoPortal aula(Aula a, boolean emBreve, Map<String, ImagemDoPortal> imagens) {
-		VideoDoPortal video = emBreve || !a.temVideo() ? null : new VideoDoPortal(a.getVimeoId(), a.getVimeoHash());
+	/**
+	 * miniatura: a chave da imagem do vídeo na S3 ("arquivo:miniatura-…", nos endereços de imagens), ou nula. bloqueado: a aula é de um
+	 * conteúdo que esta pessoa não assiste, e vai sem o vídeo, com o nome dos materiais e sem o endereço deles.
+	 */
+	private AulaDoPortal aula(Aula a, boolean emBreve, boolean bloqueado, Map<String, ImagemDoPortal> imagens) {
+		VideoDoPortal video = emBreve || bloqueado || !a.temVideo() ? null : VideoDoPortal.de(a.getVideo());
 		int minutos = a.getSegundos() <= 0 ? 0 : Math.max(1, Math.round(a.getSegundos() / 60f));
-		List<MaterialDoPortal> materiais = emBreve ? List.of()
+		List<MaterialDoPortal> materiais = emBreve || bloqueado ? List.of()
 				: a.getMateriais().stream().map(m -> new MaterialDoPortal(m.getNome(), m.getTipo(), m.getBytes(), arquivos.url(m.getArquivo()))).toList();
 		String miniatura = null;
 		ConteudoDtos.Imagem imagem = arquivos.miniatura(a.getMiniatura());
@@ -556,8 +592,10 @@ public class CatalogoService {
 			imagens.putIfAbsent(miniatura,
 					new ImagemDoPortal(miniatura, imagem.urls(), imagem.largura(), imagem.altura(), imagem.focoX(), imagem.focoY()));
 		}
+		List<MaterialFechado> fechados = emBreve || !bloqueado ? List.of()
+				: a.getMateriais().stream().map(m -> new MaterialFechado(m.getNome(), m.getTipo(), m.getBytes())).toList();
 		return new AulaDoPortal("a" + a.getId(), a.getOrdem(), a.getNome(), a.getResumo(), minutos, a.getSegundos(), video, miniatura,
-				materiais);
+				materiais, fechados);
 	}
 
 	private static PerguntaDoPortal pergunta(Pergunta p) {

@@ -81,6 +81,15 @@ const DESENHOS = {
     ],
   },
   cadeado: { tracos: ['M6 10.5h12v9.5H6z', 'M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5'] },
+  /** O dos conteúdos para assinantes: cheio, para se ler em 12 px sobre uma foto. */
+  'cadeado-cheio': {
+    cheios: [
+      'M6.6 10h10.8a1.7 1.7 0 0 1 1.7 1.7v7.1a1.7 1.7 0 0 1-1.7 1.7H6.6a1.7 1.7 0 0 1-1.7-1.7v-7.1A1.7 1.7 0 0 1 6.6 10z',
+    ],
+    tracos: ['M8.1 10.5V7.9a3.9 3.9 0 0 1 7.8 0v2.6'],
+  },
+  /** O plano e o que se paga por ele. */
+  cartao: { tracos: ['M3.5 6h17v12h-17z', 'M3.5 10h17', 'M7 14.5h3.5'] },
   envelope: { tracos: ['M3.5 6h17v12h-17z', 'M4 6.5l8 6.5 8-6.5'] },
   baixar: { tracos: ['M12 4.5v10', 'M7.5 10.5l4.5 4.5 4.5-4.5', 'M5 19.5h14'] },
   camera: {

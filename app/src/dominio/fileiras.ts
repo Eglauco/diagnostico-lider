@@ -1,5 +1,6 @@
 import type { CatalogoDaApi, Pessoa } from '@/api/tipos';
 
+import { AULAS, conteudosComAulas } from './aulas-na-ordem';
 import {
   comNome,
   ehNovidade,
@@ -7,6 +8,7 @@ import {
   maisNovos,
   NOME_DA_FAIXA,
   disponivel,
+  temTop10,
   type Colecao,
   type Mentor,
   type Titulo,
@@ -22,6 +24,8 @@ export interface Fileira {
   variante: Variante;
   colecao?: Colecao;
   mentor?: Mentor;
+  /** No lugar dos cartazes, as aulas deste conteúdo, na ordem. */
+  aulas?: Titulo;
 }
 
 const FILEIRAS_PADRAO = ['CONTINUAR', 'INDICADOS', 'TOP10', 'NOVIDADES', 'MINHA_LISTA', 'ORIGINAIS'];
@@ -32,6 +36,9 @@ const maisVistos = (a: Titulo, b: Titulo) => b.popularidade - a.popularidade;
  * As fileiras do Início, na ordem do painel e com as mesmas regras do site (frontend/.../paginas/inicio-pagina.ts):
  * primeiro o que foi indicado à pessoa, depois as do painel (CONTINUAR, TOP10, COLECAO:…, TEMA:…, CATEGORIA:…,
  * MENTOR:…, FILEIRA:…). Fileira vazia não aparece; uma automática não se repete. A dos que vão estrear só o site tem.
+ * AULAS vira uma fileira por conteúdo, com as aulas na ordem. Quem está no plano gratuito ganha a fileira do que abre para
+ * ele, logo depois do que está assistindo (ou no alto, se o painel tirou essa): ninguém precisa procurar entre os cadeados.
+ * Ela sai quando tudo o que abre já tem a fileira das aulas.
  */
 export function montarFileiras(
   catalogo: CatalogoDaApi,
@@ -40,6 +47,7 @@ export function montarFileiras(
   continuar: Titulo[],
   minhaLista: Titulo[],
   concluidos: Set<string>,
+  gratuito = false,
 ): Fileira[] {
   const porId = new Map(catalogo.titulos.map((t) => [t.id, t]));
   const titulosDe = (ids: string[]) => ids.map((id) => porId.get(id)).filter((t): t is Titulo => !!t);
@@ -54,6 +62,16 @@ export function montarFileiras(
   const codigos = catalogo.fileiras.length
     ? catalogo.fileiras
     : [...FILEIRAS_PADRAO, ...categorias.map((c) => `CATEGORIA:${c.id}`)];
+
+  const personalizada = (codigo: string) => catalogo.personalizadas?.find((f) => f.id === codigo.slice(8));
+  // Os que ganham uma fileira com as aulas, na ordem da fileira numerada do Início ("comece por aqui").
+  const numerada = codigos
+    .filter((c) => c.startsWith('FILEIRA:'))
+    .map(personalizada)
+    .find((p) => p?.numerada);
+  const comAulas = codigos.includes(AULAS)
+    ? conteudosComAulas(disponiveis, titulosDe(numerada?.itens ?? []), concluidos)
+    : [];
 
   const fileiras: Fileira[] = [];
   const publicados = new Set(disponiveis.map((t) => t.id));
@@ -114,7 +132,7 @@ export function montarFileiras(
       continue;
     }
     if (codigo.startsWith('FILEIRA:')) {
-      const p = catalogo.personalizadas?.find((f) => f.id === codigo.slice(8));
+      const p = personalizada(codigo);
       if (p) {
         fileiras.push({
           chave: codigo,
@@ -161,7 +179,16 @@ export function montarFileiras(
         }
         break;
       case 'TOP10':
-        fileiras.push({ chave: codigo, nome: 'Top 10 no app hoje', itens: emAlta(disponiveis), variante: 'top10' });
+        fileiras.push({
+          chave: codigo,
+          nome: temTop10(disponiveis) ? 'Top 10 no app hoje' : 'Em alta no app',
+          itens: emAlta(disponiveis),
+          variante: 'top10',
+        });
+        break;
+      case AULAS:
+        for (const t of comAulas)
+          fileiras.push({ chave: `${AULAS}:${t.id}`, nome: t.nome, itens: [t], variante: 'padrao', aulas: t });
         break;
       case 'NOVIDADES':
         fileiras.push({
@@ -183,6 +210,17 @@ export function montarFileiras(
         });
         break;
     }
+  }
+  const abertos = com((t) => !t.bloqueado && !concluidos.has(t.id));
+  if (gratuito && disponiveis.some((t) => t.bloqueado) && !abertos.every((t) => comAulas.includes(t))) {
+    const depois = fileiras.findIndex((f) => f.chave === 'CONTINUAR');
+    const noAlto = fileiras.findIndex((f) => f.chave !== 'INDICADOS_A_VOCE');
+    fileiras.splice(depois >= 0 ? depois + 1 : Math.max(0, noAlto), 0, {
+      chave: 'GRATIS',
+      nome: 'Grátis para você',
+      itens: abertos,
+      variante: 'padrao',
+    });
   }
   const vistas = new Set<string>();
   return fileiras.filter((f) => {

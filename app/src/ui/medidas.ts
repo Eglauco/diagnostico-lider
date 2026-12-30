@@ -16,6 +16,8 @@ export const PROPORCAO_DO_CARTAZ = 5 / 7;
 
 /** A largura a partir da qual a tela é de tablet (a mesma régua do Android: 600 dp). */
 export const LARGURA_DO_TABLET = 600;
+/** Abaixo desta largura, a tela é estreita: um celular pequeno, ou o zoom de tela do aparelho ligado (quem aumenta a letra costuma usar os dois). */
+export const TELA_ESTREITA = 350;
 /**
  * A coluna das telas de lista, de texto e de formulário no tablet deitado: uma linha de texto não atravessa a tela
  * inteira. É a mesma em todas. As telas de fotos e de vídeos usam a largura toda também deitado.
@@ -46,6 +48,16 @@ export function medidasDe(largura: number, altura: number): Medidas {
     cartaz,
     alturaDoCartaz: cartaz / PROPORCAO_DO_CARTAZ,
   };
+}
+
+/**
+ * O cartão de uma aula nas fileiras de aulas: a miniatura é 16:9, então ele é mais largo que o cartaz. Cabem quase dois no celular, três e um
+ * pedaço no tablet em pé e quatro e meio deitado.
+ */
+export function medidasDaAula(largura: number): { largura: number; vao: number } {
+  const cabem = largura < LARGURA_DO_TABLET ? 1.82 : largura < 960 ? 3.32 : 4.6;
+  const vao = largura < LARGURA_DO_TABLET ? 8 : 10;
+  return { largura: Math.round((largura - MARGEM - Math.floor(cabem) * vao) / cabem), vao };
 }
 
 export function useMedidas(): Medidas {

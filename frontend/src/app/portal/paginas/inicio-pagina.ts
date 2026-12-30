@@ -1,11 +1,16 @@
 import { Component, computed, inject } from '@angular/core';
 
-import { Colecao, comNome, ehNovidade, emAlta, maisNovos, Mentor, NOME_DA_FAIXA, rotaDoMentor, Titulo } from '../catalogo';
+import { AULAS, conteudosComAulas, ondeVaiOConvite } from '../aulas-na-ordem';
+import { Colecao, comNome, ehNovidade, emAlta, maisNovos, Mentor, NOME_DA_FAIXA, rotaDoMentor, temTop10, Titulo } from '../catalogo';
 import { CatalogoDoPortal } from '../catalogo-do-portal';
 import { PortalColecao } from '../colecao/portal-colecao';
 import { ContaPortal } from '../conta/conta-portal';
 import { PortalDestaque } from '../destaque/portal-destaque';
+import { FileiraDeAulas } from '../fileira/fileira-de-aulas';
 import { PortalFileira } from '../fileira/portal-fileira';
+import { ConviteDoPlano } from '../planos/convite-do-plano';
+import { LegendaDoPlano } from '../planos/legenda-do-plano';
+import { PlanosDoPortal } from '../planos/planos-do-portal';
 import { PortalEstado } from '../portal-estado';
 import { Variante } from '../sobreposicoes';
 import { PortalACaminho } from './portal-a-caminho';
@@ -24,24 +29,30 @@ export interface Fileira {
   ordem?: boolean;
   /** A fileira de um mentor: a foto dele vai antes do nome, e o nome leva à página dele. */
   mentor?: Mentor;
+  /** No lugar dos cartazes, as aulas deste conteúdo, na ordem. */
+  aulas?: Titulo;
 }
 
 /** As fileiras da home enquanto o painel não escolhe outras (depois delas, uma por categoria, na ordem do painel). */
 const FILEIRAS_PADRAO = ['CONTINUAR', 'INDICADOS', 'TOP10', 'NOVIDADES', 'MINHA_LISTA', 'ORIGINAIS'];
 /** O começo do código da fileira de uma categoria: CATEGORIA:{id}. */
 const CATEGORIA = 'CATEGORIA:';
+/** O começo do código de uma fileira montada no painel: FILEIRA:{id}. */
+const FILEIRA = 'FILEIRA:';
 
 const maisVistos = (a: Titulo, b: Titulo) => b.popularidade - a.popularidade;
 
 /**
  * O início: o destaque (o do painel; sem ele, o mais visto entre os indicados para a faixa de quem
  * entrou), os conteúdos indicados para a pessoa e as fileiras na ordem do painel, das pessoais (continuar, indicados para a faixa e para a
- * dimensão mais fraca) às gerais. Fileira sem título não aparece. Antes do primeiro conteúdo publicado,
- * a página diz que os conteúdos estão a caminho (e mostra os já anunciados).
+ * dimensão mais fraca) às gerais. "As aulas de cada conteúdo" vira uma fileira por conteúdo, com as aulas na ordem. Quem está no plano
+ * gratuito ganha a fileira do que abre para ela, logo depois do que está assistindo, e a legenda do cadeado; o convite do plano pago vem
+ * depois da terceira. Fileira sem título não aparece. Antes do primeiro conteúdo publicado, a página diz que os conteúdos estão a caminho (e
+ * mostra os já anunciados).
  */
 @Component({
   selector: 'app-inicio-pagina',
-  imports: [PortalColecao, PortalDestaque, PortalFileira, PortalACaminho],
+  imports: [PortalColecao, PortalDestaque, PortalFileira, FileiraDeAulas, PortalACaminho, LegendaDoPlano, ConviteDoPlano],
   template: `
     @if (destaque(); as d) {
       <app-portal-destaque [titulo]="d" [frase]="frase()" />
@@ -55,6 +66,8 @@ const maisVistos = (a: Titulo, b: Titulo) => b.popularidade - a.popularidade;
       @for (fileira of fileiras(); track fileira.chave ?? fileira.nome) {
         @if (fileira.colecao; as colecao) {
           <app-portal-colecao [colecao]="colecao" />
+        } @else if (fileira.aulas; as conteudo) {
+          <app-fileira-de-aulas [titulo]="conteudo" />
         } @else {
           <app-portal-fileira
             [nome]="fileira.nome"
@@ -66,6 +79,12 @@ const maisVistos = (a: Titulo, b: Titulo) => b.popularidade - a.popularidade;
             [link]="fileira.mentor ? rotaDoMentor(fileira.mentor) : null"
           />
         }
+        @if ($first) {
+          <app-legenda-do-plano />
+        }
+        @if ($index === convite()) {
+          <app-convite-do-plano />
+        }
       }
     </div>
   `,
@@ -75,6 +94,7 @@ export class InicioPagina {
   private readonly estado = inject(PortalEstado);
   private readonly conta = inject(ContaPortal);
   private readonly catalogo = inject(CatalogoDoPortal);
+  private readonly planos = inject(PlanosDoPortal);
   protected readonly rotaDoMentor = rotaDoMentor;
 
   protected readonly destaque = computed(() => {
@@ -88,6 +108,8 @@ export class InicioPagina {
   });
   /** A frase do painel vale para o destaque que o painel escolheu. */
   protected readonly frase = computed(() => (this.catalogo.destaque() ? this.catalogo.frase() : ''));
+
+  protected readonly convite = computed(() => ondeVaiOConvite(this.fileiras().map((f) => !!f.aulas)));
 
   protected readonly fileiras = computed<Fileira[]>(() => {
     const pessoa = this.conta.pessoa();
@@ -115,6 +137,21 @@ export class InicioPagina {
         itens: this.catalogo.titulosDe(indicados),
       });
     }
+    // Os que ganham uma fileira com as aulas, na ordem da fileira numerada da página ("comece por aqui").
+    const numerada = codigos
+      .filter((c) => c.startsWith(FILEIRA))
+      .map((c) => this.catalogo.personalizada(c.slice(FILEIRA.length)))
+      .find((p) => p?.numerada);
+    const comAulas = codigos.includes(AULAS)
+      ? conteudosComAulas(disponiveis, this.catalogo.titulosDe(numerada?.itens ?? []), concluidos)
+      : [];
+    // O que abre para quem está no plano gratuito: ele não precisa procurar entre os cadeados (nem ver de novo o que já tem a fileira das aulas).
+    const abertos = com((t) => !t.bloqueado && !concluidos.has(t.id));
+    const gratis: Fileira | null =
+      this.planos.gratuito() && disponiveis.some((t) => t.bloqueado) && !abertos.every((t) => comAulas.includes(t))
+        ? { chave: 'GRATIS', nome: 'Grátis para você', itens: abertos }
+        : null;
+    if (gratis && !codigos.includes('CONTINUAR')) fileiras.push(gratis);
     for (const codigo of codigos) {
       if (codigo.startsWith('COLECAO:')) {
         const colecao = this.catalogo.colecao(codigo.slice(8));
@@ -140,8 +177,8 @@ export class InicioPagina {
         continue;
       }
       // As montadas no painel: os conteúdos escolhidos, na ordem de lá, com o nome de quem vê no título.
-      if (codigo.startsWith('FILEIRA:')) {
-        const p = this.catalogo.personalizada(codigo.slice(8));
+      if (codigo.startsWith(FILEIRA)) {
+        const p = this.catalogo.personalizada(codigo.slice(FILEIRA.length));
         if (p) {
           fileiras.push({
             chave: codigo,
@@ -161,6 +198,7 @@ export class InicioPagina {
             itens: this.estado.continuar(),
             variante: 'continuar',
           });
+          if (gratis) fileiras.push(gratis);
           break;
         case 'INDICADOS':
           fileiras.push(
@@ -176,7 +214,10 @@ export class InicioPagina {
           }
           break;
         case 'TOP10':
-          fileiras.push({ nome: 'Top 10 no portal hoje', itens: emAlta(disponiveis), variante: 'top10' });
+          fileiras.push({ nome: temTop10(disponiveis) ? 'Top 10 no portal hoje' : 'Em alta no portal', itens: emAlta(disponiveis), variante: 'top10' });
+          break;
+        case AULAS:
+          fileiras.push(...comAulas.map((t) => ({ chave: `${AULAS}:${t.id}`, nome: t.nome, itens: [t], aulas: t })));
           break;
         case 'NOVIDADES':
           fileiras.push({ nome: 'Novidades no portal', itens: disponiveis.filter((t) => ehNovidade(t)).sort(maisNovos) });

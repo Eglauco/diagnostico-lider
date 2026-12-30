@@ -16,10 +16,13 @@ import { numero } from '../../compartilhado/formatos';
 import { ConteudoCapa } from './conteudo-capa';
 import { ConteudoClipes } from './conteudo-clipes';
 import { ConteudoEstrutura } from './conteudo-estrutura';
+import { QuemPodeAssistir } from './quem-pode-assistir';
 import {
+  aindaNoVimeo,
   ConteudoDetalhe,
   ConteudosApi,
   DadosDoConteudo,
+  duracaoDoVideo,
   ESTADOS,
   EstadoDoConteudo,
   FAIXAS_DO_CONTEUDO,
@@ -60,14 +63,14 @@ function dadosDe(c: ConteudoDetalhe): DadosDoConteudo {
 }
 
 /**
- * O editor de um conteúdo: a publicação (com o que falta), a capa, os dados que o portal mostra e usa
+ * O editor de um conteúdo: a publicação (com o que falta), quem pode assistir, a capa, os dados que o portal mostra e usa
  * para indicar o conteúdo (a categoria entre eles), os mentores, o trailer, os clipes do app, os módulos
  * e as aulas. Qualquer categoria tem tudo isso; com uma aula só, o portal toca o vídeo direto. Cada
  * parte salva separado; o que estava sendo editado numa parte fica quando outra é salva.
  */
 @Component({
   selector: 'app-conteudo-editor',
-  imports: [ConteudoCapa, ConteudoClipes, ConteudoEstrutura, RouterLink],
+  imports: [ConteudoCapa, ConteudoClipes, ConteudoEstrutura, QuemPodeAssistir, RouterLink],
   styleUrls: ['../admin.css', './conteudos.css'],
   templateUrl: './conteudo-editor.html',
   host: { '(window:beforeunload)': 'avisarAoSair($event)' },
@@ -84,6 +87,8 @@ export class ConteudoEditor {
   protected readonly climas = CLIMAS;
   protected readonly numero = numero;
   protected readonly limiteDaPergunta = LIMITE_DA_PERGUNTA_PARA_COMECAR;
+  protected readonly duracaoDoVideo = duracaoDoVideo;
+  protected readonly aindaNoVimeo = aindaNoVimeo;
 
   private readonly carregado = resource({
     params: () => Number(this.id()),
@@ -140,6 +145,9 @@ export class ConteudoEditor {
   protected readonly salvandoDados = signal(false);
   protected readonly errosDosDados = signal<Record<string, string>>({});
   protected readonly erroDosDados = signal<string | null>(null);
+  /** O que a Panda Video disse do trailer que acabou de ser colado: a equipe confere se é o vídeo certo. */
+  protected readonly trailerLido = signal<{ titulo: string | null; segundos: number } | null>(null);
+  protected readonly lendoTrailer = signal(false);
 
   // ---------------------------------------------------------------- publicação
   protected readonly estreia = linkedSignal(() => this.conteudo()?.estreia ?? '');
@@ -210,9 +218,36 @@ export class ConteudoEditor {
     this.alterar({ selo });
   }
 
+  /** Mudou o link: o que se sabia do outro vídeo não vale mais. */
+  protected mudarTrailer(link: string): void {
+    this.alterar({ trailer: link });
+    this.trailerLido.set(null);
+    this.errosDosDados.update(({ trailer: _, ...resto }) => resto);
+  }
+
+  protected async lerTrailer(): Promise<void> {
+    const link = this.dados()?.trailer?.trim();
+    if (!link) return;
+    const aindaEhEste = () => this.dados()?.trailer?.trim() === link;
+    this.lendoTrailer.set(true);
+    try {
+      const info = await this.api.video(link, false);
+      if (!aindaEhEste()) return;
+      this.alterar({ trailer: info.link });
+      this.trailerLido.set(info);
+    } catch (e) {
+      if (!aindaEhEste()) return;
+      const m = problemaDe(e).detail ?? 'Não deu para ler esse vídeo na Panda Video.';
+      this.errosDosDados.update((erros) => ({ ...erros, trailer: m }));
+    } finally {
+      this.lendoTrailer.set(false);
+    }
+  }
+
   protected descartarDados(): void {
     const c = this.conteudo();
     if (c) this.dados.set(dadosDe(c));
+    this.trailerLido.set(null);
     this.errosDosDados.set({});
     this.erroDosDados.set(null);
   }

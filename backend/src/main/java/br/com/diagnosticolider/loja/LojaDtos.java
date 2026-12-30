@@ -21,7 +21,11 @@ public final class LojaDtos {
 	public record Foto(String legenda, String src, String srcset) {
 	}
 
-	public record Opcao(String id, String rotulo, String detalhe, Integer restam) {
+	/**
+	 * Uma data de um encontro. restam: só quando são poucas. semCancelar: faltam menos de 2 dias, e quem pede esta data agora já não
+	 * consegue cancelar.
+	 */
+	public record Opcao(String id, String rotulo, String detalhe, Integer restam, Instant inicio, Instant fim, boolean semCancelar) {
 	}
 
 	public record Edicao(int total, int restam, String periodo) {
@@ -33,12 +37,13 @@ public final class LojaDtos {
 
 	/**
 	 * Um item da vitrine, como o portal mostra. aprovacao: esta troca, para esta pessoa, passa pela equipe
-	 * (os créditos ficam reservados até a confirmação).
+	 * (os créditos ficam reservados até a confirmação). duracao: os minutos de um encontro. esgotadas: as próximas datas que já encheram.
+	 * minhaVaga: quando é o encontro em que a pessoa já tem vaga.
 	 */
 	public record Item(String id, String nome, String resumo, int preco, String icone, String entrega,
 			List<String> recebe, String quando, String quem, String limite, String cancelamento, List<String> etapas,
 			int cancelaAte, boolean aprovacao, String escolha, List<Opcao> opcoes, boolean novo, List<Foto> fotos,
-			Edicao edicao, int trocas, Bloqueio bloqueio) {
+			Edicao edicao, int trocas, Bloqueio bloqueio, Integer duracao, List<Opcao> esgotadas, Instant minhaVaga) {
 	}
 
 	public record Endereco(String nome, String cep, String rua, String numero, String complemento, String bairro,
@@ -49,10 +54,19 @@ public final class LojaDtos {
 	public record Movimento(String id, Instant quando, String tipo, int valor, String titulo, String detalhe, String pedido) {
 	}
 
-	/** A Store para a pessoa: o saldo, as trocas, a meta, os avisos e o catálogo. */
+	/** A Store para a pessoa: o saldo, as trocas, a meta, os avisos, o próximo encontro com vaga garantida e o catálogo. */
 	public record Vitrine(Trocas trocas, int saldo, int reservado, int noMes, String mes, Integer porSemana, String meta,
 			int emAndamento, Movimento boasVindas, Endereco endereco, List<String> avisos, int trocasNoMes, int limiteDoMes,
-			List<Item> itens) {
+			List<Item> itens, Pedido proximoEncontro) {
+	}
+
+	/**
+	 * O encontro de um pedido em andamento. antes: a data de antes, se a equipe mudou. sala: o link, de um dia antes até uma hora depois do
+	 * fim. semLink: a sala já deveria estar no ar, e a equipe ainda não pôs o link. cancelaAte: até quando dá para cancelar a vaga. agenda: o
+	 * arquivo .ics, que abre sem senha; google: o Google Agenda com tudo preenchido. levar: o que a pessoa escreveu que quer levar.
+	 */
+	public record Encontro(Instant inicio, Instant fim, String quando, String antes, String sala, boolean semLink, Instant cancelaAte,
+			String agenda, String google, String levar) {
 	}
 
 	/**
@@ -62,15 +76,15 @@ public final class LojaDtos {
 	public record Pedido(String numero, String item, String nome, String icone, int preco, Instant feitoEm,
 			int etapa, List<String> etapas, List<Instant> datas, Instant previsto, Instant cancelado, String situacao,
 			String detalhe, String rastreio, boolean reservado, boolean podeCancelar, String link, String motivo,
-			Integer exemplar, String sala) {
+			Integer exemplar, String sala, Encontro encontro) {
 	}
 
 	public record Extrato(int saldo, List<Movimento> movimentos) {
 	}
 
 	/**
-	 * A troca. texto: a pergunta, o nome da dedicatória ou o e-mail de quem recebe a cópia da carta. semNome: a
-	 * pergunta vai ao mentor sem o nome de quem perguntou.
+	 * A troca. texto: a pergunta, o nome da dedicatória, o e-mail de quem recebe a cópia da carta ou, num encontro, o que a pessoa quer levar
+	 * (não precisa). semNome: a pergunta vai ao mentor sem o nome de quem perguntou.
 	 */
 	public record PedidoDeTroca(String item, Long opcao, String texto, Boolean comDedicatoria, Boolean semNome, Endereco endereco,
 			boolean guardarEndereco) {
@@ -129,14 +143,27 @@ public final class LojaDtos {
 	/** Um item na lista do painel, com o que acontece com ele agora. */
 	public record ItemNaLista(Long id, String slug, String nome, int preco, String icone, String entrega,
 			String situacao, Integer estoque, Integer edicaoTotal, Integer edicaoRestam, String edicaoPeriodo, int trocas,
-			int abertos, int avisos, String miniatura) {
+			int abertos, int avisos, String miniatura, boolean encontro, Instant proximaData) {
 	}
 
 	public record FotoNoPainel(Long id, String legenda, String src, String srcset) {
 	}
 
 	public record OpcaoNoPainel(Long id, int ordem, String rotulo, String detalhe, Instant inicio, Integer vagas,
-			String linkDaSala, boolean ativa, int ocupadas, String descricao) {
+			String linkDaSala, boolean ativa, int ocupadas, String descricao, Instant canceladaEm, String motivo) {
+	}
+
+	/** Um encontro na agenda da equipe. aguardando: os pedidos que ainda esperam aprovação. */
+	public record EncontroNoPainel(Long opcao, Long itemId, String item, String miniatura, Instant inicio, Instant fim, String quando,
+			Integer vagas, int ocupadas, int aguardando, String linkDaSala, boolean ativa, Instant canceladaEm, String motivo) {
+	}
+
+	/** Quem vai a um encontro. levar: o que a pessoa escreveu que quer levar. */
+	public record Participante(String numero, String nome, String email, Instant feitoEm, String situacao, boolean aguardaAprovacao,
+			String levar) {
+	}
+
+	public record QuemVai(EncontroNoPainel encontro, List<Participante> pessoas) {
 	}
 
 	/** O cadastro inteiro de um item (o editor do painel). */
@@ -145,14 +172,14 @@ public final class LojaDtos {
 			String cancelamento, List<String> etapas, int cancelaAte, boolean aprovacao, String escolha, Integer estoque,
 			Integer edicaoTotal, String edicaoPeriodo, String situacao, LocalDate abreEm, LocalDate novoAte,
 			String linkDeEntrega, List<FotoNoPainel> fotos, List<OpcaoNoPainel> opcoes, int trocas, int avisos,
-			Instant atualizadoEm) {
+			Instant atualizadoEm, Integer duracao) {
 	}
 
 	/** O que o editor do painel manda (a situação e o estoque vão à parte). */
 	public record CadastroDoItem(String slug, String nome, String resumo, Integer preco, String icone,
 			String entrega, List<String> recebe, String quando, String quem, String limitePeriodo, String limiteTexto,
 			String cancelamento, List<String> etapas, Integer cancelaAte, Boolean aprovacao, String escolha,
-			Integer edicaoTotal, String edicaoPeriodo, LocalDate abreEm, LocalDate novoAte, String linkDeEntrega) {
+			Integer edicaoTotal, String edicaoPeriodo, LocalDate abreEm, LocalDate novoAte, String linkDeEntrega, Integer duracao) {
 	}
 
 	public record SituacaoDoItem(String situacao) {

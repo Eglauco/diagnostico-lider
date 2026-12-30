@@ -83,7 +83,7 @@ export function ListaDeMensagens({ naColuna, aoVoltar }: { naColuna?: boolean; a
     <View style={[estilos.tela, { paddingTop: margens.top }]}>
       <View style={estilos.barra}>
         <BotaoDeIcone icone="voltar" rotulo="Voltar" aoTocar={aoVoltar} />
-        <Text style={estilos.titulo} accessibilityRole="header" numberOfLines={1}>
+        <Text style={estilos.titulo} accessibilityRole="header" numberOfLines={1} allowFontScaling={false}>
           Mensagens
         </Text>
         <BotaoDeIcone

@@ -40,7 +40,7 @@ type Filtro = 'todos' | EstadoDoConteudo;
           <p class="rotulo text-brasa-escura">Portal do Líder</p>
           <h1 class="display mt-2 text-[40px] leading-none font-bold sm:text-[52px]">Conteúdos</h1>
           <p class="mt-3 text-[16px] leading-snug text-abeto-2">
-            Os conteúdos de todas as categorias do Portal do Líder. Os vídeos ficam no Vimeo; as
+            Os conteúdos de todas as categorias do Portal do Líder. Os vídeos ficam na Panda Video; as
             capas e os materiais, no nosso armazenamento. Os líderes só veem o que estiver
             publicado.
           </p>
@@ -83,7 +83,7 @@ type Filtro = 'todos' | EstadoDoConteudo;
           <p class="ajuda mt-2">
             Os 23 conteúdos de exemplo do portal (trilhas com módulos e aulas, palestras, mentores e
             a coleção "Rota da Ascensão") entram como rascunho. Vocês trocam a capa, colam o link do
-            Vimeo de cada aula e publicam um a um. Nada aparece para os líderes antes disso.
+            vídeo de cada aula e publicam um a um. Nada aparece para os líderes antes disso.
           </p>
           <div class="mt-5 flex flex-wrap gap-2">
             <button
@@ -199,6 +199,22 @@ type Filtro = 'todos' | EstadoDoConteudo;
                   <span class="estado" [style.background]="e.fundo" [style.color]="e.texto"
                     >{{ e.rotulo }}{{ c.estreia ? ' · ' + dataCurta(c.estreia) : '' }}</span
                   >
+                  @if (c.exclusivo) {
+                    <span class="estado exclusivo">
+                      <svg
+                        width="13"
+                        height="13"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.6"
+                        aria-hidden="true"
+                      >
+                        <path d="M6 10.5h12v9.5H6zM8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" />
+                      </svg>
+                      Exclusivo
+                    </span>
+                  }
                 </div>
                 <div class="flex flex-1 flex-col p-4">
                   <p class="text-[12.5px] font-bold tracking-[0.08em] text-abeto-2 uppercase">
@@ -488,7 +504,6 @@ export class ConteudosPagina {
           categoria: t.categoria,
           nome: t.nome,
           resumo: t.resumo,
-          video: t.video?.vimeo ?? null,
           ano: t.ano,
           nivel: t.nivel,
           temas: t.temas,

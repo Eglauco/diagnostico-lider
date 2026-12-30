@@ -82,6 +82,10 @@ const NOME_DO_EVENTO: Record<string, string> = {
                   <button type="button" class="botao-secundario" [disabled]="!!fazendo()" (click)="pedirMotivo('recusar')">Recusar</button>
                 </div>
               </section>
+            } @else if (p.podeAvancar && p.opcao) {
+              <p class="acao-agora text-[15px]">
+                Este pedido fica como “{{ r.etapas.at(-1) }}” sozinho, duas horas depois do fim do encontro.
+              </p>
             } @else if (p.podeAvancar) {
               <section class="acao-agora" aria-labelledby="agora-titulo">
                 <h3 id="agora-titulo" class="text-[16px] font-semibold">Próxima etapa: {{ p.proximaEtapa }}</h3>
@@ -135,7 +139,7 @@ const NOME_DO_EVENTO: Record<string, string> = {
                 @if (p.linkDaSala; as sala) {
                   <p class="mt-2 text-[14px] text-abeto-2">
                     Sala: <a class="font-semibold text-abeto underline" [href]="sala" target="_blank" rel="noopener">{{ sala }}</a>
-                    (o líder vê o link de um dia antes até o fim do encontro)
+                    (o líder vê o link de um dia antes até uma hora depois do fim)
                   </p>
                 }
               </section>
@@ -161,7 +165,7 @@ const NOME_DO_EVENTO: Record<string, string> = {
               </section>
             }
 
-            @if (r.situacao === 'aberto' && !r.aguardaAprovacao) {
+            @if (r.situacao === 'aberto' && !r.aguardaAprovacao && !p.opcao) {
               <section aria-labelledby="envio-titulo">
                 <h3 id="envio-titulo" class="titulo-bloco">{{ r.fisico ? 'Rastreio e previsão' : 'Previsão' }}</h3>
                 <div class="mt-2 grid gap-3 sm:grid-cols-2 sm:items-end">

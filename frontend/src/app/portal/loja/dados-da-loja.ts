@@ -37,13 +37,18 @@ export function restamPoucos(e: Edicao): boolean {
   return e.restam > 0 && e.restam <= Math.max(5, Math.round(e.total * 0.2));
 }
 
-/** Uma turma ou um horário: a data e as vagas. */
+/** Uma data de um encontro ao vivo, com as vagas. */
 export interface Opcao {
   id: string;
+  /** "quinta, 14 de janeiro, às 19h", no horário de Brasília. */
   rotulo: string;
   detalhe: string | null;
   /** Vagas que restam (só vem quando é escassez de verdade: 5 ou menos). */
   restam: number | null;
+  inicio: Date;
+  fim: Date;
+  /** Faltam menos de 2 dias: quem pedir esta data agora já não consegue cancelar. */
+  semCancelar: boolean;
 }
 
 /** Por que o item não dá para pedir agora (o servidor decide). */
@@ -78,8 +83,14 @@ export interface ItemDaLoja {
   /** Este pedido, para você, passa pela equipe (os créditos ficam reservados até a confirmação). */
   aprovacao: boolean;
   escolha: Escolha | null;
-  /** As turmas (ou os horários) com vaga. */
+  /** As datas com vaga, da mais perto para a mais longe (só nos encontros ao vivo). */
   opcoes: Opcao[];
+  /** As próximas datas que já encheram. */
+  esgotadas: Opcao[];
+  /** Os minutos de um encontro (nulo: o item não é um encontro). */
+  duracao: number | null;
+  /** Quando é o encontro em que você já tem vaga. */
+  minhaVaga: Date | null;
   novo: boolean;
   fotos: Foto[];
   /** A tiragem limitada, quando há. */
@@ -108,6 +119,28 @@ export interface Movimento {
 /* ---------------------------------------------------------------- Os pedidos */
 
 export type SituacaoDoPedido = 'aberto' | 'concluido' | 'cancelado' | 'recusado';
+
+/** O encontro ao vivo de um pedido em andamento. */
+export interface Encontro {
+  inicio: Date;
+  fim: Date;
+  /** "quinta, 14 de janeiro, às 19h", no horário de Brasília. */
+  quando: string;
+  /** A data de antes, se a equipe mudou. */
+  antes: string | null;
+  /** O link da sala (de um dia antes até uma hora depois do fim). */
+  sala: string | null;
+  /** A sala já deveria estar no ar, e a equipe ainda não pôs o link. */
+  semLink: boolean;
+  /** Até quando dá para cancelar a vaga. */
+  cancelaAte: Date;
+  /** O arquivo de agenda (Apple, Outlook e outras), que abre sem senha. */
+  agenda: string;
+  /** O Google Agenda com tudo preenchido. */
+  google: string;
+  /** O que você escreveu que quer levar. */
+  levar: string | null;
+}
 
 export interface Pedido {
   numero: string;
@@ -140,6 +173,8 @@ export interface Pedido {
   exemplar: number | null;
   /** O link da sala (de um dia antes até o fim do encontro). */
   sala: string | null;
+  /** O encontro ao vivo, enquanto o pedido está em andamento. */
+  encontro: Encontro | null;
 }
 
 export interface Endereco {

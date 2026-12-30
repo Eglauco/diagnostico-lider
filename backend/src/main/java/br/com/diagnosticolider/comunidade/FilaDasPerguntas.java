@@ -170,7 +170,7 @@ class FilaDasPerguntas {
 		}
 		p.passar(DestinoDaPergunta.MENTOR, equipe.agora().nome(), entrada.agora());
 		AulaDaFila aula = aulaDoMapa(catalogo.mapa(), p.getConteudo(), p.getAula());
-		avisos.perguntaNova(p, aula.conteudoNome() + ", " + aula.nome(), mentores);
+		avisos.perguntaNova(p, aula.conteudoNome(), aula.nome(), mentores);
 	}
 
 	/** Quantas perguntas esperam a equipe (o número da aba do painel) e quantas esperam os mentores. */

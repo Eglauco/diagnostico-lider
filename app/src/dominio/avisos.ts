@@ -1,12 +1,13 @@
 import type { Aviso, Avisos, ContagemDeAvisos } from '@/api/tipos';
 
 import { LOJA_NO_APP } from './loja';
+import { PLANOS_NO_APP } from './planos';
 
 /**
  * Os avisos que o app não mostra: o do conteúdo que ainda vai estrear (o app só tem o que já dá para assistir) e, sem a Loja
- * no app, os dela. No site, eles continuam no sino.
+ * ou sem os planos no app, os deles. No site, eles continuam no sino.
  */
-const FORA_DO_APP = new Set(LOJA_NO_APP ? ['EM_BREVE'] : ['EM_BREVE', 'LOJA']);
+const FORA_DO_APP = new Set(['EM_BREVE', ...(LOJA_NO_APP ? [] : ['LOJA']), ...(PLANOS_NO_APP ? [] : ['PLANO'])]);
 
 export const apareceNoApp = (a: Pick<Aviso, 'tipo'>): boolean => !FORA_DO_APP.has(a.tipo);
 

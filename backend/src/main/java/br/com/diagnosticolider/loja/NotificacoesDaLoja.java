@@ -1,6 +1,10 @@
 package br.com.diagnosticolider.loja;
 
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Locale;
 
@@ -22,10 +26,11 @@ import br.com.diagnosticolider.notificacao.EmailSender;
 import br.com.diagnosticolider.portal.AvisosDoPortal;
 
 /**
- * O que o líder fica sabendo de cada pedido. O sino avisa toda mudança; o e-mail sai em quatro momentos:
- * o pedido confirmado (na hora ou quando a equipe aprova), o envio de um item físico (com o rastreio), a
- * recusa e o cancelamento pela equipe. O e-mail sai depois do commit, em segundo plano: um problema no envio
- * não desfaz a troca. app.loja.emails=false desliga só os e-mails (para testar trocas sem enviar).
+ * O que o líder fica sabendo de cada pedido. O sino avisa toda mudança; o e-mail sai quando o pedido é confirmado (na hora ou quando a
+ * equipe aprova), no envio de um item físico (com o rastreio), na recusa e no cancelamento pela equipe. Num encontro, também quando a data
+ * ou o link da sala muda, um dia antes e uma hora antes ({@link EncontrosDaLoja}). O "Avise-me" chega pelos dois caminhos: a pessoa pediu.
+ * O e-mail sai depois do commit, em segundo plano: um problema no envio não desfaz a troca. app.loja.emails=false desliga só os e-mails
+ * (para testar trocas sem enviar).
  */
 @Component
 class NotificacoesDaLoja {
@@ -34,8 +39,12 @@ class NotificacoesDaLoja {
 
 	static final String PEDIDOS = "/portal-lider/loja/pedidos";
 
-	/** O e-mail pronto, publicado na transação e enviado depois do commit. */
-	record EmailPronto(String para, String assunto, EmailDaLoja modelo, Long pedido) {
+	/** O encontro para a agenda da pessoa: os dois links e o arquivo, que vai anexado. */
+	record Convite(String google, String arquivo, String ics) {
+	}
+
+	/** O e-mail pronto, publicado na transação e enviado depois do commit. ics: o arquivo de agenda (nulo: não é um encontro). */
+	record EmailPronto(String para, String assunto, EmailDaLoja modelo, Long pedido, String ics) {
 	}
 
 	private final AvisosDoPortal avisos;
@@ -65,15 +74,52 @@ class NotificacoesDaLoja {
 		avisos.daLoja(p.getContaId(), "loja:pedido:" + p.getId() + ":" + evento, titulo, texto, PEDIDOS + "#pedido-" + p.getId());
 	}
 
-	/** O sino do "Avise-me": o item abriu (ou chegou mais). */
-	void itemAbriu(Long conta, ItemDaLoja item, String quando) {
-		avisos.daLoja(conta, "loja:item:" + item.getId() + ":" + quando, "Já dá para pedir: " + item.getNome(),
-				"Você pediu para ser avisado quando ele abrisse. Os créditos que você já tem valem para ele.", "/portal-lider/loja/" + item.getSlug());
+	/** O "Avise-me": o item abriu (ou chegou mais). */
+	void itemAbriu(Collection<ContasDaLoja.Conta> contas, ItemDaLoja item, String quando) {
+		contas.forEach(c -> aviso(c, item, quando, "Já dá para pedir: " + item.getNome(),
+				"Você pediu este aviso. Os créditos que você já tem valem para ele.", null, "Ver o item"));
+	}
+
+	/** O "Avise-me" de um encontro: abriu uma data. Quem recebe já saiu da lista, então o aviso não se repete. */
+	void dataAberta(Collection<ContasDaLoja.Conta> contas, ItemDaLoja item, OpcaoDoItem turma, Instant agora) {
+		String quando = FormatosDaLoja.diaComHora(turma.getInicio());
+		contas.forEach(c -> aviso(c, item, "turma:" + turma.getId() + ":" + agora.toEpochMilli(), "Abriu uma data: " + item.getNome(),
+				"Você pediu este aviso. As vagas são por ordem de pedido.", quando, "Garantir a minha vaga"));
+	}
+
+	/** O "Avise-me" de um encontro cheio: alguém cancelou. No máximo um aviso por turma por dia. */
+	void vagaAberta(Collection<ContasDaLoja.Conta> contas, ItemDaLoja item, OpcaoDoItem turma, LocalDate hoje) {
+		String quando = FormatosDaLoja.diaComHora(turma.getInicio());
+		contas.forEach(c -> aviso(c, item, "vaga:" + turma.getId() + ":" + hoje, "Abriu uma vaga: " + item.getNome(),
+				"A turma estava cheia, e uma vaga acabou de abrir. Quem pedir primeiro fica com ela.", quando, "Garantir a minha vaga"));
+	}
+
+	/** Um aviso do "Avise-me", no sino e por e-mail. quando: a data do encontro (nula: não é um encontro). */
+	private void aviso(ContasDaLoja.Conta conta, ItemDaLoja item, String chave, String titulo, String texto, String quando, String botao) {
+		String pagina = "/portal-lider/loja/" + item.getSlug();
+		avisos.daLoja(conta.id(), "loja:item:" + item.getId() + ":" + chave, titulo, quando == null ? texto : maiuscula(quando) + ". " + texto, pagina);
+		if (!emails || conta.email() == null) {
+			return;
+		}
+		var modelo = new EmailDaLoja(texto, FormatosDaLoja.primeiroNome(conta.nome()), titulo, texto, item.getNome(), null,
+				quando == null ? List.of(FormatosDaLoja.creditos(item.getPreco())) : List.of(maiuscula(quando), FormatosDaLoja.creditos(item.getPreco())),
+				botao, urlPublica + pagina, urlPublica + PEDIDOS, null, null);
+		eventos.publishEvent(new EmailPronto(conta.email(), titulo, modelo, null, null));
+	}
+
+	static String maiuscula(String texto) {
+		return Character.toUpperCase(texto.charAt(0)) + texto.substring(1);
 	}
 
 	/** Publica o e-mail do pedido (sai depois do commit). link: o caminho do portal do botão (nulo: Meus pedidos). */
 	void email(ContasDaLoja.Conta conta, PedidoDaLoja p, String assunto, String titulo, String texto, List<String> linhas,
 			String botao, String link) {
+		email(conta, p, assunto, titulo, texto, linhas, botao, link, null);
+	}
+
+	/** O e-mail de um pedido com o encontro para pôr na agenda. */
+	void email(ContasDaLoja.Conta conta, PedidoDaLoja p, String assunto, String titulo, String texto, List<String> linhas,
+			String botao, String link, Convite convite) {
 		if (!emails || conta == null || conta.email() == null) {
 			return;
 		}
@@ -81,8 +127,9 @@ class NotificacoesDaLoja {
 		String absoluto = destino.startsWith("http") ? destino : urlPublica + destino;
 		List<String> detalhes = new ArrayList<>(linhas.stream().filter(l -> l != null && !l.isBlank()).toList());
 		var modelo = new EmailDaLoja(texto, FormatosDaLoja.primeiroNome(conta.nome()), titulo, texto, p.getItemNome(), p.getNumero(),
-				detalhes, botao == null ? "Ver meus pedidos" : botao, absoluto, urlPublica + PEDIDOS);
-		eventos.publishEvent(new EmailPronto(conta.email(), assunto, modelo, p.getId()));
+				detalhes, botao == null ? "Ver meus pedidos" : botao, absoluto, urlPublica + PEDIDOS, convite == null ? null : convite.google(),
+				convite == null ? null : convite.arquivo());
+		eventos.publishEvent(new EmailPronto(conta.email(), assunto, modelo, p.getId(), convite == null ? null : convite.ics()));
 	}
 
 	@Async
@@ -93,7 +140,9 @@ class NotificacoesDaLoja {
 			var contexto = new Context(Locale.forLanguageTag("pt-BR"));
 			contexto.setVariable("a", e.modelo());
 			String html = templates.process("email/loja-pedido", contexto);
-			correio.enviar(new EmailSender.Mensagem(e.para(), e.assunto(), html, List.of()), origem);
+			List<EmailSender.Anexo> anexos = e.ics() == null ? List.of()
+					: List.of(new EmailSender.Anexo("encontro.ics", e.ics().getBytes(StandardCharsets.UTF_8)));
+			correio.enviar(new EmailSender.Mensagem(e.para(), e.assunto(), html, anexos), origem);
 		}
 		catch (RuntimeException ex) {
 			log.warn("O e-mail do pedido {} da Loja não saiu", e.pedido(), ex);

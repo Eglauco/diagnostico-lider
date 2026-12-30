@@ -1,0 +1,142 @@
+:host {
+  display: block;
+}
+.volta {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-end;
+  min-height: min(620px, calc(100dvh - 170px));
+  padding: 28px 20px;
+  box-sizing: border-box;
+  overflow: hidden;
+  border-radius: 22px;
+  background: var(--pl-superficie);
+}
+.foto {
+  z-index: -2;
+  object-fit: cover;
+}
+.veu {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(to top, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.42) 100%);
+}
+/* A parede do catálogo atrás, e embaixo o escuro que o texto pede. */
+.capas {
+  position: absolute;
+  inset: -40px -90px auto;
+  z-index: -2;
+}
+.das-capas {
+  background: linear-gradient(
+    to top,
+    #0b0c0d 0%,
+    rgba(11, 12, 13, 0.94) 42%,
+    rgba(11, 12, 13, 0.5) 74%,
+    rgba(11, 12, 13, 0.16) 100%
+  );
+}
+.cadeado {
+  margin: 0 0 12px -10px;
+}
+/* Por cima do cenário e da sombra do cartão. */
+.texto {
+  position: relative;
+  max-width: 640px;
+}
+/* A troca do cartão: nada atrás, e o cartão novo ao lado (em pé, em cima). */
+.troca {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 40px;
+  min-height: 0;
+  padding-top: 44px;
+}
+.cartao-novo {
+  align-self: center;
+}
+h1 {
+  margin: 0;
+  font-family: var(--pl-fonte-titulo);
+  font-size: clamp(32px, 4.4vw, 58px);
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.015em;
+  text-wrap: balance;
+}
+p {
+  margin: 14px 0 0;
+  color: rgba(255, 255, 255, 0.86);
+  font-size: 18px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.agora {
+  color: #fff;
+  font-weight: 600;
+}
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 26px;
+}
+.acoes .m-botao {
+  min-height: 56px;
+}
+.girando {
+  display: block;
+  width: 40px;
+  height: 40px;
+  margin-bottom: 20px;
+  border: 3px solid rgba(255, 255, 255, 0.24);
+  border-top-color: var(--pl-destaque);
+  border-radius: 50%;
+  animation: girar 900ms linear infinite;
+}
+@keyframes girar {
+  to {
+    transform: rotate(1turn);
+  }
+}
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+@media (max-width: 479px) {
+  .acoes .m-botao {
+    width: 100%;
+  }
+}
+@media (min-width: 700px) {
+  .troca {
+    flex-direction: row-reverse;
+    align-items: center;
+    justify-content: space-between;
+    padding: 36px;
+  }
+  .troca .texto {
+    flex: 1 1 0;
+  }
+  .cartao-novo {
+    flex: none;
+    margin-right: clamp(4px, 5vw, 150px);
+  }
+}
+@media (min-width: 860px) {
+  .volta {
+    padding: 48px;
+  }
+  .troca {
+    min-height: 380px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .girando {
+    animation-duration: 3s;
+  }
+}

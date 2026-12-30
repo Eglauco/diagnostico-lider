@@ -96,6 +96,36 @@
   </section>
 
   @if (l && l.conta !== null) {
+    @if (l.plano; as p) {
+      <section class="do-plano">
+        <h3>
+          Plano
+          @if (p.assinatura; as a) {
+            <span [class]="tons[a.estado]">{{ estados[a.estado].texto }}</span>
+          }
+        </h3>
+        <p>
+          <strong>{{ p.plano ?? 'Tudo aberto' }}</strong>
+        </p>
+        <p class="quieto">{{ porque(p) }}</p>
+        @if (p.assinatura; as a) {
+          <p class="quieto">{{ a.preco }} · {{ a.provedor }}</p>
+          <p class="quieto">{{ quandoVale(a) }}</p>
+          @if (a.aDevolverDesde) {
+            <p class="falta">
+              O dinheiro ainda não voltou para a pessoa: pedido em
+              {{ diaDaCobranca(a.aDevolverDesde) }}.
+            </p>
+          }
+        }
+        <a
+          class="botao-link todos"
+          routerLink="/administrador/planos/assinantes"
+          [queryParams]="{ conta: l.conta }"
+          >{{ p.assinatura ? 'Ver as cobranças' : 'Ver em Planos' }}</a
+        >
+      </section>
+    }
     <section>
       <h3>Estudando</h3>
       @for (a of l.aprendendo; track a.nome) {

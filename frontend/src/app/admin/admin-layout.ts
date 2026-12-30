@@ -21,6 +21,7 @@ type Secao =
   | 'usuarios'
   | null
   | 'conteudos'
+  | 'planos'
   | 'loja'
   | 'comunidade'
   | 'suporte';
@@ -93,8 +94,9 @@ type Secao =
 
         <!--
           O menu cabe em qualquer largura: no celular, Empresas e Desenvolvimento; Geral e Conteúdos entram a partir
-          de 640 px, Suporte a partir de 832 px, Loja a partir de 1.024 px, Comunidade a partir de 1.120 px e Sua marca
-          e Usuários a partir de 1.280 px (até lá, ficam no menu da conta, onde Sua marca e Usuários estão sempre); o
+          de 640 px, Suporte a partir de 832 px, Loja a partir de 1.024 px, Comunidade a partir de 1.120 px, Planos e
+          Usuários a partir de 1.280 px e Sua marca a partir de 1.536 px (até lá, ficam no menu da conta, onde Sua marca e
+          Usuários estão sempre); o
           nome da marca entra a partir de 768 px, o selo Admin no computador e o "Diagnóstico Geral" por extenso a partir
           de 1.440 px. Se ainda faltar espaço (letra maior, por exemplo), o menu rola de lado em vez de empurrar a página.
         -->
@@ -105,6 +107,7 @@ type Secao =
           </a>
           <a routerLink="/administrador/desenvolvimento" class="aba inline-flex" [attr.aria-current]="secao() === 'desenvolvimento' ? 'page' : null">Desenvolvimento</a>
           <a routerLink="/administrador/conteudos" class="aba hidden sm:inline-flex" [attr.aria-current]="secao() === 'conteudos' ? 'page' : null">Conteúdos</a>
+          <a routerLink="/administrador/planos" class="aba hidden xl:inline-flex" [attr.aria-current]="secao() === 'planos' ? 'page' : null">Planos</a>
           <a routerLink="/administrador/loja" class="aba hidden lg:inline-flex" [attr.aria-current]="secao() === 'loja' ? 'page' : null">Loja</a>
           <a routerLink="/administrador/comunidade" class="aba hidden min-[70rem]:inline-flex" [attr.aria-current]="secao() === 'comunidade' ? 'page' : null">Comunidade</a>
           <a routerLink="/administrador/suporte" class="aba hidden min-[52rem]:inline-flex" [attr.aria-current]="secao() === 'suporte' ? 'page' : null">
@@ -113,7 +116,7 @@ type Secao =
               <span class="esperando"><span aria-hidden="true">{{ n > 99 ? '99+' : n }}</span><span class="sr-only">, {{ n }} esperando</span></span>
             }
           </a>
-          <a routerLink="/administrador/sua-marca" class="aba hidden xl:inline-flex" [attr.aria-current]="secao() === 'marca' ? 'page' : null">Sua marca</a>
+          <a routerLink="/administrador/sua-marca" class="aba hidden 2xl:inline-flex" [attr.aria-current]="secao() === 'marca' ? 'page' : null">Sua marca</a>
           <a routerLink="/administrador/usuarios" class="aba hidden xl:inline-flex" [attr.aria-current]="secao() === 'usuarios' ? 'page' : null">Usuários</a>
         </nav>
 
@@ -148,6 +151,7 @@ export class AdminLayout {
     if (url.startsWith('/administrador/usuarios')) return 'usuarios';
     if (url.startsWith('/administrador/sua-marca')) return 'marca';
     if (url.startsWith('/administrador/conteudos')) return 'conteudos';
+    if (url.startsWith('/administrador/planos')) return 'planos';
     if (url.startsWith('/administrador/loja')) return 'loja';
     if (url.startsWith('/administrador/comunidade')) return 'comunidade';
     if (url.startsWith('/administrador/suporte')) return 'suporte';

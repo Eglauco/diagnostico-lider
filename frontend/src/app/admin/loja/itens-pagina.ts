@@ -1,4 +1,5 @@
 import {
+  afterNextRender,
   Component,
   computed,
   ElementRef,
@@ -8,7 +9,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { form, FormField, maxLength, validate } from '@angular/forms/signals';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 
 import { problemaDe } from '../../api/diagnostico-api';
 import { numero } from '../../compartilhado/formatos';
@@ -17,9 +18,6 @@ import { Foto } from '../../portal/loja/dados-da-loja';
 import { ParaMiniatura } from '../../portal/loja/miniatura-do-item';
 import { ItemCartao, ItemDaLista } from './item-cartao';
 import {
-  ENTREGA,
-  ENTREGAS,
-  EntregaDoItem,
   iconeDoItem,
   inteiroDe,
   ItemNaLista,
@@ -29,6 +27,8 @@ import {
   SITUACOES,
   SituacaoDoItem,
   slugDe,
+  TipoDoItemNovo,
+  TIPOS_DO_ITEM_NOVO,
 } from './itens-api';
 import { LojaAbas } from './loja-abas';
 
@@ -40,7 +40,7 @@ const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 interface ItemNovo {
   nome: string;
   slug: string;
-  entrega: EntregaDoItem;
+  tipo: TipoDoItemNovo;
   preco: string;
 }
 
@@ -231,7 +231,7 @@ function miniaturaDe(i: ItemNaLista): ParaMiniatura {
 
         <label for="slug-novo" class="campo-rotulo mt-5">Endereço na Loja</label>
         <div class="campo flex items-center gap-1 pr-2!">
-          <span class="shrink-0 text-[15px] text-abeto-3" aria-hidden="true">/loja/</span>
+          <span class="shrink-0 text-[15px] text-abeto-2" aria-hidden="true">/loja/</span>
           <input
             #campoSlug
             id="slug-novo"
@@ -257,25 +257,23 @@ function miniaturaDe(i: ItemNaLista): ParaMiniatura {
         }
 
         <fieldset class="mt-5">
-          <legend class="campo-rotulo">Como chega</legend>
+          <legend class="campo-rotulo">O que é</legend>
           <div class="flex flex-wrap gap-2">
-            @for (e of entregas; track e.valor) {
+            @for (t of tipos; track t.valor) {
               <label class="pilula">
                 <input
                   type="radio"
-                  name="entrega-novo"
+                  name="tipo-novo"
                   class="sr-only"
-                  aria-describedby="entrega-novo-ajuda"
-                  [checked]="modeloNovo().entrega === e.valor"
-                  (change)="mudarNovo({ entrega: e.valor })"
+                  aria-describedby="tipo-novo-ajuda"
+                  [checked]="modeloNovo().tipo === t.valor"
+                  (change)="mudarNovo({ tipo: t.valor })"
                 />
-                {{ e.rotulo }}
+                {{ t.rotulo }}
               </label>
             }
           </div>
-          <p id="entrega-novo-ajuda" class="ajuda mt-2">
-            {{ entrega[modeloNovo().entrega].descricao }}
-          </p>
+          <p id="tipo-novo-ajuda" class="ajuda mt-2">{{ tipoEscolhido().descricao }}</p>
         </fieldset>
 
         <label for="preco-novo" class="campo-rotulo mt-5">Preço</label>
@@ -324,8 +322,7 @@ export class ItensPagina {
   private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogoNovo');
 
   protected readonly numero = numero;
-  protected readonly entregas = ENTREGAS;
-  protected readonly entrega = ENTREGA;
+  protected readonly tipos = TIPOS_DO_ITEM_NOVO;
 
   protected readonly itens = resource({ loader: () => this.api.lista() });
   protected readonly todos = computed(() => (this.itens.hasValue() ? this.itens.value() : []));
@@ -396,9 +393,12 @@ export class ItensPagina {
   protected readonly modeloNovo = signal<ItemNovo>({
     nome: '',
     slug: '',
-    entrega: 'agendado',
+    tipo: 'encontro',
     preco: '',
   });
+  protected readonly tipoEscolhido = computed(() =>
+    this.tipos.find((t) => t.valor === this.modeloNovo().tipo)!,
+  );
   protected readonly novo = form(this.modeloNovo, (c) => {
     validate(c.nome, ({ value }) =>
       value().trim() ? null : { kind: 'obrigatorio', message: 'Dê um nome ao item.' },
@@ -438,11 +438,20 @@ export class ItensPagina {
     return estado.errors()[0]?.message ?? null;
   }
 
+  constructor() {
+    // "Novo tema", na aba Encontros, chega com ?novo=encontro: a janela abre pronta para ele.
+    if (inject(ActivatedRoute).snapshot.queryParamMap.get('novo') !== 'encontro') return;
+    afterNextRender(() => {
+      this.abrirNovo();
+      void this.router.navigate([], { queryParams: { novo: null }, replaceUrl: true });
+    });
+  }
+
   protected abrirNovo(): void {
     this.modeloNovo.set({
       nome: '',
       slug: '',
-      entrega: 'agendado',
+      tipo: 'encontro',
       preco: '',
     });
     this.novo().reset();
@@ -508,7 +517,7 @@ export class ItensPagina {
         itemNovo({
           nome: m.nome.trim(),
           slug: m.slug,
-          entrega: m.entrega,
+          tipo: m.tipo,
           preco: inteiroDe(m.preco) ?? 0,
         }),
       );

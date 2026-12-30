@@ -1,5 +1,6 @@
 package br.com.diagnosticolider.loja;
 
+import java.net.URI;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -7,6 +8,8 @@ import java.util.List;
 import java.util.Map;
 
 import org.springframework.stereotype.Component;
+
+import br.com.diagnosticolider.config.AppProperties;
 
 /**
  * O que o portal do líder e o painel fazem com um pedido do mesmo jeito: o histórico, a devolução dos
@@ -31,11 +34,15 @@ class PedidosDaLoja {
 
 	private final ContasDaLoja contas;
 
-	PedidosDaLoja(EventoDoPedidoRepository eventos, MovimentoDeCreditosRepository movimentos, ItemDaLojaRepository itens, ContasDaLoja contas) {
+	private final String urlPublica;
+
+	PedidosDaLoja(EventoDoPedidoRepository eventos, MovimentoDeCreditosRepository movimentos, ItemDaLojaRepository itens, ContasDaLoja contas,
+			AppProperties propriedades) {
 		this.eventos = eventos;
 		this.movimentos = movimentos;
 		this.itens = itens;
 		this.contas = contas;
+		this.urlPublica = propriedades.urlPublica().replaceAll("/+$", "");
 	}
 
 	void evento(PedidoDaLoja p, EventoDoPedido.Tipo tipo, Integer etapa, String texto, Instant em, Autor autor) {
@@ -74,15 +81,15 @@ class PedidosDaLoja {
 	}
 
 	/**
-	 * O líder ainda pode cancelar: o pedido está aberto, o item deixa cancelar nesta etapa e, numa turma, faltam
-	 * pelo menos 2 dias para o encontro.
+	 * O líder ainda pode cancelar: o pedido está aberto, e o item deixa cancelar nesta etapa. Num encontro, quem decide é a
+	 * data, e não a etapa: até 2 dias antes ou, se a equipe mudou a data, até a hora.
 	 */
 	static boolean podeCancelar(PedidoDaLoja p, ItemDaLoja item, OpcaoDoItem opcao, Instant agora) {
-		if (!p.isAberto() || item == null || item.getCancelaAte() < 0 || p.getEtapa() > item.getCancelaAte()) {
+		if (!p.isAberto() || item == null || item.getCancelaAte() < 0) {
 			return false;
 		}
-		return opcao == null || opcao.getInicio() == null
-				|| opcao.getInicio().minus(RegrasDaLoja.CANCELA_VAGA_ANTES).isAfter(agora);
+		return opcao == null || opcao.getInicio() == null ? p.getEtapa() <= item.getCancelaAte()
+				: RegrasDaLoja.cancelaAVaga(opcao.getInicio(), p.isRemarcado(), agora);
 	}
 
 	/** Quando cada etapa aconteceu, pelo histórico (a troca é a etapa 0). */
@@ -108,21 +115,41 @@ class PedidosDaLoja {
 		OpcaoDoItem opcao = p.getOpcaoId() == null ? null : porOpcao.get(p.getOpcaoId());
 		String link = p.getSituacao() == PedidoDaLoja.Situacao.CONCLUIDO && item != null
 				&& item.getEntrega() == ItemDaLoja.Entrega.NA_HORA ? item.getLinkDeEntrega() : null;
+		LojaDtos.Encontro encontro = encontro(p, item, opcao, agora);
 		return new LojaDtos.Pedido(p.getNumero(), item == null ? null : item.getSlug(), p.getItemNome(),
 				item == null ? "presente" : item.getIcone(), p.getPreco(),
 				p.getFeitoEm(), p.getEtapa(), p.getEtapas(), datas(p, doPedido), p.getPrevistoEm(), p.getCanceladoEm(), situacao(p),
 				detalhe(p), p.getRastreio(), p.isAguardaAprovacao(), podeCancelar(p, item, opcao, agora), link, p.getMotivo(),
-				p.getExemplar(), sala(p, opcao, agora));
+				p.getExemplar(), encontro == null ? null : encontro.sala(), encontro);
 	}
 
-	/** O link da sala: de um dia antes da turma até 3 horas depois do início, no pedido aprovado. */
-	static String sala(PedidoDaLoja p, OpcaoDoItem opcao, Instant agora) {
-		if (opcao == null || opcao.getInicio() == null || opcao.getLinkDaSala() == null || !p.isAberto() || p.isAguardaAprovacao()) {
+	/** O encontro de um pedido em andamento (nulo: o item não é um encontro, ou o pedido já terminou). */
+	private LojaDtos.Encontro encontro(PedidoDaLoja p, ItemDaLoja item, OpcaoDoItem opcao, Instant agora) {
+		if (opcao == null || opcao.getInicio() == null || !p.isAberto()) {
 			return null;
 		}
-		Instant abre = opcao.getInicio().minus(java.time.Duration.ofDays(1));
-		Instant fecha = opcao.getInicio().plus(java.time.Duration.ofHours(3));
-		return agora.isBefore(abre) || agora.isAfter(fecha) ? null : opcao.getLinkDaSala();
+		Instant inicio = opcao.getInicio();
+		Integer duracao = item == null ? null : item.getDuracaoMin();
+		boolean noAr = !p.isAguardaAprovacao() && RegrasDaLoja.salaNoAr(inicio, duracao, agora);
+		AgendaDoEncontro agenda = agenda(p, item, opcao);
+		return new LojaDtos.Encontro(inicio, RegrasDaLoja.fim(inicio, duracao), FormatosDaLoja.diaComHora(inicio),
+				p.getOpcaoAntes() == null ? null : EncontrosDaLoja.semRotulo(p.getOpcaoAntes()),
+				noAr ? opcao.getLinkDaSala() : null, noAr && opcao.getLinkDaSala() == null,
+				p.isRemarcado() ? inicio : inicio.minus(RegrasDaLoja.CANCELA_VAGA_ANTES), arquivoDaAgenda(p), agenda.google(),
+				EncontrosDaLoja.levar(p));
+	}
+
+	/** O encontro como ele vai para a agenda da pessoa. */
+	AgendaDoEncontro agenda(PedidoDaLoja p, ItemDaLoja item, OpcaoDoItem opcao) {
+		Instant inicio = opcao.getInicio();
+		return new AgendaDoEncontro(p.getAgenda(), p.getRemarcacoes(), p.getItemNome(), inicio,
+				RegrasDaLoja.fim(inicio, item == null ? null : item.getDuracaoMin()), urlPublica + NotificacoesDaLoja.PEDIDOS + "#pedido-" + p.getId(),
+				URI.create(urlPublica).getHost());
+	}
+
+	/** O endereço do arquivo .ics de um pedido, que abre sem senha ({@link AgendaDoEncontroController}). */
+	String arquivoDaAgenda(PedidoDaLoja p) {
+		return urlPublica + "/api/public/loja/agenda/" + p.getAgenda() + ".ics";
 	}
 
 }

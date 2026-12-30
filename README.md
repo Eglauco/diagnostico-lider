@@ -45,6 +45,9 @@ backend/   Spring Boot (pacote por funcionalidade)
   comunidade/    a comunidade: o mural, os perfis, as perguntas das aulas, as denúncias, os bloqueios e as suspensões
   mensagens/     Mensagens entre líderes: pedidos, conversas (cifradas), combinados, dois olhares e denúncias
   suporte/       o atendimento ao vivo: a fila, a mesa da equipe, o registro que só acrescenta, os números e os ajustes
+  loja/          a Loja: os itens, os pedidos com créditos, os encontros ao vivo e o ranking
+  planos/        o plano gratuito e o pago: quem assiste a quê, as assinaturas, as cortesias e o painel
+  pagamentos/    quem cobra: o contrato de um provedor, o Asaas (no site), as duas lojas de aplicativos e o de mentira
   revisores/     a conta de demonstração com que os revisores da App Store e do Google Play entram, com os dados dela
   temporeal/     as linhas ao vivo (WebSocket), que só avisam o que mudou: a do portal e do app, e a da mesa do Suporte
   arquivos/      onde ficam os arquivos (o bucket S3) e o ArquivosAApagar, que tira da S3 na subida o que
@@ -58,10 +61,11 @@ frontend/  Angular
   diagnostico/   questionário: uma etapa por tela, progresso salvo no aparelho
   resultado/     resultado com a curva, dimensões, próximos passos e download do PDF
   admin/         painel; em apresentacao/ e resultado/, a apresentação para a diretoria; em
-                 desenvolvimento/, o Desenvolvimento dos líderes; em suporte/, a central do Suporte
+                 desenvolvimento/, o Desenvolvimento dos líderes; em suporte/, a central do Suporte; em planos/, os
+                 planos, os preços e quem assina
   palco/         Modo Palco: a página da plateia (/p/{codigo}) e o telão (/telao/{chave})
   portal/        Portal do Líder: /portal-lider, trilhas e palestras no formato de streaming; em conta/,
-                 entrar, criar o acesso e trocar a senha
+                 entrar, criar o acesso e trocar a senha; em planos/, a tela do Premium e o Meu plano
 app/       Liderança Adulta: o Portal do Líder em app para Android e iOS (ver app/README.md)
 scripts/   site/ monta o pacote da página inicial e da política para a hospedagem; marca/ tem o desenho da logomarca e gera tudo
            o que sai dele; os outros criam dados de teste
@@ -341,17 +345,22 @@ em `responsavel.ts` (`VERSOES`). Onde está cada coisa:
 | Suporte: a conversa, 5 anos; as imagens, 6 meses | os Ajustes do Suporte, no painel (`guarda_da_conversa` e `guarda_das_imagens`, em meses) |
 | Endereço de um pedido da Loja: 90 dias depois do fim | `loja/AgendadorDaLoja.GUARDA_DO_ENDERECO` |
 | Código do aparelho: 90 dias depois de desligar os avisos | `portal/PushDoPortal.faxina` |
-| Os cookies | `portal/CookiePortal`, `acesso/SegurancaConfig` (`XSRF-TOKEN`) e os do Vimeo com `dnt=1` |
+| Os cookies, e o que quem toca os vídeos recebe | `portal/CookiePortal`, `acesso/SegurancaConfig` (`XSRF-TOKEN`), os da Panda Video (medidos com uma aula tocando) e, enquanto houver um vídeo do Vimeo, os dele com `dnt=1`. A página diz que nenhum é para anúncios: não ponha pixel do Google nem da Meta no player, no painel da Panda |
 | O que a empresa recebe | `convite/ParticipacaoService` e os dois e-mails de `acompanhamento/` |
 | O que sai com a conta e o que fica | `portal/` (a exclusão) e cada `AoExcluirConta`. O mesmo texto está em `/excluir-conta`, no app (`excluir-conta.tsx`) e no e-mail `conta-excluida.html` |
 | O aceite dos Termos: a versão, quando e onde | `portal/AceitesDosTermos` (`termo_aceite`), que sai com a conta |
 | Contestar uma decisão: 30 dias | `comunidade/DenunciaDaComunidade.JANELA_DA_CONTESTACAO` |
 | Conta suspensa: o motivo e quem decidiu | `portal/ContasSuspensas` (`conta_suspensa`), que sai com a conta |
+| O que fica do plano pago e de cada cobrança (só com `PLANOS_NO_AR`) | `planos/` (V65): `assinatura`, `assinatura_cobranca` e `assinatura_evento`. O que sai e o que fica com a conta, em `PlanosAoExcluirConta` |
+| Os avisos de quem cobra: 90 dias | `planos/AvisosDePagamento.GUARDA_DO_CORPO` |
+| Quem cobra no site | `QUEM_COBRA_NO_SITE`, em `responsavel.ts`: o Asaas. Que uma parte pode ir para outros países está no item 6.1 da [política dele](https://central.ajuda.asaas.com/hc/pt-br/articles/32098003163035-Pol%C3%ADtica-de-Privacidade) |
+| O que a pessoa escreve para um encontro da Loja | `loja_pedido.escolha_texto`: a equipe vê em Encontros e passa a quem conduz |
 | Os dados que o app coleta | as fichas das duas lojas (Segurança dos dados, no Google; Privacidade do app, na Apple) e `privacyManifests` de `app/app.json`: os três dizem o mesmo que a página (menos o endereço de entrega, enquanto a Loja estiver fora do app) |
 
-- **Quem responde** está em `responsavel.ts`: o CNPJ (informado pelo dono em 26/12/2026) sai na política, nos Termos e no rodapé das
-  páginas do site. **Falta preencher** a razão social, o endereço e o encarregado dos dados: o que está vazio não aparece, e
-  `quem-responde.ts` monta a frase das duas páginas com o que houver.
+- **Quem responde** está em `responsavel.ts`: a razão social e o CNPJ saem na política, nos Termos e no rodapé das páginas do site, e o
+  endereço, na política e nos Termos. Os três são os do cadastro do CNPJ, com o sim do dono em 29/12/2026, e as contas de empresa na Apple
+  e no Google comparam com eles: mudou um na Receita, mude aqui e nas lojas. **Falta preencher** o encarregado dos dados: o que está vazio
+  não aparece, e `quem-responde.ts` monta a frase das duas páginas com o que houver.
 - **Sem prazo no sistema:** o diagnóstico, os convites e o registro dos e-mails ficam até alguém pedir para apagar, e a página diz isso.
 
 ### Termos de uso
@@ -367,6 +376,10 @@ Play pedem o aceite antes de alguém publicar ou conversar (V64).
 - **Mudou o texto?** Uma frase mais clara não pede versão nova. O que mexe com os direitos da pessoa pede: a versão nos três lugares, uma
   linha em `VERSOES` (`termos/textos-dos-termos.ts`) e a versão de antes em `TermosDeUso.VALEM` até a maioria dos aparelhos atualizar,
   porque o app instalado só conhece a dele.
+- **O plano pago** já está escrito nos Termos, na política, no Suporte, em `/excluir-conta` e na página inicial, e só aparece quando
+  `PLANOS_NO_AR` vira `true` ("Antes de ligar em produção"). A venda começa pelo site: com `PLANO_NOS_APPS` em `false`, nenhuma delas cita a
+  App Store nem o Google Play para pagar, cancelar ou pedir o dinheiro de volta. Os Termos prometem avisar 15 dias antes uma mudança que mexe
+  com direitos: fechar um conteúdo que era aberto é uma delas.
 - **Falta preencher** o mesmo da política (razão social e endereço) e passar por um advogado.
 
 ### Como as páginas são entregues
@@ -540,8 +553,9 @@ equipe cria em **Usuários › Conta dos revisores das lojas** (`revisores/`, V6
 - **Os dois mentores de demonstração** (`conteudo_mentor.teste`) não ensinam em conteúdo nenhum e não têm página: respondem só as contas de
   teste, em qualquer aula. Na comunidade, aparecem com o perfil de líder, e por isso o Meu perfil não fala do cadastro de mentor
   (`cadastroDeMentor`, no site e no app).
-- Os textos estão em `resources/revisores/demonstracao.json`. Os conteúdos são escolhidos na hora, entre os publicados. Em
-  `conta_dos_revisores`, só o papel `PRINCIPAL` é usado.
+- Os textos estão em `resources/revisores/demonstracao.json`. Os conteúdos são escolhidos na hora, entre os publicados: primeiro os que os
+  textos citam (a lista `conteudos` do arquivo, na ordem), depois os outros. As perguntas dizem o número da aula: trocou os conteúdos,
+  confira se cada uma ainda combina com a aula dela. Em `conta_dos_revisores`, só o papel `PRINCIPAL` é usado.
 
 #### Contas de teste
 
@@ -1157,8 +1171,8 @@ dias) e de cargo que vale para as três primeiras. Metas e PDI, Engajamento e Im
   - **Visão geral:** o relatório em PDF e Excel, a comparação com os outros conteúdos que o time começou
     (concluíram e gostaram, em pontos), as 12 semanas (quantos começaram e concluíram) e quando e onde
     assistem (dia × horário e aparelho, com o período de 7, 30 ou 90 dias da aba).
-  - **Aula a aula** ("Aulas" no celular; **Onde param** no conteúdo de um vídeo só): até que aula os líderes
-    chegam, quem parou em cada uma e em que ponto do vídeo, o tempo em cada aula e quem reviu (o tempo na
+  - **Aula a aula** ("Aulas" no celular; **Onde param** no conteúdo de um vídeo só): quantos líderes chegaram a cada
+    aula (os que já a viram ou estão nela), quem parou em cada uma e em que ponto do vídeo, o tempo em cada aula e quem reviu (o tempo na
     aula passou da duração em 15%, e em pelo menos 30 s). O tempo por aula vem da `V30` em diante.
   - **Líderes:** um por linha, quem precisa de atenção primeiro (os que pararam, há mais tempo primeiro;
     em andamento; concluíram; não começaram; sem acesso), com filtro por estado, busca e ordem. Tocar abre o
@@ -1266,7 +1280,7 @@ feita e onde parou, desafio, Minha lista e do que gostou; as notas ficam na aba 
 - `GET /api/admin/todos/desenvolvimento` (`admin/FichasDosLideres`) junta os líderes que responderam
   (`ParticipacaoService.responderam`, o mesmo id do líder na aba), a conta ativa do portal pelo e-mail do
   diagnóstico com o estado guardado (`portal/AtividadeNoPortal`) e os nomes dos conteúdos e aulas
-  (`CatalogoService.mapa()`). A parte feita conta as aulas antes da atual mais o pedaço visto dela; 100%
+  (`CatalogoService.mapa()`). A parte feita conta as aulas já vistas mais o pedaço visto da atual; 100%
   só com o conteúdo concluído, que continua 100% quando o líder revê. A data é a da conclusão
   (`concluidoEm`; nos registros de antes, o `quando`) e, se ele voltou depois, vem também a "Última
   atividade".
@@ -1497,7 +1511,7 @@ telas de entrada, o player e a avaliação já nasceram para o celular).
 - **Indicados para você:** os conteúdos que o painel indicou (aba Desenvolvimento; os antigos, dos gestores) abrem o Início,
   antes de qualquer fileira, sem os que a pessoa já concluiu (o campo `indicados` da pessoa na sessão).
 - **O uso é medido** para a aba Desenvolvimento do painel (`portal/uso-do-portal.ts`): só o tempo com o
-  vídeo tocando (entre dois sinais do Vimeo conta no máximo 5 s; pular para a frente não conta), enviado em
+  vídeo tocando (entre dois sinais do player conta no máximo 5 s; pular para a frente não conta), enviado em
   `POST /api/portal/uso` a cada 30 s assistidos, ao pausar, trocar de aula, sair do player e esconder a
   página (`keepalive`), com o conteúdo, a aula e o aparelho (celular: tela de toque com o lado menor abaixo de 600 px;
   o tablet conta como computador). Abrir o portal e mudar de página mantêm a visita (no máximo um aviso a
@@ -1579,11 +1593,37 @@ telas de entrada, o player e a avaliação já nasceram para o celular).
 - **Mentor clicável:** o nome da fileira "Com {nome}" (com o "Ver tudo" que aparece com o mouse; no
   toque, só a seta), o "Quem ensina" e a linha "Mentoria" da janela de detalhes levam à página do
   mentor. Um nome sem cadastro no painel fica sem link.
-- **Destaque:** a foto e, depois de 2,5 s, o vídeo sem som (pausa com a janela de detalhes aberta).
-- **Fileiras:** andam de página em página pelas setas (de 2 a 7 cartões por página, conforme a
-  largura). Há fileiras de Top 10 (o número grande ao lado do cartaz) e de Continuar assistindo (com o
+- **Destaque:** a foto e, depois de 2,5 s, o vídeo sem som (pausa com a janela de detalhes aberta). No computador, a altura dele deixa a
+  primeira fileira já aparecer ao abrir (a da janela menos 250 px, de 400 a 920 px); o nome e os textos se ajustam ao tamanho dele e, numa
+  janela muito baixa, o resumo sai (continua em "Mais informações").
+- **Fileiras:** com o mouse, andam de página em página pelas setas (de 2 a 7 cartões por página, conforme a
+  largura); no toque, correm com o dedo, sem setas, com um pedaço do próximo cartão à vista (a base das duas está em
+  `portal/fileira/fileira-base.css` e em `paginas-da-fileira.ts`). A numerada com poucos conteúdos ocupa a linha inteira. Há fileiras de Top 10 (o número grande ao lado do cartaz) e de Continuar assistindo (com o
   progresso), e as fileiras pessoais usam a faixa e a dimensão mais fraca do diagnóstico ("Indicados
   para quem está no platô", "Porque o seu diagnóstico mostrou: Visibilidade").
+- **As aulas de cada conteúdo** (`AULAS`, decisão do dono, 29/12/2026): cada conteúdo com mais de uma aula ganha a fileira dele, com as
+  aulas na ordem ("Módulo 1 · aula 2"), como os episódios de uma série. Uma aula nunca aparece solta, fora do conteúdo dela.
+  - No painel, é uma fileira só: ela vira até 6, e ninguém escolhe aula. A ordem é a da fileira numerada da home e, depois, os conteúdos mais
+    novos: um conteúdo publicado ganha a dele sozinho. O que não abre para a pessoa vem depois do que abre, e o que ela concluiu, no fim.
+  - O nome leva à página do conteúdo. Embaixo dele, o tamanho ("8 aulas · 48min") ou até onde a pessoa foi ("2 de 8 aulas vistas",
+    "Concluído"). Quem começou encontra a fileira aberta na aula em que parou.
+  - Sem o plano, o selo Grátis ou Premium fica ao lado do nome, porque vale para o conteúdo inteiro (numa tela de menos de 600 px, na linha
+    de baixo), e o toque numa aula leva à tela do Premium. "Grátis para você" sai quando tudo o que é grátis já tem a sua fileira, e o
+    convite do plano espera o fim delas.
+  - As regras: `portal/aulas-na-ordem.ts`, iguais às do app (o `AulasNaOrdemTest` compara). A tela: `portal/fileira/fileira-de-aulas`.
+- **Com poucos conteúdos no ar,** o Top 10 vira "Em alta" (ele só existe com mais de 10), uma categoria com menos de 8 mostra todos numa
+  grade, no lugar das fileiras, e a parede do catálogo, na tela do Premium, usa capas maiores.
+- **Nome comprido:** o que tem dois-pontos e passa de 40 letras vai em duas partes (`nomeEmPartes`): a primeira por cima da foto, o
+  complemento embaixo do nome, onde há espaço. No cartaz, o tamanho da letra sai da palavra mais comprida, que nunca quebra.
+- **Cada aula conta sozinha** (29/12/2026): uma aula conta como vista com 90% dela, em qualquer ordem, e o conteúdo só fica concluído
+  com todas vistas. O progresso guarda a aula em que a pessoa está e as já vistas (`vistas`).
+  - Rever uma aula não tira nenhuma das outras. Quem pulou alguma vê qual é nas listas de aulas e na fileira do conteúdo (só as vistas têm
+    o sinal) e, no fim da aula e no resultado da avaliação, tem o botão que leva a ela ("Assistir à aula que falta").
+  - Dois aparelhos somam o que cada um viu, no servidor (`MudancasDoEstado`). Um app antigo, que não manda as vistas, não apaga as que já
+    estavam lá nem conclui um conteúdo com aula faltando.
+  - Os registros de antes não têm `vistas`: valem as aulas que vêm antes do ponto em que a pessoa parou, e todas nos concluídos.
+  - As regras: `portal/aulas-vistas.ts`, iguais às do app e às de `AulasVistas`, no servidor (o `AulasVistasTest` compara). O painel usa
+    as do site.
 - **Rever um concluído:** continua concluído (em Concluídos, com o certificado e os 100% do
   painel), e o ponto da revisão fica guardado à parte: o título volta a Continuar assistindo, com
   "revendo", até a pessoa chegar ao fim da última aula. No progresso (`portal/portal-estado.ts`), o
@@ -1626,21 +1666,24 @@ telas de entrada, o player e a avaliação já nasceram para o celular).
   - o "Sobre".
 
   Fecha no X, no Esc, no clique fora ou no voltar do navegador, sem mexer na rolagem da página.
-- **Player** (`portal/player`): o vídeo toca no player do Vimeo embutido, sem a barra dele, com os
-  controles do portal por cima.
+- **Player** (`portal/player`): o vídeo toca no player da Panda Video embutido, sem a barra dele, com os
+  controles do portal por cima (ver "Vídeos (Panda Video)").
   - Os controles somem com o vídeo rodando e voltam ao mexer o mouse; no celular, um toque mostra ou
     esconde, e o play e os 10 s ficam no meio da tela, ao alcance do polegar.
   - Tem linha do tempo, volume, aulas da trilha, materiais de apoio (abrem em outra aba e pausam o
     vídeo), legendas, velocidade e tela cheia. Atalhos: espaço/K, ← →, ↑ ↓, M e F.
   - O Compartilhar fica no alto, junto dos outros controles, e nos cartões do fim da aula. O vídeo espera a
     janela fechar e volta a tocar, a não ser que a pessoa tenha ido para outro app.
-  - Guarda onde a pessoa parou a cada 15 s, ao pausar e ao sair, e volta ao mesmo ponto.
+  - Guarda onde a pessoa parou a cada 15 s, ao pausar e ao sair, e volta ao mesmo ponto. Um endereço sem a aula (o do e-mail "Sua
+    semana") espera a conta dizer onde ela parou: sem isso, a aula 1 seria gravada por cima.
   - No fim da aula, um destes:
-    - a próxima aula, com contagem de 8 s (Ficar aqui ou Esc cancela);
+    - a próxima aula que falta, com contagem de 8 s (Ficar aqui, Esc ou voltar no vídeo cancela);
     - no fim do módulo, o convite para a avaliação;
-    - no fim do título, a conclusão.
-  - Se o vídeo não carrega, o aviso diz o motivo (vídeo fora do domínio, não encontrado, com senha ou
-    sem conexão) e o Tentar de novo volta ao mesmo ponto; se o Vimeo se recupera sozinho, o aviso sai.
+    - depois da última, a aula que ficou para trás, se houver;
+    - com todas vistas, a conclusão.
+  - Se o vídeo não carrega, o aviso diz se é a conexão ou se só a equipe resolve (o vídeo foi apagado ou não está
+    liberado para o site), e o Tentar de novo volta ao mesmo ponto; se ele se recupera sozinho, o aviso sai. A internet que
+    cai no meio da aula não leva ninguém ao começo: ela volta sozinha ao mesmo ponto.
 - **Avaliação do módulo** (`portal/prova`):
   - uma pergunta por vez, sem dizer se acertou (dá para voltar e trocar a resposta);
   - no fim, só a nota, que o servidor dá (`POST /api/portal/tentativas`: o portal não recebe o gabarito
@@ -1730,9 +1773,9 @@ de detalhe; no computador, os cartões lado a lado. Os chips filtram só as cole
 
 #### Certificados
 
-- **A regra** (`RegraDoCertificado`): todo conteúdo concluído dá certificado, de qualquer categoria, quando a
+- **A regra** (`RegraDoCertificado`): todo conteúdo concluído (com todas as aulas vistas) dá certificado, de qualquer categoria, quando a
   melhor tentativa de cada módulo com avaliação tem nota 7,0 ou mais (a mesma nota do portal). O conteúdo
-  sem avaliação pede só as aulas. A carga horária é a soma da duração dos vídeos.
+  sem avaliação pede só as aulas, todas. A carga horária é a soma da duração dos vídeos.
 - **A emissão** (`CertificadosDoPortal`, tabela `portal_certificado` da `V31`): o certificado nasce na primeira
   vez que a pessoa o abre, como uma foto do momento (o nome, o conteúdo, a categoria, os mentores, a carga e
   a data da conclusão), com um código de 12 letras e números (sem vogais, 0 e 1, para não confundir), um
@@ -2015,7 +2058,8 @@ O que as lojas e a lei pedem de um lugar em que as pessoas escrevem umas para as
   quem.
 - **Suspender a conta** (`SuspensoesDaComunidade`): a pessoa sai de todos os aparelhos e não entra mais, o que ela publicou sai do ar, e um
   e-mail diz a regra, o que aconteceu e como pedir a revisão. Sem entrar, ela ainda pode excluir a conta em `/excluir-conta`. Desfazer
-  devolve a entrada e as publicações; o que a equipe já tinha removido continua fora.
+  devolve a entrada e as publicações; o que a equipe já tinha removido continua fora. Se ela assina o plano pago, a cobrança para na mesma
+  hora (`planos/PlanosAoSuspenderConta`), e o e-mail conta.
 - **Um link de casa de apostas** não sai em lugar nenhum (`LinksDeApostas`), porque a lei cobra de quem publica. A regra olha só o endereço,
   nunca a palavra: "a aposta que fizemos na equipe" passa.
 - **O plantão** (painel, Comunidade, Denúncias) é quem recebe o e-mail da denúncia grave. Sem ninguém marcado, ela fica só na fila do
@@ -2132,6 +2176,8 @@ próprias, com o mesmo jeito de conversar, e a tela de Mensagens leva até ele p
 - **Quem atende** é marcado em **Usuários**, "Atende no Suporte": o nome que o líder vê, a foto e a primeira mensagem. Não há perfil
   restrito: quem atende vê o painel inteiro, como todo usuário. Um líder não pode se chamar "Suporte", "Equipe" e parecidos
   (`compartilhado/NomeDePessoa`), para ninguém se passar pela equipe na comunidade nem nas Mensagens.
+- **Os assuntos** são da equipe (Ajustes). O que tem o desenho "Plano" só aparece para quem vê as outras telas falarem de plano: com os
+  exclusivos desligados, só para quem ainda assina.
 - **Começar:** a pessoa escolhe o assunto, vê até 3 dicas dele e escreve. Vão junto a tela ou a aula em que ela estava e o aparelho
   (ela vê e pode tirar). Vale um atendimento aberto por conta, com protocolo (`2026-000123`), e ninguém edita nem apaga mensagem. Quem
   está sem internet pode escrever: a mensagem fica na tela e sai quando a internet volta, uma vez só.
@@ -2143,7 +2189,7 @@ próprias, com o mesmo jeito de conversar, e a tela de Mensagens leva até ele p
   tela aberta na hora de abrir, passa a esperar ao vivo. A equipe responde ao recado, e a conversa espera a pessoa voltar: até ela
   escrever de novo, não sai lembrete e ninguém encerra por falta de resposta (só o sistema, em 2 dias).
 - **A equipe assume** uma conversa (ou "Atender o próximo"), até 3 por pessoa (Ajustes). Dá para passar para outra pessoa, devolver,
-  anotar (só a equipe vê), usar respostas prontas (`/` no campo) e abrir a ficha do líder.
+  anotar (só a equipe vê), usar respostas prontas (`/` no campo) e abrir a ficha do líder, com o plano, o estudo e os pedidos da Loja.
 - **Quem atende e some** não prende ninguém (`PresencaDaEquipe`). Volta para o começo da fila a conversa de quem assumiu e não escreveu
   em 10 minutos, de quem fechou o painel há mais de um minuto e de quem está longe do computador há 10 minutos com o líder esperando. Com
   uma hora sem mexer no painel, a pessoa passa a "Em pausa".
@@ -2204,6 +2250,250 @@ node scripts/dados-de-teste/suporte-local.mjs fila     # três líderes na fila 
 node scripts/dados-de-teste/suporte-local.mjs apagar   # desfaz o que o criar e o fila fizeram
 ```
 
+### Loja e os encontros ao vivo
+
+Na Loja, o líder usa os créditos que ganhou estudando: cada 10 pontos do ranking viram 1 crédito. Os créditos não se compram, não valem
+dinheiro e não abrem conteúdo pago. O que ele faz ali é um **pedido** ("Usar 120 créditos"), até 3 por mês. Quem nunca pediu nada passa pela
+equipe no primeiro (menos num encontro), assim como os itens pelo correio e os de 1.200 créditos ou mais. A chave geral dos pedidos fica em
+`/administrador/loja`; desligada, a vitrine continua aberta, sem pedidos.
+
+**Os encontros ao vivo** (V66, 27/12/2026) são itens com data, pelo Zoom. Os temas já nascem publicados e sem data: aparecem em "Próximos
+temas", com o "Avise-me". A equipe só marca o dia, as vagas e, quando tiver, o link da sala, em `/administrador/loja/encontros`.
+
+- **Pedir:** o líder escolhe a data (os dias já no relógio dele) e pode mandar uma situação dele, para o encontro. Os pedidos fecham uma hora
+  antes do início, ou um dia antes quando há uma vaga só. Se a vaga acaba enquanto ele confirma, a tela mostra as outras datas ou o "Avise-me".
+- **Quem tem vaga é sempre avisado,** no sino e por e-mail: o link da sala, a data nova, o cancelamento, a véspera e uma hora antes. O e-mail
+  leva o encontro para a agenda (`encontro.ics` e o link do Google Agenda). O arquivo não traz o link da sala, porque a agenda de alguém pode
+  ser de mais gente.
+- **O link da sala** aparece em Meus pedidos de um dia antes até uma hora depois do fim.
+- **Cancelar:** até 2 dias antes, com os créditos na hora. Se foi a equipe que mudou a data, até o começo do encontro. Num encontro, quem
+  decide é a data, e não a etapa do pedido.
+- **O que não acontece devolve os créditos sozinho:** a turma cancelada (com o motivo) e o pedido que a equipe não confirmou até a hora.
+- **"Avise-me"** serve para um tema sem data e para uma turma cheia. Quem decide se já dá para avisar é um lugar só, o `AviseMe`: só sai
+  aviso do que a pessoa consegue mesmo pedir, e quem recebe sai da lista.
+- **O fim** é sozinho: 2 horas depois do horário, o pedido vira "Encontro realizado".
+
+As fotos dos encontros saem de `scripts/fotos-da-loja/encontros.mjs`, que usa fotos de verdade do Alê (em `marca/`, fora do Git) e grava em
+`backend/src/main/resources/loja/fotos-iniciais/`. Nenhuma mostra o rosto de um participante.
+
+| Método | Caminho | O que faz |
+|--------|---------|-----------|
+| GET    | `/api/portal/loja` · `/pedidos` · `/extrato` | A vitrine, com o saldo, os itens, as datas e o próximo encontro · Meus pedidos · o extrato |
+| POST   | `/api/portal/loja/trocas` · `/pedidos/{numero}/cancelar` | Faz um pedido `{item, opcao, texto, …}` · cancela. A recusa traz `codigo`: `acabou`, `sem-saldo`, `limite`, `consulta`, `em-breve` |
+| PUT    | `/api/portal/loja/avisos/{item}` · `/meta` | O "Avise-me" · o item que a pessoa quer alcançar |
+| GET    | `/api/public/loja/agenda/{codigo}.ics` | O encontro para a agenda, por um código que só quem tem a vaga recebe |
+| GET, POST | `/api/admin/loja/encontros` · `/{data}` · `/{data}/cancelar` | A agenda da equipe · quem vai e o que cada um mandou · cancela a turma, com o motivo |
+| POST, PUT, DELETE | `/api/admin/loja/itens/{id}/opcoes[/{data}]` | Marca, muda ou tira uma data (com gente inscrita, só cancelando) |
+
+Para ver a Loja cheia no banco local: `node scripts/dados-de-teste/encontros-local.mjs criar` (e `apagar`).
+
+### Planos e assinaturas
+
+A plataforma inteira é de graça. Uma parte dos conteúdos, os **exclusivos**, pede o plano pago (V65, 27/12/2026). Os nomes, as frases, os
+preços e o que é exclusivo são dados, que a equipe muda em `/administrador/planos` (Visão geral, Assinantes, Conteúdos e Ajustes).
+
+- **A trava é do conteúdo inteiro,** nunca de uma aula. Sem o plano, a pessoa entra na tela dele, vê o trailer, a lista das aulas, os nomes
+  dos materiais e quantas perguntas tem a avaliação, e não abre nada.
+- **Quem tranca é o servidor.** `planos/AcessoAosExclusivos` é o único lugar que decide. O catálogo entrega a aula sem o código do vídeo, o
+  material sem o link e a avaliação sem as perguntas; e o tempo de estudo, a tentativa, o certificado e a pergunta ao mentor conferem de
+  novo (403, `codigo: "fora-do-plano"`). Um lugar novo que leva alguém a um conteúdo pergunta a ele: `assiste(pessoa, slug)`.
+- **Assistem a tudo** a equipe, os mentores, quem assina e quem tem uma cortesia. **Quem já tinha começado** um conteúdo (2 minutos ou mais)
+  antes de ele virar exclusivo termina de graça.
+- **O resto é igual nos dois planos:** comunidade, mensagens, ranking, Loja e Suporte. Assinar não dá pontos nem créditos.
+- **Uma tela só vende o plano.** Todo "Desbloquear", aula fechada, material, avaliação e link direto levam a `/portal-lider/planos` (no app,
+  `/planos`), que mostra tudo o que ele abre. O conteúdo que a pessoa tocou aparece só como "inclusive X".
+- **Quem vem do app para assinar** não precisa procurar: se a pessoa tentou abrir um conteúdo pago na última meia hora e entra no site, ela cai
+  direto nessa tela, já com ele (`queria`, em `GET /api/portal/planos`).
+- **Duas chaves,** em Ajustes. "Conteúdos exclusivos" desligada: ninguém é barrado e nenhuma tela fala de plano (é como nasce). "Vendas"
+  desligada, ou sem ninguém para vender: os exclusivos continuam fechados, e a tela oferece o "Avise-me".
+
+| Estado | O que a pessoa tem |
+|--------|--------------------|
+| `PENDENTE` | foi para o pagamento e ainda não pagou; some em 5 dias |
+| `ATIVA` | tudo aberto; renova sozinha |
+| `ATRASADA` | a renovação não passou: tudo aberto pelos dias de tolerância (7, em Ajustes) |
+| `SUSPENSA` | a tolerância acabou: os exclusivos fecham, e um pagamento em até 30 dias traz tudo de volta |
+| `CANCELADA` | não renova: tudo aberto até o fim do que já foi pago, e dá para voltar atrás |
+| `ENCERRADA` | acabou; o progresso, as notas e os certificados ficam |
+
+- **Antes de cobrar,** a pessoa vê o resumo e marca, à parte, a caixa da cobrança automática. Ficam guardados a frase, a versão dos Termos, o
+  dia, o IP e o navegador. Ela recebe por e-mail o que contratou.
+- **Lembrete** 5 dias antes de cada renovação mensal (30 dias antes, na anual), com o caminho para cancelar.
+- **Cancelar** é em Meu plano, na hora, com protocolo. **Desistir** nos primeiros 7 dias devolve tudo. O pedido vale aqui primeiro, e o que
+  falta dizer ao provedor fica anotado (`assinatura_a_desfazer`) e se repete até dar certo.
+- **Um preço novo** só vale para quem assinar depois: cada assinatura fica com o que a pessoa aceitou.
+- **O plano é da conta, e não do aparelho.** Quem assina num lugar assiste em todos em que entrar com o mesmo e-mail, e lê isso antes de pagar
+  e no e-mail de confirmação. Quando o pagamento passa, o servidor avisa os aparelhos abertos (`{t: 'plano'}`, pela linha ao vivo, depois do
+  commit), e eles se abrem na hora. Sem a linha, chegam ao mesmo lugar na leitura seguinte. O "abriu tudo para você" espera o catálogo aberto.
+- **Quem pagou e não voltou ao site não paga de novo.** Antes de abrir outro pagamento, e quando alguém sem o plano abre a tela dele, o servidor
+  pergunta ao provedor pelas páginas que ficaram abertas (`conferirAQueEspera`).
+- **Quem paga duas vezes** (dois aparelhos, o site e o app) fica com uma só, e a outra é desfeita e devolvida.
+- **Trocar o cartão** é em Meu plano, numa página de quem cobra. No Asaas, o cartão novo já paga o mês que vem, e o dia da cobrança não muda: a tela
+  diz isso antes (`trocaPagando`). Enquanto essa cobrança não abriu, no lugar do botão aparece a partir de quando dá (`trocaDesde`). A tela sabe
+  que a troca valeu por `marcaDoPagamento`, que muda mesmo quando o cartão novo termina nos mesmos quatro números.
+- **Cortesia:** a equipe abre tudo para alguém, com ou sem prazo, sem cobrar.
+- **Avisos:** no sino e por e-mail, nunca no celular (as lojas não querem push de venda).
+- **Excluir a conta** encerra a assinatura e devolve o dinheiro dos primeiros 7 dias. Ficam os registros do que foi contratado e pago, sem o
+  nome e o e-mail. A da App Store só a própria pessoa cancela, e a tela avisa antes.
+- **Quando o dinheiro volta, volta tudo o que a pessoa ainda não usou.** Quem trocou o cartão pagou um mês adiantado: na desistência, na devolução
+  da equipe, na conta excluída e na suspensa, ele volta junto (`oQueVolta`, em `AcompanhamentoDasAssinaturas`).
+- **Todo pagamento abre o mês que pagou ou volta inteiro, sozinho.** O que cai depois do fim (a conta saiu, a pessoa desistiu ou cancelou, a
+  equipe encerrou) volta, sejam quantos forem. Quem estava com o acesso fechado e paga uma cobrança em aberto volta a assistir. A rotina da
+  madrugada olha as encerradas por mais 60 dias, para o caso de o aviso do provedor não chegar.
+- **Conta suspensa não paga:** a assinatura para de renovar na hora, e o que já foi pago continua valendo se a suspensão for desfeita. Voltar
+  a cobrar, só se a pessoa quiser.
+- **No Suporte,** o assunto "Plano e pagamento" já vem com três respostas, e quem atende vê, ao lado da conversa, o plano da pessoa e a
+  assinatura dela (`planos/ResumoDoPlano`), com o caminho para as cobranças. Um link do plano para o Suporte leva `?sobre=plano`.
+- **Os textos dos planos** (Ajustes) aparecem no site e no app. Não cite ali a Loja, enquanto ela estiver fora do app, nem outro lugar para
+  assinar: as duas lojas recusam.
+
+| Método | Caminho | O que faz |
+|--------|---------|-----------|
+| GET    | `/api/portal/planos` | Os planos, os preços e o meu (`?loja=apple` ou `google`, no app) |
+| POST   | `/api/portal/planos/assinar` · `/assinaturas/{codigo}/conferir` | Abre a página de pagamento · a volta dela: pergunta ao provedor como ficou |
+| POST   | `/api/portal/planos/assinatura/cancelar` · `/voltar` · `/desistir` · `/pagamento` | Cancela a renovação · volta atrás · desiste em 7 dias · a página para trocar o cartão |
+| POST   | `/api/portal/planos/lojas/{loja}/compra` · `/comprovante` | No app: abre a compra (o código vai junto dela) · o comprovante da loja, que só vira acesso depois de ela confirmar |
+| PUT, POST | `/api/portal/planos/interesse` · `/procurado` | O "Avise-me" · o exclusivo que a pessoa tentou abrir (os mais procurados, no painel) |
+| POST, GET | `/api/portal/player` · `/api/public/player/bilhete/{b}` | O bilhete de uma aula exclusiva · a página do player o troca pelo vídeo |
+| POST   | `/api/public/webhooks/pagamentos/{provedor}` | Os avisos de quem cobra |
+| PUT    | `/api/admin/conteudos/{id}/acesso` · `/api/admin/conteudos/acesso` | Torna um conteúdo exclusivo ou aberto · vários de uma vez |
+| …      | `/api/admin/planos/…` | Os números, as pessoas, as cortesias, os preços, os textos e as duas chaves |
+
+**O vídeo.** Um conteúdo fechado não entrega o código do vídeo a ninguém. Mas quem já assistiu teve o código, e o vídeo mora na Panda Video.
+Para a trava ser completa, ligue lá os domínios permitidos, com `app.liderancaadulta.com.br` (ver "Vídeos (Panda Video)"), e troque o vídeo que
+já foi entregue a todas as contas (o painel troca o link). No app, quem toca é `frontend/public/player-do-app.html`, uma página nossa: numa
+aula exclusiva ela só aceita um **bilhete**, que vale 10 minutos (`conteudos/BilhetesDoPlayer`), e um código de vídeo exclusivo digitado no
+endereço é recusado.
+
+Para ver tudo funcionando no banco local, ponha `PAGAMENTOS_PROVEDOR=simulado` no `backend/.env` (o pagamento abre uma página de teste, sem
+dinheiro nenhum) e rode `node scripts/dados-de-teste/planos-local.mjs criar` (e `apagar`): 17 dos 23 conteúdos ficam exclusivos, com
+assinaturas em todos os estados. Com o Asaas vendendo (`PAGAMENTOS_PROVEDOR=asaas`), ponha também `PAGAMENTOS_SIMULADO=true`: as assinaturas de
+exemplo e a compra de teste do app são do provedor de mentira, que continua ao lado.
+
+#### Como plugar um provedor de pagamentos
+
+Nada fora de `backend/.../pagamentos/` sabe quem cobra, e nenhuma tabela é de um provedor. Para plugar um, ou trocar:
+
+1. Uma classe que cumpre `ProvedorDePagamentos`: abrir o pagamento, dizer como a assinatura está (`consultar`), cancelar e ler um aviso. O que
+   o provedor não sabe fazer fica de fora de `recursos()`, e a tela não oferece.
+2. Um teste que herda de `ContratoDoProvedor`. Ele diz só três coisas: qual é o provedor, como se paga no ambiente de testes dele e qual foi o
+   último aviso. Passou, o resto da plataforma funciona com ele.
+3. As chaves dele em variáveis do servidor (nunca no Git) e `PAGAMENTOS_PROVEDOR=<codigo>`. Os avisos chegam em
+   `https://app.liderancaadulta.com.br/api/public/webhooks/pagamentos/<codigo>`: a classe pede isso ao provedor em `ligarOsAvisos` ou, se ele não
+   deixar, alguém põe o endereço no painel dele.
+4. O nome dele na política de privacidade.
+
+- **`consultar` é a verdade, e um aviso é só um "olhe de novo".** Um aviso repetido, atrasado ou fora de ordem não estraga nada. Sem aviso
+  nenhum, a rotina de hora em hora e a da madrugada chegam ao mesmo lugar.
+- **Cancelar o que ninguém pagou, ou o que ele não conhece, não é erro:** a plataforma pede isso quando uma página de pagamento vence ou uma
+  conta sai. Já um erro de rede precisa subir, para o pedido se repetir.
+- **O retrato diz o que foi pago, e até quando** (Javadoc de `Retrato` e de `CobrancaNoProvedor`): `valeAte` é o fim do período pago, nunca uma
+  data esticada por carência; o provedor que não sabe essa data dá o vencimento de cada cobrança. Um primeiro pagamento sem a assinatura
+  aberta espera 2 dias antes de voltar, porque há provedor que confirma o dinheiro antes de abri-la.
+- **Uma cobrança nova foi paga? Cancele no provedor as mais antigas em aberto.** Quem pagasse uma delas depois ficaria só com o que resta
+  daquele mês.
+- **O retrato traz todas as cobranças que contam.** A que a pessoa devia e deixou de vir (alguém a apagou no painel do provedor) vira cancelada
+  aqui, e ninguém mais a deve.
+- **Trocar a forma de pagamento** (`paginaDaAssinatura`) devolve o endereço de uma página da mesma assinatura. Se ali o cartão novo paga já a
+  próxima cobrança, `trocaPagandoAProxima()` diz quantos dias antes do vencimento ela existe: a tela explica o que vai acontecer e, antes desse
+  dia, a partir de quando dá para trocar.
+- **A conta no provedor pode cobrar outras coisas da empresa.** De um aviso que não fala de uma assinatura daqui, fica só que chegou, sem o
+  corpo.
+- **O cartão nunca passa por aqui:** a pessoa paga na página do provedor. Fica guardado, no máximo, "Visa final 4242".
+- **Trocar de provedor não mexe em quem já assina:** o novo vende, o antigo continua ligado (com as chaves dele) e sai quando a última
+  assinatura dele acabar.
+- **O de mentira** (`pagamentos/simulado/`) cumpre o mesmo contrato e serve de exemplo.
+
+#### O Asaas, que cobra no site
+
+Decisão do dono de 28/12/2026. É a classe `pagamentos/asaas/Asaas`, e por enquanto só com cartão (o Pix Automático vem depois).
+
+- **Para ligar,** a chave de API em `ASAAS_CHAVE` e `PAGAMENTOS_PROVEDOR=asaas`. O começo da chave diz o ambiente: `$aact_prod_` cobra de
+  verdade, e `$aact_hmlg_` é a do ambiente de testes (sandbox), em que nenhum dinheiro muda de mão e o painel avisa. Quem tem a conta a cria no
+  Asaas, em Integrações: ela aparece uma vez só, e 3 meses sem uso a desligam. Se vier cortada, o servidor não sobe e diz por quê, sem
+  mostrá-la.
+- **Os avisos se ligam sozinhos.** Ao subir e toda madrugada, o servidor cadastra lá o próprio endereço, com uma senha que sai da chave. Só
+  quando o endereço é `https`: no computador de quem desenvolve nenhum aviso chega, e as notícias vêm porque o servidor pergunta.
+- **A página do pagamento é dele:** a fatura da primeira cobrança, que é a de hoje. Ela pede só o cartão e o CPF. (A outra página que ele oferece, o
+  checkout, pede 13 campos, com o endereço.) Daqui vão só o nome e o e-mail.
+- **A assinatura nasce lá antes de alguém pagar.** Quem toca de novo no mesmo dia volta à mesma página; uma página nova fecha a de antes; e a que
+  ninguém paga em 5 dias sai de lá, com o cadastro da pessoa. Por isso esse cadastro é só daquela página: só quem já pagou volta com o mesmo
+  (`cadastroDeQuemPagou`). Uma assinatura que nasce num cadastro que está sendo apagado recebe o primeiro mês e nunca mais gera cobrança.
+- **A volta.** Uns 2 segundos depois do pagamento, a página traz a pessoa de volta, se o site cadastrado na conta for o da plataforma: ele recusa
+  outro domínio e o `localhost`, e então a página não volta sozinha. Nada depende dessa volta: quem usa o botão do navegador, ou abre o site de
+  novo, encontra tudo aberto (`pagouEVoltou`, em `planos-do-portal.ts`).
+- **Ele conta só o dia,** nunca a hora, de um pagamento. E a cobrança do mês seguinte nasce 40 dias antes, em aberto: ela só entra na conta da
+  pessoa se passar do dia. A notícia de que o cartão não passou espera as 8h.
+- **O cartão recusado** se acerta na página da própria cobrança, com outro cartão.
+- **Trocar o cartão de quem está em dia** é pagar já a próxima cobrança, na página dela. O mês fica pago, o dia não muda, e o cartão novo paga as
+  seguintes: ele o guarda sozinho, e, se um dia não guardar, a leitura pede (`manterOCartao`). A próxima cobrança nasce de madrugada, 40 dias
+  antes de vencer. Quem assina hoje consegue trocar a partir de amanhã.
+- **Cancelar** deixa a de lá inativa e apaga a cobrança que já tinha nascido: assim, dá para voltar atrás. Quem nunca pagou, ou está em atraso,
+  tem a de lá apagada.
+- **Quem assinou no dia 31** paga em 28 de fevereiro e volta ao dia 31 em março (`manterODia`).
+- **O que ele recusa:** a devolução nos primeiros segundos depois do pagamento ("tente novamente em alguns instantes": o pedido se repete, e uma
+  recusa não segura a devolução de outra cobrança); um e-mail com acento, com apóstrofo ou sem ponto no domínio (o cadastro nasce sem ele); e uma
+  cobrança para um cadastro apagado, que ainda responde "ok" a quem o atualiza sem mudar nada (nasce outro).
+- **Os e-mails e SMS dele ficam desligados** (`notificationDisabled`): quem escreve para a pessoa é a plataforma, e cada envio dele tem custo.
+- **Os testes:** `AsaasTest` e `AssinaturaNoAsaasTest` falam com um Asaas de mentira na rede (`AsaasNaRede`), com as regras medidas no ambiente de
+  testes de verdade. O caminho inteiro também passou lá, em 28/12/2026, com os pagamentos do simulador deles: assinar, trocar o cartão, cancelar e
+  voltar atrás, desistir, a cobrança vencida, a pausa e a volta, a devolução da equipe e a conta excluída. E, em 29/12/2026, com os cartões de
+  teste digitados por uma pessoa, num navegador com o endereço de produção: o recusado, o aprovado, a troca e a volta sozinha.
+- **Repetir isso pede uma pessoa:** a página dele barra um robô, e não se contorna. Os cartões são
+  [os que aprovam e os que recusam](https://docs.asaas.com/docs/testando-pagamento-com-cart%C3%A3o-de-cr%C3%A9dito).
+- **Os avisos chegam sozinhos:** conferido em 29/12/2026, com a chave de testes e um endereço `https` temporário (ngrok), atrás de uma porta que
+  só deixava passar o caminho deles. O plano abriu de 4 a 6 segundos depois do pagamento, e o que se faz à mão no painel do Asaas (parar, apagar,
+  devolver) chegou aqui em até 4. Um aviso que não conseguimos receber voltou 32 segundos depois. No dia da publicação, repita com o endereço
+  definitivo e a chave de testes, antes de abrir a venda.
+
+#### A venda dentro do app
+
+No iPhone, quem cobra é a App Store; no Android, o Google Play. Cada um é uma `LojaDeAplicativos` (`pagamentos/lojas/`), com o
+`ContratoDaLoja` nos testes, e vende quando as chaves dela estão no servidor. O app traz o comprovante, e **o servidor pergunta à própria loja**
+antes de abrir qualquer coisa. Uma compra é presa à conta pelo código aberto aqui antes dela: o comprovante de outra pessoa não abre nada.
+
+1. **O produto,** com o mesmo código nas duas: a assinatura **`premium_mensal`** (e `premium_anual`, se um dia houver a anual). No Google, com um
+   plano básico mensal; na Apple, num grupo de assinaturas.
+2. **As chaves** (Railway):
+
+   | Variável | O que é |
+   |----------|---------|
+   | `APPLE_COMPRAS_EMISSOR`, `APPLE_COMPRAS_CHAVE_ID`, `APPLE_COMPRAS_CHAVE` | a chave "Compra no app" do App Store Connect: o Issuer ID, o Key ID e o texto do `.p8` |
+   | `GOOGLE_COMPRAS_CONTA` | o texto do JSON de uma conta de serviço que, no Play Console, vê os dados financeiros e gerencia pedidos e assinaturas |
+   | `LOJAS_CHAVE_DOS_AVISOS` | um texto longo e sorteado, que vai no fim dos dois endereços abaixo |
+
+3. **Os avisos:** `…/api/public/webhooks/pagamentos/apple?chave=…` (App Store Connect, versão 2, produção e testes) e
+   `…/pagamentos/google?chave=…` (uma assinatura "push" do Pub/Sub).
+4. **O app** gerado com `EXPO_PUBLIC_PLANOS=sim` (os três modos dele: `app/README.md`).
+
+- **A Apple não deixa a plataforma cancelar nem devolver:** só a pessoa, nos Ajustes do iPhone. O Google deixa. As telas dizem a verdade em
+  cada caso.
+- **O preço que o app mostra é o da loja,** e ele nunca diz que dá para assinar em outro lugar. A exceção é o app do Android que não vende
+  (`EXPO_PUBLIC_PLANOS=site`): ele mostra o Premium inteiro e diz, só em texto, que a assinatura é feita no site.
+- **As páginas que o app abre** (os Termos, a política, um certificado, a decisão da moderação) chegam com `?no-app` no endereço. Um script
+  de uma linha em `frontend/src/index.html` marca a página antes de ela aparecer, e a classe `so-no-site` (`styles.css`) tira o cabeçalho, o
+  rodapé e tudo o que leva ao portal: nenhuma delas pode acabar num pagamento.
+- As compras do TestFlight, dos revisores e dos testadores do Google valem o acesso e ficam marcadas como teste, fora dos números.
+
+#### Antes de ligar em produção
+
+1. **Quem vende:** a razão social e o endereço em `privacidade/responsavel.ts` (a lei pede na página dos planos). Trocou quem cobra no site?
+   `QUEM_COBRA_NO_SITE`, no mesmo arquivo.
+2. **As páginas públicas:** `PLANOS_NO_AR` (`frontend/src/app/compartilhado/planos.ts`) vira `true` na mesma entrega em que os Termos ganham
+   uma versão nova, nos três lugares. `PLANO_NOS_APPS` continua `false` enquanto só o site vende. Publique o servidor e o site no mesmo dia.
+3. **Os vídeos,** na Panda Video, com os domínios permitidos ligados.
+4. **Os conteúdos:** marque os exclusivos em Planos, Conteúdos, e ligue "Conteúdos exclusivos" em Ajustes. Hoje, com 23, a sugestão é deixar
+   uns 6 abertos: curtos, dos melhores e um de cada categoria.
+5. **A conta no Asaas:** o cadastro aprovado; o site, em Minha conta, Informações, com o domínio da plataforma (sem ele, a página não traz a pessoa de
+   volta); e o e-mail `contato@liderancaadulta.com.br`, porque a página do pagamento mostra a razão social, o CNPJ, o e-mail e o endereço de lá.
+6. **As vendas:** no Railway, `ASAAS_CHAVE` com a chave de produção e `PAGAMENTOS_PROVEDOR=asaas`; uma assinatura de verdade do começo ao fim,
+   com a devolução; e então "Vendas".
+7. **O app:** `EXPO_PUBLIC_PLANOS` em `production`, no `app/eas.json`, antes de gerar a versão que vai para a revisão: `sim` na loja que vende
+   e `site` no Android enquanto ele não vende. Com o `sim`, `PLANO_NOS_APPS` vira `true`, com uma versão nova dos Termos e da política.
+
+O `TextosIguaisTest` não deixa o app das lojas falar do plano antes das páginas públicas, nem elas falarem dele com os Termos de antes, nem
+citarem as lojas de aplicativos sem o app que vende.
+
 ### Conteúdos do portal (painel)
 
 Os administradores montam os conteúdos do Portal do Líder no painel, em **Conteúdos**
@@ -2223,17 +2513,20 @@ na regra no meio do caminho.
     - para quem (o nível N1 a N3: lidera há pouco, já lidera um time ou lidera líderes), temas (até 6,
       os da aba Temas), clima, faixas do diagnóstico, prêmios, selo, Original e popularidade;
     - até 4 mentores e o trailer;
+    - **quem pode assistir** (V65, `admin/conteudos/quem-pode-assistir.ts`): todos, ou só quem tem o plano pago. Vale para o conteúdo
+      inteiro e muda na hora, sem o "Salvar". Quem já começou termina de graça. Um exclusivo sem trailer ganha um aviso: é ele que faz a
+      pessoa querer abrir. Vários de uma vez, em Planos, Conteúdos;
   - **capa:** o navegador prepara os JPEGs em 640, 1280 e 1920 px, e a pessoa marca o ponto de foco;
   - **clipes** (V55, `admin/conteudos/conteudo-clipes.ts`): vídeos em pé que passam na aba Clipes do app.
-    - Até 10 por conteúdo, cada um com o link do Vimeo, até 3 minutos e na proporção 9:16. Um vídeo deitado, um que
-      não incorpora ou um repetido é recusado com o motivo.
+    - Até 10 por conteúdo, cada um com o link da Panda Video, até 3 minutos e na proporção 9:16. Um vídeo deitado, um
+      que ela não encontra ou um repetido é recusado com o motivo.
     - A frase (opcional, até 200 caracteres) aparece embaixo do nome; vazia, o app mostra o resumo.
     - Cada mudança (adicionar, frase, ordem, tirar) salva na hora, sem o "Salvar" do conteúdo, e tocar na imagem mostra
       como o clipe fica no app.
-    - A imagem vem do Vimeo e vai para o bucket em 480 e 1080 px. Aparecem no app os clipes dos conteúdos publicados e
+    - A imagem vem da Panda Video e vai para o bucket em 480 e 1080 px. Aparecem no app os clipes dos conteúdos publicados e
       dos em breve;
-  - **módulos e aulas:** o link do Vimeo de cada aula. O painel busca o título, a duração e a miniatura
-    no oEmbed do Vimeo e aceita o link da página, o do player ou o código de incorporação inteiro;
+  - **módulos e aulas:** o link da Panda Video de cada aula. O painel busca lá o título, a duração e a miniatura (ver
+    "Vídeos (Panda Video)");
   - **materiais de apoio** por aula: PDF, Word, Excel ou PowerPoint até 20 MB (o tipo é conferido pelo
     conteúdo do arquivo, não só pela extensão);
   - **avaliação** por módulo: perguntas de 2 a 5 alternativas, uma certa, e a explicação (opcional, só a
@@ -2271,7 +2564,8 @@ na regra no meio do caminho.
 - **Home do portal** (`/administrador/conteudos/home`):
   - o conteúdo em destaque no topo (ou, sem escolha, o publicado mais popular) e a frase dele;
   - a ordem das fileiras (uma fileira sem conteúdos para o líder não aparece): as prontas (automáticas,
-    mentores, coleções e temas, em grupos no "Adicionar uma fileira pronta") e as personalizadas. Tocar
+    mentores, coleções e temas, em grupos no "Adicionar uma fileira pronta") e as personalizadas. "As aulas de cada
+    conteúdo" é uma automática que aparece como várias: uma fileira por conteúdo, até 6. Tocar
     numa personalizada ou numa coleção abre para editar. A de um mentor diz quantos conteúdos publicados ele
     tem, e apagar o mentor tira a fileira dele da home. A de um tema diz o título com que aparece e
     quantos conteúdos publicados tem. No celular, os botões de subir, descer e tirar
@@ -2295,18 +2589,7 @@ na regra no meio do caminho.
   vai no nome, então um endereço nunca muda de conteúdo. O navegador baixa direto do bucket por um
   endereço assinado (vale 7 dias e vem novo a cada leitura do catálogo); sem bucket, os arquivos
   passam por `/api/public/conteudos/arquivos/…`.
-- **Vídeo que não incorpora:** o oEmbed do Vimeo responde 200 mesmo assim, só com o player (sem
-  título nem duração) ou com `domain_status_code` 403. O painel recusa o link com o aviso de
-  liberar o domínio do portal (`VimeoService.montar`).
-- **Vimeo** (conta ainda a contratar). Em cada vídeo:
-  - privacidade: esconder do Vimeo (ou não listado) e incorporar só nos domínios do portal, o de
-    produção e `localhost:4200` para testar;
-  - a tela do fim em branco, porque o portal mostra a próxima aula.
-
-  O plano (conferido no Vimeo em 26/12/2026): esconder a barra (`controls=0`) e mudar a velocidade pedem o Creator ou mais;
-  incorporar só nos domínios do portal, o Core ou mais. A [política de uso](https://vimeo.com/legal/policies/plan-usage) manda a conta
-  de uma empresa para o Studio, e outra página deles abre exceção até 10 funcionários: pergunte ao Vimeo antes de contratar. Sem a
-  velocidade, o botão some do player.
+- **Vídeos:** ficam na Panda Video, com o próprio capítulo logo abaixo.
 
 | Método | Caminho | O que faz |
 |--------|---------|-----------|
@@ -2323,10 +2606,10 @@ na regra no meio do caminho.
 | POST   | `/api/admin/conteudos/{id}/aulas/{aulaId}/materiais` | Envia um material (multipart: `arquivo`) |
 | PUT    | `/api/admin/conteudos/{id}/materiais/{materialId}` | Renomeia (`{ nome }`) |
 | DELETE | `/api/admin/conteudos/{id}/materiais/{materialId}` | Apaga |
-| POST   | `/api/admin/conteudos/{id}/clipes` | Adiciona um clipe (`{ vimeo, frase }`) e devolve o conteúdo inteiro, como as outras três |
+| POST   | `/api/admin/conteudos/{id}/clipes` | Adiciona um clipe (`{ video, frase }`, com o link) e devolve o conteúdo inteiro, como as outras três |
 | PUT    | `/api/admin/conteudos/{id}/clipes/ordem` | A ordem dos clipes (`{ ids }`) |
 | PUT, DELETE | `/api/admin/conteudos/{id}/clipes/{clipeId}` | Muda a frase (`{ frase }`) ou tira o clipe e as imagens dele |
-| GET    | `/api/admin/vimeo?link=` | O que o Vimeo diz do vídeo: título, duração e miniatura |
+| GET    | `/api/admin/videos?link=` | O que a Panda Video diz do vídeo: o link como fica guardado, o título, a duração e a miniatura (`&imagem=false`: sem a miniatura) |
 | POST   | `/api/admin/conteudos/importar-exemplo` | Grava como rascunho o catálogo de exemplo que o painel envia (`{ conteudos, colecoes }`) |
 | GET, POST, PUT, DELETE | `/api/admin/mentores`, `/api/admin/mentores/{id}` | Os mentores, na ordem da página Mentores (`{ nome, miniBio, especialidade, bio, frase, linkedin, instagram, site, acesso: { email, senha } }`; um link que não dá para entender dá 422 com o motivo; sem `acesso`, ele fica como está; o e-mail ou a senha que não vale volta em `campos`, e nada é salvo) |
 | PUT    | `/api/admin/mentores/{id}/acesso` | `{ ativo }`: desativa ou reativa o acesso do mentor ao portal e ao app |
@@ -2338,7 +2621,58 @@ na regra no meio do caminho.
 | PUT, DELETE | `/api/admin/colecoes/{id}/fundo` | A imagem de fundo da faixa (multipart: `tamanho640`, `tamanho1280`, `tamanho1920`, `focoX`, `focoY`) |
 | PUT    | `/api/admin/colecoes/{id}/fundo/foco` | Só o ponto de foco do fundo (`{ x, y }`) |
 | GET, POST, PUT, DELETE | `/api/admin/temas`, `/api/admin/temas/{id}` | Os temas (`{ nome, nomeNaHome, dimensao }`; o GET traz também quantos conteúdos usam cada um e as dimensões do diagnóstico). Nome repetido dá 409; renomear troca o nome nos conteúdos e na home; apagar tira dos dois |
-| GET, PUT | `/api/admin/vitrine` | A home do portal: destaque, frase, fileiras (`TOP10`, `COLECAO:slug`, `TEMA:nome`, `MENTOR:id`, `FILEIRA:id`…; um tema ou mentor que não existe dá 422) e as personalizadas (`personalizadas`: `{ chave, nome, frase, numerada, conteudos }`; a chave é o id, ou `nova-N` para criar, com `FILEIRA:nova-N` na lista). As que saem da lista são apagadas |
+| GET, PUT | `/api/admin/vitrine` | A home do portal: destaque, frase, fileiras (`TOP10`, `AULAS`, `COLECAO:slug`, `TEMA:nome`, `MENTOR:id`, `FILEIRA:id`…; um tema ou mentor que não existe dá 422) e as personalizadas (`personalizadas`: `{ chave, nome, frase, numerada, conteudos }`; a chave é o id, ou `nova-N` para criar, com `FILEIRA:nova-N` na lista). As que saem da lista são apagadas |
+
+#### Vídeos (Panda Video)
+
+Os vídeos das aulas, os trailers e os clipes ficam na Panda Video, que guarda e toca (decisão do dono, 28/12/2026, V67). O Vimeo só toca o
+que já estava lá, os conteúdos de demonstração, até alguém colar o link novo: um vídeo novo de lá é recusado.
+
+**No cadastro,** um vídeo são três partes (`conteudos/videos/Video`): quem toca, o código dele lá e a chave (na Panda, a biblioteca,
+`vz-…`). O painel cola um link e recebe um link de volta. `conteudos/videos/Panda` é a única classe do servidor que sabe como ela funciona:
+
+- aceita o link do player, o código de incorporar inteiro, o endereço do arquivo (HLS), a página do vídeo no painel dela ou só o código;
+- pergunta o título, a duração, a proporção e a imagem ao oEmbed dela, que é público: não há chave nossa para guardar;
+- copia a imagem para a S3 (a da aula em 640 e 1.280 px, a do clipe em 480 e 1.080). A Panda só toca o vídeo.
+
+**Na tela,** o player das aulas, os trailers e a página do player do app falam só com o contrato de `frontend/src/app/portal/video/tocador.ts`,
+e quem o cumpre são `panda.ts` e `vimeo.ts`. Trocar de lugar outra vez é escrever mais uma peça dessas, com um nome em `Provedor` e uma
+classe como a `Panda`. O que o player dela não conta, a peça descobre:
+
+- **o vídeo que ela não abre** (apagado, ou num site fora dos domínios permitidos) não dá erro: no lugar dele toca um aviso de 6 segundos. A
+  duração denuncia, e a pessoa lê o nosso aviso, com o caminho para o Suporte;
+- **o som que o navegador não deixa** começar sem um toque: o vídeo volta sem som, do mesmo ponto, com o botão de ligar;
+- **a internet que cai:** com uns 10 segundos sem ela, o player solta o vídeo, diz que ele está parado no zero e depois volta do começo, ou não
+  volta. A peça guarda o ponto, pergunta pela rede a cada 3 segundos e monta o player de novo ali. Passados 25 segundos, a pessoa vê o aviso,
+  que sai sozinho quando o vídeo volta;
+- **as legendas,** nós desenhamos (`legenda-na-tela.ts`), porque as dela ficariam atrás dos controles. Aparecem no site quando o vídeo tem
+  legenda lá. O app ainda não mostra.
+
+**A página do player do app** (`frontend/public/player-do-app.html`) sai de `frontend/src/player-do-app/` com as mesmas peças do site. Mudou
+alguma delas? `node scripts/player/gerar.mjs`: o `PaginaDoPlayerTest` reclama se a página ficou para trás. No iPhone, o som do vídeo só obedece a
+um script que o app põe dentro do quadro da Panda (`app/src/ui/player-do-video.tsx`).
+
+**O app 1.3.0 e os de antes só tocam o Vimeo.** O primeiro vídeo da Panda em produção espera a versão nova (1.4.0) nas lojas.
+
+**Na conta da Panda,** que é do dono:
+
+- **os domínios permitidos** (Segurança, Domínios): `app.liderancaadulta.com.br` e, para testar, `localhost`. Sem isso, qualquer site pode mostrar
+  as aulas, e a trava dos exclusivos não fecha ([como configurar](https://help.pandavideo.com/pt-br/article/configurando-seu-dominio-na-panda-1qn064z/));
+- **o perfil do player** sem pixel, sem botão nem formulário por cima do vídeo e sem "continuar de onde parou": disso cuidamos nós;
+- **as qualidades** (Configurações, Qualidade e Upload), antes de subir o primeiro vídeo: 360p, 480p, 720p e 1080p. É a de 360p que salva quem
+  assiste com internet fraca ([como configurar](https://help.pandavideo.com/pt-br/article/configurando-qualidade-de-videos-1kdz1dz/));
+- **as legendas** se geram lá, com créditos: R$ 1 a cada 30 minutos de vídeo, por idioma
+  ([como funciona](https://help.pandavideo.com/pt-br/article/panda-ia-legenda-automatica-18uac9t/));
+- **o plano:** o menor, Bronze, já tem os domínios permitidos (R$ 97,90 por mês em 28/12/2026, com 200 GB guardados e 500 GB assistidos por mês,
+  [planos](https://www.pandavideo.com/br/planos)). O vídeo de amostra gastou de 0,4 GB (480p) a 1,3 GB (1080p) por hora assistida;
+- antes de ligar o anti-download ou a proteção contra gravação da tela, teste no site, no Android e no iPhone.
+
+**Para testar sem a conta,** o vídeo de amostra dela, deitado, com 1min47 e legendas em português:
+`https://player-vz-ded14ebd-85a.tv.pandavideo.com.br/embed/?v=3b101f05-84aa-4de0-9b64-71f1855388af`. Nunca em produção.
+
+**Quando nenhum vídeo for mais do Vimeo,** saem juntos: `portal/video/vimeo.ts`, `conteudos/videos/Vimeo`, o `VIMEO` do `Provedor`, as colunas
+antigas (`vimeo_id`, `vimeo_hash`, `trailer_vimeo` e `trailer_hash`, paradas desde a V67), os endereços dele em
+`app/src/ui/player-do-video.tsx` e o nome dele na política de privacidade.
 
 ### Auditoria (linha do tempo do líder)
 
@@ -2429,7 +2763,15 @@ Variáveis do serviço **app**:
 | `EXPO_ACCESS_TOKEN` | token da Expo (expo.dev, Access tokens), só se a segurança extra do push estiver ligada no projeto da Expo |
 | `PUSH_SILENCIO`   | `false` tira o silêncio das 21h às 8h (padrão `true`; use só para testar à noite) |
 | `MENSAGENS_CHAVE` | **obrigatória**: 32 bytes em base64, a chave que cifra as conversas das Mensagens e do Suporte (sem ela a aplicação não sobe). Use uma diferente da local e guarde uma cópia fora do Railway: sem a chave, as conversas não abrem mais |
+| `PAGAMENTOS_PROVEDOR` | quem vende as assinaturas no site: `asaas` (vazio, o padrão: ninguém ainda). `simulado` só em desenvolvimento, nunca no Railway |
+| `ASAAS_CHAVE`     | a chave de API do Asaas ("O Asaas, que cobra no site"). Com ela, o servidor cuida das assinaturas feitas lá, mesmo que outro venda as novas |
+| `PAGAMENTOS_SIMULADO` | **só em desenvolvimento**: `true` deixa o provedor de mentira ao lado de quem vende |
+| `APPLE_COMPRAS_EMISSOR`, `APPLE_COMPRAS_CHAVE_ID`, `APPLE_COMPRAS_CHAVE` | a venda pela App Store, dentro do app ("A venda dentro do app") |
+| `GOOGLE_COMPRAS_CONTA` | a venda pelo Google Play, dentro do app |
+| `LOJAS_CHAVE_DOS_AVISOS` | o que confere os avisos das duas lojas |
 | `MENSAGENS_EMAIL_ATIVO` | `true` liga o e-mail de quem ficou horas sem abrir uma mensagem (padrão `false`) |
+| `APP_VERSAO_MINIMA`, `APP_VERSAO_RECOMENDADA` | as versões do app ("1.4.0"). Abaixo da mínima, ele só mostra "Atualize o aplicativo"; abaixo da recomendada, avisa uma vez por semana (padrão `1.0.0`: não chama ninguém). Ver "Aposentar uma versão", em `app/README.md` |
+| `APP_AVISO`       | um recado curto que o app mostra ao abrir, como o de uma manutenção (vazio: nenhum) |
 | `RAILWAY_DEPLOYMENT_OVERLAP_SECONDS`, `RAILWAY_DEPLOYMENT_DRAINING_SECONDS` | `10` e `30`: numa publicação, a versão antiga termina o que começou e as linhas ao vivo passam para a nova |
 
 **Uma publicação encerra as sessões do painel.** Quem atende no Suporte entra e volta a atender; a fila e as conversas
@@ -2471,7 +2813,7 @@ não há como a pessoa seguir assim mesmo. É por isso que não existem `webmail
    no Registro.br (o domínio, "Alterar servidores DNS", "+ DNSSEC"): key tag `2371` e digest
    `A7BB56FC1FC5A12C48A685023CA5E80B2C116B6B2FED8FF9FB1CAC623CC4C2AF` (algoritmo 13, digest do tipo 2). Sem ele, o endereço abre do mesmo
    jeito. **Com ele, tire o DS antes de trocar os servidores DNS do domínio:** senão o endereço para de abrir;
-2. quando os vídeos forem para a conta própria do Vimeo, liberar neles o `app.liderancaadulta.com.br` (o app o usa desde a 1.2.0).
+2. quando houver a conta da Panda Video, pôr o `app.liderancaadulta.com.br` nos domínios permitidos dela: o site e o app tocam os vídeos por ele.
 
 O endereço do Railway **continua respondendo, sem redirecionar**: as versões 1.0.0 e 1.1.0 do app chamam `/api/**` e
 `player-do-app.html` nele, os avisos da Resend chegam por ele, e o QR Code dos primeiros certificados aponta para ele. O canonical diz ao

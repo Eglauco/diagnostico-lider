@@ -13,6 +13,7 @@ import br.com.diagnosticolider.admin.FichaDoLider.ConteudoFeito;
 import br.com.diagnosticolider.admin.FichasDosLideres;
 import br.com.diagnosticolider.conteudos.CatalogoService;
 import br.com.diagnosticolider.loja.ResumoDaLoja;
+import br.com.diagnosticolider.planos.ResumoDoPlano;
 import br.com.diagnosticolider.portal.AtividadeNoPortal;
 import br.com.diagnosticolider.portal.CertificadosDoPortal;
 import br.com.diagnosticolider.suporte.SuporteDtos.Aprendendo;
@@ -20,8 +21,8 @@ import br.com.diagnosticolider.suporte.SuporteDtos.Lider;
 import br.com.diagnosticolider.suporte.SuporteDtos.PedidoDaLoja;
 
 /**
- * Quem está pedindo ajuda, ao lado da conversa: a conta, onde parou de assistir, os certificados, a Loja e os atendimentos de antes. Só o que
- * ajuda a resolver: o resultado do diagnóstico, por exemplo, não vem para cá.
+ * Quem está pedindo ajuda, ao lado da conversa: a conta, o plano, onde parou de assistir, os certificados, a Loja e os atendimentos de antes.
+ * Só o que ajuda a resolver: o resultado do diagnóstico, por exemplo, não vem para cá.
  */
 @Component
 class LiderNaMesa {
@@ -50,8 +51,10 @@ class LiderNaMesa {
 
 	private final ResumoDaLoja loja;
 
+	private final ResumoDoPlano planos;
+
 	LiderNaMesa(JdbcClient consultas, BancoDoSuporte banco, HistoricoDoSuporte historico, AtividadeNoPortal atividade, CatalogoService catalogo,
-			CertificadosDoPortal certificados, ResumoDaLoja loja) {
+			CertificadosDoPortal certificados, ResumoDaLoja loja, ResumoDoPlano planos) {
 		this.consultas = consultas;
 		this.banco = banco;
 		this.historico = historico;
@@ -59,6 +62,7 @@ class LiderNaMesa {
 		this.catalogo = catalogo;
 		this.certificados = certificados;
 		this.loja = loja;
+		this.planos = planos;
 	}
 
 	@Transactional(readOnly = true)
@@ -66,13 +70,14 @@ class LiderNaMesa {
 		Atendimento a = banco.daId(id).orElseThrow(MesaDoSuporte::naoExiste);
 		Conta c = a.contaId == null ? null : conta(a.contaId);
 		if (c == null) {
-			return new Lider(null, RetratoDaMesa.nome(a), null, null, null, false, false, null, null, List.of(), 0, 0, List.of(), false, List.of(), 1);
+			return new Lider(null, RetratoDaMesa.nome(a), null, null, null, false, false, null, null, List.of(), 0, 0, List.of(), false, List.of(), 1,
+					null);
 		}
 		ResumoDaLoja.DaConta naLoja = loja.daConta(c.id(), PEDIDOS);
 		return new Lider(c.id(), c.nome(), c.foto() == null ? null : "/api/admin/suporte/lideres/" + c.id() + "/foto/" + c.foto() + ".jpg", c.email(),
 				c.whatsapp(), c.mentor(), c.equipe(), c.desde(), c.ultimoAcesso(), aprendendo(c.email()), certificados.emitidosDaConta(c.id()).size(),
 				naLoja.creditos(), naLoja.pedidos().stream().map(p -> new PedidoDaLoja(p.numero(), p.item(), p.situacao(), p.feitoEm())).toList(),
-				c.mensagens(), historico.daConta(c.id(), id, ANTERIORES), banco.quantos(c.id()));
+				c.mensagens(), historico.daConta(c.id(), id, ANTERIORES), banco.quantos(c.id()), planos.daConta(c.id()).orElse(null));
 	}
 
 	private Conta conta(long id) {

@@ -4,6 +4,8 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
+import br.com.diagnosticolider.planos.ResumoDoPlano;
+
 /** O que o Suporte manda e recebe pela API. Os primeiros são do líder (o site e o app); os da mesa, do painel. */
 final class SuporteDtos {
 
@@ -196,10 +198,16 @@ final class SuporteDtos {
 
 	// ------------------------------------------------------------------ quem é o líder
 
-	/** A ficha ao lado da conversa: só o que ajuda a resolver. conta nula: a pessoa excluiu a conta. mensagens: as Mensagens estão ligadas. */
+	/**
+	 * A ficha ao lado da conversa: só o que ajuda a resolver.
+	 *
+	 * @param conta nula: a pessoa excluiu a conta
+	 * @param mensagens as Mensagens estão ligadas
+	 * @param plano nulo: não há o que dizer de plano (os exclusivos estão desligados, e ela nunca assinou)
+	 */
 	record Lider(Long conta, String nome, String foto, String email, String whatsapp, boolean mentor, boolean equipe, Instant contaDesde,
 			Instant ultimoAcesso, List<Aprendendo> aprendendo, int certificados, int creditos, List<PedidoDaLoja> pedidos, boolean mensagens,
-			List<NoHistorico> anteriores, int total) {
+			List<NoHistorico> anteriores, int total, ResumoDoPlano.DaConta plano) {
 	}
 
 	/** aula: onde parou (nula: num conteúdo ainda sem aulas). parte: de 0 a 100. */
@@ -313,8 +321,12 @@ final class SuporteDtos {
 	record HorarioDeAgora(String acao) {
 	}
 
-	/** Ao salvar, id e usos não contam (a tela pode nem mandar). */
-	record AssuntoNoPainel(Long id, String nome, String icone, Boolean ativo, Integer usos, List<Dica> dicas) {
+	/**
+	 * Ao salvar, id, usos e esperaOPlano não contam (a tela pode nem mandar).
+	 *
+	 * @param esperaOPlano é o assunto do plano pago, e os exclusivos estão desligados: ele ainda não aparece para o líder
+	 */
+	record AssuntoNoPainel(Long id, String nome, String icone, Boolean ativo, Integer usos, List<Dica> dicas, Boolean esperaOPlano) {
 	}
 
 	record Ordem(List<Long> ids) {

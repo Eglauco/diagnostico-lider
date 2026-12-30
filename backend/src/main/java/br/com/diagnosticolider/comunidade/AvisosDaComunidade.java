@@ -13,6 +13,7 @@ import java.util.Set;
 import org.springframework.stereotype.Component;
 
 import br.com.diagnosticolider.compartilhado.Datas;
+import br.com.diagnosticolider.compartilhado.NomeDeConteudo;
 import br.com.diagnosticolider.compartilhado.Numeros;
 import br.com.diagnosticolider.comunidade.DenunciaDaComunidade.Alvo;
 import br.com.diagnosticolider.portal.AvisosDoPortal;
@@ -85,7 +86,7 @@ class AvisosDaComunidade {
 		}
 		String texto = RegrasDaComunidade.primeiroNome(nomeDoAutor) + " escreveu: “" + RegrasDaComunidade.comeco(post.getTexto(), TRECHO) + "”";
 		for (Long conta : naComunidade(para, post.getComunidade())) {
-			avisos.daComunidade(conta, chave(post), "Conversa nova sobre " + nomeDoConteudo, texto, RegrasDaComunidade.link(post.getId()),
+			avisos.daComunidade(conta, chave(post), "Conversa nova sobre " + NomeDeConteudo.curto(nomeDoConteudo), texto, RegrasDaComunidade.link(post.getId()),
 					post.getConteudo());
 		}
 	}
@@ -126,10 +127,11 @@ class AvisosDaComunidade {
 	// ------------------------------------------------------------------ os mentores
 
 	/**
-	 * Uma pergunta chegou aos mentores do conteúdo (nova, "Perguntar de novo" ou passada pela equipe). onde: o conteúdo e
-	 * a aula. Quem ainda não criou a conta fica sabendo pelo e-mail quando entrar; o mentor que perguntou não se avisa.
+	 * Uma pergunta chegou aos mentores do conteúdo (nova, "Perguntar de novo" ou passada pela equipe). Quem ainda não
+	 * criou a conta fica sabendo pelo e-mail quando entrar; o mentor que perguntou não se avisa.
 	 */
-	void perguntaNova(PerguntaDaAula p, String onde, List<ComAcesso> mentores) {
+	void perguntaNova(PerguntaDaAula p, String conteudo, String aula, List<ComAcesso> mentores) {
+		String onde = NomeDeConteudo.curto(conteudo) + ", " + aula;
 		String chave = chaveDaPergunta(p.getId());
 		String titulo = "Pergunta nova numa aula sua";
 		if (p.getPassadaPor() != null) {

@@ -18,6 +18,7 @@ import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -28,6 +29,7 @@ import br.com.diagnosticolider.comunidade.DemonstracaoDaComunidade;
 import br.com.diagnosticolider.comunidade.DemonstracaoDaComunidade.Elenco;
 import br.com.diagnosticolider.mensagens.DemonstracaoDasMensagens;
 import br.com.diagnosticolider.portal.DemonstracaoDoPortal;
+import br.com.diagnosticolider.portal.DemonstracaoDoPortal.ComAulas;
 import br.com.diagnosticolider.portal.DemonstracaoDoPortal.Conta;
 import br.com.diagnosticolider.revisores.BancoDosRevisores.Guardada;
 
@@ -104,6 +106,22 @@ class MontadorDaDemonstracaoTest {
 		assertThat(criadas.values()).filteredOn(Conta::mentor).hasSize(1);
 		verify(portal, times(TEXTOS.colegas().size())).estudar(anyLong(), anyString(), any(), anyInt(), eq(AGORA));
 		verify(portal, never()).estudar(anyLong(), anyString(), isNull(), anyInt(), any());
+	}
+
+	/** Uma dúvida de feedback não pode cair numa aula de currículo: os textos falam primeiro dos conteúdos que eles escolheram. */
+	@Test
+	@SuppressWarnings("unchecked")
+	void osTextosFalamDosConteudosQueEscolheram() {
+		List<String> escolhidos = TEXTOS.conteudos();
+		when(portal.conteudos())
+			.thenReturn(Stream.of("um-curto", escolhidos.get(1), "outro", escolhidos.get(0)).map(s -> new ComAulas(s, s, List.of())).toList());
+
+		montador.montar(GUARDADA, AGORA);
+
+		ArgumentCaptor<List<ComAulas>> usados = ArgumentCaptor.captor();
+		verify(comunidade).perguntar(eq(TEXTOS.perguntas()), any(), usados.capture(), eq(AGORA));
+		assertThat(usados.getValue()).extracting(ComAulas::slug)
+			.containsExactly(escolhidos.get(0), escolhidos.get(1), "um-curto", "outro");
 	}
 
 	/** A conta que volta de uma exclusão encontra os colegas onde estavam. */

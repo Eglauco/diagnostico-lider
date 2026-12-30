@@ -61,6 +61,17 @@
   </div>
 
   <div class="pl-acoes">
+    @if (planos.gratuito() && !planos.pausada()) {
+      <a
+        class="pl-premium"
+        routerLink="/portal-lider/planos"
+        routerLinkActive="aqui"
+        [attr.aria-label]="'Desbloquear o ' + planos.plano()?.pago"
+        ><app-icone nome="cadeado-cheio" [tamanho]="14" [espessura]="2.6" /><span>{{
+          planos.plano()?.pago
+        }}</span></a
+      >
+    }
     <div class="pl-busca" [class.aberta]="buscando()">
       <button
         type="button"
@@ -174,12 +185,25 @@
             </span>
             <span>
               {{ conta.pessoa()?.nome }}
-              <small>{{ conta.pessoa()?.email }}</small>
+              <small>{{ email().caixa }}&#64;<wbr />{{ email().dominio }}</small>
               <app-etiqueta-de-demonstracao />
             </span>
           </p>
+          @if (planos.gratuito() && !planos.pausada()) {
+            <a class="pl-desbloquear" routerLink="/portal-lider/planos"
+              ><app-icone nome="cadeado-cheio" [tamanho]="16" [espessura]="2.4" />Desbloquear o
+              {{ planos.plano()?.pago }}</a
+            >
+          }
           <ul>
             <li><a routerLink="/portal-lider/meu-perfil">Meu perfil</a></li>
+            @if (planos.temMeuPlano()) {
+              <li>
+                <a routerLink="/portal-lider/meu-plano"
+                  >Meu plano <span class="pl-meu-plano">{{ planos.plano()?.nome }}</span></a
+                >
+              </li>
+            }
             <li><a routerLink="/portal-lider/minha-jornada">Minha jornada</a></li>
             <li>
               <a routerLink="/portal-lider/minha-jornada" fragment="minha-lista">Minha lista</a>

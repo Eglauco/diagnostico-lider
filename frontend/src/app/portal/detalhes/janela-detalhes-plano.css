@@ -1,0 +1,89 @@
+/* Um conteúdo do plano pago, para quem ainda não o tem: o convite logo embaixo da capa, com a luz do cadeado, e as linhas com o cadeado
+   dourado (as aulas, as avaliações e os materiais). As linhas são iguais às outras, com as fotos vivas: o toque leva à tela do plano. */
+.pl-do-plano {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 16px;
+  box-sizing: border-box;
+  width: calc(100% - 96px);
+  margin: 20px 48px 12px;
+  padding: 18px 18px 18px 20px;
+  border-radius: 16px;
+  background:
+    radial-gradient(90% 180% at 0% 50%, rgba(242, 166, 90, 0.3), rgba(242, 166, 90, 0) 70%), #222327;
+  color: #fff;
+  text-decoration: none;
+  transition: background-color 180ms;
+}
+.pl-do-plano:hover {
+  background-color: #2b2c31;
+}
+.pl-do-plano:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+.pl-do-plano-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  text-wrap: pretty;
+}
+.pl-do-plano b {
+  font-size: 17px;
+  line-height: 1.3;
+}
+.pl-do-plano-texto span {
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 15px;
+  line-height: 1.45;
+}
+.pl-do-plano > app-icone {
+  color: var(--pl-ouro);
+}
+.pl-etiqueta-plano {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px 0 5px;
+  border-color: var(--pl-ouro);
+  color: var(--pl-ouro-claro);
+}
+
+/* O cadeado fica num canto do tamanho dele: a foto da aula continua viva. */
+.pl-aula.fechada .pl-aula-play,
+.pl-material-cadeado {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: linear-gradient(130deg, var(--pl-ouro-claro), var(--pl-ouro) 55%, var(--pl-ouro-2));
+  color: var(--pl-sobre-ouro);
+}
+.pl-aula.fechada .pl-aula-play {
+  inset: 50% auto auto 50%;
+  margin: -16px 0 0 -16px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+  opacity: 1;
+  transition: transform 180ms var(--pl-curva);
+}
+.pl-aula.fechada:hover .pl-aula-play {
+  transform: scale(1.14);
+}
+.pl-material-cadeado {
+  flex: none;
+}
+.pl-prova-icone.fechada {
+  background: rgba(242, 166, 90, 0.16);
+  color: var(--pl-ouro);
+}
+
+@media (max-width: 699px) {
+  .pl-do-plano {
+    gap: 12px;
+    width: calc(100% - 36px);
+    margin: 16px 18px 8px;
+    padding: 16px 12px 16px 14px;
+  }
+}

@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -26,6 +27,29 @@ interface PedidoDaLojaRepository extends JpaRepository<PedidoDaLoja, Long> {
 	boolean existsByOpcaoId(Long opcaoId);
 
 	Optional<PedidoDaLoja> findByIdAndContaId(Long id, Long contaId);
+
+	Optional<PedidoDaLoja> findByAgenda(UUID agenda);
+
+	/** Quem tem vaga numa turma: os líderes e as contas de teste, porque a mudança de data vale para todos. */
+	@Query("select p.id from PedidoDaLoja p where p.opcaoId = :opcao and p.situacao = ABERTO order by p.id")
+	List<Long> abertosDaOpcao(Long opcao);
+
+	/** Todos os pedidos de uma turma, no lado que o painel está vendo. */
+	@Query("""
+			select p from PedidoDaLoja p
+			where p.opcaoId = :opcao and exists (select 1 from ContaPortal c where c.id = p.contaId and c.teste = :teste)
+			order by p.feitoEm, p.id
+			""")
+	List<PedidoDaLoja> daOpcao(Long opcao, boolean teste);
+
+	/** Quantos pedidos de cada turma ainda esperam aprovação. Cada linha: opcao_id, quantos. */
+	@Query("""
+			select p.opcaoId, count(p) from PedidoDaLoja p
+			where p.opcaoId in :opcoes and p.situacao = ABERTO and p.aguardaAprovacao = true
+			  and exists (select 1 from ContaPortal c where c.id = p.contaId and c.teste = :teste)
+			group by p.opcaoId
+			""")
+	List<Object[]> aguardando(Collection<Long> opcoes, boolean teste);
 
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("select p from PedidoDaLoja p where p.id = :id")
@@ -77,5 +101,20 @@ interface PedidoDaLojaRepository extends JpaRepository<PedidoDaLoja, Long> {
 			  and p.situacao = ABERTO and p.aguardaAprovacao = false and p.lembreteEm is null
 			""")
 	List<PedidoDaLoja> paraLembrar(Instant agora, Instant ate);
+
+	/** Os pedidos aprovados de turmas que começam até :ate e ainda não receberam o lembrete da hora. */
+	@Query("""
+			select p.id from PedidoDaLoja p, OpcaoDoItem o
+			where o.id = p.opcaoId and o.inicio > :agora and o.inicio <= :ate
+			  and p.situacao = ABERTO and p.aguardaAprovacao = false and p.lembreteDaHoraEm is null
+			""")
+	List<Long> paraLembrarDaHora(Instant agora, Instant ate);
+
+	/** Os pedidos em andamento de turmas que já começaram, conforme a equipe confirmou ou não. */
+	@Query("""
+			select p.id from PedidoDaLoja p, OpcaoDoItem o
+			where o.id = p.opcaoId and o.inicio <= :agora and p.situacao = ABERTO and p.aguardaAprovacao = :aguarda
+			""")
+	List<Long> comEncontroComecado(Instant agora, boolean aguarda);
 
 }

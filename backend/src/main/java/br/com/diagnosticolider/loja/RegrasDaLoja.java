@@ -20,11 +20,23 @@ final class RegrasDaLoja {
 	/** A partir deste preço, a equipe confirma a troca (o estudo: itens a partir de 1.200). */
 	static final int APROVACAO_A_PARTIR_DE = 1200;
 
-	/** A turma sai da escolha um dia antes (o link da sala vai na véspera). */
-	static final Duration TURMA_FECHA_ANTES = Duration.ofDays(1);
+	/** A turma aceita pedidos até uma hora antes: quem pede em cima da hora já recebe o link da sala. */
+	static final Duration TURMA_FECHA_ANTES = Duration.ofHours(1);
+
+	/** O horário a sós (uma vaga) fecha um dia antes: o mentor precisa saber que vai ter alguém. */
+	static final Duration HORARIO_FECHA_ANTES = Duration.ofDays(1);
 
 	/** Dá para cancelar uma vaga até 2 dias antes do encontro. */
 	static final Duration CANCELA_VAGA_ANTES = Duration.ofDays(2);
+
+	/** O link da sala aparece um dia antes do encontro. */
+	static final Duration SALA_ABRE_ANTES = Duration.ofDays(1);
+
+	/** O link da sala fica no ar até uma hora depois do fim (o encontro que passa da hora). */
+	static final Duration SALA_FECHA_DEPOIS = Duration.ofHours(1);
+
+	/** Sem a duração no cadastro, um encontro conta como 2 horas. */
+	static final int DURACAO_PADRAO = 120;
 
 	private RegrasDaLoja() {
 	}
@@ -96,16 +108,31 @@ final class RegrasDaLoja {
 	}
 
 	/**
-	 * A troca passa pela equipe: o item pede (o cadastro), é físico, custa a partir de 1.200 ou é a primeira
-	 * troca da conta.
+	 * A troca passa pela equipe: o item pede (o cadastro), é físico, custa a partir de 1.200 ou é a primeira troca da conta. Num encontro, a
+	 * primeira troca não espera: a vaga tem dia e hora, e quem ficasse esperando a equipe perderia o link da sala e os lembretes.
 	 */
 	static boolean pedeAprovacao(ItemDaLoja item, boolean primeiraTroca) {
-		return item.isAprovacao() || item.isFisico() || item.getPreco() >= APROVACAO_A_PARTIR_DE || primeiraTroca;
+		return item.isAprovacao() || item.isFisico() || item.getPreco() >= APROVACAO_A_PARTIR_DE || primeiraTroca && !item.isEncontro();
 	}
 
-	/** A turma ainda aceita trocas (abre até um dia antes). */
+	/** A turma ainda aceita trocas. */
 	static boolean turmaAberta(OpcaoDoItem o, Instant agora) {
-		return o.isAtiva() && (o.getInicio() == null || o.getInicio().minus(TURMA_FECHA_ANTES).isAfter(agora));
+		return o.isAtiva() && (o.getInicio() == null || o.getInicio().minus(o.isASos() ? HORARIO_FECHA_ANTES : TURMA_FECHA_ANTES).isAfter(agora));
+	}
+
+	/** Quando o encontro termina. */
+	static Instant fim(Instant inicio, Integer duracaoMin) {
+		return inicio.plus(Duration.ofMinutes(duracaoMin == null ? DURACAO_PADRAO : duracaoMin));
+	}
+
+	/** O link da sala já vale: de um dia antes até uma hora depois do fim. */
+	static boolean salaNoAr(Instant inicio, Integer duracaoMin, Instant agora) {
+		return !agora.isBefore(inicio.minus(SALA_ABRE_ANTES)) && !agora.isAfter(fim(inicio, duracaoMin).plus(SALA_FECHA_DEPOIS));
+	}
+
+	/** Ainda dá para cancelar a vaga: até 2 dias antes ou, se a equipe mudou a data depois do pedido, até a hora do encontro. */
+	static boolean cancelaAVaga(Instant inicio, boolean remarcado, Instant agora) {
+		return inicio.minus(remarcado ? Duration.ZERO : CANCELA_VAGA_ANTES).isAfter(agora);
 	}
 
 	/** O texto das vagas de uma turma: "1 vaga", "Restam 4 vagas", "14 vagas" (nulo: sem limite). */
