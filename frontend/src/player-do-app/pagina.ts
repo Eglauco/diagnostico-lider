@@ -76,7 +76,7 @@ function avisar(mensagem: Record<string, unknown>): void {
 }
 
 const videoDe = (em?: string | null, v?: string | null, h?: string | null): Video => ({
-  provedor: em === 'panda' ? 'panda' : 'vimeo',
+  provedor: em === 'panda' || em === 's3' ? em : 'vimeo',
   id: v ?? '',
   chave: h || null,
 });

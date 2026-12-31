@@ -13,6 +13,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.IntFunction;
+import java.util.stream.Stream;
 
 import javax.imageio.ImageIO;
 import javax.imageio.ImageReader;
@@ -131,8 +132,13 @@ class ArquivosDoCatalogo {
 		return "conteudos/clipes/" + chave + "-" + largura + ".jpg";
 	}
 
+	/** As imagens de um clipe e, no que está na nossa S3 (Provedor.S3), o vídeo: apagar o que não existe não faz nada. */
 	static List<String> caminhosDoClipe(String chave) {
-		return LARGURAS_DO_CLIPE.stream().map(l -> caminhoDoClipe(chave, l)).toList();
+		return Stream.concat(LARGURAS_DO_CLIPE.stream().map(l -> caminhoDoClipe(chave, l)), Stream.of(caminhoDoVideoDoClipe(chave))).toList();
+	}
+
+	static String caminhoDoVideoDoClipe(String chave) {
+		return "conteudos/clipes/" + chave + ".mp4";
 	}
 
 	/** Grava as larguras da imagem de um clipe com uma chave nova no nome e devolve a chave. */

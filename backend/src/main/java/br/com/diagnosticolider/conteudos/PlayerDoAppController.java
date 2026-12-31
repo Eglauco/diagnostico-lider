@@ -1,5 +1,8 @@
 package br.com.diagnosticolider.conteudos;
 
+import java.net.URI;
+import java.time.Duration;
+
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -26,8 +29,11 @@ class PlayerDoAppController {
 
 	private final BilhetesDoPlayer bilhetes;
 
-	PlayerDoAppController(BilhetesDoPlayer bilhetes) {
+	private final ArquivosDoCatalogo arquivos;
+
+	PlayerDoAppController(BilhetesDoPlayer bilhetes, ArquivosDoCatalogo arquivos) {
 		this.bilhetes = bilhetes;
+		this.arquivos = arquivos;
 	}
 
 	/** O app vai abrir uma aula exclusiva. */
@@ -48,6 +54,15 @@ class PlayerDoAppController {
 	@GetMapping("/api/public/player/video/{video}")
 	ResponseEntity<Void> livre(@PathVariable String video) {
 		return ResponseEntity.status(bilhetes.livre(video) ? HttpStatus.NO_CONTENT : HttpStatus.FORBIDDEN).cacheControl(CacheControl.noStore()).build();
+	}
+
+	/** O arquivo de um clipe que está na nossa S3 (Provedor.S3): leva ao endereço assinado, que vale por dias. */
+	@GetMapping("/api/public/player/clipe/{chave:[0-9a-f]{16}}")
+	ResponseEntity<Void> clipe(@PathVariable String chave) {
+		return ResponseEntity.status(HttpStatus.FOUND)
+			.location(URI.create(arquivos.url(ArquivosDoCatalogo.caminhoDoVideoDoClipe(chave))))
+			.cacheControl(CacheControl.maxAge(Duration.ofHours(1)).cachePrivate())
+			.build();
 	}
 
 }

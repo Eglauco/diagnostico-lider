@@ -129,7 +129,21 @@ class ClipesDosConteudosTest {
 
 		servico.tirar(1L, 11L);
 		assertThat(conteudo.getClipes()).extracting(Clipe::getId, Clipe::getOrdem).containsExactly(tuple(13L, 1), tuple(12L, 2));
-		verify(arquivos).apagarDepoisDoCommit(List.of("conteudos/clipes/aaaaaaaaaaaaaaaa-480.jpg", "conteudos/clipes/aaaaaaaaaaaaaaaa-1080.jpg"));
+		verify(arquivos).apagarDepoisDoCommit(List.of("conteudos/clipes/aaaaaaaaaaaaaaaa-480.jpg", "conteudos/clipes/aaaaaaaaaaaaaaaa-1080.jpg",
+				"conteudos/clipes/aaaaaaaaaaaaaaaa.mp4"));
+	}
+
+	/** O atalho provisório dos primeiros clipes: o player pede o arquivo aqui, e ele vem da S3. */
+	@Test
+	void oClipeDaS3LevaAoArquivo() {
+		String chave = "aaaaaaaaaaaaaaaa";
+		assertThat(new Video(Provedor.S3, chave, null).link()).isEqualTo("/api/public/player/clipe/" + chave);
+		when(arquivos.url("conteudos/clipes/aaaaaaaaaaaaaaaa.mp4")).thenReturn("https://bucket.exemplo/clipe.mp4?assinado=1");
+
+		var resposta = new PlayerDoAppController(mock(BilhetesDoPlayer.class), arquivos).clipe(chave);
+
+		assertThat(resposta.getStatusCode().value()).isEqualTo(302);
+		assertThat(resposta.getHeaders().getLocation()).hasToString("https://bucket.exemplo/clipe.mp4?assinado=1");
 	}
 
 	@Test

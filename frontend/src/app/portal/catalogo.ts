@@ -12,10 +12,10 @@ export type Nivel = 1 | 2 | 3;
 
 /**
  * Um vídeo: onde ele está, o código dele lá e a chave que o player pede junto (na Panda Video, a biblioteca; no Vimeo, onde ficavam os
- * vídeos até 28/12/2026, o hash do não listado).
+ * vídeos até 28/12/2026, o hash do não listado). 's3': só os primeiros clipes do app, por enquanto (video/s3.ts).
  */
 export interface Video {
-  provedor: 'panda' | 'vimeo';
+  provedor: 'panda' | 'vimeo' | 's3';
   id: string;
   chave: string | null;
 }
@@ -287,7 +287,9 @@ export const temasDe = (lista: Titulo[]) =>
  */
 export function nomeEmPartes(nome: string): [nome: string, complemento: string] {
   const corte = nome.indexOf(': ');
-  return nome.length > 40 && corte >= 10 ? [nome.slice(0, corte), nome.slice(corte + 2)] : [nome, ''];
+  return nome.length > 40 && corte >= 10
+    ? [nome.slice(0, corte), nome.slice(corte + 2)]
+    : [nome, ''];
 }
 
 /** Só há um Top 10 quando algum título fica de fora dele: num catálogo pequeno, o selo sairia em todos. */
@@ -377,7 +379,8 @@ export function qualAula(t: Titulo, aula: Aula): string {
 }
 
 /** A imagem de um lugar. Enquanto o conteúdo não tem a sua, vai a do cartão, que a tela corta no ponto de foco dela. */
-export const imagemDe = (t: Titulo, lugar: 'poster' | 'destaqueLargo' | 'destaqueEmPe'): string => t[lugar] || t.foto;
+export const imagemDe = (t: Titulo, lugar: 'poster' | 'destaqueLargo' | 'destaqueEmPe'): string =>
+  t[lugar] || t.foto;
 
 /** A capa de cada aula: a miniatura do vídeo (copiada para a S3); sem ela, a capa do título. */
 export function fotoDaAula(t: Titulo, aula: Aula): string {

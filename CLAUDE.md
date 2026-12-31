@@ -291,6 +291,9 @@ Ficam na Panda Video desde 28/12/2026 (V67, decisão do dono). Como funciona e o
 - **Quem guarda os vídeos é uma peça à parte.** No servidor, só `conteudos/videos/` sabe quem é; na tela, só
   `frontend/src/app/portal/video/{panda,vimeo}.ts` (e os endereços liberados em `app/src/ui/player-do-video.tsx`). O resto fala com
   `tocador.ts` e com as três partes do vídeo: quem toca, o código e a chave. O Vimeo só toca o que já estava lá: um vídeo novo entra pela Panda.
+- **O atalho dos primeiros clipes** (31/12/2026, V72, decisão do dono) é provisório: seis clipes cortados das aulas do Alê, em MP4 na nossa S3
+  (`Provedor.S3` e `portal/video/s3.ts`), até haver os vídeos em pé na Panda. A S3 é para imagens e materiais: não ponha outro vídeo lá nem um
+  botão para isso no painel, onde o clipe entra pelo link da Panda, como sempre. Como tirar: "O atalho dos primeiros clipes" no `README.md`.
 - **A página do player do app é gerada:** mudou um arquivo de `portal/video/` ou de `src/player-do-app/`, rode `node scripts/player/gerar.mjs`.
   Nunca mude `public/player-do-app.html` à mão.
 - **A Panda não avisa quando recusa um vídeo:** toca um aviso de 6 segundos no lugar dele, e é a duração do nosso cadastro que denuncia. Uma

@@ -2582,6 +2582,7 @@ na regra no meio do caminho.
       como o clipe fica no app.
     - A imagem vem da Panda Video e vai para o bucket em 480 e 1080 px. Aparecem no app os clipes dos conteúdos publicados e
       dos em breve;
+    - Os seis primeiros vieram por um atalho, sem passar pelo painel (ver **O atalho dos primeiros clipes**, abaixo);
   - **módulos e aulas:** o link da Panda Video de cada aula. O painel busca lá o título, a duração e a miniatura (ver
     "Vídeos (Panda Video)");
   - **materiais de apoio** por aula: PDF, Word, Excel ou PowerPoint até 20 MB (o tipo é conferido pelo
@@ -2715,7 +2716,7 @@ que já estava lá, os conteúdos de demonstração, até alguém colar o link n
 - copia a imagem para a S3 (a da aula em 640 e 1.280 px, a do clipe em 480 e 1.080). A Panda só toca o vídeo.
 
 **Na tela,** o player das aulas, os trailers e a página do player do app falam só com o contrato de `frontend/src/app/portal/video/tocador.ts`,
-e quem o cumpre são `panda.ts` e `vimeo.ts`. Trocar de lugar outra vez é escrever mais uma peça dessas, com um nome em `Provedor` e uma
+e quem o cumpre são `panda.ts` e `vimeo.ts` (e, por enquanto, `s3.ts`). Trocar de lugar outra vez é escrever mais uma peça dessas, com um nome em `Provedor` e uma
 classe como a `Panda`. O que o player dela não conta, a peça descobre:
 
 - **o vídeo que ela não abre** (apagado, ou num site fora dos domínios permitidos) não dá erro: no lugar dele toca um aviso de 6 segundos. A
@@ -2752,6 +2753,19 @@ um script que o app põe dentro do quadro da Panda (`app/src/ui/player-do-video.
 **Quando nenhum vídeo for mais do Vimeo,** saem juntos: `portal/video/vimeo.ts`, `conteudos/videos/Vimeo`, o `VIMEO` do `Provedor`, as colunas
 antigas (`vimeo_id`, `vimeo_hash`, `trailer_vimeo` e `trailer_hash`, paradas desde a V67), os endereços dele em
 `app/src/ui/player-do-video.tsx` e o nome dele na política de privacidade.
+
+**O atalho dos primeiros clipes** (31/12/2026, V72). A Panda Video ainda não tinha vídeos em pé, e o app precisava de alguns clipes: seis
+trechos das aulas do Alê, cortados em pé e com a fala escrita, ficam em MP4 na nossa S3, em `conteudos/clipes/{chave}.mp4`, ao lado da imagem
+deles. É provisório (decisão do dono: a S3 é para imagens e materiais, e todo vídeo fica na Panda):
+
+- o painel não tem botão para isso. Ele mostra, ordena e apaga esses clipes como os outros, e apagar leva o arquivo junto;
+- `GET /api/public/player/clipe/{chave}` leva ao endereço assinado do arquivo, e quem toca é `portal/video/s3.ts`;
+- um clipe da Panda e um da S3 passam na mesma fila: nada mudou no caminho dela.
+
+Para tirar, depois que o último sair pelo painel (`select count(*) from conteudo_clipe where video_provedor = 'S3'` dá zero): apague
+`portal/video/s3.ts` e o teste dele, a linha em `montar-tocador.ts`, o `'s3'` de `pagina.ts` e dos dois `catalogo.ts`, `Provedor.S3`, o caso
+dele em `Video.link()`, `caminhoDoVideoDoClipe` e `PlayerDoAppController.clipe`; volte a regra do banco numa migração nova e rode
+`node scripts/player/gerar.mjs`.
 
 ### Auditoria (linha do tempo do líder)
 

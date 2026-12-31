@@ -21,6 +21,7 @@ public record Video(@Enumerated(EnumType.STRING) Provedor provedor, String ref, 
 		return switch (provedor) {
 			case PANDA -> Panda.link(this);
 			case VIMEO -> Vimeo.link(this);
+			case S3 -> "/api/public/player/clipe/" + ref;
 		};
 	}
 

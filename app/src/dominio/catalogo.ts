@@ -15,7 +15,7 @@ export type Nivel = 1 | 2 | 3;
  * biblioteca; no Vimeo, o código do vídeo não listado).
  */
 export interface Video {
-  provedor: 'panda' | 'vimeo';
+  provedor: 'panda' | 'vimeo' | 's3';
   id: string;
   chave: string | null;
 }

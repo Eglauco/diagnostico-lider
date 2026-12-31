@@ -1,5 +1,6 @@
 import type { Video } from '../catalogo';
 import { daPanda, TocadorDaPanda } from './panda';
+import { doS3, TocadorDoS3 } from './s3';
 import type { Avisar, OpcoesDoTocador, Tocador } from './tocador';
 import { doVimeo, TocadorDoVimeo } from './vimeo';
 
@@ -12,5 +13,6 @@ export function montarTocador(
 ): Tocador | null {
   if (daPanda(video)) return new TocadorDaPanda(video, alvo, opcoes, avisar);
   if (doVimeo(video)) return new TocadorDoVimeo(video, alvo, opcoes, avisar);
+  if (doS3(video)) return new TocadorDoS3(video, alvo, opcoes, avisar);
   return null;
 }

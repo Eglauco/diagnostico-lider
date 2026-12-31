@@ -9,9 +9,15 @@ public enum Provedor {
 	PANDA,
 
 	/** Onde ficavam antes. Toca só o que já estava lá: um vídeo novo entra pela Panda Video. */
-	VIMEO;
+	VIMEO,
 
-	/** Como o portal e o app o chamam: "panda" ou "vimeo". */
+	/**
+	 * Atalho provisório (31/12/2026): os primeiros clipes do app, em MP4 na nossa S3, até a Panda Video ter os vídeos em pé. Só serve a um
+	 * clipe, e não entra pelo painel. Quando nenhum clipe usar mais, sai inteiro (README, "O atalho dos primeiros clipes").
+	 */
+	S3;
+
+	/** Como o portal e o app o chamam: "panda", "vimeo" ou "s3". */
 	public String codigo() {
 		return name().toLowerCase(Locale.ROOT);
 	}
