@@ -1,6 +1,6 @@
 <section class="pl-destaque" [attr.aria-label]="'Em destaque: ' + titulo().nome">
   <div class="pl-midia">
-    <img [ngSrc]="titulo().foto + '?ar=16:9'" [focoDe]="titulo().foto" fill priority sizes="100vw" alt="" class="pl-foto" [class.some]="rodando()" />
+    <img [ngSrc]="fonte()" [focoDe]="foto()" fill priority sizes="100vw" alt="" class="pl-foto" [class.some]="rodando()" />
     @if (tocando() && titulo().video; as video) {
       <app-portal-video [video]="video" [som]="comSom()" [pausado]="sobreposicoes.janelaAberta()" (comecou)="rodando.set(true)" (emudeceu)="comSom.set(false)" (acabou)="acabou()" />
     }
@@ -37,9 +37,9 @@
       }
       <span>{{ categoria() }}</span>
       <span>{{ titulo().temas[0] }}</span>
-      <span>{{ titulo().ano }}</span>
+      <span class="pl-so-largo">{{ titulo().ano }}</span>
       <span>{{ duracao() }}</span>
-      <span><span class="pl-nivel" [attr.aria-label]="'Nível ' + titulo().nivel">N{{ titulo().nivel }}</span></span>
+      <span class="pl-so-largo"><span class="pl-nivel" [attr.aria-label]="'Nível ' + titulo().nivel">N{{ titulo().nivel }}</span></span>
     </p>
     <p class="pl-resumo">{{ titulo().resumo }}</p>
     <div class="pl-botoes">
@@ -63,7 +63,8 @@
         [state]="manter"
       >
         <app-icone nome="info" [tamanho]="24" />
-        Mais informações
+        <span class="pl-so-largo">Mais informações</span>
+        <span class="pl-so-em-pe">Detalhes</span>
       </a>
     </div>
   </div>

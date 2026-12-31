@@ -90,8 +90,12 @@ export interface Titulo {
   categoria: string;
   nome: string;
   resumo: string;
-  /** A capa: "arquivo:…" (enviada no painel para a S3; os endereços vêm com o catálogo). */
+  /** A imagem do cartão, deitada: "arquivo:…" (enviada no painel para a S3; os endereços vêm com o catálogo). */
   foto: string;
+  /** As dos outros lugares, cada uma no tamanho exato do seu (nulas enquanto não há: `imagemDe` põe a do cartão). */
+  poster?: string | null;
+  destaqueLargo?: string | null;
+  destaqueEmPe?: string | null;
   /** O trailer. */
   video: Video | null;
   ano: number;
@@ -371,6 +375,9 @@ export function qualAula(t: Titulo, aula: Aula): string {
   const modulo = (t.modulos?.length ?? 0) > 1 ? moduloDa(t, aula) : null;
   return `${modulo ? `módulo\u00a0${modulo.numero}, ` : ''}aula\u00a0${aula.numero}`;
 }
+
+/** A imagem de um lugar. Enquanto o conteúdo não tem a sua, vai a do cartão, que a tela corta no ponto de foco dela. */
+export const imagemDe = (t: Titulo, lugar: 'poster' | 'destaqueLargo' | 'destaqueEmPe'): string => t[lugar] || t.foto;
 
 /** A capa de cada aula: a miniatura do vídeo (copiada para a S3); sem ela, a capa do título. */
 export function fotoDaAula(t: Titulo, aula: Aula): string {

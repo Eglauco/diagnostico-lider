@@ -1630,7 +1630,8 @@ telas de entrada, o player e a avaliação já nasceram para o celular).
   mentor. Um nome sem cadastro no painel fica sem link.
 - **Destaque:** a foto e, depois de 2,5 s, o vídeo sem som (pausa com a janela de detalhes aberta). No computador, a altura dele deixa a
   primeira fileira já aparecer ao abrir (a da janela menos 250 px, de 400 a 920 px); o nome e os textos se ajustam ao tamanho dele e, numa
-  janela muito baixa, o resumo sai (continua em "Mais informações").
+  janela muito baixa, o resumo sai (continua em "Mais informações"). No celular e no tablet em pé, a foto é outra, em pé, e entra inteira no
+  alto: o texto começa embaixo do rosto, e o cartão cresce com ele.
 - **Fileiras:** com o mouse, andam de página em página pelas setas (de 2 a 7 cartões por página, conforme a
   largura); no toque, correm com o dedo, sem setas, com um pedaço do próximo cartão à vista (a base das duas está em
   `portal/fileira/fileira-base.css` e em `paginas-da-fileira.ts`). A numerada com poucos conteúdos ocupa a linha inteira. Há fileiras de Top 10 (o número grande ao lado do cartaz) e de Continuar assistindo (com o
@@ -1756,7 +1757,7 @@ telas de entrada, o player e a avaliação já nasceram para o celular).
 | POST   | `/api/portal/uso`                | O tempo assistido e a visita (`{ conteudo, aula, segundos, aparelho }`; sem conteúdo, só a visita); 204 |
 | POST   | `/api/portal/tentativas`         | Corrige a avaliação de um módulo (`{ chave, conteudo, modulo, duracao, aparelho, respostas }`) e devolve `{ acertos, total, numero }` |
 | GET    | `/api/portal/convite/{diagnostico}` | O nome e o e-mail do diagnóstico concluído e se já tem conta (a equipe do painel já tem) |
-| GET    | `/api/portal/catalogo`           | Os conteúdos publicados e em breve, as coleções, a home (com as fileiras personalizadas), as imagens, os mentores (`{ id, nome, miniBio, especialidade, bio, frase, linkedin, instagram, site, foto, capa }`, na ordem do painel; o id liga a fileira `MENTOR:id` e a página `/mentores/{id}-{nome}`; só os que ensinam em algum conteúdo à mostra) e os temas (`{ nome, nomeNaHome, dimensao }`) (com conta) |
+| GET    | `/api/portal/catalogo`           | Os conteúdos publicados e em breve, as coleções, a home (com as fileiras personalizadas), as imagens de cada conteúdo (`foto`, a do cartão, `poster`, `destaqueLargo` e `destaqueEmPe`, nulas enquanto não há), os mentores (`{ id, nome, miniBio, especialidade, bio, frase, linkedin, instagram, site, foto, capa }`, na ordem do painel; o id liga a fileira `MENTOR:id` e a página `/mentores/{id}-{nome}`; só os que ensinam em algum conteúdo à mostra) e os temas (`{ nome, nomeNaHome, dimensao }`) (com conta) |
 | GET    | `/api/public/conteudos/arquivos/**` | Capas, fundos das coleções, fotos e materiais quando o bucket não entrega direto (disco local em dev) |
 | GET    | `/api/portal/jornada`            | A Minha jornada de quem está conectado (ver abaixo); não recebe id |
 
@@ -2571,7 +2572,8 @@ na regra no meio do caminho.
     - **quem pode assistir** (V65, `admin/conteudos/quem-pode-assistir.ts`): todos, ou só quem tem o plano pago. Vale para o conteúdo
       inteiro e muda na hora, sem o "Salvar". Quem já começou termina de graça. Um exclusivo sem trailer ganha um aviso: é ele que faz a
       pessoa querer abrir. Vários de uma vez, em Planos, Conteúdos;
-  - **capa:** o navegador prepara os JPEGs em 640, 1280 e 1920 px, e a pessoa marca o ponto de foco;
+  - **as imagens** (V71, `admin/conteudos/conteudo-imagens.ts`): quatro, uma para cada lugar, no tamanho exato dele (ver **As quatro
+    imagens de um conteúdo**, abaixo);
   - **clipes** (V55, `admin/conteudos/conteudo-clipes.ts`): vídeos em pé que passam na aba Clipes do app.
     - Até 10 por conteúdo, cada um com o link da Panda Video, até 3 minutos e na proporção 9:16. Um vídeo deitado, um
       que ela não encontra ou um repetido é recusado com o motivo.
@@ -2591,8 +2593,30 @@ na regra no meio do caminho.
   - Em breve: aparece no portal com a data de estreia (depois de hoje), sem assistir.
   - Publicado: aparece para assistir.
 
-  O painel diz o que falta. Para anunciar como Em breve, o resumo, a capa e a estreia; para publicar, o
-  resumo, a capa, o vídeo de cada aula e aulas em todos os módulos.
+  O painel diz o que falta. Para anunciar como Em breve, o resumo, a imagem do cartão e a estreia; para publicar, o
+  resumo, a imagem do cartão, o vídeo de cada aula e aulas em todos os módulos.
+- **As quatro imagens de um conteúdo** (decisão do dono, 30/12/2026, V71): uma para cada lugar em que ele aparece, para o designer fazer
+  cada uma no tamanho exato. Nenhuma leva texto nem logotipo: o nome, os selos e os botões entram por cima.
+
+  | Imagem | Tamanho | Onde aparece | No bucket (`conteudos/{id}/`) |
+  |--------|---------|--------------|------------------------------|
+  | Cartão | 1920 × 1080 | As fileiras do portal, o alto da página do conteúdo e as listas (busca, avisos, mensagens, comunidade), no portal e no app | `capa-v{n}-{640,1280,1920}.jpg` |
+  | Pôster | 1000 × 1400 | As fileiras do app e a fileira numerada do portal | `poster-v{n}-{480,1000}.jpg` |
+  | Destaque no computador | 2560 × 1080 | O alto do Início no computador e, no app, no tablet; as faixas largas da comunidade | `destaque-largo-v{n}-{1280,1920,2560}.jpg` |
+  | Destaque no celular | 1080 × 1350 | O alto do Início no celular, no portal e no app (no portal, também no tablet em pé) | `destaque-em-pe-v{n}-{750,1080}.jpg` |
+
+  - **No painel,** cada lugar tem o seu envio, e soltar as quatro de uma vez põe cada uma no lugar certo, pela proporção. Um arquivo em
+    outra proporção abre o recorte (`admin/recorte/`, o mesmo das fotos da Loja), e o navegador prepara as larguras do bucket. A prévia
+    mostra a imagem com o nome e os botões por cima, a área segura ou só a imagem. "Copiar as medidas para o designer" leva tudo em texto.
+  - **Só a do cartão é obrigatória.** Enquanto falta uma das outras, o lugar dela mostra a do cartão cortada no ponto de foco (`imagemDe`,
+    no `catalogo.ts` do portal e do app), e a lista avisa ("faltam 3 imagens"). O foco (`capa_foco_x/y`) ficou só para esse corte e para
+    o app até a 1.5.0, que conhece uma imagem só (`foto`).
+  - **As medidas** estão em `admin/conteudos/imagens-do-conteudo.ts` e, no servidor, em `LugarDaImagem`, que recusa outra proporção. As
+    áreas (o rosto, o que fica atrás do nome, os selos e o que some em alguma tela) foram medidas nas telas de verdade, do celular de
+    360 px ao computador de 2.560: mudou o desenho de um cartão ou do destaque, meça de novo. O `ImagensDoConteudoTest` compara as
+    medidas e a proporção de cada tela, no portal e no app.
+  - **O guia do designer** (o PDF e os quatro gabaritos em PNG) sai de `marca/imagens-dos-conteudos/gerador/gerar.mjs`, fora do Git, que
+    lê as mesmas medidas. Mudou uma medida, gere de novo e mande a ele.
 - **Mentores** (`/administrador/conteudos/mentores`):
   - o e-mail e a senha com que o mentor entra no portal e no app ficam no cadastro dele (ver **Mentores com acesso e as
     perguntas das aulas**), e a lista mostra quem tem acesso e quantas perguntas esperam;
@@ -2656,9 +2680,8 @@ na regra no meio do caminho.
 | DELETE | `/api/admin/conteudos/{id}` | Apaga o conteúdo e os arquivos dele |
 | PUT    | `/api/admin/conteudos/{id}/estrutura` | Módulos, aulas e perguntas, de uma vez |
 | PUT    | `/api/admin/conteudos/{id}/publicacao` | `{ estado: RASCUNHO \| EM_BREVE \| PUBLICADO, estreia }` |
-| PUT    | `/api/admin/conteudos/{id}/capa` | A capa (multipart: `tamanho640`, `tamanho1280`, `tamanho1920`, `focoX`, `focoY`) |
-| PUT    | `/api/admin/conteudos/{id}/capa/foco` | Só o ponto de foco (`{ x, y }`) |
-| DELETE | `/api/admin/conteudos/{id}/capa` | Tira a capa (fora do rascunho, só se a capa de exemplo fica no lugar) |
+| PUT    | `/api/admin/conteudos/{id}/imagens/{lugar}` | A imagem de um lugar: `cartao`, `poster`, `destaque-largo` ou `destaque-em-pe` (multipart: `tamanho{largura}`, um JPEG para cada largura guardada) |
+| DELETE | `/api/admin/conteudos/{id}/imagens/{lugar}` | Tira a imagem do lugar (a do cartão, só no rascunho) |
 | POST   | `/api/admin/conteudos/{id}/aulas/{aulaId}/materiais` | Envia um material (multipart: `arquivo`) |
 | PUT    | `/api/admin/conteudos/{id}/materiais/{materialId}` | Renomeia (`{ nome }`) |
 | DELETE | `/api/admin/conteudos/{id}/materiais/{materialId}` | Apaga |

@@ -81,6 +81,13 @@ logo, cores, fontes e artes são nossos). No celular elas foram calculadas a par
   (`COM_BARRA` em `src/ui/barra-de-abas.tsx`). Toda tela que rola usa `useEspacoDaBarra()` no fim, para a barra não cobrir
   nada.
 - No Início, os atalhos (Trilhas, Palestras, Novidades, Categorias) somem ao descer e voltam ao subir.
+- **Cada lugar tem a sua imagem** (desde a 1.6.0), feita no tamanho dele: os cartazes e a ficha do Premium usam o `poster` (5:7, inteiro); o
+  destaque do Início, o `destaqueEmPe` no celular e o `destaqueLargo` no tablet; o alto da página do conteúdo e as listas, a do cartão
+  (`foto`). Quem escolhe é `imagemDe` (`src/dominio/catalogo.ts`): sem a do lugar, vai a do cartão, cortada no ponto de foco.
+  - No celular, o texto do destaque nunca sobe acima de `LIVRE_NO_ALTO` (`src/ui/destaque.tsx`), onde fica o rosto: com um nome comprido ou
+    a letra grande, é o cartão que cresce para baixo.
+  - As medidas, o painel e o guia do designer: "As quatro imagens de um conteúdo", no `README.md` da raiz. O `ImagensDoConteudoTest`
+    compara as proporções daqui com as do painel.
 - **As aulas de cada conteúdo** (`AULAS`, em `src/ui/fileira-de-aulas.tsx`): uma fileira por conteúdo, com as aulas na ordem. Quem começou a
   encontra aberta na aula em que parou, também ao voltar do player, porque o Início continua montado atrás dele. A altura sai do nome mais
   comprido, contado antes de desenhar (`linhasDe`, com a largura de cada letra da Instrument Sans): sem isso, a tela pularia quando uma aula

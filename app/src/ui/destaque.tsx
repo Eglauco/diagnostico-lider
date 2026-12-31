@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { useSinal } from '@/api/planos';
-import { nomeEmPartes, type Titulo } from '@/dominio/catalogo';
+import { imagemDe, nomeEmPartes, type Titulo } from '@/dominio/catalogo';
 import { useEstado } from '@/dominio/estado';
 import { fonteDaImagem, focoDa } from '@/dominio/imagens';
 
@@ -17,7 +17,13 @@ import { cor, esp, raio } from './tema';
 /** Até onde o texto cresce com a letra do aparelho: o cartão tem o tamanho da capa, e a pessoa da foto precisa aparecer. */
 const LETRA_DO_DESTAQUE = 1.3;
 
-/** O tamanho do destaque: o cartão em pé no celular e o largo no tablet (deitado, dois terços da altura da tela). */
+/**
+ * No celular, a parte de cima da foto que o texto nunca cobre: é onde o designer põe o rosto (a área segura do "Destaque no celular", em
+ * `imagens-do-conteudo.ts` do painel). Um nome comprido, ou a letra grande do aparelho, faz o cartão crescer para baixo, e não o texto subir.
+ */
+const LIVRE_NO_ALTO = 0.46;
+
+/** O tamanho da foto do destaque: em pé no celular e larga no tablet (deitado, dois terços da altura da tela). */
 export function tamanhoDoDestaque({ largura, altura, tablet }: Medidas) {
   if (!tablet) {
     const l = Math.min(largura - 32, 520);
@@ -28,16 +34,18 @@ export function tamanhoDoDestaque({ largura, altura, tablet }: Medidas) {
 }
 
 /**
- * O destaque do topo do Início, como o cartão de abertura dos apps de vídeo: a capa, o nome, os temas e os dois botões
+ * O destaque do topo do Início, como o cartão de abertura dos apps de vídeo: a foto, o nome, os temas e os dois botões
  * (Assistir e Minha lista). No celular, em pé e com tudo no centro; no tablet, largo, com o texto à esquerda e os
- * botões um embaixo do outro (lado a lado com o tablet deitado). Toque na capa abre a página do conteúdo.
+ * botões um embaixo do outro (lado a lado com o tablet deitado). Cada um tem a sua foto. Toque nela abre a página do
+ * conteúdo.
  */
 export function Destaque({ titulo: t, frase }: { titulo: Titulo; frase: string }) {
   const medidas = useMedidas();
   const { tablet, deitado } = medidas;
   const { largura, altura } = tamanhoDoDestaque(medidas);
   const proporcao = largura / altura;
-  const capa = fonteDaImagem(t.foto, largura, proporcao);
+  const foto = imagemDe(t, tablet ? 'destaqueLargo' : 'destaqueEmPe');
+  const capa = fonteDaImagem(foto, largura, proporcao);
   const naLista = useEstado((e) => e.dados.lista.includes(t.id));
   const alternarLista = useEstado((e) => e.alternarLista);
   const abrir = () => router.push({ pathname: '/conteudo/[id]', params: { id: t.id } });
@@ -50,7 +58,13 @@ export function Destaque({ titulo: t, frase }: { titulo: Titulo; frase: string }
   const doBotao = t.bloqueado ? estilos.botaoJusto : estilos.botao;
 
   return (
-    <View style={[estilos.cartao, tablet && estilos.cartaoLargo, { width: largura, height: altura }]}>
+    <View
+      style={[
+        estilos.cartao,
+        tablet ? [estilos.cartaoLargo, { height: altura }] : { minHeight: altura },
+        { width: largura },
+      ]}
+    >
       <Toque
         accessibilityRole="button"
         accessibilityLabel={`${[t.nome, sinal?.falado].filter(Boolean).join(', ')}. Abrir a página do conteúdo`}
@@ -60,9 +74,9 @@ export function Destaque({ titulo: t, frase }: { titulo: Titulo; frase: string }
         {capa ? (
           <Image
             source={capa}
-            style={StyleSheet.absoluteFill}
+            style={tablet ? StyleSheet.absoluteFill : [estilos.fotoEmPe, { height: altura }]}
             contentFit="cover"
-            contentPosition={focoDa(t.foto)}
+            contentPosition={focoDa(foto)}
             transition={250}
             priority="high"
             accessible={false}
@@ -83,8 +97,15 @@ export function Destaque({ titulo: t, frase }: { titulo: Titulo; frase: string }
             locations={[0.35, 0.62, 1]}
             style={StyleSheet.absoluteFill}
           />
-        ) : null}
+        ) : (
+          // Se o cartão cresceu, a foto acaba antes dele: ela some no fundo, sem mostrar a borda.
+          <LinearGradient
+            colors={['rgba(5,14,11,0)', 'rgb(5,14,11)']}
+            style={[estilos.fimDaFoto, { top: altura - FIM_DA_FOTO }]}
+          />
+        )}
       </Toque>
+      {tablet ? null : <View style={{ height: Math.round(altura * LIVRE_NO_ALTO) }} pointerEvents="none" />}
       <View style={[estilos.rodape, tablet && estilos.rodapeLargo]} pointerEvents="box-none">
         {tablet ? null : (
           <>
@@ -165,17 +186,21 @@ export function Destaque({ titulo: t, frase }: { titulo: Titulo; frase: string }
   );
 }
 
+const FIM_DA_FOTO = 96;
+
 const estilos = StyleSheet.create({
   cartao: {
     alignSelf: 'center',
     borderRadius: raio.folha,
     overflow: 'hidden',
-    backgroundColor: cor.camada2,
+    backgroundColor: cor.fundo,
     justifyContent: 'flex-end',
     borderWidth: 1,
     borderColor: cor.linha,
   },
-  cartaoLargo: { borderRadius: 12 },
+  cartaoLargo: { borderRadius: 12, backgroundColor: cor.camada2 },
+  fotoEmPe: { width: '100%' },
+  fimDaFoto: { position: 'absolute', left: 0, right: 0, height: FIM_DA_FOTO },
   rodape: { padding: esp.md, gap: esp.xs, alignItems: 'center' },
   rodapeLargo: { padding: 20, alignItems: 'flex-start', maxWidth: 640 },
   /** No celular, o escuro acompanha o texto: a frase se lê sobre qualquer capa, com uma linha de nome ou com três. */

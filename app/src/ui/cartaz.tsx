@@ -5,7 +5,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Text as TextoSvg } from 'react-native-svg';
 
 import { usePlano, useSinal } from '@/api/planos';
-import { duracao, nomeEmPartes, type Titulo } from '@/dominio/catalogo';
+import { duracao, imagemDe, nomeEmPartes, type Titulo } from '@/dominio/catalogo';
 import { fonteDaImagem, focoDa } from '@/dominio/imagens';
 import { oQueNaoAbre, oQueOToqueMostra } from '@/dominio/planos';
 
@@ -51,7 +51,7 @@ function tamanhoDoNome(nome: string, largura: number): number {
 }
 
 /**
- * A arte de um cartaz: a capa recortada no ponto de foco, o nome por cima (a capa não traz o nome desenhado, como as
+ * A arte de um cartaz: o pôster do conteúdo, na proporção exata dele, o nome por cima (a imagem não traz o nome desenhado, como as
  * artes dos filmes), o "Top 10" no canto de cima e o selo preso à borda de baixo, como nos apps de vídeo. No outro canto de
  * cima, para quem está no plano gratuito, o cadeado ou o "Grátis" (semSinal: quem usa já diz isso em volta). O que está
  * impresso nela não cresce com a letra do aparelho: o tamanho é o maior que cabe sem partir uma palavra.
@@ -70,7 +70,8 @@ export function ArteDoCartaz({
   semSinal?: boolean;
 }) {
   const altura = largura / PROPORCAO_DO_CARTAZ;
-  const capa = fonteDaImagem(t.foto, largura, PROPORCAO_DO_CARTAZ);
+  const foto = imagemDe(t, 'poster');
+  const capa = fonteDaImagem(foto, largura, PROPORCAO_DO_CARTAZ);
   const grande = largura >= GRANDE;
   const [nome] = nomeEmPartes(t.nome);
   const corpo = tamanhoDoNome(nome, largura);
@@ -88,7 +89,7 @@ export function ArteDoCartaz({
           source={capa}
           style={StyleSheet.absoluteFill}
           contentFit="cover"
-          contentPosition={focoDa(t.foto)}
+          contentPosition={focoDa(foto)}
           transition={180}
           recyclingKey={t.id}
           accessible={false}

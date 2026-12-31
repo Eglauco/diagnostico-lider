@@ -2,15 +2,15 @@ import { NgOptimizedImage } from '@angular/common';
 import { booleanAttribute, Component, computed, inject, input } from '@angular/core';
 
 import { MarcaDaLideranca } from '../../compartilhado/marca-da-lideranca';
-import { nomeEmPartes, Titulo } from '../catalogo';
+import { imagemDe, nomeEmPartes, Titulo } from '../catalogo';
 import { FocoDaFoto } from '../imagens';
 import { PlanosDoPortal } from '../planos/planos-do-portal';
 import { SinalDoPlano } from '../planos/sinal-do-plano';
 import { maiorPalavra } from './nome-da-capa';
 
 /**
- * A capa de um título: a foto, o nome desenhado por cima e os selos (o do plano, Top 10, Novidade, progresso). Com "Assinantes" escrito no
- * canto, o "Novidade" de baixo sai: um selo por cartão.
+ * A capa de um título: a foto (deitada, a do cartão; em pé, a do pôster), o nome desenhado por cima e os selos (o do plano, Top 10,
+ * Novidade, progresso). Com "Assinantes" escrito no canto, o "Novidade" de baixo sai: um selo por cartão.
  */
 @Component({
   selector: 'app-portal-capa',
@@ -18,7 +18,7 @@ import { maiorPalavra } from './nome-da-capa';
   template: `
     <img
       [ngSrc]="fonte()"
-      [focoDe]="titulo().foto"
+      [focoDe]="foto()"
       fill
       [sizes]="tamanhos()"
       [priority]="prioridade()"
@@ -87,9 +87,10 @@ export class PortalCapa {
     return selo !== 'Em breve' && sinal?.escrita && !sinal.gratis ? null : selo;
   });
 
-  protected readonly fonte = computed(() =>
-    this.formato() === 'retrato'
-      ? `${this.titulo().foto}?ar=7:10`
-      : `${this.titulo().foto}?ar=16:9`,
+  protected readonly foto = computed(() =>
+    this.formato() === 'retrato' ? imagemDe(this.titulo(), 'poster') : this.titulo().foto,
+  );
+  protected readonly fonte = computed(
+    () => `${this.foto()}?ar=${this.formato() === 'retrato' ? '5:7' : '16:9'}`,
   );
 }

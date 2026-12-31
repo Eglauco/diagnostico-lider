@@ -7,8 +7,9 @@
   background: #26282c;
   container-type: inline-size;
 }
+/* A proporção do pôster: a imagem dele entra inteira, sem corte. */
 :host(.retrato) {
-  aspect-ratio: 2 / 3;
+  aspect-ratio: 5 / 7;
 }
 
 .pl-capa-foto {

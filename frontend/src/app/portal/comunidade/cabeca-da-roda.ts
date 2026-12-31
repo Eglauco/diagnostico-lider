@@ -2,6 +2,7 @@ import { Component, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
 import { MANTER_ROLAGEM } from '../../compartilhado/rolagem';
+import { telaDeComputador } from '../../compartilhado/util';
 import { aulasDe, duracao, nomeDaCategoria } from '../catalogo';
 import { CatalogoDoPortal } from '../catalogo-do-portal';
 import { Icone } from '../icone';
@@ -31,11 +32,13 @@ import { contar, ConteudoLigado } from './dados-da-comunidade';
           class="foto"
           [titulo]="t"
           tamanhos="(min-width: 1024px) 80vw, 100vw"
+          [larga]="computador()"
           [prioridade]="true"
         />
         <div class="topo">
           <span class="rotulo"
-            ><app-icone nome="pessoas" [tamanho]="16" /> Conversas sobre o conteúdo</span
+            ><app-icone nome="pessoas" [tamanho]="16" />
+            <span>Conversas<span class="sobre"> sobre o conteúdo</span></span></span
           >
           <div class="topo-botoes">
             @if (estado.podeEscrever()) {
@@ -127,6 +130,8 @@ export class CabecaDaRoda {
   private readonly catalogo = inject(CatalogoDoPortal);
   protected readonly duracao = duracao;
   protected readonly manter = MANTER_ROLAGEM;
+  /** No computador, a capa é uma faixa larga atrás de tudo. */
+  protected readonly computador = telaDeComputador();
 
   protected readonly categoria = computed(() =>
     nomeDaCategoria(this.conteudo().titulo, this.catalogo.categorias()),

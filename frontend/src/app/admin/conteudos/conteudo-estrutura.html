@@ -131,7 +131,7 @@
                 </button>
                 @if (modulos().length > 1) {
                   <label class="sr-only" [for]="'mover-' + a.chave">Mudar a aula de módulo</label>
-                  <select #campoMover [id]="'mover-' + a.chave" class="h-12 rounded-full bg-white pr-8 pl-3 text-[14px] font-semibold ring-1 ring-linha lg:h-11" (change)="mudarDeModulo(mi, ai, campoMover)">
+                  <select #campoMover [id]="'mover-' + a.chave" class="h-12 max-w-full rounded-full bg-white pr-8 pl-3 text-[14px] font-semibold ring-1 ring-linha lg:h-11" (change)="mudarDeModulo(mi, ai, campoMover)">
                     <option value="">Mover para…</option>
                     @for (outro of modulos(); track outro.chave; let oi = $index) {
                       @if (oi !== mi) {

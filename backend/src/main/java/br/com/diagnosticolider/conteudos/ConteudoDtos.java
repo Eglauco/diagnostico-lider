@@ -38,9 +38,12 @@ public final class ConteudoDtos {
 		}
 	}
 
-	/** exclusivo: só quem tem o plano pago assiste. trailer: tem um, e é ele que mostra o conteúdo a quem ainda não assina. */
+	/**
+	 * capa: a imagem do cartão. imagensQueFaltam: quantos lugares ainda não têm a sua (a tela corta a do cartão neles). exclusivo: só quem tem o
+	 * plano pago assiste. trailer: tem um, e é ele que mostra o conteúdo a quem ainda não assina.
+	 */
 	public record ConteudoResumo(Long id, String slug, CategoriaDoConteudo categoria, String nome, Conteudo.Estado estado, LocalDate estreia, Imagem capa,
-			int modulos, int aulas, int aulasSemVideo, List<String> mentores, Instant atualizadoEm, String atualizadoPor, boolean exclusivo,
+			int imagensQueFaltam, int modulos, int aulas, int aulasSemVideo, List<String> mentores, Instant atualizadoEm, String atualizadoPor, boolean exclusivo,
 			boolean trailer) {
 	}
 
@@ -106,12 +109,13 @@ public final class ConteudoDtos {
 	}
 
 	/**
-	 * pendencias: o que falta para publicar (vazio: pode publicar). perguntaParaComecar: a que abre as conversas sobre o
+	 * imagens: a de cada lugar que já tem a sua, pelo código dele ({@link LugarDaImagem}). pendencias: o que falta para publicar (vazio: pode
+	 * publicar). perguntaParaComecar: a que abre as conversas sobre o
 	 * conteúdo na comunidade (nula: nenhuma).
 	 */
 	public record ConteudoDetalhe(Long id, String slug, CategoriaDoConteudo categoria, String nome, String resumo, Conteudo.Estado estado, LocalDate estreia,
 			Instant publicadoEm, int ano, int nivel, List<String> temas, List<String> clima, List<String> faixas, List<String> premios,
-			Conteudo.Selo selo, boolean original, int popularidade, Imagem capa, String trailer,
+			Conteudo.Selo selo, boolean original, int popularidade, Map<String, Imagem> imagens, String trailer,
 			String perguntaParaComecar, List<MentorResumo> mentores, List<ModuloDto> modulos, List<ClipeDto> clipes, List<String> pendencias,
 			Instant atualizadoEm, String atualizadoPor, boolean exclusivo) {
 	}
@@ -358,13 +362,15 @@ public final class ConteudoDtos {
 	}
 
 	/**
-	 * categoria: o slug da categoria (o id dela no portal). foto: a chave da capa na S3 ("arquivo:…", nos
-	 * endereços de imagens). minutos: a duração do conteúdo inteiro
+	 * categoria: o slug da categoria (o id dela no portal). foto: a chave da imagem do cartão na S3 ("arquivo:…", nos
+	 * endereços de imagens); poster, destaqueLargo e destaqueEmPe: a dos outros lugares ({@link LugarDaImagem}), nula enquanto não há uma, e a
+	 * tela usa a que menos se corta ali. minutos: a duração do conteúdo inteiro
 	 * (nula enquanto não há vídeo). publicadoEm: quando entrou no portal (nulo nos "em breve"), para as
 	 * novidades e os avisos. exclusivo: faz parte do plano pago (falso com a chave dos exclusivos desligada). bloqueado: esta pessoa não o
 	 * assiste, e só então a tela mostra a marca do plano.
 	 */
-	public record TituloDoPortal(String id, String categoria, String nome, String resumo, String foto, VideoDoPortal video, int ano, int nivel,
+	public record TituloDoPortal(String id, String categoria, String nome, String resumo, String foto, String poster, String destaqueLargo,
+			String destaqueEmPe, VideoDoPortal video, int ano, int nivel,
 			List<String> temas, List<String> clima, List<String> mentores, List<String> faixas, int popularidade, Integer minutos,
 			List<ModuloDoPortal> modulos, String selo, boolean original, List<String> premios, String estreia,
 			Instant publicadoEm, List<ClipeDoPortal> clipes, boolean exclusivo, boolean bloqueado) {

@@ -128,7 +128,7 @@
   gap: 12px;
 }
 
-@container destaque (height < 640px) and (width >= 700px) {
+@container destaque (height < 640px) {
   .pl-texto {
     padding-bottom: 32px;
   }
@@ -151,7 +151,7 @@
   }
 }
 /* Numa janela bem baixa, o resumo não cabe com o nome: ele está em "Mais informações". */
-@container destaque (height < 470px) and (width >= 700px) {
+@container destaque (height < 470px) {
   .pl-resumo {
     display: none;
   }
@@ -159,7 +159,7 @@
     margin-bottom: 18px;
   }
 }
-@container destaque (height < 500px) and (width >= 700px) {
+@container destaque (height < 500px) {
   .pl-destaque-nome:has(.pl-complemento) ~ .pl-resumo {
     display: none;
   }
@@ -199,41 +199,18 @@
     display: none;
   }
 }
+/* O que só aparece no destaque em pé do celular ("Detalhes", no lugar de "Mais informações"). */
+.pl-so-em-pe {
+  display: none;
+}
+
 @media (max-width: 799px) {
   .pl-destaque {
     height: min(78dvh, 620px);
     border-radius: 16px;
   }
-  /* Na tela em pé, o lado escuro da foto é estreito: o selo do conteúdo original pede o dele, no alto. */
-  .pl-veu {
-    background:
-      linear-gradient(
-        to bottom,
-        rgba(0, 0, 0, 0.45) 0,
-        rgba(0, 0, 0, 0.4) 56px,
-        rgba(0, 0, 0, 0) 132px
-      ),
-      linear-gradient(77deg, rgba(0, 0, 0, 0.74) 0%, rgba(0, 0, 0, 0.36) 36%, rgba(0, 0, 0, 0) 62%),
-      linear-gradient(to top, rgba(0, 0, 0, 0.62) 0%, rgba(0, 0, 0, 0) 36%);
-  }
   .pl-texto {
-    isolation: isolate;
     padding: 0 18px 24px;
-  }
-  /* Em pé, o texto passa por cima da pessoa da foto: o escuro acompanha o bloco inteiro, e se lê até sobre uma camisa branca. */
-  .pl-texto::before {
-    content: '';
-    position: absolute;
-    inset: -48px auto 0 0;
-    z-index: -1;
-    width: 100cqw;
-    background: linear-gradient(
-      to bottom,
-      rgba(0, 0, 0, 0) 0%,
-      rgba(0, 0, 0, 0.3) 24%,
-      rgba(0, 0, 0, 0.58) 46%,
-      rgba(0, 0, 0, 0.74) 100%
-    );
   }
   .pl-meta,
   .pl-resumo {
@@ -245,5 +222,116 @@
   .pl-original {
     top: 20px;
     left: 18px;
+  }
+}
+
+/* No celular pequeno deitado sobram uns 290 px de altura: o nome cabe em duas linhas, e o escuro passa por baixo do texto todo. */
+@container destaque (height < 340px) {
+  .pl-destaque-nome,
+  .pl-destaque-nome:has(.pl-complemento) {
+    max-width: 54cqw;
+    margin-bottom: 12px;
+    font-size: 38px;
+  }
+  .pl-meta {
+    margin-bottom: 14px;
+  }
+  .pl-veu {
+    background:
+      linear-gradient(77deg, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.42) 44%, rgba(0, 0, 0, 0) 76%),
+      linear-gradient(to top, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0) 62%);
+  }
+}
+
+/* No celular em pé, a foto entra inteira (4:5) no alto, e o texto começa embaixo do rosto e termina fora dela. O cartão cresce com o texto:
+   um nome comprido ou a letra grande do aparelho nunca cortam nada. O ano, o nível e o resumo estão em "Detalhes". */
+@media (max-width: 799px) and (orientation: portrait) {
+  .pl-destaque {
+    --da-foto: calc((100vw - 2 * var(--pl-margem)) * 1.25);
+    container-type: inline-size;
+    height: auto;
+    min-height: min(78dvh, var(--da-foto) + 110px);
+    background: #0b0c0e;
+  }
+  .pl-midia {
+    bottom: auto;
+    height: var(--da-foto);
+  }
+  /* Em cima, para o selo do conteúdo original e o botão do som; embaixo, a foto se funde com o cartão. */
+  .pl-veu {
+    background:
+      linear-gradient(
+        to bottom,
+        rgba(0, 0, 0, 0.4) 0,
+        rgba(0, 0, 0, 0.32) 48px,
+        rgba(0, 0, 0, 0) 116px
+      ),
+      linear-gradient(to top, #0b0c0e 0%, rgba(11, 12, 14, 0) 46%);
+  }
+  .pl-texto {
+    isolation: isolate;
+    width: 100%;
+    padding: 64px 18px 20px;
+  }
+  /* O escuro acompanha o texto, com uma linha de nome ou com quatro, e se lê até sobre uma camisa branca. */
+  .pl-texto::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: linear-gradient(
+      to bottom,
+      rgba(11, 12, 14, 0) 0,
+      rgba(11, 12, 14, 0.5) 80px,
+      rgba(11, 12, 14, 0.78) 60%,
+      rgba(11, 12, 14, 0.9) 100%
+    );
+  }
+  .pl-destaque-nome,
+  .pl-destaque-nome:has(.pl-complemento) {
+    max-width: none;
+    margin-bottom: 14px;
+    font-size: clamp(38px, 12.4cqw, 76px);
+  }
+  .pl-frase {
+    margin-bottom: 10px;
+  }
+  .pl-meta {
+    margin-bottom: 16px;
+  }
+  .pl-so-largo,
+  .pl-resumo {
+    display: none;
+  }
+  .pl-so-em-pe {
+    display: inline;
+  }
+  .pl-botoes {
+    flex-wrap: nowrap;
+    gap: 10px;
+  }
+  .pl-botao {
+    flex: 1 1 auto;
+    height: 48px;
+    padding: 0 16px 0 12px;
+    font-size: 16px;
+  }
+  /* Em 360 px, os dois cabem lado a lado mais justos; em 320, só sem os desenhos. */
+  @container (width < 340px) {
+    .pl-botoes {
+      gap: 8px;
+    }
+    .pl-botao {
+      gap: 7px;
+      padding: 0 12px 0 10px;
+    }
+  }
+  @container (width < 300px) {
+    .pl-botao {
+      padding: 0 14px;
+    }
+    .pl-botao app-icone {
+      display: none;
+    }
   }
 }

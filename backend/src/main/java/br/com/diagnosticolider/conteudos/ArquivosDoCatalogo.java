@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.security.SecureRandom;
 import java.text.Normalizer;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -26,18 +27,15 @@ import br.com.diagnosticolider.arquivos.Armazenamento;
 import br.com.diagnosticolider.compartilhado.RegraNegocioException;
 
 /**
- * Os arquivos do catálogo no armazenamento (S3 em produção, disco em desenvolvimento): a capa de cada
- * conteúdo e o fundo de cada coleção em três tamanhos, a foto de cada mentor em dois (o painel já manda
- * os JPEGs prontos, como a foto de fundo das empresas) e os materiais de apoio. O nome tem a versão:
- * um arquivo nunca muda.
+ * Os arquivos do catálogo no armazenamento (S3 em produção, disco em desenvolvimento): as imagens de cada
+ * conteúdo, uma para cada lugar em que ele aparece ({@link LugarDaImagem}), o fundo de cada coleção em três
+ * tamanhos, a foto de cada mentor em dois (o painel já manda os JPEGs prontos, como a foto de fundo das
+ * empresas) e os materiais de apoio. O nome tem a versão: um arquivo nunca muda.
  */
 @Component
 class ArquivosDoCatalogo {
 
 	private static final Logger log = LoggerFactory.getLogger(ArquivosDoCatalogo.class);
-
-	/** As larguras da capa: o cartão no celular, o cartão no computador e o destaque do topo. */
-	static final List<Integer> LARGURAS_DA_CAPA = List.of(640, 1280, 1920);
 
 	static final List<Integer> LARGURAS_DA_FOTO = List.of(240, 640);
 
@@ -65,8 +63,8 @@ class ArquivosDoCatalogo {
 		this.armazenamento = armazenamento;
 	}
 
-	static String caminhoDaCapa(long conteudoId, int versao, int largura) {
-		return "conteudos/" + conteudoId + "/capa-v" + versao + "-" + largura + ".jpg";
+	static String caminhoDaImagem(long conteudoId, LugarDaImagem lugar, int versao, int largura) {
+		return "conteudos/" + conteudoId + "/" + lugar.arquivo() + "-v" + versao + "-" + largura + ".jpg";
 	}
 
 	static String caminhoDaFoto(long mentorId, int versao, int largura) {
@@ -81,12 +79,14 @@ class ArquivosDoCatalogo {
 		return "mentores/" + mentorId + "/capa-v" + versao + "-" + largura + ".jpg";
 	}
 
-	ConteudoDtos.Imagem capa(Conteudo c) {
-		if (!c.temCapa()) {
+	/** A imagem de um conteúdo num lugar (nula sem ela). */
+	ConteudoDtos.Imagem imagem(Conteudo c, LugarDaImagem lugar) {
+		if (!c.tem(lugar)) {
 			return null;
 		}
-		return new ConteudoDtos.Imagem(urls(l -> caminhoDaCapa(c.getId(), c.getCapaVersao(), l), LARGURAS_DA_CAPA), valor(c.getCapaLargura()),
-				valor(c.getCapaAltura()), c.getCapaFocoX(), c.getCapaFocoY());
+		ImagemGuardada i = c.imagem(lugar);
+		return new ConteudoDtos.Imagem(urls(l -> caminhoDaImagem(c.getId(), lugar, i.getVersao(), l), lugar.larguras()), valor(i.getLargura()),
+				valor(i.getAltura()), c.focoX(lugar), c.focoY(lugar));
 	}
 
 	ConteudoDtos.Imagem foto(Mentor m) {
@@ -171,6 +171,29 @@ class ArquivosDoCatalogo {
 	}
 
 	/**
+	 * A imagem de um conteúdo num lugar, na versão que vem. O tamanho tem de ser o do lugar: uma imagem em outra proporção seria cortada na tela,
+	 * e quem a enviou não veria.
+	 */
+	int[] gravarImagem(long conteudoId, LugarDaImagem lugar, int versao, Map<Integer, byte[]> tamanhos) {
+		for (int largura : lugar.larguras()) {
+			byte[] jpeg = tamanhos.get(largura);
+			if (!ehJpeg(jpeg)) {
+				// Falta um tamanho ou não é JPEG: quem diz o quê é a conferência de sempre.
+				continue;
+			}
+			int[] medida = tamanho(jpeg);
+			if (!lugar.aceita(medida[0], medida[1]) || medida[0] > largura) {
+				throw new RegraNegocioException("A " + lugar.nome() + " precisa ter " + lugar.largura() + " × " + lugar.altura() + " pixels.");
+			}
+		}
+		return gravarImagem(tamanhos, lugar.larguras(), l -> caminhoDaImagem(conteudoId, lugar, versao, l), lugar.nome());
+	}
+
+	private static boolean ehJpeg(byte[] bytes) {
+		return bytes != null && bytes.length >= 3 && (bytes[0] & 0xFF) == 0xFF && (bytes[1] & 0xFF) == 0xD8 && (bytes[2] & 0xFF) == 0xFF;
+	}
+
+	/**
 	 * Confere e grava os tamanhos de uma imagem (largura → JPEG). Devolve a largura e a altura do maior,
 	 * para o painel saber a proporção.
 	 */
@@ -183,7 +206,7 @@ class ArquivosDoCatalogo {
 			if (jpeg.length > MAXIMO_IMAGEM) {
 				throw new RegraNegocioException("A " + rotulo + " ficou grande demais. Use uma imagem menor.");
 			}
-			if (jpeg.length < 3 || (jpeg[0] & 0xFF) != 0xFF || (jpeg[1] & 0xFF) != 0xD8 || (jpeg[2] & 0xFF) != 0xFF) {
+			if (!ehJpeg(jpeg)) {
 				throw new RegraNegocioException("Envie a " + rotulo + " em JPG.");
 			}
 		}
@@ -231,8 +254,16 @@ class ArquivosDoCatalogo {
 		}
 	}
 
-	static List<String> caminhosDaCapa(long conteudoId, Integer versao) {
-		return versao == null ? List.of() : LARGURAS_DA_CAPA.stream().map(l -> caminhoDaCapa(conteudoId, versao, l)).toList();
+	static List<String> caminhosDaImagem(long conteudoId, LugarDaImagem lugar, Integer versao) {
+		return versao == null ? List.of() : lugar.larguras().stream().map(l -> caminhoDaImagem(conteudoId, lugar, versao, l)).toList();
+	}
+
+	/** Todas as imagens que um conteúdo tem agora, para quando ele é apagado. */
+	static List<String> caminhosDasImagens(Conteudo c) {
+		return Arrays.stream(LugarDaImagem.values())
+			.filter(c::tem)
+			.flatMap(lugar -> caminhosDaImagem(c.getId(), lugar, c.imagem(lugar).getVersao()).stream())
+			.toList();
 	}
 
 	static List<String> caminhosDaFoto(long mentorId, Integer versao) {

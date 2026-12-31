@@ -41,7 +41,11 @@ import { contar, ConteudoLigado, PERGUNTA_PARA_COMECAR } from './dados-da-comuni
           [queryParams]="{ conteudo: c.titulo.id }"
           [attr.aria-label]="'Ver as conversas sobre ' + c.titulo.nome"
         >
-          <app-capa-do-conteudo [titulo]="c.titulo" tamanhos="(min-width: 1024px) 50vw, 100vw" />
+          <app-capa-do-conteudo
+            larga
+            [titulo]="c.titulo"
+            tamanhos="(min-width: 1024px) 50vw, 100vw"
+          />
           <span class="capa-rotulo">Sugestão para você</span>
           <span class="capa-texto">
             <span class="capa-nome">{{ c.titulo.nome | nomeDaCapa }}</span>

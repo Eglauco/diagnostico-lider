@@ -6,8 +6,10 @@ import java.time.LocalDate;
 import java.time.Year;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -117,8 +119,8 @@ public class ConteudoAdminService {
 
 	ConteudoResumo resumo(Conteudo c) {
 		List<Aula> aulas = c.aulas();
-		return new ConteudoResumo(c.getId(), c.getSlug(), CategoriaDoConteudo.de(c.getCategoria()), c.getNome(), c.getEstado(), c.getEstreia(), arquivos.capa(c),
-				c.getModulos().size(), aulas.size(), (int) aulas.stream().filter(a -> !a.temVideo()).count(),
+		return new ConteudoResumo(c.getId(), c.getSlug(), CategoriaDoConteudo.de(c.getCategoria()), c.getNome(), c.getEstado(), c.getEstreia(),
+				arquivos.imagem(c, LugarDaImagem.CARTAO), (int) Arrays.stream(LugarDaImagem.values()).filter(l -> !c.tem(l)).count(), c.getModulos().size(), aulas.size(), (int) aulas.stream().filter(a -> !a.temVideo()).count(),
 				c.getMentores().stream().map(Mentor::getNome).toList(), c.getAtualizadoEm(), c.getAtualizadoPor(), c.isExclusivo(),
 				c.getTrailer() != null);
 	}
@@ -133,11 +135,22 @@ public class ConteudoAdminService {
 			.toList();
 		return new ConteudoDetalhe(c.getId(), c.getSlug(), CategoriaDoConteudo.de(c.getCategoria()), c.getNome(), c.getResumo(), c.getEstado(), c.getEstreia(),
 				c.getPublicadoEm(), c.getAno(), c.getNivel(), c.getTemas(), c.getClima(), c.getFaixas(), c.getPremios(), c.getSelo(),
-				c.isOriginal(), c.getPopularidade(), arquivos.capa(c),
+				c.isOriginal(), c.getPopularidade(), imagens(c),
 				c.getTrailer() == null ? null : c.getTrailer().link(),
 				c.getPerguntaParaComecar(), c.getMentores().stream().map(m -> ConteudoDtos.MentorResumo.de(m, arquivos, 0, null)).toList(),
 				modulos, c.getClipes().stream().map(this::clipe).toList(), pendencias(c, Conteudo.Estado.PUBLICADO), c.getAtualizadoEm(),
 				c.getAtualizadoPor(), c.isExclusivo());
+	}
+
+	/** As imagens que o conteúdo tem, pelo código do lugar, na ordem do painel. */
+	private Map<String, ConteudoDtos.Imagem> imagens(Conteudo c) {
+		Map<String, ConteudoDtos.Imagem> imagens = new LinkedHashMap<>();
+		for (LugarDaImagem lugar : LugarDaImagem.values()) {
+			if (c.tem(lugar)) {
+				imagens.put(lugar.codigo(), arquivos.imagem(c, lugar));
+			}
+		}
+		return imagens;
 	}
 
 	private ClipeDto clipe(Clipe k) {
@@ -419,8 +432,9 @@ public class ConteudoAdminService {
 		if (c.getResumo().isBlank()) {
 			faltam.add("o resumo");
 		}
-		if (!c.temCapa()) {
-			faltam.add("a capa");
+		// As outras imagens podem vir depois: enquanto falta uma, a tela corta a do cartão.
+		if (!c.tem(LugarDaImagem.CARTAO)) {
+			faltam.add("a imagem do cartão");
 		}
 		if (estado == Conteudo.Estado.PUBLICADO) {
 			List<Aula> aulas = c.aulas();
@@ -438,39 +452,28 @@ public class ConteudoAdminService {
 		return faltam;
 	}
 
-	// ------------------------------------------------------------------ capa e materiais
+	// ------------------------------------------------------------------ imagens e materiais
 
-	/** A capa em três larguras (o painel prepara os JPEGs) e o ponto de foco. */
+	/** A imagem de um lugar, um JPEG em cada largura dele (o painel os prepara). A de antes sai da S3 quando o banco confirma a troca. */
 	@Transactional
-	public ConteudoDetalhe enviarCapa(Long id, Map<Integer, byte[]> tamanhos, int focoX, int focoY) {
+	public ConteudoDetalhe enviarImagem(Long id, String onde, Map<Integer, byte[]> tamanhos) {
+		LugarDaImagem lugar = LugarDaImagem.de(onde);
 		Conteudo c = buscar(id);
-		int versao = Math.abs(c.getCapaVersao()) + 1;
-		int[] medida = arquivos.gravarImagem(tamanhos, ArquivosDoCatalogo.LARGURAS_DA_CAPA, l -> ArquivosDoCatalogo.caminhoDaCapa(id, versao, l),
-				"capa");
-		Integer anterior = c.trocarCapa(medida[0], medida[1], limitar(focoX), limitar(focoY));
+		int[] medida = arquivos.gravarImagem(id, lugar, c.imagem(lugar).proximaVersao(), tamanhos);
+		Integer anterior = c.trocarImagem(lugar, medida[0], medida[1]);
 		c.tocar(Instant.now(), quem.nome());
-		arquivos.apagarDepoisDoCommit(ArquivosDoCatalogo.caminhosDaCapa(id, anterior));
+		arquivos.apagarDepoisDoCommit(ArquivosDoCatalogo.caminhosDaImagem(id, lugar, anterior));
 		return detalhe(c);
 	}
 
 	@Transactional
-	public ConteudoDetalhe focarCapa(Long id, int focoX, int focoY) {
+	public ConteudoDetalhe removerImagem(Long id, String onde) {
+		LugarDaImagem lugar = LugarDaImagem.de(onde);
 		Conteudo c = buscar(id);
-		if (!c.temCapa()) {
-			throw new RegraNegocioException("O conteúdo ainda não tem capa.");
+		if (lugar == LugarDaImagem.CARTAO && c.getEstado() != Conteudo.Estado.RASCUNHO) {
+			throw new RegraNegocioException("Um conteúdo publicado precisa da imagem do cartão: envie outra no lugar.");
 		}
-		c.focarCapa(limitar(focoX), limitar(focoY));
-		c.tocar(Instant.now(), quem.nome());
-		return detalhe(c);
-	}
-
-	@Transactional
-	public ConteudoDetalhe removerCapa(Long id) {
-		Conteudo c = buscar(id);
-		if (c.getEstado() != Conteudo.Estado.RASCUNHO) {
-			throw new RegraNegocioException("Um conteúdo publicado precisa de capa: envie outra no lugar.");
-		}
-		arquivos.apagarDepoisDoCommit(ArquivosDoCatalogo.caminhosDaCapa(id, c.removerCapa()));
+		arquivos.apagarDepoisDoCommit(ArquivosDoCatalogo.caminhosDaImagem(id, lugar, c.imagem(lugar).tirar()));
 		c.tocar(Instant.now(), quem.nome());
 		return detalhe(c);
 	}
@@ -527,7 +530,7 @@ public class ConteudoAdminService {
 	@Transactional
 	public void apagar(Long id) {
 		Conteudo c = buscar(id);
-		List<String> caminhos = new ArrayList<>(ArquivosDoCatalogo.caminhosDaCapa(id, c.temCapa() ? c.getCapaVersao() : null));
+		List<String> caminhos = new ArrayList<>(ArquivosDoCatalogo.caminhosDasImagens(c));
 		c.aulas().forEach(a -> a.getMateriais().forEach(m -> caminhos.add(m.getArquivo())));
 		c.getClipes().stream().map(Clipe::getMiniatura).filter(Objects::nonNull)
 			.forEach(chave -> caminhos.addAll(ArquivosDoCatalogo.caminhosDoClipe(chave)));
@@ -595,11 +598,7 @@ public class ConteudoAdminService {
 		return valor == null ? "" : valor.strip();
 	}
 
-	private static int limitar(int valor) {
-		return Math.max(0, Math.min(100, valor));
-	}
-
-	/** "a capa, o resumo e o vídeo de 2 aulas". */
+	/** "o resumo, a imagem do cartão e o vídeo de 2 aulas". */
 	private static String juntar(List<String> itens) {
 		if (itens.size() == 1) {
 			return itens.get(0);

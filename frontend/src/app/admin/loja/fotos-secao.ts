@@ -21,9 +21,13 @@ import {
   Enquadramento,
   fecharFoto,
   FotoAberta,
+  recortarFoto,
+} from '../recorte/recortar-foto';
+import {
+  LARGURAS_DA_FOTO_DA_LOJA,
   LEGENDA_MAXIMA,
   MAXIMO_DE_FOTOS,
-  recortarFoto,
+  MEDIDA_DA_FOTO,
 } from './fotos-do-item';
 import { FotosRecorte } from './fotos-recorte';
 import { FotoNoPainel, ItemNoPainel, ItensApi } from './itens-api';
@@ -621,7 +625,7 @@ export class FotosSecao {
     this.preparando.set(true);
     this.erro.set(null);
     try {
-      const foto = await abrirFoto(arquivo);
+      const foto = await abrirFoto(arquivo, MEDIDA_DA_FOTO);
       fecharFoto(this.aberta());
       this.aberta.set(foto);
       this.enquadramento.set(CENTRALIZADO);
@@ -655,7 +659,7 @@ export class FotosSecao {
     this.enviando.set(true);
     this.erroDoEnvio.set(null);
     try {
-      const tamanhos = await recortarFoto(foto, this.enquadramento());
+      const tamanhos = await recortarFoto(foto, this.enquadramento(), LARGURAS_DA_FOTO_DA_LOJA);
       const novo = await this.api.enviarFoto(this.item().id, tamanhos, legenda);
       this.dialogoFoto().nativeElement.close();
       this.aviso.set('Foto enviada.');

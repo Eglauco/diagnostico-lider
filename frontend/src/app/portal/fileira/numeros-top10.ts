@@ -1,6 +1,6 @@
 /**
  * Os números do Top 10, desenhados com a Bricolage (largura normal, peso 800) num SVG de 70 × 100
- * (a metade esquerda do cartão 7:5; 1 unidade = 1% da altura; o cartaz começa em 70).
+ * (1 unidade = 1% da altura do cartão; o cartaz começa em 70).
  *
  * Cada algarismo ocupa o espaço medido na referência (onde o contorno começa e termina): os de um
  * algarismo vão de ~15 a ~93 e passam uns 23 pontos por baixo do cartaz; o 1 sozinho só encosta

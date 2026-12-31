@@ -3,8 +3,8 @@ import { Component, computed, effect, inject, input, signal } from '@angular/cor
 import { RouterLink } from '@angular/router';
 
 import { MANTER_ROLAGEM } from '../../compartilhado/rolagem';
-import { semMovimento } from '../../compartilhado/util';
-import { duracao, indicadoPara, NOME_DA_FAIXA, nomeEmPartes, Titulo } from '../catalogo';
+import { semMovimento, telaQueCombina } from '../../compartilhado/util';
+import { duracao, imagemDe, indicadoPara, NOME_DA_FAIXA, nomeEmPartes, Titulo } from '../catalogo';
 import { CatalogoDoPortal } from '../catalogo-do-portal';
 import { ContaPortal } from '../conta/conta-portal';
 import { Icone } from '../icone';
@@ -20,8 +20,9 @@ const ESPERA_DO_VIDEO = 2500;
 
 /**
  * O destaque do topo da página: a foto, que dá lugar ao trailer sem som depois de alguns segundos, o
- * nome grande, a frase do painel (na home), um resumo e os dois botões. O trailer pausa enquanto a
- * janela de detalhes está aberta.
+ * nome grande, a frase do painel (na home), um resumo e os dois botões. A foto é a do destaque largo ou, com
+ * a tela em pé, a do destaque em pé, que no celular entra inteira, com o texto por cima da parte de baixo
+ * dela. O trailer pausa enquanto a janela de detalhes está aberta.
  */
 @Component({
   selector: 'app-portal-destaque',
@@ -47,6 +48,12 @@ export class PortalDestaque {
   protected readonly terminou = signal(false);
   protected readonly comSom = signal(false);
 
+  private readonly emPe = telaQueCombina('(orientation: portrait)');
+  protected readonly foto = computed(() =>
+    imagemDe(this.titulo(), this.emPe() ? 'destaqueEmPe' : 'destaqueLargo'),
+  );
+  /** O espaço é 4:5 com a tela em pé; na tela deitada, é a largura que manda, e basta a da própria foto. */
+  protected readonly fonte = computed(() => this.foto() + (this.emPe() ? '?ar=4:5' : ''));
   protected readonly nome = computed(() => nomeEmPartes(this.titulo().nome));
   protected readonly duracao = computed(() => duracao(this.titulo()));
   /** O nome de um conteúdo da categoria ("Trilha"). */

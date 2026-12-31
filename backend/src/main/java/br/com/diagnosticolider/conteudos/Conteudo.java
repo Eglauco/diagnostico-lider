@@ -108,15 +108,32 @@ public class Conteudo {
 	@Column(nullable = false)
 	private int popularidade = 50;
 
-	@Column(name = "capa_versao", nullable = false)
-	private int capaVersao;
+	/** A imagem de cada lugar em que o conteúdo aparece ({@link LugarDaImagem}). */
+	@Embedded
+	@AttributeOverride(name = "versao", column = @Column(name = "capa_versao", nullable = false))
+	@AttributeOverride(name = "largura", column = @Column(name = "capa_largura"))
+	@AttributeOverride(name = "altura", column = @Column(name = "capa_altura"))
+	private ImagemGuardada cartao = new ImagemGuardada();
 
-	@Column(name = "capa_largura")
-	private Integer capaLargura;
+	@Embedded
+	@AttributeOverride(name = "versao", column = @Column(name = "poster_versao", nullable = false))
+	@AttributeOverride(name = "largura", column = @Column(name = "poster_largura"))
+	@AttributeOverride(name = "altura", column = @Column(name = "poster_altura"))
+	private ImagemGuardada poster = new ImagemGuardada();
 
-	@Column(name = "capa_altura")
-	private Integer capaAltura;
+	@Embedded
+	@AttributeOverride(name = "versao", column = @Column(name = "destaque_largo_versao", nullable = false))
+	@AttributeOverride(name = "largura", column = @Column(name = "destaque_largo_largura"))
+	@AttributeOverride(name = "altura", column = @Column(name = "destaque_largo_altura"))
+	private ImagemGuardada destaqueLargo = new ImagemGuardada();
 
+	@Embedded
+	@AttributeOverride(name = "versao", column = @Column(name = "destaque_em_pe_versao", nullable = false))
+	@AttributeOverride(name = "largura", column = @Column(name = "destaque_em_pe_largura"))
+	@AttributeOverride(name = "altura", column = @Column(name = "destaque_em_pe_altura"))
+	private ImagemGuardada destaqueEmPe = new ImagemGuardada();
+
+	/** O ponto de foco do cartão, para onde ele ainda é cortado. A equipe o escolhia quando ele era a única foto; uma nova usa o do lugar. */
 	@Column(name = "capa_foco_x", nullable = false)
 	private int capaFocoX = 50;
 
@@ -235,35 +252,34 @@ public class Conteudo {
 		this.estreia = estado == Estado.EM_BREVE ? estreia : null;
 	}
 
-	/** Troca a capa: a versão nova vira o nome dos arquivos. Devolve a versão anterior (null: não tinha). */
-	Integer trocarCapa(int largura, int altura, int focoX, int focoY) {
-		Integer anterior = capaVersao > 0 ? capaVersao : null;
-		capaVersao = Math.abs(capaVersao) + 1;
-		capaLargura = largura;
-		capaAltura = altura;
-		capaFocoX = focoX;
-		capaFocoY = focoY;
-		return anterior;
+	ImagemGuardada imagem(LugarDaImagem lugar) {
+		return switch (lugar) {
+			case CARTAO -> cartao;
+			case POSTER -> poster;
+			case DESTAQUE_LARGO -> destaqueLargo;
+			case DESTAQUE_EM_PE -> destaqueEmPe;
+		};
 	}
 
-	void focarCapa(int focoX, int focoY) {
-		capaFocoX = focoX;
-		capaFocoY = focoY;
+	boolean tem(LugarDaImagem lugar) {
+		return imagem(lugar).tem();
 	}
 
-	Integer removerCapa() {
-		Integer anterior = capaVersao > 0 ? capaVersao : null;
-		if (anterior != null) {
-			// A versão continua subindo: um endereço antigo nunca volta a valer.
-			capaVersao = -capaVersao;
+	/** Troca a imagem de um lugar. Devolve a versão que saiu (nula: não havia). */
+	Integer trocarImagem(LugarDaImagem lugar, int largura, int altura) {
+		if (lugar == LugarDaImagem.CARTAO) {
+			capaFocoX = lugar.focoX();
+			capaFocoY = lugar.focoY();
 		}
-		capaLargura = null;
-		capaAltura = null;
-		return anterior;
+		return imagem(lugar).trocar(largura, altura);
 	}
 
-	boolean temCapa() {
-		return capaVersao > 0;
+	int focoX(LugarDaImagem lugar) {
+		return lugar == LugarDaImagem.CARTAO ? capaFocoX : lugar.focoX();
+	}
+
+	int focoY(LugarDaImagem lugar) {
+		return lugar == LugarDaImagem.CARTAO ? capaFocoY : lugar.focoY();
 	}
 
 	/** Todas as aulas, na ordem dos módulos. */
@@ -345,26 +361,6 @@ public class Conteudo {
 
 	public int getPopularidade() {
 		return popularidade;
-	}
-
-	public int getCapaVersao() {
-		return capaVersao;
-	}
-
-	public Integer getCapaLargura() {
-		return capaLargura;
-	}
-
-	public Integer getCapaAltura() {
-		return capaAltura;
-	}
-
-	public int getCapaFocoX() {
-		return capaFocoX;
-	}
-
-	public int getCapaFocoY() {
-		return capaFocoY;
 	}
 
 	public Video getTrailer() {

@@ -63,8 +63,19 @@
   text-transform: uppercase;
   white-space: nowrap;
 }
+/* No celular, só "Conversas": o rótulo inteiro empurrava os botões para fora da tela. */
+@media (max-width: 479px) {
+  .sobre {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
 .topo-botoes {
   display: flex;
+  flex: none;
   gap: 8px;
 }
 .vidro {

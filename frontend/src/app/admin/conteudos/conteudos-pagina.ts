@@ -227,7 +227,7 @@ type Filtro = 'todos' | EstadoDoConteudo;
                       · {{ c.mentores.join(', ') }}
                     }
                   </p>
-                  @if (c.aulasSemVideo) {
+                  @if (oQueFalta(c); as falta) {
                     <p class="aviso-falta mt-auto pt-3">
                       <svg
                         width="16"
@@ -244,13 +244,7 @@ type Filtro = 'todos' | EstadoDoConteudo;
                           stroke-linejoin="round"
                         />
                       </svg>
-                      {{
-                        c.aulas === 1
-                          ? 'Falta o vídeo'
-                          : c.aulasSemVideo === 1
-                            ? '1 aula sem vídeo'
-                            : numero(c.aulasSemVideo) + ' aulas sem vídeo'
-                      }}
+                      {{ falta }}
                     </p>
                   }
                 </div>
@@ -378,7 +372,6 @@ export class ConteudosPagina {
   private readonly dialogo = viewChild.required<ElementRef<HTMLDialogElement>>('dialogoNovo');
 
   protected readonly estados = ESTADOS;
-  protected readonly numero = numero;
 
   protected readonly conteudos = resource({ loader: () => this.api.lista() });
   /** As categorias, na ordem do cadastro: o filtro da lista e a escolha do conteúdo novo. */
@@ -447,6 +440,27 @@ export class ConteudosPagina {
     if (c.aulas === 1) return 'Um vídeo';
     const aulas = `${numero(c.aulas)} aulas`;
     return c.modulos <= 1 ? aulas : `${numero(c.modulos)} módulos · ${aulas}`;
+  }
+
+  /** "2 aulas sem vídeo · faltam 3 imagens" (vazio: nada). */
+  protected oQueFalta(c: ConteudoResumo): string {
+    const falta: string[] = [];
+    if (c.aulasSemVideo) {
+      falta.push(
+        c.aulas === 1
+          ? 'falta o vídeo'
+          : c.aulasSemVideo === 1
+            ? '1 aula sem vídeo'
+            : `${numero(c.aulasSemVideo)} aulas sem vídeo`,
+      );
+    }
+    if (c.imagensQueFaltam) {
+      falta.push(
+        c.imagensQueFaltam === 1 ? 'falta 1 imagem' : `faltam ${c.imagensQueFaltam} imagens`,
+      );
+    }
+    const frase = falta.join(' · ');
+    return frase && frase[0].toUpperCase() + frase.slice(1);
   }
 
   protected dataCurta(iso: string): string {

@@ -84,14 +84,10 @@ public class CatalogoService {
 	public CapasDaEntrada capasDaEntrada() {
 		Map<String, ImagemDoPortal> imagens = new LinkedHashMap<>();
 		conteudos.findByEstadoIn(List.of(Conteudo.Estado.PUBLICADO)).stream()
-			.filter(Conteudo::temCapa)
+			.filter(c -> c.tem(LugarDaImagem.CARTAO))
 			.sorted(Comparator.comparingInt(Conteudo::getPopularidade).reversed().thenComparing(Conteudo::getId))
 			.limit(12)
-			.forEach(c -> {
-				ConteudoDtos.Imagem capa = arquivos.capa(c);
-				String chave = "arquivo:capa-" + c.getId() + "-v" + c.getCapaVersao();
-				imagens.put(chave, new ImagemDoPortal(chave, capa.urls(), capa.largura(), capa.altura(), capa.focoX(), capa.focoY()));
-			});
+			.forEach(c -> imagem(c, LugarDaImagem.CARTAO, imagens));
 		return new CapasDaEntrada(List.copyOf(imagens.keySet()), List.copyOf(imagens.values()));
 	}
 
@@ -172,6 +168,11 @@ public class CatalogoService {
 		return mentores.stream()
 			.sorted(Comparator.comparingInt(Mentor::getPosicao).thenComparing(Mentor::getNome, String.CASE_INSENSITIVE_ORDER))
 			.toList();
+	}
+
+	/** A chave da imagem de um conteúdo num lugar, com os endereços dela já registrados (nula sem imagem). */
+	private String imagem(Conteudo c, LugarDaImagem lugar, Map<String, ImagemDoPortal> imagens) {
+		return imagem("arquivo:" + lugar.arquivo() + "-" + c.getId() + "-v" + c.imagem(lugar).getVersao(), arquivos.imagem(c, lugar), imagens);
 	}
 
 	/** Registra a imagem com a chave (que muda com a versão) e devolve a chave, ou nulo sem imagem. */
@@ -538,12 +539,6 @@ public class CatalogoService {
 	}
 
 	private TituloDoPortal titulo(Conteudo c, Acesso acesso, Map<String, ImagemDoPortal> imagens) {
-		String foto = null;
-		ConteudoDtos.Imagem capa = arquivos.capa(c);
-		if (capa != null) {
-			foto = "arquivo:capa-" + c.getId() + "-v" + c.getCapaVersao();
-			imagens.put(foto, new ImagemDoPortal(foto, capa.urls(), capa.largura(), capa.altura(), capa.focoX(), capa.focoY()));
-		}
 		boolean emBreve = c.getEstado() == Conteudo.Estado.EM_BREVE;
 		boolean exclusivo = acesso.valendo() && c.isExclusivo();
 		boolean bloqueado = exclusivo && !acesso.abre(c.getSlug());
@@ -558,7 +553,9 @@ public class CatalogoService {
 		int segundos = c.aulas().stream().mapToInt(Aula::getSegundos).sum();
 		Integer minutos = segundos <= 0 ? null : Math.max(1, Math.round(segundos / 60f));
 		String selo = emBreve ? "Em breve" : c.getSelo() == Conteudo.Selo.NOVIDADE ? "Novidade" : c.getSelo() == Conteudo.Selo.NOVO_MODULO ? "Novo módulo" : null;
-		return new TituloDoPortal(c.getSlug(), c.getCategoria().getSlug(), c.getNome(), c.getResumo(), foto, trailer,
+		return new TituloDoPortal(c.getSlug(), c.getCategoria().getSlug(), c.getNome(), c.getResumo(), imagem(c, LugarDaImagem.CARTAO, imagens),
+				imagem(c, LugarDaImagem.POSTER, imagens), imagem(c, LugarDaImagem.DESTAQUE_LARGO, imagens),
+				imagem(c, LugarDaImagem.DESTAQUE_EM_PE, imagens), trailer,
 				c.getAno(), c.getNivel(), c.getTemas(), c.getClima(), c.getMentores().stream().map(Mentor::getNome).toList(), c.getFaixas(),
 				c.getPopularidade(), minutos, modulos, selo, c.isOriginal(), c.getPremios(),
 				emBreve && c.getEstreia() != null ? ESTREIA.format(c.getEstreia()) : null,

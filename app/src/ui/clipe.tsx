@@ -15,7 +15,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { duracao, nomeDaCategoria, type Categoria, type Clipe, type Titulo } from '@/dominio/catalogo';
+import { duracao, imagemDe, nomeDaCategoria, type Categoria, type Clipe, type Titulo } from '@/dominio/catalogo';
 import type { ClipeDaFila } from '@/dominio/clipes';
 import { useEstado } from '@/dominio/estado';
 import { formatarTempo } from '@/dominio/formatos';
@@ -245,8 +245,9 @@ const TENTATIVAS_DA_IMAGEM = 3;
 const ESPERA_DA_IMAGEM = 2500;
 
 /**
- * A imagem do clipe enquanto o vídeo não aparece. Por baixo, a capa do conteúdo desfocada, que o app quase sempre já
- * tem (é a do círculo): numa internet lenta, a tela nunca fica vazia. Primeiro entra a versão leve, depois a nítida.
+ * A imagem do clipe enquanto o vídeo não aparece. Por baixo, o pôster do conteúdo desfocado, que o app quase sempre já
+ * tem (é o do círculo): numa internet lenta, a tela nunca fica vazia. Primeiro entra a versão leve, depois a nítida. O
+ * clipe sem imagem mostra a do destaque em pé, a que menos se corta numa tela de celular.
  */
 function ImagemDoClipe({
   miniatura,
@@ -269,7 +270,8 @@ function ImagemDoClipe({
   }, [falhou, tentativa]);
 
   const nitida = fonteDaImagem(miniatura, largura);
-  const fundo = nitida ? fonteDaImagem(t.foto, 92, 1) : fonteDaImagem(t.foto, largura, PROPORCAO);
+  const foto = imagemDe(t, nitida ? 'poster' : 'destaqueEmPe');
+  const fundo = nitida ? fonteDaImagem(foto, 92, 1) : fonteDaImagem(foto, largura, PROPORCAO);
   return (
     <>
       {fundo ? (
@@ -277,7 +279,7 @@ function ImagemDoClipe({
           source={fundo}
           style={StyleSheet.absoluteFill}
           contentFit="cover"
-          contentPosition={focoDa(t.foto)}
+          contentPosition={focoDa(foto)}
           blurRadius={nitida ? 24 : 0}
           accessible={false}
         />
@@ -395,7 +397,7 @@ function Acoes({
   const alternarLista = useEstado((e) => e.alternarLista);
   const compartilhar = useCompartilhar();
   const lado = tablet ? 92 : 68;
-  const capa = fonteDaImagem(t.foto, lado, 1);
+  const capa = fonteDaImagem(imagemDe(t, 'poster'), lado, 1);
   return (
     <View style={estilos.acoes} pointerEvents="box-none">
       <BotaoDeIcone
@@ -421,7 +423,13 @@ function Acoes({
         style={[estilos.circulo, { width: lado, height: lado, borderRadius: lado / 2 }]}
       >
         {capa ? (
-          <Image source={capa} style={StyleSheet.absoluteFill} contentFit="cover" contentPosition={focoDa(t.foto)} />
+          // O rosto fica na metade de cima do pôster.
+          <Image
+            source={capa}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+            contentPosition={t.poster ? 'top' : focoDa(t.foto)}
+          />
         ) : (
           <Icone nome="play" tamanho={26} cheio />
         )}

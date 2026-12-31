@@ -357,7 +357,7 @@ public class VitrineAdminService {
 	}
 
 	ConteudoCurto curto(Conteudo c) {
-		return new ConteudoCurto(c.getId(), c.getNome(), ConteudoDtos.CategoriaDoConteudo.de(c.getCategoria()), c.getEstado(), arquivos.capa(c));
+		return new ConteudoCurto(c.getId(), c.getNome(), ConteudoDtos.CategoriaDoConteudo.de(c.getCategoria()), c.getEstado(), arquivos.imagem(c, LugarDaImagem.CARTAO));
 	}
 
 	// ------------------------------------------------------------------ a home
@@ -524,7 +524,7 @@ public class VitrineAdminService {
 					TemaAdminService.soOsQueExistem(e.temas(), todosOsTemas, 6),
 					lista(e.clima(), 4), e.faixas() == null ? List.of() : e.faixas().stream().filter(f -> f.matches("TRAVADA|PLATO|ASCENSAO")).toList(),
 					lista(e.premios(), 2), selo, Boolean.TRUE.equals(e.original()), Math.max(0, Math.min(100, e.popularidade())));
-			// Sem capa (ela vai para a S3 pelo painel antes de publicar) e sem trailer.
+			// Sem as imagens (vão para a S3 pelo painel, e a do cartão, antes de publicar) e sem trailer.
 			for (String nome : e.mentores() == null ? List.<String>of() : e.mentores()) {
 				Mentor m = mentoresPorNome.get(nome.toLowerCase());
 				if (m == null) {

@@ -4,6 +4,8 @@ import java.io.IOException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -54,6 +56,9 @@ import br.com.diagnosticolider.conteudos.ConteudoDtos.VitrinePedido;
 /** Os conteúdos do Portal do Líder no painel (/api/admin/**: só quem entrou no painel). */
 @RestController
 class ConteudosAdminController {
+
+	/** O campo de cada tamanho de uma imagem: "tamanho1280". */
+	private static final Pattern TAMANHO = Pattern.compile("tamanho(\\d{1,5})");
 
 	private final ConteudoAdminService conteudos;
 
@@ -127,26 +132,23 @@ class ConteudosAdminController {
 		return conteudos.acesso(pedido.ids(), pedido.exclusivo());
 	}
 
-	/** A capa em três larguras (640, 1280 e 1920), já em JPEG, e o ponto de foco. */
-	@PutMapping(value = "/api/admin/conteudos/{id}/capa", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-	ConteudoDetalhe capa(@PathVariable Long id, @RequestPart("tamanho640") MultipartFile pequena, @RequestPart("tamanho1280") MultipartFile media,
-			@RequestPart("tamanho1920") MultipartFile grande, @RequestParam(defaultValue = "50") int focoX,
-			@RequestParam(defaultValue = "50") int focoY) throws IOException {
+	/** A imagem de um lugar (cartao, poster, destaque-largo, destaque-em-pe): um JPEG em cada largura dele, no campo "tamanho" mais a largura. */
+	@PutMapping(value = "/api/admin/conteudos/{id}/imagens/{lugar}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+	ConteudoDetalhe enviarImagem(@PathVariable Long id, @PathVariable String lugar, @RequestParam Map<String, MultipartFile> partes)
+			throws IOException {
 		Map<Integer, byte[]> tamanhos = new HashMap<>();
-		tamanhos.put(640, pequena.getBytes());
-		tamanhos.put(1280, media.getBytes());
-		tamanhos.put(1920, grande.getBytes());
-		return conteudos.enviarCapa(id, tamanhos, focoX, focoY);
+		for (Map.Entry<String, MultipartFile> parte : partes.entrySet()) {
+			Matcher campo = TAMANHO.matcher(parte.getKey());
+			if (campo.matches()) {
+				tamanhos.put(Integer.valueOf(campo.group(1)), parte.getValue().getBytes());
+			}
+		}
+		return conteudos.enviarImagem(id, lugar, tamanhos);
 	}
 
-	@PutMapping("/api/admin/conteudos/{id}/capa/foco")
-	ConteudoDetalhe focarCapa(@PathVariable Long id, @RequestBody @Validated FocoPedido pedido) {
-		return conteudos.focarCapa(id, pedido.x(), pedido.y());
-	}
-
-	@DeleteMapping("/api/admin/conteudos/{id}/capa")
-	ConteudoDetalhe removerCapa(@PathVariable Long id) {
-		return conteudos.removerCapa(id);
+	@DeleteMapping("/api/admin/conteudos/{id}/imagens/{lugar}")
+	ConteudoDetalhe removerImagem(@PathVariable Long id, @PathVariable String lugar) {
+		return conteudos.removerImagem(id, lugar);
 	}
 
 	@PostMapping(value = "/api/admin/conteudos/{id}/aulas/{aulaId}/materiais", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

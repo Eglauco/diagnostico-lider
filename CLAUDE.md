@@ -78,6 +78,14 @@ Visão geral, estrutura, API e deploy: ver `README.md`. Regras do Angular: `fron
   No site, `portal/catalogo.ts` e `paginas/vitrine-pagina.ts`; no app, `dominio/catalogo.ts` e `app/categoria/[id].tsx`. No cartaz, uma
   palavra nunca quebra: a largura de cada letra, medida na fonte de cada um, está em `portal/capa/nome-da-capa.ts` e em
   `app/src/ui/cartaz.tsx`.
+- **Cada conteúdo tem quatro imagens, uma para cada lugar** (decisão do dono, 30/12/2026): o cartão (1920 × 1080), o pôster (1000 × 1400), o
+  destaque no computador (2560 × 1080) e o destaque no celular (1080 × 1350), cada uma enviada no painel no tamanho exato e guardada na S3.
+  Uma tela nova pede a do lugar dela (`imagemDe`, no `catalogo.ts` do site e no do app) e não corta a de outro: o corte só existe enquanto
+  falta uma. As medidas, as larguras guardadas e as áreas (o rosto, o texto, os selos e o que some) estão em
+  `frontend/src/app/admin/conteudos/imagens-do-conteudo.ts` e em `backend/.../conteudos/LugarDaImagem.java`. As proporções se repetem em
+  `portal-capa.css`, `portal-fileira.css` e `portal-destaque.css`, no site, e em `medidas.ts` e `destaque.tsx` (com `LIVRE_NO_ALTO`), em
+  `app/src/ui/` (o `ImagensDoConteudoTest` compara). Mudou o desenho de um cartão ou do destaque? Meça as áreas de novo e refaça o guia do
+  designer (`node marca/imagens-dos-conteudos/gerador/gerar.mjs`, fora do Git).
 - **Uma aula nunca aparece solta** (decisão do dono, 29/12/2026): numa fileira, só dentro do conteúdo dela e na ordem, como os episódios de
   uma série. As fileiras "As aulas de cada conteúdo" (`AULAS` no painel e em `VitrineAdminService`) seguem as mesmas regras em
   `frontend/src/app/portal/aulas-na-ordem.ts` e em `app/src/dominio/aulas-na-ordem.ts` (o `AulasNaOrdemTest` compara): quais conteúdos, em

@@ -43,7 +43,7 @@ export interface Fonte {
 
 /**
  * O endereço de uma imagem do catálogo para o tamanho na tela: a menor largura que cobre a área (em pixels do
- * aparelho). Num recorte mais estreito que a foto (o cartaz 7:10 de uma capa 16:9), pede uma maior, porque o recorte
+ * aparelho). Num recorte mais estreito que a foto (o cartaz 5:7 tirado de um cartão 16:9), pede uma maior, porque o recorte
  * usa a altura. Os endereços relativos (a foto de perfil, /api/portal/...) ganham o endereço da API.
  */
 export function fonteDaImagem(src: string | null | undefined, larguraNaTela: number, recorte?: number): Fonte | null {

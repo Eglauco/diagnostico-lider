@@ -1,7 +1,7 @@
 import { ImageLoaderConfig } from '@angular/common';
 import { computed, Directive, input } from '@angular/core';
 
-/** Uma imagem enviada no painel (capa de conteúdo ou foto de mentor), como o catálogo entrega. */
+/** Uma imagem enviada no painel (as de um conteúdo, a foto de um mentor), como o catálogo entrega. */
 export interface ImagemDoCatalogo {
   chave: string;
   /** Largura → endereço (no S3, já assinado). */
@@ -97,7 +97,7 @@ const VAZIA = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAI
 /**
  * Carregador do NgOptimizedImage para o portal, pelo começo do endereço:
  * - "arquivo:…": as imagens enviadas no painel, no menor tamanho que cobre a tela. Num recorte mais
- *   estreito que a foto (o pôster 7:10 de uma capa 16:9), pede uma maior, porque o recorte usa a altura.
+ *   estreito que a foto (o pôster 5:7 tirado de um cartão 16:9), pede uma maior, porque o recorte usa a altura.
  * - o resto (o logo em public/) passa direto.
  */
 export function carregarImagem(config: ImageLoaderConfig): string {
@@ -116,8 +116,8 @@ export function carregarImagem(config: ImageLoaderConfig): string {
 }
 
 /**
- * Põe o ponto de foco de uma imagem enviada no painel no recorte (object-position): a mesma capa
- * aparece em 16:9, 21:9 e 7:10 sem cortar o rosto.
+ * Põe o ponto de foco de uma imagem enviada no painel no recorte (object-position): onde o espaço não tem a
+ * proporção dela, o corte não passa pelo rosto.
  */
 @Directive({
   selector: 'img[focoDe]',

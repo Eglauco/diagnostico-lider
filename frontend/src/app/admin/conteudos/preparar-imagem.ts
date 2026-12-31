@@ -1,7 +1,7 @@
 /**
- * Prepara uma imagem no navegador antes do envio: um JPEG para cada largura pedida (a capa do conteúdo
- * em 640, 1280 e 1920; a foto do mentor em 240 e 640), com a orientação da câmera aplicada e sem
- * nunca ampliar a foto (ampliar só borra).
+ * Prepara uma imagem inteira no navegador antes do envio (a foto e a capa do mentor, o fundo da coleção): um
+ * JPEG para cada largura pedida, com a orientação da câmera aplicada e sem nunca ampliar a foto (ampliar só
+ * borra). As que têm um tamanho exato, como as dos conteúdos, passam por `recorte/recortar-foto.ts`.
  */
 
 export interface ImagemPreparada {

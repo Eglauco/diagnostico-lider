@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 
 import type { Video } from '../../portal/catalogo';
 import { API_ADMIN } from '../admin-modelos';
+import type { LugarDaImagem } from './imagens-do-conteudo';
 
 /** Os conteúdos do Portal do Líder no painel: os tipos da API (/api/admin/conteudos…) e as chamadas. */
 
@@ -33,7 +34,10 @@ export interface ConteudoResumo {
   nome: string;
   estado: EstadoDoConteudo;
   estreia: string | null;
+  /** A imagem do cartão. */
   capa: Imagem | null;
+  /** Quantos lugares ainda não têm a sua imagem (o portal corta a do cartão neles). */
+  imagensQueFaltam: number;
   modulos: number;
   aulas: number;
   aulasSemVideo: number;
@@ -239,7 +243,8 @@ export interface ConteudoDetalhe {
   selo: SeloDoConteudo | null;
   original: boolean;
   popularidade: number;
-  capa: Imagem | null;
+  /** A imagem de cada lugar que já tem a sua. */
+  imagens: Partial<Record<LugarDaImagem, Imagem>>;
   trailer: string | null;
   /** A pergunta que abre as conversas sobre o conteúdo na comunidade (nula: o portal usa uma geral). */
   perguntaParaComecar: string | null;
@@ -440,23 +445,20 @@ export class ConteudosApi {
     return firstValueFrom(this.http.delete<void>(`${API_CONTEUDOS}/${id}`));
   }
 
-  enviarCapa(id: number, tamanhos: Record<number, Blob>, focoX: number, focoY: number) {
+  /** A imagem de um lugar, um JPEG em cada largura dele. */
+  enviarImagem(id: number, lugar: LugarDaImagem, tamanhos: Record<number, Blob>) {
     const corpo = new FormData();
     for (const [largura, blob] of Object.entries(tamanhos))
-      corpo.append(`tamanho${largura}`, blob, `capa-${largura}.jpg`);
-    corpo.append('focoX', String(focoX));
-    corpo.append('focoY', String(focoY));
-    return firstValueFrom(this.http.put<ConteudoDetalhe>(`${API_CONTEUDOS}/${id}/capa`, corpo));
-  }
-
-  focarCapa(id: number, x: number, y: number) {
+      corpo.append(`tamanho${largura}`, blob, `${lugar}-${largura}.jpg`);
     return firstValueFrom(
-      this.http.put<ConteudoDetalhe>(`${API_CONTEUDOS}/${id}/capa/foco`, { x, y }),
+      this.http.put<ConteudoDetalhe>(`${API_CONTEUDOS}/${id}/imagens/${lugar}`, corpo),
     );
   }
 
-  removerCapa(id: number) {
-    return firstValueFrom(this.http.delete<ConteudoDetalhe>(`${API_CONTEUDOS}/${id}/capa`));
+  removerImagem(id: number, lugar: LugarDaImagem) {
+    return firstValueFrom(
+      this.http.delete<ConteudoDetalhe>(`${API_CONTEUDOS}/${id}/imagens/${lugar}`),
+    );
   }
 
   enviarMaterial(id: number, aulaId: number, arquivo: File) {

@@ -39,14 +39,14 @@ class ConteudoAdminServiceTest {
 	}
 
 	@Test
-	void publicarPedeResumoCapaEAulas() {
-		assertThat(ConteudoAdminService.pendencias(trilha(""), Conteudo.Estado.PUBLICADO)).containsExactly("o resumo", "a capa", "pelo menos uma aula");
+	void publicarPedeResumoImagemDoCartaoEAulas() {
+		assertThat(ConteudoAdminService.pendencias(trilha(""), Conteudo.Estado.PUBLICADO)).containsExactly("o resumo", "a imagem do cartão", "pelo menos uma aula");
 	}
 
 	@Test
-	void anunciarComoEmBrevePedeSoResumoECapa() {
+	void anunciarComoEmBrevePedeSoResumoEImagemDoCartao() {
 		Conteudo c = trilha("Um jeito simples de dar e pedir feedback.");
-		c.trocarCapa(1920, 1080, 50, 50);
+		c.trocarImagem(LugarDaImagem.CARTAO, 1920, 1080);
 		assertThat(ConteudoAdminService.pendencias(c, Conteudo.Estado.EM_BREVE)).isEmpty();
 		assertThat(ConteudoAdminService.pendencias(c, Conteudo.Estado.PUBLICADO)).containsExactly("pelo menos uma aula");
 	}
@@ -54,7 +54,7 @@ class ConteudoAdminServiceTest {
 	@Test
 	void trilhaPedeOVideoDeCadaAulaEAulasEmTodosOsModulos() {
 		Conteudo c = trilha("Um jeito simples de dar e pedir feedback.");
-		c.trocarCapa(1920, 1080, 50, 50);
+		c.trocarImagem(LugarDaImagem.CARTAO, 1920, 1080);
 		Modulo dar = modulo(c, 1, "Dar feedback");
 		aula(dar, 1, "76979871");
 		aula(dar, 2, null);
@@ -68,7 +68,7 @@ class ConteudoAdminServiceTest {
 	@Test
 	void trilhaCompletaPodePublicar() {
 		Conteudo c = trilha("Um jeito simples de dar e pedir feedback.");
-		c.trocarCapa(1920, 1080, 50, 50);
+		c.trocarImagem(LugarDaImagem.CARTAO, 1920, 1080);
 		aula(modulo(c, 1, "Dar feedback"), 1, "76979871");
 		assertThat(ConteudoAdminService.pendencias(c, Conteudo.Estado.PUBLICADO)).isEmpty();
 	}
@@ -78,7 +78,7 @@ class ConteudoAdminServiceTest {
 		Conteudo c = new Conteudo(PALESTRAS, "A curva da carreira", "a-curva-da-carreira", 2026, Instant.EPOCH, "Teste");
 		c.dados("A curva da carreira", "a-curva-da-carreira", "Toda carreira desenha uma curva.", 2026, 1, List.of(), List.of(), List.of(),
 				List.of(), null, false, 50);
-		c.trocarCapa(1920, 1080, 50, 50);
+		c.trocarImagem(LugarDaImagem.CARTAO, 1920, 1080);
 		assertThat(ConteudoAdminService.pendencias(c, Conteudo.Estado.PUBLICADO)).containsExactly("pelo menos uma aula");
 
 		aula(modulo(c, 1, "Módulo 1"), 1, null);
@@ -91,7 +91,7 @@ class ConteudoAdminServiceTest {
 		Conteudo c = new Conteudo(PALESTRAS, "A curva da carreira", "a-curva-da-carreira", 2026, Instant.EPOCH, "Teste");
 		c.dados("A curva da carreira", "a-curva-da-carreira", "Toda carreira desenha uma curva.", 2026, 1, List.of(), List.of(), List.of(),
 				List.of(), null, false, 50);
-		c.trocarCapa(1920, 1080, 50, 50);
+		c.trocarImagem(LugarDaImagem.CARTAO, 1920, 1080);
 		aula(modulo(c, 1, "A curva"), 1, "76979871");
 		Modulo vazio = modulo(c, 2, "Perguntas da plateia");
 		assertThat(ConteudoAdminService.pendencias(c, Conteudo.Estado.PUBLICADO)).containsExactly("aulas em todos os módulos");
